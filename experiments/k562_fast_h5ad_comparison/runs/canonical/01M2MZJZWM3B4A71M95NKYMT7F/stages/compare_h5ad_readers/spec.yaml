@@ -1,0 +1,42 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  comparison:
+    kind: file
+    path: experiments/k562_fast_h5ad_comparison/runs/canonical/01M2MZJZWM3B4A71M95NKYMT7F/artifacts/compare_h5ad_readers/comparison/fast_h5ad_comparison.json
+    relative_path: fast_h5ad_comparison.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/k562/fast_h5ad.py
+  symbol: compare_h5ad_readers
+  sha256: d3ae8c7d29e862ba51955181784ec7a507cf470be10e820a12fc9e364e706a10
+  bytes: 863
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: FastH5ADComparisonConfig
+  sha256: 9d52219053476b50c628816d9fd5d7612b035d23ae2df894cbc0a2f42c4470db
+  bytes: 6482
+reuse: never
+file_access: unrestricted
+inputs:
+  slim_atlas:
+    kind: external
+    source:
+      kind: local
+      path: experiments/k562_atlas_slim_build/runs/canonical/01M2MRP0QP0JNPH5C8CJAF9QJ3/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad
+    data_role: training
+config:
+  schema_version: 2
+  seed: 20260916
+  row_count: 10000
+  gene_count: 2000
+  iterations: 2
+  missing_gene_id: ENSG_MISSING_FAST_H5AD_CONTRACT
