@@ -1,0 +1,100 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_panel:
+    kind: file
+    path: experiments/k562_gene_panel_build/runs/canonical/01M2MXQCWKSD9KBNM76XWJZ93V/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json
+    relative_path: control_program_gene_panel.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  response_program_panel:
+    kind: file
+    path: experiments/k562_gene_panel_build/runs/canonical/01M2MXQCWKSD9KBNM76XWJZ93V/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json
+    relative_path: response_program_gene_panel.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/gene_panels.py
+  symbol: gene_panels
+  sha256: 9249dd8881d9445b9e36e4fbd970490793b7ca3129609163d95531bbfc357c2d
+  bytes: 3390
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: GenePanelConfig
+  sha256: 9b04db2ae492702a5196ca80a0beb714c2a1cbd80a2351c28b7d0fb2cb8db426
+  bytes: 5545
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 31cccd6d02a2f3f9bcbe80720813b20da8c02efff12a8d02159442da60fdf692
+      bytes: 570
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 5e2ed236716a7cdb27728bb3fc069924731773d98499334765f65af6f51ff7c1
+        path: .viper/pointers/7f11525be3f8684cbef5c6e6ea679b90ae83377dbe1a7fab411507a6fa0919f6/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/K562_essential_raw_singlecell_01.h5ad
+    data_role: training
+    materialization: attempt_workspace
+  cell_qc:
+    kind: stored
+    pointer:
+      sha256: f135b3f0ff59f8e54a7a5d420103f3b8c17f9c641e0fe69fd3dc7bbb94f38e30
+      bytes: 556
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 2f630fd237f13401981c44375637cadea02bd0dfdf52570735f5e12978ae6c44
+        path: .viper/pointers/5447b53d350c09708fbf84b97e31385f40ef6617acef6e07cedc0ea44af566a0/select_cells/cell_qc.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/cell_qc.json
+    data_role: training
+    materialization: attempt_workspace
+  gears_archive:
+    kind: stored
+    pointer:
+      sha256: d12702d71225f038b9126e1dcdbc64a891fd8d13f1f7cfbed52cfa8c972915b1
+      bytes: 583
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: b40c8a9c7eb8d4f43eb99597e1b7ac22b7488caddb3d3eb2485184623993955f
+        path: .viper/pointers/535c70572b13096b8662626b00da1a65922798c789fbc6cc4c99ecf5fcb53a54/download_gears_k562/gears_archive.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/replogle_k562_essential.zip
+    data_role: training
+    materialization: attempt_workspace
+  immediate_early_genes:
+    kind: future
+    producer_stage_id: freeze_immediate_early_genes
+    name: immediate_early_genes
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3
+  archive_member: replogle_k562_essential/perturb_processed.h5ad
+  expected_gene_count: 5000
+  expected_gene_ids_sha256: af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a
+  source_archive_sha256: e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319
