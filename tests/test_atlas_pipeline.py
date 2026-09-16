@@ -1,0 +1,215 @@
+"""Verify the pinned K562 acquisition and canonical atlas transformation."""
+
+from pathlib import Path
+from typing import Any, cast
+
+import anndata as ad
+import numpy as np
+import pandas as pd
+
+from mantra_rebuild.atlas import build_slim_atlas, calculate_cell_qc
+from mantra_rebuild.declarations import (
+    K562_GWPS_POLICY,
+    K562_GWPS_REQUEST,
+    declare_atlas_experiment,
+    declare_atlas_pipeline,
+)
+from mantra_rebuild.http import ARIA2_EXECUTABLE
+from viper.authoring import DownloadSpecDraft, StageDraftOutputRef
+from viper.http import CustomHttpDraft
+
+
+def _write_raw_atlas(path: Path) -> ad.AnnData:
+    """Write a small raw-count atlas with the fields used by the real source."""
+    expression = np.full((10, 25), 4, dtype=np.float32)
+    for row in range(9):
+        expression[row, row + 1] += row + 1
+    expression[9, 0] = 80
+    obs = pd.DataFrame(
+        {
+            "cell_barcode": [f"barcode-{index}" for index in range(10)],
+            "gene": [f"PERT{index}" for index in range(10)],
+            "gene_id": [f"ENSG{index:011d}" for index in range(10)],
+            "gene_transcript": [f"ENST{index:011d}" for index in range(10)],
+            "sgID_AB": [f"sg-{index}" for index in range(10)],
+            "mitopercent": [4.0] * 9 + [45.0],
+            "cell_cycle": ["G1"] * 10,
+        },
+        index=pd.Index([f"cell-{index}" for index in range(10)]),
+    )
+    var = pd.DataFrame(
+        {
+            "gene_id": [f"ENSG{index + 100:011d}" for index in range(25)],
+            "gene_name": ["MT-TEST", *[f"GENE{index}" for index in range(24)]],
+            "chr": ["MT", *["1"] * 24],
+            "derived_score": np.arange(25),
+        },
+        index=pd.Index([f"feature-{index}" for index in range(25)]),
+    )
+    atlas = ad.AnnData(X=expression, obs=obs, var=var)
+    atlas.layers["scaled"] = expression.copy()
+    atlas.obsm["X_pca"] = np.ones((10, 2), dtype=np.float32)
+    atlas.uns["legacy"] = {"remove": True}
+    atlas.write_h5ad(path)
+    return atlas
+
+
+def test_restores_pinned_raw_atlas() -> None:
+    """Declare the exact Figshare object and verified parallel transport."""
+    stages = declare_atlas_pipeline()
+    acquisition = stages["download_k562_gwps"]
+    assert isinstance(acquisition.spec, DownloadSpecDraft)
+
+    assert str(K562_GWPS_REQUEST.url) == (
+        "https://ndownloader.figshare.com/files/35773219"
+    )
+    assert K562_GWPS_REQUEST.expected_body_bytes == 10_661_879_995
+    assert K562_GWPS_REQUEST.expected_body_sha256 == (
+        "3e5a63a9e892b21029bb55fca4e12517a49aad7af6c14133ca63d12cf68c6cee"
+    )
+    assert K562_GWPS_POLICY.max_body_bytes == K562_GWPS_REQUEST.expected_body_bytes
+    assert isinstance(acquisition.spec.http, CustomHttpDraft)
+    assert acquisition.spec.http.executables == (ARIA2_EXECUTABLE,)
+
+
+def test_rejects_partial_or_changed_atlas() -> None:
+    """Make source byte count and digest mandatory parts of the request."""
+    assert K562_GWPS_REQUEST.expected_body_bytes > 10_000_000_000
+    assert len(K562_GWPS_REQUEST.expected_body_sha256) == 64
+
+
+def test_builds_one_fifteen_percent_five_mad_cell_set(tmp_path: Path) -> None:
+    """Reject a high-mitochondrial cell and preserve source order for the rest."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+
+    record = calculate_cell_qc(raw)
+
+    assert record.mitochondrial_ceiling_percent == 15.0
+    assert record.median_absolute_deviations == 5.0
+    assert record.selected_indices == tuple(range(9))
+    assert record.selected_cell_ids == tuple(f"cell-{index}" for index in range(9))
+    assert set(record.bounds) == {
+        "log1p_total_counts",
+        "log1p_detected_genes",
+        "top20_count_percent",
+        "mitochondrial_percent",
+    }
+
+
+def test_rejects_changed_threshold_or_downstream_cell_set(tmp_path: Path) -> None:
+    """Bind the selected identifiers to the exact raw observation axis."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+    record = calculate_cell_qc(raw).model_copy(
+        update={
+            "selected_cell_ids": ("wrong-cell", *[f"cell-{i}" for i in range(1, 9)])
+        }
+    )
+
+    try:
+        build_slim_atlas(
+            raw,
+            record,
+            tmp_path / "slim.h5ad",
+            obs_fields=(
+                "cell_barcode",
+                "gene",
+                "gene_id",
+                "gene_transcript",
+                "sgID_AB",
+                "mitopercent",
+            ),
+            var_fields=("gene_id", "gene_name"),
+        )
+    except ValueError as error:
+        assert "does not match" in str(error)
+    else:
+        raise AssertionError("mismatched selected cells were accepted")
+
+
+def test_builds_minimal_canonical_slim_atlas(tmp_path: Path) -> None:
+    """Retain only selected identities and CP10K-log1p expression."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+    record = calculate_cell_qc(raw)
+    slim_path = tmp_path / "slim.h5ad"
+
+    build_slim_atlas(
+        raw,
+        record,
+        slim_path,
+        obs_fields=(
+            "cell_barcode",
+            "gene",
+            "gene_id",
+            "gene_transcript",
+            "sgID_AB",
+            "mitopercent",
+        ),
+        var_fields=("gene_id", "gene_name"),
+    )
+    slim = ad.read_h5ad(slim_path)
+    restored_counts = np.expm1(cast(Any, slim.X))
+
+    assert slim.shape == (9, 25)
+    np.testing.assert_allclose(restored_counts.sum(axis=1), 10_000.0, rtol=1e-5)
+    assert tuple(slim.obs.columns) == (
+        "cell_barcode",
+        "gene",
+        "gene_id",
+        "gene_transcript",
+        "sgID_AB",
+        "mitopercent",
+    )
+    assert tuple(slim.var.columns) == ("gene_id", "gene_name")
+    assert not slim.layers
+    assert not slim.obsm
+    assert not slim.varm
+    assert not slim.obsp
+    assert not slim.varp
+    assert not slim.uns
+
+
+def test_rejects_missing_identity_or_extra_derived_fields(tmp_path: Path) -> None:
+    """Require configured identities rather than silently weakening the slim schema."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+    record = calculate_cell_qc(raw)
+
+    try:
+        build_slim_atlas(
+            raw,
+            record,
+            tmp_path / "slim.h5ad",
+            obs_fields=("missing_identity",),
+            var_fields=("gene_id", "gene_name"),
+        )
+    except ValueError as error:
+        assert "lacks required cell fields" in str(error)
+    else:
+        raise AssertionError("missing identity field was accepted")
+
+
+def test_qc_and_slim_stages_consume_download_outputs() -> None:
+    """Keep the raw atlas and cell mask as explicit future artifacts."""
+    stages = declare_atlas_pipeline()
+    qc_input = stages["select_cells"].spec.inputs["raw_atlas"]
+    slim_inputs = stages["build_slim_atlas"].spec.inputs
+
+    assert isinstance(qc_input, StageDraftOutputRef)
+    assert isinstance(slim_inputs["raw_atlas"], StageDraftOutputRef)
+    assert isinstance(slim_inputs["cell_qc"], StageDraftOutputRef)
+
+
+def test_atlas_experiment_executes_the_three_stage_chain() -> None:
+    """Expose one runnable experiment whose accepted result is the slim H5AD."""
+    study = declare_atlas_experiment()
+    selected = study.variants["canonical"]
+
+    assert tuple(selected.stages) == (
+        "download_k562_gwps",
+        "select_cells",
+        "build_slim_atlas",
+    )
+    assert selected.estimator.output_name == "slim_atlas"

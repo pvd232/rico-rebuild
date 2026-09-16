@@ -1,1 +1,8 @@
-"""Workspace-owned stages and provenance extensions for mantra_rebuild."""
+"""Build MANTRA data and models through verified VIPER stages."""
+
+from mantra_rebuild.identifiers import GeneCatalog, GeneIdentity
+
+__all__ = [
+    "GeneCatalog",
+    "GeneIdentity",
+]

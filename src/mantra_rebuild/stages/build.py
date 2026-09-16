@@ -1,10 +1,10 @@
 """Execute the example build stage."""
 
 from mantra_rebuild.config import BuildConfig
-from viper.stages import build
+from viper.stages import build as build_stage
 
 
-@build(config=BuildConfig)
+@build_stage(config=BuildConfig)
 def build(context) -> None:
     """Write the declared result output from verified inputs."""
     source = next(iter(context.inputs.values()))

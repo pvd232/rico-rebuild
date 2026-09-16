@@ -1,10 +1,10 @@
 """Execute the example diagnostic stage."""
 
 from mantra_rebuild.config import DiagnosticConfig
-from viper.stages import diagnostic
+from viper.stages import diagnostic as diagnostic_stage
 
 
-@diagnostic(config=DiagnosticConfig)
+@diagnostic_stage(config=DiagnosticConfig)
 def diagnostic(context) -> None:
     """Write the declared report output from verified inputs."""
     source = next(iter(context.inputs.values()))

@@ -1,10 +1,10 @@
 """Execute the example embed stage."""
 
 from mantra_rebuild.config import EmbedConfig
-from viper.stages import embed
+from viper.stages import embed as embed_stage
 
 
-@embed(config=EmbedConfig)
+@embed_stage(config=EmbedConfig)
 def embed(context) -> None:
     """Write the declared embedding output from verified inputs."""
     source = next(iter(context.inputs.values()))
