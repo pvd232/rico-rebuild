@@ -1,0 +1,302 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  prior_inventory:
+    kind: file
+    path: experiments/k562_prior_inventory/runs/canonical/01M2N0F1YAJSS2EHPJ7Y6CVH21/artifacts/inventory_k562_priors/prior_inventory/prior_inventory.json
+    relative_path: prior_inventory.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/k562/prior_inventory.py
+  symbol: prior_inventory
+  sha256: 715f5c213a2b3464937ae35caf81ac509c02a90e66fc4fe9b0271a0175503e79
+  bytes: 1301
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: PriorInventoryConfig
+  sha256: dd02cf85e684bc4e4cdd45b4f3318716fc7b2aed8118dd8a5480e2ca3c2a9494
+  bytes: 6846
+reuse: never
+file_access: unrestricted
+inputs:
+  source_set__alphagenome:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/alphagenome.json
+    data_role: benchmark
+  source_set__alphagenome_regulatory_tracks:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/alphagenome_regulatory_tracks.json
+    data_role: benchmark
+  source_set__chromatin_accessibility:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/chromatin_accessibility.json
+    data_role: benchmark
+  source_set__depmap_essentiality:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/depmap_essentiality.json
+    data_role: benchmark
+  source_set__dna_motif:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/dna_motif.json
+    data_role: benchmark
+  source_set__esmc:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/esmc.json
+    data_role: benchmark
+  source_set__fitness_regime:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/fitness_regime.json
+    data_role: benchmark
+  source_set__gencode_annotation:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/gencode_annotation.json
+    data_role: benchmark
+  source_set__gene_family:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/gene_family.json
+    data_role: benchmark
+  source_set__go_localized_string:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/go_localized_string.json
+    data_role: benchmark
+  source_set__gocam_mechanistic:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/gocam_mechanistic.json
+    data_role: benchmark
+  source_set__histone_chromatin:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/histone_chromatin.json
+    data_role: benchmark
+  source_set__joung_tfatlas:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/joung_tfatlas.json
+    data_role: benchmark
+  source_set__metabolomics:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/metabolomics.json
+    data_role: benchmark
+  source_set__pathway_hallmark:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/pathway_hallmark.json
+    data_role: benchmark
+  source_set__pathways_highres:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/pathways_highres.json
+    data_role: benchmark
+  source_set__ppi_union:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/ppi_union.json
+    data_role: benchmark
+  source_set__protein_domains:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/protein_domains.json
+    data_role: benchmark
+  source_set__ptm_uniprot:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/ptm_uniprot.json
+    data_role: benchmark
+  source_set__regulatory_hocomoco_union:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/regulatory_hocomoco_union.json
+    data_role: benchmark
+  source_set__rna_biology:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/rna_biology.json
+    data_role: benchmark
+  source_set__subcellular:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/subcellular.json
+    data_role: benchmark
+  source_set__tf_motif_binding:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/tf_motif_binding.json
+    data_role: benchmark
+  source_set__tissue_expression:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/source_sets/tissue_expression.json
+    data_role: benchmark
+  parity_report__alphagenome:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/alphagenome.json
+    data_role: benchmark
+  parity_report__depmap_essentiality:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/depmap_essentiality.json
+    data_role: benchmark
+  parity_report__dna_motif:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/dna_motif.json
+    data_role: benchmark
+  parity_report__esmc:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/esmc.json
+    data_role: benchmark
+  parity_report__fitness_regime:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/fitness_regime.json
+    data_role: benchmark
+  parity_report__gene_family:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/gene_family.json
+    data_role: benchmark
+  parity_report__go_localized_string:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/go_localized_string.json
+    data_role: benchmark
+  parity_report__gocam_mechanistic:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/gocam_mechanistic.json
+    data_role: benchmark
+  parity_report__metabolomics:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/metabolomics.json
+    data_role: benchmark
+  parity_report__pathway_hallmark:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/pathway_hallmark.json
+    data_role: benchmark
+  parity_report__pathways_highres:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/pathways_highres.json
+    data_role: benchmark
+  parity_report__protein_domains:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/protein_domains.json
+    data_role: benchmark
+  parity_report__ptm_uniprot:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/ptm_uniprot.json
+    data_role: benchmark
+  parity_report__regulatory_hocomoco_union:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/regulatory_hocomoco_union.json
+    data_role: benchmark
+  parity_report__rna_biology:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/rna_biology.json
+    data_role: benchmark
+  parity_report__subcellular:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/subcellular.json
+    data_role: benchmark
+  parity_report__tf_motif_binding:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/tf_motif_binding.json
+    data_role: benchmark
+  parity_report__tissue_expression:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/parity_reports/tissue_expression.json
+    data_role: benchmark
+  compressed_manifest:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/compressed_manifest.json
+    data_role: benchmark
+  family64_build_config:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/family64_build_config.yaml
+    data_role: benchmark
+  family64_source_paths:
+    kind: external
+    source:
+      kind: local
+      path: evidence/k562/prior_inventory/family64_source_paths.yaml
+    data_role: benchmark
+config:
+  schema_version: 2
+  legacy_source_commit: 6bedf04247d76738ff57ff51153166bde9757c10
