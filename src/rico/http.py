@@ -41,6 +41,28 @@ def observe_aria2_executable() -> ExternalExecutableSpec:
 ARIA2_EXECUTABLE = observe_aria2_executable()
 
 
+def _aria2_command(context: HttpContext[Aria2Config], terminal_url: str) -> list[str]:
+    """Build the bounded transfer command without preallocating the destination."""
+    return [
+        str(context.executables["aria2c"]),
+        "--allow-overwrite=true",
+        "--auto-file-renaming=false",
+        "--check-certificate=true",
+        "--continue=true",
+        f"--connect-timeout={context.config.connection_timeout_seconds}",
+        f"--dir={context.destination.parent}",
+        "--file-allocation=none",
+        f"--max-connection-per-server={context.config.connections}",
+        f"--max-tries={context.config.retries}",
+        "--min-split-size=16M",
+        f"--out={context.destination.name}",
+        f"--retry-wait={context.config.retry_wait_seconds}",
+        f"--split={context.config.connections}",
+        "--summary-interval=30",
+        terminal_url,
+    ]
+
+
 @http(id="aria2", config=Aria2Config, executables=(ARIA2_EXECUTABLE,))
 def transfer_with_aria2(context: HttpContext[Aria2Config]) -> HttpResult:
     """Resolve the terminal URL, then download it with bounded parallel ranges."""
@@ -67,23 +89,7 @@ def transfer_with_aria2(context: HttpContext[Aria2Config]) -> HttpResult:
         )
 
     context.destination.parent.mkdir(parents=True, exist_ok=True)
-    command = [
-        str(context.executables["aria2c"]),
-        "--allow-overwrite=true",
-        "--auto-file-renaming=false",
-        "--check-certificate=true",
-        "--continue=true",
-        f"--connect-timeout={context.config.connection_timeout_seconds}",
-        f"--dir={context.destination.parent}",
-        f"--max-connection-per-server={context.config.connections}",
-        f"--max-tries={context.config.retries}",
-        "--min-split-size=16M",
-        f"--out={context.destination.name}",
-        f"--retry-wait={context.config.retry_wait_seconds}",
-        f"--split={context.config.connections}",
-        "--summary-interval=30",
-        terminal_url,
-    ]
+    command = _aria2_command(context, terminal_url)
     subprocess.run(command, check=True, timeout=context.policy.timeout_seconds)
     return HttpResult(
         body=context.destination,

@@ -7,11 +7,9 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from rico.cell_types.k562.atlas import (
-    build_slim_atlas,
-    calculate_cell_qc,
-    inspect_raw_atlas,
-)
+from rico.cell_types.k562.atlas import build_slim_atlas, calculate_cell_qc
+from rico.config import Aria2Config
+from rico.http import ARIA2_EXECUTABLE, _aria2_command
 from rico.plans.k562.atlas_foundation import (
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
@@ -19,9 +17,8 @@ from rico.plans.k562.atlas_foundation import (
     declare_atlas_experiment,
     declare_atlas_pipeline,
 )
-from rico.http import ARIA2_EXECUTABLE
 from viper.authoring import DownloadSpecDraft, StageDraftOutputRef
-from viper.http import CustomHttpDraft
+from viper.http import CustomHttpDraft, HttpContext
 
 
 def _write_raw_atlas(path: Path) -> ad.AnnData:
@@ -83,26 +80,25 @@ def test_rejects_partial_or_changed_atlas() -> None:
     assert len(K562_GWPS_REQUEST.expected_body_sha256) == 64
 
 
-def test_inspects_raw_atlas_without_transforming_it(tmp_path: Path) -> None:
-    """Record source axes and annotations before downstream processing."""
-    raw = tmp_path / "raw.h5ad"
-    _write_raw_atlas(raw)
-
-    inventory = inspect_raw_atlas(raw)
-
-    assert inventory.source_bytes == raw.stat().st_size
-    assert (inventory.cells, inventory.genes) == (10, 25)
-    assert inventory.observation_fields == (
-        "cell_barcode",
-        "gene",
-        "gene_id",
-        "gene_transcript",
-        "sgID_AB",
-        "mitopercent",
-        "cell_cycle",
+def test_aria2_starts_transfer_without_preallocating_signed_source(
+    tmp_path: Path,
+) -> None:
+    """Use Figshare's short-lived signed URL before allocating the 10.6 GB file."""
+    destination = tmp_path / "raw.h5ad"
+    context = HttpContext(
+        request=K562_GWPS_REQUEST,
+        credential=None,
+        workspace=tmp_path,
+        destination=destination,
+        policy=K562_GWPS_POLICY,
+        config=Aria2Config(),
+        executables={"aria2c": Path("/usr/local/bin/aria2c")},
     )
-    assert inventory.variable_fields == ("gene_id", "gene_name", "chr", "derived_score")
-    assert inventory.layers == ("scaled",)
+
+    command = _aria2_command(context, "https://example.com/signed-source")
+
+    assert "--file-allocation=none" in command
+    assert command[-1] == "https://example.com/signed-source"
 
 
 def test_builds_one_fifteen_percent_five_mad_cell_set(tmp_path: Path) -> None:
@@ -242,10 +238,10 @@ def test_atlas_experiment_executes_the_three_stage_chain() -> None:
     assert selected.estimator.output_name == "slim_atlas"
 
 
-def test_atlas_download_experiment_stops_after_source_inspection() -> None:
-    """Stop before quality control or construction of the slim atlas."""
+def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
+    """Stop after VIPER verifies the raw atlas bytes."""
     study = declare_atlas_download_experiment()
     selected = study.variants["figshare_35773219"]
 
-    assert tuple(selected.stages) == ("download_k562_gwps", "inspect_k562_gwps")
-    assert selected.estimator.output_name == "source_inventory"
+    assert tuple(selected.stages) == ("download_k562_gwps",)
+    assert selected.estimator.output_name == "raw_atlas"

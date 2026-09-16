@@ -64,39 +64,6 @@ class CellQcRecord(AtlasRecord):
         return self
 
 
-class RawAtlasInventory(AtlasRecord):
-    """Record the structure exposed by the pinned raw K562 atlas."""
-
-    source_bytes: int = Field(gt=0, description="Byte count of the downloaded H5AD.")
-    cells: int = Field(gt=0, description="Number of cells on the observation axis.")
-    genes: int = Field(gt=0, description="Number of genes on the variable axis.")
-    observation_fields: tuple[str, ...] = Field(
-        description="Ordered cell-annotation columns available in the source."
-    )
-    variable_fields: tuple[str, ...] = Field(
-        description="Ordered gene-annotation columns available in the source."
-    )
-    layers: tuple[str, ...] = Field(
-        description="Ordered expression layers available in the source."
-    )
-
-
-def inspect_raw_atlas(raw_h5ad: Path) -> RawAtlasInventory:
-    """Read the H5AD header and record its axes and annotation fields."""
-    atlas = ad.read_h5ad(raw_h5ad, backed="r")
-    try:
-        return RawAtlasInventory(
-            source_bytes=raw_h5ad.stat().st_size,
-            cells=atlas.n_obs,
-            genes=atlas.n_vars,
-            observation_fields=tuple(str(value) for value in atlas.obs.columns),
-            variable_fields=tuple(str(value) for value in atlas.var.columns),
-            layers=tuple(sorted(str(value) for value in atlas.layers)),
-        )
-    finally:
-        atlas.file.close()
-
-
 def _dense_rows(matrix: object) -> np.ndarray:
     """Return one bounded expression slice as a numeric two-dimensional array."""
     if sparse.issparse(matrix):
