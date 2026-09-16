@@ -1,0 +1,63 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  gears_archive:
+    kind: file
+    path: experiments/k562_gears_download/runs/harvard_dataverse_7458695/01M2MX3AZT9ACGJP9B7RWVMFZ9/artifacts/download_gears_k562/gears_archive/replogle_k562_essential.zip
+    relative_path: replogle_k562_essential.zip
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  gears_archive:
+    kind: http
+    method: GET
+    url: https://dataverse.harvard.edu/api/access/datafile/7458695
+    headers: {}
+    version: harvard-dataverse-file-7458695
+    expected_body_sha256: e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319
+    expected_body_bytes: 669703049
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: de1a7449bd40d1c3ebe732f84c1e1ae17b01dcc9c7fadf705ee818a61558b153
+    bytes: 3538
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: 9b04db2ae492702a5196ca80a0beb714c2a1cbd80a2351c28b7d0fb2cb8db426
+    bytes: 5545
+  config:
+    schema_version: 2
+    connections: 8
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: 8be1f2a54c97024e9ee289a5684ed03b7854fbd8fd7992e23b1bdbb23687b778
+    bytes: 3348688
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - dvn-cloud-iqss.s3.amazonaws.com
+  - dataverse.harvard.edu
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 1
+  max_body_bytes: 669703049
+  timeout_seconds: 3600.0
