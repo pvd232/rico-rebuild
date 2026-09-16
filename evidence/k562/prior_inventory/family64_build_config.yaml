@@ -1,0 +1,37 @@
+run_name: family64_repro
+label: mixed_src_snk_ripple_raw_pen1
+base_input_root: experiments/v1938_sota_clean_repro/inputs
+coefficient_root: experiments/v1938_sota_clean_repro/inputs/coefficient_targets
+source_paths_file: experiments/v1938_sota_clean_repro/specs/paths/family64_source_paths.yaml
+reference_family_npz: experiments/v1938_sota_clean_repro/inputs/parity_targets/mixed_src_snk_ripple_raw_pen1_family64/family64_candidate.npz
+regulatory_pca_dim: 512
+interaction_pca_dim: 256
+seed: 0
+pca_seed: 0
+device: cuda
+graph_operator_names:
+  - grn_ppr_src
+  - grn_ppr_snk
+  - grn_ripple
+raw_operators:
+  - grn_ripple
+source_names:
+  - corum
+  - ppi_spectral
+  - joung_ppr_src
+  - joung_ppr_snk
+  - joung_ripple
+  - regulatory_no_corum
+  - interaction
+historical_joung_names:
+  - joung_ppr_src
+  - joung_ppr_snk
+  - joung_ripple
+penalties:
+  corum: 1.0
+  ppi_spectral: 0.25
+  joung_ppr_src: 1.0
+  joung_ppr_snk: 1.0
+  joung_ripple: 1.0
+  regulatory_no_corum: 1.0
+  interaction: 1.0

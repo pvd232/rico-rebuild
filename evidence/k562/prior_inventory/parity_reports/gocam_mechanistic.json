@@ -1,0 +1,98 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_gocam_parity.py"
+  ],
+  "comparison": {
+    "arrays": {
+      "E": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": 0.0,
+        "rebuilt_array_sha256": "86a28b50b35a7817a34f22624bb1ab4edc9aa83bf6807c369c52e068f4e91555",
+        "rebuilt_dtype": "float32",
+        "rebuilt_shape": [
+          2057,
+          256
+        ],
+        "shape_match": true,
+        "target_array_sha256": "86a28b50b35a7817a34f22624bb1ab4edc9aa83bf6807c369c52e068f4e91555",
+        "target_dtype": "float32",
+        "target_shape": [
+          2057,
+          256
+        ]
+      },
+      "mask": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": null,
+        "rebuilt_array_sha256": "d9257df5cb18617efe838f5535decb904f27d134e787ed0f491e9b14d02aa671",
+        "rebuilt_dtype": "bool",
+        "rebuilt_shape": [
+          2057
+        ],
+        "shape_match": true,
+        "target_array_sha256": "d9257df5cb18617efe838f5535decb904f27d134e787ed0f491e9b14d02aa671",
+        "target_dtype": "bool",
+        "target_shape": [
+          2057
+        ]
+      },
+      "pert_names": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": null,
+        "rebuilt_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "rebuilt_dtype": "object",
+        "rebuilt_shape": [
+          2057
+        ],
+        "shape_match": true,
+        "target_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "target_dtype": "object",
+        "target_shape": [
+          2057
+        ]
+      }
+    },
+    "exact_array_match": true,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/parity/derived/mechanistic_rows.npz",
+    "rebuilt_sha256": "2309ce64d81eb822d46b39e122fc7f683cc5d71ba5d4f8c7dc746a32a5889554",
+    "target_path": "SOTA/sota2/artifacts/priors/gocam/GO_CAM_MECH.npz",
+    "target_sha256": "2309ce64d81eb822d46b39e122fc7f683cc5d71ba5d4f8c7dc746a32a5889554"
+  },
+  "finished_utc": "2026-07-24T07:22:04Z",
+  "historical_builder": {
+    "git_commit": "718d08cb6361404ab9e11977bb560b7249d911a7",
+    "tree_path": "sota4/src/mantra_sota3/priors/gocam.py"
+  },
+  "prior_id": "gocam_mechanistic",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_gocam_parity.py",
+  "producer_sha256": "e2411d5cf835cbea8a31a6c24435e3f53218b0f7932b5672118a7340c280c549",
+  "schema_version": "source_to_target_parity_report.v1",
+  "source_evidence": {
+    "go_obo_path": {
+      "bytes": 31933366,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/gene_ontology/go-basic.obo",
+      "sha256": "eee63704b5fe1c4680440341e07e759e92a472f3d30272e4f47497aa97943391"
+    },
+    "gocam_ttl_tar_gz": {
+      "bytes": 3466711,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/gene_ontology_gocam_release/pathway_like_go_cams.ttl.tar.gz",
+      "sha256": "5675e36ddee332d5e8b6d22fdd826427741eb570cddc0d3f32f8d64d036df661"
+    },
+    "hgnc_complete_path": {
+      "bytes": 34057919,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/hgnc/hgnc_complete_set.json",
+      "sha256": "5476fb69d4d804456df8f091678b89ee1e90e1fcb0418a038e67d030fb49cddb"
+    },
+    "split_npz": {
+      "bytes": 14398,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/perturbation_vocabulary/gocam_build_split_perts.npz",
+      "sha256": "8abc261b546a7f45ee49bdfc0e729d1df05abdbeea1a02c4ea2ada816325127d"
+    }
+  },
+  "started_utc": "2026-07-24T07:21:53Z",
+  "status": "passed"
+}

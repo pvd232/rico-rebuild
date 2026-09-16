@@ -1,0 +1,184 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_historical_composite_prior_parity.py"
+  ],
+  "comparison": {
+    "arrays": {
+      "E": {
+        "differing_value_count": 0,
+        "exact_value_match": true,
+        "max_abs_diff": 0.0,
+        "rebuilt_dtype": "float32",
+        "rebuilt_shape": [
+          2003,
+          2185
+        ],
+        "shape_match": true,
+        "target_dtype": "float32",
+        "target_shape": [
+          2003,
+          2185
+        ]
+      },
+      "mask": {
+        "dtype": "bool",
+        "exact_value_match": true,
+        "shape": [
+          2003
+        ]
+      },
+      "pert_names": {
+        "dtype": "object",
+        "exact_value_match": true,
+        "shape": [
+          2003
+        ]
+      }
+    },
+    "exact_array_match": true,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/parity/derived/source_rebuilt_rows.npz",
+    "rebuilt_sha256": "40db97dcfffbe98247cc2a063a405cb41c03786c9de6602d00aca9b86d6a1903",
+    "target_path": "experiments/inputs/biological_prior_rows/go/go_localized_string2185.npz",
+    "target_sha256": "a67a8dac8235c52cefed440f0c50ec290e30b0a89be819c96c288d1ca977eac3"
+  },
+  "finished_utc": "2026-07-27T23:12:29Z",
+  "historical_contract": {
+    "core_gene_count": 1929,
+    "fit_derived_standardization": true,
+    "go_row_normalization_count": 2,
+    "go_squared_weight": 0.5,
+    "go_string_width": 2185,
+    "go_width": 256,
+    "registered_target_excludes_coverage_column": true,
+    "string_adjacency_width": 1929,
+    "string_edge_threshold": 0.8,
+    "string_row_normalization_count": 2,
+    "string_squared_weight": 0.5
+  },
+  "prior_id": "go_localized_string",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_go_string_parity.py",
+  "producer_sha256": "6d153707560919e7464004e4a3847c172ea8ae9ac4eae4ec5737a0c773fbed43",
+  "schema_version": "source_to_target_parity_report.v2",
+  "source_evidence": {
+    "go_projection_rows": {
+      "bytes": 1817149,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/go_projection_rows.npz",
+      "sha256": "10a4ec2cd1bc799165a9a19da825f2b8b569c2220f54c0446782beecb0ff7927"
+    },
+    "historical_split": {
+      "bytes": 3242593,
+      "path": "SOTA/sota5/artifacts/ridge_identity_plus_control/sources/tmp_clean96_for_followup/PERT_PRIOR_FEATURES.npz",
+      "sha256": "3e66e74670495dc6829f51d623a9721c694bc4c52ab2bba978643b545aad1ad5"
+    },
+    "perturbation_row_axis": {
+      "bytes": 26484,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/perturbation_row_axis.json",
+      "sha256": "51c44c58af94b4f2a78775569b45207e5f81efb1d1eefb3b867a188d9590d5fb"
+    },
+    "string_graph_vocabulary": {
+      "bytes": 111869,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/string_graph_vocabulary.json",
+      "sha256": "b466aa69e8eb02cbe22c1ea0ad2316e371ae0f8f19c0f3a7af1d3f6753f74378"
+    },
+    "string_weighted_graph": {
+      "bytes": 3364599,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/string_weighted_graph.npz",
+      "sha256": "98a336a64f2ded344eacb33ecf2f1a6c40106f55ba91ac0d375552deafc53e05"
+    }
+  },
+  "source_intermediate_to_historical_split": {
+    "fit": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        1427,
+        2185
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        1427,
+        2185
+      ]
+    },
+    "hold": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        273,
+        2185
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        273,
+        2185
+      ]
+    },
+    "tune": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        357,
+        2185
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        357,
+        2185
+      ]
+    }
+  },
+  "started_utc": "2026-07-27T23:12:28Z",
+  "source_native_rebuild": {
+    "historical_parity_limitations": [
+      "historical_randomized_coordinates_not_independently_reproduced"
+    ],
+    "independent_raw_source_to_source_native_rebuild": true,
+    "report_path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/parity/GO_SOURCE_NATIVE_BUILD_REPORT.json",
+    "report_sha256": "ac5d2ed20176c1f25f3840def503b36fc175b8aa607dff6260f5ad79fb2998df",
+    "status": "complete"
+  },
+  "status": "source_native_rebuild_complete_historical_coordinates_divergent",
+  "raw_go_projection_closure_sweep": {
+    "best_candidate": {
+      "differing_value_count": 493098,
+      "maximum_absolute_difference": 7.099658250808716e-05,
+      "root_mean_squared_difference": 2.6588139198079128e-06,
+      "python_hash_seed": 74
+    },
+    "candidate_count": 259,
+    "exact_match_found": false,
+    "result_path": "experiments/v1938_sota_clean_repro/diagnostics/GO_PROJECTION_HASH_SEED_SWEEP_RESULTS.json",
+    "result_sha256": "99b78bbff474dcafaba9e19fe543c7c0f0d5e232f1d93393490c9a8021090118",
+    "tested_python_hash_seeds": {
+      "contiguous_range": [
+        0,
+        255
+      ],
+      "additional": [
+        343,
+        376,
+        1597
+      ]
+    }
+  },
+  "unresolved_stages": [
+    {
+      "reason": "The historical GO projection iterated ancestor terms through Python sets without recording PYTHONHASHSEED.",
+      "stage": "raw_go_files_to_frozen_go_projection_rows"
+    },
+    {
+      "reason": "The localized weighted graph is exact, but this report does not claim that its raw STRING parser was replayed.",
+      "stage": "raw_string_files_to_frozen_weighted_graph"
+    }
+  ]
+}

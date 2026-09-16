@@ -1,0 +1,539 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_esmc_composite_parity.py",
+    "--device",
+    "cuda",
+    "--checkpoint-every",
+    "25"
+  ],
+  "elapsed_seconds": 150.09268162795343,
+  "environment": {
+    "device": "cuda",
+    "esm": "3.2.1",
+    "gpu": "NVIDIA L4",
+    "numpy": "1.26.4",
+    "python": "3.13.9",
+    "scikit_learn": "1.7.2",
+    "torch": "2.10.0+cu129"
+  },
+  "finished_utc": "2026-07-24T17:20:00Z",
+  "interpretation": {
+    "active_slice_defect": "the realized 770-column source includes one standardized GRN-ripple coordinate beyond the 769-column ESM composite block",
+    "fusion": "equal-width concatenation after independent row-L2 normalization gives each 256-column modality unit row norm when present"
+  },
+  "parity_claims": {
+    "composite_to_intended_active_block_exact": true,
+    "constituent_to_composite_exact": true,
+    "independent_raw_go_to_go_projection_executed": false,
+    "independent_raw_ppi_to_ppi_projection_executed": false,
+    "independent_sequence_to_esmc_projection_exact": true,
+    "realized_active_named_slice_exact": true
+  },
+  "prior_id": "esmc",
+  "producer": {
+    "bytes": 27314,
+    "path": "experiments/v1938_sota_clean_repro/scripts/rebuild_esmc_composite_parity.py",
+    "sha256": "d6fd44ab7d2dcbb71c7a9b28dbe3101c06e6dc71d9041bbf5e5272d3bdf1f977"
+  },
+  "schema_version": "source_to_target_parity_report.v2",
+  "source_evidence": {
+    "active_prior": {
+      "bytes": 8670491,
+      "path": "SOTA/sota5/artifacts/ridge_identity_plus_control/priors/go_ag96_plus_esmc300_grn_ripple/PERT_PRIOR_FEATURES.npz",
+      "sha256": "de57f92fb510b99832ce884ecec1e86507eeff3140587c386bf552ac642b5191"
+    },
+    "atlas": {
+      "bytes": 10965353456,
+      "path": "nuevo/data/archive/k562_gwps_essential_atlas_slim.h5ad",
+      "sha256": "51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060"
+    },
+    "checkpoint": {
+      "bytes": 1332095738,
+      "expected_sha256": "323dff9fbf3fef297a74f4f18b6528e6f2e599b0bcf72b6927516804015becea",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/sources/esmc_checkpoint/esmc_300m_2024_12_v0.pth",
+      "sha256": "323dff9fbf3fef297a74f4f18b6528e6f2e599b0bcf72b6927516804015becea",
+      "sha256_matches_expected": true
+    },
+    "go_projection": {
+      "bytes": 1817149,
+      "expected_sha256": "10a4ec2cd1bc799165a9a19da825f2b8b569c2220f54c0446782beecb0ff7927",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/historical_inputs/go_projection.npz",
+      "sha256": "10a4ec2cd1bc799165a9a19da825f2b8b569c2220f54c0446782beecb0ff7927",
+      "sha256_matches_expected": true
+    },
+    "grn_projection": {
+      "bytes": 2141955,
+      "path": "experiments/inputs/biological_prior_rows/raw/grn/original_archive_recovery/go_priors_donor/grn_ripple_d256.npz",
+      "sha256": "9a5147bb998f77edd42ff7304898bfc87daa7445de41474e60cb2314964d4de6"
+    },
+    "historical_composite": {
+      "bytes": 5653146,
+      "path": "SOTA/sota5/artifacts/go_string_ag_tf_control_gated_sources/esmc_prior/PERT_PRIOR_FEATURES.npz",
+      "sha256": "d19ced3e75689942528f613c575166655b58ea84c6f05d1a06452e833cd19a59"
+    },
+    "historical_projection": {
+      "bytes": 1891825,
+      "expected_sha256": "8bdf1e232dbf00c27d768c69cb7e2e95dfb761cbaedaccd0fb88ec16e6ca9682",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/sequence_projection.npz",
+      "sha256": "8bdf1e232dbf00c27d768c69cb7e2e95dfb761cbaedaccd0fb88ec16e6ca9682",
+      "sha256_matches_expected": true
+    },
+    "historical_sequence": {
+      "bytes": 7691648,
+      "expected_sha256": "dec9ceccabe6018d2d14dc164f7fb930da6fa670317dc76cba6482795eef79e7",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/sequence_embeddings.npy",
+      "sha256": "dec9ceccabe6018d2d14dc164f7fb930da6fa670317dc76cba6482795eef79e7",
+      "sha256_matches_expected": true
+    },
+    "historical_sequence_mask": {
+      "bytes": 2131,
+      "expected_sha256": "23a32b97fbe6c9bd65222ff71e3de127a83c8723b7b616d4e32166bd44e5d864",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/sequence_mask.npy",
+      "sha256": "23a32b97fbe6c9bd65222ff71e3de127a83c8723b7b616d4e32166bd44e5d864",
+      "sha256_matches_expected": true
+    },
+    "ppi_projection": {
+      "bytes": 1892415,
+      "expected_sha256": "7e78b2dc65a039ff43f1739d712c231e6c9e36895865b25772830fe2a055baf8",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/historical_inputs/ppi_spectral_projection.npz",
+      "sha256": "7e78b2dc65a039ff43f1739d712c231e6c9e36895865b25772830fe2a055baf8",
+      "sha256_matches_expected": true
+    },
+    "sequence_json": {
+      "bytes": 5825905,
+      "expected_sha256": "ba47c061fd284c7f7ff30c869e8da3ab5e073b71743801081d108c10a0a74590",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/sources/uniprot_sequences/regulator_sequences.json",
+      "sha256": "ba47c061fd284c7f7ff30c869e8da3ab5e073b71743801081d108c10a0a74590",
+      "sha256_matches_expected": true
+    },
+    "vocabulary": {
+      "bytes": 22353,
+      "expected_sha256": "4dd332968e282d853d20e58c3c93e033e6a1e7e6dd2488c6dd756ece5189e42f",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/historical_inputs/perturbation_target_vocab.json",
+      "sha256": "4dd332968e282d853d20e58c3c93e033e6a1e7e6dd2488c6dd756ece5189e42f",
+      "sha256_matches_expected": true
+    }
+  },
+  "stages": {
+    "composite_to_active_family_source": {
+      "intended_block": {
+        "column_range": [
+          2283,
+          3052
+        ],
+        "comparisons": {
+          "fit": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              1427,
+              769
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              1427,
+              769
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "hold": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              273,
+              769
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              273,
+              769
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "tune": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              357,
+              769
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              357,
+              769
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          }
+        },
+        "composition": "768 standardized composite coordinates plus one standardized split-local coverage indicator",
+        "output": {
+          "bytes": 5805471,
+          "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/intended_esmc_composite_block.npz",
+          "sha256": "eb219b7a5f874a7f999690d20474209120d82cb8c8471b629b3b6cac7080867f"
+        },
+        "width": 769
+      },
+      "realized_named_slice": {
+        "column_range": [
+          2283,
+          3053
+        ],
+        "comparisons": {
+          "fit": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              1427,
+              770
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              1427,
+              770
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "hold": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              273,
+              770
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              273,
+              770
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "tune": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              357,
+              770
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              357,
+              770
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          }
+        },
+        "composition": "intended 769-column ESM composite block plus the first standardized grn_ripple coordinate",
+        "historical_name": "esmc_prior770_raw",
+        "output": {
+          "bytes": 5806590,
+          "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/realized_esmc_named_slice.npz",
+          "sha256": "9bb1901692479fa85022ee7ff45e540257f91e58c32288afee13c19de09dd42f"
+        },
+        "width": 770
+      }
+    },
+    "constituent_projection_to_composite": {
+      "block_names": [
+        "GO",
+        "ppi_spectral",
+        "ESM"
+      ],
+      "block_widths": [
+        256,
+        256,
+        256
+      ],
+      "comparison": {
+        "actual": {
+          "bytes": 5653146,
+          "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/composite_features.npz",
+          "sha256": "80786b07b15b7264984c731a1a689748d4a45da6b27ce9448c4f6a18eeeafd20"
+        },
+        "arrays": {
+          "block_names": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              3
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              3
+            ]
+          },
+          "block_start": {
+            "actual_dtype": "int64",
+            "actual_shape": [
+              3
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "int64",
+            "expected_shape": [
+              3
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "block_stop": {
+            "actual_dtype": "int64",
+            "actual_shape": [
+              3
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "int64",
+            "expected_shape": [
+              3
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "feature_names": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              768
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              768
+            ]
+          },
+          "features_fit": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              1384,
+              768
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              1384,
+              768
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "features_hold": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              273,
+              768
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              273,
+              768
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "features_tune": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              346,
+              768
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              346,
+              768
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "perts_fit": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              1384
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              1384
+            ]
+          },
+          "perts_hold": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              273
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              273
+            ]
+          },
+          "perts_tune": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              346
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              346
+            ]
+          }
+        },
+        "exact_match": true,
+        "expected": {
+          "bytes": 5653146,
+          "path": "SOTA/sota5/artifacts/go_string_ag_tf_control_gated_sources/esmc_prior/PERT_PRIOR_FEATURES.npz",
+          "sha256": "d19ced3e75689942528f613c575166655b58ea84c6f05d1a06452e833cd19a59"
+        }
+      },
+      "formula": "concat(row_l2(GO), row_l2(ppi_spectral), row_l2(ESM))"
+    },
+    "esmc_embedding_to_projection": {
+      "comparison": {
+        "actual": {
+          "bytes": 1891825,
+          "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/sequence_projection.npz",
+          "sha256": "8bdf1e232dbf00c27d768c69cb7e2e95dfb761cbaedaccd0fb88ec16e6ca9682"
+        },
+        "arrays": {
+          "E": {
+            "actual_dtype": "float32",
+            "actual_shape": [
+              2003,
+              256
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "float32",
+            "expected_shape": [
+              2003,
+              256
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "mask": {
+            "actual_dtype": "bool",
+            "actual_shape": [
+              2003
+            ],
+            "differing_value_count": 0,
+            "exact_match": true,
+            "expected_dtype": "bool",
+            "expected_shape": [
+              2003
+            ],
+            "maximum_absolute_difference": 0.0,
+            "mean_absolute_difference": 0.0,
+            "root_mean_squared_difference": 0.0
+          },
+          "pert_names": {
+            "actual_dtype": "object",
+            "actual_shape": [
+              2003
+            ],
+            "exact_match": true,
+            "expected_dtype": "object",
+            "expected_shape": [
+              2003
+            ]
+          }
+        },
+        "exact_match": true,
+        "expected": {
+          "bytes": 1891825,
+          "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/sequence_projection.npz",
+          "sha256": "8bdf1e232dbf00c27d768c69cb7e2e95dfb761cbaedaccd0fb88ec16e6ca9682"
+        }
+      },
+      "parameters": {
+        "components": 256,
+        "duplicate_count": 18,
+        "duplicate_policy": "mask_keep_first",
+        "method": "PCA",
+        "random_state": 0,
+        "row_norm_epsilon": 1e-08,
+        "svd_solver": "randomized"
+      }
+    },
+    "uniprot_sequence_to_esmc_embedding": {
+      "comparison": {
+        "actual_dtype": "float32",
+        "actual_shape": [
+          2003,
+          960
+        ],
+        "differing_value_count": 0,
+        "exact_match": true,
+        "expected_dtype": "float32",
+        "expected_shape": [
+          2003,
+          960
+        ],
+        "maximum_absolute_difference": 0.0,
+        "mean_absolute_difference": 0.0,
+        "root_mean_squared_difference": 0.0
+      },
+      "execution_mode": "single_sequence",
+      "mask_comparison": {
+        "actual_dtype": "bool",
+        "actual_shape": [
+          2003
+        ],
+        "differing_value_count": 0,
+        "exact_match": true,
+        "expected_dtype": "bool",
+        "expected_shape": [
+          2003
+        ],
+        "maximum_absolute_difference": 0.0,
+        "mean_absolute_difference": 0.0,
+        "root_mean_squared_difference": 0.0
+      },
+      "max_length": 512,
+      "model": "esmc-300m-2024-12",
+      "output": {
+        "bytes": 7691648,
+        "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/sequence_embeddings.npy",
+        "sha256": "dec9ceccabe6018d2d14dc164f7fb930da6fa670317dc76cba6482795eef79e7"
+      },
+      "output_mask": {
+        "bytes": 2131,
+        "path": "experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/sequence_mask.npy",
+        "sha256": "23a32b97fbe6c9bd65222ff71e3de127a83c8723b7b616d4e32166bd44e5d864"
+      },
+      "pooling": "mean_non_special",
+      "use_flash_attention": true
+    }
+  },
+  "started_utc": "2026-07-24T17:17:30Z",
+  "status": "exact_historical_construction_parity"
+}

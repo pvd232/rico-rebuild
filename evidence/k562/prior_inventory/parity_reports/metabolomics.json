@@ -1,0 +1,101 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_metabolomics_parity.py"
+  ],
+  "comparison": {
+    "arrays": {
+      "E": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": 0.0,
+        "rebuilt_array_sha256": "707d0a15cd535f3dc9d0f857c011a45d6d42f3cad0fbd9e4832634dc89a7d6df",
+        "rebuilt_dtype": "float32",
+        "rebuilt_shape": [
+          2057,
+          256
+        ],
+        "shape_match": true,
+        "target_array_sha256": "707d0a15cd535f3dc9d0f857c011a45d6d42f3cad0fbd9e4832634dc89a7d6df",
+        "target_dtype": "float32",
+        "target_shape": [
+          2057,
+          256
+        ]
+      },
+      "mask": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": null,
+        "rebuilt_array_sha256": "63cc2cafaf3ff75a504bd100e1b57d97a99b1fa71be90b81b3ad9ab5d9e32b1a",
+        "rebuilt_dtype": "bool",
+        "rebuilt_shape": [
+          2057
+        ],
+        "shape_match": true,
+        "target_array_sha256": "63cc2cafaf3ff75a504bd100e1b57d97a99b1fa71be90b81b3ad9ab5d9e32b1a",
+        "target_dtype": "bool",
+        "target_shape": [
+          2057
+        ]
+      },
+      "pert_names": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": null,
+        "rebuilt_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "rebuilt_dtype": "object",
+        "rebuilt_shape": [
+          2057
+        ],
+        "shape_match": true,
+        "target_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "target_dtype": "object",
+        "target_shape": [
+          2057
+        ]
+      }
+    },
+    "exact_array_match": true,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/metabolomics/parity/derived/metabolomics_rows.npz",
+    "rebuilt_sha256": "816a02c7af7516ae8175215efdbc85aba80c9ffb15d25db41e616377df6310c5",
+    "target_path": "data/processed/embeddings/priors/metabolomics_ramp_tfidf_svd256_v423_v408_perts_seed0.npz",
+    "target_sha256": "fa66edac2564d8b694d4ee4d0ecb0da55cce55720d53bf8a113640babd0b0855"
+  },
+  "finished_utc": "2026-07-24T07:44:58Z",
+  "parameters": {
+    "dimension": 256,
+    "maximum_neighbors_per_gene": 200,
+    "seed": 0,
+    "tfidf_maximum_document_frequency": 0.99,
+    "tfidf_minimum_document_frequency": 2
+  },
+  "prior_id": "metabolomics",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_metabolomics_parity.py",
+  "producer_sha256": "be0047106c8b2bfb42f146954ce41dd3a26ce38165f6f9da92b027410d2caecb",
+  "schema_version": "source_to_target_parity_report.v1",
+  "source_evidence": {
+    "generator": {
+      "bytes": 7982,
+      "path": "src/mantra/embeddings/go/generate_metabolomics_ramp_tfidf_gene.py",
+      "sha256": "2c45e86cbc8f6f7ef66153bb13848a18991a5845c97590cd0cb17fc2f904cef8"
+    },
+    "neighborhood_json": {
+      "bytes": 69677955,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/ramp_metabolite_cache/metabolite_neighborhood.json",
+      "sha256": "e438f4c0a51eaf1d2a53eb0bec84e8f3214bb6b40bffa913cf25a5d6eccb7489"
+    },
+    "smiles_json": {
+      "bytes": 197764,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/ramp_metabolite_cache/metabolite_smiles.json",
+      "sha256": "81babeaf2b8d634b4504121f19a372397fc72d60ec5ee9609fbf5b89485cc4ce"
+    },
+    "vocab_json": {
+      "bytes": 111824,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/perturbation_vocabulary/vocab_k562_gwps_full.json",
+      "sha256": "2df4b5fb1bc9a047e863f258cf2f0a652eda732f0cbffecf7e79229df5bd6701"
+    }
+  },
+  "started_utc": "2026-07-24T07:44:51Z",
+  "status": "passed"
+}

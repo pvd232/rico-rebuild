@@ -1,0 +1,217 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/diagnose_pathway_hallmark_parity.py"
+  ],
+  "comparisons": [
+    {
+      "differing_value_count": 0,
+      "exact_array_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/derived/historical_membership_rows.npz",
+      "rebuilt_sha256": "7fd437f8a518e89da99ab45daf4924b52a626714fbd6dfdfadd0aee76f492760",
+      "rebuilt_shape": [
+        2057,
+        50
+      ],
+      "shape_match": true,
+      "target_path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/historical_membership_rows/membership_rows.npz",
+      "target_sha256": "7dba9b700f20f86e7c05952c58085edfe34c4c072053cf9c94c76d9ce4cd45e2",
+      "target_shape": [
+        2057,
+        50
+      ]
+    },
+    {
+      "differing_value_count": 0,
+      "exact_array_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+      "rebuilt_sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+      "rebuilt_shape": [
+        2057,
+        50
+      ],
+      "shape_match": true,
+      "target_path": "SOTA/FINAL/inputs/cache/priors/pathway_hallmark_multihot_perts.npz",
+      "target_sha256": "1838a6867114692af87bded7d062ba74468b5110dd2c0af59558b94f7f804f03",
+      "target_shape": [
+        2057,
+        50
+      ]
+    }
+  ],
+  "finished_utc": "2026-07-28T02:36:40Z",
+  "membership_diagnosis": {
+    "historical_membership_count": 1046.0,
+    "mask_exact_array_match": true,
+    "pathway_count": 50,
+    "rebuilt_membership_count": 1046.0,
+    "source_to_historical_intermediate_exact": true
+  },
+  "prior_id": "pathway_hallmark",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/diagnose_pathway_hallmark_parity.py",
+  "producer_sha256": "be682bdbe64e83ab5a127578bffd1a2d0f464328d761c591e590b9807514d028",
+  "projection_diagnosis": {
+    "historical_process_contract": {
+      "manual_seed_called_before_first_pca": false,
+      "pca_algorithm": "torch.pca_lowrank",
+      "shared_checkpoint_existed": true,
+      "shared_training_branch_executed": false,
+      "torch_process_seed_persisted": false
+    },
+    "independent_projection_replay": false,
+    "information_reduction": false,
+    "projection_rank": 50,
+    "rank_equals_source_width": true,
+    "saved_projection_output_equals_active_target": true,
+    "source_width": 50,
+    "target_perturbation_order_exact": true,
+    "unpersisted_historical_state": [
+      "torch_rng_state_at_pca_lowrank",
+      "fitted_pca_basis"
+    ]
+  },
+  "schema_version": "source_to_target_parity_report.v2",
+  "source_evidence": {
+    "historical_atlas_gene_axis": {
+      "gene_count": 8562,
+      "hdf5_dataset": "var/_index",
+      "path": "experiments/v1938_sota_clean_repro/inputs/raw_atlas/k562_gwps_essential_15pct_mito_log1p_cp10k_slim.h5ad",
+      "sha256": "cd68073c5faf440b8aadc380c2af94365c3db380f9a202a6c8171575f0cb687e"
+    },
+    "historical_execution_transcript": {
+      "cache_launch_utc": "2026-05-17T17:53:46Z",
+      "evidence": {
+        "compressed_cache_patch_record": 19059,
+        "empty_final_prior_cache_record": 14673,
+        "first_compressed_cache_launch_record": 19074,
+        "first_successful_shared_launch_record": 18809
+      },
+      "path": "/home/machina/.codex/archived_sessions/rollout-2026-05-15T09-30-12-019e2af8-dc2f-7d11-8b6e-85b66c63a51f.jsonl"
+    },
+    "historical_membership_builder": {
+      "archive_path": "hf://datasets/pvd232/k562-gwps-raw/mantra_archives/experiments_v000_v700_c31bbb38e56a_20260419T201957Z/experiments_v000_v700_chunk_001.tar.zst::experiments/v455_pr15_v430/scripts/compute_v21_embedding_blocks.py",
+      "functions": [
+        "_download_msigdb_gmt",
+        "_parse_gmt",
+        "compute_pathway_multihot"
+      ],
+      "git_commit": "c730422b1"
+    },
+    "historical_membership_rows": {
+      "path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/historical_membership_rows/membership_rows.npz",
+      "sha256": "7dba9b700f20f86e7c05952c58085edfe34c4c072053cf9c94c76d9ce4cd45e2"
+    },
+    "historical_msigdb_gmt": {
+      "download_url": "https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2024.1.Hs/h.all.v2024.1.Hs.symbols.gmt",
+      "path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/historical_msigdb_hallmark/h.all.v2024.1.Hs.symbols.gmt",
+      "sha256": "ee2463540042078bfa3f67828e1e223bb354446d9fbb4d22845866835ba5c772"
+    },
+    "historical_projection_runner": {
+      "execution_command": "PYTHONPATH=FINAL/source/sota7/src:FINAL/source/src:src python experiments/v1597_fullcov_shared_encoder_rebuild/scripts/run_v1597_fullcov_shared_encoder_rebuild.py",
+      "function": "fit_pca_projection",
+      "path": "experiments/v1597_fullcov_shared_encoder_rebuild/scripts/run_v1597_fullcov_shared_encoder_rebuild.py",
+      "sha256": "2594961de2ae357945b6a6b1f83178934b54005d4fc90f501d31ec0b5b555796"
+    }
+  },
+  "source_native_rebuild": {
+    "historical_coordinate_geometry": {
+      "orthogonal_procrustes": {
+        "aligned_row_max_abs_diff": 0.00045550453934780147,
+        "aligned_row_rmse": 2.1442522346427507e-05,
+        "alignment_orthogonality_max_abs_error": 4.218847493575595e-15,
+        "cross_covariance_singular_values": [
+          86.80177385667787,
+          67.50708796982238,
+          55.742403074962084,
+          49.8119856064452,
+          41.97559127459152,
+          34.095713802921736,
+          29.670261901813216,
+          28.013520022327242,
+          23.507692053339262,
+          15.68730035912129,
+          15.028404476201095,
+          14.06728517835685,
+          12.173690146329646,
+          11.76180399095036,
+          11.455197322555614,
+          9.857109946645393,
+          9.464376958256894,
+          8.90202056086529,
+          8.81021014798478,
+          7.518984616422292,
+          7.309962936561607,
+          7.024265647696587,
+          6.649189933849428,
+          6.032631819631005,
+          5.568087453122927,
+          4.800515237573659,
+          4.577415030789844,
+          4.258607859263085,
+          3.963047385610555,
+          3.7738107506013567,
+          3.7189697027165005,
+          3.700070063991945,
+          3.3011802238809094,
+          3.028572895076478,
+          2.8251009817787667,
+          2.718139959430396,
+          2.573700612262021,
+          2.4898449195325565,
+          1.857828187172327,
+          1.5828627310578185,
+          1.3318789899224768,
+          1.329132478627398,
+          1.2266713917533738,
+          0.9443327998027685,
+          0.8259451427118285,
+          0.7067333022116037,
+          0.3027767312046369,
+          0.29893030556203165,
+          0.2270112295472686,
+          9.547917474233727e-15
+        ]
+      },
+      "rotation_invariant_gram": {
+        "max_abs_diff": 0.0009956517287588174,
+        "mean_abs_diff": 1.0088019771441865e-05,
+        "relative_rmse": 0.0005065372377182684,
+        "rmse": 3.8710169295452894e-05
+      },
+      "rotation_invariant_squared_distance": {
+        "max_abs_diff": 0.0018326835231528005,
+        "mean_abs_diff": 0.0001930707638480147,
+        "rmse": 0.00032791836557089724
+      }
+    },
+    "independent_raw_source_to_source_native_rebuild": true,
+    "rationale": "The historical PCA rank equals the Hallmark source width, so the transform is an unnecessary coordinate rotation. The source-native build retains the named pathway basis.",
+    "representation": "row_l2_membership_minus_fit_mean",
+    "rows": {
+      "path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/derived/canonical_centered_membership_rows.npz",
+      "sha256": "46313fb4f1e1815c207fc6652b83b8db8d89daa3346599d6a81ee3ac9d11173e",
+      "shape": [
+        2057,
+        50
+      ]
+    },
+    "state": {
+      "basis_is_exact_identity": true,
+      "basis_shape": [
+        50,
+        50
+      ],
+      "fit_mean_shape": [
+        1,
+        50
+      ],
+      "path": "experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/derived/canonical_centered_membership_state.npz",
+      "sha256": "3c292165859500592975047a85a1512edf8c57353f912bc1a256f93599c9bf8a"
+    },
+    "status": "complete"
+  },
+  "started_utc": "2026-07-28T02:36:39Z",
+  "status": "source_native_rebuild_complete_historical_coordinates_unseeded"
+}

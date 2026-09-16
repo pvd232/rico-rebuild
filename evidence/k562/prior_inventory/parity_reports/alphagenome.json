@@ -1,0 +1,176 @@
+{
+  "checkpoint_to_historical_split": {
+    "fit": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        1427,
+        98
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        1427,
+        98
+      ]
+    },
+    "hold": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        273,
+        98
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        273,
+        98
+      ]
+    },
+    "tune": {
+      "differing_value_count": 0,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_dtype": "float32",
+      "rebuilt_shape": [
+        357,
+        98
+      ],
+      "shape_match": true,
+      "target_dtype": "float32",
+      "target_shape": [
+        357,
+        98
+      ]
+    }
+  },
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_historical_composite_prior_parity.py"
+  ],
+  "comparison": {
+    "arrays": {
+      "E": {
+        "differing_value_count": 0,
+        "exact_value_match": true,
+        "max_abs_diff": 0.0,
+        "rebuilt_dtype": "float32",
+        "rebuilt_shape": [
+          2003,
+          98
+        ],
+        "shape_match": true,
+        "target_dtype": "float32",
+        "target_shape": [
+          2003,
+          98
+        ]
+      },
+      "mask": {
+        "dtype": "bool",
+        "exact_value_match": true,
+        "shape": [
+          2003
+        ]
+      },
+      "pert_names": {
+        "dtype": "object",
+        "exact_value_match": true,
+        "shape": [
+          2003
+        ]
+      }
+    },
+    "exact_array_match": true,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/alphagenome/parity/derived/source_rebuilt_rows.npz",
+    "rebuilt_sha256": "ad8425ec3a6d9b5c0d799a66ddcc4537c4feefdaca7a26e5e709dfebaaa9164f",
+    "target_path": "experiments/inputs/biological_prior_rows/alphagenome/alphagenome_localized_ag98.npz",
+    "target_sha256": "f00f53d47f95d285a3cc54d5aa1b045bef67dd14195609eaa616e6ee2dc60d40"
+  },
+  "finished_utc": "2026-07-27T23:12:30Z",
+  "historical_contract": {
+    "core_gene_count": 1929,
+    "correctly_bounded_shared_embedding_slice": {
+      "historical_composite_start": 2186,
+      "historical_composite_stop": 2283,
+      "width": 97
+    },
+    "fit_derived_standardization": true,
+    "projection": "column_standardization_then_numpy_svd",
+    "realized_registered_slice": {
+      "historical_composite_start": 2185,
+      "historical_composite_stop": 2283,
+      "width": 98
+    },
+    "registered_target_column_roles": [
+      {
+        "role": "go_string_coverage_indicator",
+        "start": 0,
+        "stop": 1
+      },
+      {
+        "role": "shared_go_ppi_alphagenome_projection",
+        "start": 1,
+        "stop": 97
+      },
+      {
+        "role": "shared_embedding_coverage_indicator",
+        "start": 97,
+        "stop": 98
+      }
+    ],
+    "shared_embedding_shape": [
+      1929,
+      256
+    ],
+    "shared_projection_width": 96
+  },
+  "prior_id": "alphagenome",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_alphagenome_localized_parity.py",
+  "producer_sha256": "dab408f3f2b8cfb770e402e2b3ea3eae34518e6135dee0fc81b619e6343914f3",
+  "schema_version": "source_to_target_parity_report.v2",
+  "source_evidence": {
+    "go_projection_rows": {
+      "bytes": 1817149,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/go_projection_rows.npz",
+      "sha256": "10a4ec2cd1bc799165a9a19da825f2b8b569c2220f54c0446782beecb0ff7927"
+    },
+    "historical_split": {
+      "bytes": 3242593,
+      "path": "SOTA/sota5/artifacts/ridge_identity_plus_control/sources/tmp_clean96_for_followup/PERT_PRIOR_FEATURES.npz",
+      "sha256": "3e66e74670495dc6829f51d623a9721c694bc4c52ab2bba978643b545aad1ad5"
+    },
+    "perturbation_row_axis": {
+      "bytes": 26484,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/historical_builder_inputs/perturbation_row_axis.json",
+      "sha256": "51c44c58af94b4f2a78775569b45207e5f81efb1d1eefb3b867a188d9590d5fb"
+    },
+    "shared_embedding_checkpoint": {
+      "bytes": 3658649,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/alphagenome/sources/historical_builder_inputs/shared_embedding_checkpoint.npz",
+      "sha256": "cfeffa8eaa01e7d63b938c028c27a3211fd6a9e07ca8c72838d899a0bd9e3d64"
+    }
+  },
+  "started_utc": "2026-07-27T23:12:29Z",
+  "source_native_rebuild": {
+    "historical_parity_limitations": [
+      "historical_neural_coordinates_not_independently_reproduced"
+    ],
+    "independent_raw_source_to_source_native_rebuild": true,
+    "report_path": "experiments/v1938_sota_clean_repro/data/priors/alphagenome/parity/RAW_SOURCE_TO_SHARED_CHECKPOINT_REPORT.json",
+    "report_sha256": "01c67718661d0e73af6888e55166af0c7f1c1c8ff2a7d4863b379c0028f71ae4",
+    "status": "complete"
+  },
+  "status": "source_native_rebuild_complete_historical_checkpoint_divergent",
+  "unresolved_stages": [
+    {
+      "reason": "The response-supervised shared embedding training state is not reconstructed by this checkpoint-to-target replay.",
+      "stage": "raw_alphagenome_and_go_ppi_inputs_to_shared_embedding"
+    }
+  ]
+}

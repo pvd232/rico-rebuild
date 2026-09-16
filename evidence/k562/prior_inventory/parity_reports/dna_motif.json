@@ -1,0 +1,141 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_dna_motif_parity.py"
+  ],
+  "comparison": {
+    "arrays": {
+      "E": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": 0.0,
+        "rebuilt_array_sha256": "f05b3c9f560a8c35dcab97752d3b66f127a181a8a63dc3fd95db1d8221bb5ef8",
+        "rebuilt_dtype": "float32",
+        "rebuilt_shape": [
+          2057,
+          256
+        ],
+        "shape_match": true,
+        "target_array_sha256": "f05b3c9f560a8c35dcab97752d3b66f127a181a8a63dc3fd95db1d8221bb5ef8",
+        "target_dtype": "float32",
+        "target_shape": [
+          2057,
+          256
+        ]
+      },
+      "pert_names": {
+        "dtype_match": true,
+        "exact_value_match": true,
+        "max_abs_diff": null,
+        "rebuilt_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "rebuilt_dtype": "object",
+        "rebuilt_shape": [
+          2057
+        ],
+        "shape_match": true,
+        "target_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+        "target_dtype": "object",
+        "target_shape": [
+          2057
+        ]
+      }
+    },
+    "exact_array_match": true,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/parity/derived/principal_component_rows.npz",
+    "rebuilt_sha256": "de978ef6e82604c0f41ca5a696a60d4a3c3484cb7d37bb5dc7e00ae7078fcf3e",
+    "target_path": "experiments/inputs/biological_prior_rows/dna/motif_pentuplet_v2_pca256_full2057_perts_seed0.npz",
+    "target_sha256": "7e6e2e732daf31972febb29359893777ed5c58bee13868205b29f6de371f53b9"
+  },
+  "finished_utc": "2026-07-28T00:21:00Z",
+  "historical_builder": "experiments/v1603_motif_ptm_fullcov_rebuild/scripts/run_v1603_motif_ptm_fullcov_rebuild.py",
+  "historical_builder_sha256": "2f359013d575ca8223cbfda767ee4fddc1727fec3e0978ed079f027492c2b99f",
+  "prior_id": "dna_motif",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_dna_motif_parity.py",
+  "producer_sha256": "02c2443f6c5ce7408bd5fe7c3f2d869d9e696681e1177053a90f2d44f62b1293",
+  "raw_to_historical_intermediate": {
+    "coverage_mask": {
+      "differing_value_count": 0,
+      "dtype_match": true,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_path": "/tmp/mantra-dna-motif-parity-sprjyx2l/motif_mask.npy",
+      "rebuilt_sha256": "6c4f9fae0a86010cd9f8d1f49f4f358d39ecd821bbd2b6f161169e3c234245ba",
+      "rebuilt_shape": [
+        9866
+      ],
+      "shape_match": true,
+      "target_path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/historical_motif_features/motif_mask.npy",
+      "target_sha256": "6c4f9fae0a86010cd9f8d1f49f4f358d39ecd821bbd2b6f161169e3c234245ba",
+      "target_shape": [
+        9866
+      ]
+    },
+    "feature_matrix": {
+      "differing_value_count": 0,
+      "dtype_match": true,
+      "exact_value_match": true,
+      "max_abs_diff": 0.0,
+      "rebuilt_path": "/tmp/mantra-dna-motif-parity-sprjyx2l/motif_features.npy",
+      "rebuilt_sha256": "116b3ed8fa860dfac3c2f01176f21686f99b2096fe691803c13496018c988211",
+      "rebuilt_shape": [
+        9866,
+        4692
+      ],
+      "shape_match": true,
+      "target_path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/historical_motif_features/motif_features.npy",
+      "target_sha256": "116b3ed8fa860dfac3c2f01176f21686f99b2096fe691803c13496018c988211",
+      "target_shape": [
+        9866,
+        4692
+      ]
+    },
+    "status": "passed"
+  },
+  "scanner_parameters": {
+    "fixed_window": true,
+    "log1p_counts": true,
+    "minimum_effective_length": 100,
+    "normalize_counts": true,
+    "threads": 4
+  },
+  "schema_version": "source_to_target_parity_report.v1",
+  "source_evidence": {
+    "historical_motif_features": {
+      "bytes": 185165216,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/historical_motif_features/motif_features.npy",
+      "sha256": "116b3ed8fa860dfac3c2f01176f21686f99b2096fe691803c13496018c988211"
+    },
+    "historical_motif_mask": {
+      "bytes": 9994,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/historical_motif_features/motif_mask.npy",
+      "sha256": "6c4f9fae0a86010cd9f8d1f49f4f358d39ecd821bbd2b6f161169e3c234245ba"
+    },
+    "jaspar_motif_database": {
+      "bytes": 713356,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/jaspar_motif_database/jaspar2024_core_pfms.txt",
+      "sha256": "2c60269ce9e79c0b1fe9c21d6de68c34b72259c036e2ded8887c0897e0718d11"
+    },
+    "promoter_json": {
+      "bytes": 11712290,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/gene_intervals/regulator_promoters.json",
+      "sha256": "381cf47d9a8df0cff5914358e37caad4d4bf68649ea1198d44927a1293f55303"
+    },
+    "scanner_script": {
+      "bytes": 12823,
+      "path": "src/mantra/embeddings/generate_motif_features.py",
+      "sha256": "9d253da56c235fa8003313c5c5af31f1e4e48a87a2147a07c26f6ab2db834107"
+    },
+    "strict_context_npz": {
+      "bytes": 1509777,
+      "path": "SOTA/FINAL/inputs/cache/perturbation_context/PERTURBATION_CONTEXT_STRICT.npz",
+      "sha256": "e27bd28ff411a1146c01b5366726eec64865559668cb5d9008296b35aa7dc5fe"
+    },
+    "vocab_json": {
+      "bytes": 111824,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/gene_intervals/vocab_k562_gwps_full.json",
+      "sha256": "2df4b5fb1bc9a047e863f258cf2f0a652eda732f0cbffecf7e79229df5bd6701"
+    }
+  },
+  "started_utc": "2026-07-28T00:19:02Z",
+  "status": "passed"
+}

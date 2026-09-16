@@ -1,0 +1,197 @@
+{
+  "command": [
+    "/home/machina/miniconda3/bin/python",
+    "experiments/v1938_sota_clean_repro/scripts/rebuild_regulatory_motif_parity.py"
+  ],
+  "comparisons": [
+    {
+      "arrays": {
+        "E": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": 0.0,
+          "rebuilt_array_sha256": "b5c86a26eb33294fce66a4579f194619bd2dce80046b43c05580b0d4251597a9",
+          "rebuilt_dtype": "float32",
+          "rebuilt_shape": [
+            2057,
+            7882
+          ],
+          "shape_match": true,
+          "target_array_sha256": "b5c86a26eb33294fce66a4579f194619bd2dce80046b43c05580b0d4251597a9",
+          "target_dtype": "float32",
+          "target_shape": [
+            2057,
+            7882
+          ]
+        },
+        "mask": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": null,
+          "rebuilt_array_sha256": "eff729defe414a59cd7046a91ffb5eb66e97ab3ef747f23ba7e59b71ea1d8a97",
+          "rebuilt_dtype": "bool",
+          "rebuilt_shape": [
+            2057
+          ],
+          "shape_match": true,
+          "target_array_sha256": "eff729defe414a59cd7046a91ffb5eb66e97ab3ef747f23ba7e59b71ea1d8a97",
+          "target_dtype": "bool",
+          "target_shape": [
+            2057
+          ]
+        },
+        "pert_names": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": null,
+          "rebuilt_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+          "rebuilt_dtype": "object",
+          "rebuilt_shape": [
+            2057
+          ],
+          "shape_match": true,
+          "target_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+          "target_dtype": "object",
+          "target_shape": [
+            2057
+          ]
+        }
+      },
+      "exact_array_match": true,
+      "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/parity/derived/motif_raw_rows.npz",
+      "rebuilt_sha256": "d5744a08a52096d7e0bdfbbc7d6e4a595d2360c476773532b5dbd3d0d4b3b52e",
+      "role": "motif_raw_rows",
+      "target_path": "experiments/inputs/biological_prior_rows/regulatory_functional/jaspar_hocomoco_combined_2057_raw.npz",
+      "target_sha256": "93de4eae13a5c960556e63af7cd27bfa0315de25b6b88ded19aa4b392b99f99e"
+    },
+    {
+      "arrays": {
+        "E": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": 0.0,
+          "rebuilt_array_sha256": "c329e28ab293dff67530a9e527f0f97c49955e10c9c43ad03aa1abab1f21658c",
+          "rebuilt_dtype": "float32",
+          "rebuilt_shape": [
+            2057,
+            256
+          ],
+          "shape_match": true,
+          "target_array_sha256": "c329e28ab293dff67530a9e527f0f97c49955e10c9c43ad03aa1abab1f21658c",
+          "target_dtype": "float32",
+          "target_shape": [
+            2057,
+            256
+          ]
+        },
+        "mask": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": null,
+          "rebuilt_array_sha256": "eff729defe414a59cd7046a91ffb5eb66e97ab3ef747f23ba7e59b71ea1d8a97",
+          "rebuilt_dtype": "bool",
+          "rebuilt_shape": [
+            2057
+          ],
+          "shape_match": true,
+          "target_array_sha256": "eff729defe414a59cd7046a91ffb5eb66e97ab3ef747f23ba7e59b71ea1d8a97",
+          "target_dtype": "bool",
+          "target_shape": [
+            2057
+          ]
+        },
+        "pert_names": {
+          "dtype_match": true,
+          "exact_value_match": true,
+          "max_abs_diff": null,
+          "rebuilt_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+          "rebuilt_dtype": "object",
+          "rebuilt_shape": [
+            2057
+          ],
+          "shape_match": true,
+          "target_array_sha256": "89dd76ab92bc246d87bccbbef96eab35adf35c66b81d4930b3d31d7d4d311408",
+          "target_dtype": "object",
+          "target_shape": [
+            2057
+          ]
+        }
+      },
+      "exact_array_match": true,
+      "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/parity/derived/motif_principal_component_rows.npz",
+      "rebuilt_sha256": "1a51d74318a6a3f2d4973ae0feb83a696345cb68700ca06c3dd66b0545473e34",
+      "role": "motif_principal_component_rows",
+      "target_path": "experiments/inputs/biological_prior_rows/regulatory_functional/jaspar_hocomoco_combined_2057_pca256.npz",
+      "target_sha256": "2086dd44c017c6799438bc9bf085824bc71c7ca9a7f6a8fed0b882d069f90f4a"
+    }
+  ],
+  "finished_utc": "2026-07-24T07:29:25Z",
+  "historical_builder": "experiments/v1602_hocomoco_regulatory_gpu_build/scripts/run_v1602_hocomoco_regulatory_gpu_build.py",
+  "historical_builder_sha256": "1178c51b945e283a7c155afdd99865b21ea055a575ea9e00b0ede53ae8d9dd3f",
+  "intermediate_builder": "experiments/v1597_explicit_regulatory_2057_build/scripts/run_v1597_explicit_regulatory_2057_build.py",
+  "intermediate_builder_sha256": "8bc822dc9c9d6aafb0ad644d6c039c1555f3dbbe2aa312cd73035ea5d5a209b4",
+  "prior_id": "tf_motif_binding",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/rebuild_regulatory_motif_parity.py",
+  "producer_sha256": "3e1650f2186e1b6c842d1f08f74b1b403a729f991566090f5c162c64458aae10",
+  "regulatory_union_input_note": "the immediate OmniPath and CollecTRI NPZ rows were rebuilt in this execution from the registered signed-edge tables",
+  "schema_version": "source_to_target_parity_report.v1",
+  "source_evidence": {
+    "collectri_signed_edges": {
+      "bytes": 4065251,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/collectri/collectri_human_signed.tsv",
+      "sha256": "400248300e30b577c9858f6c65a7fcbb52e9d87df35871feb33ed20248af9ce1"
+    },
+    "hocomoco_annotation": {
+      "bytes": 12640249,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/hocomoco_motif_database/H14CORE_annotation.jsonl",
+      "sha256": "48d97187675bb3e7778a48ab211dc453b2622a32829f13e82d2ef3abf784516f"
+    },
+    "hocomoco_jaspar": {
+      "bytes": 378443,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/hocomoco_motif_database/H14CORE_jaspar_format.txt",
+      "sha256": "56ed1c12c6f3a50a640222100dc5a9405d7bdb7cc14177c7de77da5d4f1b46dc"
+    },
+    "hocomoco_masterlist": {
+      "bytes": 759783,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/hocomoco_motif_database/tf_masterlist.tsv",
+      "sha256": "1723c5ee0a96344c2430ce470aaa4e6742ebc1d1bedd4f6d537fcf01d85ee952"
+    },
+    "jaspar_local": {
+      "bytes": 713356,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/jaspar_motif_database/jaspar2024_core_pfms.txt",
+      "sha256": "2c60269ce9e79c0b1fe9c21d6de68c34b72259c036e2ded8887c0897e0718d11"
+    },
+    "omnipath_signed_edges": {
+      "bytes": 905998,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/dorothea_omnipath/dorothea_omnipath_signed.tsv",
+      "sha256": "225ee3ff26b403a2fd3dd645e28b03d1ab06741a5d5286732bd940f626448e3a"
+    },
+    "promoter_json": {
+      "bytes": 11712290,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/gene_intervals/regulator_promoters.json",
+      "sha256": "381cf47d9a8df0cff5914358e37caad4d4bf68649ea1198d44927a1293f55303"
+    },
+    "rebuilt_base_npz": {
+      "bytes": 1964017,
+      "path": "experiments/inputs/perturbation_identity_side_channels/v1597_fullcov_shared_encoder_e256/shared_fullcov_priors_supcon_e256.npz",
+      "sha256": "f8bd1317c3e48b3b51eea5d249f8d4dcce325c3147ad9ba45410f312f3d0f8be"
+    },
+    "scanner_script": {
+      "bytes": 12823,
+      "path": "src/mantra/embeddings/generate_motif_features.py",
+      "sha256": "9d253da56c235fa8003313c5c5af31f1e4e48a87a2147a07c26f6ab2db834107"
+    },
+    "strict_context_npz": {
+      "bytes": 1509777,
+      "path": "SOTA/FINAL/inputs/cache/perturbation_context/PERTURBATION_CONTEXT_STRICT.npz",
+      "sha256": "e27bd28ff411a1146c01b5366726eec64865559668cb5d9008296b35aa7dc5fe"
+    },
+    "vocab_json": {
+      "bytes": 111824,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/gene_intervals/vocab_k562_gwps_full.json",
+      "sha256": "2df4b5fb1bc9a047e863f258cf2f0a652eda732f0cbffecf7e79229df5bd6701"
+    }
+  },
+  "started_utc": "2026-07-24T07:27:37Z",
+  "status": "passed"
+}

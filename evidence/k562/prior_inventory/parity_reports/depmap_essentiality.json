@@ -1,0 +1,53 @@
+{
+  "candidate_release_rows": {
+    "path": "experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/parity/derived/depmap_public_24q2_rows.npz",
+    "selected_for_historical_parity": false,
+    "sha256": "2df077ad56e70fd5e133cc72af04c2d18f35e14335de38c209cbdcff2b0d0479"
+  },
+  "comparison": {
+    "differing_value_count": 0,
+    "exact_array_match": true,
+    "max_abs_diff": 0.0,
+    "rebuilt_path": "experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/parity/derived/historical_essentiality_rows.npz",
+    "rebuilt_sha256": "9ec3cde2ad5eac6a73ac1d7d5f0c50498ca10953d6273df9e444d7f21e535bbf",
+    "target_path": "data/processed/embeddings/priors/depmap_essentiality_perts.npz",
+    "target_sha256": "a9d26f0e9b4eb9022fd0f54c5a9cabc740304e55c9465c5f9f5c1d68fe92de26"
+  },
+  "generated_utc": "2026-07-24T14:30:45Z",
+  "historical_intermediate": {
+    "archive_path": "hf://datasets/pvd232/k562-gwps-raw/mantra_archives/experiments_v000_v700_c31bbb38e56a_20260419T201957Z/experiments_v000_v700_chunk_001.tar.zst::experiments/v455_pr15_v430/diagnostics/v21_embedding_hailmary_final/embedding_caches/depmap_essentiality_perts.npz",
+    "path": "experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/historical_essentiality_rows/essentiality_rows.npz",
+    "sha256": "c5c2c7113c772e4d953cab18fa7bbf7a63ab7fe2a0a50d38a2a9900c692c5a9b",
+    "source_metadata_label": "DepMap_24Q4_CRISPRGeneEffect",
+    "target_perturbation_order_exact": false,
+    "target_perturbation_set_exact": true
+  },
+  "historical_raw_source": {
+    "archived_builder_source_label": "DepMap_24Q4_CRISPRGeneEffect",
+    "archived_file_bytes": 0,
+    "reason": "none of the four locally available release tables reproduces the registered three-column target",
+    "recovery_search": {
+      "git_history_result": "historical path is committed as a zero-byte file",
+      "hugging_face_repositories_checked": [
+        "pvd232/k562-gwps-raw",
+        "pvd232/k562-gwps-raw-v18",
+        "pvd232/mantra-archives"
+      ],
+      "hugging_face_result": "archive contains the exact summary-row NPZ and a zero-byte CRISPRGeneEffect.csv, but not the raw table bytes",
+      "legacy_retry_download_result": "http_404_or_deleted_file",
+      "legacy_retry_download_url": "https://figshare.com/ndownloader/files/50328065",
+      "legacy_retry_file_id": "50328065",
+      "legacy_retry_file_id_role": "unverified stale downloader value; not proven to identify the file that built the archived rows",
+      "official_24q4_article_api": "https://api.figshare.com/v2/articles/27993248",
+      "official_24q4_candidate_result": "local candidate tested; does not reproduce archived rows",
+      "official_24q4_download_url": "https://ndownloader.figshare.com/files/51064667",
+      "official_24q4_file_id": "51064667"
+    },
+    "status": "unresolved"
+  },
+  "prior_id": "depmap_essentiality",
+  "producer": "experiments/v1938_sota_clean_repro/scripts/diagnose_depmap_source_releases.py",
+  "producer_sha256": "677e68ec9b8b68cf37838e7d93111adc6cef5017b97344fca3cf86c53bc36d4a",
+  "schema_version": "source_to_target_parity_report.v1",
+  "status": "partial_historical_intermediate_to_target_exact"
+}

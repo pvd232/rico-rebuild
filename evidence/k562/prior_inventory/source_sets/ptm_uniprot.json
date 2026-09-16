@@ -1,0 +1,81 @@
+{
+  "aggregate_typed_outputs": [
+    {
+      "bytes": 4036854,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/ptm_sites_uniprot_v423.json",
+      "role": "uniprot_ptm_site_json",
+      "sha256": "2fa483028c9b41ad452a0d083481689b5a7003cc6b58679875f84a809b2de27f",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 643,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/ptm_uniprot_tfidf_svd256.meta.json",
+      "role": "ptm_gene_feature_metadata",
+      "sha256": "569db0eb29badb2030c4f5c05cd691a9aa50d6d2aed17acde694d266a3b5df54",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 103,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/ptm_uniprot_tfidf_svd256.npy.pruned",
+      "role": "ptm_gene_feature_archive_pointer",
+      "sha256": "3170e82d3ff45dcc8ed8971433a2a1f7071e1288e55d6f15731c3c8d05dd1ac5",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 103,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/ptm_uniprot_tfidf_svd256_mask.npy.pruned",
+      "role": "ptm_gene_mask_archive_pointer",
+      "sha256": "3170e82d3ff45dcc8ed8971433a2a1f7071e1288e55d6f15731c3c8d05dd1ac5",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 111824,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_id_map/vocab_k562_gwps_full.json",
+      "role": "k562_gwps_full_vocabulary_json",
+      "sha256": "2df4b5fb1bc9a047e863f258cf2f0a652eda732f0cbffecf7e79229df5bd6701",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 34057919,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/hgnc/hgnc_complete_set.json",
+      "role": "hgnc_complete_set_json",
+      "sha256": "5476fb69d4d804456df8f091678b89ee1e90e1fcb0418a038e67d030fb49cddb",
+      "status": "registered_raw_source_file"
+    },
+    {
+      "bytes": 34057919,
+      "path": "experiments/v1938_sota_clean_repro/data/priors/hgnc/hgnc_complete_set.json",
+      "role": "hgnc_complete_set_json",
+      "sha256": "5476fb69d4d804456df8f091678b89ee1e90e1fcb0418a038e67d030fb49cddb",
+      "status": "registered_raw_source_file"
+    }
+  ],
+  "observed_targets": {
+    "manifest_path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/parity/observed_targets/MANIFEST.json",
+    "resolved_manifest_path": "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/parity/observed_targets/RESOLVED_MANIFEST.json",
+    "status": "registered_observed_targets"
+  },
+  "prior_id": "ptm_uniprot",
+  "schema_version": "prior_source_set.v1",
+  "semantic_purpose": "UniProt PTM TF-IDF/SVD rows for perturbation genes.",
+  "source_directories": [
+    "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm",
+    "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_id_map",
+    "experiments/v1938_sota_clean_repro/data/priors/hgnc"
+  ],
+  "source_ids": [
+    "uniprot_ptm",
+    "uniprot_id_map",
+    "hgnc"
+  ],
+  "source_import_reports": [
+    "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/SOURCE_IMPORT_REPORT.json",
+    "experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_id_map/SOURCE_IMPORT_REPORT.json",
+    "experiments/v1938_sota_clean_repro/data/priors/hgnc/RESOLVED_MANIFEST.json"
+  ],
+  "status_by_source": {
+    "hgnc": "resolved_local_bytes",
+    "uniprot_id_map": "resolved_local_bytes",
+    "uniprot_ptm": "resolved_local_bytes"
+  }
+}
