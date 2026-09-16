@@ -243,5 +243,6 @@ def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
     study = declare_atlas_download_experiment()
     selected = study.variants["figshare_35773219"]
 
+    assert study.experiment_id == "k562_atlas_download"
     assert tuple(selected.stages) == ("download_k562_gwps",)
     assert selected.estimator.output_name == "raw_atlas"

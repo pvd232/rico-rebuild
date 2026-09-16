@@ -104,7 +104,7 @@ def declare_atlas_download_experiment():
     """Declare a download-only run whose result is the verified raw atlas."""
     acquisition = declare_atlas_download()
     return experiment(
-        experiment_id="k562_atlas_source",
+        experiment_id="k562_atlas_download",
         variants=(
             variant(
                 "figshare_35773219",
