@@ -7,14 +7,15 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from mantra_rebuild.atlas import build_slim_atlas, calculate_cell_qc
-from mantra_rebuild.declarations import (
+from rico.cell_types.k562.atlas import build_slim_atlas, calculate_cell_qc
+from rico.plans.k562.atlas_foundation import (
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
+    declare_atlas_download_experiment,
     declare_atlas_experiment,
     declare_atlas_pipeline,
 )
-from mantra_rebuild.http import ARIA2_EXECUTABLE
+from rico.http import ARIA2_EXECUTABLE
 from viper.authoring import DownloadSpecDraft, StageDraftOutputRef
 from viper.http import CustomHttpDraft
 
@@ -213,3 +214,12 @@ def test_atlas_experiment_executes_the_three_stage_chain() -> None:
         "build_slim_atlas",
     )
     assert selected.estimator.output_name == "slim_atlas"
+
+
+def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
+    """Expose one runnable plan that stops after the raw atlas is verified."""
+    study = declare_atlas_download_experiment()
+    selected = study.variants["figshare_35773219"]
+
+    assert tuple(selected.stages) == ("download_k562_gwps",)
+    assert selected.estimator.output_name == "raw_atlas"

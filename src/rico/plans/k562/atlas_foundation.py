@@ -1,23 +1,13 @@
-"""Connect workspace stages to typed output declarations."""
+"""Connect the pinned K562 source to its canonical atlas build stages."""
 
-from mantra_rebuild.artifact_loaders.bytes_file import load as load_bytes
-from mantra_rebuild.artifact_loaders.path_file import load as load_path
-from mantra_rebuild.artifact_loaders.resume_state import load as load_resume_state
-from mantra_rebuild.config import (
-    Aria2Config,
-    CellQcConfig,
-    SlimAtlasConfig,
-    TrainConfig,
-)
-from mantra_rebuild.http import ARIA2_EXECUTABLE, transfer_with_aria2
-from mantra_rebuild.stages.atlas import select_cells, slim_atlas
-from mantra_rebuild.stages.train import train, training_loss
-from viper.authoring import download, experiment, input, replicate, stage, variant
-from viper.config import MetricConfig
+from viper.authoring import download, experiment, replicate, stage, variant
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
-from viper.metrics import measure, min
-from viper.outputs import StageOutputs, TrainOutputs, output
+from viper.outputs import StageOutputs, output
 
+from rico.artifact_loaders.path_file import load as load_path
+from rico.config import Aria2Config, CellQcConfig, SlimAtlasConfig
+from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
+from rico.stages.k562.atlas import select_cells, slim_atlas
 
 K562_GWPS_ARTICLE_URL = (
     "https://plus.figshare.com/articles/dataset/"
@@ -47,14 +37,14 @@ K562_GWPS_POLICY = HttpRetrievalPolicy(
 )
 
 
-def declare_atlas_pipeline():
-    """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
+def declare_atlas_download():
+    """Declare the verified retrieval of the pinned raw K562 atlas."""
     raw_atlas = output(
         path="K562_essential_raw_singlecell_01.h5ad",
         loader=load_path,
         data_role="training",
     )
-    acquisition = download(
+    return download(
         stage_id="download_k562_gwps",
         inputs={"raw_atlas": K562_GWPS_REQUEST},
         outputs=StageOutputs.model_validate({"raw_atlas": raw_atlas}),
@@ -65,6 +55,11 @@ def declare_atlas_pipeline():
             executables=(ARIA2_EXECUTABLE,),
         ),
     )
+
+
+def declare_atlas_pipeline():
+    """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
+    acquisition = declare_atlas_download()
     quality_control = stage(
         select_cells,
         stage_id="select_cells",
@@ -105,6 +100,22 @@ def declare_atlas_pipeline():
     }
 
 
+def declare_atlas_download_experiment():
+    """Declare a download-only run whose result is the verified raw atlas."""
+    acquisition = declare_atlas_download()
+    return experiment(
+        experiment_id="k562_atlas_source",
+        variants=(
+            variant(
+                "figshare_35773219",
+                stages=(acquisition,),
+                estimator=acquisition.outputs["raw_atlas"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
 def declare_atlas_experiment():
     """Declare the executable raw-source-to-slim-atlas VIPER experiment."""
     stages = declare_atlas_pipeline()
@@ -119,28 +130,4 @@ def declare_atlas_experiment():
             ),
         ),
         replicates=(replicate(seed=0),),
-    )
-
-
-def declare_training():
-    """Declare the example training stage and its required outputs."""
-    loss = measure(training_loss, config=MetricConfig())
-    return stage(
-        train,
-        config=TrainConfig(),
-        inputs=(input("dataset", path="inputs/train.csv", data_role="training"),),
-        outputs=TrainOutputs(
-            model=output(
-                path="model.bin",
-                loader=load_bytes,
-                data_role="training",
-            ),
-            resume_state=output(
-                path="resume_state.pt",
-                loader=load_resume_state,
-                data_role="training",
-            ),
-        ),
-        metrics=(loss,),
-        objective=min(loss),
     )

@@ -1,10 +1,10 @@
 """Verify generated stages expose their VIPER definitions."""
 
-from mantra_rebuild.stages.build import build
-from mantra_rebuild.stages.embed import embed
-from mantra_rebuild.stages.eval import eval
-from mantra_rebuild.stages.diagnostic import diagnostic
-from mantra_rebuild.stages.train import train
+from rico.stages.build import build
+from rico.stages.embed import embed
+from rico.stages.eval import eval
+from rico.stages.diagnostic import diagnostic
+from rico.stages.train import train
 
 from viper.stages import stage_definition
 

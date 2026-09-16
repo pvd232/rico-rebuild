@@ -1,6 +1,6 @@
 """Execute the example build stage."""
 
-from mantra_rebuild.config import BuildConfig
+from rico.config import BuildConfig
 from viper.stages import build as build_stage
 
 

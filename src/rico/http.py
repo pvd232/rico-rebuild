@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from mantra_rebuild.config import Aria2Config
+from rico.config import Aria2Config
 from viper.http import (
     ExternalExecutableSpec,
     HttpContext,

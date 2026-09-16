@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from mantra_rebuild.identifiers import GeneCatalog, GeneIdentity
+from rico.identifiers import GeneCatalog, GeneIdentity
 
 
 def _gene(

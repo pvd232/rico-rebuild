@@ -1,6 +1,6 @@
 """Execute the example train stage."""
 
-from mantra_rebuild.config import TrainConfig
+from rico.config import TrainConfig
 from viper.metrics import metric
 from viper.stages import train as train_stage
 

@@ -1,6 +1,6 @@
 """Execute the example embed stage."""
 
-from mantra_rebuild.config import EmbedConfig
+from rico.config import EmbedConfig
 from viper.stages import embed as embed_stage
 
 

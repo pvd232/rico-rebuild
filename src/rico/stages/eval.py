@@ -1,6 +1,6 @@
 """Execute the example eval stage."""
 
-from mantra_rebuild.config import EvalConfig
+from rico.config import EvalConfig
 from viper.stages import eval as eval_stage
 
 

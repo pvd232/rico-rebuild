@@ -1,6 +1,6 @@
 """Execute the example diagnostic stage."""
 
-from mantra_rebuild.config import DiagnosticConfig
+from rico.config import DiagnosticConfig
 from viper.stages import diagnostic as diagnostic_stage
 
 

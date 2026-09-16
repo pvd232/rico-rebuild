@@ -1,7 +1,11 @@
-"""Run MANTRA atlas quality control and reduction as VIPER build stages."""
+"""Expose K562 atlas operations as VIPER build stages."""
 
-from mantra_rebuild.atlas import CellQcRecord, build_slim_atlas, calculate_cell_qc
-from mantra_rebuild.config import CellQcConfig, SlimAtlasConfig
+from rico.cell_types.k562.atlas import (
+    CellQcRecord,
+    build_slim_atlas,
+    calculate_cell_qc,
+)
+from rico.config import CellQcConfig, SlimAtlasConfig
 from viper.stages import build
 
 

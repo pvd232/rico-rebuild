@@ -1,8 +1,9 @@
-# MANTRA rebuild
+# RICO
 
-This workspace rebuilds MANTRA inputs and models as explicit VIPER stages.
+RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
 
-The first executable experiment is `declare_atlas_experiment()`. It:
+The first executable plan is
+`rico.plans.k562.atlas_foundation.declare_atlas_experiment()`. It:
 
 1. downloads the pinned 10.6 GB K562 GWPS H5AD from Figshare with a
    plan-pinned `aria2c` binary;
