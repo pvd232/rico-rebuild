@@ -1,0 +1,35 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source_inventory:
+    kind: file
+    path: experiments/k562_atlas_source/runs/figshare_35773219/01M2MFNG2D1EYFJJYE1A0E0H9J/artifacts/inspect_k562_gwps/source_inventory/raw_atlas_inventory.json
+    relative_path: raw_atlas_inventory.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: validation
+implementation:
+  path: src/rico/stages/k562/atlas.py
+  symbol: inspect_atlas_source
+  sha256: ceee1d7bf1b70ee2c47afea290a93d66cc6ea0239e1062471d743a8ebc444271
+  bytes: 1797
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: RawAtlasInspectionConfig
+  sha256: 11eacc39b7bc47cf397ccb2940ebf52965037bcdb1cf2ce18c1ab55f973b8d15
+  bytes: 3841
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: future
+    producer_stage_id: download_k562_gwps
+    name: raw_atlas
+config:
+  schema_version: 2
