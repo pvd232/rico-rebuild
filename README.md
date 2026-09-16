@@ -42,6 +42,14 @@ alternates reader order across timing observations, and retains axis, field,
 dtype, order, missing-gene, value, digest, and timing evidence. Missing genes
 are reported explicitly and never converted into synthetic zero columns.
 
+The prior reconstruction begins with
+`rico.plans.k562.prior_inventory.declare_prior_inventory_experiment()`. It
+consolidates the 24 retained prior source sets, every available parity report,
+the 11-array compressed-bundle manifest, and the selected `family64` build
+declarations. The resulting record traces raw sources to typed prior packages,
+compressed arrays, and the shared Hopfield/MIL input while keeping every
+unresolved connector explicit for the next reconstruction block.
+
 Run the focused workspace tests:
 
     python -m pytest -q

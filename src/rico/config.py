@@ -167,6 +167,16 @@ class FastH5ADComparisonConfig(ViperDiagnosticConfig):
     )
 
 
+class PriorInventoryConfig(ViperDiagnosticConfig):
+    """Bind the prior inventory to the retained legacy provenance revision."""
+
+    legacy_source_commit: str = Field(
+        default="6bedf04247d76738ff57ff51153166bde9757c10",
+        pattern=r"^[0-9a-f]{40}$",
+        description="Legacy MANTRA commit containing the inventoried provenance records.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 
