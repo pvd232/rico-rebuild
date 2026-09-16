@@ -1,6 +1,14 @@
 """Connect the pinned K562 source to its canonical atlas build stages."""
 
-from viper.authoring import download, experiment, replicate, stage, variant
+from viper.authoring import (
+    StageDraftOutputRef,
+    download,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
+from viper.benchmark import RunArtifactDraft
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
@@ -57,14 +65,15 @@ def declare_atlas_download():
     )
 
 
-def declare_atlas_pipeline():
-    """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
-    acquisition = declare_atlas_download()
+def declare_atlas_build_pipeline(
+    raw_atlas: RunArtifactDraft | StageDraftOutputRef,
+):
+    """Declare one QC mask and one canonical slim atlas from verified raw bytes."""
     quality_control = stage(
         select_cells,
         stage_id="select_cells",
         config=CellQcConfig(),
-        inputs={"raw_atlas": acquisition.outputs["raw_atlas"]},
+        inputs={"raw_atlas": raw_atlas},
         outputs=StageOutputs.model_validate(
             {
                 "cell_qc": output(
@@ -80,7 +89,7 @@ def declare_atlas_pipeline():
         stage_id="build_slim_atlas",
         config=SlimAtlasConfig(),
         inputs={
-            "raw_atlas": acquisition.outputs["raw_atlas"],
+            "raw_atlas": raw_atlas,
             "cell_qc": quality_control.outputs["cell_qc"],
         },
         outputs=StageOutputs.model_validate(
@@ -94,9 +103,17 @@ def declare_atlas_pipeline():
         ),
     )
     return {
-        "download_k562_gwps": acquisition,
         "select_cells": quality_control,
         "build_slim_atlas": slim,
+    }
+
+
+def declare_atlas_pipeline():
+    """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
+    acquisition = declare_atlas_download()
+    return {
+        "download_k562_gwps": acquisition,
+        **declare_atlas_build_pipeline(acquisition.outputs["raw_atlas"]),
     }
 
 
@@ -122,6 +139,23 @@ def declare_atlas_experiment():
     slim = stages["build_slim_atlas"]
     return experiment(
         experiment_id="k562_atlas_foundation",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=slim.outputs["slim_atlas"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft):
+    """Declare the QC and slim build from one completed acquisition run."""
+    stages = declare_atlas_build_pipeline(raw_atlas)
+    slim = stages["build_slim_atlas"]
+    return experiment(
+        experiment_id="k562_atlas_slim_build",
         variants=(
             variant(
                 "canonical",

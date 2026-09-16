@@ -13,12 +13,15 @@ from rico.http import ARIA2_EXECUTABLE, _aria2_command
 from rico.plans.k562.atlas_foundation import (
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
+    declare_atlas_build_experiment,
     declare_atlas_download_experiment,
     declare_atlas_experiment,
     declare_atlas_pipeline,
 )
-from viper.authoring import DownloadSpecDraft, StageDraftOutputRef
+from viper.artifacts import StageArtifactRef
+from viper.authoring import DownloadSpecDraft, StageDraftOutputRef, run_artifact
 from viper.http import CustomHttpDraft, HttpContext
+from viper.references import LocalFileRef, ResolvedRunRef
 
 
 def _write_raw_atlas(path: Path) -> ad.AnnData:
@@ -245,3 +248,35 @@ def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
     assert study.experiment_id == "k562_atlas_download"
     assert tuple(selected.stages) == ("download_k562_gwps",)
     assert selected.estimator.output_name == "raw_atlas"
+
+
+def test_atlas_build_experiment_consumes_verified_download(tmp_path: Path) -> None:
+    """Build from a completed acquisition without downloading the source again."""
+    download_run = ResolvedRunRef(
+        sha256="a" * 64,
+        bytes=1,
+        stored_at=LocalFileRef(
+            workspace=tmp_path.resolve(),
+            store_id="b" * 32,
+            commit="c" * 64,
+            path="experiments/download/runs/source/run/resolved.yaml",
+        ),
+    )
+    raw_atlas = run_artifact(
+        download_run,
+        StageArtifactRef(
+            stage_id="download_k562_gwps",
+            artifact_name="raw_atlas",
+        ),
+        path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
+        data_role="training",
+    )
+
+    study = declare_atlas_build_experiment(raw_atlas)
+    selected = study.variants["canonical"]
+
+    assert study.experiment_id == "k562_atlas_slim_build"
+    assert tuple(selected.stages) == ("select_cells", "build_slim_atlas")
+    assert selected.stages["select_cells"].spec.inputs["raw_atlas"] == raw_atlas
+    assert selected.stages["build_slim_atlas"].spec.inputs["raw_atlas"] == raw_atlas
+    assert selected.estimator.output_name == "slim_atlas"
