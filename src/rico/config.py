@@ -82,6 +82,37 @@ class SlimAtlasConfig(ViperBuildConfig):
     )
 
 
+class ImmediateEarlyGeneConfig(ViperBuildConfig):
+    """Declare the retained MANTRA source of the core IEG blacklist."""
+
+    source_commit: str = Field(
+        default="83af6df07a3958307b33bcd80b93592e80acbe51",
+        pattern=r"^[0-9a-f]{40}$",
+        description="Legacy MANTRA commit that owns the retained IEG sequence.",
+    )
+
+
+class ControlProgramPanelConfig(ViperBuildConfig):
+    """Configure control-cell Seurat v3 ranking for program discovery."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Perturbation label that identifies fitted control cells.",
+    )
+    n_top_genes: int = Field(
+        default=2_000,
+        gt=0,
+        description="Number of highest-ranked eligible genes retained.",
+    )
+    span: float = Field(
+        default=0.3,
+        gt=0.0,
+        le=1.0,
+        description="LOESS span used by Scanpy's Seurat v3 implementation.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 
