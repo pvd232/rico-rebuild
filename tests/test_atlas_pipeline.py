@@ -29,7 +29,6 @@ def _write_raw_atlas(path: Path) -> ad.AnnData:
     expression[9, 0] = 80
     obs = pd.DataFrame(
         {
-            "cell_barcode": [f"barcode-{index}" for index in range(10)],
             "gene": [f"PERT{index}" for index in range(10)],
             "gene_id": [f"ENSG{index:011d}" for index in range(10)],
             "gene_transcript": [f"ENST{index:011d}" for index in range(10)],
@@ -37,16 +36,17 @@ def _write_raw_atlas(path: Path) -> ad.AnnData:
             "mitopercent": [4.0] * 9 + [45.0],
             "cell_cycle": ["G1"] * 10,
         },
-        index=pd.Index([f"cell-{index}" for index in range(10)]),
+        index=pd.Index([f"cell-{index}" for index in range(10)], name="cell_barcode"),
     )
     var = pd.DataFrame(
         {
-            "gene_id": [f"ENSG{index + 100:011d}" for index in range(25)],
             "gene_name": ["MT-TEST", *[f"GENE{index}" for index in range(24)]],
             "chr": ["MT", *["1"] * 24],
             "derived_score": np.arange(25),
         },
-        index=pd.Index([f"feature-{index}" for index in range(25)]),
+        index=pd.Index(
+            [f"ENSG{index + 100:011d}" for index in range(25)], name="gene_id"
+        ),
     )
     atlas = ad.AnnData(X=expression, obs=obs, var=var)
     atlas.layers["scaled"] = expression.copy()
@@ -136,14 +136,13 @@ def test_rejects_changed_threshold_or_downstream_cell_set(tmp_path: Path) -> Non
             record,
             tmp_path / "slim.h5ad",
             obs_fields=(
-                "cell_barcode",
                 "gene",
                 "gene_id",
                 "gene_transcript",
                 "sgID_AB",
                 "mitopercent",
             ),
-            var_fields=("gene_id", "gene_name"),
+            var_fields=("gene_name",),
         )
     except ValueError as error:
         assert "does not match" in str(error)
@@ -163,29 +162,29 @@ def test_builds_minimal_canonical_slim_atlas(tmp_path: Path) -> None:
         record,
         slim_path,
         obs_fields=(
-            "cell_barcode",
             "gene",
             "gene_id",
             "gene_transcript",
             "sgID_AB",
             "mitopercent",
         ),
-        var_fields=("gene_id", "gene_name"),
+        var_fields=("gene_name",),
     )
     slim = ad.read_h5ad(slim_path)
     restored_counts = np.expm1(cast(Any, slim.X))
 
     assert slim.shape == (9, 25)
     np.testing.assert_allclose(restored_counts.sum(axis=1), 10_000.0, rtol=1e-5)
+    assert slim.obs.index.name == "cell_barcode"
+    assert slim.var.index.name == "gene_id"
     assert tuple(slim.obs.columns) == (
-        "cell_barcode",
         "gene",
         "gene_id",
         "gene_transcript",
         "sgID_AB",
         "mitopercent",
     )
-    assert tuple(slim.var.columns) == ("gene_id", "gene_name")
+    assert tuple(slim.var.columns) == ("gene_name",)
     assert not slim.layers
     assert not slim.obsm
     assert not slim.varm
@@ -206,7 +205,7 @@ def test_rejects_missing_identity_or_extra_derived_fields(tmp_path: Path) -> Non
             record,
             tmp_path / "slim.h5ad",
             obs_fields=("missing_identity",),
-            var_fields=("gene_id", "gene_name"),
+            var_fields=("gene_name",),
         )
     except ValueError as error:
         assert "lacks required cell fields" in str(error)

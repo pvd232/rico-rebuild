@@ -68,7 +68,6 @@ class SlimAtlasConfig(ViperBuildConfig):
     )
     obs_fields: tuple[str, ...] = Field(
         default=(
-            "cell_barcode",
             "gene",
             "gene_id",
             "gene_transcript",
@@ -78,7 +77,7 @@ class SlimAtlasConfig(ViperBuildConfig):
         description="Ordered cell annotations retained in the canonical slim H5AD.",
     )
     var_fields: tuple[str, ...] = Field(
-        default=("gene_id", "gene_name"),
+        default=("gene_name",),
         description="Ordered gene identifiers retained in the canonical slim H5AD.",
     )
 
