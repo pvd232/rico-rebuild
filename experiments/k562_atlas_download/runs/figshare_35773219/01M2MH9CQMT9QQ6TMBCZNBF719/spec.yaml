@@ -1,0 +1,176 @@
+schema_version: 2
+run_id: 01M2MH9CQMT9QQ6TMBCZNBF719
+experiment_id: k562_atlas_download
+variant_id: figshare_35773219
+replicate_id: seed_0
+benchmark_id: null
+seed: 0
+source:
+  kind: git
+  repository: https://github.com/pvd232/rico-rebuild.git
+  commit: 41fd01a1e1494b4825bba1132b528fd35a8b77cd
+env:
+  kind: local
+  compute:
+    kind: cpu
+  lockfile:
+    kind: git
+    repository: https://github.com/pvd232/rico-rebuild.git
+    commit: 41fd01a1e1494b4825bba1132b528fd35a8b77cd
+    path: pyproject.toml
+  python_env:
+    python_version: 3.13.9
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.8.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: certifi
+      version: 2026.7.22
+    - name: charset-normalizer
+      version: 3.5.1
+    - name: click
+      version: 8.5.0
+    - name: donfig
+      version: 0.8.1.post1
+    - name: filelock
+      version: 3.32.6
+    - name: fsspec
+      version: 2026.7.0
+    - name: google-crc32c
+      version: 1.8.0
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.31.0
+    - name: idna
+      version: '3.19'
+    - name: iniconfig
+      version: 2.3.0
+    - name: jinja2
+      version: 3.1.6
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: markupsafe
+      version: 3.0.3
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: 3.6.1
+    - name: nodeenv
+      version: 1.10.0
+    - name: numcodecs
+      version: 0.16.5
+    - name: numpy
+      version: 2.5.3
+    - name: packaging
+      version: '26.3'
+    - name: pandas
+      version: 2.3.3
+    - name: pip
+      version: 26.2.1
+    - name: pluggy
+      version: 1.6.0
+    - name: pydantic
+      version: 2.13.5
+    - name: pydantic-core
+      version: 2.46.5
+    - name: pygments
+      version: 2.21.0
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: requests
+      version: 2.34.2
+    - name: rico
+      version: 0.1.0
+    - name: ruff
+      version: 0.13.3
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 84.0.0
+    - name: six
+      version: 1.17.0
+    - name: sympy
+      version: 1.14.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.70.1
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.4
+    - name: tzdata
+      version: '2026.4'
+    - name: urllib3
+      version: 2.8.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: zarr
+      version: 3.4.0
+reproducibility:
+  determinism:
+    deterministic_algorithms: true
+    deterministic_warn_only: false
+    cudnn_deterministic: true
+    cudnn_benchmark: false
+    cublas_workspace_config: :4096:8
+  precision:
+    float32_matmul_precision: highest
+    cudnn_allow_tf32: false
+    autocast_enabled: false
+    autocast_dtype: null
+  parallelism:
+    process_count: 1
+    torch_intraop_threads: 1
+    torch_interop_threads: 1
+    dataloader:
+      workers: 0
+      prefetch_factor: null
+      persistent_workers: false
+      in_order: true
+  numpy_randomness:
+    generators: {}
+    capture_legacy_global: true
+execution_policy:
+  mode: reproducible
+  version: 1
+stages:
+- stage_id: download_k562_gwps
+  spec: experiments/k562_atlas_download/runs/figshare_35773219/01M2MH9CQMT9QQ6TMBCZNBF719/stages/download_k562_gwps/spec.yaml
+  sha256: 0a5580910689312cc606fbcf9c1232c2cb7dae306ef41f8e21ec7263777e6bad
+  bytes: 1751
+estimator:
+  stage_id: download_k562_gwps
+  artifact_name: raw_atlas
