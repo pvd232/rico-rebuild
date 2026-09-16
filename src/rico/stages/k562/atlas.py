@@ -4,9 +4,19 @@ from rico.cell_types.k562.atlas import (
     CellQcRecord,
     build_slim_atlas,
     calculate_cell_qc,
+    inspect_raw_atlas,
 )
-from rico.config import CellQcConfig, SlimAtlasConfig
+from rico.config import CellQcConfig, RawAtlasInspectionConfig, SlimAtlasConfig
 from viper.stages import build
+
+
+@build(config=RawAtlasInspectionConfig)
+def inspect_atlas_source(context) -> None:
+    """Persist the axes and annotations exposed by the verified raw H5AD."""
+    record = inspect_raw_atlas(context.inputs["raw_atlas"])
+    destination = context.outputs["source_inventory"]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(record.model_dump_json(indent=2) + "\n")
 
 
 @build(config=CellQcConfig)

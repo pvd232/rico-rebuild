@@ -5,9 +5,14 @@ from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
-from rico.config import Aria2Config, CellQcConfig, SlimAtlasConfig
+from rico.config import (
+    Aria2Config,
+    CellQcConfig,
+    RawAtlasInspectionConfig,
+    SlimAtlasConfig,
+)
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
-from rico.stages.k562.atlas import select_cells, slim_atlas
+from rico.stages.k562.atlas import inspect_atlas_source, select_cells, slim_atlas
 
 K562_GWPS_ARTICLE_URL = (
     "https://plus.figshare.com/articles/dataset/"
@@ -100,16 +105,41 @@ def declare_atlas_pipeline():
     }
 
 
-def declare_atlas_download_experiment():
-    """Declare a download-only run whose result is the verified raw atlas."""
+def declare_atlas_download_pipeline():
+    """Declare verified acquisition followed by metadata-only source inspection."""
     acquisition = declare_atlas_download()
+    inspection = stage(
+        inspect_atlas_source,
+        stage_id="inspect_k562_gwps",
+        config=RawAtlasInspectionConfig(),
+        inputs={"raw_atlas": acquisition.outputs["raw_atlas"]},
+        outputs=StageOutputs.model_validate(
+            {
+                "source_inventory": output(
+                    path="raw_atlas_inventory.json",
+                    loader=load_path,
+                    data_role="validation",
+                )
+            }
+        ),
+    )
+    return {
+        "download_k562_gwps": acquisition,
+        "inspect_k562_gwps": inspection,
+    }
+
+
+def declare_atlas_download_experiment():
+    """Declare verified source retrieval and metadata-only inspection."""
+    stages = declare_atlas_download_pipeline()
+    inspection = stages["inspect_k562_gwps"]
     return experiment(
         experiment_id="k562_atlas_source",
         variants=(
             variant(
                 "figshare_35773219",
-                stages=(acquisition,),
-                estimator=acquisition.outputs["raw_atlas"],
+                stages=stages,
+                estimator=inspection.outputs["source_inventory"],
             ),
         ),
         replicates=(replicate(seed=0),),

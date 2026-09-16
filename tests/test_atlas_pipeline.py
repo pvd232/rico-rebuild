@@ -7,7 +7,11 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from rico.cell_types.k562.atlas import build_slim_atlas, calculate_cell_qc
+from rico.cell_types.k562.atlas import (
+    build_slim_atlas,
+    calculate_cell_qc,
+    inspect_raw_atlas,
+)
 from rico.plans.k562.atlas_foundation import (
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
@@ -77,6 +81,28 @@ def test_rejects_partial_or_changed_atlas() -> None:
     """Make source byte count and digest mandatory parts of the request."""
     assert K562_GWPS_REQUEST.expected_body_bytes > 10_000_000_000
     assert len(K562_GWPS_REQUEST.expected_body_sha256) == 64
+
+
+def test_inspects_raw_atlas_without_transforming_it(tmp_path: Path) -> None:
+    """Record source axes and annotations before downstream processing."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+
+    inventory = inspect_raw_atlas(raw)
+
+    assert inventory.source_bytes == raw.stat().st_size
+    assert (inventory.cells, inventory.genes) == (10, 25)
+    assert inventory.observation_fields == (
+        "cell_barcode",
+        "gene",
+        "gene_id",
+        "gene_transcript",
+        "sgID_AB",
+        "mitopercent",
+        "cell_cycle",
+    )
+    assert inventory.variable_fields == ("gene_id", "gene_name", "chr", "derived_score")
+    assert inventory.layers == ("scaled",)
 
 
 def test_builds_one_fifteen_percent_five_mad_cell_set(tmp_path: Path) -> None:
@@ -216,10 +242,10 @@ def test_atlas_experiment_executes_the_three_stage_chain() -> None:
     assert selected.estimator.output_name == "slim_atlas"
 
 
-def test_atlas_download_experiment_executes_only_the_source_retrieval() -> None:
-    """Expose one runnable plan that stops after the raw atlas is verified."""
+def test_atlas_download_experiment_stops_after_source_inspection() -> None:
+    """Stop before quality control or construction of the slim atlas."""
     study = declare_atlas_download_experiment()
     selected = study.variants["figshare_35773219"]
 
-    assert tuple(selected.stages) == ("download_k562_gwps",)
-    assert selected.estimator.output_name == "raw_atlas"
+    assert tuple(selected.stages) == ("download_k562_gwps", "inspect_k562_gwps")
+    assert selected.estimator.output_name == "source_inventory"

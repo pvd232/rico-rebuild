@@ -83,6 +83,10 @@ class SlimAtlasConfig(ViperBuildConfig):
     )
 
 
+class RawAtlasInspectionConfig(ViperBuildConfig):
+    """Configure the metadata-only inspection of a downloaded atlas."""
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 
