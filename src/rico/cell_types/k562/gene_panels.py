@@ -1,9 +1,14 @@
-"""Build the K562 control-program gene panel from raw counts."""
+"""Build distinct K562 control-program and response-program gene panels."""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import tempfile
+import zipfile
+from collections import Counter
+from importlib.metadata import version
 from pathlib import Path
 from typing import Self, cast
 
@@ -185,6 +190,114 @@ class ControlProgramPanel(GenePanelRecord):
         return self
 
 
+class ResponseGene(GenePanelRecord):
+    """Map one ordered GEARS response slot to the raw Figshare atlas."""
+
+    response_index: int = Field(
+        ge=0,
+        description="Zero-based position on the ordered GEARS response axis.",
+    )
+    ensembl_gene_id: str = Field(
+        pattern=r"^ENSG\d{11}$",
+        description="Ensembl gene identifier used for the cross-source join.",
+    )
+    gears_symbol: str = Field(
+        min_length=1,
+        description="Gene symbol stored by the official GEARS benchmark.",
+    )
+    atlas_index: int = Field(
+        ge=0,
+        description="Zero-based column position in the raw Figshare atlas.",
+    )
+    atlas_symbol: str = Field(
+        min_length=1,
+        description="Gene symbol stored by the raw Figshare atlas.",
+    )
+    symbol_occurrences: int = Field(
+        gt=0,
+        description="Occurrences of the GEARS symbol on the response axis.",
+    )
+
+
+class ResponseProgramPanel(GenePanelRecord):
+    """Persist the source, ordered identities, IEGs, and control-panel overlap."""
+
+    selection_rule: str = Field(
+        description="Rule that owns membership and order of the response panel."
+    )
+    source_url: str = Field(description="Official URL of the GEARS source archive.")
+    source_datafile_id: int = Field(
+        gt=0,
+        description="Harvard Dataverse file identifier for the source archive.",
+    )
+    source_archive_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the downloaded GEARS archive.",
+    )
+    source_member: str = Field(
+        min_length=1,
+        description="H5AD member read from the GEARS ZIP archive.",
+    )
+    source_gene_count: int = Field(
+        gt=0,
+        description="Number of genes on the official GEARS benchmark axis.",
+    )
+    raw_atlas_gene_count: int = Field(
+        gt=0,
+        description="Number of genes available on the raw Figshare atlas axis.",
+    )
+    raw_atlas_gene_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the complete ordered raw-atlas Ensembl axis.",
+    )
+    genes: tuple[ResponseGene, ...] = Field(
+        min_length=1,
+        description="GEARS response genes in exact benchmark order.",
+    )
+    gene_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered response Ensembl identifiers.",
+    )
+    core_immediate_early_genes_present: tuple[str, ...] = Field(
+        description="Core IEG symbols retained on the response axis."
+    )
+    control_program_overlap_gene_ids: tuple[str, ...] = Field(
+        description="Control-panel Ensembl identifiers also on the response axis."
+    )
+    control_program_overlap_gene_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered control-to-response overlap.",
+    )
+
+    @model_validator(mode="after")
+    def validate_panel(self) -> Self:
+        """Bind counts, ordering, joins, retained IEGs, overlap, and digests."""
+        if self.source_gene_count != len(self.genes):
+            raise ValueError("response gene count differs from gene records")
+        if tuple(gene.response_index for gene in self.genes) != tuple(
+            range(self.source_gene_count)
+        ):
+            raise ValueError("response indices must be contiguous and ordered")
+        gene_ids = tuple(gene.ensembl_gene_id for gene in self.genes)
+        if len(set(gene_ids)) != len(gene_ids):
+            raise ValueError("response Ensembl identifiers must be unique")
+        if self.gene_ids_sha256 != ordered_values_sha256(gene_ids):
+            raise ValueError("response gene digest does not match its identifiers")
+        response_ids = set(gene_ids)
+        if any(
+            gene_id not in response_ids
+            for gene_id in self.control_program_overlap_gene_ids
+        ):
+            raise ValueError("control-panel overlap contains a non-response gene")
+        if self.control_program_overlap_gene_ids_sha256 != ordered_values_sha256(
+            self.control_program_overlap_gene_ids
+        ):
+            raise ValueError(
+                "control-panel overlap digest does not match its identifiers"
+            )
+        return self
+
+
 def ordered_values_sha256(values: tuple[str, ...]) -> str:
     """Digest an ordered string sequence with an unambiguous JSON encoding."""
     payload = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
@@ -243,8 +356,6 @@ def build_control_program_panel(
     span: float = 0.3,
 ) -> ControlProgramPanel:
     """Fit Seurat v3 on selected K562 control cells and freeze the ranked panel."""
-    from importlib.metadata import version
-
     raw = ad.read_h5ad(raw_h5ad, backed="r")
     try:
         selected_indices = np.asarray(qc_record.selected_indices, dtype=np.int64)
@@ -360,6 +471,120 @@ def build_control_program_panel(
             selected_gene_ids=selected_gene_ids,
             selected_gene_symbols=selected_gene_symbols,
             selected_gene_ids_sha256=ordered_values_sha256(selected_gene_ids),
+        )
+    finally:
+        raw.file.close()
+
+
+def _read_gears_axis(
+    archive: Path, member: str
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Extract the declared GEARS H5AD and return its Ensembl IDs and symbols."""
+    with zipfile.ZipFile(archive) as bundle:
+        try:
+            member_info = bundle.getinfo(member)
+        except KeyError as error:
+            available = sorted(
+                name for name in bundle.namelist() if name.endswith(".h5ad")
+            )
+            raise ValueError(
+                f"GEARS archive lacks {member!r}; H5AD members: {available}"
+            ) from error
+        with tempfile.TemporaryDirectory(prefix="rico-gears-") as temporary:
+            extracted = Path(temporary) / "perturb_processed.h5ad"
+            with bundle.open(member_info) as source, extracted.open("wb") as target:
+                shutil.copyfileobj(source, target, length=16 * 1024 * 1024)
+            benchmark = ad.read_h5ad(extracted, backed="r")
+            try:
+                var = cast(pd.DataFrame, benchmark.var)
+                if "gene_name" not in var:
+                    raise ValueError("GEARS benchmark lacks var['gene_name']")
+                if benchmark.var_names.name != "gene_id":
+                    raise ValueError("GEARS benchmark var index is not named 'gene_id'")
+                gene_ids = tuple(str(value) for value in benchmark.var_names)
+                symbols = tuple(str(value) for value in var["gene_name"])
+            finally:
+                benchmark.file.close()
+    return gene_ids, symbols
+
+
+def build_response_program_panel(
+    gears_archive: Path,
+    raw_h5ad: Path,
+    immediate_early_gene_set: ImmediateEarlyGeneSet,
+    control_program_panel: ControlProgramPanel,
+    *,
+    archive_member: str,
+    expected_gene_count: int,
+    expected_gene_ids_sha256: str,
+    source_archive_sha256: str,
+) -> ResponseProgramPanel:
+    """Rebuild the ordered GEARS axis and join it to Figshare by Ensembl ID."""
+    gene_ids, gears_symbols = _read_gears_axis(gears_archive, archive_member)
+    if len(gene_ids) != expected_gene_count:
+        raise ValueError(
+            f"GEARS benchmark has {len(gene_ids)} genes; expected {expected_gene_count}"
+        )
+    observed_digest = ordered_values_sha256(gene_ids)
+    if observed_digest != expected_gene_ids_sha256:
+        raise ValueError("ordered GEARS gene identifiers differ from the pinned axis")
+
+    raw = ad.read_h5ad(raw_h5ad, backed="r")
+    try:
+        if "gene_name" not in raw.var:
+            raise ValueError("raw atlas lacks var['gene_name']")
+        atlas_ids = tuple(str(value) for value in raw.var_names)
+        if len(set(atlas_ids)) != len(atlas_ids):
+            raise ValueError("raw-atlas Ensembl identifiers must be unique")
+        atlas_symbols = tuple(str(value) for value in raw.var["gene_name"])
+        atlas_by_id = {
+            gene_id: (index, atlas_symbols[index])
+            for index, gene_id in enumerate(atlas_ids)
+        }
+        missing = tuple(gene_id for gene_id in gene_ids if gene_id not in atlas_by_id)
+        if missing:
+            raise ValueError(
+                f"raw atlas lacks {len(missing)} GEARS Ensembl identifiers: {missing[:5]}"
+            )
+
+        symbol_counts = Counter(gears_symbols)
+        genes = tuple(
+            ResponseGene(
+                response_index=index,
+                ensembl_gene_id=gene_id,
+                gears_symbol=gears_symbols[index],
+                atlas_index=atlas_by_id[gene_id][0],
+                atlas_symbol=atlas_by_id[gene_id][1],
+                symbol_occurrences=symbol_counts[gears_symbols[index]],
+            )
+            for index, gene_id in enumerate(gene_ids)
+        )
+        response_ids = frozenset(gene_ids)
+        response_symbols = frozenset(gears_symbols)
+        retained_iegs = tuple(
+            symbol
+            for symbol in immediate_early_gene_set.symbols
+            if symbol in response_symbols
+        )
+        overlap = tuple(
+            gene_id
+            for gene_id in control_program_panel.selected_gene_ids
+            if gene_id in response_ids
+        )
+        return ResponseProgramPanel(
+            selection_rule="official GEARS replogle_k562_essential benchmark axis",
+            source_url="https://dataverse.harvard.edu/api/access/datafile/7458695",
+            source_datafile_id=7_458_695,
+            source_archive_sha256=source_archive_sha256,
+            source_member=archive_member,
+            source_gene_count=len(gene_ids),
+            raw_atlas_gene_count=len(atlas_ids),
+            raw_atlas_gene_ids_sha256=ordered_values_sha256(atlas_ids),
+            genes=genes,
+            gene_ids_sha256=observed_digest,
+            core_immediate_early_genes_present=retained_iegs,
+            control_program_overlap_gene_ids=overlap,
+            control_program_overlap_gene_ids_sha256=ordered_values_sha256(overlap),
         )
     finally:
         raw.file.close()

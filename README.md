@@ -18,6 +18,23 @@ The source is Figshare file `35773219` from the
 VIPER verifies its expected byte count and SHA-256 before either build stage
 runs.
 
+The next executable plan is
+`rico.plans.k562.gene_panels.declare_gene_panel_experiment()`. It:
+
+1. downloads the official GEARS `replogle_k562_essential` archive from Harvard
+   Dataverse file `7458695` and verifies its 669,703,049 bytes and SHA-256;
+2. rebuilds the 2,000-gene control-program panel by fitting Seurat v3 to the
+   selected non-targeting cells after excluding mitochondrial, ribosomal,
+   globin, MALAT1, and the frozen core immediate-early genes;
+3. preserves the official GEARS 5,000-gene response axis in its exact order,
+   joins it to the raw Figshare atlas by Ensembl ID, and retains response-axis
+   immediate-early genes.
+
+The response panel is not recomputed from variability statistics in the raw
+Figshare atlas. Its membership and order belong to the
+[official GEARS K562 benchmark](https://dataverse.harvard.edu/api/access/datafile/7458695).
+Both panel records are distinct outputs of one VIPER build stage.
+
 Run the focused workspace tests:
 
     python -m pytest -q

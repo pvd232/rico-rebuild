@@ -1,15 +1,208 @@
-"""Declare the K562 core IEG and control-program gene-panel build."""
+"""Declare the pinned GEARS download and distinct K562 gene-panel builds."""
 
-from viper.authoring import experiment, replicate, stage, variant
+from viper.authoring import (
+    StageDraftOutputRef,
+    download,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
 from viper.benchmark import RunArtifactDraft
+from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
-from rico.config import ControlProgramPanelConfig, ImmediateEarlyGeneConfig
+from rico.config import (
+    Aria2Config,
+    ControlProgramPanelConfig,
+    GenePanelConfig,
+    ImmediateEarlyGeneConfig,
+)
+from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
 from rico.stages.k562.gene_panels import (
     control_program_panel,
+    gene_panels,
     immediate_early_genes,
 )
+
+GEARS_K562_DATAFILE_URL = "https://dataverse.harvard.edu/api/access/datafile/7458695"
+GEARS_K562_ARCHIVE_MD5 = "84eed779531de88f83d3eb16a773a261"
+GEARS_K562_ARCHIVE_SHA256 = (
+    "e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319"
+)
+GEARS_K562_REQUEST = HttpRequestSpec.model_validate(
+    {
+        "url": GEARS_K562_DATAFILE_URL,
+        "version": "harvard-dataverse-file-7458695",
+        "expected_body_sha256": GEARS_K562_ARCHIVE_SHA256,
+        "expected_body_bytes": 669_703_049,
+    }
+)
+GEARS_K562_POLICY = HttpRetrievalPolicy(
+    allowed_schemes=frozenset({"https"}),
+    allowed_hosts=frozenset(
+        {"dataverse.harvard.edu", "dvn-cloud-iqss.s3.amazonaws.com"}
+    ),
+    allowed_ports=frozenset({443}),
+    accepted_statuses=frozenset({200}),
+    max_redirects=1,
+    max_body_bytes=669_703_049,
+    timeout_seconds=3_600,
+)
+
+
+def declare_gears_download():
+    """Declare verified retrieval of the official GEARS K562 benchmark."""
+    archive = output(
+        path="replogle_k562_essential.zip",
+        loader=load_path,
+        data_role="training",
+    )
+    return download(
+        stage_id="download_gears_k562",
+        inputs={"gears_archive": GEARS_K562_REQUEST},
+        outputs=StageOutputs.model_validate({"gears_archive": archive}),
+        policy=GEARS_K562_POLICY,
+        http=CustomHttpDraft(
+            implementation=transfer_with_aria2,
+            config=Aria2Config(connections=8),
+            executables=(ARIA2_EXECUTABLE,),
+        ),
+    )
+
+
+def declare_gene_panel_build_pipeline(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+    gears_archive: RunArtifactDraft | StageDraftOutputRef,
+):
+    """Declare one IEG record and one build that emits both gene panels."""
+    ieg = stage(
+        immediate_early_genes,
+        stage_id="freeze_immediate_early_genes",
+        config=ImmediateEarlyGeneConfig(),
+        inputs={},
+        outputs=StageOutputs.model_validate(
+            {
+                "immediate_early_genes": output(
+                    path="immediate_early_genes.json",
+                    loader=load_path,
+                    data_role="training",
+                )
+            }
+        ),
+    )
+    panels = stage(
+        gene_panels,
+        stage_id="build_gene_panels",
+        config=GenePanelConfig(source_archive_sha256=GEARS_K562_ARCHIVE_SHA256),
+        inputs={
+            "raw_atlas": raw_atlas,
+            "cell_qc": cell_qc,
+            "gears_archive": gears_archive,
+            "immediate_early_genes": ieg.outputs["immediate_early_genes"],
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "control_program_panel": output(
+                    path="control_program_gene_panel.json",
+                    loader=load_path,
+                    data_role="training",
+                ),
+                "response_program_panel": output(
+                    path="response_program_gene_panel.json",
+                    loader=load_path,
+                    data_role="training",
+                ),
+            }
+        ),
+    )
+    return {
+        "freeze_immediate_early_genes": ieg,
+        "build_gene_panels": panels,
+    }
+
+
+def declare_gene_panel_pipeline(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+):
+    """Declare official GEARS acquisition followed by both K562 panel builds."""
+    acquisition = declare_gears_download()
+    return {
+        "download_gears_k562": acquisition,
+        **declare_gene_panel_build_pipeline(
+            raw_atlas=raw_atlas,
+            cell_qc=cell_qc,
+            gears_archive=acquisition.outputs["gears_archive"],
+        ),
+    }
+
+
+def declare_gears_download_experiment():
+    """Declare a download-only run whose result is the verified GEARS archive."""
+    acquisition = declare_gears_download()
+    return experiment(
+        experiment_id="k562_gears_download",
+        variants=(
+            variant(
+                "harvard_dataverse_7458695",
+                stages=(acquisition,),
+                estimator=acquisition.outputs["gears_archive"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_gene_panel_experiment(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+):
+    """Declare the executable official-source-to-two-panel VIPER experiment."""
+    stages = declare_gene_panel_pipeline(raw_atlas=raw_atlas, cell_qc=cell_qc)
+    panels = stages["build_gene_panels"]
+    return experiment(
+        experiment_id="k562_gene_panels",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=panels.outputs["response_program_panel"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_gene_panel_build_experiment(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+    gears_archive: RunArtifactDraft,
+):
+    """Declare both panel builds from completed source-acquisition runs."""
+    stages = declare_gene_panel_build_pipeline(
+        raw_atlas=raw_atlas,
+        cell_qc=cell_qc,
+        gears_archive=gears_archive,
+    )
+    panels = stages["build_gene_panels"]
+    return experiment(
+        experiment_id="k562_gene_panel_build",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=panels.outputs["response_program_panel"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
 
 
 def declare_control_program_panel_experiment(

@@ -113,6 +113,30 @@ class ControlProgramPanelConfig(ViperBuildConfig):
     )
 
 
+class GenePanelConfig(ControlProgramPanelConfig):
+    """Configure the distinct control and GEARS response gene panels."""
+
+    archive_member: str = Field(
+        default="replogle_k562_essential/perturb_processed.h5ad",
+        min_length=1,
+        description="ZIP member containing the official GEARS K562 benchmark H5AD.",
+    )
+    expected_gene_count: int = Field(
+        default=5_000,
+        gt=0,
+        description="Number of ordered response genes required from the benchmark.",
+    )
+    expected_gene_ids_sha256: str = Field(
+        default="af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a",
+        pattern=r"^[0-9a-f]{64}$",
+        description="Expected digest of the ordered GEARS Ensembl gene identifiers.",
+    )
+    source_archive_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 required from the official GEARS source archive.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 

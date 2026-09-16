@@ -79,13 +79,13 @@ def transfer_with_aria2(context: HttpContext[Aria2Config]) -> HttpResult:
     if response.is_redirect:
         location = response.headers.get("location")
         if location is None or context.policy.max_redirects < 1:
-            raise HttpRetrievalError("Figshare response lacks an allowed redirect")
+            raise HttpRetrievalError("source response lacks an allowed redirect")
         terminal_url = str(response.url.join(location))
     elif response.status_code == 200:
         terminal_url = str(response.url)
     else:
         raise HttpRetrievalError(
-            f"Figshare source resolution returned status {response.status_code}"
+            f"source resolution returned status {response.status_code}"
         )
 
     context.destination.parent.mkdir(parents=True, exist_ok=True)
