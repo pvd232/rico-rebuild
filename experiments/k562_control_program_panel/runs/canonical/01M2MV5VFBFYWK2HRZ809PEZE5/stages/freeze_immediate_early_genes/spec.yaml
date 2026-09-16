@@ -1,0 +1,32 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  immediate_early_genes:
+    kind: file
+    path: experiments/k562_control_program_panel/runs/canonical/01M2MV5VFBFYWK2HRZ809PEZE5/artifacts/freeze_immediate_early_genes/immediate_early_genes/immediate_early_genes.json
+    relative_path: immediate_early_genes.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/gene_panels.py
+  symbol: immediate_early_genes
+  sha256: 7736ea8cb2100a4720b483a4bbf68b21dd31ba67e7d6e886bd3f012b53522d2c
+  bytes: 1763
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ImmediateEarlyGeneConfig
+  sha256: 4aa2e8f23fd0fcf61f5c8343fafd2757ed6e2efe1b2befc8ce428e9ffd2cc9b2
+  bytes: 4626
+reuse: never
+file_access: unrestricted
+inputs: {}
+config:
+  schema_version: 2
+  source_commit: 83af6df07a3958307b33bcd80b93592e80acbe51

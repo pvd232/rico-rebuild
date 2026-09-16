@@ -1,0 +1,17 @@
+schema_version: 2
+experiment_id: k562_control_program_panel
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: freeze_immediate_early_genes
+  config:
+    schema_version: 2
+    source_commit: 83af6df07a3958307b33bcd80b93592e80acbe51
+- kind: build
+  stage_id: build_control_program_panel
+  config:
+    schema_version: 2
+    control_label: non-targeting
+    n_top_genes: 2000
+    span: 0.3
