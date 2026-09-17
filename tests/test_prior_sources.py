@@ -130,6 +130,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     ]
     assert isinstance(supplement.spec, DownloadSpecDraft)
     assert "us.aws.cdn.hf.co" in supplement.spec.policy.allowed_hosts
+    assert "us.gcp.cdn.hf.co" in supplement.spec.policy.allowed_hosts
 
 
 def test_rejects_duplicate_source_and_file_identities() -> None:
