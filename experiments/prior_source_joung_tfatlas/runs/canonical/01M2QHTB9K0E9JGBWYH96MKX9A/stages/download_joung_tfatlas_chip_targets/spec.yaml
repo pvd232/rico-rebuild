@@ -1,0 +1,64 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_joung_tfatlas/runs/canonical/01M2QHTB9K0E9JGBWYH96MKX9A/artifacts/download_joung_tfatlas_chip_targets/source/joung_tfatlas/Sup_data_18.xlsx
+    relative_path: joung_tfatlas/Sup_data_18.xlsx
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://huggingface.co/datasets/pvd232/HopTF/resolve/32850ce0426d4331ce5ce97df9a01503c2777aa2/raw_sources/joung_tfatlas/Sup_data_18.xlsx
+    headers: {}
+    version: GSE217460
+    expected_body_sha256: 9a0597d75b188a96880a8f5633300b8c08d1186a547d1c9220673ddc16033cf6
+    expected_body_bytes: 333421
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: de1a7449bd40d1c3ebe732f84c1e1ae17b01dcc9c7fadf705ee818a61558b153
+    bytes: 3538
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: e0752a7a9ab0470d07d117a3c4e29fc3512df313bfeb349c337afcd5ff873698
+    bytes: 7035
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: e218243e2e742aedb78803e273e7d8a2b3e00286caf96c0bcf4fb3086b5a26e8
+    bytes: 14584
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - us.gcp.cdn.hf.co
+  - us.aws.cdn.hf.co
+  - huggingface.co
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 333421
+  timeout_seconds: 21600.0

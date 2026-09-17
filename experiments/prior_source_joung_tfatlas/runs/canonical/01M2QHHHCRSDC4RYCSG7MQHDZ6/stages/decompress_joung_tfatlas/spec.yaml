@@ -1,0 +1,37 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  decompressed_source:
+    kind: file
+    path: experiments/prior_source_joung_tfatlas/runs/canonical/01M2QHHHCRSDC4RYCSG7MQHDZ6/artifacts/decompress_joung_tfatlas/decompressed_source/joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad
+    relative_path: joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/sources.py
+  symbol: decompress_gzip_source
+  sha256: 27e78fedb57396a5d9d8eb5b7fbb80da7aea61b23061b33df4b46276627edd01
+  bytes: 2800
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: GzipDecompressionConfig
+  sha256: e0752a7a9ab0470d07d117a3c4e29fc3512df313bfeb349c337afcd5ff873698
+  bytes: 7035
+reuse: never
+file_access: unrestricted
+inputs:
+  compressed_source:
+    kind: future
+    producer_stage_id: download_joung_tfatlas_differentiated_h5ad_gzip
+    name: source
+config:
+  schema_version: 2
+  expected_sha256: fba1a07c2d0e13f062737e1dfcec389c85b4cbb73cbbf1aa2b782078da1516ac
+  expected_bytes: 4940814498

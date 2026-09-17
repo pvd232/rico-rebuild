@@ -1,0 +1,62 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_joung_tfatlas/runs/canonical/01M2QHP81XVNGA58D365RZD9VQ/artifacts/download_joung_tfatlas_differentiated_h5ad_gzip/source/joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad.gz
+    relative_path: joung_tfatlas/GSE217460_210322_TFAtlas_differentiated.h5ad.gz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://ftp.ncbi.nlm.nih.gov/geo/series/GSE217nnn/GSE217460/suppl/GSE217460_210322_TFAtlas_differentiated.h5ad.gz
+    headers: {}
+    version: GSE217460
+    expected_body_sha256: 2fc3eb466631dac3852b01ef2aee224d11bd524e576425656d9012fb7959896a
+    expected_body_bytes: 665044459
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: de1a7449bd40d1c3ebe732f84c1e1ae17b01dcc9c7fadf705ee818a61558b153
+    bytes: 3538
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: e0752a7a9ab0470d07d117a3c4e29fc3512df313bfeb349c337afcd5ff873698
+    bytes: 7035
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: e218243e2e742aedb78803e273e7d8a2b3e00286caf96c0bcf4fb3086b5a26e8
+    bytes: 14584
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - ftp.ncbi.nlm.nih.gov
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 665044459
+  timeout_seconds: 21600.0
