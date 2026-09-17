@@ -147,6 +147,27 @@ class PriorInventoryConfig(ViperDiagnosticConfig):
     )
 
 
+class PriorSourceRestoreConfig(ViperBuildConfig):
+    """Bind a restored primitive-source file to its reviewed byte identity."""
+
+    source_id: str = Field(
+        min_length=1,
+        description="Stable primitive-source identity recorded in the source catalog.",
+    )
+    source_version: str = Field(
+        min_length=1,
+        description="Provider release, accession, or reviewed acquisition identity.",
+    )
+    expected_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Required SHA-256 digest of the complete restored file.",
+    )
+    expected_bytes: int = Field(
+        gt=0,
+        description="Required byte count of the complete restored file.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "scope": "hopfield_family64_graph_sources",
+  "sources": [
+    {
+      "consumers": [
+        "corum",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 1964544,
+          "file_id": "complexes",
+          "filename": "allComplexes.xml.normalized.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://download.baderlab.org/PathwayCommons/PC2/v12/original-intermediate-data/corum/allComplexes.xml.normalized.gz"
+          },
+          "sha256": "80272493190ebe191ba3dcb44134a626b5c19833eb27f58e2951894fcec653d0"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.corum:parse_complexes",
+        "parameters": {
+          "format": "biopax_rdf_xml"
+        }
+      },
+      "provider": "Pathway Commons",
+      "source_id": "corum",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_complex_memberships"
+        }
+      ],
+      "version": "pathway_commons_v12"
+    },
+    {
+      "consumers": [
+        "ppi_spectral",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 19777800,
+          "file_id": "aliases",
+          "filename": "9606.protein.aliases.v12.0.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://stringdb-downloads.org/download/protein.aliases.v12.0/9606.protein.aliases.v12.0.txt.gz"
+          },
+          "sha256": "b65f730b993ed0c1bd72edf4565d3d425db42861101b29699704810e8f125680"
+        },
+        {
+          "bytes": 83164437,
+          "file_id": "links",
+          "filename": "9606.protein.links.v12.0.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://stringdb-downloads.org/download/protein.links.v12.0/9606.protein.links.v12.0.txt.gz"
+          },
+          "sha256": "3e22f32572211aa341d5b4bd08d30c32e693e294603202120936872f87719d4f"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.string:parse_human_interactions",
+        "parameters": {
+          "species_taxon": 9606
+        }
+      },
+      "provider": "STRING Consortium",
+      "source_id": "string",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "12.0"
+    }
+  ]
+}
