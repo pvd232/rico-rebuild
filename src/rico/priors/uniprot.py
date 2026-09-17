@@ -5,11 +5,19 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 from rico.cell_types.k562.identifiers import (
     UNIPROT_FIELDS,
@@ -91,25 +99,118 @@ class UniProtResponsePinManifest(UniProtSourceModel):
 class UniProtResponseChunkIndex(UniProtSourceModel):
     """Record the accession coverage observed in one verified response body."""
 
-    request_id: str = Field(pattern=r"^chunk_\d{3}$")
-    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    bytes: int = Field(gt=0)
-    requested_accessions: tuple[str, ...]
-    returned_accessions: tuple[str, ...]
-    missing_accessions: tuple[str, ...]
+    request_id: str = Field(
+        pattern=r"^chunk_\d{3}$",
+        description="Request chunk summarized by this coverage record.",
+    )
+    sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the verified TSV response body.",
+    )
+    bytes: int = Field(
+        gt=0,
+        description="Byte count of the verified TSV response body.",
+    )
+    requested_accessions: tuple[str, ...] = Field(
+        description="Accessions included in this request chunk.",
+    )
+    returned_accessions: tuple[str, ...] = Field(
+        description="Requested accessions returned by this response body.",
+    )
+    missing_accessions: tuple[str, ...] = Field(
+        description="Requested accessions absent from this response body.",
+    )
 
 
 class UniProtFeatureSourceIndex(UniProtSourceModel):
     """Summarize the exact UniProt source collection and its accession coverage."""
 
-    schema_version: Literal[1] = 1
-    request_manifest_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    catalog_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    accession_list_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    requested_accession_count: int = Field(gt=0)
-    returned_accession_count: int = Field(ge=0)
-    missing_accessions: tuple[str, ...]
-    chunks: tuple[UniProtResponseChunkIndex, ...] = Field(min_length=1)
+    schema_version: Literal[1] = Field(
+        default=1,
+        description="Serialization version of the UniProt source-index schema.",
+    )
+    request_manifest_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the identity-produced request manifest.",
+    )
+    catalog_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Gene-catalog digest inherited from the request manifest.",
+    )
+    accession_list_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the complete requested accession universe.",
+    )
+    requested_accession_count: int = Field(
+        gt=0,
+        description="Number of distinct accessions submitted to UniProt.",
+    )
+    returned_accession_count: int = Field(
+        ge=0,
+        description="Number of distinct requested accessions returned by UniProt.",
+    )
+    missing_accessions: tuple[str, ...] = Field(
+        description="Complete sorted set of requested accessions not returned.",
+    )
+    chunks: tuple[UniProtResponseChunkIndex, ...] = Field(
+        min_length=1,
+        description="Coverage records ordered by request chunk.",
+    )
+
+
+class UniProtFeatureRow(UniProtSourceModel):
+    """Represent the seven catalog-requested fields for one UniProt accession."""
+
+    accession: str = Field(
+        min_length=1,
+        description="Primary UniProt accession returned for this feature row.",
+    )
+    molecular_functions: tuple[str, ...] = Field(
+        description="Sorted molecular-function Gene Ontology annotations.",
+    )
+    biological_processes: tuple[str, ...] = Field(
+        description="Sorted biological-process Gene Ontology annotations.",
+    )
+    cellular_components: tuple[str, ...] = Field(
+        description="Sorted cellular-component Gene Ontology annotations.",
+    )
+    keywords: tuple[str, ...] = Field(
+        description="Sorted UniProt keywords assigned to the accession.",
+    )
+    pfam_ids: tuple[str, ...] = Field(
+        description="Sorted Pfam identifiers assigned to the accession.",
+    )
+    interpro_ids: tuple[str, ...] = Field(
+        description="Sorted InterPro identifiers assigned to the accession.",
+    )
+
+    @field_validator(
+        "molecular_functions",
+        "biological_processes",
+        "cellular_components",
+        "keywords",
+        "pfam_ids",
+        "interpro_ids",
+    )
+    @classmethod
+    def validate_ordered_values(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        """Require normalized, sorted, unique response values."""
+        if values != tuple(sorted(set(values))):
+            raise ValueError("UniProt feature values must be sorted and unique")
+        if any(not value or value != value.strip() for value in values):
+            raise ValueError("UniProt feature values must be non-empty and unpadded")
+        return values
+
+    @model_validator(mode="after")
+    def validate_domain_identifiers(self) -> Self:
+        """Reject malformed Pfam and InterPro identifiers at ingestion."""
+        if any(re.fullmatch(r"PF\d{5}", value) is None for value in self.pfam_ids):
+            raise ValueError("UniProt Pfam identifiers must match PF plus five digits")
+        if any(re.fullmatch(r"IPR\d{6}", value) is None for value in self.interpro_ids):
+            raise ValueError(
+                "UniProt InterPro identifiers must match IPR plus six digits"
+            )
+        return self
 
 
 def load_uniprot_response_pins(path: Path) -> UniProtResponsePinManifest:
@@ -189,17 +290,43 @@ def canonical_json_bytes(model: BaseModel) -> bytes:
     return (payload + "\n").encode("utf-8")
 
 
-def _read_response_accessions(path: Path) -> tuple[str, ...]:
-    """Read primary accessions and reject malformed or duplicate TSV rows."""
+def read_uniprot_feature_rows(path: Path) -> tuple[UniProtFeatureRow, ...]:
+    """Parse one verified response body into normalized accession features."""
     with path.open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream, delimiter="\t")
         if reader.fieldnames != list(UNIPROT_RESPONSE_COLUMNS):
             raise ValueError(
                 f"UniProt response has unexpected columns: {reader.fieldnames}"
             )
-        accessions = tuple(row["Entry"].strip() for row in reader)
-    if any(not accession for accession in accessions):
-        raise ValueError("UniProt response contains an empty accession")
+        rows = tuple(
+            UniProtFeatureRow(
+                accession=row["Entry"].strip(),
+                molecular_functions=_split_values(
+                    row["Gene Ontology (molecular function)"]
+                ),
+                biological_processes=_split_values(
+                    row["Gene Ontology (biological process)"]
+                ),
+                cellular_components=_split_values(
+                    row["Gene Ontology (cellular component)"]
+                ),
+                keywords=_split_values(row["Keywords"]),
+                pfam_ids=_split_values(row["Pfam"]),
+                interpro_ids=_split_values(row["InterPro"]),
+            )
+            for row in reader
+        )
+    accessions = tuple(row.accession for row in rows)
     if len(accessions) != len(set(accessions)):
         raise ValueError("UniProt response repeats an accession")
-    return tuple(sorted(accessions))
+    return tuple(sorted(rows, key=lambda row: row.accession))
+
+
+def _read_response_accessions(path: Path) -> tuple[str, ...]:
+    """Read primary accessions and reject malformed or duplicate TSV rows."""
+    return tuple(row.accession for row in read_uniprot_feature_rows(path))
+
+
+def _split_values(raw: str) -> tuple[str, ...]:
+    """Split one semicolon-delimited UniProt field into stable values."""
+    return tuple(sorted({value.strip() for value in raw.split(";") if value.strip()}))

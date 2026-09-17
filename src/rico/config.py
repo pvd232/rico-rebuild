@@ -195,6 +195,33 @@ class GzipDecompressionConfig(ViperBuildConfig):
     )
 
 
+class ProteinDomainConfig(ViperBuildConfig):
+    """Configure deterministic protein-domain vocabulary construction."""
+
+    maximum_document_fraction: float = Field(
+        default=0.30,
+        gt=0.0,
+        le=1.0,
+        description="Largest catalog fraction allowed to share a retained domain.",
+    )
+    maximum_dimensions: int = Field(
+        default=512,
+        gt=0,
+        description="Maximum number of rare domains retained as matrix columns.",
+    )
+    maximum_active_per_gene: int = Field(
+        default=32,
+        gt=0,
+        description="Maximum rarest retained domains active in one gene row.",
+    )
+    maximum_duplicate_rate: float = Field(
+        default=0.01,
+        ge=0.0,
+        le=1.0,
+        description="Largest accepted duplicate rate among covered domain rows.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 
