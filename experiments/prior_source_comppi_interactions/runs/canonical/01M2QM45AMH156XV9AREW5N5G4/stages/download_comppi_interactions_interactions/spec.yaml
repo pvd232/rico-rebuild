@@ -1,0 +1,60 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_comppi_interactions/runs/canonical/01M2QM45AMH156XV9AREW5N5G4/artifacts/download_comppi_interactions_interactions/source/comppi_interactions/comppi_interactions_human_all.txt.gz
+    relative_path: comppi_interactions/comppi_interactions_human_all.txt.gz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://comppi.linkgroup.hu/downloads
+    headers: {}
+    version: retrieved_2026_07_17
+    expected_body_sha256: a2894527406a7efce53ad42c9a7cf908609890c948800e68d8aa1a8a23b96253
+    expected_body_bytes: 78304071
+    credentials: null
+http:
+  kind: workspace
+  id: form_post
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_form_post
+    sha256: d43b9013d250db14c4346d64b6311e0ec3a31f77ab75926e9fdd3ec886c67c50
+    bytes: 6349
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: FormPostConfig
+    sha256: d892a098fee7d1ba4e688b26623e74a1ef18c2a1882c5e7ca557194dff5fb9bf
+    bytes: 7481
+  config:
+    schema_version: 2
+    form:
+      fDlMLoc: all
+      fDlSet: int
+      fDlSpec: '0'
+      fDlSubmit: Download
+    connection_timeout_seconds: 120
+  executables: []
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - comppi.linkgroup.hu
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 78304071
+  timeout_seconds: 21600.0

@@ -1,0 +1,59 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_apid/runs/canonical/01M2QKXBVZNP2PX3KX8DTMEJXF/artifacts/download_apid_interactions/source/apid/APID_HUMAN_MITAB.txt
+    relative_path: apid/APID_HUMAN_MITAB.txt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: http://apid.dep.usal.es/APID/InteractionsMITABplain.action
+    headers: {}
+    version: retrieved_2026_07_17
+    expected_body_sha256: a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba
+    expected_body_bytes: 308514025
+    credentials: null
+http:
+  kind: workspace
+  id: form_post
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_form_post
+    sha256: c7fad250a0e083cf7d67953ad48003a7098d9a7a56278b2f286a9e95e17a4857
+    bytes: 5787
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: FormPostConfig
+    sha256: d892a098fee7d1ba4e688b26623e74a1ef18c2a1882c5e7ca557194dff5fb9bf
+    bytes: 7481
+  config:
+    schema_version: 2
+    form:
+      mitabTaxon: '9606'
+      mitabTaxon1: '9606'
+      mitabTaxon2: '9606'
+    connection_timeout_seconds: 120
+  executables: []
+policy:
+  allowed_schemes:
+  - http
+  allowed_hosts:
+  - apid.dep.usal.es
+  allowed_ports:
+  - 80
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 308514025
+  timeout_seconds: 21600.0
