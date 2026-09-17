@@ -1,5 +1,6 @@
 """Verify the distinct K562 immediate-early, control, and response panels."""
 
+import hashlib
 import zipfile
 from pathlib import Path
 
@@ -21,13 +22,15 @@ from rico.plans.k562.gene_panels import (
     GEARS_K562_ARCHIVE_SHA256,
     GEARS_K562_POLICY,
     GEARS_K562_REQUEST,
+    IEG_SOURCE_CONFIG,
+    IEG_SOURCE_URL,
     declare_control_program_panel_experiment,
     declare_gene_panel_build_experiment,
     declare_gene_panel_experiment,
     declare_gears_download_experiment,
 )
 from viper.artifacts import StageArtifactRef
-from viper.authoring import run_artifact
+from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
 
@@ -81,6 +84,28 @@ def _write_panel_atlas(path: Path, *, treated_offset: int = 0) -> CellQcRecord:
     )
 
 
+def _write_ieg_source(path: Path) -> tuple[int, str]:
+    """Write one minimal Python source with the accepted MANTRA IEG tuple."""
+    source = (
+        "IEG_CORE = [\n"
+        + "".join(f"    {symbol!r},\n" for symbol in CORE_IMMEDIATE_EARLY_GENES)
+        + "]\n"
+    ).encode()
+    path.write_bytes(source)
+    return len(source), hashlib.sha256(source).hexdigest()
+
+
+def _build_ieg(tmp_path: Path) -> ImmediateEarlyGeneSet:
+    """Parse the accepted IEG declaration from a small test source."""
+    source = tmp_path / "ieg_source.py"
+    source_bytes, source_sha256 = _write_ieg_source(source)
+    return build_immediate_early_gene_set(
+        source,
+        expected_source_bytes=source_bytes,
+        expected_source_sha256=source_sha256,
+    )
+
+
 def _run_ref(tmp_path: Path, marker: str) -> ResolvedRunRef:
     """Return one deterministic completed-run reference for plan tests."""
     return ResolvedRunRef(
@@ -122,16 +147,43 @@ def _write_gears_archive(
     return gene_ids
 
 
-def test_freezes_the_retained_core_immediate_early_genes() -> None:
-    """Persist the exact 12-gene legacy sequence and reject a changed digest."""
-    record = build_immediate_early_gene_set()
+def test_parses_the_retained_core_immediate_early_genes(tmp_path: Path) -> None:
+    """Parse the exact 12-gene sequence and bind it to downloaded source bytes."""
+    record = _build_ieg(tmp_path)
 
     assert record.symbols == CORE_IMMEDIATE_EARLY_GENES
     assert len(record.symbols) == 12
     assert record.source_commit == "83af6df07a3958307b33bcd80b93592e80acbe51"
+    assert record.source_bytes > 0
+    assert (
+        record.source_sha256
+        == hashlib.sha256((tmp_path / "ieg_source.py").read_bytes()).hexdigest()
+    )
     with pytest.raises(ValueError, match="digest"):
         ImmediateEarlyGeneSet.model_validate(
             {**record.model_dump(), "symbols_sha256": "0" * 64}
+        )
+
+
+def test_rejects_changed_ieg_source_bytes_and_symbols(tmp_path: Path) -> None:
+    """Reject both transport drift and a changed IEG_CORE declaration."""
+    source = tmp_path / "ieg_source.py"
+    source_bytes, source_sha256 = _write_ieg_source(source)
+    source.write_bytes(source.read_bytes() + b"# changed\n")
+    with pytest.raises(ValueError, match="byte count changed"):
+        build_immediate_early_gene_set(
+            source,
+            expected_source_bytes=source_bytes,
+            expected_source_sha256=source_sha256,
+        )
+
+    changed = source.read_text().replace("'FOS'", "'FOSX'").encode()
+    source.write_bytes(changed)
+    with pytest.raises(ValueError, match="accepted 12-gene tuple"):
+        build_immediate_early_gene_set(
+            source,
+            expected_source_bytes=len(changed),
+            expected_source_sha256=hashlib.sha256(changed).hexdigest(),
         )
 
 
@@ -143,7 +195,7 @@ def test_builds_ieg_excluded_control_program_panel(tmp_path: Path) -> None:
     panel = build_control_program_panel(
         raw,
         qc_record,
-        build_immediate_early_gene_set(),
+        _build_ieg(tmp_path),
         n_top_genes=5,
     )
 
@@ -172,7 +224,7 @@ def test_treated_expression_cannot_change_control_panel(tmp_path: Path) -> None:
     second = tmp_path / "second.h5ad"
     first_qc = _write_panel_atlas(first, treated_offset=0)
     second_qc = _write_panel_atlas(second, treated_offset=10_000)
-    ieg = build_immediate_early_gene_set()
+    ieg = _build_ieg(tmp_path)
 
     first_panel = build_control_program_panel(first, first_qc, ieg, n_top_genes=5)
     second_panel = build_control_program_panel(second, second_qc, ieg, n_top_genes=5)
@@ -188,7 +240,7 @@ def test_rebuilds_ordered_gears_response_panel_and_retains_iegs(
     """Join the official GEARS order by Ensembl ID without excluding response IEGs."""
     raw = tmp_path / "raw.h5ad"
     qc_record = _write_panel_atlas(raw)
-    ieg = build_immediate_early_gene_set()
+    ieg = _build_ieg(tmp_path)
     control = build_control_program_panel(raw, qc_record, ieg, n_top_genes=5)
     response_indices = (8, 6, 12, 7, 15)
     archive = tmp_path / "gears.zip"
@@ -217,7 +269,7 @@ def test_rejects_changed_gears_response_order(tmp_path: Path) -> None:
     """Reject a benchmark whose ordered Ensembl axis differs from the pinned digest."""
     raw = tmp_path / "raw.h5ad"
     qc_record = _write_panel_atlas(raw)
-    ieg = build_immediate_early_gene_set()
+    ieg = _build_ieg(tmp_path)
     control = build_control_program_panel(raw, qc_record, ieg, n_top_genes=5)
     archive = tmp_path / "gears.zip"
     gene_ids = _write_gears_archive(archive, raw, (6, 7, 8))
@@ -257,10 +309,24 @@ def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -
     selected = study.variants["canonical"]
 
     assert tuple(selected.stages) == (
-        "freeze_immediate_early_genes",
+        "download_immediate_early_gene_source",
+        "build_immediate_early_gene_set",
         "build_control_program_panel",
     )
+    download_stage = selected.stages["download_immediate_early_gene_source"]
+    ieg_stage = selected.stages["build_immediate_early_gene_set"]
+    assert isinstance(download_stage.spec, DownloadSpecDraft)
+    request = download_stage.spec.inputs["source"]
+    assert str(request.url) == IEG_SOURCE_URL
+    assert request.expected_body_bytes == IEG_SOURCE_CONFIG.expected_source_bytes
+    assert request.expected_body_sha256 == IEG_SOURCE_CONFIG.expected_source_sha256
+    assert request.credentials is not None
+    assert request.credentials.variable == "GITHUB_TOKEN"
+    assert isinstance(ieg_stage.spec, BuildSpecDraft)
+    assert ieg_stage.spec.input_roots == "download"
     panel_stage = selected.stages["build_control_program_panel"]
+    assert isinstance(panel_stage.spec, BuildSpecDraft)
+    assert panel_stage.spec.input_roots == "download"
     assert panel_stage.spec.inputs["raw_atlas"] == raw_atlas
     assert panel_stage.spec.inputs["cell_qc"] == cell_qc
     assert selected.estimator.output_name == "control_program_panel"
@@ -311,7 +377,8 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
     panels = selected.stages["build_gene_panels"]
 
     assert tuple(selected.stages) == (
-        "freeze_immediate_early_genes",
+        "download_immediate_early_gene_source",
+        "build_immediate_early_gene_set",
         "build_gene_panels",
     )
     assert panels.spec.inputs["raw_atlas"] == raw_atlas
@@ -344,7 +411,8 @@ def test_complete_gene_panel_plan_downloads_then_builds(tmp_path: Path) -> None:
 
     assert tuple(selected.stages) == (
         "download_gears_k562",
-        "freeze_immediate_early_genes",
+        "download_immediate_early_gene_source",
+        "build_immediate_early_gene_set",
         "build_gene_panels",
     )
     assert selected.estimator.output_name == "response_program_panel"

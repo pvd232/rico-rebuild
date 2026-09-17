@@ -99,10 +99,30 @@ class SlimAtlasConfig(ViperBuildConfig):
 class ImmediateEarlyGeneConfig(ViperBuildConfig):
     """Declare the retained MANTRA source of the core IEG blacklist."""
 
+    source_repository: str = Field(
+        default="https://github.com/pvd232/MANTRA.git",
+        min_length=1,
+        description="Remote repository that owns the downloaded IEG declaration.",
+    )
     source_commit: str = Field(
         default="83af6df07a3958307b33bcd80b93592e80acbe51",
         pattern=r"^[0-9a-f]{40}$",
         description="Legacy MANTRA commit that owns the retained IEG sequence.",
+    )
+    source_path: str = Field(
+        default="src/mantra/sota/programs/discovery/run_programs_state.py",
+        min_length=1,
+        description="Repository-relative Python source that declares IEG_CORE.",
+    )
+    expected_source_sha256: str = Field(
+        default="aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2",
+        pattern=r"^[0-9a-f]{64}$",
+        description="Required SHA-256 of the downloaded Python source bytes.",
+    )
+    expected_source_bytes: int = Field(
+        default=33_705,
+        gt=0,
+        description="Required byte count of the downloaded Python source.",
     )
 
 

@@ -7,7 +7,11 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 
-from rico.cell_types.k562.atlas import build_slim_atlas, calculate_cell_qc
+from rico.cell_types.k562.atlas import (
+    build_slim_atlas,
+    calculate_cell_qc,
+    read_slim_atlas_metadata,
+)
 from rico.config import Aria2Config
 from rico.http import ARIA2_EXECUTABLE, _aria2_command
 from rico.plans.k562.atlas_foundation import (
@@ -193,7 +197,13 @@ def test_builds_minimal_canonical_slim_atlas(tmp_path: Path) -> None:
     assert not slim.varm
     assert not slim.obsp
     assert not slim.varp
-    assert not slim.uns
+    assert tuple(slim.uns) == ("rico_slim_atlas",)
+    metadata = read_slim_atlas_metadata(slim_path)
+    assert metadata.expression_surface == "log1p_cp10k"
+    assert metadata.target_sum == 10_000.0
+    assert metadata.source_cell_count == 10
+    assert metadata.selected_cell_count == 9
+    assert metadata.gene_count == 25
 
 
 def test_rejects_missing_identity_or_extra_derived_fields(tmp_path: Path) -> None:

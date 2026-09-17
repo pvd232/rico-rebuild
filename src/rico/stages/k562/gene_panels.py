@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from viper.stages import build
+
 from rico.cell_types.k562.atlas import CellQcRecord
 from rico.cell_types.k562.gene_panels import (
     ControlProgramPanel,
@@ -16,17 +18,19 @@ from rico.config import (
     GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
-from viper.stages import build
 
 
 @build(config=ImmediateEarlyGeneConfig)
 def immediate_early_genes(context) -> None:
-    """Persist the core IEG blacklist with its retained MANTRA source."""
-    record = build_immediate_early_gene_set()
-    if record.source_commit != context.config.source_commit:
-        raise ValueError(
-            "configured IEG source commit differs from the retained record"
-        )
+    """Parse and persist the core IEG blacklist from downloaded MANTRA source."""
+    record = build_immediate_early_gene_set(
+        context.inputs["source"],
+        source_repository=context.config.source_repository,
+        source_commit=context.config.source_commit,
+        repository_source_path=context.config.source_path,
+        expected_source_sha256=context.config.expected_source_sha256,
+        expected_source_bytes=context.config.expected_source_bytes,
+    )
     destination = context.outputs["immediate_early_genes"]
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(record.model_dump_json(indent=2) + "\n")

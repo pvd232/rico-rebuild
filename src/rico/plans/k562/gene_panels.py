@@ -9,7 +9,12 @@ from viper.authoring import (
     variant,
 )
 from viper.benchmark import RunArtifactDraft
-from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
+from viper.http import (
+    CustomHttpDraft,
+    EnvSecretRef,
+    HttpRequestSpec,
+    HttpRetrievalPolicy,
+)
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -50,6 +55,22 @@ GEARS_K562_POLICY = HttpRetrievalPolicy(
     max_body_bytes=669_703_049,
     timeout_seconds=3_600,
 )
+IEG_SOURCE_CONFIG = ImmediateEarlyGeneConfig()
+IEG_SOURCE_HOST = "raw.githubusercontent.com"
+IEG_SOURCE_URL = (
+    f"https://{IEG_SOURCE_HOST}/pvd232/MANTRA/"
+    f"{IEG_SOURCE_CONFIG.source_commit}/{IEG_SOURCE_CONFIG.source_path}"
+)
+IEG_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
+    {
+        "variable": "GITHUB_TOKEN",
+        "header": "authorization",
+        "prefix": "Bearer ",
+        "authorized_origins": [
+            {"scheme": "https", "host": IEG_SOURCE_HOST, "port": 443}
+        ],
+    }
+)
 
 
 def declare_gears_download():
@@ -72,18 +93,49 @@ def declare_gears_download():
     )
 
 
-def declare_gene_panel_build_pipeline(
-    *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
-    gears_archive: RunArtifactDraft | StageDraftOutputRef,
-):
-    """Declare one IEG record and one build that emits both gene panels."""
-    ieg = stage(
+def declare_immediate_early_gene_build():
+    """Declare authenticated MANTRA-source retrieval and IEG schema validation."""
+    source = download(
+        stage_id="download_immediate_early_gene_source",
+        inputs={
+            "source": HttpRequestSpec.model_validate(
+                {
+                    "url": IEG_SOURCE_URL,
+                    "version": f"MANTRA-{IEG_SOURCE_CONFIG.source_commit}",
+                    "expected_body_sha256": (IEG_SOURCE_CONFIG.expected_source_sha256),
+                    "expected_body_bytes": IEG_SOURCE_CONFIG.expected_source_bytes,
+                    "credentials": IEG_SOURCE_CREDENTIAL,
+                }
+            )
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "source": output(
+                    path=(
+                        "sources/mantra/"
+                        f"{IEG_SOURCE_CONFIG.source_commit}/"
+                        f"{IEG_SOURCE_CONFIG.source_path}"
+                    ),
+                    loader=load_path,
+                    data_role="training",
+                )
+            }
+        ),
+        policy=HttpRetrievalPolicy(
+            allowed_schemes=frozenset({"https"}),
+            allowed_hosts=frozenset({IEG_SOURCE_HOST}),
+            allowed_ports=frozenset({443}),
+            accepted_statuses=frozenset({200}),
+            max_redirects=0,
+            max_body_bytes=IEG_SOURCE_CONFIG.expected_source_bytes,
+            timeout_seconds=60,
+        ),
+    )
+    parsed = stage(
         immediate_early_genes,
-        stage_id="freeze_immediate_early_genes",
-        config=ImmediateEarlyGeneConfig(),
-        inputs={},
+        stage_id="build_immediate_early_gene_set",
+        config=IEG_SOURCE_CONFIG,
+        inputs={"source": source.outputs["source"]},
         outputs=StageOutputs.model_validate(
             {
                 "immediate_early_genes": output(
@@ -93,7 +145,19 @@ def declare_gene_panel_build_pipeline(
                 )
             }
         ),
+        input_roots="download",
     )
+    return source, parsed
+
+
+def declare_gene_panel_build_pipeline(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+    gears_archive: RunArtifactDraft | StageDraftOutputRef,
+):
+    """Declare one IEG record and one build that emits both gene panels."""
+    ieg_source, ieg = declare_immediate_early_gene_build()
     panels = stage(
         gene_panels,
         stage_id="build_gene_panels",
@@ -118,9 +182,11 @@ def declare_gene_panel_build_pipeline(
                 ),
             }
         ),
+        input_roots="download",
     )
     return {
-        "freeze_immediate_early_genes": ieg,
+        "download_immediate_early_gene_source": ieg_source,
+        "build_immediate_early_gene_set": ieg,
         "build_gene_panels": panels,
     }
 
@@ -211,21 +277,7 @@ def declare_control_program_panel_experiment(
     cell_qc: RunArtifactDraft,
 ):
     """Declare IEG provenance followed by control-cell Seurat v3 ranking."""
-    ieg = stage(
-        immediate_early_genes,
-        stage_id="freeze_immediate_early_genes",
-        config=ImmediateEarlyGeneConfig(),
-        inputs={},
-        outputs=StageOutputs.model_validate(
-            {
-                "immediate_early_genes": output(
-                    path="immediate_early_genes.json",
-                    loader=load_path,
-                    data_role="training",
-                )
-            }
-        ),
-    )
+    ieg_source, ieg = declare_immediate_early_gene_build()
     panel = stage(
         control_program_panel,
         stage_id="build_control_program_panel",
@@ -244,13 +296,14 @@ def declare_control_program_panel_experiment(
                 )
             }
         ),
+        input_roots="download",
     )
     return experiment(
         experiment_id="k562_control_program_panel",
         variants=(
             variant(
                 "canonical",
-                stages=(ieg, panel),
+                stages=(ieg_source, ieg, panel),
                 estimator=panel.outputs["control_program_panel"],
             ),
         ),

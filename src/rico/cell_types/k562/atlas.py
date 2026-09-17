@@ -1,7 +1,9 @@
 """Build the selected-cell record and canonical slim MANTRA atlas."""
 
+import hashlib
+import json
 from pathlib import Path
-from typing import Any, Self, cast
+from typing import Any, Literal, Self, cast
 
 import anndata as ad
 import numpy as np
@@ -64,6 +66,37 @@ class CellQcRecord(AtlasRecord):
         if self.selected_indices and self.selected_indices[-1] >= self.source_cells:
             raise ValueError("selected index exceeds the source cell axis")
         return self
+
+
+class SlimAtlasMetadata(AtlasRecord):
+    """Identify the canonical expression transform and the axes it covers."""
+
+    schema_version: Literal[1] = 1
+    expression_surface: Literal["log1p_cp10k"] = "log1p_cp10k"
+    target_sum: float = Field(gt=0.0)
+    source_cell_count: int = Field(gt=0)
+    selected_cell_count: int = Field(gt=0)
+    gene_count: int = Field(gt=0)
+    selected_cell_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+def read_slim_atlas_metadata(path: Path) -> SlimAtlasMetadata:
+    """Read the small canonical-atlas record without materializing expression."""
+    atlas = ad.read_h5ad(path, backed="r")
+    try:
+        raw = atlas.uns.get("rico_slim_atlas")
+        if raw is None:
+            raise ValueError("slim atlas lacks canonical expression metadata")
+        return SlimAtlasMetadata.model_validate(dict(raw))
+    finally:
+        atlas.file.close()
+
+
+def _ordered_values_sha256(values: tuple[str, ...]) -> str:
+    """Digest an ordered string sequence with the project JSON encoding."""
+    payload = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _dense_rows(matrix: object) -> np.ndarray:
@@ -223,6 +256,19 @@ def build_slim_atlas(
         observations = raw_obs.iloc[indices].loc[:, list(obs_fields)].copy()
         variables = raw_var.loc[:, list(var_fields)].copy()
         slim = ad.AnnData(X=expression, obs=observations, var=variables)
+        metadata = SlimAtlasMetadata(
+            target_sum=target_sum,
+            source_cell_count=qc_record.source_cells,
+            selected_cell_count=qc_record.selected_cells,
+            gene_count=slim.n_vars,
+            selected_cell_ids_sha256=_ordered_values_sha256(
+                tuple(str(value) for value in slim.obs_names)
+            ),
+            gene_ids_sha256=_ordered_values_sha256(
+                tuple(str(value) for value in slim.var_names)
+            ),
+        )
+        slim.uns["rico_slim_atlas"] = metadata.model_dump(mode="json")
         destination.parent.mkdir(parents=True, exist_ok=True)
         slim.write_h5ad(destination, compression="gzip")
     finally:

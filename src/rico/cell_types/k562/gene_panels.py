@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import shutil
@@ -72,6 +73,14 @@ class ImmediateEarlyGeneSet(GenePanelRecord):
     )
     source_path: str = Field(
         description="Repository-relative source file containing the blacklist."
+    )
+    source_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the downloaded source file that declared the blacklist.",
+    )
+    source_bytes: int = Field(
+        gt=0,
+        description="Byte count of the downloaded source file that declared the blacklist.",
     )
     symbols_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
@@ -305,14 +314,65 @@ def ordered_values_sha256(values: tuple[str, ...]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def build_immediate_early_gene_set() -> ImmediateEarlyGeneSet:
-    """Freeze the core blacklist retained across the legacy MANTRA builders."""
+def build_immediate_early_gene_set(
+    source_path: Path,
+    *,
+    source_repository: str = "https://github.com/pvd232/MANTRA.git",
+    source_commit: str = "83af6df07a3958307b33bcd80b93592e80acbe51",
+    repository_source_path: str = (
+        "src/mantra/sota/programs/discovery/run_programs_state.py"
+    ),
+    expected_source_sha256: str = (
+        "aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2"
+    ),
+    expected_source_bytes: int = 33_705,
+) -> ImmediateEarlyGeneSet:
+    """Parse and freeze ``IEG_CORE`` from byte-pinned MANTRA source code."""
+    source = source_path.read_bytes()
+    if len(source) != expected_source_bytes:
+        raise ValueError(
+            "downloaded IEG source byte count changed: "
+            f"{len(source)} != {expected_source_bytes}"
+        )
+    observed_sha256 = hashlib.sha256(source).hexdigest()
+    if observed_sha256 != expected_source_sha256:
+        raise ValueError("downloaded IEG source SHA-256 changed")
+
+    syntax = ast.parse(source, filename=repository_source_path)
+    declarations: list[object] = []
+    for node in syntax.body:
+        value: ast.expr | None = None
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "IEG_CORE"
+            for target in node.targets
+        ):
+            value = node.value
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "IEG_CORE"
+        ):
+            value = node.value
+        if value is not None:
+            declarations.append(ast.literal_eval(value))
+    if len(declarations) != 1:
+        raise ValueError("downloaded MANTRA source must declare IEG_CORE exactly once")
+    declared = declarations[0]
+    if not isinstance(declared, list | tuple) or not all(
+        isinstance(symbol, str) for symbol in declared
+    ):
+        raise ValueError("downloaded IEG_CORE must be a sequence of strings")
+    symbols = tuple(declared)
+    if symbols != CORE_IMMEDIATE_EARLY_GENES:
+        raise ValueError("downloaded IEG_CORE differs from the accepted 12-gene tuple")
     return ImmediateEarlyGeneSet(
-        symbols=CORE_IMMEDIATE_EARLY_GENES,
-        source_repository="https://github.com/pvd232/mantra.git",
-        source_commit="83af6df07a3958307b33bcd80b93592e80acbe51",
-        source_path="src/mantra/sota/programs/discovery/run_programs_state.py",
-        symbols_sha256=ordered_values_sha256(CORE_IMMEDIATE_EARLY_GENES),
+        symbols=symbols,
+        source_repository=source_repository,
+        source_commit=source_commit,
+        source_path=repository_source_path,
+        source_sha256=observed_sha256,
+        source_bytes=len(source),
+        symbols_sha256=ordered_values_sha256(symbols),
     )
 
 
