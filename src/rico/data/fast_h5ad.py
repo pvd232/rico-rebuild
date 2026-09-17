@@ -274,6 +274,14 @@ class FastH5ADLoader:
         node = group[key]
         if not isinstance(node, h5py.Dataset | h5py.Group):
             raise TypeError(f"unsupported HDF5 node: {node.name}")
+        legacy_categories = group.get("__categories")
+        if (
+            isinstance(node, h5py.Dataset)
+            and isinstance(legacy_categories, h5py.Group)
+            and key in legacy_categories
+        ):
+            categories = self._decode_array(self._dataset(legacy_categories, key)[:])
+            return self._decode_categorical(categories, node[:])
         return self._decode_node(node)
 
     def _decode_node(self, node: h5py.Dataset | h5py.Group) -> np.ndarray:
@@ -283,7 +291,15 @@ class FastH5ADLoader:
         if "categories" not in node or "codes" not in node:
             raise TypeError(f"unsupported non-categorical HDF5 group: {node.name}")
         categories = self._decode_array(self._dataset(node, "categories")[:])
-        codes = np.asarray(self._dataset(node, "codes")[:], dtype=np.int64)
+        return self._decode_categorical(categories, self._dataset(node, "codes")[:])
+
+    def _decode_categorical(
+        self, categories: np.ndarray, raw_codes: np.ndarray
+    ) -> np.ndarray:
+        """Decode current or legacy AnnData categorical integer codes."""
+        codes = np.asarray(raw_codes, dtype=np.int64)
+        if np.any(codes >= len(categories)):
+            raise ValueError("AnnData categorical code exceeds its category axis")
         decoded = np.empty(codes.shape, dtype=object)
         valid = codes >= 0
         decoded[valid] = categories[codes[valid]]
