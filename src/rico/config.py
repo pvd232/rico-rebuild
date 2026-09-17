@@ -202,6 +202,16 @@ class PriorSourceRestoreConfig(ViperBuildConfig):
     )
 
 
+class ControlResidualsConfig(ViperBuildConfig):
+    """Configure the accepted K562 control-expression residualization."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Perturbation label whose selected cells define the fitted population.",
+    )
+
+
 class GzipDecompressionConfig(ViperBuildConfig):
     """Bind one gzip expansion to the reviewed identity of its complete output."""
 
