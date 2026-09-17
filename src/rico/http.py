@@ -3,6 +3,7 @@
 import hashlib
 import shutil
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 import httpx
@@ -39,6 +40,27 @@ def observe_aria2_executable() -> ExternalExecutableSpec:
 
 
 ARIA2_EXECUTABLE = observe_aria2_executable()
+
+_PERSISTED_RESPONSE_HEADERS = frozenset(
+    {
+        "content-type",
+        "content-encoding",
+        "content-length",
+        "etag",
+        "last-modified",
+        "digest",
+        "content-digest",
+    }
+)
+
+
+def _persisted_response_headers(headers: Mapping[str, str]) -> dict[str, str]:
+    """Retain only representation headers accepted by VIPER receipts."""
+    return {
+        key.lower(): value
+        for key, value in headers.items()
+        if key.lower() in _PERSISTED_RESPONSE_HEADERS
+    }
 
 
 def _aria2_command(context: HttpContext[Aria2Config], terminal_url: str) -> list[str]:
@@ -139,9 +161,8 @@ def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
                             )
                         stream.write(chunk)
                 terminal_url = str(response.url)
-                response_headers = {
-                    key.lower(): value for key, value in response.headers.items()
-                }
+                terminal_status = response.status_code
+                response_headers = _persisted_response_headers(response.headers)
         temporary.replace(context.destination)
     finally:
         temporary.unlink(missing_ok=True)
@@ -150,7 +171,7 @@ def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
         response=ObservedHttpResponse.model_validate(
             {
                 "response_url": terminal_url,
-                "status": 200,
+                "status": terminal_status,
                 "response_headers": response_headers,
             }
         ),
