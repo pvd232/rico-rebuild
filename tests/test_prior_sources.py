@@ -14,6 +14,7 @@ from rico.config import (
     GzipDecompressionConfig,
     PriorSourceRestoreConfig,
 )
+from rico.http import transfer_form_post
 from rico.plans.priors.joung import declare_joung_tfatlas_experiment
 from rico.plans.priors.sources import (
     declare_catalog_source_experiment,
@@ -211,6 +212,7 @@ def test_form_post_source_keeps_provider_fields_in_stage_config() -> None:
     assert isinstance(declared.spec, DownloadSpecDraft)
     assert isinstance(declared.spec.http, CustomHttpDraft)
     assert declared.spec.http.config == FormPostConfig(form={"taxon": "9606"})
+    assert transfer_form_post.__viper_http__.id == "form_post"  # type: ignore[attr-defined]
 
 
 def test_restore_verifies_before_atomic_publication(tmp_path: Path) -> None:

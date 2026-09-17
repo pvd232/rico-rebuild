@@ -103,7 +103,7 @@ def transfer_with_aria2(context: HttpContext[Aria2Config]) -> HttpResult:
     )
 
 
-@http(id="form-post", config=FormPostConfig)
+@http(id="form_post", config=FormPostConfig)
 def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
     """Stream one reviewed form POST into VIPER's pinned download boundary."""
     if context.credential is not None:
