@@ -1,0 +1,62 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_collectri/runs/canonical/01M2QMW7VQ1V978FQCMYVB9ZC4/artifacts/download_collectri_interaction_evidence/source/collectri/collectri_human_interaction_evidence.json
+    relative_path: collectri/collectri_human_interaction_evidence.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://omnipathdb.org/interactions?datasets=collectri&genesymbols=1&fields=sources%2Creferences%2Ccuration_effort%2Cevidences&format=json
+    headers: {}
+    version: retrieved_2026_09_17
+    expected_body_sha256: 9329be9da3d36eed4da20687a0feb28a80e6129b71b05ce6c392afe1a745717b
+    expected_body_bytes: 130798672
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: d43b9013d250db14c4346d64b6311e0ec3a31f77ab75926e9fdd3ec886c67c50
+    bytes: 6349
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: d892a098fee7d1ba4e688b26623e74a1ef18c2a1882c5e7ca557194dff5fb9bf
+    bytes: 7481
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: e218243e2e742aedb78803e273e7d8a2b3e00286caf96c0bcf4fb3086b5a26e8
+    bytes: 14584
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - omnipathdb.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 130798672
+  timeout_seconds: 21600.0
