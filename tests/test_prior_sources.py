@@ -9,10 +9,15 @@ from pathlib import Path
 
 import pytest
 
-from rico.config import GzipDecompressionConfig, PriorSourceRestoreConfig
+from rico.config import (
+    FormPostConfig,
+    GzipDecompressionConfig,
+    PriorSourceRestoreConfig,
+)
 from rico.plans.priors.joung import declare_joung_tfatlas_experiment
 from rico.plans.priors.sources import (
     declare_catalog_source_experiment,
+    declare_form_post_source_file,
     declare_http_source_file,
     declare_source_acquisition_experiment,
 )
@@ -189,6 +194,23 @@ def test_one_source_with_two_files_declares_two_independent_stages() -> None:
         "download_example_source_records",
         "download_example_source_aliases",
     )
+
+
+def test_form_post_source_keeps_provider_fields_in_stage_config() -> None:
+    """Use one generic transport while retaining each provider's reviewed form."""
+    source_file = _file(
+        request={
+            "method": "POST",
+            "url": "https://example.org/export",
+            "form": {"taxon": "9606"},
+        }
+    )
+
+    declared = declare_form_post_source_file(_source(source_file), source_file)
+
+    assert isinstance(declared.spec, DownloadSpecDraft)
+    assert isinstance(declared.spec.http, CustomHttpDraft)
+    assert declared.spec.http.config == FormPostConfig(form={"taxon": "9606"})
 
 
 def test_restore_verifies_before_atomic_publication(tmp_path: Path) -> None:

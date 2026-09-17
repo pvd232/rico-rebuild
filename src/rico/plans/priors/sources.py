@@ -19,8 +19,8 @@ from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
-from rico.config import Aria2Config, PriorSourceRestoreConfig
-from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
+from rico.config import Aria2Config, FormPostConfig, PriorSourceRestoreConfig
+from rico.http import ARIA2_EXECUTABLE, transfer_form_post, transfer_with_aria2
 from rico.priors.sources import (
     PrimitiveSource,
     PrimitiveSourceFile,
@@ -111,6 +111,59 @@ def declare_restored_source_file(
     )
 
 
+def declare_form_post_source_file(
+    source: PrimitiveSource,
+    source_file: PrimitiveSourceFile,
+) -> StageDraft:
+    """Declare a byte-pinned provider form POST as one VIPER download."""
+    if source_file.request.method != "POST" or source_file.request.url is None:
+        raise ValueError(
+            f"{source.source_id}/{source_file.file_id} is not a POST source"
+        )
+    url = str(source_file.request.url)
+    parsed = urlsplit(url)
+    if parsed.hostname is None or parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"source URL lacks an HTTP origin: {url}")
+    scheme = "https" if parsed.scheme == "https" else "http"
+    return download(
+        stage_id=f"download_{source.source_id}_{source_file.file_id}",
+        inputs={
+            "source": HttpRequestSpec(
+                url=source_file.request.url,
+                headers=source_file.request.headers,
+                version=source.version,
+                expected_body_sha256=source_file.sha256,
+                expected_body_bytes=source_file.bytes,
+            )
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "source": output(
+                    path=f"{source.source_id}/{source_file.filename}",
+                    loader=load_path,
+                    data_role="training",
+                )
+            }
+        ),
+        policy=HttpRetrievalPolicy(
+            allowed_schemes=frozenset({scheme}),
+            allowed_hosts=frozenset(
+                {parsed.hostname, *source_file.request.redirect_hosts}
+            ),
+            allowed_ports=frozenset(
+                {parsed.port or (443 if parsed.scheme == "https" else 80)}
+            ),
+            max_redirects=5,
+            max_body_bytes=source_file.bytes,
+            timeout_seconds=21_600,
+        ),
+        http=CustomHttpDraft(
+            implementation=transfer_form_post,
+            config=FormPostConfig(form=source_file.request.form),
+        ),
+    )
+
+
 def declare_source_acquisition_experiment(
     source: PrimitiveSource,
     *,
@@ -130,10 +183,7 @@ def declare_source_acquisition_experiment(
                 )
             stages.append(declare_restored_source_file(source, source_file, retained))
         elif source_file.request.method == "POST":
-            raise ValueError(
-                f"POST source requires a provider adapter: "
-                f"{source.source_id}/{source_file.file_id}"
-            )
+            stages.append(declare_form_post_source_file(source, source_file))
         else:
             raise ValueError(
                 f"collection source requires a provider adapter: "

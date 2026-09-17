@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from rico.config import Aria2Config
+from rico.config import Aria2Config, FormPostConfig
 from viper.http import (
     ExternalExecutableSpec,
     HttpContext,
@@ -98,6 +98,60 @@ def transfer_with_aria2(context: HttpContext[Aria2Config]) -> HttpResult:
                 "response_url": terminal_url,
                 "status": 200,
                 "response_headers": {},
+            }
+        ),
+    )
+
+
+@http(id="form-post", config=FormPostConfig)
+def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
+    """Stream one reviewed form POST into VIPER's pinned download boundary."""
+    if context.credential is not None:
+        raise ValueError(
+            "form POST transport does not accept credential-bearing requests"
+        )
+    context.destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = context.destination.with_suffix(context.destination.suffix + ".tmp")
+    observed_bytes = 0
+    try:
+        with httpx.Client(
+            follow_redirects=True,
+            max_redirects=context.policy.max_redirects,
+            timeout=context.config.connection_timeout_seconds,
+            trust_env=False,
+        ) as client:
+            with client.stream(
+                "POST",
+                str(context.request.url),
+                headers=dict(context.request.headers),
+                data=context.config.form,
+            ) as response:
+                if response.status_code not in context.policy.accepted_statuses:
+                    raise HttpRetrievalError(
+                        f"form POST returned status {response.status_code}"
+                    )
+                with temporary.open("wb") as stream:
+                    for chunk in response.iter_bytes():
+                        observed_bytes += len(chunk)
+                        if observed_bytes > context.policy.max_body_bytes:
+                            raise HttpRetrievalError(
+                                "form POST exceeded its declared byte limit"
+                            )
+                        stream.write(chunk)
+                terminal_url = str(response.url)
+                response_headers = {
+                    key.lower(): value for key, value in response.headers.items()
+                }
+        temporary.replace(context.destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return HttpResult(
+        body=context.destination,
+        response=ObservedHttpResponse.model_validate(
+            {
+                "response_url": terminal_url,
+                "status": 200,
+                "response_headers": response_headers,
             }
         ),
     )

@@ -37,6 +37,20 @@ class Aria2Config(ViperHttpConfig):
     )
 
 
+class FormPostConfig(ViperHttpConfig):
+    """Configure one provider form POST without embedding it in transport code."""
+
+    form: dict[str, str] = Field(
+        min_length=1,
+        description="Non-secret form fields submitted to the reviewed provider URL.",
+    )
+    connection_timeout_seconds: int = Field(
+        default=120,
+        ge=1,
+        description="Maximum connection and response idle time for the POST request.",
+    )
+
+
 class CellQcConfig(ViperBuildConfig):
     """Configure the single cell-selection policy shared by all consumers."""
 
