@@ -1,0 +1,59 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  slim_atlas:
+    kind: file
+    path: experiments/k562_atlas_slim_build/runs/canonical/01M2QQ316ET91MR4AGDCZTET6K/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad
+    relative_path: K562_essential_slim_log1p.h5ad
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/atlas.py
+  symbol: slim_atlas
+  sha256: 38b01e5694e9d382340afcf6ea04f0b40377e6fc8b61280f0e878d27e068eb27
+  bytes: 1346
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: SlimAtlasConfig
+  sha256: d892a098fee7d1ba4e688b26623e74a1ef18c2a1882c5e7ca557194dff5fb9bf
+  bytes: 7481
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 44109ce5af6c9c07c9d696840314969758c824f0ac1a548d2eb74fde2dd5aaaa
+      bytes: 482
+      stored_at:
+        kind: viper_cloud
+        owner: machina
+        workspace: rico
+        revision: 1b261f2283f3c1ea460b7a5d0196983bceb873d01ddfc5ee4b9f55ef43b78420
+        path: .viper/pointers/53fbc774a43f2a9705f2e438be769f693757da45fae90458ce14f1e38c7c208d/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/K562_essential_raw_singlecell_01.h5ad
+    data_role: training
+    materialization: attempt_workspace
+  cell_qc:
+    kind: future
+    producer_stage_id: select_cells
+    name: cell_qc
+config:
+  schema_version: 2
+  target_sum: 10000.0
+  obs_fields:
+  - gene
+  - gene_id
+  - gene_transcript
+  - sgID_AB
+  - mitopercent
+  var_fields:
+  - gene_name
