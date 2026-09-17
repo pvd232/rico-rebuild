@@ -137,6 +137,132 @@ class ProteinDomainBuild:
     metadata: ProteinDomainMetadata
 
 
+class ProteinDomainBaselineReference(BaseModel):
+    """Describe the retained output that a new protein-domain build must match."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = Field(
+        default=1,
+        description="Serialization version of the baseline-reference schema.",
+    )
+    name: str = Field(
+        min_length=1,
+        description="Stable name of the retained protein-domain baseline.",
+    )
+    row_count: int = Field(
+        gt=0,
+        description="Number of gene rows in the retained matrix.",
+    )
+    dimension_count: int = Field(
+        gt=0,
+        description="Number of domain columns in the retained matrix.",
+    )
+    covered_gene_count: int = Field(
+        ge=0,
+        description="Number of retained rows with at least one active domain.",
+    )
+    matrix_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the retained row-major float32 matrix bytes.",
+    )
+    mask_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the retained boolean coverage-mask bytes.",
+    )
+    row_identity: Literal["symbol", "hgnc_id"] = Field(
+        description="Identifier kind stored on the retained matrix row axis.",
+    )
+    selection_policy: Literal["legacy_numpy_argsort", "rarest_then_lexical"] = Field(
+        description="Tie and ordering rule used to choose retained domains."
+    )
+
+    @model_validator(mode="after")
+    def validate_coverage(self) -> Self:
+        """Reject a covered-gene count larger than the retained row axis."""
+        if self.covered_gene_count > self.row_count:
+            raise ValueError("covered gene count exceeds protein-domain row count")
+        return self
+
+
+class ProteinDomainComparisonReport(BaseModel):
+    """Classify one repeatable modern build against a retained baseline."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = Field(
+        default=1,
+        description="Serialization version of the comparison-report schema.",
+    )
+    classification: Literal["exact_reference", "repeated_modern_baseline"] = Field(
+        description="Whether the repeated modern build exactly matches the reference."
+    )
+    reference: ProteinDomainBaselineReference = Field(
+        description="Retained baseline used for the comparison."
+    )
+    modern_metadata_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 of the shared canonical metadata for both modern builds.",
+    )
+    modern_row_count: int = Field(
+        gt=0,
+        description="Number of gene rows in both modern builds.",
+    )
+    modern_dimension_count: int = Field(
+        gt=0,
+        description="Number of domain columns in both modern builds.",
+    )
+    modern_covered_gene_count: int = Field(
+        ge=0,
+        description="Number of modern rows with at least one active domain.",
+    )
+    modern_matrix_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 shared by both modern matrix arrays.",
+    )
+    modern_mask_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="SHA-256 shared by both modern coverage masks.",
+    )
+    modern_row_identity: Literal["hgnc_id"] = Field(
+        description="Identifier kind stored on both modern row axes."
+    )
+    modern_selection_policy: Literal["rarest_then_lexical"] = Field(
+        description="Tie and ordering rule used by both modern builds."
+    )
+    repeat_count: Literal[2] = Field(
+        default=2,
+        description="Number of independently computed modern builds compared.",
+    )
+    differences: tuple[str, ...] = Field(
+        description="Sorted reference properties that differ from the modern build."
+    )
+
+    @model_validator(mode="after")
+    def validate_classification(self) -> Self:
+        """Derive the required differences and classification from recorded values."""
+        if self.modern_covered_gene_count > self.modern_row_count:
+            raise ValueError("modern covered gene count exceeds its row count")
+        expected_differences = _protein_domain_differences(
+            self.reference,
+            row_count=self.modern_row_count,
+            dimension_count=self.modern_dimension_count,
+            covered_gene_count=self.modern_covered_gene_count,
+            matrix_sha256=self.modern_matrix_sha256,
+            mask_sha256=self.modern_mask_sha256,
+            row_identity=self.modern_row_identity,
+            selection_policy=self.modern_selection_policy,
+        )
+        if self.differences != expected_differences:
+            raise ValueError("protein-domain differences do not match recorded values")
+        expected_classification = (
+            "repeated_modern_baseline" if expected_differences else "exact_reference"
+        )
+        if self.classification != expected_classification:
+            raise ValueError("protein-domain classification does not match differences")
+        return self
+
+
 def load_protein_domain_inputs(
     gene_catalog_path: Path,
     request_manifest_path: Path,
@@ -330,6 +456,103 @@ def build_protein_domains(
         hgnc_ids=hgnc_ids,
         metadata=metadata,
     )
+
+
+def compare_protein_domain_baseline(
+    first: ProteinDomainBuild,
+    repeated: ProteinDomainBuild,
+    reference: ProteinDomainBaselineReference,
+) -> ProteinDomainComparisonReport:
+    """Require a repeated modern build, then classify it against one reference."""
+    _validate_protein_domain_build(first)
+    _validate_protein_domain_build(repeated)
+    if (
+        first.metadata != repeated.metadata
+        or first.hgnc_ids != repeated.hgnc_ids
+        or not np.array_equal(first.matrix, repeated.matrix)
+        or not np.array_equal(first.mask, repeated.mask)
+    ):
+        raise ValueError("repeated modern protein-domain builds differ")
+
+    differences = _protein_domain_differences(
+        reference,
+        row_count=first.matrix.shape[0],
+        dimension_count=first.matrix.shape[1],
+        covered_gene_count=first.metadata.covered_gene_count,
+        matrix_sha256=first.metadata.matrix_sha256,
+        mask_sha256=first.metadata.mask_sha256,
+        row_identity=first.metadata.row_identity,
+        selection_policy=first.metadata.selection_policy,
+    )
+    return ProteinDomainComparisonReport(
+        classification=(
+            "repeated_modern_baseline" if differences else "exact_reference"
+        ),
+        reference=reference,
+        modern_metadata_sha256=hashlib.sha256(
+            canonical_json_bytes(first.metadata)
+        ).hexdigest(),
+        modern_row_count=first.matrix.shape[0],
+        modern_dimension_count=first.matrix.shape[1],
+        modern_covered_gene_count=first.metadata.covered_gene_count,
+        modern_matrix_sha256=first.metadata.matrix_sha256,
+        modern_mask_sha256=first.metadata.mask_sha256,
+        modern_row_identity=first.metadata.row_identity,
+        modern_selection_policy=first.metadata.selection_policy,
+        differences=differences,
+    )
+
+
+def _protein_domain_differences(
+    reference: ProteinDomainBaselineReference,
+    *,
+    row_count: int,
+    dimension_count: int,
+    covered_gene_count: int,
+    matrix_sha256: str,
+    mask_sha256: str,
+    row_identity: str,
+    selection_policy: str,
+) -> tuple[str, ...]:
+    """Return the sorted reference fields changed by one modern build."""
+    comparisons = {
+        "covered_gene_count": (reference.covered_gene_count, covered_gene_count),
+        "dimension_count": (reference.dimension_count, dimension_count),
+        "mask_sha256": (reference.mask_sha256, mask_sha256),
+        "matrix_sha256": (reference.matrix_sha256, matrix_sha256),
+        "row_count": (reference.row_count, row_count),
+        "row_identity": (reference.row_identity, row_identity),
+        "selection_policy": (reference.selection_policy, selection_policy),
+    }
+    return tuple(
+        sorted(
+            name
+            for name, (expected, observed) in comparisons.items()
+            if expected != observed
+        )
+    )
+
+
+def _validate_protein_domain_build(build: ProteinDomainBuild) -> None:
+    """Verify that one in-memory build agrees with its retained metadata."""
+    if build.matrix.dtype != np.float32 or build.matrix.ndim != 2:
+        raise ValueError(
+            "protein-domain matrix must be a two-dimensional float32 array"
+        )
+    if build.mask.dtype != np.bool_ or build.mask.shape != (build.matrix.shape[0],):
+        raise ValueError("protein-domain mask does not match the matrix row axis")
+    if build.hgnc_ids != build.metadata.hgnc_ids:
+        raise ValueError("protein-domain build and metadata row axes differ")
+    if len(build.hgnc_ids) != build.matrix.shape[0]:
+        raise ValueError("protein-domain row identifiers do not match the matrix")
+    if len(build.metadata.vocabulary) != build.matrix.shape[1]:
+        raise ValueError("protein-domain vocabulary does not match the matrix")
+    matrix_sha256 = hashlib.sha256(build.matrix.tobytes(order="C")).hexdigest()
+    if matrix_sha256 != build.metadata.matrix_sha256:
+        raise ValueError("protein-domain matrix differs from its metadata digest")
+    mask_sha256 = hashlib.sha256(build.mask.tobytes(order="C")).hexdigest()
+    if mask_sha256 != build.metadata.mask_sha256:
+        raise ValueError("protein-domain mask differs from its metadata digest")
 
 
 def canonical_json_bytes(model: BaseModel) -> bytes:

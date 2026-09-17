@@ -27,7 +27,9 @@ from rico.config import ProteinDomainConfig
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.protein_domains import declare_protein_domain_experiment
 from rico.priors.protein_domains import (
+    ProteinDomainBaselineReference,
     build_protein_domains,
+    compare_protein_domain_baseline,
     load_protein_domain_inputs,
 )
 from rico.priors.uniprot import (
@@ -257,6 +259,77 @@ def test_builder_uses_lexical_ties_at_the_dimension_boundary() -> None:
     )
 
     assert result.metadata.vocabulary == ("IPR:IPR000001", "PFAM:PF00001")
+
+
+def test_comparison_pins_a_repeated_modern_baseline_for_legacy_mismatch() -> None:
+    """Accept repeatable modern bytes without mislabeling them as legacy parity."""
+    catalog, requests, source_index, rows = _inputs()
+    config = ProteinDomainConfig(
+        maximum_document_fraction=1.0,
+        maximum_dimensions=4,
+        maximum_active_per_gene=4,
+        maximum_duplicate_rate=1.0,
+    )
+
+    first = build_protein_domains(catalog, requests, source_index, rows, config)
+    repeated = build_protein_domains(catalog, requests, source_index, rows, config)
+    report = compare_protein_domain_baseline(
+        first,
+        repeated,
+        ProteinDomainBaselineReference(
+            name="legacy_v542c",
+            row_count=2057,
+            dimension_count=512,
+            covered_gene_count=408,
+            matrix_sha256=(
+                "ab3e9aff4d33122d62dc0af86ffe1d6b85316bec1489d536017d962512970e19"
+            ),
+            mask_sha256=(
+                "35e8a8c85293d2f9c9fb3c6f0ba2f00218c14b4e51c33ba40e471e0eccb8584a"
+            ),
+            row_identity="symbol",
+            selection_policy="legacy_numpy_argsort",
+        ),
+    )
+
+    assert report.classification == "repeated_modern_baseline"
+    assert report.modern_matrix_sha256 == first.metadata.matrix_sha256
+    assert report.modern_covered_gene_count == first.metadata.covered_gene_count
+    assert report.differences == (
+        "covered_gene_count",
+        "dimension_count",
+        "mask_sha256",
+        "matrix_sha256",
+        "row_identity",
+        "selection_policy",
+    )
+
+
+def test_comparison_rejects_nonrepeatable_modern_builds() -> None:
+    """Refuse baseline promotion when a repeated build changes one output byte."""
+    catalog, requests, source_index, rows = _inputs()
+    config = ProteinDomainConfig(
+        maximum_document_fraction=1.0,
+        maximum_dimensions=4,
+        maximum_active_per_gene=4,
+        maximum_duplicate_rate=1.0,
+    )
+    first = build_protein_domains(catalog, requests, source_index, rows, config)
+    repeated = build_protein_domains(catalog, requests, source_index, rows, config)
+    repeated.matrix[0, 0] = 0.0
+    reference = ProteinDomainBaselineReference(
+        name="legacy_v542c",
+        row_count=2057,
+        dimension_count=512,
+        covered_gene_count=408,
+        matrix_sha256="a" * 64,
+        mask_sha256="b" * 64,
+        row_identity="symbol",
+        selection_policy="legacy_numpy_argsort",
+    )
+
+    with pytest.raises(ValueError, match="matrix differs from its metadata digest"):
+        compare_protein_domain_baseline(first, repeated, reference)
 
 
 def test_loader_rejects_changed_features_with_the_same_accessions(
