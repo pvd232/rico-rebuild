@@ -107,6 +107,10 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "intact",
     )
     assert sum(len(source.files) for source in catalog.sources) == 16
+    for source in catalog.sources:
+        for source_file in source.files:
+            if source_file.request.method == "GET":
+                declare_http_source_file(source, source_file)
 
     declaration = declare_catalog_source_experiment(
         repository_root / "evidence" / "priors" / "source_catalog.json",
