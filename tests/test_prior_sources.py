@@ -103,7 +103,6 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "dorothea_omnipath",
         "collectri",
         "hgnc",
-        "uniprot_pfam_interpro",
         "jensen_compartments",
         "msigdb_hallmark",
         "apid",
@@ -114,7 +113,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "huri",
         "intact",
     )
-    assert sum(len(source.files) for source in catalog.sources) == 18
+    assert sum(len(source.files) for source in catalog.sources) == 17
     for source in catalog.sources:
         for source_file in source.files:
             if source_file.request.method == "GET":
@@ -143,6 +142,28 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     assert isinstance(supplement.spec, DownloadSpecDraft)
     assert "us.aws.cdn.hf.co" in supplement.spec.policy.allowed_hosts
     assert "us.gcp.cdn.hf.co" in supplement.spec.policy.allowed_hosts
+
+
+def test_source_status_covers_every_pinned_source() -> None:
+    """Keep the live acquisition ledger aligned with the executable catalog."""
+    repository_root = Path(__file__).resolve().parents[1]
+    catalog = load_prior_source_catalog(
+        repository_root / "evidence" / "priors" / "source_catalog.json"
+    )
+    status = json.loads(
+        (repository_root / "evidence" / "priors" / "source_status.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    by_source = {item["source_id"]: item for item in status["sources"]}
+
+    assert set(by_source) >= {source.source_id for source in catalog.sources}
+    assert all(
+        by_source[source.source_id]["gcs_verified"] for source in catalog.sources
+    )
+    assert by_source["uniprot"]["historical_relation"] == (
+        "awaiting_gene_catalog_request_manifest"
+    )
 
 
 def test_rejects_duplicate_source_and_file_identities() -> None:

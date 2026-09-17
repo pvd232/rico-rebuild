@@ -271,53 +271,6 @@
     },
     {
       "consumers": [
-        "protein_domains",
-        "regulatory_no_corum",
-        "family64"
-      ],
-      "files": [
-        {
-          "bytes": 134181,
-          "file_id": "pfam_interpro_crossrefs",
-          "filename": "uniprotkb_pfam_interpro_crossrefs.tsv",
-          "media_type": "text/tab-separated-values",
-          "request": {
-            "form": {},
-            "headers": {
-              "Accept": "text/tab-separated-values"
-            },
-            "method": "collection",
-            "parameters": {
-              "accession_source": "resolved_hgnc_perturbations",
-              "chunk_size": 64,
-              "fields": [
-                "accession",
-                "xref_pfam",
-                "xref_interpro"
-              ]
-            },
-            "restore_uri": null,
-            "url": "https://rest.uniprot.org/uniprotkb/search"
-          },
-          "sha256": "32003fabe1b535d87996513597feee8f7c8a9b5c2f5fccf4125827eb73850e0d"
-        }
-      ],
-      "parser": {
-        "implementation": "rico.priors.regulatory:parse_protein_domains",
-        "parameters": {}
-      },
-      "provider": "UniProt",
-      "source_id": "uniprot_pfam_interpro",
-      "typed_outputs": [
-        {
-          "media_type": "application/x-parquet",
-          "role": "protein_domain_memberships"
-        }
-      ],
-      "version": "historical_collection"
-    },
-    {
-      "consumers": [
         "subcellular",
         "regulatory_no_corum",
         "family64"
