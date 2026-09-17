@@ -1,0 +1,81 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  unsigned_edges:
+    kind: file
+    path: experiments/k562_fusion_donor_faithful_mixed_grn/runs/canonical/01M2QYVSKQ1FD61GNWH8DQXZQ9/artifacts/build_fusion_donor_faithful_mixed_grn/unsigned_edges/unsigned_edges.json
+    relative_path: unsigned_edges.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  signed_edges:
+    kind: file
+    path: experiments/k562_fusion_donor_faithful_mixed_grn/runs/canonical/01M2QYVSKQ1FD61GNWH8DQXZQ9/artifacts/build_fusion_donor_faithful_mixed_grn/signed_edges/signed_edges.json
+    relative_path: signed_edges.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  summary:
+    kind: file
+    path: experiments/k562_fusion_donor_faithful_mixed_grn/runs/canonical/01M2QYVSKQ1FD61GNWH8DQXZQ9/artifacts/build_fusion_donor_faithful_mixed_grn/summary/summary.json
+    relative_path: summary.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/grn.py
+  symbol: fusion_donor_faithful_mixed
+  sha256: 4acbdb5124973ea7c51f10fc3e0fed8d60021a5c10c142c1a123ac005501e319
+  bytes: 1914
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 64e4b15cf76e5c31ed80a3b259ce5d4dba5b55ec373b24e0b04caf04c4a09368
+  bytes: 2875
+reuse: never
+file_access: unrestricted
+inputs:
+  dorothea:
+    kind: stored
+    pointer:
+      sha256: f1282fa38b8b804f7af46f608db25da77cb86d4b9215ccee212115f25888c24e
+      bytes: 510
+      stored_at:
+        kind: viper_cloud
+        owner: machina
+        workspace: rico
+        revision: d037d77bfbd96f309438adfc3c6ce5b1d19581f2a644fa248e7bce37319a398a
+        path: .viper/pointers/3dc14e776b5401a06b1231d08ddc1dd418db1cdecb065116c2e6c125af56b00b/download_dorothea_omnipath_signed_interactions/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/priors/dorothea_omnipath.tsv
+    data_role: training
+    materialization: attempt_workspace
+  collectri:
+    kind: stored
+    pointer:
+      sha256: 3ff55510795f43a351dfa0eea8f06f9d33628235a8fe177bb33087222b628e45
+      bytes: 495
+      stored_at:
+        kind: viper_cloud
+        owner: machina
+        workspace: rico
+        revision: 69638823d9bc962dec6d081192bd99aab62d3a3b95505e953b524d52198166aa
+        path: .viper/pointers/bb3d98be60e22c9cdc9a1e9eaeee8f3eb49d6b7c2fab990d1beddb13ca36f738/download_collectri_interaction_evidence/source.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/priors/collectri.json
+    data_role: training
+    materialization: attempt_workspace
+config:
+  schema_version: 2

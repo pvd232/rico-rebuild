@@ -1,0 +1,184 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source_index:
+    kind: file
+    path: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/artifacts/index_uniprot_sources/source_index/uniprot/source_index.json
+    relative_path: uniprot/source_index.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/uniprot.py
+  symbol: index_uniprot_sources
+  sha256: c030e53460ddde5d8e7f8aa4f3f1e7a485ad16c4379e41306cf3776a83a733d7
+  bytes: 992
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 64e4b15cf76e5c31ed80a3b259ce5d4dba5b55ec373b24e0b04caf04c4a09368
+  bytes: 2875
+reuse: never
+file_access: unrestricted
+inputs:
+  request_manifest:
+    kind: stored
+    pointer:
+      sha256: fb9ea7f78fd8a55749870629cba5d73168bdc7e0e58e013ddc8aa2582131edae
+      bytes: 498
+      stored_at:
+        kind: viper_cloud
+        owner: machina
+        workspace: rico
+        revision: 9e94fec488e01e762f68c0f51172f59f43b5f9a8d62ee1952247bb79fabc698c
+        path: .viper/pointers/4a300c80f4023077d39340fe8f51c1139d8a060e5265b9caeec3691b98acbdc2/build_k562_gene_catalog/uniprot_request_manifest.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/uniprot_feature_requests.json
+    data_role: training
+    materialization: attempt_workspace
+  response_pins:
+    kind: external
+    source:
+      kind: local
+      path: evidence/priors/uniprot_feature_sources.json
+    data_role: training
+  response_chunk_000:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_000
+    name: source
+  response_chunk_001:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_001
+    name: source
+  response_chunk_002:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_002
+    name: source
+  response_chunk_003:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_003
+    name: source
+  response_chunk_004:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_004
+    name: source
+  response_chunk_005:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_005
+    name: source
+  response_chunk_006:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_006
+    name: source
+  response_chunk_007:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_007
+    name: source
+  response_chunk_008:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_008
+    name: source
+  response_chunk_009:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_009
+    name: source
+  response_chunk_010:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_010
+    name: source
+  response_chunk_011:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_011
+    name: source
+  response_chunk_012:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_012
+    name: source
+  response_chunk_013:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_013
+    name: source
+  response_chunk_014:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_014
+    name: source
+  response_chunk_015:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_015
+    name: source
+  response_chunk_016:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_016
+    name: source
+  response_chunk_017:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_017
+    name: source
+  response_chunk_018:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_018
+    name: source
+  response_chunk_019:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_019
+    name: source
+  response_chunk_020:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_020
+    name: source
+  response_chunk_021:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_021
+    name: source
+  response_chunk_022:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_022
+    name: source
+  response_chunk_023:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_023
+    name: source
+  response_chunk_024:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_024
+    name: source
+  response_chunk_025:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_025
+    name: source
+  response_chunk_026:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_026
+    name: source
+  response_chunk_027:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_027
+    name: source
+  response_chunk_028:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_028
+    name: source
+  response_chunk_029:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_029
+    name: source
+  response_chunk_030:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_030
+    name: source
+  response_chunk_031:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_031
+    name: source
+  response_chunk_032:
+    kind: future
+    producer_stage_id: download_uniprot_chunk_032
+    name: source
+config:
+  schema_version: 2

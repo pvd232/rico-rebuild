@@ -1,0 +1,424 @@
+schema_version: 2
+run_id: 01M2QYQG16DQ46JCC53ZXA5KK4
+experiment_id: prior_source_uniprot_features
+variant_id: canonical
+replicate_id: seed_0
+benchmark_id: null
+seed: 0
+source:
+  kind: git
+  repository: https://github.com/pvd232/rico-rebuild.git
+  commit: 177a941486c0d5012c3525589d98aa4da1868d64
+env:
+  kind: local
+  compute:
+    kind: cpu
+  lockfile:
+    kind: git
+    repository: https://github.com/pvd232/rico-rebuild.git
+    commit: 177a941486c0d5012c3525589d98aa4da1868d64
+    path: pyproject.toml
+  python_env:
+    python_version: 3.13.15
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.8.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: certifi
+      version: 2026.7.22
+    - name: cffi
+      version: 2.1.1
+    - name: charset-normalizer
+      version: 3.5.1
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: contourpy
+      version: 1.4.0
+    - name: cryptography
+      version: 50.0.1
+    - name: cuda-bindings
+      version: 13.4.1
+    - name: cuda-pathfinder
+      version: 1.8.1
+    - name: cuda-toolkit
+      version: 13.0.3.0
+    - name: cycler
+      version: 0.12.1
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: '1.5'
+    - name: filelock
+      version: 4.0.0
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: fsspec
+      version: 2026.7.0
+    - name: google-api-core
+      version: 2.37.0
+    - name: google-auth
+      version: 2.58.0
+    - name: google-cloud-core
+      version: 2.7.0
+    - name: google-cloud-storage
+      version: 3.14.1
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.10.2
+    - name: googleapis-common-protos
+      version: 1.75.3
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.32.0
+    - name: idna
+      version: '3.19'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: llvmlite
+      version: 0.49.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: 3.6.1
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.16.5
+    - name: numpy
+      version: 2.5.3
+    - name: nvidia-cublas
+      version: 13.1.1.3
+    - name: nvidia-cuda-cupti
+      version: 13.0.85
+    - name: nvidia-cuda-nvrtc
+      version: 13.0.88
+    - name: nvidia-cuda-runtime
+      version: 13.0.96
+    - name: nvidia-cudnn-cu13
+      version: 9.24.0.43
+    - name: nvidia-cufft
+      version: 12.0.0.61
+    - name: nvidia-cufile
+      version: 1.15.1.6
+    - name: nvidia-curand
+      version: 10.4.0.35
+    - name: nvidia-cusolver
+      version: 12.0.4.66
+    - name: nvidia-cusparse
+      version: 12.6.3.3
+    - name: nvidia-cusparselt-cu13
+      version: 0.8.1
+    - name: nvidia-nccl-cu13
+      version: 2.30.7
+    - name: nvidia-nvjitlink
+      version: 13.4.92
+    - name: nvidia-nvshmem-cu13
+      version: 3.4.5
+    - name: nvidia-nvtx
+      version: 13.0.85
+    - name: opentelemetry-api
+      version: 1.44.0
+    - name: packaging
+      version: '26.3'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: 26.2.1
+    - name: pluggy
+      version: 1.6.0
+    - name: proto-plus
+      version: 1.28.4
+    - name: protobuf
+      version: 7.36.1
+    - name: pyasn1
+      version: 0.6.4
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pycparser
+      version: '3.0'
+    - name: pydantic
+      version: 2.13.5
+    - name: pydantic-core
+      version: 2.46.5
+    - name: pygments
+      version: 2.21.0
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: requests
+      version: 2.34.2
+    - name: rico
+      version: 0.1.0
+    - name: ruff
+      version: 0.13.3
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 84.0.0
+    - name: six
+      version: 1.17.0
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.70.1
+    - name: triton
+      version: 3.8.0
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.4
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.8.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+reproducibility:
+  determinism:
+    deterministic_algorithms: true
+    deterministic_warn_only: false
+    cudnn_deterministic: true
+    cudnn_benchmark: false
+    cublas_workspace_config: :4096:8
+  precision:
+    float32_matmul_precision: highest
+    cudnn_allow_tf32: false
+    autocast_enabled: false
+    autocast_dtype: null
+  parallelism:
+    process_count: 1
+    torch_intraop_threads: 1
+    torch_interop_threads: 1
+    dataloader:
+      workers: 0
+      prefetch_factor: null
+      persistent_workers: false
+      in_order: true
+  numpy_randomness:
+    generators: {}
+    capture_legacy_global: true
+execution_policy:
+  mode: reproducible
+  version: 1
+stages:
+- stage_id: download_uniprot_chunk_000
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_000/spec.yaml
+  sha256: 8b8ca7bf90ab54445e56fce3d747f5edc224e66459bf1ed90d98fbcd5dec669d
+  bytes: 2416
+- stage_id: download_uniprot_chunk_001
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_001/spec.yaml
+  sha256: 9ef60ce2e29201e879722cab951dbb9009e57263588c79c9214e2a91d258f357
+  bytes: 2416
+- stage_id: download_uniprot_chunk_002
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_002/spec.yaml
+  sha256: c8838665949a2a91311269487cfb775168951dbacdf659738b89417e67027a90
+  bytes: 2416
+- stage_id: download_uniprot_chunk_003
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_003/spec.yaml
+  sha256: 98a8165257b4803ad04f90502d47fba115a3c56f674761e838c575b34c553bf1
+  bytes: 2416
+- stage_id: download_uniprot_chunk_004
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_004/spec.yaml
+  sha256: 01f15416fb56071d0c4b4d6c69f5d518aa5b26b47dab9986cfdcaeea20d85dd6
+  bytes: 2416
+- stage_id: download_uniprot_chunk_005
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_005/spec.yaml
+  sha256: 207ceb7dc8f474d0fa00fa4c05a8b102a675e72c89375acf8cb616f55a34f841
+  bytes: 2416
+- stage_id: download_uniprot_chunk_006
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_006/spec.yaml
+  sha256: 02037e7865e76e56c70e336ce57492d2a974aa35012c95ebf31b2543a0dcefa3
+  bytes: 2416
+- stage_id: download_uniprot_chunk_007
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_007/spec.yaml
+  sha256: 48c5288cc2b663eb301edde8ccfb4ac772182a5d7303a96102ed2dba5958a169
+  bytes: 2416
+- stage_id: download_uniprot_chunk_008
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_008/spec.yaml
+  sha256: ca55bfffa43959bacb18ac32adae2f9b0fead9a2a58040ab2d8db713e81678ef
+  bytes: 2416
+- stage_id: download_uniprot_chunk_009
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_009/spec.yaml
+  sha256: 5718003055433ba38b73bbdff1024ce168fb11a78df827d58cb3b6916179558a
+  bytes: 2416
+- stage_id: download_uniprot_chunk_010
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_010/spec.yaml
+  sha256: ee2c8fe0d12703818c217b49449202bfce0db06dfd3ad31d0dc829e0c9afdaac
+  bytes: 2416
+- stage_id: download_uniprot_chunk_011
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_011/spec.yaml
+  sha256: c50f3f28974d49598f34f20545aa9758f316ec515f9619157e3659706d7c9965
+  bytes: 2416
+- stage_id: download_uniprot_chunk_012
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_012/spec.yaml
+  sha256: ec51ff6c55b7d60af0c0208f3ea368010d765b78a476d327228f4eb5c6b650a8
+  bytes: 2416
+- stage_id: download_uniprot_chunk_013
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_013/spec.yaml
+  sha256: f3479c2230c72cce7c2c6cb8b6aa446555d3f67f30a800f8941d340211dc278b
+  bytes: 2416
+- stage_id: download_uniprot_chunk_014
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_014/spec.yaml
+  sha256: 62e414a25eca69380a8cf259ac0494567b88f37192e1978a546e9e76e4578909
+  bytes: 2416
+- stage_id: download_uniprot_chunk_015
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_015/spec.yaml
+  sha256: b01b759011766ee316719da4016138c7c67d3950475793deb3637358c4da0abd
+  bytes: 2416
+- stage_id: download_uniprot_chunk_016
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_016/spec.yaml
+  sha256: ee043f61a5c0fd9e1ca92842ec889801858b8f8f7443ee36543ebf4405af419e
+  bytes: 2416
+- stage_id: download_uniprot_chunk_017
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_017/spec.yaml
+  sha256: ef970f3262ba166ffc49f17edb18b0ed886c91d6026c26437d5baf84cfbfd4f8
+  bytes: 2416
+- stage_id: download_uniprot_chunk_018
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_018/spec.yaml
+  sha256: f5898010b433b2a621d069538f3c705cb5ad03bcd222c0c459bec37619723657
+  bytes: 2416
+- stage_id: download_uniprot_chunk_019
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_019/spec.yaml
+  sha256: 189a28dc7d45408e0c923f3f742fa1aca13402c352cb3f9a9226976a818a827a
+  bytes: 2416
+- stage_id: download_uniprot_chunk_020
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_020/spec.yaml
+  sha256: 92e64d7886b3843b0e750b454b3b9d03a14748d6bf591ee96601f056b7fd4169
+  bytes: 2416
+- stage_id: download_uniprot_chunk_021
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_021/spec.yaml
+  sha256: 3fc9f442c006d9cf7b353f134b0c29581ded456837e0b1b26389d6e4cfb3822b
+  bytes: 2416
+- stage_id: download_uniprot_chunk_022
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_022/spec.yaml
+  sha256: 22933715b43b26ad0ec65fe0b6528f446e97a208b116ccb6a8912853759694fe
+  bytes: 2416
+- stage_id: download_uniprot_chunk_023
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_023/spec.yaml
+  sha256: e6ea2ffacc315228a98ced382841ef281abdfb4d62ece0151374808838230a3a
+  bytes: 2416
+- stage_id: download_uniprot_chunk_024
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_024/spec.yaml
+  sha256: d1ea8868475044de232d98d3a33f06f6c7ee8299a95460b18fcf8f5bd34bf976
+  bytes: 2416
+- stage_id: download_uniprot_chunk_025
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_025/spec.yaml
+  sha256: 1798a4a0c5e23abb1cc598069f9da4a03439b28930e54bb1b930b5cc09dafad1
+  bytes: 2416
+- stage_id: download_uniprot_chunk_026
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_026/spec.yaml
+  sha256: 3cb156ef2fdf3a1d57cce52c8a5ec5b61dd5f771f46cfa9918105283c1d6ed3d
+  bytes: 2416
+- stage_id: download_uniprot_chunk_027
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_027/spec.yaml
+  sha256: de0b71e9258686d7f2908969f1f6cf7b94a29e2414deaf09a97de08666fbc861
+  bytes: 2416
+- stage_id: download_uniprot_chunk_028
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_028/spec.yaml
+  sha256: ce3c521dd0e8303c3f4df4e7ca15f745d36c07211c798e34197030887d874499
+  bytes: 2416
+- stage_id: download_uniprot_chunk_029
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_029/spec.yaml
+  sha256: 76ff758051d8670a65a8c429bf10eca9e00952d88371e8558e1b9652c0dac898
+  bytes: 2416
+- stage_id: download_uniprot_chunk_030
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_030/spec.yaml
+  sha256: 1fc9f08ec19f1299162ecd7a7f5bfdb264fde85803586c2ecff7a327682ffc97
+  bytes: 2416
+- stage_id: download_uniprot_chunk_031
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_031/spec.yaml
+  sha256: 1c098e0430a688a0c354be6c626264eef3e079eed001cf2ea18f88bc13bd7db7
+  bytes: 2416
+- stage_id: download_uniprot_chunk_032
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/download_uniprot_chunk_032/spec.yaml
+  sha256: b5a689349df0c4d8193c3c975e2924e1b661b48a06a815e61c7cf94716013e4f
+  bytes: 1823
+- stage_id: index_uniprot_sources
+  spec: experiments/prior_source_uniprot_features/runs/canonical/01M2QYQG16DQ46JCC53ZXA5KK4/stages/index_uniprot_sources/spec.yaml
+  sha256: a2bcb03c51714830dbe50fdd7d8b641c30adc575dbe9819496c695957a8d70a8
+  bytes: 5182
+estimator:
+  stage_id: index_uniprot_sources
+  artifact_name: source_index

@@ -161,9 +161,8 @@ def test_source_status_covers_every_pinned_source() -> None:
     assert all(
         by_source[source.source_id]["gcs_verified"] for source in catalog.sources
     )
-    assert by_source["uniprot"]["historical_relation"] == (
-        "awaiting_gene_catalog_request_manifest"
-    )
+    assert by_source["uniprot"]["historical_relation"] == ("reproducible_modern_source")
+    assert by_source["uniprot"]["run_id"] == "01M2QYQG16DQ46JCC53ZXA5KK4"
 
 
 def test_rejects_duplicate_source_and_file_identities() -> None:
