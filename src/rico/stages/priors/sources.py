@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import shutil
 
-from rico.config import PriorSourceRestoreConfig
+from rico.config import GzipDecompressionConfig, PriorSourceRestoreConfig
 from viper.stages import build
 
 
@@ -34,4 +35,37 @@ def restore_prior_source(context) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     shutil.copyfile(source, temporary)
+    temporary.replace(destination)
+
+
+@build(config=GzipDecompressionConfig)
+def decompress_gzip_source(context) -> None:
+    """Expand one verified gzip body and atomically publish its reviewed bytes."""
+    source = context.inputs["compressed_source"]
+    destination = context.outputs["decompressed_source"]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    digest = hashlib.sha256()
+    observed_bytes = 0
+    with gzip.open(source, "rb") as compressed, temporary.open("wb") as output:
+        while chunk := compressed.read(8 * 1024 * 1024):
+            if not isinstance(chunk, bytes):
+                raise TypeError("gzip source must produce bytes")
+            output.write(chunk)
+            digest.update(chunk)
+            observed_bytes += len(chunk)
+
+    observed_sha256 = digest.hexdigest()
+    if observed_bytes != context.config.expected_bytes:
+        temporary.unlink(missing_ok=True)
+        raise ValueError(
+            f"decompressed byte count changed: "
+            f"{observed_bytes} != {context.config.expected_bytes}"
+        )
+    if observed_sha256 != context.config.expected_sha256:
+        temporary.unlink(missing_ok=True)
+        raise ValueError(
+            f"decompressed SHA-256 changed: "
+            f"{observed_sha256} != {context.config.expected_sha256}"
+        )
     temporary.replace(destination)

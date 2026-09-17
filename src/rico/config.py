@@ -168,6 +168,19 @@ class PriorSourceRestoreConfig(ViperBuildConfig):
     )
 
 
+class GzipDecompressionConfig(ViperBuildConfig):
+    """Bind one gzip expansion to the reviewed identity of its complete output."""
+
+    expected_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Required SHA-256 digest of the complete decompressed file.",
+    )
+    expected_bytes: int = Field(
+        gt=0,
+        description="Required byte count of the complete decompressed file.",
+    )
+
+
 class BuildConfig(ViperBuildConfig):
     """Select the delimiter consumed by the prior builder."""
 

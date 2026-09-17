@@ -127,9 +127,14 @@ def declare_source_acquisition_experiment(
                     f"restore input missing for {source.source_id}/{source_file.file_id}"
                 )
             stages.append(declare_restored_source_file(source, source_file, retained))
-        else:
+        elif source_file.request.method == "POST":
             raise ValueError(
                 f"POST source requires a provider adapter: "
+                f"{source.source_id}/{source_file.file_id}"
+            )
+        else:
+            raise ValueError(
+                f"collection source requires a provider adapter: "
                 f"{source.source_id}/{source_file.file_id}"
             )
     terminal = stages[-1]

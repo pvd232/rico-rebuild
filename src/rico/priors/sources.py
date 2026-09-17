@@ -44,7 +44,7 @@ class TypedOutput(SourceModel):
 class SourceRequest(SourceModel):
     """Retain the exact operation used to acquire one source file."""
 
-    method: Literal["GET", "POST", "restore"]
+    method: Literal["GET", "POST", "collection", "restore"]
     url: HttpUrl | None = Field(
         default=None,
         description="Original provider URL for a network acquisition.",
@@ -56,6 +56,10 @@ class SourceRequest(SourceModel):
     form: dict[str, str] = Field(
         default_factory=dict,
         description="Form fields required by an original-source POST request.",
+    )
+    parameters: dict[str, object] = Field(
+        default_factory=dict,
+        description="Reviewed query recipe for a deterministic multi-request collection.",
     )
     restore_uri: str | None = Field(
         default=None,
@@ -72,6 +76,8 @@ class SourceRequest(SourceModel):
             raise ValueError("network requests require only url")
         if self.method != "POST" and self.form:
             raise ValueError("only POST requests may contain form fields")
+        if self.method != "collection" and self.parameters:
+            raise ValueError("only collection requests may contain parameters")
         return self
 
 
@@ -98,6 +104,14 @@ class PrimitiveSourceFile(SourceModel):
     bytes: int = Field(
         gt=0,
         description="Required byte count of the complete source body.",
+    )
+    origin_url: HttpUrl | None = Field(
+        default=None,
+        description="Original publisher URL when acquisition uses an immutable mirror.",
+    )
+    acquisition_note: str | None = Field(
+        default=None,
+        description="Reason the executable acquisition route differs from the origin URL.",
     )
     request: SourceRequest
 

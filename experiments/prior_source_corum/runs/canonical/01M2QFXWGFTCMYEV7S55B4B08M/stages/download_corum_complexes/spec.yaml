@@ -1,0 +1,62 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_corum/runs/canonical/01M2QFXWGFTCMYEV7S55B4B08M/artifacts/download_corum_complexes/source/corum/allComplexes.xml.normalized.gz
+    relative_path: corum/allComplexes.xml.normalized.gz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://download.baderlab.org/PathwayCommons/PC2/v12/original-intermediate-data/corum/allComplexes.xml.normalized.gz
+    headers: {}
+    version: pathway_commons_v12
+    expected_body_sha256: 80272493190ebe191ba3dcb44134a626b5c19833eb27f58e2951894fcec653d0
+    expected_body_bytes: 1964544
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: de1a7449bd40d1c3ebe732f84c1e1ae17b01dcc9c7fadf705ee818a61558b153
+    bytes: 3538
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: eca5409fafcea94e7d1503fadf9753d53fc4bdac56500a5c27dba9b7db2f989a
+    bytes: 6612
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: 8be1f2a54c97024e9ee289a5684ed03b7854fbd8fd7992e23b1bdbb23687b778
+    bytes: 3348688
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - download.baderlab.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 1964544
+  timeout_seconds: 21600.0

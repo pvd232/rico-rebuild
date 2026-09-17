@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import gzip
 import json
 from pathlib import Path
 
 import pytest
 
-from rico.config import PriorSourceRestoreConfig
+from rico.config import GzipDecompressionConfig, PriorSourceRestoreConfig
+from rico.plans.priors.joung import declare_joung_tfatlas_experiment
 from rico.plans.priors.sources import (
     declare_catalog_source_experiment,
     declare_http_source_file,
@@ -24,7 +26,7 @@ from rico.priors.sources import (
     load_prior_source_catalog,
     write_prior_source_catalog,
 )
-from rico.stages.priors.sources import restore_prior_source
+from rico.stages.priors.sources import decompress_gzip_source, restore_prior_source
 from viper.authoring import DownloadSpecDraft
 from viper.http import CustomHttpDraft
 from viper.stages import StageContext
@@ -91,8 +93,20 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     assert tuple(source.source_id for source in catalog.sources) == (
         "corum",
         "string",
+        "joung_tfatlas",
+        "hgnc",
+        "uniprot_pfam_interpro",
+        "jensen_compartments",
+        "msigdb_hallmark",
+        "apid",
+        "biogrid",
+        "complex_portal",
+        "comppi_interactions",
+        "comppi_localizations",
+        "huri",
+        "intact",
     )
-    assert sum(len(source.files) for source in catalog.sources) == 3
+    assert sum(len(source.files) for source in catalog.sources) == 16
 
     declaration = declare_catalog_source_experiment(
         repository_root / "evidence" / "priors" / "source_catalog.json",
@@ -101,6 +115,15 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     assert tuple(declaration.variants["canonical"].stages) == (
         "download_string_aliases",
         "download_string_links",
+    )
+
+    joung = declare_joung_tfatlas_experiment(
+        repository_root / "evidence" / "priors" / "source_catalog.json"
+    )
+    assert tuple(joung.variants["canonical"].stages) == (
+        "download_joung_tfatlas_differentiated_h5ad_gzip",
+        "download_joung_tfatlas_chip_targets",
+        "decompress_joung_tfatlas",
     )
 
 
@@ -213,3 +236,30 @@ def test_failed_restore_leaves_no_partial_output(tmp_path: Path) -> None:
 
     assert not destination.exists()
     assert not destination.with_suffix(".tsv.tmp").exists()
+
+
+def test_gzip_expansion_verifies_complete_output(tmp_path: Path) -> None:
+    """Hash the expanded bytes before publishing the final source artifact."""
+    compressed = tmp_path / "source.bin.gz"
+    raw = b"reviewed source bytes\n" * 100
+    with gzip.GzipFile(filename=compressed, mode="wb", mtime=0) as stream:
+        stream.write(raw)
+    destination = tmp_path / "artifact" / "source.bin"
+    context = StageContext(
+        run_id="0" * 26,
+        attempt_id=1,
+        stage_id="decompress_source",
+        config=GzipDecompressionConfig(
+            expected_sha256=hashlib.sha256(raw).hexdigest(),
+            expected_bytes=len(raw),
+        ),
+        inputs={"compressed_source": compressed},
+        outputs={"decompressed_source": destination},
+        metrics={},
+        numpy_generators={},
+    )
+
+    decompress_gzip_source(context)
+
+    assert destination.read_bytes() == raw
+    assert not destination.with_suffix(".bin.tmp").exists()

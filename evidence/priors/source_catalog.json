@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "hopfield_family64_graph_sources",
+  "scope": "hopfield_family64",
   "sources": [
     {
       "consumers": [
@@ -89,6 +89,499 @@
         }
       ],
       "version": "12.0"
+    },
+    {
+      "consumers": [
+        "joung_ppr_src",
+        "joung_ppr_snk",
+        "joung_ripple",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 665044459,
+          "file_id": "differentiated_h5ad_gzip",
+          "filename": "GSE217460_210322_TFAtlas_differentiated.h5ad.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE217nnn/GSE217460/suppl/GSE217460_210322_TFAtlas_differentiated.h5ad.gz"
+          },
+          "sha256": "2fc3eb466631dac3852b01ef2aee224d11bd524e576425656d9012fb7959896a"
+        },
+        {
+          "acquisition_note": "PMC currently interposes an anti-automation challenge, so the exact published workbook is acquired from the retained immutable mirror.",
+          "bytes": 333421,
+          "file_id": "chip_targets",
+          "filename": "Sup_data_18.xlsx",
+          "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "origin_url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10344468/bin/NIHMS1900584-supplement-Sup_data_18.xlsx",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "restore_uri": null,
+            "url": "https://huggingface.co/datasets/pvd232/HopTF/resolve/32850ce0426d4331ce5ce97df9a01503c2777aa2/raw_sources/joung_tfatlas/Sup_data_18.xlsx"
+          },
+          "sha256": "9a0597d75b188a96880a8f5633300b8c08d1186a547d1c9220673ddc16033cf6"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.joung:build_signed_edges",
+        "parameters": {
+          "geo_accession": "GSE217460",
+          "supplement": "Data S18"
+        }
+      },
+      "provider": "Joung et al.; NCBI GEO and PubMed Central",
+      "source_id": "joung_tfatlas",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "signed_tf_target_edges"
+        }
+      ],
+      "version": "GSE217460"
+    },
+    {
+      "consumers": [
+        "gene_family",
+        "protein_domains",
+        "subcellular",
+        "pathway_hallmark",
+        "interaction",
+        "regulatory_no_corum",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 33129110,
+          "file_id": "complete_set",
+          "filename": "hgnc_complete_set.json",
+          "media_type": "application/json",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://storage.googleapis.com/public-download-files/hgnc/json/json/hgnc_complete_set.json"
+          },
+          "sha256": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.identifiers:parse_hgnc",
+        "parameters": {}
+      },
+      "provider": "HGNC",
+      "source_id": "hgnc",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "canonical_gene_identifiers"
+        }
+      ],
+      "version": "retrieved_2026_09_17"
+    },
+    {
+      "consumers": [
+        "protein_domains",
+        "regulatory_no_corum",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 134181,
+          "file_id": "pfam_interpro_crossrefs",
+          "filename": "uniprotkb_pfam_interpro_crossrefs.tsv",
+          "media_type": "text/tab-separated-values",
+          "request": {
+            "form": {},
+            "headers": {
+              "Accept": "text/tab-separated-values"
+            },
+            "method": "collection",
+            "parameters": {
+              "accession_source": "resolved_hgnc_perturbations",
+              "chunk_size": 64,
+              "fields": [
+                "accession",
+                "xref_pfam",
+                "xref_interpro"
+              ]
+            },
+            "restore_uri": null,
+            "url": "https://rest.uniprot.org/uniprotkb/search"
+          },
+          "sha256": "32003fabe1b535d87996513597feee8f7c8a9b5c2f5fccf4125827eb73850e0d"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.regulatory:parse_protein_domains",
+        "parameters": {}
+      },
+      "provider": "UniProt",
+      "source_id": "uniprot_pfam_interpro",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_domain_memberships"
+        }
+      ],
+      "version": "historical_collection"
+    },
+    {
+      "consumers": [
+        "subcellular",
+        "regulatory_no_corum",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 302196315,
+          "file_id": "integrated_compartments",
+          "filename": "human_compartment_integrated_full.tsv",
+          "media_type": "text/tab-separated-values",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://download.jensenlab.org/human_compartment_integrated_full.tsv"
+          },
+          "sha256": "3168a8e77ca0e58f8e0e8940f8bdb415f1fa566164afec729c6d847b8e769b39"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.regulatory:parse_compartments",
+        "parameters": {}
+      },
+      "provider": "Jensen Lab",
+      "source_id": "jensen_compartments",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "subcellular_localization_scores"
+        }
+      ],
+      "version": "retrieved_2026_09_17"
+    },
+    {
+      "consumers": [
+        "pathway_hallmark",
+        "regulatory_no_corum",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 48690,
+          "file_id": "hallmark_gene_sets",
+          "filename": "h.all.v2024.1.Hs.symbols.gmt",
+          "media_type": "text/plain",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2024.1.Hs/h.all.v2024.1.Hs.symbols.gmt"
+          },
+          "sha256": "ee2463540042078bfa3f67828e1e223bb354446d9fbb4d22845866835ba5c772"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.regulatory:parse_hallmark_gene_sets",
+        "parameters": {}
+      },
+      "provider": "Molecular Signatures Database",
+      "source_id": "msigdb_hallmark",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "hallmark_gene_memberships"
+        }
+      ],
+      "version": "2024.1.Hs"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 308514025,
+          "file_id": "interactions",
+          "filename": "APID_HUMAN_MITAB.txt",
+          "media_type": "text/plain",
+          "request": {
+            "form": {
+              "mitabTaxon": "9606",
+              "mitabTaxon1": "9606",
+              "mitabTaxon2": "9606"
+            },
+            "headers": {},
+            "method": "POST",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "http://apid.dep.usal.es/APID/InteractionsMITABplain.action"
+          },
+          "sha256": "a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_apid",
+        "parameters": {}
+      },
+      "provider": "APID",
+      "source_id": "apid",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "retrieved_2026_07_17"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 176759727,
+          "file_id": "organism_archive",
+          "filename": "BIOGRID-ORGANISM-4.4.245.tab3.zip",
+          "media_type": "application/zip",
+          "request": {
+            "form": {},
+            "headers": {
+              "Cache-Control": "no-cache"
+            },
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://downloads.thebiogrid.org/Download/BioGRID/Release-Archive/BIOGRID-4.4.245/BIOGRID-ORGANISM-4.4.245.tab3.zip?mantra_cache_bust=20260717T0319"
+          },
+          "sha256": "21f1a6472fb18bfaf6519e2802dc2013331656a80dc788f9fa2b3443750be265"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_biogrid",
+        "parameters": {}
+      },
+      "provider": "BioGRID",
+      "source_id": "biogrid",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "4.4.245"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 5292514,
+          "file_id": "human_complexes",
+          "filename": "complex_portal_9606.tsv",
+          "media_type": "text/tab-separated-values",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://ftp.ebi.ac.uk/pub/databases/intact/complex/current/complextab/9606.tsv"
+          },
+          "sha256": "29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_complex_portal",
+        "parameters": {}
+      },
+      "provider": "Complex Portal",
+      "source_id": "complex_portal",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_complex_edges"
+        }
+      ],
+      "version": "historical_current_2026_07_17"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 78304071,
+          "file_id": "interactions",
+          "filename": "comppi_interactions_human_all.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {
+              "fDlMLoc": "all",
+              "fDlSet": "int",
+              "fDlSpec": "0",
+              "fDlSubmit": "Download"
+            },
+            "headers": {},
+            "method": "POST",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "http://comppi.linkgroup.hu/downloads"
+          },
+          "sha256": "a2894527406a7efce53ad42c9a7cf908609890c948800e68d8aa1a8a23b96253"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_comppi_interactions",
+        "parameters": {}
+      },
+      "provider": "ComPPI",
+      "source_id": "comppi_interactions",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "retrieved_2026_07_17"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 4553322,
+          "file_id": "localizations",
+          "filename": "comppi_protein_locs_human_all.txt.gz",
+          "media_type": "application/gzip",
+          "request": {
+            "form": {
+              "fDlMLoc": "all",
+              "fDlSet": "protnloc",
+              "fDlSpec": "0",
+              "fDlSubmit": "Download"
+            },
+            "headers": {},
+            "method": "POST",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "http://comppi.linkgroup.hu/downloads"
+          },
+          "sha256": "181a65e8b8412cd1381449928b80051918ada87aa76ee2c7c89a510463b90175"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_comppi_localizations",
+        "parameters": {}
+      },
+      "provider": "ComPPI",
+      "source_id": "comppi_localizations",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_localization_scores"
+        }
+      ],
+      "version": "retrieved_2026_07_17"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 1681536,
+          "file_id": "interactions",
+          "filename": "HuRI.tsv",
+          "media_type": "text/tab-separated-values",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://www.interactome-atlas.org/data/HuRI.tsv"
+          },
+          "sha256": "4cdf94366ff6e23e71ef9ec81922e85b2b3a1fb08e938f7b00d86c027cf1ecd6"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_huri",
+        "parameters": {}
+      },
+      "provider": "Human Reference Interactome",
+      "source_id": "huri",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "historical_download"
+    },
+    {
+      "consumers": [
+        "ppi_union",
+        "interaction",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 6486607942,
+          "file_id": "micluster",
+          "filename": "intact-micluster.txt",
+          "media_type": "text/plain",
+          "request": {
+            "form": {},
+            "headers": {},
+            "method": "GET",
+            "parameters": {},
+            "restore_uri": null,
+            "url": "https://ftp.ebi.ac.uk/pub/databases/intact/current/psimitab/intact-micluster.txt"
+          },
+          "sha256": "68b68cec80f41f48e792d255fdf3065bd722edd104d99dab800e3472e6b59a29"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.interactions:parse_intact",
+        "parameters": {}
+      },
+      "provider": "IntAct",
+      "source_id": "intact",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "protein_interaction_edges"
+        }
+      ],
+      "version": "historical_current_2026_07_17"
     }
   ]
 }

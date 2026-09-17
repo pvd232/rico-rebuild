@@ -1,0 +1,62 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_string/runs/canonical/01M2QFZP0SATD7CVK8KXTJCDCS/artifacts/download_string_aliases/source/string/9606.protein.aliases.v12.0.txt.gz
+    relative_path: string/9606.protein.aliases.v12.0.txt.gz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://stringdb-downloads.org/download/protein.aliases.v12.0/9606.protein.aliases.v12.0.txt.gz
+    headers: {}
+    version: '12.0'
+    expected_body_sha256: b65f730b993ed0c1bd72edf4565d3d425db42861101b29699704810e8f125680
+    expected_body_bytes: 19777800
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: de1a7449bd40d1c3ebe732f84c1e1ae17b01dcc9c7fadf705ee818a61558b153
+    bytes: 3538
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: eca5409fafcea94e7d1503fadf9753d53fc4bdac56500a5c27dba9b7db2f989a
+    bytes: 6612
+  config:
+    schema_version: 2
+    connections: 4
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: 8be1f2a54c97024e9ee289a5684ed03b7854fbd8fd7992e23b1bdbb23687b778
+    bytes: 3348688
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - stringdb-downloads.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 19777800
+  timeout_seconds: 21600.0
