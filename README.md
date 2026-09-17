@@ -30,17 +30,13 @@ The next executable plan is
    joins it to the raw Figshare atlas by Ensembl ID, and retains response-axis
    immediate-early genes.
 
-The response panel is not recomputed from variability statistics in the raw
-Figshare atlas. Its membership and order belong to the
+The response panel membership and order belong to the
 [official GEARS K562 benchmark](https://dataverse.harvard.edu/api/access/datafile/7458695).
 Both panel records are distinct outputs of one VIPER build stage.
 
-The canonical reader check is
-`rico.plans.k562.fast_h5ad.declare_fast_h5ad_experiment()`. It compares the
-same 10,000-row, 2,000-gene request through `FastH5ADLoader` and backed AnnData,
-alternates reader order across timing observations, and retains axis, field,
-dtype, order, missing-gene, value, digest, and timing evidence. Missing genes
-are reported explicitly and never converted into synthetic zero columns.
+Production H5AD reads use the shared `rico.data.fast_h5ad.FastH5ADLoader`. It
+preserves requested row and gene order, reports missing genes explicitly, and
+uses the retained MANTRA column-first path for dense cell selections.
 
 The prior reconstruction begins with
 `rico.plans.k562.prior_inventory.declare_prior_inventory_experiment()`. It

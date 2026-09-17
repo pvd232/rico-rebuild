@@ -19,6 +19,7 @@ import scanpy as sc
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rico.cell_types.k562.atlas import CellQcRecord
+from rico.data.fast_h5ad import FastH5ADLoader
 
 CORE_IMMEDIATE_EARLY_GENES = (
     "FOS",
@@ -356,23 +357,27 @@ def build_control_program_panel(
     span: float = 0.3,
 ) -> ControlProgramPanel:
     """Fit Seurat v3 on selected K562 control cells and freeze the ranked panel."""
-    raw = ad.read_h5ad(raw_h5ad, backed="r")
-    try:
+    with FastH5ADLoader(raw_h5ad) as raw:
         selected_indices = np.asarray(qc_record.selected_indices, dtype=np.int64)
         observed_ids = tuple(str(raw.obs_names[index]) for index in selected_indices)
         if observed_ids != qc_record.selected_cell_ids:
             raise ValueError("quality-control record does not match the raw cell axis")
-        if "gene" not in raw.obs:
+        if "gene" not in raw.obs_keys:
             raise ValueError("raw atlas lacks the perturbation label field 'gene'")
-        if "gene_name" not in raw.var:
+        if "gene_name" not in raw.var_keys:
             raise ValueError("raw atlas lacks the source gene symbol field 'gene_name'")
 
-        selected_labels = raw.obs.iloc[selected_indices]["gene"].astype(str).to_numpy()
+        selected_labels = raw.read_obs_column("gene")[selected_indices].astype(str)
         control_indices = selected_indices[selected_labels == control_label]
         if control_indices.size < 2:
             raise ValueError("fewer than two selected control cells are available")
 
-        var = cast(pd.DataFrame, raw.var)
+        var = pd.DataFrame(
+            {"gene_name": raw.read_var_column("gene_name")},
+            index=pd.Index(raw.var_names, name=raw.axis_index_field("var")),
+        )
+        if "chr" in raw.var_keys:
+            var["chr"] = raw.read_var_column("chr")
         reasons = _exclusion_reasons(
             var,
             frozenset(immediate_early_gene_set.symbols),
@@ -384,10 +389,10 @@ def build_control_program_panel(
                 f"only {eligible_indices.size} genes remain for a {n_top_genes}-gene panel"
             )
 
-        matrix = raw.X
-        if matrix is None:
-            raise ValueError("raw atlas has no expression matrix")
-        control_counts = np.asarray(matrix[control_indices, :])[:, eligible_indices]
+        control_counts = raw.read_X_rows_cols(
+            row_idx=control_indices,
+            col_idx=eligible_indices,
+        )
         if not np.isfinite(control_counts).all() or (control_counts < 0).any():
             raise ValueError("control-cell counts must be finite and non-negative")
         if not np.equal(control_counts, np.floor(control_counts)).all():
@@ -472,8 +477,6 @@ def build_control_program_panel(
             selected_gene_symbols=selected_gene_symbols,
             selected_gene_ids_sha256=ordered_values_sha256(selected_gene_ids),
         )
-    finally:
-        raw.file.close()
 
 
 def _read_gears_axis(
@@ -494,17 +497,15 @@ def _read_gears_axis(
             extracted = Path(temporary) / "perturb_processed.h5ad"
             with bundle.open(member_info) as source, extracted.open("wb") as target:
                 shutil.copyfileobj(source, target, length=16 * 1024 * 1024)
-            benchmark = ad.read_h5ad(extracted, backed="r")
-            try:
-                var = cast(pd.DataFrame, benchmark.var)
-                if "gene_name" not in var:
+            with FastH5ADLoader(extracted) as benchmark:
+                if "gene_name" not in benchmark.var_keys:
                     raise ValueError("GEARS benchmark lacks var['gene_name']")
-                if benchmark.var_names.name != "gene_id":
+                if benchmark.axis_index_field("var") != "gene_id":
                     raise ValueError("GEARS benchmark var index is not named 'gene_id'")
                 gene_ids = tuple(str(value) for value in benchmark.var_names)
-                symbols = tuple(str(value) for value in var["gene_name"])
-            finally:
-                benchmark.file.close()
+                symbols = tuple(
+                    str(value) for value in benchmark.read_var_column("gene_name")
+                )
     return gene_ids, symbols
 
 
@@ -529,14 +530,13 @@ def build_response_program_panel(
     if observed_digest != expected_gene_ids_sha256:
         raise ValueError("ordered GEARS gene identifiers differ from the pinned axis")
 
-    raw = ad.read_h5ad(raw_h5ad, backed="r")
-    try:
-        if "gene_name" not in raw.var:
+    with FastH5ADLoader(raw_h5ad) as raw:
+        if "gene_name" not in raw.var_keys:
             raise ValueError("raw atlas lacks var['gene_name']")
         atlas_ids = tuple(str(value) for value in raw.var_names)
         if len(set(atlas_ids)) != len(atlas_ids):
             raise ValueError("raw-atlas Ensembl identifiers must be unique")
-        atlas_symbols = tuple(str(value) for value in raw.var["gene_name"])
+        atlas_symbols = tuple(str(value) for value in raw.read_var_column("gene_name"))
         atlas_by_id = {
             gene_id: (index, atlas_symbols[index])
             for index, gene_id in enumerate(atlas_ids)
@@ -586,5 +586,3 @@ def build_response_program_panel(
             control_program_overlap_gene_ids=overlap,
             control_program_overlap_gene_ids_sha256=ordered_values_sha256(overlap),
         )
-    finally:
-        raw.file.close()

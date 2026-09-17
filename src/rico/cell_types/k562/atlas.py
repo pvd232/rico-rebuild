@@ -9,6 +9,8 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy import sparse
 
+from rico.data.fast_h5ad import FastH5ADLoader
+
 
 class AtlasRecord(BaseModel):
     """Make persisted atlas records immutable and reject unknown fields."""
@@ -111,29 +113,27 @@ def calculate_cell_qc(
     chunk_size: int = 1024,
 ) -> CellQcRecord:
     """Select one ordered cell set using the declared MANTRA quality policy."""
-    atlas = ad.read_h5ad(raw_h5ad, backed="r")
-    try:
-        mitochondrial = _mitochondrial_gene_mask(cast(pd.DataFrame, atlas.var))
+    with FastH5ADLoader(raw_h5ad) as atlas:
+        var = pd.DataFrame(index=pd.Index(atlas.var_names))
+        for field in ("chr", "gene_name", "symbol"):
+            if field in atlas.var_keys:
+                var[field] = atlas.read_var_column(field)
+        mitochondrial = _mitochondrial_gene_mask(var)
         total_counts = np.empty(atlas.n_obs, dtype=np.float64)
         detected_genes = np.empty(atlas.n_obs, dtype=np.float64)
         top20_percent = np.empty(atlas.n_obs, dtype=np.float64)
         mitochondrial_percent = np.empty(atlas.n_obs, dtype=np.float64)
 
-        for start in range(0, atlas.n_obs, chunk_size):
-            stop = min(start + chunk_size, atlas.n_obs)
-            matrix = atlas.X
-            if matrix is None:
-                raise ValueError("raw atlas has no expression matrix")
-            values = _dense_rows(matrix[start:stop])
+        for rows, values in atlas.iter_X_chunks(chunk_size=chunk_size):
             totals = values.sum(axis=1, dtype=np.float64)
             if (totals <= 0).any():
                 raise ValueError("every source cell must have a positive count total")
-            total_counts[start:stop] = totals
-            detected_genes[start:stop] = np.count_nonzero(values, axis=1)
+            total_counts[rows] = totals
+            detected_genes[rows] = np.count_nonzero(values, axis=1)
             top = min(20, values.shape[1])
             top_counts = np.partition(values, values.shape[1] - top, axis=1)[:, -top:]
-            top20_percent[start:stop] = top_counts.sum(axis=1) / totals * 100.0
-            mitochondrial_percent[start:stop] = (
+            top20_percent[rows] = top_counts.sum(axis=1) / totals * 100.0
+            mitochondrial_percent[rows] = (
                 values[:, mitochondrial].sum(axis=1) / totals * 100.0
             )
 
@@ -165,8 +165,6 @@ def calculate_cell_qc(
             median_absolute_deviations=median_absolute_deviations,
             bounds=bounds,
         )
-    finally:
-        atlas.file.close()
 
 
 def _normalize_log1p(matrix: object, target_sum: float) -> object:

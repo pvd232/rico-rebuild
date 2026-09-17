@@ -366,7 +366,12 @@ class FastH5ADLoader:
         row_unique, row_inverse = np.unique(rows, return_inverse=True)
         col_unique, col_inverse = np.unique(cols, return_inverse=True)
         with self._shield(use_shield):
-            data = dataset[row_unique, :][:, col_unique]
+            if row_unique.size / dataset.shape[0] > 0.1:
+                # Column-first access is the retained MANTRA speed path for dense
+                # cell selections; it avoids reading every unrequested gene.
+                data = dataset[:, col_unique][row_unique]
+            else:
+                data = dataset[row_unique, :][:, col_unique]
         return np.asarray(data[row_inverse][:, col_inverse], dtype=np.float32)
 
     def _read_csr_rows_cols(

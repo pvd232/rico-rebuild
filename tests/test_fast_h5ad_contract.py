@@ -1,4 +1,4 @@
-"""Verify fast H5AD selection against the AnnData reference path."""
+"""Verify the shared FastH5AD reader against AnnData fixtures."""
 
 from pathlib import Path
 
@@ -9,12 +9,7 @@ import pandas as pd
 import pytest
 import scipy.sparse as sp
 
-from rico.cell_types.k562.fast_h5ad import compare_fast_h5ad
 from rico.data.fast_h5ad import FastH5ADLoader, read_selected
-from rico.plans.k562.fast_h5ad import declare_fast_h5ad_experiment
-from viper.artifacts import StageArtifactRef
-from viper.authoring import run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
 
 VALUES = np.asarray(
     [
@@ -70,23 +65,6 @@ def test_fast_reader_matches_reference_reader(tmp_path: Path) -> None:
         assert result.values.dtype == np.float32
         np.testing.assert_array_equal(result.values, _reference_selection(path))
 
-        report = compare_fast_h5ad(
-            path,
-            seed=7,
-            row_count=4,
-            gene_count=4,
-            iterations=2,
-            missing_gene_id="missing",
-        )
-        assert report.matrix_storage == storage
-        assert report.axis_names_equal is True
-        assert report.values_equal is True
-        assert report.max_absolute_difference == 0.0
-        assert report.repeated_row_count == 1
-        assert report.repeated_gene_count == 1
-        assert report.missing_gene_ids == ("missing",)
-        assert all(field.values_equal for field in report.field_comparisons)
-
 
 def test_rejects_unsupported_or_misaligned_h5ad(tmp_path: Path) -> None:
     """Reject unsupported CSC storage and axes that do not align with ``X``."""
@@ -108,33 +86,3 @@ def test_rejects_unsupported_or_misaligned_h5ad(tmp_path: Path) -> None:
         var_group.create_dataset("gene", data=np.asarray([b"g0", b"g1"]))
     with pytest.raises(ValueError, match="does not match"):
         FastH5ADLoader(misaligned_path).open()
-
-
-def test_declares_canonical_fast_h5ad_comparison(tmp_path: Path) -> None:
-    """Connect the accepted slim atlas to one retained benchmark artifact."""
-    previous_run = ResolvedRunRef(
-        sha256="a" * 64,
-        bytes=1,
-        stored_at=LocalFileRef(
-            workspace=tmp_path.resolve(),
-            store_id="b" * 32,
-            commit="c" * 64,
-            path="experiments/slim/runs/canonical/run/resolved.yaml",
-        ),
-    )
-    slim_atlas = run_artifact(
-        previous_run,
-        StageArtifactRef(stage_id="build_slim_atlas", artifact_name="slim_atlas"),
-        path="inputs/k562/K562_essential_slim_log1p.h5ad",
-        data_role="training",
-    )
-
-    study = declare_fast_h5ad_experiment(slim_atlas)
-    selected = study.variants["canonical"]
-
-    assert study.experiment_id == "k562_fast_h5ad_comparison"
-    assert tuple(selected.stages) == ("compare_h5ad_readers",)
-    assert (
-        selected.stages["compare_h5ad_readers"].spec.inputs["slim_atlas"] == slim_atlas
-    )
-    assert selected.estimator.output_name == "comparison"

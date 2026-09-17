@@ -137,36 +137,6 @@ class GenePanelConfig(ControlProgramPanelConfig):
     )
 
 
-class FastH5ADComparisonConfig(ViperDiagnosticConfig):
-    """Configure the canonical matched fast-reader comparison."""
-
-    seed: int = Field(
-        default=20260916,
-        ge=0,
-        description="Seed that selects the matched observation and gene requests.",
-    )
-    row_count: int = Field(
-        default=10_000,
-        ge=2,
-        description="Requested rows per read, including one repeated row.",
-    )
-    gene_count: int = Field(
-        default=2_000,
-        ge=3,
-        description="Requested genes per read, including one repeat and one missing ID.",
-    )
-    iterations: int = Field(
-        default=2,
-        ge=1,
-        description="Matched timing iterations with alternating reader order.",
-    )
-    missing_gene_id: str = Field(
-        default="ENSG_MISSING_FAST_H5AD_CONTRACT",
-        min_length=1,
-        description="Absent identifier used to verify explicit missing-gene reporting.",
-    )
-
-
 class PriorInventoryConfig(ViperDiagnosticConfig):
     """Bind the prior inventory to the retained legacy provenance revision."""
 
