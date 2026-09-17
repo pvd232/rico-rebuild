@@ -53,6 +53,10 @@ class SourceRequest(SourceModel):
         default_factory=dict,
         description="Non-secret request headers required by the provider.",
     )
+    redirect_hosts: tuple[str, ...] = Field(
+        default=(),
+        description="Additional reviewed hosts allowed to serve redirected bytes.",
+    )
     form: dict[str, str] = Field(
         default_factory=dict,
         description="Form fields required by an original-source POST request.",

@@ -125,6 +125,11 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "download_joung_tfatlas_chip_targets",
         "decompress_joung_tfatlas",
     )
+    supplement = joung.variants["canonical"].stages[
+        "download_joung_tfatlas_chip_targets"
+    ]
+    assert isinstance(supplement.spec, DownloadSpecDraft)
+    assert "us.aws.cdn.hf.co" in supplement.spec.policy.allowed_hosts
 
 
 def test_rejects_duplicate_source_and_file_identities() -> None:

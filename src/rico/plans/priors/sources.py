@@ -61,7 +61,9 @@ def declare_http_source_file(
         outputs=StageOutputs.model_validate({"source": source_output}),
         policy=HttpRetrievalPolicy(
             allowed_schemes=frozenset({scheme}),
-            allowed_hosts=frozenset({parsed.hostname}),
+            allowed_hosts=frozenset(
+                {parsed.hostname, *source_file.request.redirect_hosts}
+            ),
             allowed_ports=frozenset(
                 {parsed.port or (443 if parsed.scheme == "https" else 80)}
             ),
