@@ -90,7 +90,7 @@ def test_catalog_round_trip_preserves_shared_source_authority(tmp_path: Path) ->
 
 
 def test_retained_graph_source_catalog_is_valid() -> None:
-    """Keep the reviewed CORUM and STRING catalog executable."""
+    """Keep every reviewed baseline and variant source executable."""
     repository_root = Path(__file__).resolve().parents[1]
     catalog = load_prior_source_catalog(
         repository_root / "evidence" / "priors" / "source_catalog.json"
@@ -100,6 +100,8 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "corum",
         "string",
         "joung_tfatlas",
+        "dorothea_omnipath",
+        "collectri",
         "hgnc",
         "uniprot_pfam_interpro",
         "jensen_compartments",
@@ -112,7 +114,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
         "huri",
         "intact",
     )
-    assert sum(len(source.files) for source in catalog.sources) == 16
+    assert sum(len(source.files) for source in catalog.sources) == 18
     for source in catalog.sources:
         for source_file in source.files:
             if source_file.request.method == "GET":

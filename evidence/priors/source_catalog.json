@@ -92,10 +92,7 @@
     },
     {
       "consumers": [
-        "joung_ppr_src",
-        "joung_ppr_snk",
-        "joung_ripple",
-        "family64"
+        "future_joung_grn_variant"
       ],
       "files": [
         {
@@ -149,6 +146,87 @@
         }
       ],
       "version": "GSE217460"
+    },
+    {
+      "consumers": [
+        "grn_ppr_src",
+        "grn_ppr_snk",
+        "grn_ripple",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 2020335,
+          "file_id": "signed_interactions",
+          "filename": "dorothea_human_signed.tsv",
+          "media_type": "text/tab-separated-values",
+          "request": {
+            "method": "GET",
+            "url": "https://omnipathdb.org/interactions?datasets=dorothea&dorothea_levels=A%2CB%2CC&fields=dorothea_level%2Cis_stimulation%2Cis_inhibition&genesymbols=1&format=tsv"
+          },
+          "sha256": "8289509ac5a2cf1fcfe72fde77ee30cea0681d9bbc1863b107170384fa37b8d9"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.grn:parse_dorothea",
+        "parameters": {
+          "unsigned_levels": [
+            "A",
+            "B",
+            "C"
+          ],
+          "signed_levels": [
+            "A",
+            "B"
+          ]
+        }
+      },
+      "provider": "OmniPath",
+      "source_id": "dorothea_omnipath",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "signed_tf_target_edges"
+        }
+      ],
+      "version": "retrieved_2026_09_17"
+    },
+    {
+      "consumers": [
+        "grn_ppr_src",
+        "grn_ppr_snk",
+        "grn_ripple",
+        "family64"
+      ],
+      "files": [
+        {
+          "bytes": 130798672,
+          "file_id": "interaction_evidence",
+          "filename": "collectri_human_interaction_evidence.json",
+          "media_type": "application/json",
+          "request": {
+            "method": "GET",
+            "url": "https://omnipathdb.org/interactions?datasets=collectri&genesymbols=1&fields=sources%2Creferences%2Ccuration_effort%2Cevidences&format=json"
+          },
+          "sha256": "9329be9da3d36eed4da20687a0feb28a80e6129b71b05ce6c392afe1a745717b"
+        }
+      ],
+      "parser": {
+        "implementation": "rico.priors.grn:parse_collectri",
+        "parameters": {
+          "all_signed": "nonzero_consensus_sign",
+          "hybrid_strict": "two_sign_sources_and_one_curated_source"
+        }
+      },
+      "provider": "OmniPath",
+      "source_id": "collectri",
+      "typed_outputs": [
+        {
+          "media_type": "application/x-parquet",
+          "role": "evidence_annotated_tf_target_edges"
+        }
+      ],
+      "version": "retrieved_2026_09_17"
     },
     {
       "consumers": [
