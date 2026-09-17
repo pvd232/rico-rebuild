@@ -1,0 +1,58 @@
+schema_version: 2
+experiment_id: interaction_family
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_ppi_union
+  config:
+    schema_version: 2
+    sources:
+    - input_name: biogrid
+      source_id: biogrid
+      bytes: 176759727
+      sha256: 21f1a6472fb18bfaf6519e2802dc2013331656a80dc788f9fa2b3443750be265
+    - input_name: intact
+      source_id: intact
+      bytes: 6486607942
+      sha256: 68b68cec80f41f48e792d255fdf3065bd722edd104d99dab800e3472e6b59a29
+    - input_name: huri
+      source_id: huri
+      bytes: 1681536
+      sha256: 4cdf94366ff6e23e71ef9ec81922e85b2b3a1fb08e938f7b00d86c027cf1ecd6
+    - input_name: apid
+      source_id: apid
+      bytes: 308514025
+      sha256: a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba
+    - input_name: complex_portal
+      source_id: complex_portal
+      bytes: 5292514
+      sha256: 29d3aeec7ede35e8686de3cf73620b5871c3e68d7ca069385153a9b28e80012a
+    - input_name: comppi_interactions
+      source_id: comppi_interactions
+      bytes: 78304071
+      sha256: a2894527406a7efce53ad42c9a7cf908609890c948800e68d8aa1a8a23b96253
+    - input_name: comppi_localizations
+      source_id: comppi_localizations
+      bytes: 4553322
+      sha256: 181a65e8b8412cd1381449928b80051918ada87aa76ee2c7c89a510463b90175
+- kind: build
+  stage_id: compress_ppi_spectral
+  config:
+    schema_version: 2
+    output_dim: 128
+    algorithm: randomized_centered_svd
+    seed: 0
+    power_iterations: 7
+- kind: build
+  stage_id: compress_corum
+  config:
+    schema_version: 2
+    source:
+      input_name: corum
+      source_id: corum
+      bytes: 1964544
+      sha256: 80272493190ebe191ba3dcb44134a626b5c19833eb27f58e2951894fcec653d0
+    output_dim: 128
+    minimum_members: 3
+    maximum_members: 200

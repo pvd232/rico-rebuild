@@ -156,4 +156,8 @@ def test_corum_binds_source_and_union_axis(tmp_path: Path) -> None:
 
     assert result.matrix.shape == (3, 2)
     assert result.metadata["ppi_union_matrix_sha256"] == union.metadata["matrix_sha256"]
-    assert result.metadata["config"]["source"]["sha256"] == identity.sha256
+    config = result.metadata["config"]
+    assert isinstance(config, dict)
+    source_metadata = config["source"]
+    assert isinstance(source_metadata, dict)
+    assert source_metadata["sha256"] == identity.sha256

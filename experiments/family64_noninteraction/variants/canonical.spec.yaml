@@ -1,0 +1,57 @@
+schema_version: 2
+experiment_id: family64_noninteraction
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_gene_family
+  config:
+    schema_version: 2
+    maximum_document_fraction: 0.3
+    maximum_go_dimensions: 8192
+    disambiguation_buckets: 2048
+    maximum_active_per_gene: 128
+- kind: build
+  stage_id: build_subcellular
+  config:
+    schema_version: 2
+    evidence_threshold: 2.5
+- kind: build
+  stage_id: build_joung_tfatlas
+  config:
+    schema_version: 2
+    perturbation_field: TF
+    gene_symbol_field: null
+    control_labels:
+    - GFP
+    - MCHERRY
+    minimum_cells: 20
+    response_threshold: 0.25
+    row_chunk_size: 8192
+- kind: build
+  stage_id: build_pathway_hallmark
+  config:
+    schema_version: 2
+    expected_pathway_count: 50
+- kind: build
+  stage_id: assemble_family64_noninteraction
+  config:
+    schema_version: 2
+    dimensions: 64
+    source_names:
+    - gene_family
+    - protein_domains
+    - subcellular
+    - corum
+    - pathway_hallmark
+    - ppi_spectral
+    - joung_tfatlas
+    penalties:
+      gene_family: 1.0
+      protein_domains: 1.0
+      subcellular: 1.0
+      corum: 1.0
+      pathway_hallmark: 1.0
+      ppi_spectral: 0.25
+      joung_tfatlas: 1.0
+    ridge_scale: 10000.0
