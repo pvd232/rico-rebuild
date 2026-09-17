@@ -335,6 +335,45 @@ def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
     assert "coefficient_targets" in assembler.spec.inputs
 
 
+def test_plan_labels_modern_repeat_inputs_separately_from_history(
+    tmp_path: Path,
+) -> None:
+    """Keep reproducibility evidence distinct from historical parity evidence."""
+
+    def artifact(name: str):
+        return _artifact(tmp_path, name)
+
+    experiment = declare_noninteraction_family64_experiment(
+        gene_catalog=artifact("gene_catalog"),
+        hgnc_complete_set=artifact("hgnc_complete_set"),
+        request_manifest=artifact("request_manifest"),
+        source_index=artifact("source_index"),
+        response_chunks={"chunk_000": artifact("chunk_000")},
+        jensen_compartments=artifact("jensen_compartments"),
+        joung_h5ad=artifact("joung_h5ad"),
+        hallmark_gmt=artifact("hallmark_gmt"),
+        protein_domains=artifact("protein_domains"),
+        corum=artifact("corum"),
+        ppi_spectral=artifact("ppi_spectral"),
+        split_identity=artifact("core83"),
+        coefficient_targets=artifact("coefficient_targets"),
+        repeated_gene_family=artifact("repeat_gene_family"),
+        repeated_subcellular=artifact("repeat_subcellular"),
+        repeated_pathway_hallmark=artifact("repeat_pathway_hallmark"),
+    )
+
+    stages = experiment.variants["canonical"].stages
+    for stage_id in (
+        "build_gene_family",
+        "build_subcellular",
+        "build_pathway_hallmark",
+    ):
+        spec = stages[stage_id].spec
+        assert isinstance(spec, BuildSpecDraft)
+        assert "repeated_modern" in spec.inputs
+        assert "historical" not in spec.inputs
+
+
 def test_legacy_comparison_rows_are_resolved_and_reordered(tmp_path: Path) -> None:
     """Compare retained symbol-keyed arrays without making symbols the new row identity."""
     path = tmp_path / "legacy.npz"

@@ -49,8 +49,11 @@ def declare_noninteraction_family64_experiment(
     split_identity: Artifact,
     coefficient_targets: Artifact,
     historical_gene_family: Artifact | None = None,
+    repeated_gene_family: Artifact | None = None,
     historical_subcellular: Artifact | None = None,
+    repeated_subcellular: Artifact | None = None,
     historical_pathway_hallmark: Artifact | None = None,
+    repeated_pathway_hallmark: Artifact | None = None,
     repeated_joung_tfatlas: Artifact | None = None,
     historical_family64: Artifact | None = None,
     repeated_family64: Artifact | None = None,
@@ -70,6 +73,7 @@ def declare_noninteraction_family64_experiment(
                 for request_id, artifact in sorted(response_chunks.items())
             },
             **_optional_input("historical", historical_gene_family),
+            **_optional_input("repeated_modern", repeated_gene_family),
         },
         outputs=_prior_outputs("gene_family"),
     )
@@ -81,6 +85,7 @@ def declare_noninteraction_family64_experiment(
             "gene_catalog": gene_catalog,
             "jensen_compartments": jensen_compartments,
             **_optional_input("historical", historical_subcellular),
+            **_optional_input("repeated_modern", repeated_subcellular),
         },
         outputs=_prior_outputs("subcellular"),
     )
@@ -103,6 +108,7 @@ def declare_noninteraction_family64_experiment(
             "gene_catalog": gene_catalog,
             "hallmark_gmt": hallmark_gmt,
             **_optional_input("historical", historical_pathway_hallmark),
+            **_optional_input("repeated_modern", repeated_pathway_hallmark),
         },
         outputs=_prior_outputs("pathway_hallmark"),
     )
