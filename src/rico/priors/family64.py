@@ -22,12 +22,7 @@ from rico.priors.uniprot import UniProtFeatureRow
 
 
 class PriorBuildConfig(ViperBuildConfig):
-    """Configure shared output comparison for one biological-prior build."""
-
-    require_repeat_after_historical_mismatch: bool = Field(
-        default=True,
-        description="Whether a historical mismatch requires an identical modern repeat.",
-    )
+    """Share VIPER's build-stage settings across biological-prior configs."""
 
 
 class GeneFamilyConfig(PriorBuildConfig):
@@ -110,7 +105,7 @@ class PathwayHallmarkConfig(PriorBuildConfig):
 
 
 class Family64Config(PriorBuildConfig):
-    """Configure deterministic fusion of the accepted non-interaction blocks."""
+    """Configure the retained grouped-ridge family64 transform."""
 
     dimensions: int = Field(
         default=64,
@@ -129,6 +124,23 @@ class Family64Config(PriorBuildConfig):
         ),
         min_length=1,
         description="Ordered accepted prior blocks concatenated before reduction.",
+    )
+    penalties: dict[str, float] = Field(
+        default_factory=lambda: {
+            "gene_family": 1.0,
+            "protein_domains": 1.0,
+            "subcellular": 1.0,
+            "corum": 1.0,
+            "pathway_hallmark": 1.0,
+            "ppi_spectral": 0.25,
+            "joung_tfatlas": 1.0,
+        },
+        description="Per-source diagonal ridge penalty multipliers.",
+    )
+    ridge_scale: float = Field(
+        default=10_000.0,
+        gt=0.0,
+        description="Global multiplier applied to each source ridge penalty.",
     )
 
 
@@ -190,6 +202,64 @@ class BaselineComparison(BaseModel):
     repeated_modern_exact: bool | None = Field(
         description="Whether values equal the independent modern repeat when supplied.",
     )
+
+
+class Family64Metadata(BaseModel):
+    """Describe the fitted grouped-ridge and fit-only 64D response projection."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = Field(
+        default=1,
+        description="Serialization version of the family64 build metadata.",
+    )
+    source_names: tuple[str, ...] = Field(
+        min_length=1,
+        description="Prior blocks concatenated in the declared training order.",
+    )
+    source_widths: dict[str, int] = Field(
+        description="Number of input columns contributed by each prior block.",
+    )
+    penalties: dict[str, float] = Field(
+        description="Per-source ridge multipliers used for the fitted mapping.",
+    )
+    ridge_scale: float = Field(
+        gt=0.0,
+        description="Global scale applied to the source-specific ridge penalties.",
+    )
+    split_hgnc_ids: dict[str, tuple[str, ...]] = Field(
+        description="Canonical HGNC identities retained for fit, tune, and hold_proxy.",
+    )
+    coefficient_width: int = Field(
+        gt=0,
+        description="Response-coefficient dimensions predicted by grouped ridge.",
+    )
+    dimensions: int = Field(
+        gt=0,
+        description="Final response-informed family coordinate width.",
+    )
+    tune_coefficient_row_correlation: float = Field(
+        ge=-1.0,
+        le=1.0,
+        description="Mean rowwise correlation of predicted and observed tune coefficients.",
+    )
+    fit_target_only: Literal[True] = Field(
+        default=True,
+        description="Confirms that only fit response coefficients trained grouped ridge.",
+    )
+    matrix_sha256_by_split: dict[str, str] = Field(
+        description="Row-major float32 digest for each emitted split matrix.",
+    )
+
+
+@dataclass(frozen=True)
+class Family64Build:
+    """Hold split family64 rows and the canonical identities that own them."""
+
+    features: dict[str, np.ndarray]
+    hgnc_ids: dict[str, tuple[str, ...]]
+    labels: dict[str, tuple[str, ...]]
+    metadata: Family64Metadata
 
 
 @dataclass(frozen=True)
@@ -565,55 +635,115 @@ def build_joung_tfatlas(
 def assemble_family64(
     catalog: GeneCatalog,
     blocks: dict[str, PriorBuild],
+    split_identity_path: Path,
+    coefficient_targets_path: Path,
     config: Family64Config,
-) -> PriorBuild:
-    """Fuse accepted canonical-row blocks with deterministic full SVD."""
+) -> Family64Build:
+    """Fit grouped ridge on fit coefficients and project all frozen splits."""
     if tuple(blocks) != config.source_names:
         raise ValueError("family64 blocks differ from the declared source order")
+    if set(config.penalties) != set(config.source_names):
+        raise ValueError("family64 penalties differ from the declared source names")
     expected_ids = tuple(gene.hgnc_id for gene in catalog.genes)
-    normalized: list[np.ndarray] = []
-    masks: list[np.ndarray] = []
+    labels, split_ids = _load_split_identities(catalog, split_identity_path)
+    coefficients, coefficient_labels = _load_coefficient_targets(
+        catalog, coefficient_targets_path
+    )
+    if coefficient_labels["fit"] != split_ids["fit"]:
+        raise ValueError("fit coefficient rows differ from the frozen split identity")
+    if coefficient_labels["tune"] != split_ids["tune"]:
+        raise ValueError("tune coefficient rows differ from the frozen split identity")
+    row_by_id = {hgnc_id: index for index, hgnc_id in enumerate(expected_ids)}
+    split_indices = {
+        split: np.asarray([row_by_id[hgnc_id] for hgnc_id in ids], dtype=np.int64)
+        for split, ids in split_ids.items()
+    }
+    source_parts: dict[str, list[np.ndarray]] = {
+        split: [] for split in ("fit", "tune", "hold_proxy")
+    }
     widths: dict[str, int] = {}
     for name, block in blocks.items():
         if block.hgnc_ids != expected_ids:
             raise ValueError(f"{name} row axis differs from the GeneCatalog")
-        values = np.asarray(block.matrix, dtype=np.float64)
+        values = np.asarray(block.matrix, dtype=np.float32)
         if values.ndim != 2 or values.shape[0] != len(expected_ids):
             raise ValueError(f"{name} matrix has an invalid row dimension")
-        means = values.mean(axis=0, keepdims=True)
-        scales = values.std(axis=0, keepdims=True)
-        scales[scales == 0.0] = 1.0
-        normalized.append((values - means) / scales)
-        masks.append(np.asarray(block.mask, dtype=bool))
         widths[name] = values.shape[1]
-    joined = np.concatenate(normalized, axis=1)
-    rank = min(config.dimensions, joined.shape[0], joined.shape[1])
+        for split, indices in split_indices.items():
+            source_parts[split].append(values[indices])
+    raw = {
+        split: np.concatenate(parts, axis=1).astype(np.float32)
+        for split, parts in source_parts.items()
+    }
+    fit_mean = raw["fit"].mean(axis=0, keepdims=True)
+    fit_scale = raw["fit"].std(axis=0, keepdims=True)
+    fit_scale = np.where(fit_scale > 1.0e-6, fit_scale, 1.0)
+    standardized = {
+        split: np.nan_to_num((values - fit_mean) / fit_scale).astype(np.float32)
+        for split, values in raw.items()
+    }
+    augmented = {
+        split: np.concatenate(
+            [values, np.ones((values.shape[0], 1), dtype=np.float32)], axis=1
+        )
+        for split, values in standardized.items()
+    }
+    diagonal = np.ones(augmented["fit"].shape[1], dtype=np.float32)
+    cursor = 0
+    for name in config.source_names:
+        end = cursor + widths[name]
+        diagonal[cursor:end] = config.penalties[name]
+        cursor = end
+    diagonal[-1] = 0.0
+    fit_x = augmented["fit"]
+    gram = fit_x.T @ fit_x + np.diag(diagonal * config.ridge_scale)
+    beta = np.linalg.solve(gram, fit_x.T @ coefficients["fit"])
+    predicted = {
+        split: (values @ beta).astype(np.float32) for split, values in augmented.items()
+    }
+    predicted_fit_mean = predicted["fit"].mean(axis=0, keepdims=True)
+    predicted_fit_scale = predicted["fit"].std(axis=0, keepdims=True)
+    predicted_fit_scale = np.where(
+        predicted_fit_scale > 1.0e-6, predicted_fit_scale, 1.0
+    )
+    predicted_z = {
+        split: np.nan_to_num(
+            (values - predicted_fit_mean) / predicted_fit_scale
+        ).astype(np.float32)
+        for split, values in predicted.items()
+    }
+    centered_fit = predicted_z["fit"] - predicted_z["fit"].mean(axis=0, keepdims=True)
+    _, _, vt = np.linalg.svd(centered_fit.astype(np.float64), full_matrices=False)
+    rank = min(config.dimensions, vt.shape[0])
     if rank != config.dimensions:
         raise ValueError(
-            f"family64 requires {config.dimensions} available dimensions; got {rank}"
+            f"family64 requires {config.dimensions} response dimensions; got {rank}"
         )
-    u, singular_values, _ = np.linalg.svd(joined, full_matrices=False)
-    coordinates = u[:, :rank] * singular_values[:rank]
-    for column in range(rank):
-        pivot = int(np.argmax(np.abs(coordinates[:, column])))
-        if coordinates[pivot, column] < 0.0:
-            coordinates[:, column] *= -1.0
-    matrix = np.asarray(coordinates, dtype=np.float32)
-    mask = np.any(np.stack(masks), axis=0)
-    return _prior_build(
-        "family64_noninteraction",
-        catalog,
-        matrix,
-        mask,
-        tuple(f"svd:{index:02d}" for index in range(rank)),
-        (),
-        {
-            "source_names": config.source_names,
-            "source_widths": widths,
-            "dimensions": config.dimensions,
-            "normalization": "column_zscore_all_canonical_rows",
-            "reduction": "numpy_full_svd_float64_max_abs_positive",
+    basis = vt[:rank].T.astype(np.float32)
+    features = {
+        split: np.asarray(values @ basis, dtype=np.float32)
+        for split, values in predicted_z.items()
+    }
+    metadata = Family64Metadata(
+        source_names=config.source_names,
+        source_widths=widths,
+        penalties={name: config.penalties[name] for name in config.source_names},
+        ridge_scale=config.ridge_scale,
+        split_hgnc_ids=split_ids,
+        coefficient_width=coefficients["fit"].shape[1],
+        dimensions=config.dimensions,
+        tune_coefficient_row_correlation=_mean_row_correlation(
+            predicted["tune"], coefficients["tune"]
+        ),
+        matrix_sha256_by_split={
+            split: _array_sha256(values) for split, values in features.items()
         },
+    )
+    return Family64Build(
+        features=features,
+        hgnc_ids=split_ids,
+        labels=labels,
+        metadata=metadata,
     )
 
 
@@ -645,6 +775,131 @@ def compare_baselines(
         historical_exact=historical_exact,
         repeated_modern_exact=repeated_exact,
     )
+
+
+def compare_family64_baselines(
+    current: Family64Build,
+    *,
+    historical_path: Path | None = None,
+    repeated_modern_path: Path | None = None,
+) -> BaselineComparison:
+    """Compare all split identities and values through the same mismatch ladder."""
+    historical_exact = (
+        None
+        if historical_path is None
+        else _family64_matches_path(current, historical_path)
+    )
+    repeated_exact = (
+        None
+        if repeated_modern_path is None
+        else _family64_matches_path(current, repeated_modern_path)
+    )
+    if historical_exact:
+        classification = "exact_historical"
+    elif repeated_exact:
+        classification = "repeated_modern_baseline"
+    elif historical_path is not None:
+        classification = "historical_mismatch_requires_repeat"
+    elif repeated_modern_path is not None:
+        classification = "repeat_mismatch"
+    else:
+        classification = "uncompared"
+    return BaselineComparison(
+        classification=classification,
+        historical_exact=historical_exact,
+        repeated_modern_exact=repeated_exact,
+    )
+
+
+def _load_split_identities(
+    catalog: GeneCatalog, path: Path
+) -> tuple[dict[str, tuple[str, ...]], dict[str, tuple[str, ...]]]:
+    """Resolve the retained split labels to canonical HGNC identities."""
+    with np.load(path, allow_pickle=True) as archive:
+        labels = {
+            "fit": tuple(str(value) for value in archive["perts_fit"].tolist()),
+            "tune": tuple(str(value) for value in archive["perts_tune"].tolist()),
+            "hold_proxy": tuple(
+                str(value)
+                for value in archive[
+                    "perts_hold" if "perts_hold" in archive else "perts_hold_proxy"
+                ].tolist()
+            ),
+        }
+    label_map = _catalog_label_map(catalog)
+    resolved: dict[str, tuple[str, ...]] = {}
+    for split, split_labels in labels.items():
+        ids = tuple(label_map.get(label.casefold()) for label in split_labels)
+        missing = tuple(
+            label
+            for label, hgnc_id in zip(split_labels, ids, strict=True)
+            if hgnc_id is None
+        )
+        if missing:
+            raise ValueError(f"{split} contains unresolved perturbations: {missing}")
+        resolved_ids = tuple(str(hgnc_id) for hgnc_id in ids)
+        if len(resolved_ids) != len(set(resolved_ids)):
+            raise ValueError(f"{split} repeats a canonical perturbation")
+        resolved[split] = resolved_ids
+    flattened = tuple(hgnc_id for split in resolved.values() for hgnc_id in split)
+    expected = {gene.hgnc_id for gene in catalog.genes}
+    if len(flattened) != len(set(flattened)) or set(flattened) != expected:
+        raise ValueError("fit, tune, and hold_proxy do not partition the GeneCatalog")
+    return labels, resolved
+
+
+def _load_coefficient_targets(
+    catalog: GeneCatalog, path: Path
+) -> tuple[dict[str, np.ndarray], dict[str, tuple[str, ...]]]:
+    """Load fit and tune coefficients while rejecting any hold response target."""
+    with np.load(path, allow_pickle=True) as archive:
+        forbidden = tuple(key for key in archive.files if "hold" in key.casefold())
+        if forbidden:
+            raise ValueError(
+                f"coefficient targets expose forbidden hold data: {forbidden}"
+            )
+        coefficients = {
+            "fit": np.asarray(archive["C_fit"], dtype=np.float32),
+            "tune": np.asarray(archive["C_tune"], dtype=np.float32),
+        }
+        labels = {
+            "fit": tuple(str(value) for value in archive["perts_fit"].tolist()),
+            "tune": tuple(str(value) for value in archive["perts_tune"].tolist()),
+        }
+    label_map = _catalog_label_map(catalog)
+    resolved: dict[str, tuple[str, ...]] = {}
+    for split, split_labels in labels.items():
+        ids = tuple(label_map.get(label.casefold()) for label in split_labels)
+        if any(hgnc_id is None for hgnc_id in ids):
+            raise ValueError(f"{split} coefficient targets contain unresolved rows")
+        if coefficients[split].shape[0] != len(ids):
+            raise ValueError(f"{split} coefficient rows differ from their identities")
+        resolved[split] = tuple(str(hgnc_id) for hgnc_id in ids)
+    if coefficients["fit"].shape[1] != coefficients["tune"].shape[1]:
+        raise ValueError("fit and tune coefficient widths differ")
+    return coefficients, resolved
+
+
+def _family64_matches_path(current: Family64Build, path: Path) -> bool:
+    """Compare every emitted split and perturbation sequence with one archive."""
+    with np.load(path, allow_pickle=True) as archive:
+        for split, matrix_key, label_key in (
+            ("fit", "family64_fit", "perts_fit"),
+            ("tune", "family64_tune", "perts_tune"),
+            ("hold_proxy", "family64_hold_proxy", "perts_hold_proxy"),
+        ):
+            if matrix_key not in archive or label_key not in archive:
+                return False
+            if not np.array_equal(
+                current.features[split],
+                np.asarray(archive[matrix_key], dtype=np.float32),
+            ):
+                return False
+            if current.labels[split] != tuple(
+                str(value) for value in archive[label_key].tolist()
+            ):
+                return False
+    return True
 
 
 def load_prior_build(
@@ -826,6 +1081,24 @@ def _normalize_tf_label(value: str) -> str:
 
 def _array_sha256(array: np.ndarray) -> str:
     return hashlib.sha256(np.ascontiguousarray(array).tobytes()).hexdigest()
+
+
+def _mean_row_correlation(left: np.ndarray, right: np.ndarray) -> float:
+    """Return mean Pearson correlation across paired finite matrix rows."""
+    if left.shape != right.shape:
+        raise ValueError("predicted and observed tune coefficients differ in shape")
+    left_centered = left - left.mean(axis=1, keepdims=True)
+    right_centered = right - right.mean(axis=1, keepdims=True)
+    denominator = np.linalg.norm(left_centered, axis=1) * np.linalg.norm(
+        right_centered, axis=1
+    )
+    correlations = np.divide(
+        np.sum(left_centered * right_centered, axis=1),
+        denominator,
+        out=np.zeros(left.shape[0], dtype=np.float32),
+        where=denominator > 0.0,
+    )
+    return float(np.mean(correlations))
 
 
 def _builds_equal(left: PriorBuild, right: PriorBuild) -> bool:

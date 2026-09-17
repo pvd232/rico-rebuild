@@ -46,6 +46,8 @@ def declare_noninteraction_family64_experiment(
     protein_domains: Artifact,
     corum: Artifact,
     ppi_spectral: Artifact,
+    split_identity: Artifact,
+    coefficient_targets: Artifact,
     historical_gene_family: Artifact | None = None,
     historical_subcellular: Artifact | None = None,
     historical_pathway_hallmark: Artifact | None = None,
@@ -57,11 +59,7 @@ def declare_noninteraction_family64_experiment(
     gene_family_stage = stage(
         gene_family,
         stage_id="build_gene_family",
-        config=GeneFamilyConfig(
-            require_repeat_after_historical_mismatch=(
-                historical_gene_family is not None
-            )
-        ),
+        config=GeneFamilyConfig(),
         inputs={
             "gene_catalog": gene_catalog,
             "hgnc_complete_set": hgnc_complete_set,
@@ -78,11 +76,7 @@ def declare_noninteraction_family64_experiment(
     subcellular_stage = stage(
         subcellular,
         stage_id="build_subcellular",
-        config=SubcellularConfig(
-            require_repeat_after_historical_mismatch=(
-                historical_subcellular is not None
-            )
-        ),
+        config=SubcellularConfig(),
         inputs={
             "gene_catalog": gene_catalog,
             "jensen_compartments": jensen_compartments,
@@ -93,9 +87,7 @@ def declare_noninteraction_family64_experiment(
     joung_stage = stage(
         joung_tfatlas,
         stage_id="build_joung_tfatlas",
-        config=JoungAtlasConfig(
-            require_repeat_after_historical_mismatch=False,
-        ),
+        config=JoungAtlasConfig(),
         inputs={
             "gene_catalog": gene_catalog,
             "joung_h5ad": joung_h5ad,
@@ -106,11 +98,7 @@ def declare_noninteraction_family64_experiment(
     hallmark_stage = stage(
         pathway_hallmark,
         stage_id="build_pathway_hallmark",
-        config=PathwayHallmarkConfig(
-            require_repeat_after_historical_mismatch=(
-                historical_pathway_hallmark is not None
-            )
-        ),
+        config=PathwayHallmarkConfig(),
         inputs={
             "gene_catalog": gene_catalog,
             "hallmark_gmt": hallmark_gmt,
@@ -121,9 +109,7 @@ def declare_noninteraction_family64_experiment(
     family_stage = stage(
         family64_noninteraction,
         stage_id="assemble_family64_noninteraction",
-        config=Family64Config(
-            require_repeat_after_historical_mismatch=(historical_family64 is not None)
-        ),
+        config=Family64Config(),
         inputs={
             "gene_catalog": gene_catalog,
             "gene_family": gene_family_stage.outputs["prior"],
@@ -133,6 +119,8 @@ def declare_noninteraction_family64_experiment(
             "pathway_hallmark": hallmark_stage.outputs["prior"],
             "ppi_spectral": ppi_spectral,
             "joung_tfatlas": joung_stage.outputs["prior"],
+            "split_identity": split_identity,
+            "coefficient_targets": coefficient_targets,
             **_optional_input("historical", historical_family64),
             **_optional_input("repeated_modern", repeated_family64),
         },

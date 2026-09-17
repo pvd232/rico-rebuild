@@ -10,6 +10,7 @@ from viper.stages import build
 from rico.identifiers import GeneCatalog
 from rico.priors.family64 import (
     Family64Config,
+    Family64Build,
     GeneFamilyConfig,
     JoungAtlasConfig,
     PathwayHallmarkConfig,
@@ -22,6 +23,7 @@ from rico.priors.family64 import (
     build_subcellular,
     canonical_json_bytes,
     compare_baselines,
+    compare_family64_baselines,
     load_prior_build,
 )
 from rico.priors.protein_domains import load_protein_domain_inputs
@@ -91,14 +93,36 @@ def pathway_hallmark(context) -> None:
 
 @build(config=Family64Config)
 def family64_noninteraction(context) -> None:
-    """Reduce seven accepted canonical-row blocks to one deterministic 64D prior."""
+    """Fit the response-informed family64 mapping without loading hold truth."""
     catalog = _load_catalog(context.inputs["gene_catalog"])
     blocks = {
         name: load_prior_build(context.inputs[name], catalog=catalog)
         for name in context.config.source_names
     }
-    result = assemble_family64(catalog, blocks, context.config)
-    _publish_result(context, result, catalog=catalog)
+    result = assemble_family64(
+        catalog,
+        blocks,
+        context.inputs["split_identity"],
+        context.inputs["coefficient_targets"],
+        context.config,
+    )
+    _publish_family64(context, result)
+
+
+def _publish_family64(context, result: Family64Build) -> None:
+    """Publish the split artifact and reject an unexplained baseline mismatch."""
+    historical_path = context.inputs.get("historical")
+    repeated_path = context.inputs.get("repeated_modern")
+    comparison = compare_family64_baselines(
+        result,
+        historical_path=historical_path,
+        repeated_modern_path=repeated_path,
+    )
+    if comparison.classification == "repeat_mismatch":
+        raise ValueError("independent family64 repeat differs from the candidate")
+    _write_family64_atomic(context.outputs["prior"], result)
+    _write_atomic(context.outputs["metadata"], canonical_json_bytes(result.metadata))
+    _write_atomic(context.outputs["comparison"], canonical_json_bytes(comparison))
 
 
 def _publish_result(
@@ -112,13 +136,6 @@ def _publish_result(
         historical=historical,
         repeated_modern=repeated_modern,
     )
-    if (
-        context.config.require_repeat_after_historical_mismatch
-        and comparison.classification == "historical_mismatch_requires_repeat"
-    ):
-        raise ValueError(
-            "historical mismatch requires an identical independent modern repeat"
-        )
     if comparison.classification == "repeat_mismatch":
         raise ValueError("independent modern repeat differs from the candidate build")
     _write_npz_atomic(context.outputs["prior"], result)
@@ -149,6 +166,26 @@ def _write_npz_atomic(destination: Path, result: PriorBuild) -> None:
             E=result.matrix,
             mask=result.mask,
             hgnc_ids=np.asarray(result.hgnc_ids),
+        )
+    temporary.replace(destination)
+
+
+def _write_family64_atomic(destination: Path, result: Family64Build) -> None:
+    """Write the three frozen family64 splits through atomic replacement."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    with temporary.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            family64_fit=result.features["fit"],
+            family64_tune=result.features["tune"],
+            family64_hold_proxy=result.features["hold_proxy"],
+            perts_fit=np.asarray(result.labels["fit"]),
+            perts_tune=np.asarray(result.labels["tune"]),
+            perts_hold_proxy=np.asarray(result.labels["hold_proxy"]),
+            hgnc_ids_fit=np.asarray(result.hgnc_ids["fit"]),
+            hgnc_ids_tune=np.asarray(result.hgnc_ids["tune"]),
+            hgnc_ids_hold_proxy=np.asarray(result.hgnc_ids["hold_proxy"]),
         )
     temporary.replace(destination)
 

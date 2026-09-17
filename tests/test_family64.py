@@ -29,7 +29,7 @@ from rico.priors.family64 import (
     build_joung_tfatlas,
     build_pathway_hallmark,
     build_subcellular,
-    compare_baselines,
+    compare_family64_baselines,
     load_prior_build,
 )
 from rico.priors.uniprot import UniProtFeatureRow
@@ -197,8 +197,10 @@ def test_joung_builder_streams_controls_and_signed_tf_responses(tmp_path: Path) 
     assert result.matrix[0].tolist() == [0.0, 1.0, -1.0]
 
 
-def test_family64_is_repeatable_and_rejects_row_substitution() -> None:
-    """Bind source outputs by canonical row identity before deterministic reduction."""
+def test_family64_fits_only_fit_targets_and_preserves_frozen_splits(
+    tmp_path: Path,
+) -> None:
+    """Fit grouped ridge without hold truth and preserve all three split orders."""
     catalog = _catalog()
     source_names = Family64Config(dimensions=64).source_names
     blocks = {}
@@ -211,26 +213,68 @@ def test_family64_is_repeatable_and_rejects_row_substitution() -> None:
             "\n".join(f"{name}_{column}\tdesc\tG{column + 1}" for column in range(10)),
             PathwayHallmarkConfig(expected_pathway_count=10),
         )
+    split_identity = tmp_path / "core83.npz"
+    coefficients = tmp_path / "coefficients.npz"
+    fit_labels = np.asarray([f"G{index}" for index in range(1, 65)], dtype=object)
+    tune_labels = np.asarray(["G65", "G66", "G67"], dtype=object)
+    hold_labels = np.asarray(["G68", "G69", "G70"], dtype=object)
+    with split_identity.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+            perts_hold=hold_labels,
+        )
+    rng = np.random.default_rng(7)
+    with coefficients.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            C_fit=rng.normal(size=(64, 70)).astype(np.float32),
+            C_tune=rng.normal(size=(3, 70)).astype(np.float32),
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+        )
     config = Family64Config(dimensions=64)
 
-    first = assemble_family64(catalog, blocks, config)
-    second = assemble_family64(catalog, blocks, config)
+    first = assemble_family64(catalog, blocks, split_identity, coefficients, config)
+    second = assemble_family64(catalog, blocks, split_identity, coefficients, config)
 
-    assert first.matrix.shape == (70, 64)
-    assert np.array_equal(first.matrix, second.matrix)
-    assert compare_baselines(first, repeated_modern=second).classification == (
-        "repeated_modern_baseline"
+    assert first.features["fit"].shape == (64, 64)
+    assert first.features["tune"].shape == (3, 64)
+    assert first.features["hold_proxy"].shape == (3, 64)
+    assert np.array_equal(first.features["fit"], second.features["fit"])
+    assert first.metadata.fit_target_only is True
+    assert first.labels["hold_proxy"] == ("G68", "G69", "G70")
+    changed_tune = tmp_path / "changed_tune_coefficients.npz"
+    with np.load(coefficients, allow_pickle=True) as original:
+        with changed_tune.open("wb") as stream:
+            np.savez_compressed(
+                stream,
+                C_fit=original["C_fit"],
+                C_tune=np.full((3, 70), 1_000_000.0, dtype=np.float32),
+                perts_fit=original["perts_fit"],
+                perts_tune=original["perts_tune"],
+            )
+    tune_substitution = assemble_family64(
+        catalog, blocks, split_identity, changed_tune, config
     )
-    different_repeat = type(second)(
-        matrix=second.matrix.copy(),
-        mask=second.mask,
-        hgnc_ids=second.hgnc_ids,
-        metadata=second.metadata,
+    assert np.array_equal(
+        first.features["hold_proxy"], tune_substitution.features["hold_proxy"]
     )
-    different_repeat.matrix[0, 0] += 1.0
+    historical = tmp_path / "historical_family64.npz"
+    with historical.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            family64_fit=first.features["fit"],
+            family64_tune=first.features["tune"],
+            family64_hold_proxy=first.features["hold_proxy"],
+            perts_fit=np.asarray(first.labels["fit"]),
+            perts_tune=np.asarray(first.labels["tune"]),
+            perts_hold_proxy=np.asarray(first.labels["hold_proxy"]),
+        )
     assert (
-        compare_baselines(first, repeated_modern=different_repeat).classification
-        == "repeat_mismatch"
+        compare_family64_baselines(first, historical_path=historical).classification
+        == "exact_historical"
     )
     bad = dict(blocks)
     changed = bad["corum"]
@@ -241,7 +285,20 @@ def test_family64_is_repeatable_and_rejects_row_substitution() -> None:
         metadata=changed.metadata,
     )
     with pytest.raises(ValueError, match="row axis"):
-        assemble_family64(catalog, bad, config)
+        assemble_family64(catalog, bad, split_identity, coefficients, config)
+
+    forbidden = tmp_path / "leaking_coefficients.npz"
+    with forbidden.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            C_fit=np.zeros((64, 70), dtype=np.float32),
+            C_tune=np.zeros((3, 70), dtype=np.float32),
+            C_hold=np.zeros((3, 70), dtype=np.float32),
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+        )
+    with pytest.raises(ValueError, match="forbidden hold"):
+        assemble_family64(catalog, blocks, split_identity, forbidden, config)
 
 
 def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
@@ -262,6 +319,8 @@ def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
         protein_domains=artifact("protein_domains"),
         corum=artifact("corum"),
         ppi_spectral=artifact("ppi_spectral"),
+        split_identity=artifact("core83"),
+        coefficient_targets=artifact("coefficient_targets"),
     )
 
     assembler = experiment.variants["canonical"].stages[
@@ -272,6 +331,8 @@ def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
     assert isinstance(assembler.spec.inputs["subcellular"], StageDraftOutputRef)
     assert isinstance(assembler.spec.inputs["joung_tfatlas"], StageDraftOutputRef)
     assert isinstance(assembler.spec.inputs["pathway_hallmark"], StageDraftOutputRef)
+    assert "split_identity" in assembler.spec.inputs
+    assert "coefficient_targets" in assembler.spec.inputs
 
 
 def test_legacy_comparison_rows_are_resolved_and_reordered(tmp_path: Path) -> None:
