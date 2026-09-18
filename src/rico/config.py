@@ -271,6 +271,7 @@ class ControlProgramBankConfig(ViperBuildConfig):
         description="Whether torch.compile optimizes the repeated NMF update kernels.",
     )
 
+
 class ControlStateProjectionConfig(ViperBuildConfig):
     """Configure cellwise NNLS projection onto the accepted control programs."""
 

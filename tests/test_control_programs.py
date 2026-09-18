@@ -12,7 +12,8 @@ import pytest
 import torch
 from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.references import GitFileRef, GitSource, LocalFileRef, ResolvedRunRef
+from viper.runtime import LocalEnvSpec, PythonDistributionSpec, PythonEnvSpec
 
 from rico.cell_types.k562.atlas import SlimAtlasMetadata
 from rico.cell_types.k562.control_programs import (
@@ -36,11 +37,11 @@ from rico.cell_types.k562.gene_panels import (
     GeneVariability,
 )
 from rico.config import ControlProgramBankConfig
-from rico.hashing import ordered_strings_sha256, typed_array_sha256
-from rico.plans.k562.control_programs import (
-    declare_control_program_bank_experiment,
-    declare_control_program_bank_materialization_experiment,
+from rico.experiments.k562.control_programs import (
+    declare_control_program_experiment,
 )
+from rico.hashing import ordered_strings_sha256, typed_array_sha256
+from rico.plans.k562.control_programs import control_program_plan
 
 
 def _write_slim_atlas(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -599,7 +600,7 @@ def test_control_program_plan_requires_download_root_closure(tmp_path: Path) -> 
         data_role="training",
     )
 
-    selected = declare_control_program_bank_experiment(
+    selected = declare_control_program_experiment(
         slim_atlas=slim_atlas,
         control_program_panel=panel,
     ).variants["canonical"]
@@ -617,27 +618,12 @@ def test_control_program_plan_requires_download_root_closure(tmp_path: Path) -> 
     assert selected.estimator.output_name == "control_program_bank"
 
 
-def test_program_bank_materialization_does_not_rebuild_residuals(
-    tmp_path: Path,
-) -> None:
-    """Consume the accepted residual receipt in the only cNMF stage."""
-    residual_run = _run_ref(tmp_path, "c")
-    residuals = run_artifact(
-        residual_run,
-        StageArtifactRef(
-            stage_id="build_control_residuals",
-            artifact_name="control_residuals",
-        ),
-        path="inputs/programs/control_residuals.npz",
-        data_role="training",
-    )
-    metadata = run_artifact(
-        residual_run,
-        StageArtifactRef(
-            stage_id="build_control_residuals",
-            artifact_name="control_residuals_metadata",
-        ),
-        path="inputs/programs/control_residuals.json",
+def test_control_program_plan_selects_one_variant(tmp_path: Path) -> None:
+    """Bind the experiment to one variant, replicate, source, and environment."""
+    slim_atlas = run_artifact(
+        _run_ref(tmp_path, "c"),
+        StageArtifactRef(stage_id="build_slim_atlas", artifact_name="slim_atlas"),
+        path="inputs/atlas/slim.h5ad",
         data_role="training",
     )
     panel = run_artifact(
@@ -650,14 +636,37 @@ def test_program_bank_materialization_does_not_rebuild_residuals(
         data_role="training",
     )
 
-    selected = declare_control_program_bank_materialization_experiment(
-        control_residuals=residuals,
-        control_residuals_metadata=metadata,
+    source = GitSource.model_validate(
+        {
+            "repository": "https://github.com/machina/mantra-rebuild.git",
+            "commit": "0" * 40,
+        }
+    )
+    lockfile = GitFileRef.model_validate(
+        {
+            "repository": "https://github.com/machina/mantra-rebuild.git",
+            "commit": "0" * 40,
+            "path": "uv.lock",
+        }
+    )
+    selected = control_program_plan(
+        slim_atlas=slim_atlas,
         control_program_panel=panel,
-    ).variants["canonical"]
+        variant="canonical",
+        source=source,
+        env=LocalEnvSpec(
+            lockfile=lockfile,
+            python_env=PythonEnvSpec(
+                python_version="3.12.0",
+                distributions=(PythonDistributionSpec(name="rico", version="0.1.0"),),
+            ),
+        ),
+    )
 
-    assert tuple(selected.stages) == ("build_control_program_bank",)
-    bank_stage = selected.stages["build_control_program_bank"]
-    assert isinstance(bank_stage.spec, BuildSpecDraft)
-    assert bank_stage.spec.input_roots == "download"
-    assert selected.estimator.output_name == "control_program_bank"
+    assert selected.variant == "canonical"
+    assert selected.replicate == "seed_0"
+    assert selected.source == source
+    assert tuple(selected.experiment.variants["canonical"].stages) == (
+        "build_control_residuals",
+        "build_control_program_bank",
+    )

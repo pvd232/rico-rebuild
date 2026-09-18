@@ -215,8 +215,6 @@ class MatchedControlResiduals:
     metadata: MatchedControlResidualMetadata
 
 
-
-
 @dataclass(frozen=True)
 class _PerturbationGroup:
     """Identify one ordered perturbation's treated cells."""
@@ -251,6 +249,7 @@ class _TransportExecution:
     maximum_padded_treated_rows: int
     input_transfer_count: int
     input_transfer_bytes: int
+
 
 @dataclass(frozen=True)
 class _ControlState:
@@ -384,6 +383,7 @@ def _load_control_state(
     _validate_control_state_digests(state)
     _validate_control_state_values(state)
     return state
+
 
 def _validate_split_identity(
     state: _ControlState,

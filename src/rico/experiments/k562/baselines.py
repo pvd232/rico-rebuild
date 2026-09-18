@@ -1,13 +1,6 @@
-"""Declare K562 control-state projection and matched-control transport."""
+"""Compose shared K562 stages for the Hopfield and MIL baseline variants."""
 
-from viper.authoring import (
-    ExperimentDraft,
-    StageInputDraft,
-    experiment,
-    replicate,
-    stage,
-    variant,
-)
+from viper.authoring import StageDraft, StageInputDraft, stage
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -21,15 +14,15 @@ from rico.stages.k562.control_state import (
 )
 
 
-def declare_control_state_experiment(
+def _control_state_stages(
     *,
     slim_atlas: StageInputDraft,
     control_program_bank: StageInputDraft,
     control_program_bank_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
     perturbation_splits: StageInputDraft,
-) -> ExperimentDraft:
-    """Declare projection onto ctrl19 followed by matched-control transport."""
+) -> tuple[StageDraft, StageDraft]:
+    """Connect ctrl19 projection to matched-control response construction."""
     projection = stage(
         control_state_projection,
         stage_id="build_control_state_projection",
@@ -56,7 +49,6 @@ def declare_control_state_experiment(
         ),
         input_roots="download",
     )
-
     residuals = stage(
         matched_control_residuals,
         stage_id="build_matched_control_residuals",
@@ -84,15 +76,4 @@ def declare_control_state_experiment(
         ),
         input_roots="download",
     )
-
-    return experiment(
-        experiment_id="k562_control_state",
-        variants=(
-            variant(
-                "canonical",
-                stages=(projection, residuals),
-                estimator=residuals.outputs["matched_control_residuals"],
-            ),
-        ),
-        replicates=(replicate(seed=0),),
-    )
+    return projection, residuals

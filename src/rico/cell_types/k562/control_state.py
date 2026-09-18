@@ -10,16 +10,11 @@ from typing import Literal, Self
 import numpy as np
 import torch
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from viper.stages import StageContext, build
 
 from rico.cell_types.k562.atlas import SlimAtlasMetadata, read_slim_atlas_metadata
 from rico.cell_types.k562.control_programs import (
     ControlProgramBankMetadata,
     write_deterministic_npz,
-)
-from rico.cell_types.k562.control_state import (
-    build_control_state_projection,
-    write_control_state_projection,
 )
 from rico.config import ControlStateProjectionConfig
 from rico.data.fast_h5ad import FastH5ADLoader
@@ -285,9 +280,6 @@ class _BatchProjection:
     maximum_kkt_violation: float
 
 
-
-
-
 def read_perturbation_split_order(path: Path) -> PerturbationSplitOrder:
     """Read the retained split archive into one validated typed partition."""
     with np.load(path, allow_pickle=False) as archive:
@@ -459,6 +451,7 @@ def _project_batch(
         maximum_update=maximum_update,
         maximum_kkt_violation=maximum_kkt_violation,
     )
+
 
 @dataclass(frozen=True)
 class _ProjectionKernel:
@@ -729,6 +722,8 @@ def build_control_state_projection(
         split_labels=selected.split_labels,
         metadata=metadata,
     )
+
+
 def write_control_state_projection(
     destination: Path,
     metadata_destination: Path,
@@ -748,4 +743,3 @@ def write_control_state_projection(
         metadata_destination,
         model_json_bytes(projection.metadata),
     )
-
