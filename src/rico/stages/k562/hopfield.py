@@ -44,6 +44,7 @@ from rico.domain.k562.hopfield import (
     load_global_control_scoring_truth,
     load_hopfield_arrays,
     predict_raw_gene_readout,
+    require_hopfield_training_capacity,
     resolve_device,
     rowwise_mean_correlation,
     train_v1938_encoder,
@@ -175,11 +176,17 @@ def train_hopfield(context: StageContext[HopfieldTrainingConfig]) -> None:
     started = time.perf_counter()
     arrays = _arrays(context)
     device = resolve_device(context.config.device)
+    initialized, model = load_checkpoint(
+        context.inputs["initialized_encoder"], device=torch.device("cpu")
+    )
+    capacity = require_hopfield_training_capacity(
+        model,
+        arrays,
+        context.config,
+        device,
+    )
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
-    initialized, model = load_checkpoint(
-        context.inputs["initialized_encoder"], device=device
-    )
     if initialized["bundle_digest"] != arrays.bundle_digest:
         raise HopfieldInputError("initialized encoder names another input bundle")
     model, history, optimizer, selected_epoch, final_optimizer_state = (
@@ -231,6 +238,7 @@ def train_hopfield(context: StageContext[HopfieldTrainingConfig]) -> None:
         },
         "runtime_seconds": time.perf_counter() - started,
         "peak_gpu_memory_bytes": peak_memory,
+        "cuda_capacity": capacity.as_dict() if capacity is not None else None,
         "device": str(device),
         "final_weights_sha256": sha256_file(context.outputs["model"]),
     }

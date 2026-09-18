@@ -19,6 +19,7 @@ from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands.family64 import execute_family64_foundation, slim_atlas_artifact
 from rico.commands.response_reconstruction import execute_response_reconstruction
+from rico.cuda_capacity import CudaCapacityCheck, require_replay_cuda_capacity
 from rico.domain.k562.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
 from rico.files import write_bytes_atomic
@@ -72,19 +73,27 @@ def _artifact(
     )
 
 
-def _cuda_environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
-    """Bind every downstream plan to the active final CUDA host."""
+def _cuda_environment(
+    root: Path,
+) -> tuple[GitSource, LocalEnvSpec, CudaCapacityCheck]:
+    """Admit and bind every downstream plan to the final CUDA host."""
     if not torch.cuda.is_available():
         raise RuntimeError("the final replay requires an available CUDA device")
+    device = torch.device("cuda")
+    capacity = require_replay_cuda_capacity(device)
     source = read_source(root)
-    return source, LocalEnvSpec(
-        compute=CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1),
-        lockfile=GitFileRef(
-            repository=source.repository,
-            commit=source.commit,
-            path="pyproject.toml",
+    return (
+        source,
+        LocalEnvSpec(
+            compute=CUDAComputeSpec(model=torch.cuda.get_device_name(device), count=1),
+            lockfile=GitFileRef(
+                repository=source.repository,
+                commit=source.commit,
+                path="pyproject.toml",
+            ),
+            python_env=observe_python_env(),
         ),
-        python_env=observe_python_env(),
+        capacity,
     )
 
 
@@ -134,16 +143,37 @@ def execute_replay(
     mil_stack_bridge_run: str | None = None,
     mil_stack_bridge_stage: str = "infer_hopfield_bridge",
     mil_stack_bridge_artifact: str = "predictions",
+    preflight_only: bool = False,
 ) -> dict[str, Any]:
     """Run the final reconstruction sequence and retain every run reference."""
-    source, environment = _cuda_environment(root)
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
     slim_atlas_reference = _run_reference(root, slim_atlas_run)
     gears_reference = _run_reference(root, gears_run)
+    gene_panel_reference = (
+        _run_reference(root, gene_panel_run) if gene_panel_run is not None else None
+    )
+    response_reference = (
+        _run_reference(root, response_run) if response_run is not None else None
+    )
+    original_phase1_reference = (
+        _run_reference(root, original_phase1_run)
+        if original_phase1_run is not None
+        else None
+    )
+    mil_stack_bridge_reference = (
+        _run_reference(root, mil_stack_bridge_run)
+        if mil_stack_bridge_run is not None
+        else None
+    )
+    source, environment, capacity = _cuda_environment(root)
     receipt: dict[str, Any] = {
         "schema_version": 1,
-        "status": "running",
+        "status": "preflight_passed" if preflight_only else "running",
         "repository_root": str(root),
+        "preflight": {
+            "external_run_references_resolved": True,
+            "cuda_capacity": capacity.as_dict(),
+        },
         "tracked_inputs": {
             "raw_atlas": raw_atlas_reference.model_dump(mode="json"),
             "slim_atlas": slim_atlas_reference.model_dump(mode="json"),
@@ -151,18 +181,20 @@ def execute_replay(
         },
         "runs": [],
     }
-    if original_phase1_run is not None:
-        receipt["tracked_inputs"]["original_phase1"] = _run_reference(
-            root, original_phase1_run
-        ).model_dump(mode="json")
-    if mil_stack_bridge_run is not None:
-        receipt["tracked_inputs"]["mil_stack_bridge"] = _run_reference(
-            root, mil_stack_bridge_run
-        ).model_dump(mode="json")
+    if original_phase1_reference is not None:
+        receipt["tracked_inputs"]["original_phase1"] = (
+            original_phase1_reference.model_dump(mode="json")
+        )
+    if mil_stack_bridge_reference is not None:
+        receipt["tracked_inputs"]["mil_stack_bridge"] = (
+            mil_stack_bridge_reference.model_dump(mode="json")
+        )
     _write_receipt(receipt_path, receipt)
+    if preflight_only:
+        return receipt
 
     try:
-        if gene_panel_run is None:
+        if gene_panel_reference is None:
             panel_result = execution.run(
                 plan(
                     experiment=declare_gene_panel_build_experiment(
@@ -194,11 +226,11 @@ def execute_replay(
             panel_run = panel_result.reference
             _record_run(receipt_path, receipt, "gene_panels", panel_run)
         else:
-            panel_run = _run_reference(root, gene_panel_run)
+            panel_run = gene_panel_reference
             receipt["tracked_inputs"]["gene_panels"] = panel_run.model_dump(mode="json")
             _write_receipt(receipt_path, receipt)
 
-        if response_run is None:
+        if response_reference is None:
             response_result = execute_response_reconstruction(
                 root,
                 slim_atlas_run=slim_atlas_reference,
@@ -212,7 +244,6 @@ def execute_replay(
                 response_reference,
             )
         else:
-            response_reference = _run_reference(root, response_run)
             receipt["tracked_inputs"]["response_reconstruction"] = (
                 response_reference.model_dump(mode="json")
             )
@@ -365,18 +396,18 @@ def execute_replay(
         _record_run(receipt_path, receipt, "response40", response40_run)
 
         original_predictions = None
-        if original_phase1_run is not None:
+        if original_phase1_reference is not None:
             original_predictions = _artifact(
-                _run_reference(root, original_phase1_run),
+                original_phase1_reference,
                 stage_id=original_phase1_stage,
                 artifact_name=original_phase1_artifact,
                 path="inputs/hopfield/original_phase1_predictions.npz",
                 data_role="benchmark",
             )
         bridge_predictions = None
-        if mil_stack_bridge_run is not None:
+        if mil_stack_bridge_reference is not None:
             bridge_predictions = _artifact(
-                _run_reference(root, mil_stack_bridge_run),
+                mil_stack_bridge_reference,
                 stage_id=mil_stack_bridge_stage,
                 artifact_name=mil_stack_bridge_artifact,
                 path="inputs/hopfield/mil_stack_bridge_predictions.npz",
@@ -462,6 +493,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--mil-stack-bridge-run")
     parser.add_argument("--mil-stack-bridge-stage", default="infer_hopfield_bridge")
     parser.add_argument("--mil-stack-bridge-artifact", default="predictions")
+    parser.add_argument("--preflight-only", action="store_true")
     return parser
 
 
@@ -485,6 +517,7 @@ def main() -> None:
         mil_stack_bridge_run=arguments.mil_stack_bridge_run,
         mil_stack_bridge_stage=arguments.mil_stack_bridge_stage,
         mil_stack_bridge_artifact=arguments.mil_stack_bridge_artifact,
+        preflight_only=arguments.preflight_only,
     )
     print(_receipt_bytes(result).decode("utf-8"), end="")
 

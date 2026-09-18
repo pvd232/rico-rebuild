@@ -23,6 +23,11 @@ from viper.config import (
 )
 from viper.metrics import Measurement
 
+from rico.cuda_capacity import (
+    HOPFIELD_RESERVE_BYTES,
+    CudaCapacityCheck,
+    require_cuda_capacity,
+)
 from rico.domain.k562.response_targets import ResponseTargetBundleMetadata
 from rico.hashing import (
     ordered_strings_sha256,
@@ -947,6 +952,46 @@ def _predict_monitor_coefficients(
         weights.scatter_(1, selected.indices, selected_weights)
         prediction = weights @ memory_coefficients
     return prediction.detach().cpu().numpy().astype(np.float32)
+
+
+def hopfield_training_workload_bytes(
+    model: HopfieldEncoder,
+    arrays: HopfieldArrays,
+    config: HopfieldTrainingConfig,
+) -> int:
+    """Return a conservative full-batch CUDA allocation bound from actual shapes."""
+    rows = sum(arrays.feature[split].shape[0] for split in config.train_splits)
+    coefficient_width = arrays.coefficient[config.train_splits[0]].shape[1]
+    input_bytes = sum(
+        arrays.feature[split].nbytes + arrays.coefficient[split].nbytes
+        for split in config.train_splits
+    )
+    float_bytes = np.dtype(np.float32).itemsize
+    square_bytes = rows * rows * float_bytes
+    coefficient_bytes = rows * coefficient_width * float_bytes
+    parameter_bytes = sum(
+        parameter.numel() * parameter.element_size() for parameter in model.parameters()
+    )
+    return int(
+        input_bytes + 8 * square_bytes + 8 * coefficient_bytes + 6 * parameter_bytes
+    )
+
+
+def require_hopfield_training_capacity(
+    model: HopfieldEncoder,
+    arrays: HopfieldArrays,
+    config: HopfieldTrainingConfig,
+    device: torch.device,
+) -> CudaCapacityCheck | None:
+    """Reject an oversized Hopfield bundle before moving any tensor to CUDA."""
+    if device.type != "cuda":
+        return None
+    return require_cuda_capacity(
+        device,
+        operation="Hopfield full-batch training",
+        workload_bytes=hopfield_training_workload_bytes(model, arrays, config),
+        reserve_bytes=HOPFIELD_RESERVE_BYTES,
+    )
 
 
 def train_v1938_encoder(
