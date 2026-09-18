@@ -252,7 +252,6 @@ def declare_gene_panel_build_experiment(
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
     gears_archive: RunArtifactDraft,
-    experiment_id: str = "k562_gene_panel_build",
 ) -> ExperimentDraft:
     """Declare both panel builds from completed source-acquisition runs."""
     stages = declare_gene_panel_build_pipeline(
@@ -262,7 +261,7 @@ def declare_gene_panel_build_experiment(
     )
     panels = stages["build_gene_panels"]
     return experiment(
-        experiment_id=experiment_id,
+        experiment_id="k562_gene_panel_source_rebuild_v1",
         variants=(
             variant(
                 "canonical",

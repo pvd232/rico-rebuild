@@ -56,8 +56,6 @@ def test_preflight_only_resolves_every_external_run_before_execution(
         raw_atlas_run="raw",
         slim_atlas_run="slim",
         gears_run="gears",
-        gene_panel_run="panels",
-        response_run="responses",
         original_phase1_run="original",
         mil_stack_bridge_run="bridge",
         preflight_only=True,
@@ -67,8 +65,6 @@ def test_preflight_only_resolves_every_external_run_before_execution(
         "raw",
         "slim",
         "gears",
-        "panels",
-        "responses",
         "original",
         "bridge",
     ]

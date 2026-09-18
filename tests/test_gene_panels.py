@@ -12,6 +12,11 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
+from rico.config import (
+    ControlProgramPanelConfig,
+    GenePanelConfig,
+    ImmediateEarlyGeneConfig,
+)
 from rico.domain.k562.atlas import CellQcRecord
 from rico.domain.k562.gene_panels import (
     CORE_IMMEDIATE_EARLY_GENES,
@@ -19,11 +24,6 @@ from rico.domain.k562.gene_panels import (
     build_control_program_panel,
     build_immediate_early_gene_set,
     build_response_program_panel,
-)
-from rico.config import (
-    ControlProgramPanelConfig,
-    GenePanelConfig,
-    ImmediateEarlyGeneConfig,
 )
 from rico.hashing import ordered_strings_sha256
 from rico.plans.k562.gene_panels import (
@@ -391,6 +391,7 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
         cell_qc=cell_qc,
         gears_archive=gears_archive,
     )
+    assert study.experiment_id == "k562_gene_panel_source_rebuild_v1"
     selected = study.variants["canonical"]
     panels = selected.stages["build_gene_panels"]
 

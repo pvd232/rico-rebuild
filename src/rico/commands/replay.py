@@ -135,8 +135,6 @@ def execute_replay(
     raw_atlas_run: str = DEFAULT_RAW_ATLAS_RUN,
     slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
     gears_run: str = DEFAULT_GEARS_RUN,
-    gene_panel_run: str | None = None,
-    response_run: str | None = None,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
     original_phase1_artifact: str = "predictions",
@@ -149,12 +147,6 @@ def execute_replay(
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
     slim_atlas_reference = _run_reference(root, slim_atlas_run)
     gears_reference = _run_reference(root, gears_run)
-    gene_panel_reference = (
-        _run_reference(root, gene_panel_run) if gene_panel_run is not None else None
-    )
-    response_reference = (
-        _run_reference(root, response_run) if response_run is not None else None
-    )
     original_phase1_reference = (
         _run_reference(root, original_phase1_run)
         if original_phase1_run is not None
@@ -194,60 +186,48 @@ def execute_replay(
         return receipt
 
     try:
-        if gene_panel_reference is None:
-            panel_result = execution.run(
-                plan(
-                    experiment=declare_gene_panel_build_experiment(
-                        experiment_id="k562_gene_panel_source_rebuild",
-                        raw_atlas=_artifact(
-                            raw_atlas_reference,
-                            stage_id="download_k562_gwps",
-                            artifact_name="raw_atlas",
-                            path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
-                        ),
-                        cell_qc=_artifact(
-                            slim_atlas_reference,
-                            stage_id="select_cells",
-                            artifact_name="cell_qc",
-                            path="inputs/k562/cell_qc.json",
-                        ),
-                        gears_archive=_artifact(
-                            gears_reference,
-                            stage_id="download_gears_k562",
-                            artifact_name="gears_archive",
-                            path="inputs/k562/replogle_k562_essential.zip",
-                        ),
+        panel_result = execution.run(
+            plan(
+                experiment=declare_gene_panel_build_experiment(
+                    raw_atlas=_artifact(
+                        raw_atlas_reference,
+                        stage_id="download_k562_gwps",
+                        artifact_name="raw_atlas",
+                        path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
                     ),
-                    source=source,
-                    env=environment,
+                    cell_qc=_artifact(
+                        slim_atlas_reference,
+                        stage_id="select_cells",
+                        artifact_name="cell_qc",
+                        path="inputs/k562/cell_qc.json",
+                    ),
+                    gears_archive=_artifact(
+                        gears_reference,
+                        stage_id="download_gears_k562",
+                        artifact_name="gears_archive",
+                        path="inputs/k562/replogle_k562_essential.zip",
+                    ),
                 ),
-                repository_root=root,
-            )
-            panel_run = panel_result.reference
-            _record_run(receipt_path, receipt, "gene_panels", panel_run)
-        else:
-            panel_run = gene_panel_reference
-            receipt["tracked_inputs"]["gene_panels"] = panel_run.model_dump(mode="json")
-            _write_receipt(receipt_path, receipt)
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        )
+        panel_run = panel_result.reference
+        _record_run(receipt_path, receipt, "gene_panels", panel_run)
 
-        if response_reference is None:
-            response_result = execute_response_reconstruction(
-                root,
-                slim_atlas_run=slim_atlas_reference,
-                gene_panel_run=panel_run,
-            )
-            response_reference = response_result.reference
-            _record_run(
-                receipt_path,
-                receipt,
-                "response_reconstruction",
-                response_reference,
-            )
-        else:
-            receipt["tracked_inputs"]["response_reconstruction"] = (
-                response_reference.model_dump(mode="json")
-            )
-            _write_receipt(receipt_path, receipt)
+        response_result = execute_response_reconstruction(
+            root,
+            slim_atlas_run=slim_atlas_reference,
+            gene_panel_run=panel_run,
+        )
+        response_reference = response_result.reference
+        _record_run(
+            receipt_path,
+            receipt,
+            "response_reconstruction",
+            response_reference,
+        )
 
         family_results = execute_family64_foundation(
             root,
@@ -485,8 +465,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--raw-atlas-run", default=DEFAULT_RAW_ATLAS_RUN)
     parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
     parser.add_argument("--gears-run", default=DEFAULT_GEARS_RUN)
-    parser.add_argument("--gene-panel-run")
-    parser.add_argument("--response-run")
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
     parser.add_argument("--original-phase1-artifact", default="predictions")
@@ -509,8 +487,6 @@ def main() -> None:
         raw_atlas_run=arguments.raw_atlas_run,
         slim_atlas_run=arguments.slim_atlas_run,
         gears_run=arguments.gears_run,
-        gene_panel_run=arguments.gene_panel_run,
-        response_run=arguments.response_run,
         original_phase1_run=arguments.original_phase1_run,
         original_phase1_stage=arguments.original_phase1_stage,
         original_phase1_artifact=arguments.original_phase1_artifact,
