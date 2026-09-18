@@ -165,6 +165,7 @@ def execute_replay(
             panel_result = execution.run(
                 plan(
                     experiment=declare_gene_panel_build_experiment(
+                        experiment_id="k562_gene_panel_rebuild",
                         raw_atlas=_artifact(
                             raw_atlas_reference,
                             stage_id="download_k562_gwps",
