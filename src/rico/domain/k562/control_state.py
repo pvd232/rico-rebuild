@@ -36,6 +36,10 @@ class ControlStateRecord(BaseModel):
 class PerturbationSplitOrder(ControlStateRecord):
     """Bind each perturbation to exactly one ordered benchmark split."""
 
+    source_surface_npz: str = Field(
+        min_length=1,
+        description="Repository-relative source surface recorded by the split contract.",
+    )
     fit: tuple[str, ...] = Field(
         min_length=1,
         description="Ordered perturbations whose response rows may train the model.",
