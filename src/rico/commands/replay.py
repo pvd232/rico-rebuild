@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any, Literal
 
@@ -50,9 +51,9 @@ DEFAULT_SLIM_ATLAS_RUN = (
     "01M2QQ316ET91MR4AGDCZTET6K/resolved.yaml"
 )
 DEFAULT_GEARS_RUN = (
-    "viper://machina/rico@a6f7089214cfa79c205b5cdddd2e74ea9adec73d1fe9cd140d6cfb272643544f/"
-    "experiments/k562_gears_download/runs/harvard_dataverse_7458695/"
-    "01M2MX3AZT9ACGJP9B7RWVMFZ9/resolved.yaml"
+    "viper://machina/rico@eb361f3c3a7892b45b924989425d385a5894ffcaaa3f257cded7f2ab869f730d/"
+    "experiments/k562_gears_source_acquisition/runs/harvard_dataverse_7458695/"
+    "01M2TYKPTG94GV4J0DRFWKMM1G/resolved.yaml"
 )
 DEFAULT_IEG_RUN = (
     "viper://machina/rico@cfe7fcbca3488dac227fa00041c90b2772112f1179194985c6cb55f061276c03/"
@@ -202,6 +203,8 @@ def execute_replay(
         if refresh_private_sources and not preflight_only
         else _run_reference(root, perturbation_split_run)
     )
+    if refresh_private_sources:
+        os.environ.pop("GITHUB_TOKEN", None)
     gears_reference = (
         execution.run(
             plan(
