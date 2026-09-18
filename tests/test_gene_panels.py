@@ -401,7 +401,7 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
         gears_archive=gears_archive,
         immediate_early_genes=immediate_early_genes,
     )
-    assert study.experiment_id == "k562_gene_panel_source_rebuild_v1"
+    assert study.experiment_id == "k562_gene_panel_build_from_verified_sources"
     selected = study.variants["canonical"]
     panels = selected.stages["build_gene_panels"]
 

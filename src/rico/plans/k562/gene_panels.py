@@ -263,7 +263,7 @@ def declare_gene_panel_build_experiment(
     )
     panels = stages["build_gene_panels"]
     return experiment(
-        experiment_id="k562_gene_panel_source_rebuild_v1",
+        experiment_id="k562_gene_panel_build_from_verified_sources",
         variants=(
             variant(
                 "canonical",
