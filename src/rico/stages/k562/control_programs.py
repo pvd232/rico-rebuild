@@ -22,6 +22,7 @@ def control_residuals(context: StageContext[ControlResidualsConfig]) -> None:
         context.inputs["slim_atlas"],
         panel,
         control_label=context.config.control_label,
+        device="cuda",
     )
     write_control_residuals(
         context.outputs["control_residuals"],

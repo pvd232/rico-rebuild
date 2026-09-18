@@ -319,9 +319,10 @@ def _fit_varimax(
         left, singular_values, right = torch.linalg.svd(target, full_matrices=False)
         rotation = left @ right
         objective = torch.sum(singular_values)
-        if float(previous_objective.item()) > 0.0 and float(objective.item()) < float(
-            previous_objective.item()
-        ) * (1.0 + config.varimax_tolerance):
+        converged = (previous_objective > 0.0) & (
+            objective < previous_objective * (1.0 + config.varimax_tolerance)
+        )
+        if bool(converged.item()):
             break
         previous_objective = objective
     if execution_device.type == "cuda":

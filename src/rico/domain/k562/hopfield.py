@@ -877,98 +877,76 @@ def load_checkpoint(
     return loaded, model
 
 
-def _whitened_pca_bank(memory: np.ndarray, rank: int) -> np.ndarray:
-    """Apply the retained NumPy-SVD whitened-PCA reconstruction."""
+def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
+    """Apply whitened-PCA reconstruction without leaving the device."""
 
-    value = np.asarray(memory, dtype=np.float64)
-    mean = value.mean(axis=0, keepdims=True)
-    standard_deviation = np.maximum(value.std(axis=0, keepdims=True), 1.0e-6)
+    value = memory.to(torch.float64)
+    mean = value.mean(dim=0, keepdim=True)
+    standard_deviation = value.std(dim=0, correction=0, keepdim=True).clamp_min(1.0e-6)
     whitened = (value - mean) / standard_deviation
-    left, singular, right = np.linalg.svd(whitened, full_matrices=False)
-    for row in range(right.shape[0]):
-        pivot = int(np.argmax(np.abs(right[row])))
-        if float(right[row, pivot]) < 0.0:
-            left[:, row] *= -1.0
-            right[row, :] *= -1.0
+    left, singular, right = torch.linalg.svd(whitened, full_matrices=False)
+    pivots = right.abs().argmax(dim=1)
+    rows = torch.arange(right.shape[0], device=right.device)
+    signs = torch.sign(right[rows, pivots])
+    signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
+    left = left * signs
+    right = right * signs[:, None]
     kept = min(int(rank), right.shape[0])
     reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + whitened.mean(
-        axis=0, keepdims=True
+        dim=0, keepdim=True
     )
-    return (reconstruction * standard_deviation + mean).astype(np.float32)
+    return (reconstruction * standard_deviation + mean).to(torch.float32)
 
 
 def _smooth_bank(
-    memory: np.ndarray,
-    coefficient_key: np.ndarray,
+    memory: torch.Tensor,
+    coefficient_key: torch.Tensor,
     *,
     neighbor_count: int,
     blend: float,
-) -> np.ndarray:
+) -> torch.Tensor:
     """Blend each denoised bank row with its nearest coefficient neighbors."""
 
-    values = np.asarray(memory, dtype=np.float32)
-    key = np.asarray(coefficient_key, dtype=np.float32)
-    normalized = key / np.maximum(np.linalg.norm(key, axis=1, keepdims=True), 1.0e-8)
+    normalized = coefficient_key / coefficient_key.norm(dim=1, keepdim=True).clamp_min(
+        1.0e-8
+    )
     similarity = normalized @ normalized.T
-    np.fill_diagonal(similarity, -1.0e9)
+    similarity.fill_diagonal_(-torch.inf)
     count = min(int(neighbor_count), max(similarity.shape[1] - 1, 1))
-    order = np.argsort(-similarity, axis=1)[:, :count]
-    weights = np.exp(np.take_along_axis(similarity, order, axis=1))
-    weights /= np.maximum(weights.sum(axis=1, keepdims=True), 1.0e-8)
-    neighbor_mean = (weights[:, :, None] * values[order]).sum(axis=1)
-    return ((1.0 - blend) * values + blend * neighbor_mean).astype(np.float32)
+    neighbors = torch.topk(similarity, k=count, dim=1)
+    weights = torch.softmax(neighbors.values, dim=1)
+    neighbor_mean = torch.einsum("nk,nkd->nd", weights, memory[neighbors.indices])
+    return (1.0 - blend) * memory + blend * neighbor_mean
 
 
-def _predict_coefficients(
+def _predict_monitor_coefficients(
     model: HopfieldEncoder,
-    arrays: HopfieldArrays,
-    config: HopfieldTrainingConfig,
+    memory_features: torch.Tensor,
+    memory_coefficients: torch.Tensor,
     *,
-    device: torch.device,
-) -> dict[str, np.ndarray]:
-    """Predict coefficients with the retained fit-and-tune training memory."""
-
-    memory_features = torch.as_tensor(
-        np.concatenate(
-            [arrays.feature[split] for split in config.prediction_memory_splits],
-            axis=0,
-        ),
-        device=device,
-    )
-    memory_coefficients = torch.as_tensor(
-        np.concatenate(
-            [arrays.coefficient[split] for split in config.prediction_memory_splits],
-            axis=0,
-        ),
-        device=device,
-    )
-    offsets: dict[str, int] = {}
-    cursor = 0
-    for split in config.prediction_memory_splits:
-        offsets[split] = cursor
-        cursor += arrays.feature[split].shape[0]
+    monitor_offset: int,
+    monitor_rows: int,
+    config: HopfieldTrainingConfig,
+) -> np.ndarray:
+    """Predict only the monitor split from one resident training memory."""
     with torch.no_grad():
         memory_embedding = model(memory_features)
-    predictions: dict[str, np.ndarray] = {}
-    for split in config.prediction_memory_splits:
-        with torch.no_grad():
-            query = model(torch.as_tensor(arrays.feature[split], device=device))
-            similarity = query @ memory_embedding.T
-            rows = torch.arange(arrays.feature[split].shape[0], device=device)
-            similarity[rows, rows + offsets[split]] = -1.0e9
-            selected = torch.topk(
-                similarity,
-                k=min(config.prediction_topk, similarity.shape[1]),
-                dim=1,
-            )
-            weights = torch.softmax(
-                selected.values / config.similarity_temperature, dim=1
-            )
-            prediction = (
-                weights[:, :, None] * memory_coefficients[selected.indices]
-            ).sum(dim=1)
-        predictions[split] = prediction.detach().cpu().numpy().astype(np.float32)
-    return predictions
+        query = memory_embedding[monitor_offset : monitor_offset + monitor_rows]
+        similarity = query @ memory_embedding.T
+        rows = torch.arange(query.shape[0], device=query.device)
+        similarity[rows, rows + monitor_offset] = -torch.inf
+        selected = torch.topk(
+            similarity,
+            k=min(config.prediction_topk, similarity.shape[1]),
+            dim=1,
+        )
+        selected_weights = torch.softmax(
+            selected.values / config.similarity_temperature, dim=1
+        )
+        weights = torch.zeros_like(similarity)
+        weights.scatter_(1, selected.indices, selected_weights)
+        prediction = weights @ memory_coefficients
+    return prediction.detach().cpu().numpy().astype(np.float32)
 
 
 def train_v1938_encoder(
@@ -998,22 +976,26 @@ def train_v1938_encoder(
         ),
         device=device,
     )
+    monitor_offset = sum(
+        arrays.feature[split].shape[0]
+        for split in config.train_splits
+        if split != config.monitor_split
+    )
+    monitor_rows = arrays.feature[config.monitor_split].shape[0]
     utility = centered_l2(coefficients) @ centered_l2(coefficients).T
     utility.fill_diagonal_(-1.0e9)
     target = topk_distribution(
         utility, config.target_topk, config.target_temperature
     ).detach()
-    bank_numpy = _whitened_pca_bank(
-        coefficients.detach().cpu().numpy(), config.bank_rank
-    )
-    bank_numpy = _smooth_bank(
-        bank_numpy,
-        coefficients.detach().cpu().numpy(),
+    bank = _whitened_pca_bank(coefficients, config.bank_rank)
+    bank = _smooth_bank(
+        bank,
+        coefficients,
         neighbor_count=config.bank_neighbor_count,
         blend=config.bank_neighbor_blend,
     )
-    bank = torch.as_tensor(bank_numpy, device=device)
-    bank_utility = centered_l2(coefficients) @ centered_l2(bank).T
+    normalized_bank = centered_l2(bank)
+    bank_utility = centered_l2(coefficients) @ normalized_bank.T
     bank_utility.fill_diagonal_(-1.0e9)
     bank_target = topk_distribution(
         bank_utility,
@@ -1024,7 +1006,7 @@ def train_v1938_encoder(
         model.parameters(),
         lr=config.learning_rate,
         weight_decay=config.weight_decay,
-        fused=False,
+        fused=device.type == "cuda",
     )
     checkpoint_directory.mkdir(parents=True, exist_ok=True)
     history: list[dict[str, float]] = []
@@ -1041,9 +1023,7 @@ def train_v1938_encoder(
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
-        predicted_bank_logits = (
-            centered_l2(predicted_coefficients) @ centered_l2(bank).T
-        )
+        predicted_bank_logits = centered_l2(predicted_coefficients) @ normalized_bank.T
         predicted_bank_logits.fill_diagonal_(-1.0e9)
         bank_loss = functional.kl_div(
             functional.log_softmax(
@@ -1064,11 +1044,16 @@ def train_v1938_encoder(
         ):
             continue
         model.eval()
-        coefficient_predictions = _predict_coefficients(
-            model, arrays, config, device=device
+        coefficient_prediction = _predict_monitor_coefficients(
+            model,
+            features,
+            coefficients,
+            monitor_offset=monitor_offset,
+            monitor_rows=monitor_rows,
+            config=config,
         )
         score = rowwise_mean_correlation(
-            coefficient_predictions[config.monitor_split],
+            coefficient_prediction,
             arrays.coefficient[config.monitor_split],
         )
         measurement = record_score(score, epoch=epoch, step=epoch)
@@ -1146,19 +1131,10 @@ def predict_raw_gene_readout(
                 dim=1,
             )
             weights = torch.softmax(selected.values / config.temperature, dim=1)
-            chunks: list[torch.Tensor] = []
-            for start in range(0, selected.indices.shape[0], 16):
-                end = min(start + 16, selected.indices.shape[0])
-                chunks.append(
-                    (
-                        weights[start:end, :, None]
-                        * memory_values[selected.indices[start:end]]
-                    ).sum(dim=1)
-                )
-            prediction = torch.cat(chunks, dim=0)
-            coefficient_prediction = (
-                weights[:, :, None] * memory_coefficients[selected.indices]
-            ).sum(dim=1)
+            dense_weights = torch.zeros_like(similarities)
+            dense_weights.scatter_(1, selected.indices, weights)
+            prediction = dense_weights @ memory_values
+            coefficient_prediction = dense_weights @ memory_coefficients
             if split == "hold":
                 prediction = prediction + torch.as_tensor(
                     arrays.gene_shift["hold"], device=device

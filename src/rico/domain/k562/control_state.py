@@ -21,7 +21,11 @@ from rico.domain.k562.control_programs import (
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
-from rico.solvers.nnls import DenseNNLSKernel, prepare_dense_nnls, solve_dense_nnls
+from rico.solvers.nnls import (
+    DenseNNLSKernel,
+    prepare_dense_nnls,
+    solve_dense_nnls_tensor,
+)
 
 CANONICAL_EXPRESSION_SURFACE = "log1p_cp10k"
 CANONICAL_TARGET_SUM = 10_000.0
@@ -35,6 +39,7 @@ class ControlStateRecord(BaseModel):
 
 class PerturbationSplitOrder(ControlStateRecord):
     """Bind each perturbation to exactly one ordered benchmark split."""
+
     fit: tuple[str, ...] = Field(
         min_length=1,
         description="Ordered perturbations whose response rows may train the model.",
@@ -82,14 +87,6 @@ class ControlStateSolverDiagnostics(ControlStateRecord):
     method: Literal["projected_gradient_nnls"] = "projected_gradient_nnls"
     initialization: Literal["relu_expression_times_programs"] = (
         "relu_expression_times_programs"
-    )
-    batch_rows: int = Field(
-        gt=0,
-        description="Maximum expression rows projected in one device batch.",
-    )
-    batch_count: int = Field(
-        gt=0,
-        description="Number of expression batches projected.",
     )
     max_iterations: int = Field(
         gt=0,
@@ -421,48 +418,33 @@ def _project_selected_cells(
     kernel: DenseNNLSKernel,
     config: ControlStateProjectionConfig,
 ) -> _ProjectionExecution:
-    """Project every selected atlas row and aggregate batch diagnostics."""
-    coefficient_chunks: list[np.ndarray] = []
-    rmse_chunks: list[np.ndarray] = []
-    completed_iterations = 0
-    converged = True
-    maximum_update = 0.0
-    maximum_kkt_violation = 0.0
-    input_transfer_bytes = 0
-
-    for start in range(0, selected.rows.size, config.batch_rows):
-        stop = min(start + config.batch_rows, selected.rows.size)
-        chunk = atlas.read_selected(
-            row_idx=selected.rows[start:stop],
-            gene_ids=bank.gene_ids,
+    """Read, upload, and project the complete selected expression surface once."""
+    selected_expression = atlas.read_selected(
+        row_idx=selected.rows,
+        gene_ids=bank.gene_ids,
+    )
+    if selected_expression.missing_gene_ids:
+        raise ValueError(
+            "slim atlas lacks control-program genes: "
+            f"{selected_expression.missing_gene_ids[:8]}"
         )
-        if chunk.missing_gene_ids:
-            raise ValueError(
-                f"slim atlas lacks control-program genes: {chunk.missing_gene_ids[:8]}"
-            )
-
-        result = solve_dense_nnls(
-            chunk.values,
-            kernel,
-            max_iterations=config.max_iterations,
-            tolerance=config.tolerance,
-        )
-        coefficient_chunks.append(result.coefficients)
-        rmse_chunks.append(result.reconstruction_rmse)
-        completed_iterations = max(
-            completed_iterations,
-            result.completed_iterations,
-        )
-        converged = converged and result.converged
-        maximum_update = max(maximum_update, result.maximum_update)
-        maximum_kkt_violation = max(
-            maximum_kkt_violation,
-            result.maximum_kkt_violation,
-        )
-        input_transfer_bytes += int(chunk.values.nbytes)
-
-    coefficients = np.concatenate(coefficient_chunks, axis=0)
-    reconstruction_rmse = np.concatenate(rmse_chunks, axis=0)
+    expression = torch.as_tensor(
+        selected_expression.values,
+        dtype=torch.float32,
+        device=kernel.basis.device,
+    )
+    result = solve_dense_nnls_tensor(
+        expression,
+        kernel,
+        max_iterations=config.max_iterations,
+        tolerance=config.tolerance,
+    )
+    coefficients = (
+        result.coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
+    )
+    reconstruction_rmse = (
+        result.reconstruction_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
+    )
     if not np.isfinite(coefficients).all() or (coefficients < 0.0).any():
         raise ValueError("control-state coefficients must be finite and nonnegative")
     if not np.isfinite(reconstruction_rmse).all():
@@ -471,12 +453,12 @@ def _project_selected_cells(
     return _ProjectionExecution(
         coefficients=coefficients,
         reconstruction_rmse=reconstruction_rmse,
-        completed_iterations=completed_iterations,
-        converged=converged,
-        maximum_update=maximum_update,
-        maximum_kkt_violation=maximum_kkt_violation,
-        input_transfer_count=len(coefficient_chunks),
-        input_transfer_bytes=input_transfer_bytes,
+        completed_iterations=result.completed_iterations,
+        converged=bool(result.converged.item()),
+        maximum_update=float(result.maximum_update.item()),
+        maximum_kkt_violation=float(result.maximum_kkt_violation.item()),
+        input_transfer_count=1,
+        input_transfer_bytes=int(selected_expression.values.nbytes),
     )
 
 
@@ -501,8 +483,6 @@ def _build_solver_diagnostics(
     device = kernel.basis.device
 
     return ControlStateSolverDiagnostics(
-        batch_rows=config.batch_rows,
-        batch_count=execution.input_transfer_count,
         max_iterations=config.max_iterations,
         completed_iterations=execution.completed_iterations,
         tolerance=config.tolerance,

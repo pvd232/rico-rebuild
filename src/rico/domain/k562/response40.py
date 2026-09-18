@@ -98,7 +98,7 @@ def _components(
     values = np.asarray(coefficients, dtype=np.float32)
     rotated = values @ np.asarray(rotation, dtype=np.float32)
     return {
-        "hard16": _occupancy(_signed_channels(values), hard_mapper),
+        "hard16": _occupancy(_signed_channels(rotated), hard_mapper),
         "semantic16": _occupancy(_signed_channels(rotated), semantic_mapper),
         "spectral8": _occupancy(_signed_channels(rotated), spectral_mapper),
     }
@@ -180,10 +180,15 @@ def build_response40(
     family = _read_npz(family64)
     _require_axis(targets["perts_fit"], family["perts_fit"], "fit")
     _require_axis(targets["perts_tune"], family["perts_tune"], "tune")
-    family_hold_key = (
-        "perts_hold_proxy" if "perts_hold_proxy" in family else "perts_hold"
-    )
-    _require_axis(targets["perts_hold"], family[family_hold_key], "hold")
+    if "perts_hold_proxy" in family and "family64_hold_proxy" in family:
+        family_hold_label_key = "perts_hold_proxy"
+        family_hold_value_key = "family64_hold_proxy"
+    elif "perts_hold" in family and "family64_hold" in family:
+        family_hold_label_key = "perts_hold"
+        family_hold_value_key = "family64_hold"
+    else:
+        raise ValueError("family64 hold labels and values must use one matching pair")
+    _require_axis(targets["perts_hold"], family[family_hold_label_key], "hold")
 
     hard_labels = np.asarray(definitions["hard_block_labels"], dtype=np.int64)
     hard_mapper = _mapper(hard_labels, 16)
@@ -214,7 +219,7 @@ def build_response40(
     )
     fit_query = np.asarray(family["family64_fit"], dtype=np.float32)
     tune_query = np.asarray(family["family64_tune"], dtype=np.float32)
-    hold_query = np.asarray(family["family64_hold_proxy"], dtype=np.float32)
+    hold_query = np.asarray(family[family_hold_value_key], dtype=np.float32)
     tune_components = {
         name: _retrieve(fit_query, tune_query, values, config)
         for name, values in fit_components.items()

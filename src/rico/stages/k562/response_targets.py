@@ -38,6 +38,7 @@ def response_target_base(
         ],
         perturbation_splits=context.inputs["perturbation_splits"],
         config=context.config,
+        device="cuda",
     )
     write_response_target_base(
         context.outputs["response_target_base"],

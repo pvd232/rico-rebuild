@@ -275,11 +275,6 @@ class ControlStateProjectionConfig(ViperBuildConfig):
         min_length=1,
         description="Atlas perturbation label identifying canonical control cells.",
     )
-    batch_rows: int = Field(
-        default=8192,
-        gt=0,
-        description="Expression rows projected together on the execution device.",
-    )
     max_iterations: int = Field(
         default=500,
         gt=0,
@@ -325,11 +320,6 @@ class MatchedControlTransportConfig(ViperBuildConfig):
         ge=0.0,
         description="Diagonal ridge added to the control-state covariance.",
     )
-    max_treated_rows_per_batch: int = Field(
-        default=2048,
-        gt=0,
-        description="Maximum padded treated-cell rows in one GPU transport batch.",
-    )
 
 
 class ResponseProgramBankConfig(ViperBuildConfig):
@@ -337,25 +327,19 @@ class ResponseProgramBankConfig(ViperBuildConfig):
 
     expected_gene_count: int = Field(default=5_000, gt=0)
     component_count: int = Field(default=210, gt=0)
-    coefficient_max_iterations: int = Field(default=400, gt=0)
-    coefficient_tolerance: float = Field(default=1.0e-5, gt=0.0)
-    sparsity_weight: float = Field(default=1.0e-3, ge=0.0)
-    batch_rows: int = Field(default=512, gt=0)
+    coefficient_threshold: float = Field(default=0.15, ge=0.0)
+    dictionary_ridge: float = Field(default=1.0e-3, gt=0.0)
     initialization: Literal["signed_svd"] = "signed_svd"
-    coefficient_solver: Literal["projected_gradient_nnls"] = "projected_gradient_nnls"
+    coefficient_solver: Literal["soft_thresholded_projection"] = (
+        "soft_thresholded_projection"
+    )
 
 
 class ResponseCoordinateConfig(ViperBuildConfig):
     """Configure response-coordinate decoder fitting and rotation."""
 
     component_count: int = Field(default=210, gt=0)
-    coefficient_threshold: float = Field(default=0.15, ge=0.0)
-    decoder_ridge: float = Field(default=1.0e-3, gt=0.0)
     encoding_ridge: float = Field(default=1.0e-3, gt=0.0)
-    batch_rows: int = Field(default=8192, gt=0)
-    svd_oversample: int = Field(default=32, ge=0)
-    svd_power_iterations: int = Field(default=2, ge=0)
-    random_seed: int = Field(default=0, ge=0)
 
 
 class ResponseBlockConfig(ViperBuildConfig):
@@ -437,11 +421,6 @@ class ResponseTargetBundleConfig(ViperBuildConfig):
         default=1.0e-5,
         ge=0.0,
         description="Largest accepted fit/tune target-identity error.",
-    )
-    atlas_batch_rows: int = Field(
-        default=8192,
-        gt=0,
-        description="Atlas expression rows accumulated per scoring-truth batch.",
     )
 
 

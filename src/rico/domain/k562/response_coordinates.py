@@ -16,8 +16,6 @@ from rico.domain.k562.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
-from rico.solvers.randomized_svd import randomized_right_singular_vectors
-from rico.solvers.ridge import encode_ridge, prepare_ridge_encoder
 
 
 class ResponseCoordinateDiagnostics(BaseModel):
@@ -25,20 +23,12 @@ class ResponseCoordinateDiagnostics(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    method: Literal["direct_cell_sparse_svd_ridge_rotation"] = (
-        "direct_cell_sparse_svd_ridge_rotation"
+    method: Literal["persisted_decoder_ridge_rotation"] = (
+        "persisted_decoder_ridge_rotation"
     )
     component_count: int = Field(gt=0)
-    coefficient_threshold: float = Field(ge=0.0)
-    decoder_ridge: float = Field(gt=0.0)
     encoding_ridge: float = Field(gt=0.0)
-    svd_oversample: int = Field(ge=0)
-    svd_power_iterations: int = Field(ge=0)
-    projected_rank: int = Field(gt=0)
-    batch_rows: int = Field(gt=0)
-    batch_count: int = Field(gt=0)
     coefficient_sparsity: float = Field(ge=0.0, le=1.0)
-    response_program_subspace_alignment: float = Field(ge=0.0, le=1.0)
     mean_reconstruction_rmse: float = Field(ge=0.0)
     maximum_reconstruction_rmse: float = Field(ge=0.0)
     device: str = Field(min_length=1)
@@ -108,110 +98,6 @@ class _CoordinateInputs:
 
 
 @dataclass(frozen=True)
-class _DecoderFit:
-    """Hold the fitted decoder and its transfer diagnostics."""
-
-    decoder: np.ndarray
-    singular_values: np.ndarray
-    projected_rank: int
-    coefficient_sparsity: float
-    input_transfer_count: int
-    input_transfer_bytes: int
-
-
-def _soft_threshold(
-    values: torch.Tensor,
-    threshold: float,
-) -> torch.Tensor:
-    """Shrink tensor magnitudes toward zero by one fixed threshold."""
-
-    return torch.sign(values) * torch.clamp(
-        torch.abs(values) - threshold,
-        min=0.0,
-    )
-
-
-def _fit_decoder(
-    residuals: np.ndarray,
-    config: ResponseCoordinateConfig,
-    *,
-    device: str,
-) -> _DecoderFit:
-    """Fit a sparse coefficient basis and ridge decoder in bounded batches."""
-
-    svd = randomized_right_singular_vectors(
-        residuals,
-        rank=config.component_count,
-        oversample=config.svd_oversample,
-        power_iterations=config.svd_power_iterations,
-        batch_rows=config.batch_rows,
-        random_seed=config.random_seed,
-        device=device,
-    )
-
-    execution_device = torch.device(device)
-    components = torch.as_tensor(
-        svd.right_vectors,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    gram = torch.zeros(
-        config.component_count,
-        config.component_count,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    right_hand_side = torch.zeros(
-        config.component_count,
-        residuals.shape[1],
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    zero_coefficients = 0
-    coefficient_count = 0
-    transfer_count = svd.input_transfer_count
-    transfer_bytes = svd.input_transfer_bytes
-
-    for start in range(0, residuals.shape[0], config.batch_rows):
-        stop = min(start + config.batch_rows, residuals.shape[0])
-        batch = np.asarray(
-            residuals[start:stop],
-            dtype=np.float32,
-            order="C",
-        )
-        values = torch.as_tensor(batch, device=execution_device)
-        coefficients = _soft_threshold(
-            values @ components,
-            config.coefficient_threshold,
-        )
-        gram += coefficients.T @ coefficients
-        right_hand_side += coefficients.T @ values
-        zero_coefficients += int(torch.count_nonzero(coefficients == 0.0).item())
-        coefficient_count += coefficients.numel()
-        transfer_count += 1
-        transfer_bytes += int(batch.nbytes)
-
-    identity = torch.eye(
-        config.component_count,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    decoder = torch.linalg.solve(
-        gram + config.decoder_ridge * identity,
-        right_hand_side,
-    ).T
-
-    return _DecoderFit(
-        decoder=decoder.detach().cpu().numpy().astype(np.float32, copy=False),
-        singular_values=svd.singular_values,
-        projected_rank=svd.projected_rank,
-        coefficient_sparsity=zero_coefficients / coefficient_count,
-        input_transfer_count=transfer_count,
-        input_transfer_bytes=transfer_bytes,
-    )
-
-
-@dataclass(frozen=True)
 class _CoordinateFit:
     """Hold every numerical result and diagnostic from coordinate fitting."""
 
@@ -222,91 +108,11 @@ class _CoordinateFit:
     rotated_coefficients: np.ndarray
     eigenvalues: np.ndarray
     reconstruction_rmse: np.ndarray
-    projected_rank: int
     coefficient_sparsity: float
-    response_program_subspace_alignment: float
-    batch_count: int
     input_transfer_count: int
     input_transfer_bytes: int
     peak_device_memory_bytes: int
     elapsed_seconds: float
-
-
-def _encode_cells(
-    residuals: np.ndarray,
-    decoder: np.ndarray,
-    config: ResponseCoordinateConfig,
-    *,
-    device: str,
-) -> tuple[np.ndarray, int, int, int]:
-    """Encode residual cells against one prepared ridge decoder."""
-
-    encoder = prepare_ridge_encoder(
-        decoder,
-        ridge=config.encoding_ridge,
-        device=device,
-    )
-    coefficients = np.empty(
-        (residuals.shape[0], config.component_count),
-        dtype=np.float32,
-    )
-    batch_count = 0
-    transfer_bytes = 0
-
-    for start in range(0, residuals.shape[0], config.batch_rows):
-        stop = min(start + config.batch_rows, residuals.shape[0])
-        batch = np.asarray(
-            residuals[start:stop],
-            dtype=np.float32,
-            order="C",
-        )
-        coefficients[start:stop] = encode_ridge(batch, encoder)
-        batch_count += 1
-        transfer_bytes += int(batch.nbytes)
-
-    return coefficients, batch_count, batch_count + 1, transfer_bytes
-
-
-def _fit_rotation(
-    coefficients: np.ndarray,
-    *,
-    device: str,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Rotate cell coefficients onto descending second-moment eigenvectors."""
-
-    execution_device = torch.device(device)
-    values = torch.as_tensor(
-        coefficients,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    second_moment = (values.T @ values) / float(values.shape[0])
-    eigenvalues, eigenvectors = torch.linalg.eigh(second_moment)
-    order = torch.argsort(eigenvalues, descending=True)
-    ordered_values = eigenvalues.index_select(0, order)
-    rotation = eigenvectors.index_select(1, order).T.contiguous()
-    rotated = values @ rotation.T
-
-    return (
-        rotation.detach().cpu().numpy().astype(np.float32, copy=False),
-        rotated.detach().cpu().numpy().astype(np.float32, copy=False),
-        ordered_values.detach().cpu().numpy().astype(np.float32, copy=False),
-    )
-
-
-def _subspace_alignment(
-    left: np.ndarray,
-    right: np.ndarray,
-) -> float:
-    """Measure mean principal-angle alignment between two column spaces."""
-
-    left_basis = np.linalg.qr(np.asarray(left, dtype=np.float64))[0]
-    right_basis = np.linalg.qr(np.asarray(right, dtype=np.float64))[0]
-    singular_values = np.linalg.svd(
-        left_basis.T @ right_basis,
-        compute_uv=False,
-    )
-    return float(np.clip(singular_values.mean(), 0.0, 1.0))
 
 
 def _fit_coordinates(
@@ -315,7 +121,7 @@ def _fit_coordinates(
     *,
     device: str,
 ) -> _CoordinateFit:
-    """Fit, rotate, and diagnose response coordinates from validated inputs."""
+    """Encode and rotate all cell residuals on one resident device surface."""
 
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
@@ -323,52 +129,33 @@ def _fit_coordinates(
         torch.cuda.reset_peak_memory_stats(execution_device)
 
     started_at = perf_counter()
-    decoder_fit = _fit_decoder(
-        inputs.cellwise_residuals,
-        config,
-        device=device,
+    residuals = torch.as_tensor(
+        np.asarray(inputs.cellwise_residuals, dtype=np.float32, order="C"),
+        device=execution_device,
     )
-    coefficients, batch_count, transfer_count, transfer_bytes = _encode_cells(
-        inputs.cellwise_residuals,
-        decoder_fit.decoder,
-        config,
-        device=device,
+    decoder = torch.as_tensor(
+        inputs.response_programs,
+        dtype=torch.float32,
+        device=execution_device,
     )
-    rotation, rotated_coefficients, eigenvalues = _fit_rotation(
-        coefficients,
-        device=device,
+    encoding_basis = decoder - decoder.mean(dim=0, keepdim=True)
+    gram = encoding_basis.T @ encoding_basis
+    identity = torch.eye(gram.shape[0], dtype=decoder.dtype, device=execution_device)
+    projection = encoding_basis @ torch.linalg.solve(
+        gram + config.encoding_ridge * identity,
+        identity,
     )
-    rotated_decoder = np.asarray(
-        decoder_fit.decoder @ rotation.T,
-        dtype=np.float32,
-        order="C",
+    coefficients = residuals @ projection
+    second_moment = coefficients.T @ coefficients / coefficients.shape[0]
+    eigenvalues, eigenvectors = torch.linalg.eigh(second_moment)
+    order = torch.argsort(eigenvalues, descending=True)
+    eigenvalues = eigenvalues.index_select(0, order)
+    rotation = eigenvectors.index_select(1, order).T.contiguous()
+    rotated_coefficients = coefficients @ rotation.T
+    rotated_decoder = decoder @ rotation.T
+    reconstruction_rmse = torch.sqrt(
+        (residuals - rotated_coefficients @ rotated_decoder.T).square().mean(dim=1)
     )
-
-    reconstruction_rmse = np.empty(
-        inputs.cellwise_residuals.shape[0],
-        dtype=np.float32,
-    )
-    for start in range(
-        0,
-        inputs.cellwise_residuals.shape[0],
-        config.batch_rows,
-    ):
-        stop = min(
-            start + config.batch_rows,
-            inputs.cellwise_residuals.shape[0],
-        )
-        observed = np.asarray(
-            inputs.cellwise_residuals[start:stop],
-            dtype=np.float32,
-            order="C",
-        )
-        reconstructed = np.asarray(
-            rotated_coefficients[start:stop] @ rotated_decoder.T,
-            dtype=np.float32,
-        )
-        reconstruction_rmse[start:stop] = np.sqrt(
-            np.mean((observed - reconstructed) ** 2, axis=1)
-        )
 
     peak_memory = 0
     if execution_device.type == "cuda":
@@ -376,22 +163,26 @@ def _fit_coordinates(
         peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
 
     return _CoordinateFit(
-        decoder=decoder_fit.decoder,
-        rotation=rotation,
-        rotated_decoder=rotated_decoder,
-        coefficients=coefficients,
-        rotated_coefficients=rotated_coefficients,
-        eigenvalues=eigenvalues,
-        reconstruction_rmse=reconstruction_rmse,
-        projected_rank=decoder_fit.projected_rank,
-        coefficient_sparsity=decoder_fit.coefficient_sparsity,
-        response_program_subspace_alignment=_subspace_alignment(
-            decoder_fit.decoder,
-            inputs.response_programs,
+        decoder=decoder.detach().cpu().numpy().astype(np.float32, copy=False),
+        rotation=rotation.detach().cpu().numpy().astype(np.float32, copy=False),
+        rotated_decoder=(
+            rotated_decoder.detach().cpu().numpy().astype(np.float32, copy=False)
         ),
-        batch_count=batch_count,
-        input_transfer_count=(decoder_fit.input_transfer_count + transfer_count),
-        input_transfer_bytes=(decoder_fit.input_transfer_bytes + transfer_bytes),
+        coefficients=(
+            coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
+        ),
+        rotated_coefficients=(
+            rotated_coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
+        ),
+        eigenvalues=(eigenvalues.detach().cpu().numpy().astype(np.float32, copy=False)),
+        reconstruction_rmse=(
+            reconstruction_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
+        ),
+        coefficient_sparsity=float((coefficients == 0.0).float().mean().item()),
+        input_transfer_count=2,
+        input_transfer_bytes=int(
+            inputs.cellwise_residuals.nbytes + inputs.response_programs.nbytes
+        ),
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )
@@ -483,8 +274,52 @@ def _validate_coordinate_identity(
         != program_metadata.response_gene_ids_sha256
     ):
         raise ValueError("response-program and residual gene digests differ")
-    if typed_array_sha256(residuals) != residual_metadata.cellwise_residuals_sha256:
+    _validate_residual_identity(residuals, archive, residual_metadata)
+    _validate_program_identity(programs, program_metadata)
+
+
+def _validate_residual_identity(
+    residuals: np.ndarray,
+    archive: _ResidualCoordinateArchive,
+    metadata: MatchedControlResidualMetadata,
+) -> None:
+    """Authenticate the cell surface and each ordered residual axis."""
+    if typed_array_sha256(residuals) != metadata.cellwise_residuals_sha256:
         raise ValueError("cellwise residual bytes changed")
+    if (
+        ordered_strings_sha256(tuple(archive.cell_ids.tolist()))
+        != metadata.residual_cell_ids_sha256
+    ):
+        raise ValueError("residual cell order changed")
+    if (
+        ordered_strings_sha256(tuple(archive.perturbation_labels.tolist()))
+        != metadata.residual_cell_perturbation_labels_sha256
+    ):
+        raise ValueError("residual-cell perturbation order changed")
+    if (
+        ordered_strings_sha256(tuple(archive.split_labels.tolist()))
+        != metadata.residual_cell_split_labels_sha256
+    ):
+        raise ValueError("residual-cell split order changed")
+    if (
+        ordered_strings_sha256(tuple(archive.response_gene_ids.tolist()))
+        != metadata.response_gene_ids_sha256
+    ):
+        raise ValueError("residual response-gene order changed")
+
+
+def _validate_program_identity(
+    programs: _ResponseProgramArchive,
+    metadata: ResponseProgramBankMetadata,
+) -> None:
+    """Authenticate the response decoder and its ordered gene axis."""
+    if typed_array_sha256(programs.programs) != metadata.programs_sha256:
+        raise ValueError("response-program values changed")
+    if (
+        ordered_strings_sha256(tuple(programs.response_gene_ids.tolist()))
+        != metadata.response_gene_ids_sha256
+    ):
+        raise ValueError("response-program gene order changed")
 
 
 def _load_coordinate_inputs(
@@ -563,16 +398,8 @@ def build_response_coordinates(
 
     diagnostics = ResponseCoordinateDiagnostics(
         component_count=config.component_count,
-        coefficient_threshold=config.coefficient_threshold,
-        decoder_ridge=config.decoder_ridge,
         encoding_ridge=config.encoding_ridge,
-        svd_oversample=config.svd_oversample,
-        svd_power_iterations=config.svd_power_iterations,
-        projected_rank=fit.projected_rank,
-        batch_rows=config.batch_rows,
-        batch_count=fit.batch_count,
         coefficient_sparsity=fit.coefficient_sparsity,
-        response_program_subspace_alignment=(fit.response_program_subspace_alignment),
         mean_reconstruction_rmse=float(fit.reconstruction_rmse.mean()),
         maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
         device=device,

@@ -70,7 +70,7 @@ def declare_response_program_experiment(
     )
     dense = response_program_stage(
         stage_id="build_dense_response_program_ablation",
-        config=ResponseProgramBankConfig(sparsity_weight=0.0),
+        config=ResponseProgramBankConfig(coefficient_threshold=0.0),
         matched_control_residuals=matched_control_residuals,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
         response_program_panel=response_program_panel,

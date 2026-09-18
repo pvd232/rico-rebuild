@@ -16,7 +16,6 @@ from rico.domain.k562.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
-from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls
 
 
 class ResponseProgramSolverDiagnostics(BaseModel):
@@ -24,17 +23,14 @@ class ResponseProgramSolverDiagnostics(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    method: Literal["sparse_signed_svd_gpu_nnls"] = "sparse_signed_svd_gpu_nnls"
+    method: Literal["historical_signed_svd_ridge"] = "historical_signed_svd_ridge"
     initialization: Literal["signed_svd"] = "signed_svd"
-    coefficient_solver: Literal["projected_gradient_nnls"] = "projected_gradient_nnls"
+    coefficient_solver: Literal["soft_thresholded_projection"] = (
+        "soft_thresholded_projection"
+    )
     component_count: int = Field(gt=0)
-    coefficient_max_iterations: int = Field(gt=0)
-    coefficient_tolerance: float = Field(gt=0.0)
-    maximum_completed_iterations: int = Field(gt=0)
-    converged: bool
-    maximum_coefficient_update: float = Field(ge=0.0)
-    maximum_kkt_violation: float = Field(ge=0.0)
-    sparsity_weight: float = Field(ge=0.0)
+    coefficient_threshold: float = Field(ge=0.0)
+    dictionary_ridge: float = Field(gt=0.0)
     program_sparsity: float = Field(ge=0.0, le=1.0)
     coefficient_sparsity: float = Field(ge=0.0, le=1.0)
     minimum_program_support: int = Field(gt=0)
@@ -42,8 +38,6 @@ class ResponseProgramSolverDiagnostics(BaseModel):
     minimum_relative_singular_gap: float = Field(ge=0.0)
     mean_reconstruction_rmse: float = Field(ge=0.0)
     maximum_reconstruction_rmse: float = Field(ge=0.0)
-    batch_rows: int = Field(gt=0)
-    batch_count: int = Field(gt=0)
     device: str = Field(min_length=1)
     precision: Literal["float32"] = "float32"
     input_transfer_count: int = Field(gt=0)
@@ -122,11 +116,6 @@ class _ProgramFit:
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
     singular_values: np.ndarray
-    maximum_completed_iterations: int
-    converged: bool
-    maximum_coefficient_update: float
-    maximum_kkt_violation: float
-    batch_count: int
     input_transfer_count: int
     input_transfer_bytes: int
     peak_device_memory_bytes: int
@@ -286,125 +275,13 @@ def _load_residual_surface(
     )
 
 
-def _fit_sparse_signed_svd(
-    residuals: np.ndarray,
-    config: ResponseProgramBankConfig,
-    *,
-    device: str,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Derive signed sparse response programs from leading SVD vectors."""
-
-    execution_device = torch.device(device)
-    if execution_device.type == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but is unavailable")
-
-    values = torch.as_tensor(
-        residuals,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    available_rank = min(values.shape)
-    if config.component_count >= available_rank:
-        raise ValueError("response-program rank must be below the residual rank")
-
-    _, singular_values, right_vectors = torch.linalg.svd(
-        values,
-        full_matrices=False,
-    )
-    programs = right_vectors[: config.component_count].T.contiguous()
-    programs = torch.sign(programs) * torch.clamp(
-        torch.abs(programs) - config.sparsity_weight,
-        min=0.0,
-    )
-
-    maxima = torch.argmax(torch.abs(programs), dim=0)
-    component_indices = torch.arange(
-        config.component_count,
-        device=execution_device,
-    )
-    signs = torch.sign(programs[maxima, component_indices])
-    signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
-    programs = programs * signs
-
-    norms = torch.linalg.vector_norm(programs, dim=0, keepdim=True)
-    if bool(torch.any(norms <= 1.0e-8).item()):
-        raise ValueError("sparsity threshold removed an entire response program")
-    programs = programs / norms
-
-    return (
-        programs.detach().cpu().numpy().astype(np.float32, copy=False),
-        singular_values[: config.component_count + 1]
-        .detach()
-        .cpu()
-        .numpy()
-        .astype(np.float32, copy=False),
-    )
-
-
-def _project_response_coefficients(
-    residuals: np.ndarray,
-    programs: np.ndarray,
-    config: ResponseProgramBankConfig,
-    *,
-    device: str,
-) -> tuple[
-    np.ndarray,
-    np.ndarray,
-    int,
-    bool,
-    float,
-    float,
-    int,
-]:
-    """Project residual rows onto programs with batched nonnegative least squares."""
-
-    kernel = prepare_dense_nnls(programs, device=device)
-    coefficient_chunks: list[np.ndarray] = []
-    rmse_chunks: list[np.ndarray] = []
-    maximum_completed_iterations = 0
-    converged = True
-    maximum_update = 0.0
-    maximum_kkt_violation = 0.0
-
-    for start in range(0, residuals.shape[0], config.batch_rows):
-        stop = min(start + config.batch_rows, residuals.shape[0])
-        result = solve_dense_nnls(
-            residuals[start:stop],
-            kernel,
-            max_iterations=config.coefficient_max_iterations,
-            tolerance=config.coefficient_tolerance,
-        )
-        coefficient_chunks.append(result.coefficients)
-        rmse_chunks.append(result.reconstruction_rmse)
-        maximum_completed_iterations = max(
-            maximum_completed_iterations,
-            result.completed_iterations,
-        )
-        converged = converged and result.converged
-        maximum_update = max(maximum_update, result.maximum_update)
-        maximum_kkt_violation = max(
-            maximum_kkt_violation,
-            result.maximum_kkt_violation,
-        )
-
-    return (
-        np.concatenate(coefficient_chunks, axis=0),
-        np.concatenate(rmse_chunks, axis=0),
-        maximum_completed_iterations,
-        converged,
-        maximum_update,
-        maximum_kkt_violation,
-        len(coefficient_chunks),
-    )
-
-
 def _fit_response_programs(
     residuals: np.ndarray,
     config: ResponseProgramBankConfig,
     *,
     device: str,
 ) -> _ProgramFit:
-    """Fit response programs, coefficients, and execution diagnostics."""
+    """Fit historical signed codes and their ridge decoder on one resident tensor."""
 
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
@@ -412,31 +289,33 @@ def _fit_response_programs(
         torch.cuda.reset_peak_memory_stats(execution_device)
 
     started_at = perf_counter()
-    programs, singular_values = _fit_sparse_signed_svd(
-        residuals,
-        config,
-        device=device,
+    values = torch.as_tensor(residuals, dtype=torch.float32, device=execution_device)
+    available_rank = min(values.shape)
+    if config.component_count >= available_rank:
+        raise ValueError("response-program rank must be below the residual rank")
+    _, singular_values, right_vectors = torch.linalg.svd(values, full_matrices=False)
+    components = right_vectors[: config.component_count]
+    projected = values @ components.T
+    coefficients = torch.sign(projected) * torch.clamp_min(
+        projected.abs() - config.coefficient_threshold,
+        0.0,
     )
-    (
-        coefficients,
-        reconstruction_rmse,
-        maximum_completed_iterations,
-        converged,
-        maximum_update,
-        maximum_kkt_violation,
-        batch_count,
-    ) = _project_response_coefficients(
-        residuals,
-        programs,
-        config,
-        device=device,
+    identity = torch.eye(
+        config.component_count, dtype=values.dtype, device=execution_device
+    )
+    programs = torch.linalg.solve(
+        coefficients.T @ coefficients + config.dictionary_ridge * identity,
+        coefficients.T @ values,
+    ).T.contiguous()
+    reconstruction_rmse = torch.sqrt(
+        (values - coefficients @ programs.T).square().mean(dim=1)
     )
 
-    if not np.isfinite(programs).all():
+    if not bool(torch.isfinite(programs).all().item()):
         raise ValueError("response programs must be finite")
-    if not np.isfinite(coefficients).all() or (coefficients < 0.0).any():
-        raise ValueError("response coefficients must be finite and nonnegative")
-    if not np.isfinite(reconstruction_rmse).all():
+    if not bool(torch.isfinite(coefficients).all().item()):
+        raise ValueError("response coefficients must be finite")
+    if not bool(torch.isfinite(reconstruction_rmse).all().item()):
         raise ValueError("response reconstruction errors must be finite")
 
     peak_memory = 0
@@ -445,17 +324,22 @@ def _fit_response_programs(
         peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
 
     return _ProgramFit(
-        programs=programs,
-        coefficients=coefficients,
-        reconstruction_rmse=reconstruction_rmse,
-        singular_values=singular_values,
-        maximum_completed_iterations=maximum_completed_iterations,
-        converged=converged,
-        maximum_coefficient_update=maximum_update,
-        maximum_kkt_violation=maximum_kkt_violation,
-        batch_count=batch_count,
-        input_transfer_count=batch_count + 2,
-        input_transfer_bytes=(int(residuals.nbytes * 2) + int(programs.nbytes)),
+        programs=programs.detach().cpu().numpy().astype(np.float32, copy=False),
+        coefficients=(
+            coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
+        ),
+        reconstruction_rmse=(
+            reconstruction_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
+        ),
+        singular_values=(
+            singular_values[: config.component_count + 1]
+            .detach()
+            .cpu()
+            .numpy()
+            .astype(np.float32, copy=False)
+        ),
+        input_transfer_count=1,
+        input_transfer_bytes=int(residuals.nbytes),
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )
@@ -509,13 +393,8 @@ def build_response_program_bank(
     )
     diagnostics = ResponseProgramSolverDiagnostics(
         component_count=config.component_count,
-        coefficient_max_iterations=config.coefficient_max_iterations,
-        coefficient_tolerance=config.coefficient_tolerance,
-        maximum_completed_iterations=fit.maximum_completed_iterations,
-        converged=fit.converged,
-        maximum_coefficient_update=fit.maximum_coefficient_update,
-        maximum_kkt_violation=fit.maximum_kkt_violation,
-        sparsity_weight=config.sparsity_weight,
+        coefficient_threshold=config.coefficient_threshold,
+        dictionary_ridge=config.dictionary_ridge,
         program_sparsity=float(np.mean(np.abs(fit.programs) <= 1.0e-8)),
         coefficient_sparsity=float(np.mean(np.abs(fit.coefficients) <= 1.0e-8)),
         minimum_program_support=int(support.min()),
@@ -525,8 +404,6 @@ def build_response_program_bank(
         ),
         mean_reconstruction_rmse=float(fit.reconstruction_rmse.mean()),
         maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
-        batch_rows=config.batch_rows,
-        batch_count=fit.batch_count,
         device=device,
         input_transfer_count=fit.input_transfer_count,
         input_transfer_bytes=fit.input_transfer_bytes,

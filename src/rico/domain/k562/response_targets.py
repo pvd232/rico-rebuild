@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
+import torch
 from numpy.lib.npyio import NpzFile
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -181,6 +182,7 @@ class _CoordinateTargets:
     fit: np.ndarray
     tune: np.ndarray
     decoder: np.ndarray
+    block_decoder: np.ndarray
     rotation: np.ndarray
     metadata: ResponseCoordinateMetadata
 
@@ -662,6 +664,7 @@ def _load_coordinate_targets(
             archive["rotated_coefficients"], dtype=np.float32, order="C"
         )
         decoder = np.asarray(archive["rotated_decoder"], dtype=np.float32, order="C")
+        block_decoder = np.asarray(archive["decoder"], dtype=np.float32, order="C")
         rotation = np.asarray(archive["rotation"], dtype=np.float32, order="C")
         labels = np.asarray(archive["perturbation_labels"]).astype(str)
         split_labels = np.asarray(archive["split_labels"]).astype(str)
@@ -679,6 +682,7 @@ def _load_coordinate_targets(
             splits.tune,
         ),
         decoder=decoder,
+        block_decoder=block_decoder,
         rotation=rotation,
         metadata=metadata,
     )
@@ -689,6 +693,8 @@ def _build_global_truth(
     response_gene_ids: tuple[str, ...],
     splits: PerturbationSplitOrder,
     config: ResponseTargetBundleConfig,
+    *,
+    device: str,
 ) -> _GlobalTruth:
     """Build the sole PearsonDelta truth surface against canonical controls."""
     metadata = read_slim_atlas_metadata(atlas_path)
@@ -702,27 +708,35 @@ def _build_global_truth(
             raise ValueError("canonical cell axis differs from slim-atlas metadata")
         labels = atlas.read_obs_column("gene").astype(str)
         selected_rows = np.flatnonzero(np.isin(labels, np.asarray(ordered, dtype=str)))
-        sums = np.zeros((len(ordered), len(response_gene_ids)), dtype=np.float64)
-        counts = np.zeros(len(ordered), dtype=np.int64)
-        for start in range(0, selected_rows.size, config.atlas_batch_rows):
-            rows = selected_rows[start : start + config.atlas_batch_rows]
-            chunk = atlas.read_selected(row_idx=rows, gene_ids=response_gene_ids)
-            if chunk.missing_gene_ids:
-                raise ValueError(
-                    f"slim atlas lacks response genes: {chunk.missing_gene_ids[:8]}"
-                )
-            batch_labels = labels[rows]
-            for label in np.unique(batch_labels):
-                index = label_index[str(label)]
-                mask = batch_labels == label
-                sums[index] += chunk.values[mask].sum(axis=0, dtype=np.float64)
-                counts[index] += int(np.count_nonzero(mask))
+        surface = atlas.read_selected(
+            row_idx=selected_rows,
+            gene_ids=response_gene_ids,
+        )
+        if surface.missing_gene_ids:
+            raise ValueError(
+                f"slim atlas lacks response genes: {surface.missing_gene_ids[:8]}"
+            )
+        encoded = np.fromiter(
+            (label_index[str(label)] for label in labels[selected_rows]),
+            dtype=np.int64,
+            count=selected_rows.size,
+        )
+        order = np.argsort(encoded, kind="stable")
+        sorted_groups = encoded[order]
+        counts = np.bincount(sorted_groups, minlength=len(ordered))
+        values = torch.as_tensor(
+            np.asarray(surface.values[order], dtype=np.float32, order="C"),
+            device=torch.device(device),
+        ).to(torch.float64)
+        lengths = torch.as_tensor(counts, dtype=torch.long, device=values.device)
+        sums_tensor = torch.segment_reduce(values, reduce="sum", lengths=lengths)
+        means = (sums_tensor / lengths.to(torch.float64).unsqueeze(1)).to(torch.float32)
         cell_ids_sha256 = ordered_strings_sha256(tuple(atlas.obs_names.astype(str)))
 
     if np.any(counts == 0):
         missing = tuple(ordered[index] for index in np.flatnonzero(counts == 0))
         raise ValueError(f"slim atlas lacks scoring populations: {missing[:8]}")
-    means = np.asarray(sums / counts[:, None], dtype=np.float32)
+    means = means.cpu().numpy().astype(np.float32, copy=False)
     global_control = means[0]
     deltas = np.asarray(means[1:] - global_control, dtype=np.float32)
     fit_stop = len(splits.fit)
@@ -941,6 +955,7 @@ def build_response_target_base(
     response_block_definitions_metadata: Path,
     perturbation_splits: Path,
     config: ResponseTargetBundleConfig,
+    device: str = "cpu",
 ) -> ResponseTargetBase:
     """Freeze preliminary fit/tune targets and isolated PearsonDelta truth."""
     splits = read_perturbation_split_order(perturbation_splits)
@@ -1020,12 +1035,18 @@ def build_response_target_base(
     control_coefficients_fit, control_coefficients_tune = (
         _project_matched_control_coefficients(
             matched,
-            coordinates.decoder,
+            coordinates.block_decoder,
             ridge=1.0e-3,
         )
     )
 
-    truth = _build_global_truth(slim_atlas, response_gene_ids, splits, config)
+    truth = _build_global_truth(
+        slim_atlas,
+        response_gene_ids,
+        splits,
+        config,
+        device=device,
+    )
     fit_shift = np.asarray(truth.fit - matched.fit, dtype=np.float32)
     tune_shift = np.asarray(truth.tune - matched.tune, dtype=np.float32)
     fit_error = float(np.max(np.abs(matched.fit + fit_shift - truth.fit)))

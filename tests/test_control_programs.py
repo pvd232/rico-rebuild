@@ -234,7 +234,6 @@ def test_bank_rejects_residuals_bound_to_a_different_panel(tmp_path: Path) -> No
             changed_panel_path,
             ControlProgramBankConfig(
                 nominal_components=3,
-                expected_realized_components=3,
                 restarts=4,
                 max_iterations=5,
                 compile_updates=False,
@@ -252,7 +251,6 @@ def test_cpu_kernel_repeats_and_persists_the_same_cnmf_result(
     )
     config = ControlProgramBankConfig(
         nominal_components=3,
-        expected_realized_components=3,
         restarts=4,
         max_iterations=30,
         tolerance=1.0e-12,
@@ -361,7 +359,6 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
         values,
         ControlProgramBankConfig(
             nominal_components=2,
-            expected_realized_components=2,
             restarts=3,
             max_iterations=5,
             tolerance=1.0e-12,
@@ -537,7 +534,6 @@ def test_gpu_compiled_path_emits_nineteen_programs_and_diagnostics() -> None:
         values,
         ControlProgramBankConfig(
             nominal_components=19,
-            expected_realized_components=19,
             restarts=2,
             max_iterations=4,
             tolerance=1.0e-12,
@@ -567,7 +563,6 @@ def test_accepted_control_program_config_retains_nineteen_stable_programs() -> N
     config = ControlProgramBankConfig()
 
     assert config.nominal_components == 30
-    assert config.expected_realized_components == 19
     assert config.restarts == 12
     assert config.max_iterations == 500
     assert config.random_seed == 9

@@ -78,17 +78,9 @@ class TransportDiagnostics(TransportRecord):
         gt=0,
         description="Ordered fit and tune perturbations transported.",
     )
-    batch_count: int = Field(
+    group_count: int = Field(
         gt=0,
-        description="Padded perturbation batches executed.",
-    )
-    maximum_batch_perturbations: int = Field(
-        gt=0,
-        description="Largest perturbation count in one transport batch.",
-    )
-    maximum_padded_treated_rows: int = Field(
-        gt=0,
-        description="Largest treated-cell dimension after batch padding.",
+        description="Perturbation-local transport problems executed.",
     )
     total_transport_mass: float = Field(
         gt=0.0,
@@ -111,12 +103,12 @@ class TransportDiagnostics(TransportRecord):
         description="Floating-point precision used by transport.",
     )
     input_transfer_count: int = Field(
-        gt=0,
-        description="Control and treated expression transfers to the device.",
+        ge=0,
+        description="Host input tensors transferred to a CUDA device.",
     )
     input_transfer_bytes: int = Field(
-        gt=0,
-        description="Expression bytes transferred to the device.",
+        ge=0,
+        description="Bytes in host input tensors transferred to a CUDA device.",
     )
     peak_device_memory_bytes: int = Field(
         ge=0,
@@ -236,15 +228,15 @@ class _PerturbationGroup:
 
 @dataclass(frozen=True)
 class _SinkhornResult:
-    """Carry one padded batch transport plan and its final scaling update."""
+    """Carry one perturbation transport plan and its final scaling update."""
 
     plan: torch.Tensor
-    maximum_scaling_update: float
+    maximum_scaling_update: torch.Tensor
 
 
 @dataclass(frozen=True)
 class _TransportExecution:
-    """Carry output arrays and aggregate measurements from all batches."""
+    """Carry output arrays and aggregate measurements from all groups."""
 
     treated_means: np.ndarray
     matched_control_means: np.ndarray
@@ -254,9 +246,7 @@ class _TransportExecution:
     row_marginal_error: np.ndarray
     column_marginal_error: np.ndarray
     maximum_scaling_update: float
-    batch_count: int
-    maximum_batch_perturbations: int
-    maximum_padded_treated_rows: int
+    group_count: int
     input_transfer_count: int
     input_transfer_bytes: int
 
@@ -437,6 +427,11 @@ def _build_groups(
 ) -> tuple[_PerturbationGroup, ...]:
     """Build one treated-cell group per fit and tune perturbation."""
     groups: list[_PerturbationGroup] = []
+    rows_by_key: dict[tuple[str, str], list[int]] = {}
+    for row, (split, perturbation) in enumerate(
+        zip(state.split_labels, state.perturbation_labels, strict=True)
+    ):
+        rows_by_key.setdefault((str(split), str(perturbation)), []).append(row)
     pairs: tuple[
         tuple[Literal["fit", "tune"], object],
         tuple[Literal["fit", "tune"], object],
@@ -446,10 +441,9 @@ def _build_groups(
     )
     for split_name, perturbations in pairs:
         for perturbation in perturbations:
-            rows = np.flatnonzero(
-                (state.split_labels == split_name)
-                & (state.perturbation_labels == perturbation)
-            ).astype(np.int64)
+            rows = np.asarray(
+                rows_by_key.get((split_name, perturbation), ()), dtype=np.int64
+            )
             if rows.size == 0:
                 raise ValueError(
                     f"control state lacks {split_name} perturbation {perturbation}"
@@ -488,46 +482,14 @@ def _whiten_on_controls(
     return np.asarray(centered @ whitening, dtype=np.float32, order="C")
 
 
-def _pack_groups(
-    groups: tuple[_PerturbationGroup, ...],
-    *,
-    row_budget: int,
-) -> tuple[tuple[_PerturbationGroup, ...], ...]:
-    """Pack ordered perturbations under one padded treated-row budget."""
-    batches: list[tuple[_PerturbationGroup, ...]] = []
-    current: list[_PerturbationGroup] = []
-    current_maximum = 0
-
-    for group in groups:
-        candidate_count = len(current) + 1
-        candidate_maximum = max(current_maximum, group.state_rows.size)
-        if current and candidate_count * candidate_maximum > row_budget:
-            batches.append(tuple(current))
-            current = []
-            current_maximum = 0
-        current.append(group)
-        current_maximum = max(current_maximum, group.state_rows.size)
-
-    if current:
-        batches.append(tuple(current))
-    return tuple(batches)
-
-
 def _pairwise_squared_distances(
     left: torch.Tensor,
     right: torch.Tensor,
 ) -> torch.Tensor:
-    """Compute nonnegative squared distances for batched cell coordinates."""
-    left_norm = (left * left).sum(dim=2, keepdim=True)
-    right_norm = (
-        (right * right)
-        .sum(
-            dim=2,
-            keepdim=True,
-        )
-        .transpose(1, 2)
-    )
-    products = left @ right.transpose(1, 2)
+    """Compute nonnegative squared distances between two cell matrices."""
+    left_norm = (left * left).sum(dim=1, keepdim=True)
+    right_norm = (right * right).sum(dim=1).unsqueeze(0)
+    products = left @ right.T
     return torch.clamp(left_norm + right_norm - 2.0 * products, min=0.0)
 
 
@@ -537,14 +499,14 @@ def _sinkhorn_plan(
     control_mass: torch.Tensor,
     config: MatchedControlTransportConfig,
 ) -> _SinkhornResult:
-    """Solve one padded batch of unbalanced entropic transport plans."""
+    """Solve one perturbation-local unbalanced transport plan."""
     relaxation = config.marginal_relaxation / (
         config.marginal_relaxation + config.epsilon
     )
     kernel = torch.exp(-cost * config.cost_scale / config.epsilon).clamp_min(1.0e-30)
-    treated_scaling = torch.ones_like(treated_mass)
-    control_scaling = torch.ones_like(control_mass)
-    maximum_update = float("inf")
+    treated_scaling = torch.ones_like(treated_mass) / float(treated_mass.numel())
+    control_scaling = torch.ones_like(control_mass) / float(control_mass.numel())
+    maximum_update = torch.full((), torch.inf, device=cost.device, dtype=cost.dtype)
 
     for _ in range(config.iterations):
         previous_treated = treated_scaling
@@ -557,20 +519,18 @@ def _sinkhorn_plan(
             relaxation,
         )
         kernel_treated = (
-            (kernel.transpose(1, 2) @ treated_scaling.unsqueeze(-1))
-            .squeeze(-1)
-            .clamp_min(1.0e-30)
+            (kernel.T @ treated_scaling.unsqueeze(-1)).squeeze(-1).clamp_min(1.0e-30)
         )
         control_scaling = torch.pow(
             control_mass / kernel_treated,
             relaxation,
         )
-        maximum_update = max(
-            float(torch.max(torch.abs(treated_scaling - previous_treated)).item()),
-            float(torch.max(torch.abs(control_scaling - previous_control)).item()),
+        maximum_update = torch.maximum(
+            (treated_scaling - previous_treated).abs().amax(),
+            (control_scaling - previous_control).abs().amax(),
         )
 
-    plan = treated_scaling.unsqueeze(-1) * kernel * control_scaling.unsqueeze(1)
+    plan = treated_scaling.unsqueeze(1) * kernel * control_scaling.unsqueeze(0)
     return _SinkhornResult(
         plan=plan,
         maximum_scaling_update=maximum_update,
@@ -588,194 +548,125 @@ def _run_transport(
     *,
     device: str,
 ) -> _TransportExecution:
-    """Execute padded Sinkhorn batches and produce perturbation-level means."""
+    """Keep full inputs resident and solve one perturbation-local plan at a time."""
     execution_device = torch.device(device)
     if execution_device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
     if execution_device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(execution_device)
 
-    control_expression = atlas.read_selected(
-        row_idx=control_atlas_rows,
+    expression = atlas.read_selected(
+        row_idx=np.concatenate(
+            (control_atlas_rows, *(group.atlas_rows for group in groups))
+        ),
         gene_ids=response_gene_ids,
     )
-    if control_expression.missing_gene_ids:
+    if expression.missing_gene_ids:
         raise ValueError(
-            "slim atlas lacks response genes: "
-            f"{control_expression.missing_gene_ids[:8]}"
+            f"slim atlas lacks response genes: {expression.missing_gene_ids[:8]}"
         )
-    control_expression_tensor = torch.as_tensor(
-        np.asarray(control_expression.values, dtype=np.float32, order="C"),
+    expression_tensor = torch.as_tensor(
+        np.asarray(expression.values, dtype=np.float32, order="C"),
         device=execution_device,
     )
-    control_state_tensor = torch.as_tensor(
-        whitened_state[state.split_labels == "control"],
+    state_tensor = torch.as_tensor(
+        whitened_state,
         device=execution_device,
-    ).unsqueeze(0)
-
-    batches = _pack_groups(
-        groups,
-        row_budget=config.max_treated_rows_per_batch,
     )
-    perturbation_count = len(groups)
-    gene_count = len(response_gene_ids)
-    treated_means = np.empty(
-        (perturbation_count, gene_count),
-        dtype=np.float32,
+    control_count = control_atlas_rows.size
+    control_state_rows = torch.as_tensor(
+        np.flatnonzero(state.split_labels == "control"),
+        dtype=torch.long,
+        device=execution_device,
     )
-    matched_means = np.empty_like(treated_means)
-    transport_mass = np.empty(perturbation_count, dtype=np.float32)
-    transport_cost = np.empty(perturbation_count, dtype=np.float32)
-    row_error = np.empty(perturbation_count, dtype=np.float32)
-    column_error = np.empty(perturbation_count, dtype=np.float32)
+    control_state = state_tensor.index_select(0, control_state_rows)
+    control_expression_tensor = expression_tensor[:control_count]
 
-    treated_cell_count = sum(group.state_rows.size for group in groups)
-    cellwise_residuals = np.empty(
-        (treated_cell_count, gene_count),
-        dtype=np.float32,
+    treated_means: list[torch.Tensor] = []
+    matched_means: list[torch.Tensor] = []
+    cellwise_residuals: list[torch.Tensor] = []
+    transport_mass: list[torch.Tensor] = []
+    transport_cost: list[torch.Tensor] = []
+    row_error: list[torch.Tensor] = []
+    column_error: list[torch.Tensor] = []
+    maximum_scaling_update = torch.zeros(
+        (), device=execution_device, dtype=torch.float32
     )
-    cell_output_offset = 0
-
-    maximum_scaling_update = 0.0
-    maximum_batch_perturbations = 0
-    maximum_padded_rows = 0
-    input_transfer_count = 1
-    input_transfer_bytes = int(control_expression.values.nbytes)
-    output_offset = 0
-
-    for batch in batches:
-        batch_size = len(batch)
-        batch_rows = max(group.state_rows.size for group in batch)
-        maximum_batch_perturbations = max(
-            maximum_batch_perturbations,
-            batch_size,
+    expression_offset = control_count
+    for group in groups:
+        size = group.state_rows.size
+        treated_rows = torch.as_tensor(
+            group.state_rows, dtype=torch.long, device=execution_device
         )
-        maximum_padded_rows = max(maximum_padded_rows, batch_rows)
-
-        treated_state = np.zeros(
-            (batch_size, batch_rows, state.coefficients.shape[1]),
-            dtype=np.float32,
-        )
-        treated_expression = np.zeros(
-            (batch_size, batch_rows, gene_count),
-            dtype=np.float32,
-        )
-        treated_mass_target = np.zeros(
-            (batch_size, batch_rows),
-            dtype=np.float32,
-        )
-        sizes = np.empty(batch_size, dtype=np.int64)
-
-        for batch_index, group in enumerate(batch):
-            size = group.state_rows.size
-            sizes[batch_index] = size
-            treated_state[batch_index, :size] = whitened_state[group.state_rows]
-            expression = atlas.read_selected(
-                row_idx=group.atlas_rows,
-                gene_ids=response_gene_ids,
-            )
-            if expression.missing_gene_ids:
-                raise ValueError("treated expression lacks response genes")
-            treated_expression[batch_index, :size] = expression.values
-            treated_mass_target[batch_index, :size] = 1.0 / float(size)
-
-        treated_state_tensor = torch.as_tensor(
-            treated_state,
+        treated_state = state_tensor.index_select(0, treated_rows)
+        treated_expression = expression_tensor[
+            expression_offset : expression_offset + size
+        ]
+        expression_offset += size
+        treated_mass = torch.full(
+            (size,),
+            1.0 / float(size),
             device=execution_device,
+            dtype=torch.float32,
         )
-        treated_expression_tensor = torch.as_tensor(
-            treated_expression,
-            device=execution_device,
-        )
-        treated_mass_tensor = torch.as_tensor(
-            treated_mass_target,
-            device=execution_device,
-        )
-        control_mass_tensor = torch.full(
-            (batch_size, control_expression_tensor.shape[0]),
+        control_mass = torch.full(
+            (control_expression_tensor.shape[0],),
             1.0 / float(control_expression_tensor.shape[0]),
             device=execution_device,
             dtype=torch.float32,
         )
-
         cost = _pairwise_squared_distances(
-            treated_state_tensor,
-            control_state_tensor,
+            treated_state,
+            control_state,
         ) / float(state.coefficients.shape[1])
         sinkhorn = _sinkhorn_plan(
             cost,
-            treated_mass_tensor,
-            control_mass_tensor,
+            treated_mass,
+            control_mass,
             config,
         )
         plan = sinkhorn.plan
-        row_mass = plan.sum(dim=2).clamp_min(1.0e-30)
-        normalized_plan = plan / row_mass.unsqueeze(-1)
+        row_mass = plan.sum(dim=1).clamp_min(1.0e-30)
+        normalized_plan = plan / row_mass.unsqueeze(1)
         matched_cells = normalized_plan @ control_expression_tensor
-        size_tensor = torch.as_tensor(
-            sizes,
-            device=execution_device,
-            dtype=torch.float32,
-        )
-        control_weights = normalized_plan.sum(dim=1) / size_tensor.unsqueeze(1)
-        matched = control_weights @ control_expression_tensor
-        treated = treated_expression_tensor.sum(dim=1) / size_tensor.unsqueeze(1)
-
-        matched_cells_numpy = (
-            matched_cells.detach().cpu().numpy().astype(np.float32, copy=False)
-        )
-        for batch_index, group in enumerate(batch):
-            size = int(group.state_rows.size)
-            cell_stop = cell_output_offset + size
-            cellwise_residuals[cell_output_offset:cell_stop] = (
-                treated_expression[batch_index, :size]
-                - matched_cells_numpy[batch_index, :size]
-            )
-            cell_output_offset = cell_stop
-
-        plan_mass = plan.sum(dim=(1, 2))
-        weighted_cost = (plan * cost).sum(dim=(1, 2)) / plan_mass.clamp_min(1.0e-30)
-        observed_rows = plan.sum(dim=2)
-        observed_columns = plan.sum(dim=1)
-        batch_row_error = torch.max(
-            torch.abs(observed_rows - treated_mass_tensor),
-            dim=1,
-        ).values
-        batch_column_error = torch.max(
-            torch.abs(observed_columns - control_mass_tensor),
-            dim=1,
-        ).values
-
-        stop = output_offset + batch_size
-        treated_means[output_offset:stop] = treated.detach().cpu().numpy()
-        matched_means[output_offset:stop] = matched.detach().cpu().numpy()
-        transport_mass[output_offset:stop] = plan_mass.detach().cpu().numpy()
-        transport_cost[output_offset:stop] = weighted_cost.detach().cpu().numpy()
-        row_error[output_offset:stop] = batch_row_error.detach().cpu().numpy()
-        column_error[output_offset:stop] = batch_column_error.detach().cpu().numpy()
-        output_offset = stop
-
-        maximum_scaling_update = max(
+        plan_mass = plan.sum()
+        treated_means.append(treated_expression.mean(dim=0))
+        matched_means.append(matched_cells.mean(dim=0))
+        cellwise_residuals.append(treated_expression - matched_cells)
+        transport_mass.append(plan_mass)
+        transport_cost.append((plan * cost).sum() / plan_mass.clamp_min(1.0e-30))
+        row_error.append((plan.sum(dim=1) - treated_mass).abs().amax())
+        column_error.append((plan.sum(dim=0) - control_mass).abs().amax())
+        maximum_scaling_update = torch.maximum(
             maximum_scaling_update,
             sinkhorn.maximum_scaling_update,
         )
-        input_transfer_count += 2
-        input_transfer_bytes += treated_state.nbytes + treated_expression.nbytes
+
+    def numpy(values: list[torch.Tensor]) -> np.ndarray:
+        return torch.stack(values).detach().cpu().numpy().astype(np.float32, copy=False)
 
     return _TransportExecution(
-        treated_means=treated_means,
-        matched_control_means=matched_means,
-        transport_mass=transport_mass,
-        transport_cost=transport_cost,
-        row_marginal_error=row_error,
-        cellwise_residuals=cellwise_residuals,
-        column_marginal_error=column_error,
-        maximum_scaling_update=maximum_scaling_update,
-        batch_count=len(batches),
-        maximum_batch_perturbations=maximum_batch_perturbations,
-        maximum_padded_treated_rows=maximum_padded_rows,
-        input_transfer_count=input_transfer_count,
-        input_transfer_bytes=input_transfer_bytes,
+        treated_means=numpy(treated_means),
+        matched_control_means=numpy(matched_means),
+        transport_mass=numpy(transport_mass),
+        transport_cost=numpy(transport_cost),
+        row_marginal_error=numpy(row_error),
+        cellwise_residuals=(
+            torch.cat(cellwise_residuals)
+            .detach()
+            .cpu()
+            .numpy()
+            .astype(np.float32, copy=False)
+        ),
+        column_marginal_error=numpy(column_error),
+        maximum_scaling_update=float(maximum_scaling_update.item()),
+        group_count=len(groups),
+        input_transfer_count=2 if execution_device.type == "cuda" else 0,
+        input_transfer_bytes=(
+            int(expression.values.nbytes + whitened_state.nbytes)
+            if execution_device.type == "cuda"
+            else 0
+        ),
     )
 
 
@@ -857,9 +748,7 @@ def build_matched_control_residuals(
         control_cell_count=int(np.count_nonzero(control_mask)),
         treated_cell_count=int(sum(group.state_rows.size for group in groups)),
         perturbation_count=len(groups),
-        batch_count=execution.batch_count,
-        maximum_batch_perturbations=(execution.maximum_batch_perturbations),
-        maximum_padded_treated_rows=(execution.maximum_padded_treated_rows),
+        group_count=execution.group_count,
         total_transport_mass=float(execution.transport_mass.sum()),
         maximum_row_marginal_error=float(execution.row_marginal_error.max()),
         maximum_column_marginal_error=float(execution.column_marginal_error.max()),

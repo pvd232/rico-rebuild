@@ -93,18 +93,26 @@ def _mean_ctrl19_by_perturbation(
     if coefficients.ndim != 2 or coefficients.shape[1] == 0:
         raise ValueError("control-state coefficients must be a nonempty matrix")
 
-    def means(split: str, order: tuple[str, ...]) -> np.ndarray:
-        rows: list[np.ndarray] = []
-        for perturbation in order:
-            selected = coefficients[(split_labels == split) & (labels == perturbation)]
-            if selected.shape[0] == 0:
-                raise ValueError(
-                    f"control state lacks {split} perturbation {perturbation}"
-                )
-            rows.append(np.asarray(selected.mean(axis=0), dtype=np.float32))
-        return np.stack(rows, axis=0)
-
-    return means("fit", fit), means("tune", tune)
+    ordered_keys = tuple(("fit", value) for value in fit) + tuple(
+        ("tune", value) for value in tune
+    )
+    key_to_index = {key: index for index, key in enumerate(ordered_keys)}
+    selected_rows: list[int] = []
+    group_indices: list[int] = []
+    for row, (split, perturbation) in enumerate(zip(split_labels, labels, strict=True)):
+        index = key_to_index.get((str(split), str(perturbation)))
+        if index is not None:
+            selected_rows.append(row)
+            group_indices.append(index)
+    groups = np.asarray(group_indices, dtype=np.int64)
+    sums = np.zeros((len(ordered_keys), coefficients.shape[1]), dtype=np.float64)
+    np.add.at(sums, groups, coefficients[np.asarray(selected_rows, dtype=np.int64)])
+    counts = np.bincount(groups, minlength=len(ordered_keys))
+    if np.any(counts == 0):
+        missing = [ordered_keys[index] for index in np.flatnonzero(counts == 0)]
+        raise ValueError(f"control state lacks perturbations: {missing[:8]}")
+    means = (sums / counts[:, None]).astype(np.float32)
+    return means[: len(fit)], means[len(fit) :]
 
 
 def _load_family64(

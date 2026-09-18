@@ -477,34 +477,53 @@ def _load_control_residual_source(
 
 def _residualize_control_expression(
     expression: np.ndarray, mito: np.ndarray, ieg_score: np.ndarray, device: str
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Regress two covariates and shift every gene to a nonnegative minimum."""
-    torch_expression = torch.as_tensor(expression, device=torch.device(device))
-    covariates = torch.stack(
-        (torch.as_tensor(_zscore(mito)), torch.as_tensor(_zscore(ieg_score)))
+    execution_device = torch.device(device)
+    torch_expression = torch.as_tensor(
+        expression,
+        dtype=torch.float32,
+        device=execution_device,
     )
-    design = torch.concatenate(
+    covariates = torch.stack(
         (
-            covariates,
-            torch.ones((covariates.shape[0], 1), dtype=torch.float32),
+            torch.as_tensor(_zscore(mito), device=execution_device),
+            torch.as_tensor(_zscore(ieg_score), device=execution_device),
         ),
         dim=1,
     )
-    coefficients = torch.linalg.pinv(design.T @ design).astype(torch.float32) @ (
+    design = torch.cat(
+        (
+            covariates,
+            torch.ones(
+                (covariates.shape[0], 1),
+                dtype=torch.float32,
+                device=execution_device,
+            ),
+        ),
+        dim=1,
+    )
+    coefficients = torch.linalg.pinv(design.T @ design).to(torch.float32) @ (
         design.T @ torch_expression
     )
     residuals = torch.nan_to_num(
-        expression - design @ coefficients,
+        torch_expression - design @ coefficients,
         nan=0.0,
         posinf=0.0,
         neginf=0.0,
     )
 
-    shifts = torch.clamp_min(-residuals.amin(dim=0) < 0.0, 0.0)
+    shifts = torch.clamp_min(-residuals.amin(dim=0), 0.0)
     shifted = residuals + shifts
-    if not torch.isfinite(shifted).all() or (shifted < 0.0).any():
+    if not bool(torch.isfinite(shifted).all().item()) or bool(
+        (shifted < 0.0).any().item()
+    ):
         raise ValueError("control residuals must be finite and non-negative")
-    return shifted, coefficients, shifts
+    return (
+        shifted.detach().cpu().numpy().astype(np.float32, copy=False),
+        coefficients.detach().cpu().numpy().astype(np.float32, copy=False),
+        shifts.detach().cpu().numpy().astype(np.float32, copy=False),
+    )
 
 
 def build_control_residuals(
@@ -512,13 +531,17 @@ def build_control_residuals(
     panel: ControlProgramPanel,
     *,
     control_label: str = "non-targeting",
+    device: str = "cpu",
 ) -> ControlResiduals:
     """Residualize selected log1p control expression against mito and IEG scores."""
     if control_label != panel.control_label:
         raise ValueError("configured control label differs from the typed panel")
     source = _load_control_residual_source(slim_h5ad, panel, control_label)
     residuals, coefficients, shifts = _residualize_control_expression(
-        source.expression, source.mito, source.ieg_score
+        source.expression,
+        source.mito,
+        source.ieg_score,
+        device,
     )
     gene_ids = np.asarray(source.gene_ids, dtype=str)
     metadata = ControlResidualsMetadata(
@@ -1036,18 +1059,16 @@ def _root_mean_square_error(
     programs: torch.Tensor,
 ) -> torch.Tensor:
     """Compute one reconstruction error per restart without a full 3D result."""
-    errors = torch.zeros(
-        usages.shape[0],
-        device=programs.device,
-        dtype=torch.float32,
+    value_norm = values.square().sum()
+    cross = torch.einsum("rcp,cg,rpg->r", usages, values, programs)
+    usage_gram = torch.matmul(usages.transpose(1, 2), usages)
+    program_gram = torch.matmul(programs, programs.transpose(1, 2))
+    reconstruction_norm = (usage_gram * program_gram).sum(dim=(1, 2))
+    squared_error = torch.clamp_min(
+        value_norm - 2.0 * cross + reconstruction_norm,
+        0.0,
     )
-    for start in range(0, values.shape[0], 10_000):
-        stop = min(start + 10_000, values.shape[0])
-        difference = values[start:stop].unsqueeze(0) - torch.matmul(
-            usages[:, start:stop], programs
-        )
-        errors += torch.sum(difference * difference, dim=(1, 2))
-    return torch.sqrt(errors / values.numel())
+    return torch.sqrt(squared_error / values.numel())
 
 
 def _validate_residual_archive(
