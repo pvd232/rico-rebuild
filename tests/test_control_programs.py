@@ -353,18 +353,21 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
     values = np.abs(np.random.default_rng(7).normal(size=(8, 6)).astype(np.float32))
     fit = fit_control_programs(
         values,
-        components=2,
-        restarts=3,
-        max_iterations=5,
-        tolerance=1.0e-12,
-        random_seed=11,
-        program_regularization=0.2,
-        usage_regularization=0.0,
-        l1_ratio=1.0,
-        consensus_initializations=3,
-        minimum_run_coverage=0.5,
+        ControlProgramBankConfig(
+            nominal_components=2,
+            expected_realized_components=2,
+            restarts=3,
+            max_iterations=5,
+            tolerance=1.0e-12,
+            random_seed=11,
+            program_regularization=0.2,
+            usage_regularization=0.0,
+            l1_ratio=1.0,
+            consensus_initializations=3,
+            minimum_run_coverage=0.5,
+            compile_updates=False,
+        ),
         device="cpu",
-        compile_updates=False,
     )
 
     expected = {
@@ -503,38 +506,21 @@ def test_accepts_viper_deterministic_cublas_workspace(
 
 def test_fresh_import_selects_cublas_workspace_before_cuda_initialization() -> None:
     """A fresh worker selects the reviewed workspace without initializing CUDA."""
-    script = """
-import os
-import rico.cell_types.k562.control_programs
-import torch
-
-assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":16:8"
-assert not torch.cuda.is_initialized()
-"""
-    subprocess.run([sys.executable, "-c", script], check=True)
+    worker = Path(__file__).with_name("_fresh_control_program_import.py")
+    subprocess.run([sys.executable, str(worker)], check=True)
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")
 def test_gpu_rejects_a_worker_initialized_without_the_reviewed_workspace() -> None:
     """Fail rather than claim determinism after an unsafe worker initialization."""
-    script = """
-import torch
-
-warmup = torch.ones((2, 2), device="cuda")
-torch.matmul(warmup, warmup)
-
-from rico.cell_types.k562.control_programs import configure_cuda_determinism
-
-try:
-    configure_cuda_determinism(7)
-except RuntimeError as error:
-    assert "before CUDA initialization" in str(error) or "CUDA was initialized" in str(error)
-else:
-    raise AssertionError("unsafe reused CUDA worker was accepted")
-"""
     environment = dict(os.environ)
     environment.pop("CUBLAS_WORKSPACE_CONFIG", None)
-    subprocess.run([sys.executable, "-c", script], check=True, env=environment)
+    worker = Path(__file__).with_name("_unsafe_cuda_worker.py")
+    subprocess.run(
+        [sys.executable, str(worker)],
+        check=True,
+        env=environment,
+    )
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is required")

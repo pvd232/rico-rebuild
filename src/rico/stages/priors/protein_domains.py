@@ -8,9 +8,9 @@ from viper.stages import StageContext, build
 from rico.config import ProteinDomainConfig
 from rico.priors.protein_domains import (
     build_protein_domains,
-    canonical_json_bytes,
     load_protein_domain_inputs,
 )
+from rico.serialization import canonical_model_json_bytes
 
 
 @build(config=ProteinDomainConfig)
@@ -42,7 +42,7 @@ def protein_domains(context: StageContext[ProteinDomainConfig]) -> None:
     )
     _write_atomic(
         context.outputs["metadata"],
-        canonical_json_bytes(result.metadata),
+        canonical_model_json_bytes(result.metadata),
     )
 
 

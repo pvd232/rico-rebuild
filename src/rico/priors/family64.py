@@ -272,6 +272,19 @@ class PriorBuild:
     metadata: PriorBuildMetadata
 
 
+@dataclass(frozen=True)
+class _JoungSummary:
+    """Carry streamed per-label expression sums on resolved catalog columns."""
+
+    group_by_label: dict[str, int]
+    selected_ids: tuple[str, ...]
+    sums: np.ndarray
+    counts: np.ndarray
+    control_sum: np.ndarray
+    control_count: int
+    unresolved_variables: frozenset[str]
+
+
 SUPERCLASSES = (
     "Kinase",
     "TF",
@@ -423,6 +436,24 @@ def build_subcellular(
 ) -> PriorBuild:
     """Build the retained one-hot and multihot Jensen localization rows."""
     label_map = _catalog_label_map(catalog)
+    scores, seen, unresolved = _parse_localization_scores(source_text, label_map)
+    matrix, mask, columns = _localization_matrix(catalog, scores, seen, config)
+    return _prior_build(
+        "subcellular",
+        catalog,
+        matrix,
+        mask,
+        columns,
+        tuple(sorted(unresolved)),
+        {"evidence_threshold": config.evidence_threshold},
+    )
+
+
+def _parse_localization_scores(
+    source_text: str,
+    label_map: dict[str, str],
+) -> tuple[dict[str, dict[str, float]], set[str], set[str]]:
+    """Resolve Jensen rows to maximum per-gene localization scores."""
     scores: dict[str, dict[str, float]] = {}
     unresolved: set[str] = set()
     seen: set[str] = set()
@@ -446,6 +477,16 @@ def build_subcellular(
         seen.add(hgnc_id)
         by_category = scores.setdefault(hgnc_id, {})
         by_category[category] = max(by_category.get(category, -math.inf), score)
+    return scores, seen, unresolved
+
+
+def _localization_matrix(
+    catalog: GeneCatalog,
+    scores: dict[str, dict[str, float]],
+    seen: set[str],
+    config: SubcellularConfig,
+) -> tuple[np.ndarray, np.ndarray, tuple[str, ...]]:
+    """Encode resolved localization scores as one-hot and multihot columns."""
     multihot_categories = LOCALIZATIONS[:-1]
     columns = tuple(f"onehot:{value}" for value in LOCALIZATIONS) + tuple(
         f"multihot:{value}" for value in multihot_categories
@@ -473,15 +514,7 @@ def build_subcellular(
         matrix[index, onehot[dominant]] = 1.0
         for category in accepted:
             matrix[index, multihot[category]] = 1.0
-    return _prior_build(
-        "subcellular",
-        catalog,
-        matrix,
-        mask,
-        columns,
-        tuple(sorted(unresolved)),
-        {"evidence_threshold": config.evidence_threshold},
-    )
+    return matrix, mask, columns
 
 
 def build_pathway_hallmark(
@@ -534,6 +567,35 @@ def build_joung_tfatlas(
 ) -> PriorBuild:
     """Stream the atlas once and build signed TF-to-catalog-gene response rows."""
     label_map = _catalog_label_map(catalog)
+    summary = _summarize_joung_atlas(h5ad_path, catalog, label_map, config)
+    matrix, mask, unresolved_labels = _joung_signed_matrix(
+        catalog, label_map, summary, config
+    )
+    return _prior_build(
+        "joung_tfatlas",
+        catalog,
+        matrix,
+        mask,
+        tuple(gene.hgnc_id for gene in catalog.genes),
+        tuple(sorted(unresolved_labels.union(summary.unresolved_variables))),
+        {
+            "perturbation_field": config.perturbation_field,
+            "gene_symbol_field": config.gene_symbol_field,
+            "control_labels": config.control_labels,
+            "minimum_cells": config.minimum_cells,
+            "response_threshold": config.response_threshold,
+            "row_chunk_size": config.row_chunk_size,
+        },
+    )
+
+
+def _summarize_joung_atlas(
+    h5ad_path: Path,
+    catalog: GeneCatalog,
+    label_map: dict[str, str],
+    config: JoungAtlasConfig,
+) -> _JoungSummary:
+    """Stream Joung cells into control and perturbation expression sums."""
     controls = {_normalize_tf_label(value) for value in config.control_labels}
     with FastH5ADLoader(h5ad_path) as atlas:
         raw_labels = atlas.read_obs_column(config.perturbation_field)
@@ -592,44 +654,47 @@ def build_joung_tfatlas(
                     counts[group] += 1
     if control_count == 0:
         raise ValueError("Joung atlas contains no declared control cells")
+    return _JoungSummary(
+        group_by_label=group_by_label,
+        selected_ids=selected_ids,
+        sums=sums,
+        counts=counts,
+        control_sum=control_sum,
+        control_count=control_count,
+        unresolved_variables=frozenset(unresolved_variables),
+    )
+
+
+def _joung_signed_matrix(
+    catalog: GeneCatalog,
+    label_map: dict[str, str],
+    summary: _JoungSummary,
+    config: JoungAtlasConfig,
+) -> tuple[np.ndarray, np.ndarray, set[str]]:
+    """Convert per-label means into signed thresholded catalog edges."""
     matrix = np.zeros((len(catalog.genes), len(catalog.genes)), dtype=np.float32)
     mask = np.zeros(len(catalog.genes), dtype=bool)
     row_by_id = {gene.hgnc_id: index for index, gene in enumerate(catalog.genes)}
     selected_column_by_id = {
-        hgnc_id: index for index, hgnc_id in enumerate(selected_ids)
+        hgnc_id: index for index, hgnc_id in enumerate(summary.selected_ids)
     }
-    control_mean = control_sum / control_count
+    control_mean = summary.control_sum / summary.control_count
     unresolved_labels: set[str] = set()
-    for label, group in group_by_label.items():
+    for label, group in summary.group_by_label.items():
         hgnc_id = label_map.get(label.casefold())
         if hgnc_id is None:
             unresolved_labels.add(label)
             continue
-        if counts[group] < config.minimum_cells:
+        if summary.counts[group] < config.minimum_cells:
             continue
-        delta = sums[group] / counts[group] - control_mean
+        delta = summary.sums[group] / summary.counts[group] - control_mean
         output_row = row_by_id[hgnc_id]
         mask[output_row] = True
         for target_id, selected_column in selected_column_by_id.items():
             value = delta[selected_column]
             if abs(value) >= config.response_threshold and target_id != hgnc_id:
                 matrix[output_row, row_by_id[target_id]] = 1.0 if value > 0 else -1.0
-    return _prior_build(
-        "joung_tfatlas",
-        catalog,
-        matrix,
-        mask,
-        tuple(gene.hgnc_id for gene in catalog.genes),
-        tuple(sorted(unresolved_labels.union(unresolved_variables))),
-        {
-            "perturbation_field": config.perturbation_field,
-            "gene_symbol_field": config.gene_symbol_field,
-            "control_labels": config.control_labels,
-            "minimum_cells": config.minimum_cells,
-            "response_threshold": config.response_threshold,
-            "row_chunk_size": config.row_chunk_size,
-        },
-    )
+    return matrix, mask, unresolved_labels
 
 
 def assemble_family64(
@@ -653,77 +718,10 @@ def assemble_family64(
         raise ValueError("fit coefficient rows differ from the frozen split identity")
     if coefficient_labels["tune"] != split_ids["tune"]:
         raise ValueError("tune coefficient rows differ from the frozen split identity")
-    row_by_id = {hgnc_id: index for index, hgnc_id in enumerate(expected_ids)}
-    split_indices = {
-        split: np.asarray([row_by_id[hgnc_id] for hgnc_id in ids], dtype=np.int64)
-        for split, ids in split_ids.items()
-    }
-    source_parts: dict[str, list[np.ndarray]] = {
-        split: [] for split in ("fit", "tune", "hold_proxy")
-    }
-    widths: dict[str, int] = {}
-    for name, block in blocks.items():
-        if block.hgnc_ids != expected_ids:
-            raise ValueError(f"{name} row axis differs from the GeneCatalog")
-        values = np.asarray(block.matrix, dtype=np.float32)
-        if values.ndim != 2 or values.shape[0] != len(expected_ids):
-            raise ValueError(f"{name} matrix has an invalid row dimension")
-        widths[name] = values.shape[1]
-        for split, indices in split_indices.items():
-            source_parts[split].append(values[indices])
-    raw = {
-        split: np.concatenate(parts, axis=1).astype(np.float32)
-        for split, parts in source_parts.items()
-    }
-    fit_mean = raw["fit"].mean(axis=0, keepdims=True)
-    fit_scale = raw["fit"].std(axis=0, keepdims=True)
-    fit_scale = np.where(fit_scale > 1.0e-6, fit_scale, 1.0)
-    standardized = {
-        split: np.nan_to_num((values - fit_mean) / fit_scale).astype(np.float32)
-        for split, values in raw.items()
-    }
-    augmented = {
-        split: np.concatenate(
-            [values, np.ones((values.shape[0], 1), dtype=np.float32)], axis=1
-        )
-        for split, values in standardized.items()
-    }
-    diagonal = np.ones(augmented["fit"].shape[1], dtype=np.float32)
-    cursor = 0
-    for name in config.source_names:
-        end = cursor + widths[name]
-        diagonal[cursor:end] = config.penalties[name]
-        cursor = end
-    diagonal[-1] = 0.0
-    fit_x = augmented["fit"]
-    gram = fit_x.T @ fit_x + np.diag(diagonal * config.ridge_scale)
-    beta = np.linalg.solve(gram, fit_x.T @ coefficients["fit"])
-    predicted = {
-        split: (values @ beta).astype(np.float32) for split, values in augmented.items()
-    }
-    predicted_fit_mean = predicted["fit"].mean(axis=0, keepdims=True)
-    predicted_fit_scale = predicted["fit"].std(axis=0, keepdims=True)
-    predicted_fit_scale = np.where(
-        predicted_fit_scale > 1.0e-6, predicted_fit_scale, 1.0
-    )
-    predicted_z = {
-        split: np.nan_to_num(
-            (values - predicted_fit_mean) / predicted_fit_scale
-        ).astype(np.float32)
-        for split, values in predicted.items()
-    }
-    centered_fit = predicted_z["fit"] - predicted_z["fit"].mean(axis=0, keepdims=True)
-    _, _, vt = np.linalg.svd(centered_fit.astype(np.float64), full_matrices=False)
-    rank = min(config.dimensions, vt.shape[0])
-    if rank != config.dimensions:
-        raise ValueError(
-            f"family64 requires {config.dimensions} response dimensions; got {rank}"
-        )
-    basis = vt[:rank].T.astype(np.float32)
-    features = {
-        split: np.asarray(values @ basis, dtype=np.float32)
-        for split, values in predicted_z.items()
-    }
+    raw, widths = _family64_source_matrices(expected_ids, blocks, split_ids)
+    augmented = _standardize_family64_sources(raw)
+    predicted = _grouped_ridge_predictions(augmented, coefficients, widths, config)
+    features = _project_family64_features(predicted, config.dimensions)
     metadata = Family64Metadata(
         source_names=config.source_names,
         source_widths=widths,
@@ -745,6 +743,106 @@ def assemble_family64(
         labels=labels,
         metadata=metadata,
     )
+
+
+def _family64_source_matrices(
+    expected_ids: tuple[str, ...],
+    blocks: dict[str, PriorBuild],
+    split_ids: dict[str, tuple[str, ...]],
+) -> tuple[dict[str, np.ndarray], dict[str, int]]:
+    """Validate block axes and concatenate each frozen split in source order."""
+    row_by_id = {hgnc_id: index for index, hgnc_id in enumerate(expected_ids)}
+    split_indices = {
+        split: np.asarray([row_by_id[hgnc_id] for hgnc_id in ids], dtype=np.int64)
+        for split, ids in split_ids.items()
+    }
+    source_parts: dict[str, list[np.ndarray]] = {
+        split: [] for split in ("fit", "tune", "hold_proxy")
+    }
+    widths: dict[str, int] = {}
+    for name, block in blocks.items():
+        if block.hgnc_ids != expected_ids:
+            raise ValueError(f"{name} row axis differs from the GeneCatalog")
+        values = np.asarray(block.matrix, dtype=np.float32)
+        if values.ndim != 2 or values.shape[0] != len(expected_ids):
+            raise ValueError(f"{name} matrix has an invalid row dimension")
+        widths[name] = values.shape[1]
+        for split, indices in split_indices.items():
+            source_parts[split].append(values[indices])
+    return (
+        {
+            split: np.concatenate(parts, axis=1).astype(np.float32)
+            for split, parts in source_parts.items()
+        },
+        widths,
+    )
+
+
+def _standardize_family64_sources(
+    raw: dict[str, np.ndarray],
+) -> dict[str, np.ndarray]:
+    """Fit source scaling on fit rows and append one intercept column."""
+    fit_mean = raw["fit"].mean(axis=0, keepdims=True)
+    fit_scale = raw["fit"].std(axis=0, keepdims=True)
+    fit_scale = np.where(fit_scale > 1.0e-6, fit_scale, 1.0)
+    return {
+        split: np.concatenate(
+            [
+                np.nan_to_num((values - fit_mean) / fit_scale).astype(np.float32),
+                np.ones((values.shape[0], 1), dtype=np.float32),
+            ],
+            axis=1,
+        )
+        for split, values in raw.items()
+    }
+
+
+def _grouped_ridge_predictions(
+    augmented: dict[str, np.ndarray],
+    coefficients: dict[str, np.ndarray],
+    widths: dict[str, int],
+    config: Family64Config,
+) -> dict[str, np.ndarray]:
+    """Fit source-penalized ridge on fit rows and predict every split."""
+    diagonal = np.ones(augmented["fit"].shape[1], dtype=np.float32)
+    cursor = 0
+    for name in config.source_names:
+        end = cursor + widths[name]
+        diagonal[cursor:end] = config.penalties[name]
+        cursor = end
+    diagonal[-1] = 0.0
+    fit_x = augmented["fit"]
+    gram = fit_x.T @ fit_x + np.diag(diagonal * config.ridge_scale)
+    beta = np.linalg.solve(gram, fit_x.T @ coefficients["fit"])
+    return {
+        split: (values @ beta).astype(np.float32) for split, values in augmented.items()
+    }
+
+
+def _project_family64_features(
+    predicted: dict[str, np.ndarray],
+    dimensions: int,
+) -> dict[str, np.ndarray]:
+    """Fit response scaling and SVD on fit predictions, then project all splits."""
+    fit_mean = predicted["fit"].mean(axis=0, keepdims=True)
+    fit_scale = predicted["fit"].std(axis=0, keepdims=True)
+    fit_scale = np.where(fit_scale > 1.0e-6, fit_scale, 1.0)
+    standardized = {
+        split: np.nan_to_num((values - fit_mean) / fit_scale).astype(np.float32)
+        for split, values in predicted.items()
+    }
+    centered_fit = standardized["fit"] - standardized["fit"].mean(axis=0, keepdims=True)
+    _, _, vt = np.linalg.svd(centered_fit.astype(np.float64), full_matrices=False)
+    rank = min(dimensions, vt.shape[0])
+    if rank != dimensions:
+        raise ValueError(
+            f"family64 requires {dimensions} response dimensions; got {rank}"
+        )
+    basis = vt[:rank].T.astype(np.float32)
+    return {
+        split: np.asarray(values @ basis, dtype=np.float32)
+        for split, values in standardized.items()
+    }
 
 
 def compare_baselines(
@@ -961,12 +1059,6 @@ def load_prior_build(
     else:
         metadata = PriorBuildMetadata.model_validate_json(metadata_path.read_bytes())
     return PriorBuild(matrix=matrix, mask=mask, hgnc_ids=hgnc_ids, metadata=metadata)
-
-
-def canonical_json_bytes(model: BaseModel) -> bytes:
-    """Serialize one retained record with stable key order and a final newline."""
-    payload = json.dumps(model.model_dump(mode="json"), indent=2, sort_keys=True)
-    return (payload + "\n").encode()
 
 
 def _prior_build(

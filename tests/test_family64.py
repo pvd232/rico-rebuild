@@ -17,7 +17,11 @@ from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.plans.priors.family64 import declare_noninteraction_family64_experiment
+from rico.plans.priors.family64 import (
+    Family64BaselineArtifacts,
+    Family64SourceArtifacts,
+    declare_noninteraction_family64_experiment,
+)
 from rico.priors.family64 import (
     Family64Config,
     GeneFamilyConfig,
@@ -308,19 +312,21 @@ def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
         return _artifact(tmp_path, name)
 
     experiment = declare_noninteraction_family64_experiment(
-        gene_catalog=artifact("gene_catalog"),
-        hgnc_complete_set=artifact("hgnc_complete_set"),
-        request_manifest=artifact("request_manifest"),
-        source_index=artifact("source_index"),
-        response_chunks={"chunk_000": artifact("chunk_000")},
-        jensen_compartments=artifact("jensen_compartments"),
-        joung_h5ad=artifact("joung_h5ad"),
-        hallmark_gmt=artifact("hallmark_gmt"),
-        protein_domains=artifact("protein_domains"),
-        corum=artifact("corum"),
-        ppi_spectral=artifact("ppi_spectral"),
-        split_identity=artifact("core83"),
-        coefficient_targets=artifact("coefficient_targets"),
+        Family64SourceArtifacts(
+            gene_catalog=artifact("gene_catalog"),
+            hgnc_complete_set=artifact("hgnc_complete_set"),
+            request_manifest=artifact("request_manifest"),
+            source_index=artifact("source_index"),
+            response_chunks={"chunk_000": artifact("chunk_000")},
+            jensen_compartments=artifact("jensen_compartments"),
+            joung_h5ad=artifact("joung_h5ad"),
+            hallmark_gmt=artifact("hallmark_gmt"),
+            protein_domains=artifact("protein_domains"),
+            corum=artifact("corum"),
+            ppi_spectral=artifact("ppi_spectral"),
+            split_identity=artifact("core83"),
+            coefficient_targets=artifact("coefficient_targets"),
+        )
     )
 
     assembler = experiment.variants["canonical"].stages[
@@ -344,22 +350,26 @@ def test_plan_labels_modern_repeat_inputs_separately_from_history(
         return _artifact(tmp_path, name)
 
     experiment = declare_noninteraction_family64_experiment(
-        gene_catalog=artifact("gene_catalog"),
-        hgnc_complete_set=artifact("hgnc_complete_set"),
-        request_manifest=artifact("request_manifest"),
-        source_index=artifact("source_index"),
-        response_chunks={"chunk_000": artifact("chunk_000")},
-        jensen_compartments=artifact("jensen_compartments"),
-        joung_h5ad=artifact("joung_h5ad"),
-        hallmark_gmt=artifact("hallmark_gmt"),
-        protein_domains=artifact("protein_domains"),
-        corum=artifact("corum"),
-        ppi_spectral=artifact("ppi_spectral"),
-        split_identity=artifact("core83"),
-        coefficient_targets=artifact("coefficient_targets"),
-        repeated_gene_family=artifact("repeat_gene_family"),
-        repeated_subcellular=artifact("repeat_subcellular"),
-        repeated_pathway_hallmark=artifact("repeat_pathway_hallmark"),
+        Family64SourceArtifacts(
+            gene_catalog=artifact("gene_catalog"),
+            hgnc_complete_set=artifact("hgnc_complete_set"),
+            request_manifest=artifact("request_manifest"),
+            source_index=artifact("source_index"),
+            response_chunks={"chunk_000": artifact("chunk_000")},
+            jensen_compartments=artifact("jensen_compartments"),
+            joung_h5ad=artifact("joung_h5ad"),
+            hallmark_gmt=artifact("hallmark_gmt"),
+            protein_domains=artifact("protein_domains"),
+            corum=artifact("corum"),
+            ppi_spectral=artifact("ppi_spectral"),
+            split_identity=artifact("core83"),
+            coefficient_targets=artifact("coefficient_targets"),
+        ),
+        Family64BaselineArtifacts(
+            gene_family_repeated=artifact("repeat_gene_family"),
+            subcellular_repeated=artifact("repeat_subcellular"),
+            pathway_hallmark_repeated=artifact("repeat_pathway_hallmark"),
+        ),
     )
 
     stages = experiment.variants["canonical"].stages

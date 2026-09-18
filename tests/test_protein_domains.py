@@ -21,9 +21,6 @@ from rico.cell_types.k562.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
-from rico.cell_types.k562.identifiers import (
-    canonical_json_bytes as identity_json_bytes,
-)
 from rico.config import ProteinDomainConfig
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.protein_domains import declare_protein_domain_experiment
@@ -39,9 +36,7 @@ from rico.priors.uniprot import (
     UniProtResponseChunkIndex,
     read_uniprot_feature_rows,
 )
-from rico.priors.uniprot import (
-    canonical_json_bytes as source_json_bytes,
-)
+from rico.serialization import canonical_model_json_bytes
 
 HTTP_URL = TypeAdapter(HttpUrl)
 
@@ -349,7 +344,7 @@ def test_loader_rejects_changed_features_with_the_same_accessions(
         update={"catalog_sha256": hashlib.sha256(catalog_bytes).hexdigest()}
     )
     request_path = tmp_path / "requests.json"
-    request_bytes = identity_json_bytes(requests)
+    request_bytes = canonical_model_json_bytes(requests)
     request_path.write_bytes(request_bytes)
     response_path = tmp_path / "chunk_000.tsv"
     response_path.write_text(
@@ -381,7 +376,7 @@ def test_loader_rejects_changed_features_with_the_same_accessions(
         ),
     )
     index_path = tmp_path / "index.json"
-    index_path.write_bytes(source_json_bytes(source_index))
+    index_path.write_bytes(canonical_model_json_bytes(source_index))
     response_path.write_text(
         response_path.read_text(encoding="utf-8").replace("PF00001", "PF99999"),
         encoding="utf-8",

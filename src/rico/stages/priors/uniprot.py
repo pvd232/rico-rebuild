@@ -5,7 +5,8 @@ from pathlib import Path
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.priors.uniprot import build_uniprot_source_index, canonical_json_bytes
+from rico.priors.uniprot import build_uniprot_source_index
+from rico.serialization import canonical_model_json_bytes
 
 
 @build(config=BuildConfig)
@@ -24,5 +25,5 @@ def index_uniprot_sources(context: StageContext[BuildConfig]) -> None:
     destination: Path = context.outputs["source_index"]
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
-    temporary.write_bytes(canonical_json_bytes(index))
+    temporary.write_bytes(canonical_model_json_bytes(index))
     temporary.replace(destination)

@@ -21,6 +21,11 @@ from rico.cell_types.k562.gene_panels import (
     build_response_program_panel,
     ordered_values_sha256,
 )
+from rico.config import (
+    ControlProgramPanelConfig,
+    GenePanelConfig,
+    ImmediateEarlyGeneConfig,
+)
 from rico.plans.k562.gene_panels import (
     GEARS_K562_ARCHIVE_SHA256,
     GEARS_K562_POLICY,
@@ -101,8 +106,10 @@ def _build_ieg(tmp_path: Path) -> ImmediateEarlyGeneSet:
     source_bytes, source_sha256 = _write_ieg_source(source)
     return build_immediate_early_gene_set(
         source,
-        expected_source_bytes=source_bytes,
-        expected_source_sha256=source_sha256,
+        ImmediateEarlyGeneConfig(
+            expected_source_bytes=source_bytes,
+            expected_source_sha256=source_sha256,
+        ),
     )
 
 
@@ -173,8 +180,10 @@ def test_rejects_changed_ieg_source_bytes_and_symbols(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="byte count changed"):
         build_immediate_early_gene_set(
             source,
-            expected_source_bytes=source_bytes,
-            expected_source_sha256=source_sha256,
+            ImmediateEarlyGeneConfig(
+                expected_source_bytes=source_bytes,
+                expected_source_sha256=source_sha256,
+            ),
         )
 
     changed = source.read_text().replace("'FOS'", "'FOSX'").encode()
@@ -182,8 +191,10 @@ def test_rejects_changed_ieg_source_bytes_and_symbols(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="accepted 12-gene tuple"):
         build_immediate_early_gene_set(
             source,
-            expected_source_bytes=len(changed),
-            expected_source_sha256=hashlib.sha256(changed).hexdigest(),
+            ImmediateEarlyGeneConfig(
+                expected_source_bytes=len(changed),
+                expected_source_sha256=hashlib.sha256(changed).hexdigest(),
+            ),
         )
 
 
@@ -196,7 +207,7 @@ def test_builds_ieg_excluded_control_program_panel(tmp_path: Path) -> None:
         raw,
         qc_record,
         _build_ieg(tmp_path),
-        n_top_genes=5,
+        ControlProgramPanelConfig(n_top_genes=5),
     )
 
     assert panel.method == "scanpy.pp.highly_variable_genes"
@@ -226,8 +237,9 @@ def test_treated_expression_cannot_change_control_panel(tmp_path: Path) -> None:
     second_qc = _write_panel_atlas(second, treated_offset=10_000)
     ieg = _build_ieg(tmp_path)
 
-    first_panel = build_control_program_panel(first, first_qc, ieg, n_top_genes=5)
-    second_panel = build_control_program_panel(second, second_qc, ieg, n_top_genes=5)
+    config = ControlProgramPanelConfig(n_top_genes=5)
+    first_panel = build_control_program_panel(first, first_qc, ieg, config)
+    second_panel = build_control_program_panel(second, second_qc, ieg, config)
 
     assert first_panel.selected_gene_ids == second_panel.selected_gene_ids
     assert first_panel.selected_gene_ids_sha256 == second_panel.selected_gene_ids_sha256
@@ -241,7 +253,9 @@ def test_rebuilds_ordered_gears_response_panel_and_retains_iegs(
     raw = tmp_path / "raw.h5ad"
     qc_record = _write_panel_atlas(raw)
     ieg = _build_ieg(tmp_path)
-    control = build_control_program_panel(raw, qc_record, ieg, n_top_genes=5)
+    control = build_control_program_panel(
+        raw, qc_record, ieg, ControlProgramPanelConfig(n_top_genes=5)
+    )
     response_indices = (8, 6, 12, 7, 15)
     archive = tmp_path / "gears.zip"
     gene_ids = _write_gears_archive(archive, raw, response_indices)
@@ -251,10 +265,11 @@ def test_rebuilds_ordered_gears_response_panel_and_retains_iegs(
         raw,
         ieg,
         control,
-        archive_member="replogle_k562_essential/perturb_processed.h5ad",
-        expected_gene_count=len(gene_ids),
-        expected_gene_ids_sha256=ordered_values_sha256(gene_ids),
-        source_archive_sha256="a" * 64,
+        GenePanelConfig(
+            expected_gene_count=len(gene_ids),
+            expected_gene_ids_sha256=ordered_values_sha256(gene_ids),
+            source_archive_sha256="a" * 64,
+        ),
     )
 
     assert tuple(gene.ensembl_gene_id for gene in response.genes) == gene_ids
@@ -270,7 +285,9 @@ def test_rejects_changed_gears_response_order(tmp_path: Path) -> None:
     raw = tmp_path / "raw.h5ad"
     qc_record = _write_panel_atlas(raw)
     ieg = _build_ieg(tmp_path)
-    control = build_control_program_panel(raw, qc_record, ieg, n_top_genes=5)
+    control = build_control_program_panel(
+        raw, qc_record, ieg, ControlProgramPanelConfig(n_top_genes=5)
+    )
     archive = tmp_path / "gears.zip"
     gene_ids = _write_gears_archive(archive, raw, (6, 7, 8))
 
@@ -280,10 +297,11 @@ def test_rejects_changed_gears_response_order(tmp_path: Path) -> None:
             raw,
             ieg,
             control,
-            archive_member="replogle_k562_essential/perturb_processed.h5ad",
-            expected_gene_count=len(gene_ids),
-            expected_gene_ids_sha256="0" * 64,
-            source_archive_sha256="a" * 64,
+            GenePanelConfig(
+                expected_gene_count=len(gene_ids),
+                expected_gene_ids_sha256="0" * 64,
+                source_archive_sha256="a" * 64,
+            ),
         )
 
 

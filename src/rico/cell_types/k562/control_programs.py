@@ -271,6 +271,20 @@ class ControlResiduals:
 
 
 @dataclass(frozen=True)
+class _ControlResidualSource:
+    """Carry the immutable atlas slice consumed by residualization."""
+
+    expression: np.ndarray
+    cell_ids: np.ndarray
+    gene_ids: tuple[str, ...]
+    mito: np.ndarray
+    ieg_score: np.ndarray
+    present_iegs: tuple[str, ...]
+    missing_iegs: tuple[str, ...]
+    cell_ids_sha256: str
+
+
+@dataclass(frozen=True)
 class ControlProgramFit:
     """Carry deterministic cNMF arrays before persistence."""
 
@@ -350,95 +364,107 @@ def array_sha256(value: np.ndarray) -> str:
     return digest.hexdigest()
 
 
-def build_control_residuals(
+def _control_rows(
+    atlas: FastH5ADLoader,
+    panel: ControlProgramPanel,
+    control_label: str,
+) -> tuple[np.ndarray, np.ndarray, str]:
+    """Return the panel-bound control rows, identifiers, and axis digest."""
+    labels = atlas.read_obs_column("gene").astype(str)
+    rows = np.flatnonzero(labels == control_label).astype(np.int64)
+    if rows.size != panel.fitted_cell_count:
+        raise ValueError("slim-atlas control-cell count differs from the control panel")
+    cell_ids = atlas.obs_names[rows].astype(str)
+    digest = ordered_values_sha256(tuple(cell_ids.tolist()))
+    if digest != panel.fitted_cell_ids_sha256:
+        raise ValueError("slim-atlas control-cell order differs from the panel")
+    return rows, cell_ids, digest
+
+
+def _ieg_score(
+    atlas: FastH5ADLoader,
+    rows: np.ndarray,
+    requested_symbols: tuple[str, ...],
+) -> tuple[np.ndarray, tuple[str, ...], tuple[str, ...]]:
+    """Resolve unique IEG symbols and average their expression per control cell."""
+    symbol_to_indices: dict[str, list[int]] = {}
+    for index, symbol in enumerate(atlas.read_var_column("gene_name").astype(str)):
+        symbol_to_indices.setdefault(symbol, []).append(index)
+    duplicated = tuple(
+        symbol
+        for symbol in requested_symbols
+        if len(symbol_to_indices.get(symbol, ())) > 1
+    )
+    if duplicated:
+        raise ValueError(
+            f"slim atlas has ambiguous immediate-early-gene symbols: {duplicated}"
+        )
+    present = tuple(
+        symbol
+        for symbol in requested_symbols
+        if len(symbol_to_indices.get(symbol, ())) == 1
+    )
+    if not present:
+        raise ValueError("slim atlas contains none of the declared IEG symbols")
+    missing = tuple(symbol for symbol in requested_symbols if symbol not in present)
+    columns = np.asarray(
+        [symbol_to_indices[symbol][0] for symbol in present], dtype=np.int64
+    )
+    score = (
+        atlas.read_X_rows_cols(row_idx=rows, col_idx=columns)
+        .astype(np.float32)
+        .mean(axis=1)
+    )
+    return score, present, missing
+
+
+def _load_control_residual_source(
     slim_h5ad: Path,
     panel: ControlProgramPanel,
-    *,
-    control_label: str = "non-targeting",
-) -> ControlResiduals:
-    """Residualize selected log1p control expression against mito and IEG scores."""
-    if control_label != panel.control_label:
-        raise ValueError("configured control label differs from the typed panel")
+    control_label: str,
+) -> _ControlResidualSource:
+    """Read and validate the exact atlas slice required for residualization."""
     atlas_metadata = read_slim_atlas_metadata(slim_h5ad)
     with FastH5ADLoader(slim_h5ad) as atlas:
         _validate_slim_atlas(atlas, atlas_metadata)
-        required_obs = {"gene", "mitopercent"}
-        missing_obs = required_obs.difference(atlas.obs_keys)
+        missing_obs = {"gene", "mitopercent"}.difference(atlas.obs_keys)
         if missing_obs:
             raise ValueError(
                 f"slim atlas lacks required obs fields: {sorted(missing_obs)}"
             )
         if "gene_name" not in atlas.var_keys:
             raise ValueError("slim atlas lacks var['gene_name']")
-
-        labels = atlas.read_obs_column("gene").astype(str)
-        control_rows = np.flatnonzero(labels == control_label).astype(np.int64)
-        if control_rows.size != panel.fitted_cell_count:
-            raise ValueError(
-                "slim-atlas control-cell count differs from the control panel"
-            )
-        cell_ids = atlas.obs_names[control_rows].astype(str)
-        cell_digest = ordered_values_sha256(tuple(cell_ids.tolist()))
-        if cell_digest != panel.fitted_cell_ids_sha256:
-            raise ValueError("slim-atlas control-cell order differs from the panel")
-
-        # The accepted MANTRA builder sorted the supplied gene list before
-        # matrix extraction. The typed panel still owns membership.
-        control_gene_ids = tuple(sorted(panel.selected_gene_ids))
-        selected = atlas.read_selected(
-            row_idx=control_rows,
-            gene_ids=control_gene_ids,
-        )
+        rows, cell_ids, cell_digest = _control_rows(atlas, panel, control_label)
+        gene_ids = tuple(sorted(panel.selected_gene_ids))
+        selected = atlas.read_selected(row_idx=rows, gene_ids=gene_ids)
         if selected.missing_gene_ids:
             raise ValueError(
                 f"slim atlas lacks control-panel genes: {selected.missing_gene_ids[:8]}"
             )
-        expression = np.asarray(selected.values, dtype=np.float32, order="C")
+        ieg_score, present_iegs, missing_iegs = _ieg_score(
+            atlas, rows, panel.immediate_early_genes
+        )
+        return _ControlResidualSource(
+            expression=np.asarray(selected.values, dtype=np.float32, order="C"),
+            cell_ids=cell_ids,
+            gene_ids=gene_ids,
+            mito=atlas.read_obs_column("mitopercent")[rows].astype(np.float32),
+            ieg_score=ieg_score,
+            present_iegs=present_iegs,
+            missing_iegs=missing_iegs,
+            cell_ids_sha256=cell_digest,
+        )
 
-        symbols = atlas.read_var_column("gene_name").astype(str)
-        symbol_to_indices: dict[str, list[int]] = {}
-        for index, symbol in enumerate(symbols.tolist()):
-            symbol_to_indices.setdefault(symbol, []).append(index)
-        duplicated_iegs = tuple(
-            symbol
-            for symbol in panel.immediate_early_genes
-            if len(symbol_to_indices.get(symbol, ())) > 1
-        )
-        if duplicated_iegs:
-            raise ValueError(
-                "slim atlas has ambiguous immediate-early-gene symbols: "
-                f"{duplicated_iegs}"
-            )
-        present_iegs = tuple(
-            symbol
-            for symbol in panel.immediate_early_genes
-            if len(symbol_to_indices.get(symbol, ())) == 1
-        )
-        missing_iegs = tuple(
-            symbol
-            for symbol in panel.immediate_early_genes
-            if symbol not in present_iegs
-        )
-        if not present_iegs:
-            raise ValueError("slim atlas contains none of the declared IEG symbols")
-        ieg_columns = np.asarray(
-            [symbol_to_indices[symbol][0] for symbol in present_iegs],
-            dtype=np.int64,
-        )
-        ieg_score = (
-            atlas.read_X_rows_cols(
-                row_idx=control_rows,
-                col_idx=ieg_columns,
-            )
-            .astype(np.float32)
-            .mean(axis=1)
-        )
-        mito = atlas.read_obs_column("mitopercent")[control_rows].astype(np.float32)
 
+def _residualize_control_expression(
+    expression: np.ndarray,
+    mito: np.ndarray,
+    ieg_score: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Regress two covariates and shift every gene to a nonnegative minimum."""
     covariates = np.stack((_zscore(mito), _zscore(ieg_score)), axis=1)
     design = np.concatenate(
-        (covariates, np.ones((covariates.shape[0], 1), dtype=np.float32)),
-        axis=1,
+        (covariates, np.ones((covariates.shape[0], 1), dtype=np.float32)), axis=1
     )
     coefficients = np.linalg.pinv(design.T @ design).astype(np.float32) @ (
         design.T @ expression
@@ -451,22 +477,37 @@ def build_control_residuals(
     ).astype(np.float32)
     minimum = residuals.min(axis=0)
     shifts = np.where(minimum < 0.0, -minimum, 0.0).astype(np.float32)
-    residuals = np.asarray(residuals + shifts, dtype=np.float32, order="C")
-    if not np.isfinite(residuals).all() or (residuals < 0.0).any():
+    shifted = np.asarray(residuals + shifts, dtype=np.float32, order="C")
+    if not np.isfinite(shifted).all() or (shifted < 0.0).any():
         raise ValueError("control residuals must be finite and non-negative")
+    return shifted, coefficients, shifts
 
-    gene_ids = np.asarray(control_gene_ids, dtype=str)
+
+def build_control_residuals(
+    slim_h5ad: Path,
+    panel: ControlProgramPanel,
+    *,
+    control_label: str = "non-targeting",
+) -> ControlResiduals:
+    """Residualize selected log1p control expression against mito and IEG scores."""
+    if control_label != panel.control_label:
+        raise ValueError("configured control label differs from the typed panel")
+    source = _load_control_residual_source(slim_h5ad, panel, control_label)
+    residuals, coefficients, shifts = _residualize_control_expression(
+        source.expression, source.mito, source.ieg_score
+    )
+    gene_ids = np.asarray(source.gene_ids, dtype=str)
     metadata = ControlResidualsMetadata(
         method="linear_covariate_residuals_with_gene_shift",
         control_label=control_label,
-        control_cell_count=int(control_rows.size),
+        control_cell_count=int(source.cell_ids.size),
         control_gene_count=int(gene_ids.size),
-        control_cell_ids_sha256=cell_digest,
-        control_gene_ids_sha256=ordered_values_sha256(control_gene_ids),
+        control_cell_ids_sha256=source.cell_ids_sha256,
+        control_gene_ids_sha256=ordered_values_sha256(source.gene_ids),
         gene_ordering="lexicographic Ensembl gene identifier",
         covariates=CONTROL_RESIDUAL_COVARIATES,
-        immediate_early_genes_present=present_iegs,
-        immediate_early_genes_missing=missing_iegs,
+        immediate_early_genes_present=source.present_iegs,
+        immediate_early_genes_missing=source.missing_iegs,
         covariate_regression_includes_intercept=True,
         expression_shift_nonnegative=True,
         residuals_sha256=array_sha256(residuals),
@@ -475,7 +516,7 @@ def build_control_residuals(
     )
     return ControlResiduals(
         residuals=residuals,
-        cell_ids=cell_ids,
+        cell_ids=source.cell_ids,
         gene_ids=gene_ids,
         regression_coefficients=coefficients,
         gene_shifts=shifts,
@@ -485,19 +526,9 @@ def build_control_residuals(
 
 def fit_control_programs(
     residuals: np.ndarray,
+    config: ControlProgramBankConfig,
     *,
-    components: int,
-    restarts: int,
-    max_iterations: int,
-    tolerance: float,
-    random_seed: int,
-    program_regularization: float,
-    usage_regularization: float,
-    l1_ratio: float,
-    consensus_initializations: int,
-    minimum_run_coverage: float,
     device: str,
-    compile_updates: bool,
 ) -> ControlProgramFit:
     """Fit GPU-resident batched NMF and deterministic CPU consensus KMeans."""
     values = np.asarray(residuals, dtype=np.float32, order="C")
@@ -505,17 +536,19 @@ def fit_control_programs(
         raise ValueError("control residuals must be a two-dimensional matrix")
     if not np.isfinite(values).all() or (values < 0.0).any():
         raise ValueError("control residuals must be finite and non-negative")
-    configure_cuda_determinism(random_seed)
+    configure_cuda_determinism(config.random_seed)
     if device.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA is required for the accepted control-program build")
     value_tensor = torch.from_numpy(values).to(device=device, dtype=torch.float32)
     cells, genes = values.shape
+    restarts = config.restarts
+    components = config.nominal_components
     usages = (
         torch.abs(
             torch.randn(
                 restarts,
                 cells,
-                components,
+                config.nominal_components,
                 device=device,
                 dtype=torch.float32,
             )
@@ -526,7 +559,7 @@ def fit_control_programs(
         torch.abs(
             torch.randn(
                 restarts,
-                components,
+                config.nominal_components,
                 genes,
                 device=device,
                 dtype=torch.float32,
@@ -534,17 +567,19 @@ def fit_control_programs(
         )
         * 0.1
     )
-    l1_usage = usage_regularization * l1_ratio
-    l2_usage = usage_regularization * (1.0 - l1_ratio)
-    l1_program = program_regularization * l1_ratio
-    l2_program = program_regularization * (1.0 - l1_ratio)
+    l1_usage = config.usage_regularization * config.l1_ratio
+    l2_usage = config.usage_regularization * (1.0 - config.l1_ratio)
+    l1_program = config.program_regularization * config.l1_ratio
+    l2_program = config.program_regularization * (1.0 - config.l1_ratio)
     step_programs = (
-        torch.compile(_update_programs) if compile_updates else _update_programs
+        torch.compile(_update_programs) if config.compile_updates else _update_programs
     )
-    step_usages = torch.compile(_update_usages) if compile_updates else _update_usages
+    step_usages = (
+        torch.compile(_update_usages) if config.compile_updates else _update_usages
+    )
     completed_iterations = 0
     epsilon = 1.0e-9
-    for iteration in range(max_iterations):
+    for iteration in range(config.max_iterations):
         programs = step_programs(
             programs,
             usages,
@@ -566,9 +601,9 @@ def fit_control_programs(
         programs.clamp_(min=epsilon, max=1.0e4)
         usages.clamp_(min=epsilon, max=1.0e4)
         completed_iterations = iteration + 1
-        if iteration % 10 == 0 or iteration == max_iterations - 1:
+        if iteration % 10 == 0 or iteration == config.max_iterations - 1:
             error = _root_mean_square_error(value_tensor, usages, programs)
-            if float(error.mean().item()) < tolerance:
+            if float(error.mean().item()) < config.tolerance:
                 break
 
     program_array = programs.detach().cpu().numpy().astype(np.float32, copy=False)
@@ -579,8 +614,8 @@ def fit_control_programs(
     )
     consensus = KMeans(
         n_clusters=components,
-        random_state=random_seed,
-        n_init=cast(Any, consensus_initializations),
+        random_state=config.random_seed,
+        n_init=cast(Any, config.consensus_initializations),
         max_iter=300,
         tol=1.0e-4,
         algorithm="lloyd",
@@ -592,7 +627,7 @@ def fit_control_programs(
         present = np.unique(labels[restart * components : (restart + 1) * components])
         coverage[present] += 1.0
     coverage /= float(restarts)
-    stable = coverage >= minimum_run_coverage
+    stable = coverage >= config.minimum_run_coverage
     return ControlProgramFit(
         programs=np.clip(centers[stable].T, 0.0, None).astype(np.float32),
         programs_all=np.asarray(programs_all, dtype=np.float32),
@@ -611,18 +646,8 @@ def fit_control_program_bank(
     """Fit cNMF and diagnose the final bank on its control-cell training matrix."""
     fit = fit_control_programs(
         residuals,
-        components=config.nominal_components,
-        restarts=config.restarts,
-        max_iterations=config.max_iterations,
-        tolerance=config.tolerance,
-        random_seed=config.random_seed,
-        program_regularization=config.program_regularization,
-        usage_regularization=config.usage_regularization,
-        l1_ratio=config.l1_ratio,
-        consensus_initializations=config.consensus_initializations,
-        minimum_run_coverage=config.minimum_run_coverage,
+        config,
         device=device,
-        compile_updates=config.compile_updates,
     )
     values = torch.from_numpy(np.asarray(residuals, dtype=np.float32, order="C")).to(
         device=device, dtype=torch.float32
@@ -672,22 +697,19 @@ def build_control_program_bank(
         }
         if set(archive.files) != required:
             raise ValueError("control residual archive has an unexpected schema")
-        residuals = np.asarray(archive["residuals"], dtype=np.float32)
-        cell_ids = np.asarray(archive["cell_ids"]).astype(str)
-        gene_ids = np.asarray(archive["gene_ids"]).astype(str)
-        coefficients = np.asarray(archive["regression_coefficients"], dtype=np.float32)
-        shifts = np.asarray(archive["gene_shifts"], dtype=np.float32)
-    _validate_residual_archive(
-        residuals,
-        cell_ids,
-        gene_ids,
-        coefficients,
-        shifts,
-        residual_metadata,
-        panel,
-    )
+        loaded = ControlResiduals(
+            residuals=np.asarray(archive["residuals"], dtype=np.float32),
+            cell_ids=np.asarray(archive["cell_ids"]).astype(str),
+            gene_ids=np.asarray(archive["gene_ids"]).astype(str),
+            regression_coefficients=np.asarray(
+                archive["regression_coefficients"], dtype=np.float32
+            ),
+            gene_shifts=np.asarray(archive["gene_shifts"], dtype=np.float32),
+            metadata=residual_metadata,
+        )
+    _validate_residual_archive(loaded, panel)
     fit = fit_control_program_bank(
-        residuals,
+        loaded.residuals,
         config,
         device=device,
     )
@@ -700,8 +722,8 @@ def build_control_program_bank(
     metadata = ControlProgramBankMetadata(
         method="gpu_batched_cnmf_cpu_consensus",
         producer_recipe=reviewed_control_program_recipe(),
-        control_cell_count=int(residuals.shape[0]),
-        control_gene_count=int(residuals.shape[1]),
+        control_cell_count=int(loaded.residuals.shape[0]),
+        control_gene_count=int(loaded.residuals.shape[1]),
         nominal_rank=config.nominal_components,
         realized_rank=realized_rank,
         restarts=config.restarts,
@@ -728,7 +750,7 @@ def build_control_program_bank(
         maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
         run_coverage=tuple(float(value) for value in fit.run_coverage),
     )
-    return fit, cell_ids, gene_ids, metadata
+    return fit, loaded.cell_ids, loaded.gene_ids, metadata
 
 
 def write_control_residuals(
@@ -926,44 +948,73 @@ def _root_mean_square_error(
 
 
 def _validate_residual_archive(
-    residuals: np.ndarray,
-    cell_ids: np.ndarray,
-    gene_ids: np.ndarray,
-    coefficients: np.ndarray,
-    shifts: np.ndarray,
-    metadata: ControlResidualsMetadata,
+    loaded: ControlResiduals,
     panel: ControlProgramPanel,
 ) -> None:
     """Reject altered residual arrays, axes, panel identity, or shapes."""
+    _validate_residual_contract(loaded.metadata, panel)
+    _validate_residual_shapes(loaded)
+    if tuple(loaded.gene_ids.tolist()) != tuple(sorted(panel.selected_gene_ids)):
+        raise ValueError("control residual gene axis differs from the typed panel")
+    _validate_residual_digests(loaded)
+
+
+def _validate_residual_contract(
+    metadata: ControlResidualsMetadata,
+    panel: ControlProgramPanel,
+) -> None:
+    """Require residual metadata to describe the supplied control panel."""
     if metadata.control_cell_count != panel.fitted_cell_count:
         raise ValueError("control residual cell count differs from the typed panel")
     if metadata.control_cell_ids_sha256 != panel.fitted_cell_ids_sha256:
         raise ValueError("control residual cell axis differs from the typed panel")
     if metadata.control_gene_count != panel.selected_gene_count:
         raise ValueError("control residual gene count differs from the typed panel")
-    if residuals.shape != (metadata.control_cell_count, metadata.control_gene_count):
+
+
+def _validate_residual_shapes(loaded: ControlResiduals) -> None:
+    """Require every residual archive member to have its declared shape."""
+    metadata = loaded.metadata
+    if loaded.residuals.shape != (
+        metadata.control_cell_count,
+        metadata.control_gene_count,
+    ):
         raise ValueError("control residual shape differs from its metadata")
-    if cell_ids.shape != (metadata.control_cell_count,):
+    if loaded.cell_ids.shape != (metadata.control_cell_count,):
         raise ValueError("control residual cell axis differs from its metadata")
-    if gene_ids.shape != (metadata.control_gene_count,):
+    if loaded.gene_ids.shape != (metadata.control_gene_count,):
         raise ValueError("control residual gene axis differs from its metadata")
-    if tuple(gene_ids.tolist()) != tuple(sorted(panel.selected_gene_ids)):
-        raise ValueError("control residual gene axis differs from the typed panel")
+    expected_coefficient_shape = (
+        len(CONTROL_RESIDUAL_COVARIATES) + 1,
+        len(loaded.gene_ids),
+    )
+    if loaded.regression_coefficients.shape != expected_coefficient_shape:
+        raise ValueError("control regression coefficient shape differs from metadata")
+    if loaded.gene_shifts.shape != (len(loaded.gene_ids),):
+        raise ValueError("control gene-shift shape differs from metadata")
+
+
+def _validate_residual_digests(loaded: ControlResiduals) -> None:
+    """Recompute every immutable digest stored beside the residual archive."""
+    metadata = loaded.metadata
     if (
-        ordered_values_sha256(tuple(cell_ids.tolist()))
+        ordered_values_sha256(tuple(loaded.cell_ids.tolist()))
         != metadata.control_cell_ids_sha256
     ):
         raise ValueError("control residual cell-axis digest changed")
     if (
-        ordered_values_sha256(tuple(gene_ids.tolist()))
+        ordered_values_sha256(tuple(loaded.gene_ids.tolist()))
         != metadata.control_gene_ids_sha256
     ):
         raise ValueError("control residual gene-axis digest changed")
-    if array_sha256(residuals) != metadata.residuals_sha256:
+    if array_sha256(loaded.residuals) != metadata.residuals_sha256:
         raise ValueError("control residual values changed")
-    if array_sha256(coefficients) != metadata.regression_coefficients_sha256:
+    if (
+        array_sha256(loaded.regression_coefficients)
+        != metadata.regression_coefficients_sha256
+    ):
         raise ValueError("control regression coefficients changed")
-    if array_sha256(shifts) != metadata.gene_shifts_sha256:
+    if array_sha256(loaded.gene_shifts) != metadata.gene_shifts_sha256:
         raise ValueError("control gene shifts changed")
 
 

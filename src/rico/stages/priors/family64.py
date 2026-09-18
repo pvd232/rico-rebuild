@@ -21,12 +21,12 @@ from rico.priors.family64 import (
     build_joung_tfatlas,
     build_pathway_hallmark,
     build_subcellular,
-    canonical_json_bytes,
     compare_baselines,
     compare_family64_baselines,
     load_prior_build,
 )
 from rico.priors.protein_domains import load_protein_domain_inputs
+from rico.serialization import canonical_model_json_bytes
 
 _PriorBuildStageContext = (
     StageContext[GeneFamilyConfig]
@@ -130,8 +130,10 @@ def _publish_family64(
     if comparison.classification == "repeat_mismatch":
         raise ValueError("independent family64 repeat differs from the candidate")
     _write_family64_atomic(context.outputs["prior"], result)
-    _write_atomic(context.outputs["metadata"], canonical_json_bytes(result.metadata))
-    _write_atomic(context.outputs["comparison"], canonical_json_bytes(comparison))
+    _write_atomic(
+        context.outputs["metadata"], canonical_model_json_bytes(result.metadata)
+    )
+    _write_atomic(context.outputs["comparison"], canonical_model_json_bytes(comparison))
 
 
 def _publish_result(
@@ -151,8 +153,10 @@ def _publish_result(
     if comparison.classification == "repeat_mismatch":
         raise ValueError("independent modern repeat differs from the candidate build")
     _write_npz_atomic(context.outputs["prior"], result)
-    _write_atomic(context.outputs["metadata"], canonical_json_bytes(result.metadata))
-    _write_atomic(context.outputs["comparison"], canonical_json_bytes(comparison))
+    _write_atomic(
+        context.outputs["metadata"], canonical_model_json_bytes(result.metadata)
+    )
+    _write_atomic(context.outputs["comparison"], canonical_model_json_bytes(comparison))
 
 
 def _optional_build(

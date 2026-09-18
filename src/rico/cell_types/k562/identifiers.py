@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.identifiers import GeneCatalog, GeneIdentity
+from rico.serialization import canonical_model_json_bytes
 
 TARGET_GENE_COUNT = 2_057
 UNIPROT_CHUNK_SIZE = 64
@@ -244,67 +245,82 @@ class UniProtFeatureRequestManifest(K562IdentifierModel):
     @model_validator(mode="after")
     def validate_request_partition(self) -> Self:
         """Require exact gene ownership, digest identity, and chunk partitioning."""
-        hgnc_ids = tuple(record.hgnc_id for record in self.gene_accessions)
-        if hgnc_ids != tuple(sorted(hgnc_ids)) or len(hgnc_ids) != len(set(hgnc_ids)):
-            raise ValueError(
-                "protein gene accessions must have unique ordered HGNC IDs"
-            )
-        if self.protein_gene_count != len(self.gene_accessions):
-            raise ValueError("protein gene count differs from accession records")
-        excluded_ids = tuple(record.hgnc_id for record in self.excluded_genes)
-        if excluded_ids != tuple(sorted(excluded_ids)) or len(excluded_ids) != len(
-            set(excluded_ids)
-        ):
-            raise ValueError("excluded genes must have unique ordered HGNC IDs")
-        if set(hgnc_ids) & set(excluded_ids):
-            raise ValueError("one HGNC gene is both protein-eligible and excluded")
-        if (
-            self.protein_gene_count + len(self.excluded_genes)
-            != self.catalog_gene_count
-        ):
-            raise ValueError("protein eligibility does not partition the gene catalog")
-        expected_accessions = tuple(
-            sorted(
-                {
-                    accession
-                    for record in self.gene_accessions
-                    for accession in record.accessions
-                }
-            )
+        _validate_protein_gene_partition(
+            self.gene_accessions,
+            self.excluded_genes,
+            self.protein_gene_count,
+            self.catalog_gene_count,
         )
-        if self.accessions != expected_accessions:
-            raise ValueError("request accessions differ from gene assignments")
-        accession_bytes = ("\n".join(self.accessions) + "\n").encode("utf-8")
-        if hashlib.sha256(accession_bytes).hexdigest() != self.accession_list_sha256:
-            raise ValueError("accession-list digest does not match its bytes")
-        expected_indices = tuple(range(len(self.chunks)))
-        if tuple(chunk.chunk_index for chunk in self.chunks) != expected_indices:
-            raise ValueError("request chunks must have consecutive indexes")
-        if tuple(
-            accession for chunk in self.chunks for accession in chunk.accessions
-        ) != (self.accessions):
-            raise ValueError("request chunks do not partition the accession universe")
-        for chunk in self.chunks:
-            if chunk.request_id != f"chunk_{chunk.chunk_index:03d}":
-                raise ValueError("request ID differs from its chunk index")
-            if chunk.size != len(chunk.accessions):
-                raise ValueError("request size differs from its accession count")
-            if chunk.fields != UNIPROT_FIELDS:
-                raise ValueError(
-                    "request fields differ from the shared feature contract"
-                )
-            expected_query = "accession:(" + " OR ".join(chunk.accessions) + ")"
-            if chunk.query != expected_query:
-                raise ValueError("request query differs from its accessions")
-            if chunk.url != _request_url(expected_query, chunk.size):
-                raise ValueError("request URL differs from its query and fields")
+        _validate_accession_universe(
+            self.gene_accessions,
+            self.accessions,
+            self.accession_list_sha256,
+        )
+        _validate_request_chunks(self.chunks, self.accessions)
         return self
 
 
-def canonical_json_bytes(model: BaseModel) -> bytes:
-    """Serialize one persisted model with stable key order and a final newline."""
-    payload = json.dumps(model.model_dump(mode="json"), indent=2, sort_keys=True)
-    return (payload + "\n").encode("utf-8")
+def _validate_protein_gene_partition(
+    assignments: tuple[ProteinGeneAccessions, ...],
+    excluded: tuple[ExcludedProteinGene, ...],
+    protein_gene_count: int,
+    catalog_gene_count: int,
+) -> None:
+    """Require disjoint ordered records covering the complete gene catalog."""
+    hgnc_ids = tuple(record.hgnc_id for record in assignments)
+    if hgnc_ids != tuple(sorted(set(hgnc_ids))):
+        raise ValueError("protein gene accessions must have unique ordered HGNC IDs")
+    if protein_gene_count != len(assignments):
+        raise ValueError("protein gene count differs from accession records")
+    excluded_ids = tuple(record.hgnc_id for record in excluded)
+    if excluded_ids != tuple(sorted(set(excluded_ids))):
+        raise ValueError("excluded genes must have unique ordered HGNC IDs")
+    if set(hgnc_ids) & set(excluded_ids):
+        raise ValueError("one HGNC gene is both protein-eligible and excluded")
+    if protein_gene_count + len(excluded) != catalog_gene_count:
+        raise ValueError("protein eligibility does not partition the gene catalog")
+
+
+def _validate_accession_universe(
+    assignments: tuple[ProteinGeneAccessions, ...],
+    accessions: tuple[str, ...],
+    expected_sha256: str,
+) -> None:
+    """Require the accession axis and its digest to match gene assignments."""
+    assigned = tuple(
+        sorted({accession for record in assignments for accession in record.accessions})
+    )
+    if accessions != assigned:
+        raise ValueError("request accessions differ from gene assignments")
+    accession_bytes = ("\n".join(accessions) + "\n").encode()
+    if hashlib.sha256(accession_bytes).hexdigest() != expected_sha256:
+        raise ValueError("accession-list digest does not match its bytes")
+
+
+def _validate_request_chunks(
+    chunks: tuple[UniProtRequestChunk, ...],
+    accessions: tuple[str, ...],
+) -> None:
+    """Require consecutive chunks to partition and faithfully encode accessions."""
+    if tuple(chunk.chunk_index for chunk in chunks) != tuple(range(len(chunks))):
+        raise ValueError("request chunks must have consecutive indexes")
+    if (
+        tuple(accession for chunk in chunks for accession in chunk.accessions)
+        != accessions
+    ):
+        raise ValueError("request chunks do not partition the accession universe")
+    for chunk in chunks:
+        expected_query = "accession:(" + " OR ".join(chunk.accessions) + ")"
+        if chunk.request_id != f"chunk_{chunk.chunk_index:03d}":
+            raise ValueError("request ID differs from its chunk index")
+        if chunk.size != len(chunk.accessions):
+            raise ValueError("request size differs from its accession count")
+        if chunk.fields != UNIPROT_FIELDS:
+            raise ValueError("request fields differ from the shared feature contract")
+        if chunk.query != expected_query:
+            raise ValueError("request query differs from its accessions")
+        if chunk.url != _request_url(expected_query, chunk.size):
+            raise ValueError("request URL differs from its query and fields")
 
 
 def build_k562_gene_catalog(
@@ -560,7 +576,7 @@ def _build_uniprot_manifest(
         for index, start in enumerate(range(0, len(accessions), UNIPROT_CHUNK_SIZE))
     )
     return UniProtFeatureRequestManifest(
-        catalog_sha256=hashlib.sha256(canonical_json_bytes(catalog)).hexdigest(),
+        catalog_sha256=hashlib.sha256(canonical_model_json_bytes(catalog)).hexdigest(),
         protein_gene_count=len(assignments),
         gene_accessions=tuple(assignments),
         excluded_genes=tuple(excluded),

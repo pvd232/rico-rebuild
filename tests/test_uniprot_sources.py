@@ -17,7 +17,6 @@ from rico.cell_types.k562.identifiers import (
     ProteinGeneAccessions,
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
-    canonical_json_bytes,
 )
 from rico.plans.priors.uniprot import declare_uniprot_source_experiment
 from rico.priors.uniprot import (
@@ -25,9 +24,7 @@ from rico.priors.uniprot import (
     UniProtResponsePinManifest,
     build_uniprot_source_index,
 )
-from rico.priors.uniprot import (
-    canonical_json_bytes as source_json_bytes,
-)
+from rico.serialization import canonical_model_json_bytes
 
 HEADER = (
     "Entry\tGene Ontology (molecular function)\t"
@@ -99,7 +96,7 @@ def _request_manifest() -> UniProtFeatureRequestManifest:
 def _write_fixture(tmp_path: Path):
     manifest = _request_manifest()
     request_path = tmp_path / "requests.json"
-    request_bytes = canonical_json_bytes(manifest)
+    request_bytes = canonical_model_json_bytes(manifest)
     request_path.write_bytes(request_bytes)
     responses = {
         "chunk_000": HEADER + "P00002\t\t\t\t\t\t\nP00001\t\t\t\t\t\t\n",
@@ -128,7 +125,7 @@ def _write_fixture(tmp_path: Path):
         chunks=tuple(chunk_pins),
     )
     pin_path = tmp_path / "pins.json"
-    pin_path.write_bytes(source_json_bytes(pins))
+    pin_path.write_bytes(canonical_model_json_bytes(pins))
     return manifest, request_path, pin_path, response_paths
 
 
@@ -185,7 +182,7 @@ def test_source_index_rejects_unrequested_accession(tmp_path: Path) -> None:
             )
         }
     )
-    pin_path.write_bytes(source_json_bytes(changed))
+    pin_path.write_bytes(canonical_model_json_bytes(changed))
 
     with pytest.raises(ValueError, match="unrequested accessions"):
         build_uniprot_source_index(request_path, pin_path, responses)

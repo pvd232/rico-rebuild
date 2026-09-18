@@ -5,10 +5,8 @@ from pathlib import Path
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.identifiers import (
-    build_k562_gene_catalog,
-    canonical_json_bytes,
-)
+from rico.cell_types.k562.identifiers import build_k562_gene_catalog
+from rico.serialization import canonical_model_json_bytes
 
 
 @build(config=BuildConfig)
@@ -19,9 +17,9 @@ def gene_catalog(context: StageContext[BuildConfig]) -> None:
         context.inputs["hgnc_complete_set"],
     )
     outputs = {
-        "gene_catalog": canonical_json_bytes(catalog),
-        "perturbation_identity_map": canonical_json_bytes(identity_map),
-        "uniprot_request_manifest": canonical_json_bytes(request_manifest),
+        "gene_catalog": canonical_model_json_bytes(catalog),
+        "perturbation_identity_map": canonical_model_json_bytes(identity_map),
+        "uniprot_request_manifest": canonical_model_json_bytes(request_manifest),
     }
     for name, payload in outputs.items():
         _write_atomic(context.outputs[name], payload)

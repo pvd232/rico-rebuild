@@ -92,6 +92,27 @@ class Edge:
 
 
 @dataclass(frozen=True)
+class _ParserContext:
+    """Bind one provider parser to canonical identifier lookups."""
+
+    source_id: str
+    source_index: int
+    symbols: Mapping[str, int]
+    ensembl: Mapping[str, int]
+
+
+@dataclass(frozen=True)
+class _InteractionSourceResult:
+    """Carry one provider's matrix columns and normalized edges."""
+
+    adjacency: np.ndarray
+    presence: np.ndarray
+    degree: np.ndarray
+    edges: tuple[Edge, ...]
+    rows_read: int
+
+
+@dataclass(frozen=True)
 class ArrayResult:
     matrix: np.ndarray
     mask: np.ndarray
@@ -207,123 +228,142 @@ def _append(
 
 
 def _parse_tabular(
-    source_id: str,
     path: Path,
-    symbols: Mapping[str, int],
-    ensembl: Mapping[str, int],
-    source_index: int,
+    context: _ParserContext,
 ) -> tuple[list[Edge], int]:
+    if context.source_id == "biogrid":
+        return _parse_biogrid(path, context.symbols, context.source_index)
     edges: list[Edge] = []
     count = 0
-    if source_id == "biogrid":
-        with zipfile.ZipFile(path) as archive:
-            members = sorted(
-                name
-                for name in archive.namelist()
-                if "Homo_sapiens" in name and name.endswith(".txt")
-            )
-            if len(members) != 1:
-                raise ValueError(
-                    "BioGRID archive must contain one human interaction table"
-                )
-            with archive.open(members[0]) as raw:
-                reader = csv.DictReader(
-                    io.TextIOWrapper(raw, encoding="utf-8"), delimiter="\t"
-                )
-                for count, row in enumerate(reader, 1):
-                    if (
-                        str(row.get("Experimental System Type", "")).casefold()
-                        != "physical"
-                    ):
-                        continue
-                    _append(
-                        edges,
-                        source_index,
-                        count,
-                        _resolve(
-                            (row.get("Official Symbol Interactor A", ""),), symbols
-                        ),
-                        _resolve(
-                            (row.get("Official Symbol Interactor B", ""),), symbols
-                        ),
-                        1.0,
-                    )
-        return edges, count
-    opener = gzip.open if source_id.startswith("comppi_") else Path.open
+    opener = gzip.open if context.source_id.startswith("comppi_") else Path.open
     with opener(path, "rt", encoding="utf-8") as stream:
         reader = csv.reader(stream, delimiter="\t")
-        if source_id in {"apid", "comppi_interactions"}:
+        if context.source_id in {"apid", "comppi_interactions"}:
             next(reader, None)
         for count, row in enumerate(reader, 1):
-            if source_id == "intact":
+            _append_tabular_row(edges, context, count, row)
+    return edges, count
+
+
+def _parse_biogrid(
+    path: Path,
+    symbols: Mapping[str, int],
+    source_index: int,
+) -> tuple[list[Edge], int]:
+    """Parse the one physical human-interaction table in a BioGRID archive."""
+    edges: list[Edge] = []
+    count = 0
+    with zipfile.ZipFile(path) as archive:
+        members = sorted(
+            name
+            for name in archive.namelist()
+            if "Homo_sapiens" in name and name.endswith(".txt")
+        )
+        if len(members) != 1:
+            raise ValueError("BioGRID archive must contain one human interaction table")
+        with archive.open(members[0]) as raw:
+            reader = csv.DictReader(
+                io.TextIOWrapper(raw, encoding="utf-8"), delimiter="\t"
+            )
+            for count, row in enumerate(reader, 1):
                 if (
-                    not row
-                    or row[0].startswith("#")
-                    or len(row) < 11
-                    or "taxid:9606" not in row[9]
-                    or "taxid:9606" not in row[10]
+                    str(row.get("Experimental System Type", "")).casefold()
+                    != "physical"
                 ):
                     continue
                 _append(
                     edges,
                     source_index,
                     count,
-                    _resolve((row[0], row[2], row[4]), symbols),
-                    _resolve((row[1], row[3], row[5]), symbols),
+                    _resolve((row.get("Official Symbol Interactor A", ""),), symbols),
+                    _resolve((row.get("Official Symbol Interactor B", ""),), symbols),
                     1.0,
                 )
-            elif source_id == "huri":
-                if len(row) >= 2:
-                    _append(
-                        edges,
-                        source_index,
-                        count,
-                        ensembl.get(row[0].split(".")[0]),
-                        ensembl.get(row[1].split(".")[0]),
-                        1.0,
-                    )
-            elif source_id in {"apid", "comppi_interactions"}:
-                if len(row) < 9 or row[3] != "9606" or row[7] != "9606":
-                    continue
-                weight = 1.0 if source_id == "apid" else max(0.0, float(row[8]))
-                _append(
-                    edges,
-                    source_index,
-                    count,
-                    _resolve((row[0], row[2]), symbols),
-                    _resolve((row[4], row[6]), symbols),
-                    weight,
-                )
-            elif source_id == "complex_portal":
-                if count == 1 or len(row) < 5 or row[3] != "9606":
-                    continue
-                resolved_rows = {
-                    row_index
-                    for field in (
-                        row[1],
-                        row[2],
-                        row[4],
-                        row[9] if len(row) > 9 else "",
-                        row[16] if len(row) > 16 else "",
-                    )
-                    for token in _tokens(field)
-                    if (row_index := _resolve((token,), symbols)) is not None
-                }
-                rows = sorted(resolved_rows)
-                for row_index in rows:
-                    _append(
-                        edges,
-                        source_index,
-                        count,
-                        row_index,
-                        None,
-                        0.0,
-                        0.0,
-                    )
-                for i, a in enumerate(rows):
-                    for b in rows[i + 1 :]:
-                        _append(edges, source_index, count, a, b, 1.0, 2.0)
     return edges, count
+
+
+def _append_tabular_row(
+    edges: list[Edge],
+    context: _ParserContext,
+    record: int,
+    row: list[str],
+) -> None:
+    """Normalize one provider row into zero or more interaction edges."""
+    if context.source_id == "intact":
+        if (
+            not row
+            or row[0].startswith("#")
+            or len(row) < 11
+            or "taxid:9606" not in row[9]
+            or "taxid:9606" not in row[10]
+        ):
+            return
+        _append(
+            edges,
+            context.source_index,
+            record,
+            _resolve((row[0], row[2], row[4]), context.symbols),
+            _resolve((row[1], row[3], row[5]), context.symbols),
+            1.0,
+        )
+        return
+    if context.source_id == "huri":
+        if len(row) >= 2:
+            _append(
+                edges,
+                context.source_index,
+                record,
+                context.ensembl.get(row[0].split(".")[0]),
+                context.ensembl.get(row[1].split(".")[0]),
+                1.0,
+            )
+        return
+    if context.source_id in {"apid", "comppi_interactions"}:
+        if len(row) < 9 or row[3] != "9606" or row[7] != "9606":
+            return
+        weight = 1.0 if context.source_id == "apid" else max(0.0, float(row[8]))
+        _append(
+            edges,
+            context.source_index,
+            record,
+            _resolve((row[0], row[2]), context.symbols),
+            _resolve((row[4], row[6]), context.symbols),
+            weight,
+        )
+        return
+    if context.source_id == "complex_portal" and record != 1 and len(row) >= 5:
+        if row[3] == "9606":
+            _append_complex_portal_edges(
+                edges, context.source_index, record, row, context.symbols
+            )
+
+
+def _append_complex_portal_edges(
+    edges: list[Edge],
+    source_index: int,
+    record: int,
+    row: list[str],
+    symbols: Mapping[str, int],
+) -> None:
+    """Expand one complex into node-presence and undirected pair edges."""
+    resolved = {
+        row_index
+        for field in (
+            row[1],
+            row[2],
+            row[4],
+            row[9] if len(row) > 9 else "",
+            row[16] if len(row) > 16 else "",
+        )
+        for token in _tokens(field)
+        if (row_index := _resolve((token,), symbols)) is not None
+    }
+    rows = sorted(resolved)
+    for row_index in rows:
+        _append(edges, source_index, record, row_index, None, 0.0, 0.0)
+    for index, row_a in enumerate(rows):
+        for row_b in rows[index + 1 :]:
+            _append(edges, source_index, record, row_a, row_b, 1.0, 2.0)
 
 
 def build_ppi_union(
@@ -339,55 +379,27 @@ def build_ppi_union(
     identities = {source.source_id: source for source in config.sources}
     for source_index, source_id in enumerate(INTERACTION_SOURCES):
         identity = identities[source_id]
-        path = paths[identity.input_name]
-        before = verify_source(path, identity)
-        edges, rows_read = _parse_tabular(
-            source_id, path, symbols, ensembl, source_index
+        result = _build_interaction_source(
+            paths[identity.input_name],
+            identity,
+            _ParserContext(source_id, source_index, symbols, ensembl),
+            n,
         )
-        verify_unchanged(path, identity, before)
-        adjacency = np.zeros((n, n), dtype=np.float32)
-        presence = np.zeros(n, dtype=np.float32)
-        degree = np.zeros(n, dtype=np.float32)
-        for edge in edges:
-            for row in (edge.row_a, edge.row_b):
-                if row >= 0:
-                    presence[row] = 1
-                    degree[row] += edge.degree_weight
-            if edge.row_a >= 0 and edge.row_b >= 0 and edge.row_a != edge.row_b:
-                adjacency[edge.row_a, edge.row_b] += edge.weight
-                adjacency[edge.row_b, edge.row_a] += edge.weight
-        matrices.append(adjacency)
-        presences.append(presence[:, None])
-        degrees.append(np.log1p(degree)[:, None])
-        all_edges.extend(edges)
+        matrices.append(result.adjacency)
+        presences.append(result.presence[:, None])
+        degrees.append(np.log1p(result.degree)[:, None])
+        all_edges.extend(result.edges)
         source_metadata.append(
             {
                 **identity.model_dump(),
-                "rows_read": rows_read,
-                "accepted_edges": len(edges),
+                "rows_read": result.rows_read,
+                "accepted_edges": len(result.edges),
             }
         )
     loc_identity = identities["comppi_localizations"]
     loc_path = paths[loc_identity.input_name]
     before = verify_source(loc_path, loc_identity)
-    localization = np.zeros((n, len(COMPARTMENTS)), dtype=np.float32)
-    rows_read = 0
-    with gzip.open(loc_path, "rt", encoding="utf-8") as stream:
-        reader = csv.reader(stream, delimiter="\t")
-        next(reader, None)
-        for rows_read, row in enumerate(reader, 1):
-            if len(row) < 9 or row[8] != "9606":
-                continue
-            gene = _resolve((row[0], row[2]), symbols)
-            if gene is None:
-                continue
-            for token in row[3].split("|"):
-                if ":" not in token:
-                    continue
-                name, score = token.split(":", 1)
-                if name.casefold() in COMPARTMENTS:
-                    col = COMPARTMENTS.index(name.casefold())
-                    localization[gene, col] = max(localization[gene, col], float(score))
+    localization, rows_read = _build_localization_matrix(loc_path, symbols, n)
     verify_unchanged(loc_path, loc_identity, before)
     source_metadata.append({**loc_identity.model_dump(), "rows_read": rows_read})
     matrix = np.concatenate([*matrices, *presences, *degrees, localization], axis=1)
@@ -404,6 +416,64 @@ def build_ppi_union(
         "parity_classification": "historical_comparison_unavailable",
     }
     return UnionResult(matrix, mask, hgnc_ids, metadata, tuple(all_edges))
+
+
+def _build_interaction_source(
+    path: Path,
+    identity: SourceIdentity,
+    context: _ParserContext,
+    gene_count: int,
+) -> _InteractionSourceResult:
+    """Verify, parse, and tensorize one interaction provider."""
+    before = verify_source(path, identity)
+    edges, rows_read = _parse_tabular(path, context)
+    verify_unchanged(path, identity, before)
+    adjacency = np.zeros((gene_count, gene_count), dtype=np.float32)
+    presence = np.zeros(gene_count, dtype=np.float32)
+    degree = np.zeros(gene_count, dtype=np.float32)
+    for edge in edges:
+        for row in (edge.row_a, edge.row_b):
+            if row >= 0:
+                presence[row] = 1
+                degree[row] += edge.degree_weight
+        if edge.row_a >= 0 and edge.row_b >= 0 and edge.row_a != edge.row_b:
+            adjacency[edge.row_a, edge.row_b] += edge.weight
+            adjacency[edge.row_b, edge.row_a] += edge.weight
+    return _InteractionSourceResult(
+        adjacency=adjacency,
+        presence=presence,
+        degree=degree,
+        edges=tuple(edges),
+        rows_read=rows_read,
+    )
+
+
+def _build_localization_matrix(
+    path: Path,
+    symbols: Mapping[str, int],
+    gene_count: int,
+) -> tuple[np.ndarray, int]:
+    """Build deterministic ComPPI localization columns."""
+    matrix = np.zeros((gene_count, len(COMPARTMENTS)), dtype=np.float32)
+    rows_read = 0
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        reader = csv.reader(stream, delimiter="\t")
+        next(reader, None)
+        for rows_read, row in enumerate(reader, 1):
+            if len(row) < 9 or row[8] != "9606":
+                continue
+            gene = _resolve((row[0], row[2]), symbols)
+            if gene is None:
+                continue
+            for token in row[3].split("|"):
+                if ":" not in token:
+                    continue
+                name, score = token.split(":", 1)
+                normalized_name = name.casefold()
+                if normalized_name in COMPARTMENTS:
+                    column = COMPARTMENTS.index(normalized_name)
+                    matrix[gene, column] = max(matrix[gene, column], float(score))
+    return matrix, rows_read
 
 
 def compress_ppi_spectral(union: UnionResult, config: CompressionConfig) -> ArrayResult:

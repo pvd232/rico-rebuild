@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 from collections import Counter
 from collections.abc import Mapping
@@ -14,14 +13,19 @@ from typing import Literal, Self
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
+from rico.cell_types.k562.identifiers import (
+    UniProtFeatureRequestManifest,
+    UniProtRequestChunk,
+)
 from rico.config import ProteinDomainConfig
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import (
     UniProtFeatureRow,
     UniProtFeatureSourceIndex,
+    UniProtResponseChunkIndex,
     read_uniprot_feature_rows,
 )
+from rico.serialization import canonical_model_json_bytes
 
 
 class ProteinDomainMetadata(BaseModel):
@@ -282,6 +286,36 @@ def load_protein_domain_inputs(
     source_index = UniProtFeatureSourceIndex.model_validate_json(
         source_index_path.read_bytes()
     )
+    _validate_source_bindings(
+        catalog_bytes, request_bytes, catalog, requests, source_index
+    )
+    index_by_request = {chunk.request_id: chunk for chunk in source_index.chunks}
+    expected_ids = {chunk.request_id for chunk in requests.chunks}
+    if set(response_paths) != expected_ids:
+        raise ValueError("UniProt responses do not exactly cover the request chunks")
+    if set(index_by_request) != expected_ids:
+        raise ValueError("source index does not exactly cover the request chunks")
+    rows = tuple(
+        row
+        for request in requests.chunks
+        for row in _load_feature_chunk(
+            request,
+            index_by_request[request.request_id],
+            response_paths[request.request_id],
+        )
+    )
+    _validate_feature_rows(rows, source_index)
+    return catalog, requests, source_index, rows
+
+
+def _validate_source_bindings(
+    catalog_bytes: bytes,
+    request_bytes: bytes,
+    catalog: GeneCatalog,
+    requests: UniProtFeatureRequestManifest,
+    source_index: UniProtFeatureSourceIndex,
+) -> None:
+    """Require catalog, request manifest, and source index to share one identity."""
     if hashlib.sha256(catalog_bytes).hexdigest() != requests.catalog_sha256:
         raise ValueError("request manifest belongs to a different gene catalog")
     if (
@@ -300,36 +334,36 @@ def load_protein_domain_inputs(
     }
     if request_ids != catalog_ids:
         raise ValueError("UniProt eligibility does not exactly cover the gene catalog")
-    expected_ids = {chunk.request_id for chunk in requests.chunks}
-    if set(response_paths) != expected_ids:
-        raise ValueError("UniProt responses do not exactly cover the request chunks")
-    index_by_request = {chunk.request_id: chunk for chunk in source_index.chunks}
-    if set(index_by_request) != expected_ids:
-        raise ValueError("source index does not exactly cover the request chunks")
-    collected_rows: list[UniProtFeatureRow] = []
-    for request in requests.chunks:
-        path = response_paths[request.request_id]
-        raw = path.read_bytes()
-        indexed = index_by_request[request.request_id]
-        if len(raw) != indexed.bytes:
-            raise ValueError(
-                f"UniProt response byte count changed for {request.request_id}"
-            )
-        if hashlib.sha256(raw).hexdigest() != indexed.sha256:
-            raise ValueError(
-                f"UniProt response SHA-256 changed for {request.request_id}"
-            )
-        chunk_rows = read_uniprot_feature_rows(path)
-        returned = tuple(row.accession for row in chunk_rows)
-        if returned != indexed.returned_accessions:
-            raise ValueError(f"UniProt response rows changed for {request.request_id}")
-        missing = tuple(sorted(set(request.accessions).difference(returned)))
-        if missing != indexed.missing_accessions:
-            raise ValueError(
-                f"UniProt missing accessions changed for {request.request_id}"
-            )
-        collected_rows.extend(chunk_rows)
-    rows = tuple(collected_rows)
+
+
+def _load_feature_chunk(
+    request: UniProtRequestChunk,
+    indexed: UniProtResponseChunkIndex,
+    path: Path,
+) -> tuple[UniProtFeatureRow, ...]:
+    """Verify and parse one indexed UniProt response chunk."""
+    raw = path.read_bytes()
+    if len(raw) != indexed.bytes:
+        raise ValueError(
+            f"UniProt response byte count changed for {request.request_id}"
+        )
+    if hashlib.sha256(raw).hexdigest() != indexed.sha256:
+        raise ValueError(f"UniProt response SHA-256 changed for {request.request_id}")
+    rows = read_uniprot_feature_rows(path)
+    returned = tuple(row.accession for row in rows)
+    if returned != indexed.returned_accessions:
+        raise ValueError(f"UniProt response rows changed for {request.request_id}")
+    missing = tuple(sorted(set(request.accessions).difference(returned)))
+    if missing != indexed.missing_accessions:
+        raise ValueError(f"UniProt missing accessions changed for {request.request_id}")
+    return rows
+
+
+def _validate_feature_rows(
+    rows: tuple[UniProtFeatureRow, ...],
+    source_index: UniProtFeatureSourceIndex,
+) -> None:
+    """Require unique collected rows to equal the verified source index."""
     accessions = tuple(row.accession for row in rows)
     if len(accessions) != len(set(accessions)):
         raise ValueError("one accession appears in multiple UniProt response chunks")
@@ -342,7 +376,6 @@ def load_protein_domain_inputs(
     )
     if tuple(sorted(accessions)) != indexed_accessions:
         raise ValueError("UniProt response rows differ from the verified source index")
-    return catalog, requests, source_index, rows
 
 
 def build_protein_domains(
@@ -490,7 +523,7 @@ def compare_protein_domain_baseline(
         ),
         reference=reference,
         modern_metadata_sha256=hashlib.sha256(
-            canonical_json_bytes(first.metadata)
+            canonical_model_json_bytes(first.metadata)
         ).hexdigest(),
         modern_row_count=first.matrix.shape[0],
         modern_dimension_count=first.matrix.shape[1],
@@ -553,9 +586,3 @@ def _validate_protein_domain_build(build: ProteinDomainBuild) -> None:
     mask_sha256 = hashlib.sha256(build.mask.tobytes(order="C")).hexdigest()
     if mask_sha256 != build.metadata.mask_sha256:
         raise ValueError("protein-domain mask differs from its metadata digest")
-
-
-def canonical_json_bytes(model: BaseModel) -> bytes:
-    """Serialize metadata with stable key order and a final newline."""
-    payload = json.dumps(model.model_dump(mode="json"), indent=2, sort_keys=True)
-    return (payload + "\n").encode("utf-8")

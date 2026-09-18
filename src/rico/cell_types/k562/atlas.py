@@ -11,6 +11,7 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy import sparse
 
+from rico.config import SlimAtlasConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 
 
@@ -226,10 +227,7 @@ def build_slim_atlas(
     raw_h5ad: Path,
     qc_record: CellQcRecord,
     destination: Path,
-    *,
-    target_sum: float = 10_000.0,
-    obs_fields: tuple[str, ...],
-    var_fields: tuple[str, ...],
+    config: SlimAtlasConfig,
 ) -> None:
     """Write selected log1p expression and only canonical identity annotations."""
     raw = ad.read_h5ad(raw_h5ad, backed="r")
@@ -239,8 +237,8 @@ def build_slim_atlas(
         )
         if observed_ids != qc_record.selected_cell_ids:
             raise ValueError("quality-control record does not match the raw cell axis")
-        missing_obs = sorted(set(obs_fields) - set(raw.obs.columns))
-        missing_var = sorted(set(var_fields) - set(raw.var.columns))
+        missing_obs = sorted(set(config.obs_fields) - set(raw.obs.columns))
+        missing_var = sorted(set(config.var_fields) - set(raw.var.columns))
         if missing_obs:
             raise ValueError(f"raw atlas lacks required cell fields: {missing_obs}")
         if missing_var:
@@ -250,14 +248,14 @@ def build_slim_atlas(
         matrix = raw.X
         if matrix is None:
             raise ValueError("raw atlas has no expression matrix")
-        expression = _normalize_log1p(matrix[indices], target_sum)
+        expression = _normalize_log1p(matrix[indices], config.target_sum)
         raw_obs = cast(pd.DataFrame, raw.obs)
         raw_var = cast(pd.DataFrame, raw.var)
-        observations = raw_obs.iloc[indices].loc[:, list(obs_fields)].copy()
-        variables = raw_var.loc[:, list(var_fields)].copy()
+        observations = raw_obs.iloc[indices].loc[:, list(config.obs_fields)].copy()
+        variables = raw_var.loc[:, list(config.var_fields)].copy()
         slim = ad.AnnData(X=expression, obs=observations, var=variables)
         metadata = SlimAtlasMetadata(
-            target_sum=target_sum,
+            target_sum=config.target_sum,
             source_cell_count=qc_record.source_cells,
             selected_cell_count=qc_record.selected_cells,
             gene_count=slim.n_vars,

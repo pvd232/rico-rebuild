@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import zipfile
 from collections import Counter
+from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
 from typing import Self, cast
@@ -20,6 +21,11 @@ import scanpy as sc
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rico.cell_types.k562.atlas import CellQcRecord
+from rico.config import (
+    ControlProgramPanelConfig,
+    GenePanelConfig,
+    ImmediateEarlyGeneConfig,
+)
 from rico.data.fast_h5ad import FastH5ADLoader
 
 CORE_IMMEDIATE_EARLY_GENES = (
@@ -316,29 +322,20 @@ def ordered_values_sha256(values: tuple[str, ...]) -> str:
 
 def build_immediate_early_gene_set(
     source_path: Path,
-    *,
-    source_repository: str = "https://github.com/pvd232/MANTRA.git",
-    source_commit: str = "83af6df07a3958307b33bcd80b93592e80acbe51",
-    repository_source_path: str = (
-        "src/mantra/sota/programs/discovery/run_programs_state.py"
-    ),
-    expected_source_sha256: str = (
-        "aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2"
-    ),
-    expected_source_bytes: int = 33_705,
+    config: ImmediateEarlyGeneConfig,
 ) -> ImmediateEarlyGeneSet:
     """Parse and freeze ``IEG_CORE`` from byte-pinned MANTRA source code."""
     source = source_path.read_bytes()
-    if len(source) != expected_source_bytes:
+    if len(source) != config.expected_source_bytes:
         raise ValueError(
             "downloaded IEG source byte count changed: "
-            f"{len(source)} != {expected_source_bytes}"
+            f"{len(source)} != {config.expected_source_bytes}"
         )
     observed_sha256 = hashlib.sha256(source).hexdigest()
-    if observed_sha256 != expected_source_sha256:
+    if observed_sha256 != config.expected_source_sha256:
         raise ValueError("downloaded IEG source SHA-256 changed")
 
-    syntax = ast.parse(source, filename=repository_source_path)
+    syntax = ast.parse(source, filename=config.source_path)
     declarations: list[object] = []
     for node in syntax.body:
         value: ast.expr | None = None
@@ -367,9 +364,9 @@ def build_immediate_early_gene_set(
         raise ValueError("downloaded IEG_CORE differs from the accepted 12-gene tuple")
     return ImmediateEarlyGeneSet(
         symbols=symbols,
-        source_repository=source_repository,
-        source_commit=source_commit,
-        source_path=repository_source_path,
+        source_repository=config.source_repository,
+        source_commit=config.source_commit,
+        source_path=config.source_path,
         source_sha256=observed_sha256,
         source_bytes=len(source),
         symbols_sha256=ordered_values_sha256(symbols),
@@ -411,12 +408,49 @@ def build_control_program_panel(
     raw_h5ad: Path,
     qc_record: CellQcRecord,
     immediate_early_gene_set: ImmediateEarlyGeneSet,
-    *,
-    control_label: str = "non-targeting",
-    n_top_genes: int = 2_000,
-    span: float = 0.3,
+    config: ControlProgramPanelConfig,
 ) -> ControlProgramPanel:
     """Fit Seurat v3 on selected K562 control cells and freeze the ranked panel."""
+    policy = _ControlPanelPolicy(
+        control_label=config.control_label,
+        n_top_genes=config.n_top_genes,
+        span=config.span,
+        immediate_early_genes=immediate_early_gene_set.symbols,
+    )
+    source = _load_control_panel_source(raw_h5ad, qc_record, policy)
+    statistics = _fit_control_variability(source, policy)
+    return _control_program_panel_record(source, statistics, policy)
+
+
+@dataclass(frozen=True)
+class _ControlPanelPolicy:
+    """Carry the immutable selection policy through pure panel helpers."""
+
+    control_label: str
+    n_top_genes: int
+    span: float
+    immediate_early_genes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _ControlPanelSource:
+    """Carry the immutable raw-atlas slice used by Seurat v3."""
+
+    gene_ids: tuple[str, ...]
+    symbols: tuple[str, ...]
+    reasons: tuple[tuple[str, ...], ...]
+    eligible_indices: np.ndarray
+    eligible_var: pd.DataFrame
+    control_counts: np.ndarray
+    fitted_cell_ids: tuple[str, ...]
+
+
+def _load_control_panel_source(
+    raw_h5ad: Path,
+    qc_record: CellQcRecord,
+    policy: _ControlPanelPolicy,
+) -> _ControlPanelSource:
+    """Read and validate the exact control-cell counts offered to Seurat v3."""
     with FastH5ADLoader(raw_h5ad) as raw:
         selected_indices = np.asarray(qc_record.selected_indices, dtype=np.int64)
         observed_ids = tuple(str(raw.obs_names[index]) for index in selected_indices)
@@ -428,7 +462,7 @@ def build_control_program_panel(
             raise ValueError("raw atlas lacks the source gene symbol field 'gene_name'")
 
         selected_labels = raw.read_obs_column("gene")[selected_indices].astype(str)
-        control_indices = selected_indices[selected_labels == control_label]
+        control_indices = selected_indices[selected_labels == policy.control_label]
         if control_indices.size < 2:
             raise ValueError("fewer than two selected control cells are available")
 
@@ -440,13 +474,15 @@ def build_control_program_panel(
             var["chr"] = raw.read_var_column("chr")
         reasons = _exclusion_reasons(
             var,
-            frozenset(immediate_early_gene_set.symbols),
+            frozenset(policy.immediate_early_genes),
         )
         eligible_mask = np.asarray([not item for item in reasons], dtype=bool)
         eligible_indices = np.flatnonzero(eligible_mask)
-        if eligible_indices.size < n_top_genes:
+        if eligible_indices.size < policy.n_top_genes:
             raise ValueError(
-                f"only {eligible_indices.size} genes remain for a {n_top_genes}-gene panel"
+                "only "
+                f"{eligible_indices.size} genes remain for a "
+                f"{policy.n_top_genes}-gene panel"
             )
 
         control_counts = raw.read_X_rows_cols(
@@ -457,86 +493,108 @@ def build_control_program_panel(
             raise ValueError("control-cell counts must be finite and non-negative")
         if not np.equal(control_counts, np.floor(control_counts)).all():
             raise ValueError("Seurat v3 requires integer raw counts")
-
-        eligible_var = var.iloc[eligible_indices].copy()
-        fitted = ad.AnnData(X=control_counts, var=eligible_var)
-        statistics = sc.pp.highly_variable_genes(
-            fitted,
-            n_top_genes=n_top_genes,
-            flavor="seurat_v3",
-            span=span,
-            subset=False,
-            inplace=False,
-            check_values=True,
-        )
-        if statistics is None:
-            raise RuntimeError("Scanpy did not return highly-variable-gene statistics")
-
-        ranked = statistics.loc[statistics["highly_variable"]].sort_values(
-            ["highly_variable_rank"],
-            ascending=[True],
-            kind="stable",
-        )
-        if len(ranked) != n_top_genes:
-            raise ValueError(
-                f"Seurat v3 selected {len(ranked)} genes instead of {n_top_genes}"
-            )
-
         gene_ids = tuple(str(value) for value in raw.var_names)
         symbols = tuple(str(value) for value in var["gene_name"])
-        selected_gene_ids = tuple(str(value) for value in ranked.index)
-        symbol_by_gene_id = dict(zip(gene_ids, symbols, strict=True))
-        selected_gene_symbols = tuple(
-            symbol_by_gene_id[gene_id] for gene_id in selected_gene_ids
-        )
-        rank_by_gene_id = {
-            str(gene_id): int(rank)
-            for gene_id, rank in ranked["highly_variable_rank"].items()
-        }
-
-        variability = tuple(
-            GeneVariability(
-                gene_id=gene_ids[source_index],
-                symbol=symbols[source_index],
-                source_index=int(source_index),
-                mean=float(statistics.loc[gene_ids[source_index], "means"]),
-                variance=float(statistics.loc[gene_ids[source_index], "variances"]),
-                normalized_variance=float(
-                    statistics.loc[gene_ids[source_index], "variances_norm"]
-                ),
-                rank=rank_by_gene_id.get(gene_ids[source_index]),
-            )
-            for source_index in eligible_indices
-        )
-        excluded = tuple(
-            ExcludedGene(
-                gene_id=gene_ids[source_index],
-                symbol=symbols[source_index],
-                source_index=int(source_index),
-                reasons=reasons[source_index],
-            )
-            for source_index in np.flatnonzero(~eligible_mask)
-        )
         fitted_cell_ids = tuple(str(raw.obs_names[index]) for index in control_indices)
-        return ControlProgramPanel(
-            method="scanpy.pp.highly_variable_genes",
-            flavor="seurat_v3",
-            scanpy_version=version("scanpy"),
-            span=span,
-            control_label=control_label,
-            fitted_cell_count=len(fitted_cell_ids),
-            fitted_cell_ids_sha256=ordered_values_sha256(fitted_cell_ids),
-            source_gene_count=raw.n_vars,
-            eligible_gene_count=len(eligible_indices),
-            selected_gene_count=n_top_genes,
-            source_gene_ids_sha256=ordered_values_sha256(gene_ids),
-            immediate_early_genes=immediate_early_gene_set.symbols,
-            excluded_genes=excluded,
-            variability=variability,
-            selected_gene_ids=selected_gene_ids,
-            selected_gene_symbols=selected_gene_symbols,
-            selected_gene_ids_sha256=ordered_values_sha256(selected_gene_ids),
+        return _ControlPanelSource(
+            gene_ids=gene_ids,
+            symbols=symbols,
+            reasons=reasons,
+            eligible_indices=eligible_indices,
+            eligible_var=var.iloc[eligible_indices].copy(),
+            control_counts=control_counts,
+            fitted_cell_ids=fitted_cell_ids,
         )
+
+
+def _fit_control_variability(
+    source: _ControlPanelSource,
+    policy: _ControlPanelPolicy,
+) -> pd.DataFrame:
+    """Run Seurat v3 and return its complete eligible-gene statistics."""
+    fitted = ad.AnnData(X=source.control_counts, var=source.eligible_var)
+    statistics = sc.pp.highly_variable_genes(
+        fitted,
+        n_top_genes=policy.n_top_genes,
+        flavor="seurat_v3",
+        span=policy.span,
+        subset=False,
+        inplace=False,
+        check_values=True,
+    )
+    if statistics is None:
+        raise RuntimeError("Scanpy did not return highly-variable-gene statistics")
+    if int(statistics["highly_variable"].sum()) != policy.n_top_genes:
+        raise ValueError(
+            "Seurat v3 selected "
+            f"{int(statistics['highly_variable'].sum())} genes instead of "
+            f"{policy.n_top_genes}"
+        )
+    return statistics
+
+
+def _control_program_panel_record(
+    source: _ControlPanelSource,
+    statistics: pd.DataFrame,
+    policy: _ControlPanelPolicy,
+) -> ControlProgramPanel:
+    """Convert fitted statistics and source axes into the persisted panel record."""
+    ranked = statistics.loc[statistics["highly_variable"]].sort_values(
+        ["highly_variable_rank"], ascending=[True], kind="stable"
+    )
+    selected_gene_ids = tuple(str(value) for value in ranked.index)
+    symbol_by_gene_id = dict(zip(source.gene_ids, source.symbols, strict=True))
+    selected_gene_symbols = tuple(
+        symbol_by_gene_id[gene_id] for gene_id in selected_gene_ids
+    )
+    rank_by_gene_id = {
+        str(gene_id): int(rank)
+        for gene_id, rank in ranked["highly_variable_rank"].items()
+    }
+    variability = tuple(
+        GeneVariability(
+            gene_id=source.gene_ids[source_index],
+            symbol=source.symbols[source_index],
+            source_index=int(source_index),
+            mean=float(statistics.loc[source.gene_ids[source_index], "means"]),
+            variance=float(statistics.loc[source.gene_ids[source_index], "variances"]),
+            normalized_variance=float(
+                statistics.loc[source.gene_ids[source_index], "variances_norm"]
+            ),
+            rank=rank_by_gene_id.get(source.gene_ids[source_index]),
+        )
+        for source_index in source.eligible_indices
+    )
+    eligible = frozenset(source.eligible_indices.tolist())
+    excluded = tuple(
+        ExcludedGene(
+            gene_id=gene_id,
+            symbol=source.symbols[source_index],
+            source_index=source_index,
+            reasons=source.reasons[source_index],
+        )
+        for source_index, gene_id in enumerate(source.gene_ids)
+        if source_index not in eligible
+    )
+    return ControlProgramPanel(
+        method="scanpy.pp.highly_variable_genes",
+        flavor="seurat_v3",
+        scanpy_version=version("scanpy"),
+        span=policy.span,
+        control_label=policy.control_label,
+        fitted_cell_count=len(source.fitted_cell_ids),
+        fitted_cell_ids_sha256=ordered_values_sha256(source.fitted_cell_ids),
+        source_gene_count=len(source.gene_ids),
+        eligible_gene_count=len(source.eligible_indices),
+        selected_gene_count=policy.n_top_genes,
+        source_gene_ids_sha256=ordered_values_sha256(source.gene_ids),
+        immediate_early_genes=policy.immediate_early_genes,
+        excluded_genes=excluded,
+        variability=variability,
+        selected_gene_ids=selected_gene_ids,
+        selected_gene_symbols=selected_gene_symbols,
+        selected_gene_ids_sha256=ordered_values_sha256(selected_gene_ids),
+    )
 
 
 def _read_gears_axis(
@@ -574,20 +632,17 @@ def build_response_program_panel(
     raw_h5ad: Path,
     immediate_early_gene_set: ImmediateEarlyGeneSet,
     control_program_panel: ControlProgramPanel,
-    *,
-    archive_member: str,
-    expected_gene_count: int,
-    expected_gene_ids_sha256: str,
-    source_archive_sha256: str,
+    config: GenePanelConfig,
 ) -> ResponseProgramPanel:
     """Rebuild the ordered GEARS axis and join it to Figshare by Ensembl ID."""
-    gene_ids, gears_symbols = _read_gears_axis(gears_archive, archive_member)
-    if len(gene_ids) != expected_gene_count:
+    gene_ids, gears_symbols = _read_gears_axis(gears_archive, config.archive_member)
+    if len(gene_ids) != config.expected_gene_count:
         raise ValueError(
-            f"GEARS benchmark has {len(gene_ids)} genes; expected {expected_gene_count}"
+            "GEARS benchmark has "
+            f"{len(gene_ids)} genes; expected {config.expected_gene_count}"
         )
     observed_digest = ordered_values_sha256(gene_ids)
-    if observed_digest != expected_gene_ids_sha256:
+    if observed_digest != config.expected_gene_ids_sha256:
         raise ValueError("ordered GEARS gene identifiers differ from the pinned axis")
 
     with FastH5ADLoader(raw_h5ad) as raw:
@@ -635,8 +690,8 @@ def build_response_program_panel(
             selection_rule="official GEARS replogle_k562_essential benchmark axis",
             source_url="https://dataverse.harvard.edu/api/access/datafile/7458695",
             source_datafile_id=7_458_695,
-            source_archive_sha256=source_archive_sha256,
-            source_member=archive_member,
+            source_archive_sha256=config.source_archive_sha256,
+            source_member=config.archive_member,
             source_gene_count=len(gene_ids),
             raw_atlas_gene_count=len(atlas_ids),
             raw_atlas_gene_ids_sha256=ordered_values_sha256(atlas_ids),

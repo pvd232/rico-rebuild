@@ -25,13 +25,13 @@ from rico.cell_types.k562.identifiers import (
     UniProtFeatureRequestManifest,
     _source_ensembl_status,
     build_k562_gene_catalog,
-    canonical_json_bytes,
 )
 from rico.identifiers import GeneCatalog
 from rico.plans.k562.identifiers import (
     declare_gene_catalog_build_experiment,
     declare_gene_catalog_experiment,
 )
+from rico.serialization import canonical_model_json_bytes
 from rico.stages.k562.identifiers import gene_catalog
 
 
@@ -282,13 +282,13 @@ def test_catalog_outputs_are_byte_deterministic(tmp_path: Path) -> None:
     first = build_k562_gene_catalog(slim_h5ad, hgnc_json)
     second = build_k562_gene_catalog(slim_h5ad, hgnc_json)
 
-    assert tuple(canonical_json_bytes(model) for model in first) == tuple(
-        canonical_json_bytes(model) for model in second
+    assert tuple(canonical_model_json_bytes(model) for model in first) == tuple(
+        canonical_model_json_bytes(model) for model in second
     )
     manifest = first[2]
     assert (
         manifest.catalog_sha256
-        == hashlib.sha256(canonical_json_bytes(first[0])).hexdigest()
+        == hashlib.sha256(canonical_model_json_bytes(first[0])).hexdigest()
     )
 
 

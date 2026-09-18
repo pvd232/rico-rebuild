@@ -32,7 +32,5 @@ def slim_atlas(context: StageContext[SlimAtlasConfig]) -> None:
         context.inputs["raw_atlas"],
         qc_record,
         context.outputs["slim_atlas"],
-        target_sum=context.config.target_sum,
-        obs_fields=context.config.obs_fields,
-        var_fields=context.config.var_fields,
+        context.config,
     )

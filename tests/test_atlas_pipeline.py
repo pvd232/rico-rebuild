@@ -21,7 +21,7 @@ from rico.cell_types.k562.atlas import (
     calculate_cell_qc,
     read_slim_atlas_metadata,
 )
-from rico.config import Aria2Config
+from rico.config import Aria2Config, SlimAtlasConfig
 from rico.http import ARIA2_EXECUTABLE, _aria2_command
 from rico.plans.k562.atlas_foundation import (
     K562_GWPS_POLICY,
@@ -148,14 +148,7 @@ def test_rejects_changed_threshold_or_downstream_cell_set(tmp_path: Path) -> Non
             raw,
             record,
             tmp_path / "slim.h5ad",
-            obs_fields=(
-                "gene",
-                "gene_id",
-                "gene_transcript",
-                "sgID_AB",
-                "mitopercent",
-            ),
-            var_fields=("gene_name",),
+            SlimAtlasConfig(),
         )
     except ValueError as error:
         assert "does not match" in str(error)
@@ -174,14 +167,7 @@ def test_builds_minimal_canonical_slim_atlas(tmp_path: Path) -> None:
         raw,
         record,
         slim_path,
-        obs_fields=(
-            "gene",
-            "gene_id",
-            "gene_transcript",
-            "sgID_AB",
-            "mitopercent",
-        ),
-        var_fields=("gene_name",),
+        SlimAtlasConfig(),
     )
     slim = ad.read_h5ad(slim_path)
     restored_counts = np.expm1(cast(Any, slim.X))
@@ -223,8 +209,7 @@ def test_rejects_missing_identity_or_extra_derived_fields(tmp_path: Path) -> Non
             raw,
             record,
             tmp_path / "slim.h5ad",
-            obs_fields=("missing_identity",),
-            var_fields=("gene_name",),
+            SlimAtlasConfig(obs_fields=("missing_identity",)),
         )
     except ValueError as error:
         assert "lacks required cell fields" in str(error)
