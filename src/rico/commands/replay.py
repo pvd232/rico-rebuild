@@ -49,9 +49,9 @@ DEFAULT_RAW_ATLAS_RUN = (
     "01M2QNEKZSEZ7EM8QFCGN36WAV/resolved.yaml"
 )
 DEFAULT_SLIM_ATLAS_RUN = (
-    "viper://machina/rico@0af202764e58e16c7daae9768eee8814600c1e21a273ec14ac79756e52f9641c/"
-    "experiments/k562_atlas_slim_build/runs/canonical/"
-    "01M2QQ316ET91MR4AGDCZTET6K/resolved.yaml"
+    "viper://machina/rico@5a362115e9f32fcfb49114486100f9af5672bc1b1c1c8eeeb5b77fc81984c395/"
+    "experiments/k562_atlas_slim_materialization/runs/canonical/"
+    "01M2V09AYNNNSA244ENZHKSMP8/resolved.yaml"
 )
 DEFAULT_GEARS_RUN = (
     "viper://machina/rico@eb361f3c3a7892b45b924989425d385a5894ffcaaa3f257cded7f2ab869f730d/"
