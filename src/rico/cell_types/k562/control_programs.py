@@ -7,6 +7,7 @@ import zipfile
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from time import perf_counter
 from typing import Any, cast
 
 import numpy as np
@@ -18,7 +19,9 @@ from rico.cell_types.k562.atlas import (
     SlimAtlasMetadata,
     read_slim_atlas_metadata,
 )
-from rico.cell_types.k562.gene_panels import ControlProgramPanel
+from rico.cell_types.k562.gene_panels import (
+    ControlProgramPanel,
+)
 from rico.config import ControlProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
 from rico.files import atomic_output, write_bytes_atomic
@@ -196,6 +199,22 @@ class ControlProgramBankMetadata(ControlProgramRecord):
         gt=0,
         description="Independent seeded KMeans starts used for consensus.",
     )
+    elapsed_seconds: float = Field(
+        gt=0.0,
+        description="Wall-clock seconds for factorization and final reconstruction.",
+    )
+    input_transfer_count: int = Field(
+        ge=0,
+        description="Host-to-device transfers of the complete residual matrix.",
+    )
+    input_transfer_bytes: int = Field(
+        ge=0,
+        description="Residual-matrix bytes transferred from host to the GPU.",
+    )
+    peak_device_memory_bytes: int = Field(
+        ge=0,
+        description="Peak allocated GPU memory during factorization and reconstruction.",
+    )
     control_cell_ids_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
         description="Digest of the fitted control-cell axis.",
@@ -253,6 +272,14 @@ class ControlProgramBankMetadata(ControlProgramRecord):
             raise ValueError("accepted control-program factorization requires GPU")
         if self.consensus_backend != "cpu":
             raise ValueError("accepted control-program consensus requires CPU")
+        if self.input_transfer_count != 1:
+            raise ValueError("accepted GPU factorization requires one residual upload")
+        if self.input_transfer_bytes <= 0:
+            raise ValueError(
+                "accepted GPU factorization requires transferred input bytes"
+            )
+        if self.peak_device_memory_bytes <= 0:
+            raise ValueError("accepted GPU factorization requires peak-memory evidence")
         return self
 
 
@@ -299,6 +326,10 @@ class ControlProgramBankFit(ControlProgramFit):
 
     reconstruction_coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
+    elapsed_seconds: float
+    input_transfer_count: int
+    input_transfer_bytes: int
+    peak_device_memory_bytes: int
 
 
 def configure_cuda_determinism(seed: int) -> None:
@@ -512,32 +543,48 @@ def build_control_residuals(
     )
 
 
-def fit_control_programs(
+def _load_control_residual_tensor(
     residuals: np.ndarray,
     config: ControlProgramBankConfig,
     *,
     device: str,
-) -> ControlProgramFit:
-    """Fit GPU-resident batched NMF and deterministic CPU consensus KMeans."""
+) -> torch.Tensor:
+    """Validate residuals and transfer them to the execution device once."""
     values = np.asarray(residuals, dtype=np.float32, order="C")
     if values.ndim != 2 or min(values.shape) < 2:
         raise ValueError("control residuals must be a two-dimensional matrix")
     if not np.isfinite(values).all() or (values < 0.0).any():
         raise ValueError("control residuals must be finite and non-negative")
+
     configure_cuda_determinism(config.random_seed)
     if device.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA is required for the accepted control-program build")
-    value_tensor = torch.from_numpy(values).to(device=device, dtype=torch.float32)
+
+    return torch.from_numpy(values).to(
+        device=device,
+        dtype=torch.float32,
+    )
+
+
+def _fit_control_programs_tensor(
+    values: torch.Tensor,
+    config: ControlProgramBankConfig,
+) -> ControlProgramFit:
+    """Fit every NMF restart from one resident residual tensor."""
+    if values.ndim != 2 or values.dtype != torch.float32:
+        raise ValueError("resident control residuals must be a float32 matrix")
+
     cells, genes = values.shape
     restarts = config.restarts
     components = config.nominal_components
+
     usages = (
         torch.abs(
             torch.randn(
                 restarts,
                 cells,
-                config.nominal_components,
-                device=device,
+                components,
+                device=values.device,
                 dtype=torch.float32,
             )
         )
@@ -547,50 +594,66 @@ def fit_control_programs(
         torch.abs(
             torch.randn(
                 restarts,
-                config.nominal_components,
+                components,
                 genes,
-                device=device,
+                device=values.device,
                 dtype=torch.float32,
             )
         )
         * 0.1
     )
+
     l1_usage = config.usage_regularization * config.l1_ratio
     l2_usage = config.usage_regularization * (1.0 - config.l1_ratio)
     l1_program = config.program_regularization * config.l1_ratio
     l2_program = config.program_regularization * (1.0 - config.l1_ratio)
-    step_programs = (
+
+    update_programs = (
         torch.compile(_update_programs) if config.compile_updates else _update_programs
     )
-    step_usages = (
+    update_usages = (
         torch.compile(_update_usages) if config.compile_updates else _update_usages
     )
+
     completed_iterations = 0
     epsilon = 1.0e-9
+
     for iteration in range(config.max_iterations):
-        programs = step_programs(
+        programs = update_programs(
             programs,
             usages,
-            value_tensor,
+            values,
             epsilon,
             l1_program,
             l2_program,
         )
-        usages = step_usages(
+        usages = update_usages(
             usages,
             programs,
-            value_tensor,
+            values,
             epsilon,
             l1_usage,
             l2_usage,
         )
-        programs = torch.nan_to_num(programs, nan=0.0, posinf=0.0, neginf=0.0)
-        usages = torch.nan_to_num(usages, nan=0.0, posinf=0.0, neginf=0.0)
+
+        programs = torch.nan_to_num(
+            programs,
+            nan=0.0,
+            posinf=0.0,
+            neginf=0.0,
+        )
+        usages = torch.nan_to_num(
+            usages,
+            nan=0.0,
+            posinf=0.0,
+            neginf=0.0,
+        )
         programs.clamp_(min=epsilon, max=1.0e4)
         usages.clamp_(min=epsilon, max=1.0e4)
+
         completed_iterations = iteration + 1
         if iteration % 10 == 0 or iteration == config.max_iterations - 1:
-            error = _root_mean_square_error(value_tensor, usages, programs)
+            error = _root_mean_square_error(values, usages, programs)
             if float(error.mean().item()) < config.tolerance:
                 break
 
@@ -600,6 +663,7 @@ def fit_control_programs(
         restarts * components,
         genes,
     )
+
     consensus = KMeans(
         n_clusters=components,
         random_state=config.random_seed,
@@ -608,14 +672,19 @@ def fit_control_programs(
         tol=1.0e-4,
         algorithm="lloyd",
     ).fit(np.asarray(programs_all, dtype=np.float32, order="C"))
+
     labels = np.asarray(consensus.labels_, dtype=np.int32)
     centers = np.asarray(consensus.cluster_centers_, dtype=np.float32)
+
     coverage = np.zeros(components, dtype=np.float32)
     for restart in range(restarts):
-        present = np.unique(labels[restart * components : (restart + 1) * components])
-        coverage[present] += 1.0
+        start = restart * components
+        stop = start + components
+        coverage[np.unique(labels[start:stop])] += 1.0
     coverage /= float(restarts)
+
     stable = coverage >= config.minimum_run_coverage
+
     return ControlProgramFit(
         programs=np.clip(centers[stable].T, 0.0, None).astype(np.float32),
         programs_all=np.asarray(programs_all, dtype=np.float32),
@@ -625,27 +694,60 @@ def fit_control_programs(
     )
 
 
+def fit_control_programs(
+    residuals: np.ndarray,
+    config: ControlProgramBankConfig,
+    *,
+    device: str,
+) -> ControlProgramFit:
+    """Fit batched NMF and deterministic CPU consensus KMeans."""
+    values = _load_control_residual_tensor(
+        residuals,
+        config,
+        device=device,
+    )
+    return _fit_control_programs_tensor(values, config)
+
+
 def fit_control_program_bank(
     residuals: np.ndarray,
     config: ControlProgramBankConfig,
     *,
     device: str,
 ) -> ControlProgramBankFit:
-    """Fit cNMF and diagnose the final bank on its control-cell training matrix."""
-    fit = fit_control_programs(
+    """Fit and diagnose cNMF while measuring its single-upload GPU execution."""
+    cuda_device = torch.device(device) if device.startswith("cuda") else None
+    if cuda_device is not None:
+        torch.cuda.synchronize(cuda_device)
+        torch.cuda.reset_peak_memory_stats(cuda_device)
+
+    started_at = perf_counter()
+    values = _load_control_residual_tensor(
         residuals,
         config,
         device=device,
     )
-    values = torch.from_numpy(np.asarray(residuals, dtype=np.float32, order="C")).to(
-        device=device, dtype=torch.float32
-    )
+    fit = _fit_control_programs_tensor(values, config)
+
     reconstruction_coefficients, reconstruction_rmse = _fit_consensus_reconstruction(
         values,
         fit.programs,
         max_iterations=config.max_iterations,
         epsilon=1.0e-9,
     )
+
+    if cuda_device is not None:
+        torch.cuda.synchronize(cuda_device)
+        peak_device_memory_bytes = int(torch.cuda.max_memory_allocated(cuda_device))
+        input_transfer_count = 1
+        input_transfer_bytes = int(values.numel() * values.element_size())
+    else:
+        peak_device_memory_bytes = 0
+        input_transfer_count = 0
+        input_transfer_bytes = 0
+
+    elapsed_seconds = perf_counter() - started_at
+
     return ControlProgramBankFit(
         programs=fit.programs,
         programs_all=fit.programs_all,
@@ -654,6 +756,10 @@ def fit_control_program_bank(
         completed_iterations=fit.completed_iterations,
         reconstruction_coefficients=reconstruction_coefficients,
         reconstruction_rmse=reconstruction_rmse,
+        elapsed_seconds=elapsed_seconds,
+        input_transfer_count=input_transfer_count,
+        input_transfer_bytes=input_transfer_bytes,
+        peak_device_memory_bytes=peak_device_memory_bytes,
     )
 
 
@@ -725,6 +831,10 @@ def build_control_program_bank(
         factorization_backend=config.factorization_backend,
         consensus_backend=config.consensus_backend,
         consensus_initializations=config.consensus_initializations,
+        elapsed_seconds=fit.elapsed_seconds,
+        input_transfer_count=fit.input_transfer_count,
+        input_transfer_bytes=fit.input_transfer_bytes,
+        peak_device_memory_bytes=fit.peak_device_memory_bytes,
         control_cell_ids_sha256=residual_metadata.control_cell_ids_sha256,
         control_gene_ids_sha256=residual_metadata.control_gene_ids_sha256,
         programs_sha256=typed_array_sha256(fit.programs),
@@ -797,7 +907,10 @@ def write_deterministic_npz(destination: Path, **arrays: np.ndarray) -> None:
                     np.asarray(arrays[name]),
                     allow_pickle=False,
                 )
-                member = zipfile.ZipInfo(f"{name}.npy", date_time=(1980, 1, 1, 0, 0, 0))
+                member = zipfile.ZipInfo(
+                    f"{name}.npy",
+                    date_time=(1980, 1, 1, 0, 0, 0),
+                )
                 member.compress_type = zipfile.ZIP_DEFLATED
                 member.external_attr = 0o600 << 16
                 archive.writestr(

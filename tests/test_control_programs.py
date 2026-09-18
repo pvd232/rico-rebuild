@@ -304,6 +304,10 @@ def test_cpu_kernel_repeats_and_persists_the_same_cnmf_result(
         factorization_backend="gpu",
         consensus_backend="cpu",
         consensus_initializations=3,
+        elapsed_seconds=1.0,
+        input_transfer_count=1,
+        input_transfer_bytes=residuals.nbytes,
+        peak_device_memory_bytes=1,
         control_cell_ids_sha256="1" * 64,
         control_gene_ids_sha256="2" * 64,
         programs_sha256=typed_array_sha256(first.programs),
@@ -345,6 +349,10 @@ def test_cpu_kernel_repeats_and_persists_the_same_cnmf_result(
     assert persisted.reconstruction_rmse_sha256 == typed_array_sha256(
         first.reconstruction_rmse
     )
+    assert persisted.elapsed_seconds == 1.0
+    assert persisted.input_transfer_count == 1
+    assert persisted.input_transfer_bytes == residuals.nbytes
+    assert persisted.peak_device_memory_bytes == 1
 
 
 def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
@@ -549,6 +557,10 @@ def test_gpu_compiled_path_emits_nineteen_programs_and_diagnostics() -> None:
     assert fit.reconstruction_coefficients.shape == (32, 19)
     assert fit.reconstruction_rmse.shape == (32,)
     assert np.isfinite(fit.reconstruction_rmse).all()
+    assert fit.input_transfer_count == 1
+    assert fit.input_transfer_bytes == values.nbytes
+    assert fit.peak_device_memory_bytes > values.nbytes
+    assert fit.elapsed_seconds > 0.0
 
 
 def test_accepted_control_program_config_retains_nineteen_stable_programs() -> None:
