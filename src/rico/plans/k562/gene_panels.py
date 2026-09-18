@@ -214,7 +214,7 @@ def declare_gears_download_experiment() -> ExperimentDraft:
     """Declare a download-only run whose result is the verified GEARS archive."""
     acquisition = declare_gears_download()
     return experiment(
-        experiment_id="k562_gears_download",
+        experiment_id="k562_gears_source_acquisition",
         variants=(
             variant(
                 "harvard_dataverse_7458695",

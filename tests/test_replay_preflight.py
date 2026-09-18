@@ -66,11 +66,11 @@ def test_preflight_only_resolves_every_external_run_before_execution(
     assert resolved == [
         "raw",
         "slim",
-        "gears",
         "ieg",
         "splits",
         "original",
         "bridge",
+        "gears",
     ]
     assert result["status"] == "preflight_passed"
     assert result["preflight"]["cuda_capacity"]["ready"] is True

@@ -353,6 +353,7 @@ def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -
 def test_declares_the_pinned_official_gears_download() -> None:
     """Pin the GEARS archive byte count, digest, and bounded retrieval policy."""
     study = declare_gears_download_experiment()
+    assert study.experiment_id == "k562_gears_source_acquisition"
     selected = study.variants["harvard_dataverse_7458695"]
 
     assert str(GEARS_K562_REQUEST.url) == (
