@@ -2,27 +2,27 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
-from io import BytesIO
 import json
 import os
+import zipfile
+from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Any, cast
-import zipfile
 
 import numpy as np
+import torch
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sklearn.cluster import KMeans
-import torch
 
-from rico.cell_types.k562.gene_panels import (
-    ControlProgramPanel,
-    ordered_values_sha256,
-)
 from rico.cell_types.k562.atlas import (
     SlimAtlasMetadata,
     read_slim_atlas_metadata,
+)
+from rico.cell_types.k562.gene_panels import (
+    ControlProgramPanel,
+    ordered_values_sha256,
 )
 from rico.config import ControlProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
