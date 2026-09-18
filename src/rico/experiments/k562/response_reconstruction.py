@@ -9,7 +9,7 @@ from viper.authoring import (
     replicate,
     variant,
 )
-from viper.http import EnvSecretRef, HttpRequestSpec, HttpRetrievalPolicy
+from viper.http import HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -23,16 +23,6 @@ from rico.experiments.k562.response_targets import response_target_base_stage
 
 SPLIT_SOURCE_COMMIT = "86e0bc001e66ff9c4f1774ab2c3b35c9f22b6624"
 SPLIT_SOURCE_HOST = "raw.githubusercontent.com"
-SPLIT_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
-    {
-        "variable": "GITHUB_TOKEN",
-        "header": "authorization",
-        "prefix": "Bearer ",
-        "authorized_origins": [
-            {"scheme": "https", "host": SPLIT_SOURCE_HOST, "port": 443}
-        ],
-    }
-)
 SPLIT_REQUEST = HttpRequestSpec.model_validate(
     {
         "url": (
@@ -45,7 +35,6 @@ SPLIT_REQUEST = HttpRequestSpec.model_validate(
             "3428e2a5b29bc9a7299cd1334e6acb260dbfb95a09bd79b6ea34d233c250949c"
         ),
         "expected_body_bytes": 27_192,
-        "credentials": SPLIT_SOURCE_CREDENTIAL,
     }
 )
 SPLIT_POLICY = HttpRetrievalPolicy(

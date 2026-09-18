@@ -338,8 +338,7 @@ def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -
     assert str(request.url) == IEG_SOURCE_URL
     assert request.expected_body_bytes == IEG_SOURCE_CONFIG.expected_source_bytes
     assert request.expected_body_sha256 == IEG_SOURCE_CONFIG.expected_source_sha256
-    assert request.credentials is not None
-    assert request.credentials.variable == "GITHUB_TOKEN"
+    assert request.credentials is None
     assert isinstance(ieg_stage.spec, BuildSpecDraft)
     assert ieg_stage.spec.input_roots == "download"
     panel_stage = selected.stages["build_control_program_panel"]
