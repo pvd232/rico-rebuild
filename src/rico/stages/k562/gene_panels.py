@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.cell_types.k562.atlas import CellQcRecord
 from rico.cell_types.k562.gene_panels import (
@@ -21,7 +21,7 @@ from rico.config import (
 
 
 @build(config=ImmediateEarlyGeneConfig)
-def immediate_early_genes(context) -> None:
+def immediate_early_genes(context: StageContext[ImmediateEarlyGeneConfig]) -> None:
     """Parse and persist the core IEG blacklist from downloaded MANTRA source."""
     record = build_immediate_early_gene_set(
         context.inputs["source"],
@@ -37,7 +37,7 @@ def immediate_early_genes(context) -> None:
 
 
 @build(config=ControlProgramPanelConfig)
-def control_program_panel(context) -> None:
+def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> None:
     """Rank eligible genes on selected non-targeting cells and persist the panel."""
     qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
     ieg_record = ImmediateEarlyGeneSet.model_validate_json(
@@ -57,7 +57,7 @@ def control_program_panel(context) -> None:
 
 
 @build(config=GenePanelConfig)
-def gene_panels(context) -> None:
+def gene_panels(context: StageContext[GenePanelConfig]) -> None:
     """Build distinct control 2K and ordered GEARS 5K panel records."""
     qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
     ieg_record = ImmediateEarlyGeneSet.model_validate_json(
