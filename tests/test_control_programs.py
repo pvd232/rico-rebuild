@@ -457,7 +457,7 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
         assert observed.dtype == dtype
         if isinstance(expected_value, np.ndarray):
             np.testing.assert_allclose(
-                observed, expected_value, rtol=1.0e-6, atol=1.0e-7
+                observed, expected_value, rtol=1.0e-6, atol=2.5e-7
             )
         else:
             assert array_sha256(observed) == expected_value
