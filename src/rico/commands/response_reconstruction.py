@@ -38,6 +38,7 @@ def execute_response_reconstruction(
     *,
     slim_atlas_run: str | ResolvedRunRef,
     gene_panel_run: str | ResolvedRunRef,
+    perturbation_split_run: str | ResolvedRunRef,
 ) -> RunResult:
     """Execute one source-closed response reconstruction on the active GPU."""
     source = read_source(root)
@@ -55,6 +56,7 @@ def execute_response_reconstruction(
     )
     slim_run = _resolved_run(root, slim_atlas_run)
     panel_run = _resolved_run(root, gene_panel_run)
+    split_run = _resolved_run(root, perturbation_split_run)
     draft = response_reconstruction_plan(
         slim_atlas=run_artifact(
             slim_run,
@@ -83,6 +85,15 @@ def execute_response_reconstruction(
             path="inputs/panels/response_program_gene_panel.json",
             data_role="training",
         ),
+        perturbation_splits=run_artifact(
+            split_run,
+            StageArtifactRef(
+                stage_id="download_perturbation_splits",
+                artifact_name="perturbation_splits",
+            ),
+            path="inputs/splits/perturbation_splits.json",
+            data_role="training",
+        ),
         source=source,
         env=environment,
     )
@@ -95,6 +106,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--slim-atlas-run", required=True)
     parser.add_argument("--gene-panel-run", required=True)
+    parser.add_argument("--perturbation-split-run", required=True)
     return parser
 
 
@@ -105,6 +117,7 @@ def main() -> None:
         arguments.root.resolve(),
         slim_atlas_run=arguments.slim_atlas_run,
         gene_panel_run=arguments.gene_panel_run,
+        perturbation_split_run=arguments.perturbation_split_run,
     )
     print(result.reference.model_dump_json())
 

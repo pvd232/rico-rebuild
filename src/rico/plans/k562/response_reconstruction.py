@@ -14,6 +14,7 @@ def response_reconstruction_plan(
     slim_atlas: StageInputDraft,
     control_program_panel: StageInputDraft,
     response_program_panel: StageInputDraft,
+    perturbation_splits: StageInputDraft,
     source: GitSource,
     env: EnvSpec,
 ) -> RunPlanDraft:
@@ -23,6 +24,7 @@ def response_reconstruction_plan(
             slim_atlas=slim_atlas,
             control_program_panel=control_program_panel,
             response_program_panel=response_program_panel,
+            perturbation_splits=perturbation_splits,
         ),
         source=source,
         env=env,

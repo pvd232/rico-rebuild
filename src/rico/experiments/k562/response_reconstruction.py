@@ -9,7 +9,7 @@ from viper.authoring import (
     replicate,
     variant,
 )
-from viper.http import HttpRequestSpec, HttpRetrievalPolicy
+from viper.http import EnvSecretRef, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -23,6 +23,16 @@ from rico.experiments.k562.response_targets import response_target_base_stage
 
 SPLIT_SOURCE_COMMIT = "86e0bc001e66ff9c4f1774ab2c3b35c9f22b6624"
 SPLIT_SOURCE_HOST = "raw.githubusercontent.com"
+SPLIT_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
+    {
+        "variable": "GITHUB_TOKEN",
+        "header": "authorization",
+        "prefix": "Bearer ",
+        "authorized_origins": [
+            {"scheme": "https", "host": SPLIT_SOURCE_HOST, "port": 443}
+        ],
+    }
+)
 SPLIT_REQUEST = HttpRequestSpec.model_validate(
     {
         "url": (
@@ -35,6 +45,7 @@ SPLIT_REQUEST = HttpRequestSpec.model_validate(
             "3428e2a5b29bc9a7299cd1334e6acb260dbfb95a09bd79b6ea34d233c250949c"
         ),
         "expected_body_bytes": 27_192,
+        "credentials": SPLIT_SOURCE_CREDENTIAL,
     }
 )
 SPLIT_POLICY = HttpRetrievalPolicy(
@@ -71,9 +82,9 @@ def declare_response_reconstruction_experiment(
     slim_atlas: StageInputDraft,
     control_program_panel: StageInputDraft,
     response_program_panel: StageInputDraft,
+    perturbation_splits: StageInputDraft,
 ) -> ExperimentDraft:
     """Connect response reconstruction through the no-hold target base."""
-    splits = declare_perturbation_split_download()
     programs = control_program_stages(
         slim_atlas=slim_atlas,
         control_program_panel=control_program_panel,
@@ -86,7 +97,7 @@ def declare_response_reconstruction_experiment(
             "control_program_bank_metadata"
         ],
         response_program_panel=response_program_panel,
-        perturbation_splits=splits.outputs["perturbation_splits"],
+        perturbation_splits=perturbation_splits,
     )
     projection = control_state["build_control_state_projection"]
     matched = control_state["build_matched_control_residuals"]
@@ -146,10 +157,9 @@ def declare_response_reconstruction_experiment(
         response_block_definitions_metadata=block_definitions.outputs[
             "response_block_definitions_metadata"
         ],
-        perturbation_splits=splits.outputs["perturbation_splits"],
+        perturbation_splits=perturbation_splits,
     )
     stages = {
-        "download_perturbation_splits": splits,
         **programs,
         **control_state,
         "build_response_program_bank": response_bank,

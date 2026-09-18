@@ -47,6 +47,16 @@ DEFAULT_GEARS_RUN = (
     "experiments/k562_gears_download/runs/harvard_dataverse_7458695/"
     "01M2MX3AZT9ACGJP9B7RWVMFZ9/resolved.yaml"
 )
+DEFAULT_IEG_RUN = (
+    "viper://machina/rico@cfe7fcbca3488dac227fa00041c90b2772112f1179194985c6cb55f061276c03/"
+    "experiments/k562_gene_panel_source_rebuild_v1/runs/canonical/"
+    "01M2TWEHDNC9P1MRZ7SKD5PNTD/resolved.yaml"
+)
+DEFAULT_SPLIT_RUN = (
+    "viper://machina/rico@2e15254cc839b8aed2baa40d3b0cd81294a328dfb82690ec6fe89cce1005ae7b/"
+    "experiments/k562_response_reconstruction_dynamic_control_state/runs/canonical/"
+    "01M2TCW9MM3AA07RHMRF2NWGSQ/resolved.yaml"
+)
 DEFAULT_RECEIPT = Path("runs/final_gpu_replay_receipt.json")
 
 
@@ -135,6 +145,8 @@ def execute_replay(
     raw_atlas_run: str = DEFAULT_RAW_ATLAS_RUN,
     slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
     gears_run: str = DEFAULT_GEARS_RUN,
+    immediate_early_gene_run: str = DEFAULT_IEG_RUN,
+    perturbation_split_run: str = DEFAULT_SPLIT_RUN,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
     original_phase1_artifact: str = "predictions",
@@ -147,6 +159,8 @@ def execute_replay(
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
     slim_atlas_reference = _run_reference(root, slim_atlas_run)
     gears_reference = _run_reference(root, gears_run)
+    ieg_reference = _run_reference(root, immediate_early_gene_run)
+    split_reference = _run_reference(root, perturbation_split_run)
     original_phase1_reference = (
         _run_reference(root, original_phase1_run)
         if original_phase1_run is not None
@@ -170,6 +184,8 @@ def execute_replay(
             "raw_atlas": raw_atlas_reference.model_dump(mode="json"),
             "slim_atlas": slim_atlas_reference.model_dump(mode="json"),
             "gears": gears_reference.model_dump(mode="json"),
+            "immediate_early_genes": ieg_reference.model_dump(mode="json"),
+            "perturbation_splits": split_reference.model_dump(mode="json"),
         },
         "runs": [],
     }
@@ -207,6 +223,12 @@ def execute_replay(
                         artifact_name="gears_archive",
                         path="inputs/k562/replogle_k562_essential.zip",
                     ),
+                    immediate_early_genes=_artifact(
+                        ieg_reference,
+                        stage_id="build_immediate_early_gene_set",
+                        artifact_name="immediate_early_genes",
+                        path="inputs/k562/immediate_early_genes.json",
+                    ),
                 ),
                 source=source,
                 env=environment,
@@ -220,6 +242,7 @@ def execute_replay(
             root,
             slim_atlas_run=slim_atlas_reference,
             gene_panel_run=panel_run,
+            perturbation_split_run=split_reference,
         )
         response_reference = response_result.reference
         _record_run(
@@ -465,6 +488,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--raw-atlas-run", default=DEFAULT_RAW_ATLAS_RUN)
     parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
     parser.add_argument("--gears-run", default=DEFAULT_GEARS_RUN)
+    parser.add_argument("--immediate-early-gene-run", default=DEFAULT_IEG_RUN)
+    parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
     parser.add_argument("--original-phase1-artifact", default="predictions")
@@ -487,6 +512,8 @@ def main() -> None:
         raw_atlas_run=arguments.raw_atlas_run,
         slim_atlas_run=arguments.slim_atlas_run,
         gears_run=arguments.gears_run,
+        immediate_early_gene_run=arguments.immediate_early_gene_run,
+        perturbation_split_run=arguments.perturbation_split_run,
         original_phase1_run=arguments.original_phase1_run,
         original_phase1_stage=arguments.original_phase1_stage,
         original_phase1_artifact=arguments.original_phase1_artifact,

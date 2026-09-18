@@ -338,7 +338,8 @@ def test_panel_plan_consumes_verified_atlas_and_cell_selection(tmp_path: Path) -
     assert str(request.url) == IEG_SOURCE_URL
     assert request.expected_body_bytes == IEG_SOURCE_CONFIG.expected_source_bytes
     assert request.expected_body_sha256 == IEG_SOURCE_CONFIG.expected_source_sha256
-    assert request.credentials is None
+    assert request.credentials is not None
+    assert request.credentials.variable == "GITHUB_TOKEN"
     assert isinstance(ieg_stage.spec, BuildSpecDraft)
     assert ieg_stage.spec.input_roots == "download"
     panel_stage = selected.stages["build_control_program_panel"]
@@ -384,24 +385,31 @@ def test_gene_panel_build_emits_two_distinct_outputs(tmp_path: Path) -> None:
         path="inputs/k562/replogle_k562_essential.zip",
         data_role="training",
     )
+    immediate_early_genes = run_artifact(
+        _run_ref(tmp_path, "f"),
+        StageArtifactRef(
+            stage_id="build_immediate_early_gene_set",
+            artifact_name="immediate_early_genes",
+        ),
+        path="inputs/k562/immediate_early_genes.json",
+        data_role="training",
+    )
 
     study = declare_gene_panel_build_experiment(
         raw_atlas=raw_atlas,
         cell_qc=cell_qc,
         gears_archive=gears_archive,
+        immediate_early_genes=immediate_early_genes,
     )
     assert study.experiment_id == "k562_gene_panel_source_rebuild_v1"
     selected = study.variants["canonical"]
     panels = selected.stages["build_gene_panels"]
 
-    assert tuple(selected.stages) == (
-        "download_immediate_early_gene_source",
-        "build_immediate_early_gene_set",
-        "build_gene_panels",
-    )
+    assert tuple(selected.stages) == ("build_gene_panels",)
     assert panels.spec.inputs["raw_atlas"] == raw_atlas
     assert panels.spec.inputs["cell_qc"] == cell_qc
     assert panels.spec.inputs["gears_archive"] == gears_archive
+    assert panels.spec.inputs["immediate_early_genes"] == immediate_early_genes
     assert {name for name, _ in panels.spec.outputs} == {
         "control_program_panel",
         "response_program_panel",
