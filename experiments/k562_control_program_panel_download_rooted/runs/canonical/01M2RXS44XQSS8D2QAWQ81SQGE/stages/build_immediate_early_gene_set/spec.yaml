@@ -1,0 +1,41 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  immediate_early_genes:
+    kind: file
+    path: experiments/k562_control_program_panel_download_rooted/runs/canonical/01M2RXS44XQSS8D2QAWQ81SQGE/artifacts/build_immediate_early_gene_set/immediate_early_genes/immediate_early_genes.json
+    relative_path: immediate_early_genes.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/gene_panels.py
+  symbol: immediate_early_genes
+  sha256: 67cdcb6d5240962bd62a3a4397a287895d59cc87d242cf0fe74c044adaa2a30f
+  bytes: 3574
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ImmediateEarlyGeneConfig
+  sha256: 2424c7e3fc3aaf93d839273151d3de69eae3e3a71241ed84304d44e3f1494397
+  bytes: 9433
+reuse: never
+file_access: unrestricted
+inputs:
+  source:
+    kind: future
+    producer_stage_id: download_immediate_early_gene_source
+    name: source
+input_roots: download
+config:
+  schema_version: 2
+  source_repository: https://github.com/pvd232/MANTRA.git
+  source_commit: 83af6df07a3958307b33bcd80b93592e80acbe51
+  source_path: src/mantra/sota/programs/discovery/run_programs_state.py
+  expected_source_sha256: aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2
+  expected_source_bytes: 33705

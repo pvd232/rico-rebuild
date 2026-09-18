@@ -1,0 +1,71 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_panel:
+    kind: file
+    path: experiments/k562_control_program_panel_download_rooted/runs/canonical/01M2RXS44XQSS8D2QAWQ81SQGE/artifacts/build_control_program_panel/control_program_panel/control_program_gene_panel.json
+    relative_path: control_program_gene_panel.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/gene_panels.py
+  symbol: control_program_panel
+  sha256: 67cdcb6d5240962bd62a3a4397a287895d59cc87d242cf0fe74c044adaa2a30f
+  bytes: 3574
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ControlProgramPanelConfig
+  sha256: 2424c7e3fc3aaf93d839273151d3de69eae3e3a71241ed84304d44e3f1494397
+  bytes: 9433
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 31cccd6d02a2f3f9bcbe80720813b20da8c02efff12a8d02159442da60fdf692
+      bytes: 570
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 5e2ed236716a7cdb27728bb3fc069924731773d98499334765f65af6f51ff7c1
+        path: .viper/pointers/7f11525be3f8684cbef5c6e6ea679b90ae83377dbe1a7fab411507a6fa0919f6/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/raw/K562_essential_raw_singlecell_01.h5ad
+    data_role: training
+    materialization: attempt_workspace
+  cell_qc:
+    kind: stored
+    pointer:
+      sha256: f135b3f0ff59f8e54a7a5d420103f3b8c17f9c641e0fe69fd3dc7bbb94f38e30
+      bytes: 556
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 2f630fd237f13401981c44375637cadea02bd0dfdf52570735f5e12978ae6c44
+        path: .viper/pointers/5447b53d350c09708fbf84b97e31385f40ef6617acef6e07cedc0ea44af566a0/select_cells/cell_qc.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/qc/cell_qc.json
+    data_role: training
+    materialization: attempt_workspace
+  immediate_early_genes:
+    kind: future
+    producer_stage_id: build_immediate_early_gene_set
+    name: immediate_early_genes
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3

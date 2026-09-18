@@ -1,0 +1,49 @@
+schema_version: 2
+attempt_id: 4
+purpose: run
+status: failed
+started_at: '2026-09-18T00:53:16.785122Z'
+completed_at: '2026-09-18T00:53:58.691658Z'
+resolved_stages:
+- stage_id: download_immediate_early_gene_source
+  snapshot:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: bb9b686019432ed7c3391eb398d3e8bbb4a7145ebd6fc4b98525859ca5325eb2
+  resolved_spec:
+    sha256: 064e97ced08be5ee6e112c2fc79123f2bbc72b6e3a8e1dacd1cfa4ec3752b93e
+    bytes: 9439
+    path: experiments/k562_control_program_panel_download_rooted_v2/runs/canonical/01M2RXWFKACZ07WT8K6DW2X7DA/stages/download_immediate_early_gene_source/resolved.yaml
+- stage_id: build_immediate_early_gene_set
+  snapshot:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: e33cb7e450e979a5208d810080f2f6542c4565d59ee1e9a422e864670120a7d5
+  resolved_spec:
+    sha256: 3d71a5b97a8e319634bc84edbc2935b4e7b2e9fe9782b92271690175e727eeb8
+    bytes: 5879
+    path: experiments/k562_control_program_panel_download_rooted_v2/runs/canonical/01M2RXWFKACZ07WT8K6DW2X7DA/stages/build_immediate_early_gene_set/resolved.yaml
+invocations: []
+journal:
+  sha256: 19c192c5406472c1257110610ecf009829efca118055f0a1747fc8db2bc421e3
+  bytes: 1472
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: 12b96073228e087e5cc0fa6202e3690edeb6c2db81a32f3d077a3fad711d56c6
+    path: experiments/k562_control_program_panel_download_rooted_v2/runs/canonical/01M2RXWFKACZ07WT8K6DW2X7DA/attempts/4/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files: []
+failure:
+  code: verification_failed
+  stage_id: build_control_program_panel
+  message: download source run did not succeed
+  occurred_at: '2026-09-18T00:53:58.688255Z'

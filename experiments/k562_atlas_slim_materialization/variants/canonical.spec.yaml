@@ -1,0 +1,18 @@
+schema_version: 2
+experiment_id: k562_atlas_slim_materialization
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_slim_atlas
+  config:
+    schema_version: 2
+    target_sum: 10000.0
+    obs_fields:
+    - gene
+    - gene_id
+    - gene_transcript
+    - sgID_AB
+    - mitopercent
+    var_fields:
+    - gene_name

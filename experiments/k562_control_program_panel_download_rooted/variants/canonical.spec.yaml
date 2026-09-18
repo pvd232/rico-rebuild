@@ -1,0 +1,21 @@
+schema_version: 2
+experiment_id: k562_control_program_panel_download_rooted
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_immediate_early_gene_set
+  config:
+    schema_version: 2
+    source_repository: https://github.com/pvd232/MANTRA.git
+    source_commit: 83af6df07a3958307b33bcd80b93592e80acbe51
+    source_path: src/mantra/sota/programs/discovery/run_programs_state.py
+    expected_source_sha256: aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2
+    expected_source_bytes: 33705
+- kind: build
+  stage_id: build_control_program_panel
+  config:
+    schema_version: 2
+    control_label: non-targeting
+    n_top_genes: 2000
+    span: 0.3

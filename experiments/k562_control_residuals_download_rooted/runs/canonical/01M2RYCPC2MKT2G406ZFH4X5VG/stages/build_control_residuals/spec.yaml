@@ -1,0 +1,75 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_residuals:
+    kind: file
+    path: experiments/k562_control_residuals_download_rooted/runs/canonical/01M2RYCPC2MKT2G406ZFH4X5VG/artifacts/build_control_residuals/control_residuals/programs/control_residuals.npz
+    relative_path: programs/control_residuals.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  control_residuals_metadata:
+    kind: file
+    path: experiments/k562_control_residuals_download_rooted/runs/canonical/01M2RYCPC2MKT2G406ZFH4X5VG/artifacts/build_control_residuals/control_residuals_metadata/programs/control_residuals.json
+    relative_path: programs/control_residuals.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/k562/control_programs.py
+  symbol: control_residuals
+  sha256: b01698d4f17e35a11f337f0ce8908d94153357e3ff140e14dca7bb830abf1f2c
+  bytes: 908
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: ControlResidualsConfig
+  sha256: 2424c7e3fc3aaf93d839273151d3de69eae3e3a71241ed84304d44e3f1494397
+  bytes: 9433
+reuse: never
+file_access: unrestricted
+inputs:
+  slim_atlas:
+    kind: stored
+    pointer:
+      sha256: 40baea3e81dc784f63b18302ee0be8a46ab42c17bbc5b2d894df011d5e193341
+      bytes: 563
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 7a6901692dc53dd78fbbbeb6be5a071bfb83f8e8d5ca24dac1a464ee5f832fdf
+        path: .viper/pointers/5447b53d350c09708fbf84b97e31385f40ef6617acef6e07cedc0ea44af566a0/build_slim_atlas/slim_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/slim_atlas/K562_essential_slim_log1p.h5ad
+    data_role: training
+    materialization: attempt_workspace
+  control_program_panel:
+    kind: stored
+    pointer:
+      sha256: f0f883a1632a7be43a060f047c3e0fa6c86cd5b47d44a134df93c97f10c3818d
+      bytes: 609
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: 0ecffbdc2a1b8217d31ab5458643f75959ee1515841abae53f7d3fddb634837b
+        path: .viper/pointers/f2fd1b5dedb72731fe8635cd28057afe565e975bf7e28701e97f0311ecca47c8/build_control_program_panel/control_program_panel.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/k562/programs/control_program_gene_panel.json
+    data_role: training
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting

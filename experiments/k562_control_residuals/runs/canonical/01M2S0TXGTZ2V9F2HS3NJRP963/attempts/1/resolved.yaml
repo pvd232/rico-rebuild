@@ -1,0 +1,56 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-09-18T01:07:01.996795Z'
+completed_at: '2026-09-18T01:07:15.444978Z'
+resolved_stages: []
+invocations:
+- sha256: 102ebeb160d235b39094789691e8747ee61ae53d59ac85fd53b39b1e844ec0dd
+  bytes: 1562
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: 41dfc126d4da787749c48be81986f098ffc44796ef462803e2aa8199016ba4db
+    path: experiments/k562_control_residuals/runs/canonical/01M2S0TXGTZ2V9F2HS3NJRP963/attempts/1/invocations/build_control_residuals.yaml
+  kind: stage_invocation
+journal:
+  sha256: d094eb0184956ea8819164166336ba25352ea368c3559687be2db721bef05b43
+  bytes: 738
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: c9250a994f6cf022563920ca455e2d2c56357c79cf85ff4b87c9fac1d9169e95
+    path: experiments/k562_control_residuals/runs/canonical/01M2S0TXGTZ2V9F2HS3NJRP963/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: c9250a994f6cf022563920ca455e2d2c56357c79cf85ff4b87c9fac1d9169e95
+    path: experiments/k562_control_residuals/runs/canonical/01M2S0TXGTZ2V9F2HS3NJRP963/attempts/1/logs/build_control_residuals.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+    store: .viper/store
+    store_id: 8f32f0cf15debe20371d758ab8484591
+    commit: c9250a994f6cf022563920ca455e2d2c56357c79cf85ff4b87c9fac1d9169e95
+    path: experiments/k562_control_residuals/runs/canonical/01M2S0TXGTZ2V9F2HS3NJRP963/attempts/1/logs/build_control_residuals.stdout.log
+failure:
+  code: execution_failed
+  stage_id: build_control_residuals
+  message: 'stage command exited with status 1: ValueError: slim atlas lacks canonical
+    expression metadata'
+  occurred_at: '2026-09-18T01:07:15.442504Z'
