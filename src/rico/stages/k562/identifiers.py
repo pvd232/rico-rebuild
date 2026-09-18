@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from viper.config import BuildConfig
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.cell_types.k562.identifiers import (
     build_k562_gene_catalog,
@@ -12,7 +12,7 @@ from rico.cell_types.k562.identifiers import (
 
 
 @build(config=BuildConfig)
-def gene_catalog(context) -> None:
+def gene_catalog(context: StageContext[BuildConfig]) -> None:
     """Write the catalog, source crosswalk, and UniProt request manifest."""
     catalog, identity_map, request_manifest = build_k562_gene_catalog(
         context.inputs["slim_atlas"],

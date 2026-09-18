@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from viper.authoring import experiment, replicate, stage, variant
+from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant
 from viper.benchmark import RunArtifactDraft
 from viper.outputs import StageOutputs, output
 
@@ -18,7 +18,7 @@ def declare_prior_inventory_experiment(
     compressed_manifest: RunArtifactDraft,
     family64_build_config: RunArtifactDraft,
     family64_source_paths: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Declare one inventory over retained source, array, and model-input records."""
     inputs = {
         **{f"source_set__{key}": value for key, value in source_sets.items()},

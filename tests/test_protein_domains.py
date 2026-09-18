@@ -9,8 +9,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
-from pydantic import HttpUrl, TypeAdapter
+from pydantic import HttpUrl, TypeAdapter, ValidationError
 from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
@@ -21,6 +20,8 @@ from rico.cell_types.k562.identifiers import (
     ProteinGeneAccessions,
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
+)
+from rico.cell_types.k562.identifiers import (
     canonical_json_bytes as identity_json_bytes,
 )
 from rico.config import ProteinDomainConfig
@@ -36,8 +37,10 @@ from rico.priors.uniprot import (
     UniProtFeatureRow,
     UniProtFeatureSourceIndex,
     UniProtResponseChunkIndex,
-    canonical_json_bytes as source_json_bytes,
     read_uniprot_feature_rows,
+)
+from rico.priors.uniprot import (
+    canonical_json_bytes as source_json_bytes,
 )
 
 HTTP_URL = TypeAdapter(HttpUrl)

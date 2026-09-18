@@ -9,11 +9,11 @@ import io
 import json
 import re
 import zipfile
-from xml.etree import ElementTree
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from xml.etree import ElementTree
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -56,7 +56,7 @@ class PpiUnionConfig(BuildConfig):
     sources: tuple[SourceIdentity, ...]
 
     @model_validator(mode="after")
-    def validate_sources(self):
+    def validate_sources(self) -> Self:
         expected = set(INTERACTION_SOURCES) | {"comppi_localizations"}
         observed = {source.source_id for source in self.sources}
         if observed != expected or len(self.sources) != len(expected):
@@ -410,6 +410,7 @@ def compress_ppi_spectral(union: UnionResult, config: CompressionConfig) -> Arra
     covered_input = union.matrix[union.mask].astype(np.float32)
     centered = covered_input - covered_input.mean(axis=0, keepdims=True)
     width = min(config.output_dim, min(centered.shape))
+    # scikit-learn accepts an integer n_iter, but its installed stub declares str.
     u, singular, _ = randomized_svd(
         centered,
         n_components=width,
@@ -447,7 +448,8 @@ def build_corum(
     config: CorumConfig,
 ) -> ArrayResult:
     before = verify_source(source_path, config.source)
-    payload = gzip.open(source_path, "rb").read()
+    with gzip.open(source_path, "rb") as source:
+        payload = source.read()
     verify_unchanged(source_path, config.source, before)
     accession_to_rows = {
         accession: row

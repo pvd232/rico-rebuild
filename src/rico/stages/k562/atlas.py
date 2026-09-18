@@ -1,16 +1,17 @@
 """Expose K562 atlas operations as VIPER build stages."""
 
+from viper.stages import StageContext, build
+
 from rico.cell_types.k562.atlas import (
     CellQcRecord,
     build_slim_atlas,
     calculate_cell_qc,
 )
 from rico.config import CellQcConfig, SlimAtlasConfig
-from viper.stages import build
 
 
 @build(config=CellQcConfig)
-def select_cells(context) -> None:
+def select_cells(context: StageContext[CellQcConfig]) -> None:
     """Persist the only cell set accepted by the declared quality-control policy."""
     record = calculate_cell_qc(
         context.inputs["raw_atlas"],
@@ -24,7 +25,7 @@ def select_cells(context) -> None:
 
 
 @build(config=SlimAtlasConfig)
-def slim_atlas(context) -> None:
+def slim_atlas(context: StageContext[SlimAtlasConfig]) -> None:
     """Write CP10K-log1p expression and the minimal retained annotations."""
     qc_record = CellQcRecord.model_validate_json(context.inputs["cell_qc"].read_text())
     build_slim_atlas(

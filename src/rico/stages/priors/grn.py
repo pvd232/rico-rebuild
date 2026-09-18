@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from viper.config import BuildConfig
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.priors.grn import (
     parse_collectri,
@@ -17,7 +17,7 @@ from rico.priors.grn import (
 
 
 @build(config=BuildConfig)
-def fusion_donor_faithful_mixed(context) -> None:
+def fusion_donor_faithful_mixed(context: StageContext[BuildConfig]) -> None:
     """Persist deterministic unsigned and signed edges from both source bodies."""
     selected = select_fusion_donor_faithful_mixed(
         parse_dorothea(context.inputs["dorothea"].read_text(encoding="utf-8")),

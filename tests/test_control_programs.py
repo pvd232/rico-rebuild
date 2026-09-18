@@ -1,9 +1,9 @@
 """Verify source-closed K562 control residuals and cNMF program fitting."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import anndata as ad
 import numpy as np
@@ -14,6 +14,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
+from rico.cell_types.k562.atlas import SlimAtlasMetadata
 from rico.cell_types.k562.control_programs import (
     CANONICAL_EXPRESSION_SURFACE,
     CANONICAL_TARGET_SUM,
@@ -30,7 +31,6 @@ from rico.cell_types.k562.control_programs import (
     write_control_program_bank,
     write_control_residuals,
 )
-from rico.cell_types.k562.atlas import SlimAtlasMetadata
 from rico.cell_types.k562.gene_panels import (
     ControlProgramPanel,
     ExcludedGene,

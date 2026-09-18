@@ -1,12 +1,13 @@
 """Expose the K562 prior inventory as a VIPER diagnostic stage."""
 
+from viper.stages import StageContext, diagnostic
+
 from rico.cell_types.k562.prior_inventory import build_prior_inventory
 from rico.config import PriorInventoryConfig
-from viper.stages import diagnostic
 
 
 @diagnostic(config=PriorInventoryConfig)
-def prior_inventory(context) -> None:
+def prior_inventory(context: StageContext[PriorInventoryConfig]) -> None:
     """Consolidate retained prior provenance into one validated dependency graph."""
     source_sets = {
         name.removeprefix("source_set__"): path

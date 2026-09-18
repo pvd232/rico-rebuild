@@ -1,6 +1,14 @@
 """Declare download-rooted K562 control residual and cNMF program builds."""
 
-from viper.authoring import StageInputDraft, experiment, replicate, stage, variant
+from viper.authoring import (
+    ExperimentDraft,
+    StageDraft,
+    StageInputDraft,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
 from viper.benchmark import RunArtifactDraft
 from viper.outputs import StageOutputs, output
 
@@ -16,7 +24,7 @@ def declare_control_program_bank_experiment(
     *,
     slim_atlas: RunArtifactDraft,
     control_program_panel: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Declare source-closed residualization followed by the accepted cNMF fit."""
     residual_stage = stage(
         control_residuals,
@@ -65,7 +73,7 @@ def declare_control_program_bank_materialization_experiment(
     control_residuals: RunArtifactDraft,
     control_residuals_metadata: RunArtifactDraft,
     control_program_panel: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Fit cNMF from the accepted residual artifact without rebuilding it."""
     bank_stage = _declare_control_program_bank_stage(
         control_residuals=control_residuals,
@@ -90,7 +98,7 @@ def _declare_control_program_bank_stage(
     control_residuals: StageInputDraft,
     control_residuals_metadata: StageInputDraft,
     control_program_panel: RunArtifactDraft,
-):
+) -> StageDraft:
     """Declare the shared download-rooted cNMF Build stage."""
     return stage(
         control_program_bank,

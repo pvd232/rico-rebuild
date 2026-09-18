@@ -13,8 +13,8 @@ from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.cell_types.k562.identifiers import (
     UNIPROT_FIELDS,
-    ProteinGeneAccessions,
     ExcludedProteinGene,
+    ProteinGeneAccessions,
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
     canonical_json_bytes,
@@ -24,6 +24,8 @@ from rico.priors.uniprot import (
     UniProtResponseChunkPin,
     UniProtResponsePinManifest,
     build_uniprot_source_index,
+)
+from rico.priors.uniprot import (
     canonical_json_bytes as source_json_bytes,
 )
 

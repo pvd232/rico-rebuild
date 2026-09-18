@@ -8,6 +8,9 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+from viper.artifacts import StageArtifactRef
+from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
+from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.cell_types.k562.atlas import CellQcRecord
 from rico.cell_types.k562.gene_panels import (
@@ -25,13 +28,10 @@ from rico.plans.k562.gene_panels import (
     IEG_SOURCE_CONFIG,
     IEG_SOURCE_URL,
     declare_control_program_panel_experiment,
+    declare_gears_download_experiment,
     declare_gene_panel_build_experiment,
     declare_gene_panel_experiment,
-    declare_gears_download_experiment,
 )
-from viper.artifacts import StageArtifactRef
-from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
-from viper.references import LocalFileRef, ResolvedRunRef
 
 
 def _write_panel_atlas(path: Path, *, treated_offset: int = 0) -> CellQcRecord:

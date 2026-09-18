@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import numpy as np
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.config import ProteinDomainConfig
 from rico.priors.protein_domains import (
@@ -14,7 +14,7 @@ from rico.priors.protein_domains import (
 
 
 @build(config=ProteinDomainConfig)
-def protein_domains(context) -> None:
+def protein_domains(context: StageContext[ProteinDomainConfig]) -> None:
     """Build and publish canonical protein-domain arrays and metadata."""
     response_paths = {
         name.removeprefix("response_"): path

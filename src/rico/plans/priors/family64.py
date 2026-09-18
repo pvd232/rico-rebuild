@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from viper.authoring import (
+    ExperimentDraft,
     StageDraftOutputRef,
     experiment,
     replicate,
@@ -57,7 +58,7 @@ def declare_noninteraction_family64_experiment(
     repeated_joung_tfatlas: Artifact | None = None,
     historical_family64: Artifact | None = None,
     repeated_family64: Artifact | None = None,
-):
+) -> ExperimentDraft:
     """Declare four source builders and their FutureInputRef-bound 64D fusion."""
     gene_family_stage = stage(
         gene_family,

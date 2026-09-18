@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from viper.authoring import (
+    ExperimentDraft,
     StageDraft,
     download,
     experiment,
@@ -168,7 +169,7 @@ def declare_source_acquisition_experiment(
     source: PrimitiveSource,
     *,
     restored_inputs: Mapping[str, RunArtifactDraft] | None = None,
-):
+) -> ExperimentDraft:
     """Declare all raw files for one primitive source as independent stages."""
     restored_inputs = restored_inputs or {}
     stages: list[StageDraft] = []
@@ -208,7 +209,7 @@ def declare_catalog_source_experiment(
     source_id: str,
     *,
     restored_inputs: Mapping[str, RunArtifactDraft] | None = None,
-):
+) -> ExperimentDraft:
     """Load one reviewed source by identity and declare its acquisition run."""
     catalog = load_prior_source_catalog(catalog_path)
     matches = tuple(

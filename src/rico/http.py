@@ -7,8 +7,6 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import httpx
-
-from rico.config import Aria2Config, FormPostConfig
 from viper.http import (
     ExternalExecutableSpec,
     HttpContext,
@@ -17,6 +15,8 @@ from viper.http import (
     ObservedHttpResponse,
     http,
 )
+
+from rico.config import Aria2Config, FormPostConfig
 
 
 def observe_aria2_executable() -> ExternalExecutableSpec:
@@ -136,33 +136,35 @@ def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
     temporary = context.destination.with_suffix(context.destination.suffix + ".tmp")
     observed_bytes = 0
     try:
-        with httpx.Client(
-            follow_redirects=True,
-            max_redirects=context.policy.max_redirects,
-            timeout=context.config.connection_timeout_seconds,
-            trust_env=False,
-        ) as client:
-            with client.stream(
+        with (
+            httpx.Client(
+                follow_redirects=True,
+                max_redirects=context.policy.max_redirects,
+                timeout=context.config.connection_timeout_seconds,
+                trust_env=False,
+            ) as client,
+            client.stream(
                 "POST",
                 str(context.request.url),
                 headers=dict(context.request.headers),
                 data=context.config.form,
-            ) as response:
-                if response.status_code not in context.policy.accepted_statuses:
-                    raise HttpRetrievalError(
-                        f"form POST returned status {response.status_code}"
-                    )
-                with temporary.open("wb") as stream:
-                    for chunk in response.iter_bytes():
-                        observed_bytes += len(chunk)
-                        if observed_bytes > context.policy.max_body_bytes:
-                            raise HttpRetrievalError(
-                                "form POST exceeded its declared byte limit"
-                            )
-                        stream.write(chunk)
-                terminal_url = str(response.url)
-                terminal_status = response.status_code
-                response_headers = _persisted_response_headers(response.headers)
+            ) as response,
+        ):
+            if response.status_code not in context.policy.accepted_statuses:
+                raise HttpRetrievalError(
+                    f"form POST returned status {response.status_code}"
+                )
+            with temporary.open("wb") as stream:
+                for chunk in response.iter_bytes():
+                    observed_bytes += len(chunk)
+                    if observed_bytes > context.policy.max_body_bytes:
+                        raise HttpRetrievalError(
+                            "form POST exceeded its declared byte limit"
+                        )
+                    stream.write(chunk)
+            terminal_url = str(response.url)
+            terminal_status = response.status_code
+            response_headers = _persisted_response_headers(response.headers)
         temporary.replace(context.destination)
     finally:
         temporary.unlink(missing_ok=True)

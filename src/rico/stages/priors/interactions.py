@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 
 import numpy as np
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
 from rico.identifiers import GeneCatalog
 from rico.priors.interactions import (
+    CompressionConfig,
     CorumConfig,
     PpiUnionConfig,
-    CompressionConfig,
     UnionResult,
     build_corum,
     build_ppi_union,
@@ -44,6 +44,8 @@ def _write_npz(
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     with temporary.open("wb") as stream:
+        # NumPy's stub reserves every keyword for allow_pickle even though the
+        # runtime API accepts arbitrary names for arrays stored in the archive.
         np.savez_compressed(
             stream,
             E=matrix,
@@ -56,7 +58,7 @@ def _write_npz(
 
 
 @build(config=PpiUnionConfig)
-def ppi_union(context) -> None:
+def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
     """Build the union directly from the pinned primitive source artifacts."""
     result = build_ppi_union(
         _read_catalog(context.inputs["gene_catalog"]), context.inputs, context.config
@@ -95,7 +97,7 @@ def ppi_union(context) -> None:
 
 
 @build(config=CompressionConfig)
-def ppi_spectral(context) -> None:
+def ppi_spectral(context: StageContext[CompressionConfig]) -> None:
     """Compress the accepted union matrix with deterministic centered SVD."""
     with np.load(context.inputs["ppi_union"], allow_pickle=False) as payload:
         metadata = json.loads(context.inputs["ppi_union_metadata"].read_text())
@@ -117,7 +119,7 @@ def ppi_spectral(context) -> None:
 
 
 @build(config=CorumConfig)
-def corum(context) -> None:
+def corum(context: StageContext[CorumConfig]) -> None:
     """Build deterministic CORUM membership features on the accepted union axis."""
     catalog = _read_catalog(context.inputs["gene_catalog"])
     requests = UniProtFeatureRequestManifest.model_validate_json(

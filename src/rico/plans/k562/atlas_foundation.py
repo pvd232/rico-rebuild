@@ -1,6 +1,8 @@
 """Connect the pinned K562 source to its canonical atlas build stages."""
 
 from viper.authoring import (
+    ExperimentDraft,
+    StageDraft,
     StageDraftOutputRef,
     download,
     experiment,
@@ -45,7 +47,7 @@ K562_GWPS_POLICY = HttpRetrievalPolicy(
 )
 
 
-def declare_atlas_download():
+def declare_atlas_download() -> StageDraft:
     """Declare the verified retrieval of the pinned raw K562 atlas."""
     raw_atlas = output(
         path="K562_essential_raw_singlecell_01.h5ad",
@@ -67,7 +69,7 @@ def declare_atlas_download():
 
 def declare_atlas_build_pipeline(
     raw_atlas: RunArtifactDraft | StageDraftOutputRef,
-):
+) -> dict[str, StageDraft]:
     """Declare one QC mask and one canonical slim atlas from verified raw bytes."""
     quality_control = stage(
         select_cells,
@@ -98,7 +100,7 @@ def _declare_slim_atlas_stage(
     *,
     raw_atlas: RunArtifactDraft | StageDraftOutputRef,
     cell_qc: RunArtifactDraft | StageDraftOutputRef,
-):
+) -> StageDraft:
     """Build the canonical slim atlas from one already-selected cell set."""
     return stage(
         slim_atlas,
@@ -121,7 +123,7 @@ def _declare_slim_atlas_stage(
     )
 
 
-def declare_atlas_pipeline():
+def declare_atlas_pipeline() -> dict[str, StageDraft]:
     """Declare pinned acquisition, one QC mask, and one canonical slim atlas."""
     acquisition = declare_atlas_download()
     return {
@@ -130,7 +132,7 @@ def declare_atlas_pipeline():
     }
 
 
-def declare_atlas_download_experiment():
+def declare_atlas_download_experiment() -> ExperimentDraft:
     """Declare a download-only run whose result is the verified raw atlas."""
     acquisition = declare_atlas_download()
     return experiment(
@@ -146,7 +148,7 @@ def declare_atlas_download_experiment():
     )
 
 
-def declare_atlas_experiment():
+def declare_atlas_experiment() -> ExperimentDraft:
     """Declare the executable raw-source-to-slim-atlas VIPER experiment."""
     stages = declare_atlas_pipeline()
     slim = stages["build_slim_atlas"]
@@ -163,7 +165,7 @@ def declare_atlas_experiment():
     )
 
 
-def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft):
+def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft) -> ExperimentDraft:
     """Declare the QC and slim build from one completed acquisition run."""
     stages = declare_atlas_build_pipeline(raw_atlas)
     slim = stages["build_slim_atlas"]
@@ -184,7 +186,7 @@ def declare_slim_atlas_materialization_experiment(
     *,
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Materialize the canonical slim atlas from an accepted QC artifact."""
     slim = _declare_slim_atlas_stage(raw_atlas=raw_atlas, cell_qc=cell_qc)
     return experiment(

@@ -18,10 +18,10 @@ from viper.references import LocalFileRef, ResolvedRunRef
 from viper.stages import StageContext
 
 from rico.cell_types.k562.identifiers import (
-    K562PerturbationIdentityMap,
     TARGET_GENE_COUNT,
     UNIPROT_CHUNK_SIZE,
     UNIPROT_FIELDS,
+    K562PerturbationIdentityMap,
     UniProtFeatureRequestManifest,
     _source_ensembl_status,
     build_k562_gene_catalog,

@@ -1,6 +1,8 @@
 """Declare the pinned GEARS download and distinct K562 gene-panel builds."""
 
 from viper.authoring import (
+    ExperimentDraft,
+    StageDraft,
     StageDraftOutputRef,
     download,
     experiment,
@@ -73,7 +75,7 @@ IEG_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
 )
 
 
-def declare_gears_download():
+def declare_gears_download() -> StageDraft:
     """Declare verified retrieval of the official GEARS K562 benchmark."""
     archive = output(
         path="replogle_k562_essential.zip",
@@ -93,7 +95,7 @@ def declare_gears_download():
     )
 
 
-def declare_immediate_early_gene_build():
+def declare_immediate_early_gene_build() -> tuple[StageDraft, StageDraft]:
     """Declare authenticated MANTRA-source retrieval and IEG schema validation."""
     source = download(
         stage_id="download_immediate_early_gene_source",
@@ -155,7 +157,7 @@ def declare_gene_panel_build_pipeline(
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
     gears_archive: RunArtifactDraft | StageDraftOutputRef,
-):
+) -> dict[str, StageDraft]:
     """Declare one IEG record and one build that emits both gene panels."""
     ieg_source, ieg = declare_immediate_early_gene_build()
     panels = stage(
@@ -195,7 +197,7 @@ def declare_gene_panel_pipeline(
     *,
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
-):
+) -> dict[str, StageDraft]:
     """Declare official GEARS acquisition followed by both K562 panel builds."""
     acquisition = declare_gears_download()
     return {
@@ -208,7 +210,7 @@ def declare_gene_panel_pipeline(
     }
 
 
-def declare_gears_download_experiment():
+def declare_gears_download_experiment() -> ExperimentDraft:
     """Declare a download-only run whose result is the verified GEARS archive."""
     acquisition = declare_gears_download()
     return experiment(
@@ -228,7 +230,7 @@ def declare_gene_panel_experiment(
     *,
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Declare the executable official-source-to-two-panel VIPER experiment."""
     stages = declare_gene_panel_pipeline(raw_atlas=raw_atlas, cell_qc=cell_qc)
     panels = stages["build_gene_panels"]
@@ -250,7 +252,7 @@ def declare_gene_panel_build_experiment(
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
     gears_archive: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Declare both panel builds from completed source-acquisition runs."""
     stages = declare_gene_panel_build_pipeline(
         raw_atlas=raw_atlas,
@@ -275,7 +277,7 @@ def declare_control_program_panel_experiment(
     *,
     raw_atlas: RunArtifactDraft,
     cell_qc: RunArtifactDraft,
-):
+) -> ExperimentDraft:
     """Declare IEG provenance followed by control-cell Seurat v3 ranking."""
     ieg_source, ieg = declare_immediate_early_gene_build()
     panel = stage(

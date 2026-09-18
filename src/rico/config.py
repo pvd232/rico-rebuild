@@ -5,11 +5,12 @@ from typing import Literal
 from pydantic import Field
 from viper.config import (
     BuildConfig as ViperBuildConfig,
+)
+from viper.config import (
     DiagnosticConfig as ViperDiagnosticConfig,
-    EmbedConfig as ViperEmbedConfig,
-    EvalConfig as ViperEvalConfig,
+)
+from viper.config import (
     HttpConfig as ViperHttpConfig,
-    TrainConfig as ViperTrainConfig,
 )
 
 
@@ -308,51 +309,4 @@ class ProteinDomainConfig(ViperBuildConfig):
         ge=0.0,
         le=1.0,
         description="Largest accepted duplicate rate among covered domain rows.",
-    )
-
-
-class BuildConfig(ViperBuildConfig):
-    """Select the delimiter consumed by the prior builder."""
-
-    delimiter: str = Field(
-        default=",",
-        description="Column delimiter consumed by the example prior builder.",
-    )
-
-
-class EmbedConfig(ViperEmbedConfig):
-    """Select the dimension of the example embedding."""
-
-    dimensions: int = Field(
-        default=2,
-        gt=0,
-        description="Number of columns written by the example embedding stage.",
-    )
-
-
-class TrainConfig(ViperTrainConfig):
-    """Select the number of example training passes."""
-
-    epochs: int = Field(
-        default=1,
-        gt=0,
-        description="Number of passes performed by the example training stage.",
-    )
-
-
-class EvalConfig(ViperEvalConfig):
-    """Select the label written beside the example predictions."""
-
-    label: str = Field(
-        default="baseline",
-        description="Label attached to the example evaluation output.",
-    )
-
-
-class DiagnosticConfig(ViperDiagnosticConfig):
-    """Configure the example terminal diagnostic report."""
-
-    include_summary: bool = Field(
-        default=True,
-        description="Whether the example diagnostic includes its summary section.",
     )

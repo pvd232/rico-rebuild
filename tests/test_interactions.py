@@ -12,9 +12,9 @@ import pytest
 
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.interactions import (
+    CompressionConfig,
     CorumConfig,
     PpiUnionConfig,
-    CompressionConfig,
     SourceIdentity,
     build_corum,
     build_ppi_union,

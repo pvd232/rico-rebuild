@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.identifiers import GeneCatalog
 from rico.priors.family64 import (
-    Family64Config,
     Family64Build,
+    Family64Config,
     GeneFamilyConfig,
     JoungAtlasConfig,
     PathwayHallmarkConfig,
@@ -28,9 +28,16 @@ from rico.priors.family64 import (
 )
 from rico.priors.protein_domains import load_protein_domain_inputs
 
+_PriorBuildStageContext = (
+    StageContext[GeneFamilyConfig]
+    | StageContext[JoungAtlasConfig]
+    | StageContext[PathwayHallmarkConfig]
+    | StageContext[SubcellularConfig]
+)
+
 
 @build(config=GeneFamilyConfig)
-def gene_family(context) -> None:
+def gene_family(context: StageContext[GeneFamilyConfig]) -> None:
     """Build HGNC and UniProt functional-class rows in canonical order."""
     response_paths = {
         name.removeprefix("response_"): path
@@ -54,7 +61,7 @@ def gene_family(context) -> None:
 
 
 @build(config=SubcellularConfig)
-def subcellular(context) -> None:
+def subcellular(context: StageContext[SubcellularConfig]) -> None:
     """Build Jensen localization rows in canonical order."""
     catalog = _load_catalog(context.inputs["gene_catalog"])
     result = build_subcellular(
@@ -68,7 +75,7 @@ def subcellular(context) -> None:
 
 
 @build(config=JoungAtlasConfig)
-def joung_tfatlas(context) -> None:
+def joung_tfatlas(context: StageContext[JoungAtlasConfig]) -> None:
     """Build signed TF-response rows from the acquired Joung H5AD."""
     catalog = _load_catalog(context.inputs["gene_catalog"])
     result = build_joung_tfatlas(
@@ -80,7 +87,7 @@ def joung_tfatlas(context) -> None:
 
 
 @build(config=PathwayHallmarkConfig)
-def pathway_hallmark(context) -> None:
+def pathway_hallmark(context: StageContext[PathwayHallmarkConfig]) -> None:
     """Build Hallmark pathway membership rows from the pinned GMT."""
     catalog = _load_catalog(context.inputs["gene_catalog"])
     result = build_pathway_hallmark(
@@ -92,7 +99,7 @@ def pathway_hallmark(context) -> None:
 
 
 @build(config=Family64Config)
-def family64_noninteraction(context) -> None:
+def family64_noninteraction(context: StageContext[Family64Config]) -> None:
     """Fit the response-informed family64 mapping without loading hold truth."""
     catalog = _load_catalog(context.inputs["gene_catalog"])
     blocks = {
@@ -109,7 +116,9 @@ def family64_noninteraction(context) -> None:
     _publish_family64(context, result)
 
 
-def _publish_family64(context, result: Family64Build) -> None:
+def _publish_family64(
+    context: StageContext[Family64Config], result: Family64Build
+) -> None:
     """Publish the split artifact and reject an unexplained baseline mismatch."""
     historical_path = context.inputs.get("historical")
     repeated_path = context.inputs.get("repeated_modern")
@@ -126,7 +135,10 @@ def _publish_family64(context, result: Family64Build) -> None:
 
 
 def _publish_result(
-    context, result: PriorBuild, *, catalog: GeneCatalog | None = None
+    context: _PriorBuildStageContext,
+    result: PriorBuild,
+    *,
+    catalog: GeneCatalog | None = None,
 ) -> None:
     """Publish arrays, metadata, and the ordered baseline classification."""
     historical = _optional_build(context, "historical", catalog=catalog)
@@ -144,7 +156,10 @@ def _publish_result(
 
 
 def _optional_build(
-    context, name: str, *, catalog: GeneCatalog | None = None
+    context: _PriorBuildStageContext,
+    name: str,
+    *,
+    catalog: GeneCatalog | None = None,
 ) -> PriorBuild | None:
     """Load an optional comparison artifact when the plan supplied one."""
     path = context.inputs.get(name)

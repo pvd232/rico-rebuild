@@ -2,7 +2,15 @@
 
 from pathlib import Path
 
-from viper.authoring import download, experiment, input, replicate, stage, variant
+from viper.authoring import (
+    ExperimentDraft,
+    download,
+    experiment,
+    input,
+    replicate,
+    stage,
+    variant,
+)
 from viper.benchmark import RunArtifactDraft
 from viper.config import BuildConfig
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
@@ -19,7 +27,7 @@ def declare_uniprot_source_experiment(
     *,
     request_manifest: RunArtifactDraft,
     response_pin_path: Path,
-):
+) -> ExperimentDraft:
     """Declare one download per request chunk and one complete coverage check."""
     pins = load_uniprot_response_pins(response_pin_path)
     downloads = {}

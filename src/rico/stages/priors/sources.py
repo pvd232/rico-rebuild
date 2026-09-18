@@ -6,12 +6,13 @@ import gzip
 import hashlib
 import shutil
 
+from viper.stages import StageContext, build
+
 from rico.config import GzipDecompressionConfig, PriorSourceRestoreConfig
-from viper.stages import build
 
 
 @build(config=PriorSourceRestoreConfig)
-def restore_prior_source(context) -> None:
+def restore_prior_source(context: StageContext[PriorSourceRestoreConfig]) -> None:
     """Verify retained bytes before atomically publishing a primitive-source file."""
     source = context.inputs["retained_source"]
     observed_bytes = source.stat().st_size
@@ -39,7 +40,7 @@ def restore_prior_source(context) -> None:
 
 
 @build(config=GzipDecompressionConfig)
-def decompress_gzip_source(context) -> None:
+def decompress_gzip_source(context: StageContext[GzipDecompressionConfig]) -> None:
     """Expand one verified gzip body and atomically publish its reviewed bytes."""
     source = context.inputs["compressed_source"]
     destination = context.outputs["decompressed_source"]

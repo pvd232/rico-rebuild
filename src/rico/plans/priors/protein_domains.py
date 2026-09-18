@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from viper.authoring import experiment, replicate, stage, variant
+from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant
 from viper.benchmark import RunArtifactDraft
 from viper.outputs import StageOutputs, output
 
@@ -17,7 +17,7 @@ def declare_protein_domain_experiment(
     request_manifest: RunArtifactDraft,
     source_index: RunArtifactDraft,
     response_chunks: Mapping[str, RunArtifactDraft],
-):
+) -> ExperimentDraft:
     """Declare one canonical protein-domain matrix build."""
     build_stage = stage(
         protein_domains,

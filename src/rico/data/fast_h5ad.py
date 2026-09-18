@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
 import contextlib
+import signal
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-import signal
-from typing import Any, cast
+from typing import cast
 
 import h5py
 import numpy as np
@@ -31,7 +31,7 @@ class SelectedH5ADData:
 class FastH5ADLoader:
     """Read H5AD axes, dense matrices, and CSR matrices through HDF5."""
 
-    def __init__(self, h5_path: str | Path):
+    def __init__(self, h5_path: str | Path) -> None:
         """Store the H5AD path and initialize lazy HDF5 caches."""
         self.h5_path = Path(h5_path)
         self.file: h5py.File | None = None
@@ -317,7 +317,7 @@ class FastH5ADLoader:
             )
         return array
 
-    def _decode_scalar(self, value: Any) -> Any:
+    def _decode_scalar(self, value: object) -> object:
         """Convert HDF5 scalar values to plain Python values."""
         if isinstance(value, bytes | np.bytes_):
             return value.decode("utf-8")

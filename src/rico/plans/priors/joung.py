@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from viper.authoring import experiment, replicate, stage, variant
+from viper.authoring import ExperimentDraft, experiment, replicate, stage, variant
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -15,7 +15,7 @@ JOUNG_H5AD_SHA256 = "fba1a07c2d0e13f062737e1dfcec389c85b4cbb73cbbf1aa2b782078da1
 JOUNG_H5AD_BYTES = 4_940_814_498
 
 
-def declare_joung_tfatlas_experiment(catalog_path: Path):
+def declare_joung_tfatlas_experiment(catalog_path: Path) -> ExperimentDraft:
     """Acquire both published files and reproduce the historical H5AD bytes."""
     catalog = load_prior_source_catalog(catalog_path)
     source = next(item for item in catalog.sources if item.source_id == "joung_tfatlas")

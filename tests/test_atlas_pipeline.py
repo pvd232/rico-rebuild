@@ -6,6 +6,15 @@ from typing import Any, cast
 import anndata as ad
 import numpy as np
 import pandas as pd
+from viper.artifacts import StageArtifactRef
+from viper.authoring import (
+    BuildSpecDraft,
+    DownloadSpecDraft,
+    StageDraftOutputRef,
+    run_artifact,
+)
+from viper.http import CustomHttpDraft, HttpContext
+from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.cell_types.k562.atlas import (
     build_slim_atlas,
@@ -23,15 +32,6 @@ from rico.plans.k562.atlas_foundation import (
     declare_atlas_pipeline,
     declare_slim_atlas_materialization_experiment,
 )
-from viper.artifacts import StageArtifactRef
-from viper.authoring import (
-    BuildSpecDraft,
-    DownloadSpecDraft,
-    StageDraftOutputRef,
-    run_artifact,
-)
-from viper.http import CustomHttpDraft, HttpContext
-from viper.references import LocalFileRef, ResolvedRunRef
 
 
 def _write_raw_atlas(path: Path) -> ad.AnnData:

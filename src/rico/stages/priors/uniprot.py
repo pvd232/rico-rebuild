@@ -3,13 +3,13 @@
 from pathlib import Path
 
 from viper.config import BuildConfig
-from viper.stages import build
+from viper.stages import StageContext, build
 
 from rico.priors.uniprot import build_uniprot_source_index, canonical_json_bytes
 
 
 @build(config=BuildConfig)
-def index_uniprot_sources(context) -> None:
+def index_uniprot_sources(context: StageContext[BuildConfig]) -> None:
     """Validate all pinned response chunks and publish their coverage index."""
     response_paths = {
         name.removeprefix("response_"): path

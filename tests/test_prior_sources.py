@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-import hashlib
 import gzip
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
+from viper.authoring import DownloadSpecDraft
+from viper.http import CustomHttpDraft
+from viper.stages import StageContext
 
 from rico.config import (
     FormPostConfig,
@@ -33,9 +36,6 @@ from rico.priors.sources import (
     write_prior_source_catalog,
 )
 from rico.stages.priors.sources import decompress_gzip_source, restore_prior_source
-from viper.authoring import DownloadSpecDraft
-from viper.http import CustomHttpDraft
-from viper.stages import StageContext
 
 
 def _file(**updates: object) -> PrimitiveSourceFile:
