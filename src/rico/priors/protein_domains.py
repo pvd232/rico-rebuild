@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import math
 from collections import Counter
 from collections.abc import Mapping
@@ -18,6 +17,7 @@ from rico.cell_types.k562.identifiers import (
     UniProtRequestChunk,
 )
 from rico.config import ProteinDomainConfig
+from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import (
     UniProtFeatureRow,
@@ -316,12 +316,9 @@ def _validate_source_bindings(
     source_index: UniProtFeatureSourceIndex,
 ) -> None:
     """Require catalog, request manifest, and source index to share one identity."""
-    if hashlib.sha256(catalog_bytes).hexdigest() != requests.catalog_sha256:
+    if sha256_bytes(catalog_bytes) != requests.catalog_sha256:
         raise ValueError("request manifest belongs to a different gene catalog")
-    if (
-        hashlib.sha256(request_bytes).hexdigest()
-        != source_index.request_manifest_sha256
-    ):
+    if sha256_bytes(request_bytes) != source_index.request_manifest_sha256:
         raise ValueError("source index belongs to a different request manifest")
     if requests.catalog_sha256 != source_index.catalog_sha256:
         raise ValueError("source index belongs to a different gene catalog")
@@ -347,7 +344,7 @@ def _load_feature_chunk(
         raise ValueError(
             f"UniProt response byte count changed for {request.request_id}"
         )
-    if hashlib.sha256(raw).hexdigest() != indexed.sha256:
+    if sha256_bytes(raw) != indexed.sha256:
         raise ValueError(f"UniProt response SHA-256 changed for {request.request_id}")
     rows = read_uniprot_feature_rows(path)
     returned = tuple(row.accession for row in rows)
@@ -480,8 +477,8 @@ def build_protein_domains(
         duplicate_row_count=duplicate_rows,
         duplicate_row_rate=duplicate_rate,
         missing_accessions=source_index.missing_accessions,
-        matrix_sha256=hashlib.sha256(matrix.tobytes(order="C")).hexdigest(),
-        mask_sha256=hashlib.sha256(mask.tobytes(order="C")).hexdigest(),
+        matrix_sha256=array_bytes_sha256(matrix),
+        mask_sha256=array_bytes_sha256(mask),
     )
     return ProteinDomainBuild(
         matrix=matrix,
@@ -522,9 +519,7 @@ def compare_protein_domain_baseline(
             "repeated_modern_baseline" if differences else "exact_reference"
         ),
         reference=reference,
-        modern_metadata_sha256=hashlib.sha256(
-            canonical_model_json_bytes(first.metadata)
-        ).hexdigest(),
+        modern_metadata_sha256=sha256_bytes(canonical_model_json_bytes(first.metadata)),
         modern_row_count=first.matrix.shape[0],
         modern_dimension_count=first.matrix.shape[1],
         modern_covered_gene_count=first.metadata.covered_gene_count,
@@ -580,9 +575,9 @@ def _validate_protein_domain_build(build: ProteinDomainBuild) -> None:
         raise ValueError("protein-domain row identifiers do not match the matrix")
     if len(build.metadata.vocabulary) != build.matrix.shape[1]:
         raise ValueError("protein-domain vocabulary does not match the matrix")
-    matrix_sha256 = hashlib.sha256(build.matrix.tobytes(order="C")).hexdigest()
+    matrix_sha256 = array_bytes_sha256(build.matrix)
     if matrix_sha256 != build.metadata.matrix_sha256:
         raise ValueError("protein-domain matrix differs from its metadata digest")
-    mask_sha256 = hashlib.sha256(build.mask.tobytes(order="C")).hexdigest()
+    mask_sha256 = array_bytes_sha256(build.mask)
     if mask_sha256 != build.metadata.mask_sha256:
         raise ValueError("protein-domain mask differs from its metadata digest")

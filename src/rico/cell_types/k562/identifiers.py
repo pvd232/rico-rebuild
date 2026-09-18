@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -13,6 +12,7 @@ from urllib.parse import urlencode
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.hashing import sha256_bytes
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.serialization import canonical_model_json_bytes
 
@@ -293,7 +293,7 @@ def _validate_accession_universe(
     if accessions != assigned:
         raise ValueError("request accessions differ from gene assignments")
     accession_bytes = ("\n".join(accessions) + "\n").encode()
-    if hashlib.sha256(accession_bytes).hexdigest() != expected_sha256:
+    if sha256_bytes(accession_bytes) != expected_sha256:
         raise ValueError("accession-list digest does not match its bytes")
 
 
@@ -576,12 +576,12 @@ def _build_uniprot_manifest(
         for index, start in enumerate(range(0, len(accessions), UNIPROT_CHUNK_SIZE))
     )
     return UniProtFeatureRequestManifest(
-        catalog_sha256=hashlib.sha256(canonical_model_json_bytes(catalog)).hexdigest(),
+        catalog_sha256=sha256_bytes(canonical_model_json_bytes(catalog)),
         protein_gene_count=len(assignments),
         gene_accessions=tuple(assignments),
         excluded_genes=tuple(excluded),
         accessions=accessions,
-        accession_list_sha256=hashlib.sha256(accession_bytes).hexdigest(),
+        accession_list_sha256=sha256_bytes(accession_bytes),
         chunks=chunks,
     )
 

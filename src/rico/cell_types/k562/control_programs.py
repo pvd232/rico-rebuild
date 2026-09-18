@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import zipfile
 from dataclasses import dataclass
@@ -20,12 +18,12 @@ from rico.cell_types.k562.atlas import (
     SlimAtlasMetadata,
     read_slim_atlas_metadata,
 )
-from rico.cell_types.k562.gene_panels import (
-    ControlProgramPanel,
-    ordered_values_sha256,
-)
+from rico.cell_types.k562.gene_panels import ControlProgramPanel
 from rico.config import ControlProgramBankConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.files import atomic_output, write_bytes_atomic
+from rico.hashing import ordered_strings_sha256, typed_array_sha256
+from rico.serialization import model_json_bytes
 
 CONTROL_RESIDUAL_COVARIATES = ("mitopercent", "IEG_score")
 CANONICAL_EXPRESSION_SURFACE = "log1p_cp10k"
@@ -354,16 +352,6 @@ def reviewed_control_program_recipe() -> ControlProgramRecipe:
     )
 
 
-def array_sha256(value: np.ndarray) -> str:
-    """Digest an array together with its dtype and shape."""
-    array = np.ascontiguousarray(value)
-    digest = hashlib.sha256()
-    digest.update(array.dtype.str.encode())
-    digest.update(json.dumps(array.shape, separators=(",", ":")).encode())
-    digest.update(array.tobytes(order="C"))
-    return digest.hexdigest()
-
-
 def _control_rows(
     atlas: FastH5ADLoader,
     panel: ControlProgramPanel,
@@ -375,7 +363,7 @@ def _control_rows(
     if rows.size != panel.fitted_cell_count:
         raise ValueError("slim-atlas control-cell count differs from the control panel")
     cell_ids = atlas.obs_names[rows].astype(str)
-    digest = ordered_values_sha256(tuple(cell_ids.tolist()))
+    digest = ordered_strings_sha256(tuple(cell_ids.tolist()))
     if digest != panel.fitted_cell_ids_sha256:
         raise ValueError("slim-atlas control-cell order differs from the panel")
     return rows, cell_ids, digest
@@ -503,16 +491,16 @@ def build_control_residuals(
         control_cell_count=int(source.cell_ids.size),
         control_gene_count=int(gene_ids.size),
         control_cell_ids_sha256=source.cell_ids_sha256,
-        control_gene_ids_sha256=ordered_values_sha256(source.gene_ids),
+        control_gene_ids_sha256=ordered_strings_sha256(source.gene_ids),
         gene_ordering="lexicographic Ensembl gene identifier",
         covariates=CONTROL_RESIDUAL_COVARIATES,
         immediate_early_genes_present=source.present_iegs,
         immediate_early_genes_missing=source.missing_iegs,
         covariate_regression_includes_intercept=True,
         expression_shift_nonnegative=True,
-        residuals_sha256=array_sha256(residuals),
-        regression_coefficients_sha256=array_sha256(coefficients),
-        gene_shifts_sha256=array_sha256(shifts),
+        residuals_sha256=typed_array_sha256(residuals),
+        regression_coefficients_sha256=typed_array_sha256(coefficients),
+        gene_shifts_sha256=typed_array_sha256(shifts),
     )
     return ControlResiduals(
         residuals=residuals,
@@ -739,13 +727,13 @@ def build_control_program_bank(
         consensus_initializations=config.consensus_initializations,
         control_cell_ids_sha256=residual_metadata.control_cell_ids_sha256,
         control_gene_ids_sha256=residual_metadata.control_gene_ids_sha256,
-        programs_sha256=array_sha256(fit.programs),
-        programs_all_sha256=array_sha256(fit.programs_all),
-        cluster_assignments_sha256=array_sha256(fit.cluster_assignments),
-        reconstruction_coefficients_sha256=array_sha256(
+        programs_sha256=typed_array_sha256(fit.programs),
+        programs_all_sha256=typed_array_sha256(fit.programs_all),
+        cluster_assignments_sha256=typed_array_sha256(fit.cluster_assignments),
+        reconstruction_coefficients_sha256=typed_array_sha256(
             fit.reconstruction_coefficients
         ),
-        reconstruction_rmse_sha256=array_sha256(fit.reconstruction_rmse),
+        reconstruction_rmse_sha256=typed_array_sha256(fit.reconstruction_rmse),
         mean_reconstruction_rmse=float(fit.reconstruction_rmse.mean()),
         maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
         run_coverage=tuple(float(value) for value in fit.run_coverage),
@@ -767,7 +755,7 @@ def write_control_residuals(
         regression_coefficients=result.regression_coefficients,
         gene_shifts=result.gene_shifts,
     )
-    _write_record(metadata_destination, result.metadata)
+    write_bytes_atomic(metadata_destination, model_json_bytes(result.metadata))
 
 
 def write_control_program_bank(
@@ -790,34 +778,34 @@ def write_control_program_bank(
         cell_ids=cell_ids,
         gene_ids=gene_ids,
     )
-    _write_record(metadata_destination, metadata)
+    write_bytes_atomic(metadata_destination, model_json_bytes(metadata))
 
 
 def write_deterministic_npz(destination: Path, **arrays: np.ndarray) -> None:
     """Write sorted NumPy members with fixed ZIP metadata for stable bytes."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(
-        destination,
-        mode="w",
-        compression=zipfile.ZIP_DEFLATED,
-        compresslevel=9,
-    ) as archive:
-        for name in sorted(arrays):
-            buffer = BytesIO()
-            np.lib.format.write_array(
-                buffer,
-                np.asarray(arrays[name]),
-                allow_pickle=False,
-            )
-            member = zipfile.ZipInfo(f"{name}.npy", date_time=(1980, 1, 1, 0, 0, 0))
-            member.compress_type = zipfile.ZIP_DEFLATED
-            member.external_attr = 0o600 << 16
-            archive.writestr(
-                member,
-                buffer.getvalue(),
-                compress_type=zipfile.ZIP_DEFLATED,
-                compresslevel=9,
-            )
+    with atomic_output(destination) as temporary:
+        with zipfile.ZipFile(
+            temporary,
+            mode="w",
+            compression=zipfile.ZIP_DEFLATED,
+            compresslevel=9,
+        ) as archive:
+            for name in sorted(arrays):
+                buffer = BytesIO()
+                np.lib.format.write_array(
+                    buffer,
+                    np.asarray(arrays[name]),
+                    allow_pickle=False,
+                )
+                member = zipfile.ZipInfo(f"{name}.npy", date_time=(1980, 1, 1, 0, 0, 0))
+                member.compress_type = zipfile.ZIP_DEFLATED
+                member.external_attr = 0o600 << 16
+                archive.writestr(
+                    member,
+                    buffer.getvalue(),
+                    compress_type=zipfile.ZIP_DEFLATED,
+                    compresslevel=9,
+                )
 
 
 def _zscore(values: np.ndarray) -> np.ndarray:
@@ -846,9 +834,9 @@ def _validate_slim_atlas(
         raise ValueError("slim-atlas gene count differs from its canonical metadata")
     cell_ids = tuple(str(value) for value in atlas.obs_names.tolist())
     gene_ids = tuple(str(value) for value in atlas.var_names.tolist())
-    if ordered_values_sha256(cell_ids) != metadata.selected_cell_ids_sha256:
+    if ordered_strings_sha256(cell_ids) != metadata.selected_cell_ids_sha256:
         raise ValueError("slim-atlas cell axis differs from its canonical metadata")
-    if ordered_values_sha256(gene_ids) != metadata.gene_ids_sha256:
+    if ordered_strings_sha256(gene_ids) != metadata.gene_ids_sha256:
         raise ValueError("slim-atlas gene axis differs from its canonical metadata")
 
 
@@ -998,27 +986,21 @@ def _validate_residual_digests(loaded: ControlResiduals) -> None:
     """Recompute every immutable digest stored beside the residual archive."""
     metadata = loaded.metadata
     if (
-        ordered_values_sha256(tuple(loaded.cell_ids.tolist()))
+        ordered_strings_sha256(tuple(loaded.cell_ids.tolist()))
         != metadata.control_cell_ids_sha256
     ):
         raise ValueError("control residual cell-axis digest changed")
     if (
-        ordered_values_sha256(tuple(loaded.gene_ids.tolist()))
+        ordered_strings_sha256(tuple(loaded.gene_ids.tolist()))
         != metadata.control_gene_ids_sha256
     ):
         raise ValueError("control residual gene-axis digest changed")
-    if array_sha256(loaded.residuals) != metadata.residuals_sha256:
+    if typed_array_sha256(loaded.residuals) != metadata.residuals_sha256:
         raise ValueError("control residual values changed")
     if (
-        array_sha256(loaded.regression_coefficients)
+        typed_array_sha256(loaded.regression_coefficients)
         != metadata.regression_coefficients_sha256
     ):
         raise ValueError("control regression coefficients changed")
-    if array_sha256(loaded.gene_shifts) != metadata.gene_shifts_sha256:
+    if typed_array_sha256(loaded.gene_shifts) != metadata.gene_shifts_sha256:
         raise ValueError("control gene shifts changed")
-
-
-def _write_record(destination: Path, record: BaseModel) -> None:
-    """Write one immutable JSON record."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(record.model_dump_json(indent=2) + "\n")

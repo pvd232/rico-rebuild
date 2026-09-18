@@ -1,6 +1,5 @@
 """Transfer large pinned source files with a plan-pinned aria2 executable."""
 
-import hashlib
 import shutil
 import subprocess
 from collections.abc import Mapping
@@ -17,6 +16,8 @@ from viper.http import (
 )
 
 from rico.config import Aria2Config, FormPostConfig
+from rico.files import atomic_output
+from rico.hashing import sha256_file
 
 
 def observe_aria2_executable() -> ExternalExecutableSpec:
@@ -25,17 +26,11 @@ def observe_aria2_executable() -> ExternalExecutableSpec:
     if selected is None:
         raise RuntimeError("aria2c is required to author the atlas download")
     path = Path(selected).resolve()
-    digest = hashlib.sha256()
-    size = 0
-    with path.open("rb") as stream:
-        while chunk := stream.read(1024 * 1024):
-            size += len(chunk)
-            digest.update(chunk)
     return ExternalExecutableSpec(
         executable_id="aria2c",
         command="aria2c",
-        sha256=digest.hexdigest(),
-        bytes=size,
+        sha256=sha256_file(path),
+        bytes=path.stat().st_size,
     )
 
 
@@ -132,10 +127,8 @@ def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
         raise ValueError(
             "form POST transport does not accept credential-bearing requests"
         )
-    context.destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = context.destination.with_suffix(context.destination.suffix + ".tmp")
     observed_bytes = 0
-    try:
+    with atomic_output(context.destination) as temporary:
         with (
             httpx.Client(
                 follow_redirects=True,
@@ -165,9 +158,6 @@ def transfer_form_post(context: HttpContext[FormPostConfig]) -> HttpResult:
             terminal_url = str(response.url)
             terminal_status = response.status_code
             response_headers = _persisted_response_headers(response.headers)
-        temporary.replace(context.destination)
-    finally:
-        temporary.unlink(missing_ok=True)
     return HttpResult(
         body=context.destination,
         response=ObservedHttpResponse.model_validate(

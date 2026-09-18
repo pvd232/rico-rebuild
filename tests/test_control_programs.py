@@ -21,7 +21,6 @@ from rico.cell_types.k562.control_programs import (
     CONTROL_RESIDUAL_COVARIATES,
     ControlProgramBankMetadata,
     _zscore,
-    array_sha256,
     build_control_program_bank,
     build_control_residuals,
     configure_cuda_determinism,
@@ -35,9 +34,9 @@ from rico.cell_types.k562.gene_panels import (
     ControlProgramPanel,
     ExcludedGene,
     GeneVariability,
-    ordered_values_sha256,
 )
 from rico.config import ControlProgramBankConfig
+from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.plans.k562.control_programs import (
     declare_control_program_bank_experiment,
     declare_control_program_bank_materialization_experiment,
@@ -70,8 +69,8 @@ def _write_slim_atlas(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
         source_cell_count=len(cell_ids),
         selected_cell_count=len(cell_ids),
         gene_count=len(gene_ids),
-        selected_cell_ids_sha256=ordered_values_sha256(cell_ids),
-        gene_ids_sha256=ordered_values_sha256(gene_ids),
+        selected_cell_ids_sha256=ordered_strings_sha256(cell_ids),
+        gene_ids_sha256=ordered_strings_sha256(gene_ids),
     ).model_dump(mode="json")
     atlas.write_h5ad(path)
     return cell_ids, gene_ids
@@ -88,11 +87,11 @@ def _panel(cell_ids: tuple[str, ...], gene_ids: tuple[str, ...]) -> ControlProgr
         span=0.3,
         control_label="non-targeting",
         fitted_cell_count=8,
-        fitted_cell_ids_sha256=ordered_values_sha256(cell_ids[:8]),
+        fitted_cell_ids_sha256=ordered_strings_sha256(cell_ids[:8]),
         source_gene_count=7,
         eligible_gene_count=5,
         selected_gene_count=5,
-        source_gene_ids_sha256=ordered_values_sha256(gene_ids),
+        source_gene_ids_sha256=ordered_strings_sha256(gene_ids),
         immediate_early_genes=("IEG1", "IEG2"),
         excluded_genes=(
             ExcludedGene(
@@ -124,7 +123,7 @@ def _panel(cell_ids: tuple[str, ...], gene_ids: tuple[str, ...]) -> ControlProgr
         ),
         selected_gene_ids=selected,
         selected_gene_symbols=symbols,
-        selected_gene_ids_sha256=ordered_values_sha256(selected),
+        selected_gene_ids_sha256=ordered_strings_sha256(selected),
     )
 
 
@@ -307,13 +306,13 @@ def test_cpu_kernel_repeats_and_persists_the_same_cnmf_result(
         consensus_initializations=3,
         control_cell_ids_sha256="1" * 64,
         control_gene_ids_sha256="2" * 64,
-        programs_sha256=array_sha256(first.programs),
-        programs_all_sha256=array_sha256(first.programs_all),
-        cluster_assignments_sha256=array_sha256(first.cluster_assignments),
-        reconstruction_coefficients_sha256=array_sha256(
+        programs_sha256=typed_array_sha256(first.programs),
+        programs_all_sha256=typed_array_sha256(first.programs_all),
+        cluster_assignments_sha256=typed_array_sha256(first.cluster_assignments),
+        reconstruction_coefficients_sha256=typed_array_sha256(
             first.reconstruction_coefficients
         ),
-        reconstruction_rmse_sha256=array_sha256(first.reconstruction_rmse),
+        reconstruction_rmse_sha256=typed_array_sha256(first.reconstruction_rmse),
         mean_reconstruction_rmse=float(first.reconstruction_rmse.mean()),
         maximum_reconstruction_rmse=float(first.reconstruction_rmse.max()),
         run_coverage=tuple(float(value) for value in first.run_coverage),
@@ -340,10 +339,10 @@ def test_cpu_kernel_repeats_and_persists_the_same_cnmf_result(
     persisted = ControlProgramBankMetadata.model_validate_json(
         metadata_path.read_text()
     )
-    assert persisted.reconstruction_coefficients_sha256 == array_sha256(
+    assert persisted.reconstruction_coefficients_sha256 == typed_array_sha256(
         first.reconstruction_coefficients
     )
-    assert persisted.reconstruction_rmse_sha256 == array_sha256(
+    assert persisted.reconstruction_rmse_sha256 == typed_array_sha256(
         first.reconstruction_rmse
     )
 
@@ -463,7 +462,7 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
                 observed, expected_value, rtol=1.0e-6, atol=2.5e-7
             )
         else:
-            assert array_sha256(observed) == expected_value
+            assert typed_array_sha256(observed) == expected_value
     assert fit.completed_iterations == 5
 
 

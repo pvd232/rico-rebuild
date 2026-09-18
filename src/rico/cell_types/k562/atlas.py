@@ -1,7 +1,5 @@
 """Build the selected-cell record and canonical slim MANTRA atlas."""
 
-import hashlib
-import json
 from pathlib import Path
 from typing import Any, Literal, Self, cast
 
@@ -13,6 +11,8 @@ from scipy import sparse
 
 from rico.config import SlimAtlasConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.files import atomic_output
+from rico.hashing import ordered_strings_sha256
 
 
 class AtlasRecord(BaseModel):
@@ -92,12 +92,6 @@ def read_slim_atlas_metadata(path: Path) -> SlimAtlasMetadata:
         return SlimAtlasMetadata.model_validate(dict(raw))
     finally:
         atlas.file.close()
-
-
-def _ordered_values_sha256(values: tuple[str, ...]) -> str:
-    """Digest an ordered string sequence with the project JSON encoding."""
-    payload = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _dense_rows(matrix: object) -> np.ndarray:
@@ -259,15 +253,15 @@ def build_slim_atlas(
             source_cell_count=qc_record.source_cells,
             selected_cell_count=qc_record.selected_cells,
             gene_count=slim.n_vars,
-            selected_cell_ids_sha256=_ordered_values_sha256(
+            selected_cell_ids_sha256=ordered_strings_sha256(
                 tuple(str(value) for value in slim.obs_names)
             ),
-            gene_ids_sha256=_ordered_values_sha256(
+            gene_ids_sha256=ordered_strings_sha256(
                 tuple(str(value) for value in slim.var_names)
             ),
         )
         slim.uns["rico_slim_atlas"] = metadata.model_dump(mode="json")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        slim.write_h5ad(destination, compression="gzip")
+        with atomic_output(destination) as temporary:
+            slim.write_h5ad(temporary, compression="gzip")
     finally:
         raw.file.close()

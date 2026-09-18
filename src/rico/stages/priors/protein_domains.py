@@ -1,11 +1,10 @@
 """Expose protein-domain construction as one VIPER build stage."""
 
-from pathlib import Path
-
 import numpy as np
 from viper.stages import StageContext, build
 
 from rico.config import ProteinDomainConfig
+from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.priors.protein_domains import (
     build_protein_domains,
     load_protein_domain_inputs,
@@ -34,35 +33,15 @@ def protein_domains(context: StageContext[ProteinDomainConfig]) -> None:
         rows,
         context.config,
     )
-    _write_npz_atomic(
+    write_npz_compressed_atomic(
         context.outputs["protein_domains"],
-        result.matrix,
-        result.mask,
-        np.asarray(result.hgnc_ids),
+        {
+            "E": result.matrix,
+            "mask": result.mask,
+            "hgnc_ids": np.asarray(result.hgnc_ids),
+        },
     )
-    _write_atomic(
+    write_bytes_atomic(
         context.outputs["metadata"],
         canonical_model_json_bytes(result.metadata),
     )
-
-
-def _write_npz_atomic(
-    destination: Path,
-    matrix: np.ndarray,
-    mask: np.ndarray,
-    hgnc_ids: np.ndarray,
-) -> None:
-    """Write one deterministic compressed NumPy archive atomically."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    with temporary.open("wb") as stream:
-        np.savez_compressed(stream, E=matrix, mask=mask, hgnc_ids=hgnc_ids)
-    temporary.replace(destination)
-
-
-def _write_atomic(destination: Path, payload: bytes) -> None:
-    """Write one complete metadata file through an atomic replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    temporary.write_bytes(payload)
-    temporary.replace(destination)

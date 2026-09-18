@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+
+from rico.files import write_bytes_atomic
+from rico.serialization import canonical_model_json_bytes
 
 
 class SourceModel(BaseModel):
@@ -188,10 +190,4 @@ def load_prior_source_catalog(path: Path) -> PriorSourceCatalog:
 
 def write_prior_source_catalog(path: Path, catalog: PriorSourceCatalog) -> None:
     """Atomically write the canonical JSON encoding of a validated catalog."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(catalog.model_dump(mode="json"), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(path)
+    write_bytes_atomic(path, canonical_model_json_bytes(catalog))

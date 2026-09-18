@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import asdict
-from pathlib import Path
 
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
+from rico.files import write_bytes_atomic
 from rico.priors.grn import (
     parse_collectri,
     parse_dorothea,
     select_fusion_donor_faithful_mixed,
 )
+from rico.serialization import pretty_canonical_json_bytes
 
 
 @build(config=BuildConfig)
@@ -42,15 +42,7 @@ def fusion_donor_faithful_mixed(context: StageContext[BuildConfig]) -> None:
         },
     }
     for name, payload in outputs.items():
-        _write_atomic(context.outputs[name], payload)
-
-
-def _write_atomic(destination: Path, payload: object) -> None:
-    """Publish one canonical JSON object through an atomic file replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(destination)
+        write_bytes_atomic(
+            context.outputs[name],
+            pretty_canonical_json_bytes(payload),
+        )

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import re
@@ -17,6 +16,7 @@ from viper.config import BuildConfig as ViperBuildConfig
 
 from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import UniProtFeatureRow
 
@@ -356,7 +356,7 @@ def build_gene_family(
         for prefix, values in annotations.items():
             features.update(f"{prefix}:{value}" for value in values)
         if mask[index]:
-            bucket = int(hashlib.sha256(gene.symbol.encode()).hexdigest()[:16], 16)
+            bucket = int(sha256_bytes(gene.symbol.encode())[:16], 16)
             features.add(f"DISAMBIG:{bucket % config.disambiguation_buckets}")
         memberships.append(features)
 
@@ -734,7 +734,7 @@ def assemble_family64(
             predicted["tune"], coefficients["tune"]
         ),
         matrix_sha256_by_split={
-            split: _array_sha256(values) for split, values in features.items()
+            split: array_bytes_sha256(values) for split, values in features.items()
         },
     )
     return Family64Build(
@@ -1053,8 +1053,8 @@ def load_prior_build(
             covered_gene_count=int(mask.sum()),
             unresolved_labels=(),
             transformation={"loaded_from": path.name},
-            matrix_sha256=_array_sha256(matrix),
-            mask_sha256=_array_sha256(mask),
+            matrix_sha256=array_bytes_sha256(matrix),
+            mask_sha256=array_bytes_sha256(mask),
         )
     else:
         metadata = PriorBuildMetadata.model_validate_json(metadata_path.read_bytes())
@@ -1084,8 +1084,8 @@ def _prior_build(
         covered_gene_count=int(mask.sum()),
         unresolved_labels=unresolved_labels,
         transformation=transformation,
-        matrix_sha256=_array_sha256(matrix),
-        mask_sha256=_array_sha256(mask),
+        matrix_sha256=array_bytes_sha256(matrix),
+        mask_sha256=array_bytes_sha256(mask),
     )
     return PriorBuild(matrix=matrix, mask=mask, hgnc_ids=hgnc_ids, metadata=metadata)
 
@@ -1169,10 +1169,6 @@ def _normalize_tf_label(value: str) -> str:
         .upper()
         .replace(" ", "")
     )
-
-
-def _array_sha256(array: np.ndarray) -> str:
-    return hashlib.sha256(np.ascontiguousarray(array).tobytes()).hexdigest()
 
 
 def _mean_row_correlation(left: np.ndarray, right: np.ndarray) -> float:

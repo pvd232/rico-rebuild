@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -23,6 +22,7 @@ from rico.cell_types.k562.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
+from rico.hashing import sha256_bytes
 
 UNIPROT_RESPONSE_COLUMNS = (
     "Entry",
@@ -227,7 +227,7 @@ def build_uniprot_source_index(
     request_bytes = request_manifest_path.read_bytes()
     request_manifest = UniProtFeatureRequestManifest.model_validate_json(request_bytes)
     pins = load_uniprot_response_pins(response_pin_path)
-    request_digest = hashlib.sha256(request_bytes).hexdigest()
+    request_digest = sha256_bytes(request_bytes)
     _validate_response_pins(request_manifest, pins, request_digest, response_paths)
     indexed_chunks = tuple(
         _index_response_chunk(
@@ -286,7 +286,7 @@ def _index_response_chunk(
     response_bytes = response_path.read_bytes()
     if len(response_bytes) != pin.bytes:
         raise ValueError(f"response byte count changed for {request.request_id}")
-    if hashlib.sha256(response_bytes).hexdigest() != pin.sha256:
+    if sha256_bytes(response_bytes) != pin.sha256:
         raise ValueError(f"response SHA-256 changed for {request.request_id}")
     returned = _read_response_accessions(response_path)
     extras = sorted(set(returned).difference(request.accessions))

@@ -1,5 +1,6 @@
 """Define and validate the canonical gene identities used across MANTRA."""
 
+from pathlib import Path
 from typing import Self
 
 from pydantic import (
@@ -120,3 +121,8 @@ class GeneCatalog(IdentifierModel):
                 labels[key] = gene.hgnc_id
 
         return self
+
+
+def load_gene_catalog(path: Path) -> GeneCatalog:
+    """Load one canonical gene catalog from its persisted JSON bytes."""
+    return GeneCatalog.model_validate_json(path.read_bytes())

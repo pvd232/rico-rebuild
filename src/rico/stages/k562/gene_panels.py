@@ -18,6 +18,8 @@ from rico.config import (
     GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
+from rico.files import write_bytes_atomic
+from rico.serialization import model_json_bytes
 
 
 @build(config=ImmediateEarlyGeneConfig)
@@ -27,9 +29,9 @@ def immediate_early_genes(context: StageContext[ImmediateEarlyGeneConfig]) -> No
         context.inputs["source"],
         context.config,
     )
-    destination = context.outputs["immediate_early_genes"]
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(record.model_dump_json(indent=2) + "\n")
+    write_bytes_atomic(
+        context.outputs["immediate_early_genes"], model_json_bytes(record)
+    )
 
 
 @build(config=ControlProgramPanelConfig)
@@ -45,9 +47,9 @@ def control_program_panel(context: StageContext[ControlProgramPanelConfig]) -> N
         ieg_record,
         context.config,
     )
-    destination = context.outputs["control_program_panel"]
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(record.model_dump_json(indent=2) + "\n")
+    write_bytes_atomic(
+        context.outputs["control_program_panel"], model_json_bytes(record)
+    )
 
 
 @build(config=GenePanelConfig)
@@ -79,5 +81,4 @@ def _write_panel(
     panel: ControlProgramPanel | ResponseProgramPanel,
 ) -> None:
     """Write one immutable panel model to its declared stage output."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(panel.model_dump_json(indent=2) + "\n")
+    write_bytes_atomic(destination, model_json_bytes(panel))

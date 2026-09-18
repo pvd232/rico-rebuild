@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections.abc import Mapping
 from pathlib import Path
@@ -10,6 +9,8 @@ from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from rico.hashing import sha256_file
 
 EXPECTED_PRIOR_PACKAGES = (
     "alphagenome",
@@ -212,28 +213,28 @@ def build_prior_inventory(
                 *(
                     SourceEvidence(
                         path=f"source_set:{prior_id}",
-                        sha256=_sha256_file(path),
+                        sha256=sha256_file(path),
                     )
                     for prior_id, path in source_sets.items()
                 ),
                 *(
                     SourceEvidence(
                         path=f"parity_report:{prior_id}",
-                        sha256=_sha256_file(path),
+                        sha256=sha256_file(path),
                     )
                     for prior_id, path in parity_reports.items()
                 ),
                 SourceEvidence(
                     path="compressed_manifest",
-                    sha256=_sha256_file(compressed_manifest),
+                    sha256=sha256_file(compressed_manifest),
                 ),
                 SourceEvidence(
                     path="family64_build_config",
-                    sha256=_sha256_file(family64_build_config),
+                    sha256=sha256_file(family64_build_config),
                 ),
                 SourceEvidence(
                     path="family64_source_paths",
-                    sha256=_sha256_file(family64_source_paths),
+                    sha256=sha256_file(family64_source_paths),
                 ),
             ),
             key=lambda item: item.path,
@@ -276,7 +277,7 @@ def _read_package(
             raise ValueError(f"parity report {parity_report_path} names another prior")
         parity_evidence = SourceEvidence(
             path=f"parity_report:{prior_id}",
-            sha256=_sha256_file(parity_report_path),
+            sha256=sha256_file(parity_report_path),
         )
         parity_status = str(parity.get("status", "status_not_recorded"))
         parity_class = _parity_class(parity)
@@ -306,7 +307,7 @@ def _read_package(
         typed_outputs=outputs,
         source_set=SourceEvidence(
             path=f"source_set:{prior_id}",
-            sha256=_sha256_file(source_set_path),
+            sha256=sha256_file(source_set_path),
         ),
         parity_report=parity_evidence,
         parity_status=parity_status,
@@ -496,8 +497,3 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"expected a YAML mapping: {path}")
     return value
-
-
-def _sha256_file(path: Path) -> str:
-    """Return the SHA-256 of one retained provenance file."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()

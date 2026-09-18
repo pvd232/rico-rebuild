@@ -19,13 +19,13 @@ from rico.cell_types.k562.gene_panels import (
     build_control_program_panel,
     build_immediate_early_gene_set,
     build_response_program_panel,
-    ordered_values_sha256,
 )
 from rico.config import (
     ControlProgramPanelConfig,
     GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
+from rico.hashing import ordered_strings_sha256
 from rico.plans.k562.gene_panels import (
     GEARS_K562_ARCHIVE_SHA256,
     GEARS_K562_POLICY,
@@ -267,14 +267,14 @@ def test_rebuilds_ordered_gears_response_panel_and_retains_iegs(
         control,
         GenePanelConfig(
             expected_gene_count=len(gene_ids),
-            expected_gene_ids_sha256=ordered_values_sha256(gene_ids),
+            expected_gene_ids_sha256=ordered_strings_sha256(gene_ids),
             source_archive_sha256="a" * 64,
         ),
     )
 
     assert tuple(gene.ensembl_gene_id for gene in response.genes) == gene_ids
     assert response.core_immediate_early_genes_present == ("FOS", "JUNB")
-    assert response.gene_ids_sha256 == ordered_values_sha256(gene_ids)
+    assert response.gene_ids_sha256 == ordered_strings_sha256(gene_ids)
     assert response.control_program_overlap_gene_ids == tuple(
         gene_id for gene_id in control.selected_gene_ids if gene_id in set(gene_ids)
     )

@@ -8,6 +8,8 @@ from rico.cell_types.k562.atlas import (
     calculate_cell_qc,
 )
 from rico.config import CellQcConfig, SlimAtlasConfig
+from rico.files import write_bytes_atomic
+from rico.serialization import model_json_bytes
 
 
 @build(config=CellQcConfig)
@@ -19,9 +21,7 @@ def select_cells(context: StageContext[CellQcConfig]) -> None:
         median_absolute_deviations=context.config.median_absolute_deviations,
         chunk_size=context.config.chunk_size,
     )
-    destination = context.outputs["cell_qc"]
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(record.model_dump_json(indent=2) + "\n")
+    write_bytes_atomic(context.outputs["cell_qc"], model_json_bytes(record))
 
 
 @build(config=SlimAtlasConfig)

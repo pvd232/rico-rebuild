@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import ast
-import hashlib
-import json
 import shutil
 import tempfile
 import zipfile
@@ -27,6 +25,7 @@ from rico.config import (
     ImmediateEarlyGeneConfig,
 )
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.hashing import ordered_strings_sha256, sha256_bytes
 
 CORE_IMMEDIATE_EARLY_GENES = (
     "FOS",
@@ -102,7 +101,7 @@ class ImmediateEarlyGeneSet(GenePanelRecord):
             raise ValueError(
                 "immediate-early-gene symbols must be non-empty and unpadded"
             )
-        if self.symbols_sha256 != ordered_values_sha256(self.symbols):
+        if self.symbols_sha256 != ordered_strings_sha256(self.symbols):
             raise ValueError("immediate-early-gene digest does not match its symbols")
         return self
 
@@ -193,7 +192,7 @@ class ControlProgramPanel(GenePanelRecord):
             raise ValueError("selected gene symbols are not aligned")
         if len(set(self.selected_gene_ids)) != self.selected_gene_count:
             raise ValueError("selected gene identifiers must be unique")
-        if self.selected_gene_ids_sha256 != ordered_values_sha256(
+        if self.selected_gene_ids_sha256 != ordered_strings_sha256(
             self.selected_gene_ids
         ):
             raise ValueError("selected gene digest does not match its identifiers")
@@ -297,7 +296,7 @@ class ResponseProgramPanel(GenePanelRecord):
         gene_ids = tuple(gene.ensembl_gene_id for gene in self.genes)
         if len(set(gene_ids)) != len(gene_ids):
             raise ValueError("response Ensembl identifiers must be unique")
-        if self.gene_ids_sha256 != ordered_values_sha256(gene_ids):
+        if self.gene_ids_sha256 != ordered_strings_sha256(gene_ids):
             raise ValueError("response gene digest does not match its identifiers")
         response_ids = set(gene_ids)
         if any(
@@ -305,19 +304,13 @@ class ResponseProgramPanel(GenePanelRecord):
             for gene_id in self.control_program_overlap_gene_ids
         ):
             raise ValueError("control-panel overlap contains a non-response gene")
-        if self.control_program_overlap_gene_ids_sha256 != ordered_values_sha256(
+        if self.control_program_overlap_gene_ids_sha256 != ordered_strings_sha256(
             self.control_program_overlap_gene_ids
         ):
             raise ValueError(
                 "control-panel overlap digest does not match its identifiers"
             )
         return self
-
-
-def ordered_values_sha256(values: tuple[str, ...]) -> str:
-    """Digest an ordered string sequence with an unambiguous JSON encoding."""
-    payload = json.dumps(values, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def build_immediate_early_gene_set(
@@ -331,7 +324,7 @@ def build_immediate_early_gene_set(
             "downloaded IEG source byte count changed: "
             f"{len(source)} != {config.expected_source_bytes}"
         )
-    observed_sha256 = hashlib.sha256(source).hexdigest()
+    observed_sha256 = sha256_bytes(source)
     if observed_sha256 != config.expected_source_sha256:
         raise ValueError("downloaded IEG source SHA-256 changed")
 
@@ -369,7 +362,7 @@ def build_immediate_early_gene_set(
         source_path=config.source_path,
         source_sha256=observed_sha256,
         source_bytes=len(source),
-        symbols_sha256=ordered_values_sha256(symbols),
+        symbols_sha256=ordered_strings_sha256(symbols),
     )
 
 
@@ -583,17 +576,17 @@ def _control_program_panel_record(
         span=policy.span,
         control_label=policy.control_label,
         fitted_cell_count=len(source.fitted_cell_ids),
-        fitted_cell_ids_sha256=ordered_values_sha256(source.fitted_cell_ids),
+        fitted_cell_ids_sha256=ordered_strings_sha256(source.fitted_cell_ids),
         source_gene_count=len(source.gene_ids),
         eligible_gene_count=len(source.eligible_indices),
         selected_gene_count=policy.n_top_genes,
-        source_gene_ids_sha256=ordered_values_sha256(source.gene_ids),
+        source_gene_ids_sha256=ordered_strings_sha256(source.gene_ids),
         immediate_early_genes=policy.immediate_early_genes,
         excluded_genes=excluded,
         variability=variability,
         selected_gene_ids=selected_gene_ids,
         selected_gene_symbols=selected_gene_symbols,
-        selected_gene_ids_sha256=ordered_values_sha256(selected_gene_ids),
+        selected_gene_ids_sha256=ordered_strings_sha256(selected_gene_ids),
     )
 
 
@@ -641,7 +634,7 @@ def build_response_program_panel(
             "GEARS benchmark has "
             f"{len(gene_ids)} genes; expected {config.expected_gene_count}"
         )
-    observed_digest = ordered_values_sha256(gene_ids)
+    observed_digest = ordered_strings_sha256(gene_ids)
     if observed_digest != config.expected_gene_ids_sha256:
         raise ValueError("ordered GEARS gene identifiers differ from the pinned axis")
 
@@ -694,10 +687,10 @@ def build_response_program_panel(
             source_member=config.archive_member,
             source_gene_count=len(gene_ids),
             raw_atlas_gene_count=len(atlas_ids),
-            raw_atlas_gene_ids_sha256=ordered_values_sha256(atlas_ids),
+            raw_atlas_gene_ids_sha256=ordered_strings_sha256(atlas_ids),
             genes=genes,
             gene_ids_sha256=observed_digest,
             core_immediate_early_genes_present=retained_iegs,
             control_program_overlap_gene_ids=overlap,
-            control_program_overlap_gene_ids_sha256=ordered_values_sha256(overlap),
+            control_program_overlap_gene_ids_sha256=ordered_strings_sha256(overlap),
         )

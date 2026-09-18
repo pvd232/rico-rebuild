@@ -9,7 +9,9 @@ import numpy as np
 from viper.stages import StageContext, build
 
 from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
-from rico.identifiers import GeneCatalog
+from rico.files import write_bytes_atomic, write_npz_compressed_atomic
+from rico.hashing import sha256_file
+from rico.identifiers import load_gene_catalog
 from rico.priors.interactions import (
     CompressionConfig,
     CorumConfig,
@@ -17,21 +19,9 @@ from rico.priors.interactions import (
     UnionResult,
     build_corum,
     build_ppi_union,
-    canonical_json_bytes,
     compress_ppi_spectral,
-    sha256_file,
 )
-
-
-def _read_catalog(path: Path) -> GeneCatalog:
-    return GeneCatalog.model_validate_json(path.read_bytes())
-
-
-def _write_atomic(path: Path, payload: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_bytes(payload)
-    temporary.replace(path)
+from rico.serialization import compact_canonical_json_bytes
 
 
 def _write_npz(
@@ -41,19 +31,15 @@ def _write_npz(
     hgnc_ids: tuple[str, ...],
     **arrays: np.ndarray,
 ) -> str:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    with temporary.open("wb") as stream:
-        # NumPy's stub reserves every keyword for allow_pickle even though the
-        # runtime API accepts arbitrary names for arrays stored in the archive.
-        np.savez_compressed(
-            stream,
-            E=matrix,
-            mask=mask,
-            hgnc_ids=np.asarray(hgnc_ids),
-            **arrays,  # pyright: ignore[reportArgumentType]
-        )
-    temporary.replace(path)
+    write_npz_compressed_atomic(
+        path,
+        {
+            "E": matrix,
+            "mask": mask,
+            "hgnc_ids": np.asarray(hgnc_ids),
+            **arrays,
+        },
+    )
     return sha256_file(path)
 
 
@@ -61,7 +47,9 @@ def _write_npz(
 def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
     """Build the union directly from the pinned primitive source artifacts."""
     result = build_ppi_union(
-        _read_catalog(context.inputs["gene_catalog"]), context.inputs, context.config
+        load_gene_catalog(context.inputs["gene_catalog"]),
+        context.inputs,
+        context.config,
     )
     edges = result.edges
     edge_arrays = {
@@ -93,7 +81,9 @@ def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
         "artifact_sha256": union_digest,
         "edge_artifact_sha256": edge_digest,
     }
-    _write_atomic(context.outputs["metadata"], canonical_json_bytes(metadata))
+    write_bytes_atomic(
+        context.outputs["metadata"], compact_canonical_json_bytes(metadata)
+    )
 
 
 @build(config=CompressionConfig)
@@ -112,16 +102,16 @@ def ppi_spectral(context: StageContext[CompressionConfig]) -> None:
     digest = _write_npz(
         context.outputs["ppi_spectral"], result.matrix, result.mask, result.hgnc_ids
     )
-    _write_atomic(
+    write_bytes_atomic(
         context.outputs["metadata"],
-        canonical_json_bytes({**result.metadata, "artifact_sha256": digest}),
+        compact_canonical_json_bytes({**result.metadata, "artifact_sha256": digest}),
     )
 
 
 @build(config=CorumConfig)
 def corum(context: StageContext[CorumConfig]) -> None:
     """Build deterministic CORUM membership features on the accepted union axis."""
-    catalog = _read_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
     requests = UniProtFeatureRequestManifest.model_validate_json(
         context.inputs["request_manifest"].read_bytes()
     )
@@ -139,7 +129,7 @@ def corum(context: StageContext[CorumConfig]) -> None:
     digest = _write_npz(
         context.outputs["corum"], result.matrix, result.mask, result.hgnc_ids
     )
-    _write_atomic(
+    write_bytes_atomic(
         context.outputs["metadata"],
-        canonical_json_bytes({**result.metadata, "artifact_sha256": digest}),
+        compact_canonical_json_bytes({**result.metadata, "artifact_sha256": digest}),
     )

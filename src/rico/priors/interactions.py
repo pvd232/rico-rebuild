@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import csv
 import gzip
-import hashlib
 import io
-import json
 import re
 import zipfile
 from collections.abc import Iterable, Mapping
@@ -20,7 +18,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sklearn.utils.extmath import randomized_svd
 from viper.config import BuildConfig
 
+from rico.hashing import array_bytes_sha256, sha256_bytes, sha256_file
 from rico.identifiers import GeneCatalog
+from rico.serialization import compact_canonical_json_bytes
 
 INTERACTION_SOURCES = (
     "biogrid",
@@ -125,28 +125,10 @@ class UnionResult(ArrayResult):
     edges: tuple[Edge, ...]
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def canonical_json_bytes(value: object) -> bytes:
-    if isinstance(value, BaseModel):
-        value = value.model_dump(mode="json")
-    return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode()
-
-
-def array_sha256(value: np.ndarray) -> str:
-    return hashlib.sha256(np.ascontiguousarray(value).tobytes()).hexdigest()
-
-
 def row_axis_sha256(catalog: GeneCatalog) -> str:
-    return hashlib.sha256(
-        canonical_json_bytes([gene.hgnc_id for gene in catalog.genes])
-    ).hexdigest()
+    return sha256_bytes(
+        compact_canonical_json_bytes([gene.hgnc_id for gene in catalog.genes])
+    )
 
 
 def verify_source(path: Path, identity: SourceIdentity) -> tuple[int, int]:
@@ -411,8 +393,8 @@ def build_ppi_union(
         "source_order": INTERACTION_SOURCES,
         "sources": source_metadata,
         "row_axis_sha256": row_axis_sha256(catalog),
-        "matrix_sha256": array_sha256(matrix),
-        "mask_sha256": array_sha256(mask),
+        "matrix_sha256": array_bytes_sha256(matrix),
+        "mask_sha256": array_bytes_sha256(mask),
         "parity_classification": "historical_comparison_unavailable",
     }
     return UnionResult(matrix, mask, hgnc_ids, metadata, tuple(all_edges))
@@ -503,8 +485,8 @@ def compress_ppi_spectral(union: UnionResult, config: CompressionConfig) -> Arra
         "power_iterations": config.power_iterations,
         "input_matrix_sha256": union.metadata["matrix_sha256"],
         "row_axis_sha256": union.metadata["row_axis_sha256"],
-        "matrix_sha256": array_sha256(matrix),
-        "mask_sha256": array_sha256(union.mask),
+        "matrix_sha256": array_bytes_sha256(matrix),
+        "mask_sha256": array_bytes_sha256(union.mask),
         "parity_classification": "historical_comparison_unavailable",
     }
     return ArrayResult(matrix, union.mask.copy(), union.hgnc_ids, metadata)
@@ -585,8 +567,8 @@ def build_corum(
         "config": config.model_dump(mode="json"),
         "ppi_union_matrix_sha256": ppi_union_metadata["matrix_sha256"],
         "row_axis_sha256": row_axis_sha256(catalog),
-        "matrix_sha256": array_sha256(matrix),
-        "mask_sha256": array_sha256(mask),
+        "matrix_sha256": array_bytes_sha256(matrix),
+        "mask_sha256": array_bytes_sha256(mask),
         "parity_classification": "historical_comparison_unavailable",
     }
     return ArrayResult(

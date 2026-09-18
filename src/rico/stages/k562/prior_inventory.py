@@ -4,6 +4,8 @@ from viper.stages import StageContext, diagnostic
 
 from rico.cell_types.k562.prior_inventory import build_prior_inventory
 from rico.config import PriorInventoryConfig
+from rico.files import write_bytes_atomic
+from rico.serialization import model_json_bytes
 
 
 @diagnostic(config=PriorInventoryConfig)
@@ -27,6 +29,4 @@ def prior_inventory(context: StageContext[PriorInventoryConfig]) -> None:
         family64_source_paths=context.inputs["family64_source_paths"],
         legacy_source_commit=context.config.legacy_source_commit,
     )
-    destination = context.outputs["prior_inventory"]
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(inventory.model_dump_json(indent=2) + "\n")
+    write_bytes_atomic(context.outputs["prior_inventory"], model_json_bytes(inventory))

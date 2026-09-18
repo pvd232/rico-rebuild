@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 from viper.stages import StageContext, build
 
-from rico.identifiers import GeneCatalog
+from rico.files import write_bytes_atomic, write_npz_compressed_atomic
+from rico.identifiers import GeneCatalog, load_gene_catalog
 from rico.priors.family64 import (
     Family64Build,
     Family64Config,
@@ -63,7 +64,7 @@ def gene_family(context: StageContext[GeneFamilyConfig]) -> None:
 @build(config=SubcellularConfig)
 def subcellular(context: StageContext[SubcellularConfig]) -> None:
     """Build Jensen localization rows in canonical order."""
-    catalog = _load_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
     result = build_subcellular(
         catalog,
         context.inputs["jensen_compartments"].read_text(
@@ -77,7 +78,7 @@ def subcellular(context: StageContext[SubcellularConfig]) -> None:
 @build(config=JoungAtlasConfig)
 def joung_tfatlas(context: StageContext[JoungAtlasConfig]) -> None:
     """Build signed TF-response rows from the acquired Joung H5AD."""
-    catalog = _load_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
     result = build_joung_tfatlas(
         catalog,
         context.inputs["joung_h5ad"],
@@ -89,7 +90,7 @@ def joung_tfatlas(context: StageContext[JoungAtlasConfig]) -> None:
 @build(config=PathwayHallmarkConfig)
 def pathway_hallmark(context: StageContext[PathwayHallmarkConfig]) -> None:
     """Build Hallmark pathway membership rows from the pinned GMT."""
-    catalog = _load_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
     result = build_pathway_hallmark(
         catalog,
         context.inputs["hallmark_gmt"].read_text(encoding="utf-8"),
@@ -101,7 +102,7 @@ def pathway_hallmark(context: StageContext[PathwayHallmarkConfig]) -> None:
 @build(config=Family64Config)
 def family64_noninteraction(context: StageContext[Family64Config]) -> None:
     """Fit the response-informed family64 mapping without loading hold truth."""
-    catalog = _load_catalog(context.inputs["gene_catalog"])
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
     blocks = {
         name: load_prior_build(context.inputs[name], catalog=catalog)
         for name in context.config.source_names
@@ -129,11 +130,13 @@ def _publish_family64(
     )
     if comparison.classification == "repeat_mismatch":
         raise ValueError("independent family64 repeat differs from the candidate")
-    _write_family64_atomic(context.outputs["prior"], result)
-    _write_atomic(
+    _write_family64_build(context.outputs["prior"], result)
+    write_bytes_atomic(
         context.outputs["metadata"], canonical_model_json_bytes(result.metadata)
     )
-    _write_atomic(context.outputs["comparison"], canonical_model_json_bytes(comparison))
+    write_bytes_atomic(
+        context.outputs["comparison"], canonical_model_json_bytes(comparison)
+    )
 
 
 def _publish_result(
@@ -152,11 +155,13 @@ def _publish_result(
     )
     if comparison.classification == "repeat_mismatch":
         raise ValueError("independent modern repeat differs from the candidate build")
-    _write_npz_atomic(context.outputs["prior"], result)
-    _write_atomic(
+    _write_prior_build(context.outputs["prior"], result)
+    write_bytes_atomic(
         context.outputs["metadata"], canonical_model_json_bytes(result.metadata)
     )
-    _write_atomic(context.outputs["comparison"], canonical_model_json_bytes(comparison))
+    write_bytes_atomic(
+        context.outputs["comparison"], canonical_model_json_bytes(comparison)
+    )
 
 
 def _optional_build(
@@ -170,48 +175,31 @@ def _optional_build(
     return None if path is None else load_prior_build(path, catalog=catalog)
 
 
-def _load_catalog(path: Path) -> GeneCatalog:
-    """Load one canonical gene catalog from its retained JSON bytes."""
-    return GeneCatalog.model_validate_json(path.read_bytes())
+def _write_prior_build(destination: Path, result: PriorBuild) -> None:
+    """Map one reconstructed prior into its persisted archive schema."""
+    write_npz_compressed_atomic(
+        destination,
+        {
+            "E": result.matrix,
+            "mask": result.mask,
+            "hgnc_ids": np.asarray(result.hgnc_ids),
+        },
+    )
 
 
-def _write_npz_atomic(destination: Path, result: PriorBuild) -> None:
-    """Write one prior archive through atomic replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    with temporary.open("wb") as stream:
-        np.savez_compressed(
-            stream,
-            E=result.matrix,
-            mask=result.mask,
-            hgnc_ids=np.asarray(result.hgnc_ids),
-        )
-    temporary.replace(destination)
-
-
-def _write_family64_atomic(destination: Path, result: Family64Build) -> None:
-    """Write the three frozen family64 splits through atomic replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    with temporary.open("wb") as stream:
-        np.savez_compressed(
-            stream,
-            family64_fit=result.features["fit"],
-            family64_tune=result.features["tune"],
-            family64_hold_proxy=result.features["hold_proxy"],
-            perts_fit=np.asarray(result.labels["fit"]),
-            perts_tune=np.asarray(result.labels["tune"]),
-            perts_hold_proxy=np.asarray(result.labels["hold_proxy"]),
-            hgnc_ids_fit=np.asarray(result.hgnc_ids["fit"]),
-            hgnc_ids_tune=np.asarray(result.hgnc_ids["tune"]),
-            hgnc_ids_hold_proxy=np.asarray(result.hgnc_ids["hold_proxy"]),
-        )
-    temporary.replace(destination)
-
-
-def _write_atomic(destination: Path, payload: bytes) -> None:
-    """Write one complete JSON record through atomic replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    temporary.write_bytes(payload)
-    temporary.replace(destination)
+def _write_family64_build(destination: Path, result: Family64Build) -> None:
+    """Map the three frozen family64 splits into their persisted archive schema."""
+    write_npz_compressed_atomic(
+        destination,
+        {
+            "family64_fit": result.features["fit"],
+            "family64_tune": result.features["tune"],
+            "family64_hold_proxy": result.features["hold_proxy"],
+            "perts_fit": np.asarray(result.labels["fit"]),
+            "perts_tune": np.asarray(result.labels["tune"]),
+            "perts_hold_proxy": np.asarray(result.labels["hold_proxy"]),
+            "hgnc_ids_fit": np.asarray(result.hgnc_ids["fit"]),
+            "hgnc_ids_tune": np.asarray(result.hgnc_ids["tune"]),
+            "hgnc_ids_hold_proxy": np.asarray(result.hgnc_ids["hold_proxy"]),
+        },
+    )

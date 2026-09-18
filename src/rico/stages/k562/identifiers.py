@@ -1,11 +1,10 @@
 """Expose K562 gene-identity construction as one VIPER build stage."""
 
-from pathlib import Path
-
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.cell_types.k562.identifiers import build_k562_gene_catalog
+from rico.files import write_bytes_atomic
 from rico.serialization import canonical_model_json_bytes
 
 
@@ -22,12 +21,4 @@ def gene_catalog(context: StageContext[BuildConfig]) -> None:
         "uniprot_request_manifest": canonical_model_json_bytes(request_manifest),
     }
     for name, payload in outputs.items():
-        _write_atomic(context.outputs[name], payload)
-
-
-def _write_atomic(destination: Path, payload: bytes) -> None:
-    """Publish one complete stage output through an atomic file replacement."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
-    temporary.write_bytes(payload)
-    temporary.replace(destination)
+        write_bytes_atomic(context.outputs[name], payload)
