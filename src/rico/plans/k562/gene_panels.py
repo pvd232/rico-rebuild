@@ -13,6 +13,7 @@ from viper.authoring import (
 from viper.benchmark import RunArtifactDraft
 from viper.http import (
     CustomHttpDraft,
+    EnvSecretRef,
     HttpRequestSpec,
     HttpRetrievalPolicy,
 )
@@ -62,6 +63,16 @@ IEG_SOURCE_URL = (
     f"https://{IEG_SOURCE_HOST}/pvd232/MANTRA/"
     f"{IEG_SOURCE_CONFIG.source_commit}/{IEG_SOURCE_CONFIG.source_path}"
 )
+IEG_SOURCE_CREDENTIAL = EnvSecretRef.model_validate(
+    {
+        "variable": "GITHUB_TOKEN",
+        "header": "authorization",
+        "prefix": "Bearer ",
+        "authorized_origins": [
+            {"scheme": "https", "host": IEG_SOURCE_HOST, "port": 443}
+        ],
+    }
+)
 
 
 def declare_gears_download() -> StageDraft:
@@ -95,6 +106,7 @@ def declare_immediate_early_gene_build() -> tuple[StageDraft, StageDraft]:
                     "version": f"MANTRA-{IEG_SOURCE_CONFIG.source_commit}",
                     "expected_body_sha256": (IEG_SOURCE_CONFIG.expected_source_sha256),
                     "expected_body_bytes": IEG_SOURCE_CONFIG.expected_source_bytes,
+                    "credentials": IEG_SOURCE_CREDENTIAL,
                 }
             )
         },
