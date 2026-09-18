@@ -127,6 +127,7 @@ def execute_replay(
     slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
     gears_run: str = DEFAULT_GEARS_RUN,
     gene_panel_run: str | None = None,
+    response_run: str | None = None,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
     original_phase1_artifact: str = "predictions",
@@ -197,17 +198,29 @@ def execute_replay(
             receipt["tracked_inputs"]["gene_panels"] = panel_run.model_dump(mode="json")
             _write_receipt(receipt_path, receipt)
 
-        response_result = execute_response_reconstruction(
-            root,
-            slim_atlas_run=slim_atlas_reference,
-            gene_panel_run=panel_run,
-        )
-        response_run = response_result.reference
-        _record_run(receipt_path, receipt, "response_reconstruction", response_run)
+        if response_run is None:
+            response_result = execute_response_reconstruction(
+                root,
+                slim_atlas_run=slim_atlas_reference,
+                gene_panel_run=panel_run,
+            )
+            response_reference = response_result.reference
+            _record_run(
+                receipt_path,
+                receipt,
+                "response_reconstruction",
+                response_reference,
+            )
+        else:
+            response_reference = _run_reference(root, response_run)
+            receipt["tracked_inputs"]["response_reconstruction"] = (
+                response_reference.model_dump(mode="json")
+            )
+            _write_receipt(receipt_path, receipt)
 
         family_results = execute_family64_foundation(
             root,
-            response_run=response_run,
+            response_run=response_reference,
             response_stage="build_response_target_base",
             response_artifact="response_target_base",
         )
@@ -228,13 +241,13 @@ def execute_replay(
         ctrl19_result = execution.run(
             ctrl19_holdout_plan(
                 control_state=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_control_state_projection",
                     artifact_name="control_state",
                     path="inputs/control_state/control_state.npz",
                 ),
                 perturbation_splits=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="download_perturbation_splits",
                     artifact_name="perturbation_splits",
                     path="inputs/splits/perturbation_splits.json",
@@ -257,13 +270,13 @@ def execute_replay(
         target_result = execution.run(
             response_target_bundle_plan(
                 response_target_base=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_target_base",
                     artifact_name="response_target_base",
                     path="inputs/responses/response_target_base.npz",
                 ),
                 response_target_base_metadata=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_target_base",
                     artifact_name="response_target_base_metadata",
                     path="inputs/responses/response_target_base.json",
@@ -291,13 +304,13 @@ def execute_replay(
         core83_result = execution.run(
             core83_plan(
                 response_target_base=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_target_base",
                     artifact_name="response_target_base",
                     path="inputs/core83/response_target_base.npz",
                 ),
                 response_target_base_metadata=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_target_base",
                     artifact_name="response_target_base_metadata",
                     path="inputs/core83/response_target_base.json",
@@ -325,13 +338,13 @@ def execute_replay(
         response40_result = execution.run(
             response40_plan(
                 response_target_base=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_target_base",
                     artifact_name="response_target_base",
                     path="inputs/response40/response_target_base.npz",
                 ),
                 response_block_definitions=_artifact(
-                    response_run,
+                    response_reference,
                     stage_id="build_response_block_definitions",
                     artifact_name="response_block_definitions",
                     path="inputs/response40/response_block_definitions.npz",
@@ -402,7 +415,7 @@ def execute_replay(
                         path="inputs/hopfield/response_target_bundle.json",
                     ),
                     global_control_scoring_truth=_artifact(
-                        response_run,
+                        response_reference,
                         stage_id="build_response_target_base",
                         artifact_name="global_control_scoring_truth",
                         path="inputs/hopfield/global_control_scoring_truth.npz",
@@ -441,6 +454,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
     parser.add_argument("--gears-run", default=DEFAULT_GEARS_RUN)
     parser.add_argument("--gene-panel-run")
+    parser.add_argument("--response-run")
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
     parser.add_argument("--original-phase1-artifact", default="predictions")
@@ -463,6 +477,7 @@ def main() -> None:
         slim_atlas_run=arguments.slim_atlas_run,
         gears_run=arguments.gears_run,
         gene_panel_run=arguments.gene_panel_run,
+        response_run=arguments.response_run,
         original_phase1_run=arguments.original_phase1_run,
         original_phase1_stage=arguments.original_phase1_stage,
         original_phase1_artifact=arguments.original_phase1_artifact,
