@@ -14,6 +14,7 @@ import torch
 import torch.nn.functional as functional
 from pydantic import Field
 from torch import nn
+from torch.optim.optimizer import StateDict
 from viper.config import (
     BuildConfig,
     DiagnosticConfig,
@@ -978,7 +979,9 @@ def train_v1938_encoder(
     device: torch.device,
     record_score: ScoreRecorder,
     checkpoint_directory: Path,
-) -> tuple[HopfieldEncoder, list[dict[str, float]], torch.optim.Optimizer, int]:
+) -> tuple[
+    HopfieldEncoder, list[dict[str, float]], torch.optim.Optimizer, int, StateDict
+]:
     """Run the selected v1938 full-batch objective and retain scored checkpoints."""
 
     configure_reproducible_torch(config.seed, device)
@@ -1103,9 +1106,10 @@ def train_v1938_encoder(
             }
     if best_state is None:
         raise HopfieldInputError("training did not emit a scored checkpoint")
+    final_optimizer_state = optimizer.state_dict()
     model.load_state_dict(best_state)
     model.eval()
-    return model, history, optimizer, best_epoch
+    return model, history, optimizer, best_epoch, final_optimizer_state
 
 
 def predict_raw_gene_readout(

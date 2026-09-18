@@ -118,6 +118,20 @@ def _artifact(
     )
 
 
+def slim_atlas_artifact(
+    root: Path,
+    run: str | ResolvedRunRef = DEFAULT_RUNS["slim_atlas"],
+) -> RunArtifactDraft:
+    """Build a RunArtifactDraft for the slim atlas from any resolved run reference."""
+    return _artifact(
+        root,
+        run,
+        "build_slim_atlas",
+        "slim_atlas",
+        "inputs/atlas/slim.h5ad",
+    )
+
+
 def _environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
     if not torch.cuda.is_available():
         raise RuntimeError("family64 final execution requires the final CUDA host")
@@ -161,19 +175,13 @@ def _source_identity(root: Path, source_id: str) -> SourceIdentity:
 
 def execute_family64_foundation(
     root: Path,
+    slim: RunArtifactDraft,
     *,
     response_run: str | ResolvedRunRef,
     response_stage: str,
     response_artifact: str,
 ) -> dict[str, ResolvedRunRef]:
     source, environment = _environment(root)
-    slim = _artifact(
-        root,
-        DEFAULT_RUNS["slim_atlas"],
-        "build_slim_atlas",
-        "slim_atlas",
-        "inputs/atlas/slim.h5ad",
-    )
     hgnc = _artifact(
         root,
         DEFAULT_RUNS["hgnc"],
@@ -373,8 +381,10 @@ def _parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     arguments = _parser().parse_args()
+    root = arguments.root.resolve()
     results = execute_family64_foundation(
-        arguments.root.resolve(),
+        root,
+        slim_atlas_artifact(root),
         response_run=arguments.response_run,
         response_stage=arguments.response_stage,
         response_artifact=arguments.response_artifact,

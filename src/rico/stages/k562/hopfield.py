@@ -182,13 +182,15 @@ def train_hopfield(context: StageContext[HopfieldTrainingConfig]) -> None:
     )
     if initialized["bundle_digest"] != arrays.bundle_digest:
         raise HopfieldInputError("initialized encoder names another input bundle")
-    model, history, optimizer, selected_epoch = train_v1938_encoder(
-        model,
-        arrays,
-        context.config,
-        device=device,
-        record_score=context.metrics["tune_coefficient_correlation"].record,
-        checkpoint_directory=context.outputs["checkpoints"],
+    model, history, optimizer, selected_epoch, final_optimizer_state = (
+        train_v1938_encoder(
+            model,
+            arrays,
+            context.config,
+            device=device,
+            record_score=context.metrics["tune_coefficient_correlation"].record,
+            checkpoint_directory=context.outputs["checkpoints"],
+        )
     )
     accepted = dict(initialized)
     accepted["epoch"] = selected_epoch
@@ -200,7 +202,7 @@ def train_hopfield(context: StageContext[HopfieldTrainingConfig]) -> None:
     save_resume_state(
         context.outputs["resume_state"],
         ResumeState(
-            optimizer_state=optimizer.state_dict(),
+            optimizer_state=final_optimizer_state,
             main_process_rng=capture_main_process_rng(
                 context.numpy_generators,
                 capture_legacy_global=True,

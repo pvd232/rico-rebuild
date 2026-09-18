@@ -17,7 +17,7 @@ from viper.references import GitFileRef, GitSource, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.family64 import execute_family64_foundation
+from rico.commands.family64 import execute_family64_foundation, slim_atlas_artifact
 from rico.commands.response_reconstruction import execute_response_reconstruction
 from rico.domain.k562.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
@@ -220,6 +220,7 @@ def execute_replay(
 
         family_results = execute_family64_foundation(
             root,
+            slim_atlas_artifact(root, slim_atlas_reference),
             response_run=response_reference,
             response_stage="build_response_target_base",
             response_artifact="response_target_base",

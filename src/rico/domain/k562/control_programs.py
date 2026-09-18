@@ -476,28 +476,33 @@ def _load_control_residual_source(
 
 
 def _residualize_control_expression(
-    expression: np.ndarray,
-    mito: np.ndarray,
-    ieg_score: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    expression: np.ndarray, mito: np.ndarray, ieg_score: np.ndarray, device: str
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Regress two covariates and shift every gene to a nonnegative minimum."""
-    covariates = np.stack((_zscore(mito), _zscore(ieg_score)), axis=1)
-    design = np.concatenate(
-        (covariates, np.ones((covariates.shape[0], 1), dtype=np.float32)), axis=1
+    torch_expression = torch.as_tensor(expression, device=torch.device(device))
+    covariates = torch.stack(
+        (torch.as_tensor(_zscore(mito)), torch.as_tensor(_zscore(ieg_score)))
     )
-    coefficients = np.linalg.pinv(design.T @ design).astype(np.float32) @ (
-        design.T @ expression
+    design = torch.concatenate(
+        (
+            covariates,
+            torch.ones((covariates.shape[0], 1), dtype=torch.float32),
+        ),
+        dim=1,
     )
-    residuals = np.nan_to_num(
+    coefficients = torch.linalg.pinv(design.T @ design).astype(torch.float32) @ (
+        design.T @ torch_expression
+    )
+    residuals = torch.nan_to_num(
         expression - design @ coefficients,
         nan=0.0,
         posinf=0.0,
         neginf=0.0,
-    ).astype(np.float32)
-    minimum = residuals.min(axis=0)
-    shifts = np.where(minimum < 0.0, -minimum, 0.0).astype(np.float32)
-    shifted = np.asarray(residuals + shifts, dtype=np.float32, order="C")
-    if not np.isfinite(shifted).all() or (shifted < 0.0).any():
+    )
+
+    shifts = torch.clamp_min(-residuals.amin(dim=0) < 0.0, 0.0)
+    shifted = residuals + shifts
+    if not torch.isfinite(shifted).all() or (shifted < 0.0).any():
         raise ValueError("control residuals must be finite and non-negative")
     return shifted, coefficients, shifts
 
