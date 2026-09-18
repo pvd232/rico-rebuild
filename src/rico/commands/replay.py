@@ -27,6 +27,9 @@ from rico.experiments.k562.response_reconstruction import (
     declare_perturbation_split_source_experiment,
 )
 from rico.files import write_bytes_atomic
+from rico.plans.k562.atlas_foundation import (
+    declare_slim_atlas_materialization_experiment,
+)
 from rico.plans.k562.core83 import core83_plan
 from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
 from rico.plans.k562.gene_panels import (
@@ -146,6 +149,40 @@ def _record_run(
     _write_receipt(path, receipt)
 
 
+def _resolve_slim_atlas(
+    root: Path,
+    *,
+    previous: ResolvedRunRef,
+    refresh: bool,
+    raw_atlas: ResolvedRunRef,
+    source: GitSource,
+    environment: LocalEnvSpec,
+) -> ResolvedRunRef:
+    if not refresh:
+        return previous
+    return execution.run(
+        plan(
+            experiment=declare_slim_atlas_materialization_experiment(
+                raw_atlas=_artifact(
+                    raw_atlas,
+                    stage_id="download_k562_gwps",
+                    artifact_name="raw_atlas",
+                    path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
+                ),
+                cell_qc=_artifact(
+                    previous,
+                    stage_id="select_cells",
+                    artifact_name="cell_qc",
+                    path="inputs/k562/cell_qc.json",
+                ),
+            ),
+            source=source,
+            env=environment,
+        ),
+        repository_root=root,
+    ).reference
+
+
 def execute_replay(
     root: Path,
     *,
@@ -156,6 +193,7 @@ def execute_replay(
     immediate_early_gene_run: str = DEFAULT_IEG_RUN,
     perturbation_split_run: str = DEFAULT_SPLIT_RUN,
     gene_panel_run: str | None = None,
+    refresh_slim_atlas: bool = False,
     refresh_gears: bool = False,
     refresh_private_sources: bool = False,
     original_phase1_run: str | None = None,
@@ -168,7 +206,7 @@ def execute_replay(
 ) -> dict[str, Any]:
     """Run the final reconstruction sequence and retain every run reference."""
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
-    slim_atlas_reference = _run_reference(root, slim_atlas_run)
+    previous_slim_atlas_reference = _run_reference(root, slim_atlas_run)
     original_phase1_reference = (
         _run_reference(root, original_phase1_run)
         if original_phase1_run is not None
@@ -183,6 +221,14 @@ def execute_replay(
         _run_reference(root, gene_panel_run) if gene_panel_run is not None else None
     )
     source, environment, capacity = _cuda_environment(root)
+    slim_atlas_reference = _resolve_slim_atlas(
+        root,
+        previous=previous_slim_atlas_reference,
+        refresh=refresh_slim_atlas and not preflight_only,
+        raw_atlas=raw_atlas_reference,
+        source=source,
+        environment=environment,
+    )
     ieg_reference = (
         execution.run(
             plan(
@@ -541,6 +587,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--immediate-early-gene-run", default=DEFAULT_IEG_RUN)
     parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
     parser.add_argument("--gene-panel-run")
+    parser.add_argument("--refresh-slim-atlas", action="store_true")
     parser.add_argument("--refresh-gears", action="store_true")
     parser.add_argument("--refresh-private-sources", action="store_true")
     parser.add_argument("--original-phase1-run")
@@ -568,6 +615,7 @@ def main() -> None:
         immediate_early_gene_run=arguments.immediate_early_gene_run,
         perturbation_split_run=arguments.perturbation_split_run,
         gene_panel_run=arguments.gene_panel_run,
+        refresh_slim_atlas=arguments.refresh_slim_atlas,
         refresh_gears=arguments.refresh_gears,
         refresh_private_sources=arguments.refresh_private_sources,
         original_phase1_run=arguments.original_phase1_run,
