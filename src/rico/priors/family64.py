@@ -14,8 +14,8 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 from viper.config import BuildConfig as ViperBuildConfig
 
-from rico.domain.k562.identifiers import UniProtFeatureRequestManifest
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.k562.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import UniProtFeatureRow
@@ -951,14 +951,21 @@ def _load_coefficient_targets(
 ) -> tuple[dict[str, np.ndarray], dict[str, tuple[str, ...]]]:
     """Load fit and tune coefficients while rejecting any hold response target."""
     with np.load(path, allow_pickle=True) as archive:
-        forbidden = tuple(key for key in archive.files if "hold" in key.casefold())
+        forbidden = tuple(
+            key
+            for key in archive.files
+            if "hold" in key.casefold()
+            and key not in {"perts_hold", "perts_hold_proxy"}
+        )
         if forbidden:
             raise ValueError(
                 f"coefficient targets expose forbidden hold data: {forbidden}"
             )
+        fit_key = "C_fit" if "C_fit" in archive else "coefficient_targets_fit"
+        tune_key = "C_tune" if "C_tune" in archive else "coefficient_targets_tune"
         coefficients = {
-            "fit": np.asarray(archive["C_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["C_tune"], dtype=np.float32),
+            "fit": np.asarray(archive[fit_key], dtype=np.float32),
+            "tune": np.asarray(archive[tune_key], dtype=np.float32),
         }
         labels = {
             "fit": tuple(str(value) for value in archive["perts_fit"].tolist()),

@@ -1,0 +1,394 @@
+"""Execute the source-derived prior graph through family64."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import torch
+from viper import execution
+from viper.artifacts import StageArtifactRef
+from viper.authoring import ExperimentDraft, plan, run_artifact
+from viper.benchmark import RunArtifactDraft
+from viper.execution import resolve_run_reference
+from viper.execution.results import RunResult
+from viper.references import GitFileRef, GitSource, ResolvedRunRef
+from viper.repository import read_source
+from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+
+from rico.plans.k562.identifiers import declare_gene_catalog_build_experiment
+from rico.plans.priors.family64 import (
+    Family64SourceArtifacts,
+    declare_noninteraction_family64_experiment,
+)
+from rico.plans.priors.interactions import (
+    InteractionBuildConfigs,
+    InteractionSourceArtifacts,
+    declare_interaction_family_experiment,
+)
+from rico.plans.priors.protein_domains import declare_protein_domain_experiment
+from rico.priors.interactions import (
+    CompressionConfig,
+    CorumConfig,
+    PpiUnionConfig,
+    SourceIdentity,
+)
+from rico.priors.sources import load_prior_source_catalog
+from rico.priors.uniprot import load_uniprot_response_pins
+
+DEFAULT_RUNS = {
+    "slim_atlas": (
+        "experiments/k562_atlas_slim_materialization/runs/canonical/"
+        "01M2S128B07TT9J7HM6V0F6H5B/resolved.yaml"
+    ),
+    "hgnc": (
+        "experiments/prior_source_hgnc/runs/canonical/"
+        "01M2QJC3072HRE6DD5SJ114D1G/resolved.yaml"
+    ),
+    "uniprot": (
+        "experiments/prior_source_uniprot_features/runs/canonical/"
+        "01M2QYQG16DQ46JCC53ZXA5KK4/resolved.yaml"
+    ),
+    "jensen_compartments": (
+        "experiments/prior_source_jensen_compartments/runs/canonical/"
+        "01M2QJCG1GNVV5DN2BWBY6TT0R/resolved.yaml"
+    ),
+    "joung_tfatlas": (
+        "experiments/prior_source_joung_tfatlas/runs/canonical/"
+        "01M2QHTB9K0E9JGBWYH96MKX9A/resolved.yaml"
+    ),
+    "msigdb_hallmark": (
+        "experiments/prior_source_msigdb_hallmark/runs/canonical/"
+        "01M2QJDGF5JA5X9582W8PP1H0Y/resolved.yaml"
+    ),
+    "apid": (
+        "experiments/prior_source_apid/runs/canonical/"
+        "01M2QKXBVZNP2PX3KX8DTMEJXF/resolved.yaml"
+    ),
+    "biogrid": (
+        "experiments/prior_source_biogrid/runs/canonical/"
+        "01M2QJGGRB0P301H2Z1NJPD2B8/resolved.yaml"
+    ),
+    "complex_portal": (
+        "experiments/prior_source_complex_portal/runs/canonical/"
+        "01M2QJDR31A03W6867RZQ51H6C/resolved.yaml"
+    ),
+    "comppi_interactions": (
+        "experiments/prior_source_comppi_interactions/runs/canonical/"
+        "01M2QM45AMH156XV9AREW5N5G4/resolved.yaml"
+    ),
+    "comppi_localizations": (
+        "experiments/prior_source_comppi_localizations/runs/canonical/"
+        "01M2QM5CZC5AV7W89FDKT45QK2/resolved.yaml"
+    ),
+    "huri": (
+        "experiments/prior_source_huri/runs/canonical/"
+        "01M2QJH8MDJWMGTY9EQQBCK6WW/resolved.yaml"
+    ),
+    "intact": (
+        "experiments/prior_source_intact/runs/canonical/"
+        "01M2QJJ1V801GAXAAG4BXYXXJN/resolved.yaml"
+    ),
+    "corum": (
+        "experiments/prior_source_corum/runs/canonical/"
+        "01M2QFVTCETQAB9ZBX699MZG1V/resolved.yaml"
+    ),
+}
+
+
+def _run_reference(root: Path, value: str) -> ResolvedRunRef:
+    source = value if value.startswith("viper://") else root / value
+    return resolve_run_reference(root, source)
+
+
+def _artifact(
+    root: Path,
+    run: str | ResolvedRunRef,
+    stage_id: str,
+    artifact_name: str,
+    path: str,
+) -> RunArtifactDraft:
+    reference = _run_reference(root, run) if isinstance(run, str) else run
+    return run_artifact(
+        reference,
+        StageArtifactRef(stage_id=stage_id, artifact_name=artifact_name),
+        path=path,
+        data_role="training",
+    )
+
+
+def _environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
+    if not torch.cuda.is_available():
+        raise RuntimeError("family64 final execution requires the final CUDA host")
+    source = read_source(root)
+    return source, LocalEnvSpec(
+        compute=CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1),
+        lockfile=GitFileRef(
+            repository=source.repository,
+            commit=source.commit,
+            path="pyproject.toml",
+        ),
+        python_env=observe_python_env(),
+    )
+
+
+def _execute(
+    root: Path,
+    experiment: ExperimentDraft,
+    source: GitSource,
+    environment: LocalEnvSpec,
+) -> RunResult:
+    return execution.run(
+        plan(experiment=experiment, source=source, env=environment),
+        repository_root=root,
+    )
+
+
+def _source_identity(root: Path, source_id: str) -> SourceIdentity:
+    catalog = load_prior_source_catalog(root / "evidence/priors/source_catalog.json")
+    matches = [source for source in catalog.sources if source.source_id == source_id]
+    if len(matches) != 1 or len(matches[0].files) != 1:
+        raise ValueError(f"source catalog must define one file for {source_id}")
+    source_file = matches[0].files[0]
+    return SourceIdentity(
+        input_name=source_id,
+        source_id=source_id,
+        bytes=source_file.bytes,
+        sha256=source_file.sha256,
+    )
+
+
+def execute_family64_foundation(
+    root: Path,
+    *,
+    response_run: str | ResolvedRunRef,
+    response_stage: str,
+    response_artifact: str,
+) -> dict[str, ResolvedRunRef]:
+    source, environment = _environment(root)
+    slim = _artifact(
+        root,
+        DEFAULT_RUNS["slim_atlas"],
+        "build_slim_atlas",
+        "slim_atlas",
+        "inputs/atlas/slim.h5ad",
+    )
+    hgnc = _artifact(
+        root,
+        DEFAULT_RUNS["hgnc"],
+        "download_hgnc_complete_set",
+        "source",
+        "inputs/sources/hgnc_complete_set.json",
+    )
+    gene_catalog_result = _execute(
+        root,
+        declare_gene_catalog_build_experiment(
+            slim_atlas=slim,
+            hgnc_complete_set=hgnc,
+        ),
+        source,
+        environment,
+    )
+    catalog = _artifact(
+        root,
+        gene_catalog_result.reference,
+        "build_k562_gene_catalog",
+        "gene_catalog",
+        "inputs/identifiers/gene_catalog.json",
+    )
+    requests = _artifact(
+        root,
+        gene_catalog_result.reference,
+        "build_k562_gene_catalog",
+        "uniprot_request_manifest",
+        "inputs/identifiers/uniprot_feature_requests.json",
+    )
+    uniprot_run = _run_reference(root, DEFAULT_RUNS["uniprot"])
+    source_index = _artifact(
+        root,
+        uniprot_run,
+        "index_uniprot_sources",
+        "source_index",
+        "inputs/uniprot/source_index.json",
+    )
+    pins = load_uniprot_response_pins(
+        root / "evidence/priors/uniprot_feature_sources.json"
+    )
+    response_chunks = {
+        pin.request_id: _artifact(
+            root,
+            uniprot_run,
+            f"download_uniprot_{pin.request_id}",
+            "source",
+            f"inputs/uniprot/{pin.request_id}.tsv",
+        )
+        for pin in pins.chunks
+    }
+    protein_result = _execute(
+        root,
+        declare_protein_domain_experiment(
+            gene_catalog=catalog,
+            request_manifest=requests,
+            source_index=source_index,
+            response_chunks=response_chunks,
+        ),
+        source,
+        environment,
+    )
+
+    interaction_ids = (
+        "biogrid",
+        "intact",
+        "huri",
+        "apid",
+        "complex_portal",
+        "comppi_interactions",
+        "comppi_localizations",
+    )
+    catalog_model = load_prior_source_catalog(
+        root / "evidence/priors/source_catalog.json"
+    )
+    source_by_id = {item.source_id: item for item in catalog_model.sources}
+    interaction_sources = {
+        source_id: _artifact(
+            root,
+            DEFAULT_RUNS[source_id],
+            f"download_{source_id}_{source_by_id[source_id].files[0].file_id}",
+            "source",
+            f"inputs/interactions/{source_by_id[source_id].files[0].filename}",
+        )
+        for source_id in interaction_ids
+    }
+    identities = tuple(
+        _source_identity(root, source_id) for source_id in interaction_ids
+    )
+    corum_identity = _source_identity(root, "corum")
+    corum_source = _artifact(
+        root,
+        DEFAULT_RUNS["corum"],
+        f"download_corum_{source_by_id['corum'].files[0].file_id}",
+        "source",
+        f"inputs/interactions/{source_by_id['corum'].files[0].filename}",
+    )
+    interaction_result = _execute(
+        root,
+        declare_interaction_family_experiment(
+            InteractionSourceArtifacts(
+                gene_catalog=catalog,
+                request_manifest=requests,
+                interaction_sources=interaction_sources,
+                corum_source=corum_source,
+            ),
+            InteractionBuildConfigs(
+                union=PpiUnionConfig(sources=identities),
+                spectral=CompressionConfig(),
+                corum=CorumConfig(source=corum_identity),
+            ),
+        ),
+        source,
+        environment,
+    )
+    response_targets = _artifact(
+        root,
+        response_run,
+        response_stage,
+        response_artifact,
+        "inputs/responses/preliminary_targets.npz",
+    )
+    family_result = _execute(
+        root,
+        declare_noninteraction_family64_experiment(
+            Family64SourceArtifacts(
+                gene_catalog=catalog,
+                hgnc_complete_set=hgnc,
+                request_manifest=requests,
+                source_index=source_index,
+                response_chunks=response_chunks,
+                jensen_compartments=_artifact(
+                    root,
+                    DEFAULT_RUNS["jensen_compartments"],
+                    "download_jensen_compartments_integrated_compartments",
+                    "source",
+                    "inputs/sources/jensen_compartments.tsv",
+                ),
+                joung_h5ad=_artifact(
+                    root,
+                    DEFAULT_RUNS["joung_tfatlas"],
+                    "decompress_joung_tfatlas",
+                    "decompressed_source",
+                    "inputs/sources/joung_tfatlas.h5ad",
+                ),
+                hallmark_gmt=_artifact(
+                    root,
+                    DEFAULT_RUNS["msigdb_hallmark"],
+                    "download_msigdb_hallmark_hallmark_gene_sets",
+                    "source",
+                    "inputs/sources/hallmark.gmt",
+                ),
+                protein_domains=_artifact(
+                    root,
+                    protein_result.reference,
+                    "build_protein_domains",
+                    "protein_domains",
+                    "inputs/priors/protein_domains.npz",
+                ),
+                corum=_artifact(
+                    root,
+                    interaction_result.reference,
+                    "compress_corum",
+                    "corum",
+                    "inputs/priors/corum.npz",
+                ),
+                ppi_spectral=_artifact(
+                    root,
+                    interaction_result.reference,
+                    "compress_ppi_spectral",
+                    "ppi_spectral",
+                    "inputs/priors/ppi_spectral.npz",
+                ),
+                split_identity=response_targets,
+                coefficient_targets=response_targets,
+            )
+        ),
+        source,
+        environment,
+    )
+    return {
+        "gene_catalog": gene_catalog_result.reference,
+        "protein_domains": protein_result.reference,
+        "interaction_family": interaction_result.reference,
+        "family64": family_result.reference,
+    }
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--response-run", required=True)
+    parser.add_argument("--response-stage", default="build_response_target_base")
+    parser.add_argument("--response-artifact", default="response_target_base")
+    return parser
+
+
+def main() -> None:
+    arguments = _parser().parse_args()
+    results = execute_family64_foundation(
+        arguments.root.resolve(),
+        response_run=arguments.response_run,
+        response_stage=arguments.response_stage,
+        response_artifact=arguments.response_artifact,
+    )
+    print(
+        json.dumps(
+            {
+                name: reference.model_dump(mode="json")
+                for name, reference in results.items()
+            },
+            sort_keys=True,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

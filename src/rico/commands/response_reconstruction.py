@@ -20,7 +20,7 @@ from rico.plans.k562.response_reconstruction import response_reconstruction_plan
 
 def _run_reference(root: Path, selected: str) -> ResolvedRunRef:
     """Resolve one local terminal path or provider-neutral cloud run URI."""
-    source = selected if selected.startswith("viper://") else Path(selected)
+    source = selected if selected.startswith("viper://") else root / selected
     return resolve_run_reference(root, source)
 
 

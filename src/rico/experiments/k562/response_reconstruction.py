@@ -16,8 +16,10 @@ from rico.artifact_loaders.path_file import load as load_path
 from rico.config import ResponseProgramBankConfig
 from rico.experiments.k562.control_programs import control_program_stages
 from rico.experiments.k562.control_state import control_state_stages
+from rico.experiments.k562.response_blocks import response_block_stage
 from rico.experiments.k562.response_coordinates import response_coordinate_stage
 from rico.experiments.k562.response_programs import response_program_stage
+from rico.experiments.k562.response_targets import response_target_base_stage
 
 SPLIT_SOURCE_COMMIT = "86e0bc001e66ff9c4f1774ab2c3b35c9f22b6624"
 SPLIT_REQUEST = HttpRequestSpec.model_validate(
@@ -69,7 +71,7 @@ def declare_response_reconstruction_experiment(
     control_program_panel: StageInputDraft,
     response_program_panel: StageInputDraft,
 ) -> ExperimentDraft:
-    """Connect every response build from canonical inputs through coordinates."""
+    """Connect response reconstruction through the no-hold target base."""
     splits = declare_perturbation_split_download()
     programs = control_program_stages(
         slim_atlas=slim_atlas,
@@ -85,6 +87,7 @@ def declare_response_reconstruction_experiment(
         response_program_panel=response_program_panel,
         perturbation_splits=splits.outputs["perturbation_splits"],
     )
+    projection = control_state["build_control_state_projection"]
     matched = control_state["build_matched_control_residuals"]
     response_bank = response_program_stage(
         stage_id="build_response_program_bank",
@@ -108,12 +111,50 @@ def declare_response_reconstruction_experiment(
             "response_program_bank_metadata"
         ],
     )
+    block_definitions = response_block_stage(
+        response_program_bank=response_bank.outputs["response_program_bank"],
+        response_program_bank_metadata=response_bank.outputs[
+            "response_program_bank_metadata"
+        ],
+    )
+    target_base = response_target_base_stage(
+        slim_atlas=slim_atlas,
+        control_program_panel=control_program_panel,
+        response_program_panel=response_program_panel,
+        control_program_bank=control_bank.outputs["control_program_bank"],
+        control_program_bank_metadata=control_bank.outputs[
+            "control_program_bank_metadata"
+        ],
+        control_state=projection.outputs["control_state"],
+        control_state_metadata=projection.outputs["control_state_metadata"],
+        matched_control_residuals=matched.outputs["matched_control_residuals"],
+        matched_control_residuals_metadata=matched.outputs[
+            "matched_control_residuals_metadata"
+        ],
+        response_program_bank=response_bank.outputs["response_program_bank"],
+        response_program_bank_metadata=response_bank.outputs[
+            "response_program_bank_metadata"
+        ],
+        response_coordinates=coordinates.outputs["response_coordinates"],
+        response_coordinates_metadata=coordinates.outputs[
+            "response_coordinates_metadata"
+        ],
+        response_block_definitions=block_definitions.outputs[
+            "response_block_definitions"
+        ],
+        response_block_definitions_metadata=block_definitions.outputs[
+            "response_block_definitions_metadata"
+        ],
+        perturbation_splits=splits.outputs["perturbation_splits"],
+    )
     stages = {
         "download_perturbation_splits": splits,
         **programs,
         **control_state,
         "build_response_program_bank": response_bank,
         "build_response_coordinates": coordinates,
+        "build_response_block_definitions": block_definitions,
+        "build_response_target_base": target_base,
     }
     return experiment(
         experiment_id="k562_response_reconstruction",
@@ -121,7 +162,7 @@ def declare_response_reconstruction_experiment(
             variant(
                 "canonical",
                 stages=stages,
-                estimator=coordinates.outputs["response_coordinates"],
+                estimator=target_base.outputs["response_target_base"],
             ),
         ),
         replicates=(replicate(seed=0),),

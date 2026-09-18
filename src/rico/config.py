@@ -368,6 +368,112 @@ class ResponseCoordinateConfig(ViperBuildConfig):
     random_seed: int = Field(default=0, ge=0)
 
 
+class ResponseBlockConfig(ViperBuildConfig):
+    """Configure the Phase 0 response-block definition reconstruction."""
+
+    component_count: int = Field(
+        default=210,
+        gt=0,
+        description="Ordered response-program dimensions rotated before pole splitting.",
+    )
+    block_count: int = Field(
+        default=16,
+        gt=1,
+        description="Hard and semantic response blocks fitted on signed program poles.",
+    )
+    varimax_gamma: float = Field(
+        default=1.0,
+        ge=0.0,
+        description="Orthomax gamma used by the historical varimax rotation.",
+    )
+    varimax_max_iterations: int = Field(
+        default=32,
+        gt=0,
+        description="Maximum singular-value updates used to fit the varimax rotation.",
+    )
+    varimax_tolerance: float = Field(
+        default=1.0e-5,
+        gt=0.0,
+        description="Relative objective improvement required for another varimax update.",
+    )
+    standard_deviation_epsilon: float = Field(
+        default=1.0e-6,
+        gt=0.0,
+        description="Stabilizer added while standardizing signed-pole coefficients.",
+    )
+    normalization_epsilon: float = Field(
+        default=1.0e-8,
+        gt=0.0,
+        description="Smallest accepted column norm in the graph calculation.",
+    )
+    clustering_random_seed: int = Field(
+        default=0,
+        ge=0,
+        description="Random seed supplied to spectral-clustering label assignment.",
+    )
+    clustering_initializations: int = Field(
+        default=64,
+        gt=0,
+        description="K-means initializations used to assign spectral labels.",
+    )
+
+
+class Response40Config(ViperBuildConfig):
+    """Configure the historical fit-only 40D response descriptor."""
+
+    spectral_block_count: int = Field(default=8, gt=1)
+    spectral_random_seed: int = Field(default=0, ge=0)
+    spectral_initializations: int = Field(default=64, gt=0)
+    retrieval_topk: int = Field(default=512, gt=0)
+    retrieval_temperature: float = Field(default=0.25, gt=0.0)
+    standard_deviation_epsilon: float = Field(default=1.0e-6, gt=0.0)
+    l2_norm_epsilon: float = Field(default=1.0e-8, gt=0.0)
+
+
+class ResponseTargetBundleConfig(ViperBuildConfig):
+    """Configure the shared response targets and legal hold-shift projection."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Perturbation label whose cells define global-control truth.",
+    )
+    ridge_penalties: tuple[float, ...] = Field(
+        default=(0.1, 1.0, 10.0, 100.0, 1_000.0, 10_000.0, 100_000.0),
+        min_length=1,
+        description="Ridge penalties compared on tune gene-shift correlation.",
+    )
+    identity_tolerance: float = Field(
+        default=1.0e-5,
+        ge=0.0,
+        description="Largest accepted fit/tune target-identity error.",
+    )
+    atlas_batch_rows: int = Field(
+        default=8192,
+        gt=0,
+        description="Atlas expression rows accumulated per scoring-truth batch.",
+    )
+
+
+class Core83Config(ViperBuildConfig):
+    """Configure the exact v1938 ctrl19 plus coefficient-SVD descriptor."""
+
+    kernel: Literal["ctrl19_ctrl_coeff_svd_float32_apply_v1"] = (
+        "ctrl19_ctrl_coeff_svd_float32_apply_v1"
+    )
+    tail_dimensions: int = Field(default=64, gt=0)
+    ridge_penalties: tuple[float, ...] = Field(
+        default=(0.1, 1.0, 10.0, 100.0, 1_000.0, 10_000.0, 100_000.0),
+        min_length=1,
+    )
+    svd_backend: Literal["numpy_svd"] = "numpy_svd"
+    svd_seed: Literal[0] = 0
+    svd_sign_mode: Literal["none"] = "none"
+    standard_deviation_floor: float = Field(default=1.0e-6, gt=0.0)
+    activity_relative_threshold: float = Field(default=1.0e-6, gt=0.0)
+    activity_absolute_threshold: float = Field(default=1.0e-8, gt=0.0)
+
+
 class GzipDecompressionConfig(ViperBuildConfig):
     """Bind one gzip expansion to the reviewed identity of its complete output."""
 

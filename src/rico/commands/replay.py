@@ -1,0 +1,423 @@
+"""Execute the bounded final K562 reconstruction and Hopfield replay."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any, Literal
+
+import torch
+from viper import execution
+from viper.artifacts import StageArtifactRef
+from viper.authoring import run_artifact
+from viper.benchmark import RunArtifactDraft
+from viper.execution import resolve_run_reference
+from viper.references import GitFileRef, GitSource, ResolvedRunRef
+from viper.repository import read_source
+from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+
+from rico.commands.family64 import execute_family64_foundation
+from rico.commands.response_reconstruction import execute_response_reconstruction
+from rico.domain.k562.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
+from rico.files import write_bytes_atomic
+from rico.plans.k562.core83 import core83_plan
+from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
+from rico.plans.k562.hopfield import hopfield_plan
+from rico.plans.k562.response40 import response40_plan
+from rico.plans.k562.response_targets import response_target_bundle_plan
+
+DataRole = Literal["training", "benchmark"]
+
+DEFAULT_SLIM_ATLAS_RUN = (
+    "experiments/k562_atlas_slim_materialization/runs/canonical/"
+    "01M2S128B07TT9J7HM6V0F6H5B/resolved.yaml"
+)
+DEFAULT_GENE_PANEL_RUN = (
+    "experiments/k562_gene_panel_build/runs/canonical/"
+    "01M2MXQCWKSD9KBNM76XWJZ93V/resolved.yaml"
+)
+DEFAULT_RECEIPT = Path("runs/final_gpu_replay_receipt.json")
+
+
+def _run_reference(root: Path, selected: str) -> ResolvedRunRef:
+    """Resolve one local terminal path or provider-neutral run URI."""
+    source = selected if selected.startswith("viper://") else root / selected
+    return resolve_run_reference(root, source)
+
+
+def _artifact(
+    run: ResolvedRunRef,
+    *,
+    stage_id: str,
+    artifact_name: str,
+    path: str,
+    data_role: DataRole = "training",
+) -> RunArtifactDraft:
+    """Bind one exact artifact from one completed upstream run."""
+    return run_artifact(
+        run,
+        StageArtifactRef(stage_id=stage_id, artifact_name=artifact_name),
+        path=path,
+        data_role=data_role,
+    )
+
+
+def _cuda_environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
+    """Bind every downstream plan to the active final CUDA host."""
+    if not torch.cuda.is_available():
+        raise RuntimeError("the final replay requires an available CUDA device")
+    source = read_source(root)
+    return source, LocalEnvSpec(
+        compute=CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1),
+        lockfile=GitFileRef(
+            repository=source.repository,
+            commit=source.commit,
+            path="pyproject.toml",
+        ),
+        python_env=observe_python_env(),
+    )
+
+
+def _receipt_bytes(receipt: dict[str, Any]) -> bytes:
+    """Serialize one stable human-readable replay receipt."""
+    return (
+        json.dumps(receipt, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    ).encode("utf-8")
+
+
+def _write_receipt(path: Path, receipt: dict[str, Any]) -> None:
+    """Persist every completed run reference before starting the next run."""
+    write_bytes_atomic(path, _receipt_bytes(receipt))
+
+
+def _record_run(
+    path: Path,
+    receipt: dict[str, Any],
+    name: str,
+    reference: ResolvedRunRef,
+) -> None:
+    """Append one run reference in execution order and publish the receipt."""
+    runs = receipt["runs"]
+    if not isinstance(runs, list):
+        raise TypeError("replay receipt runs field must be a list")
+    runs.append(
+        {
+            "name": name,
+            "reference": reference.model_dump(mode="json"),
+        }
+    )
+    _write_receipt(path, receipt)
+
+
+def execute_replay(
+    root: Path,
+    *,
+    receipt_path: Path,
+    slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
+    gene_panel_run: str = DEFAULT_GENE_PANEL_RUN,
+    original_phase1_run: str | None = None,
+    original_phase1_stage: str = "infer_hopfield",
+    original_phase1_artifact: str = "predictions",
+    mil_stack_bridge_run: str | None = None,
+    mil_stack_bridge_stage: str = "infer_hopfield_bridge",
+    mil_stack_bridge_artifact: str = "predictions",
+) -> dict[str, Any]:
+    """Run the final reconstruction sequence and retain every run reference."""
+    source, environment = _cuda_environment(root)
+    receipt: dict[str, Any] = {
+        "schema_version": 1,
+        "status": "running",
+        "repository_root": str(root),
+        "tracked_inputs": {
+            "slim_atlas": _run_reference(root, slim_atlas_run).model_dump(mode="json"),
+            "gene_panels": _run_reference(root, gene_panel_run).model_dump(mode="json"),
+        },
+        "runs": [],
+    }
+    if original_phase1_run is not None:
+        receipt["tracked_inputs"]["original_phase1"] = _run_reference(
+            root, original_phase1_run
+        ).model_dump(mode="json")
+    if mil_stack_bridge_run is not None:
+        receipt["tracked_inputs"]["mil_stack_bridge"] = _run_reference(
+            root, mil_stack_bridge_run
+        ).model_dump(mode="json")
+    _write_receipt(receipt_path, receipt)
+
+    try:
+        response_result = execute_response_reconstruction(
+            root,
+            slim_atlas_run=slim_atlas_run,
+            gene_panel_run=gene_panel_run,
+        )
+        response_run = response_result.reference
+        _record_run(receipt_path, receipt, "response_reconstruction", response_run)
+
+        family_results = execute_family64_foundation(
+            root,
+            response_run=response_run,
+            response_stage="build_response_target_base",
+            response_artifact="response_target_base",
+        )
+        for name in (
+            "gene_catalog",
+            "protein_domains",
+            "interaction_family",
+            "family64",
+        ):
+            _record_run(
+                receipt_path,
+                receipt,
+                f"family64_foundation.{name}",
+                family_results[name],
+            )
+        family_run = family_results["family64"]
+
+        ctrl19_result = execution.run(
+            ctrl19_holdout_plan(
+                control_state=_artifact(
+                    response_run,
+                    stage_id="build_control_state_projection",
+                    artifact_name="control_state",
+                    path="inputs/control_state/control_state.npz",
+                ),
+                perturbation_splits=_artifact(
+                    response_run,
+                    stage_id="download_perturbation_splits",
+                    artifact_name="perturbation_splits",
+                    path="inputs/splits/perturbation_splits.json",
+                ),
+                family64=_artifact(
+                    family_run,
+                    stage_id="assemble_family64_noninteraction",
+                    artifact_name="prior",
+                    path="inputs/priors/family64.npz",
+                ),
+                source=source,
+                env=environment,
+                config=Ctrl19HoldoutConfig(device="cuda"),
+            ),
+            repository_root=root,
+        )
+        ctrl19_run = ctrl19_result.reference
+        _record_run(receipt_path, receipt, "ctrl19_holdout", ctrl19_run)
+
+        target_result = execution.run(
+            response_target_bundle_plan(
+                response_target_base=_artifact(
+                    response_run,
+                    stage_id="build_response_target_base",
+                    artifact_name="response_target_base",
+                    path="inputs/responses/response_target_base.npz",
+                ),
+                response_target_base_metadata=_artifact(
+                    response_run,
+                    stage_id="build_response_target_base",
+                    artifact_name="response_target_base_metadata",
+                    path="inputs/responses/response_target_base.json",
+                ),
+                ctrl19_holdout=_artifact(
+                    ctrl19_run,
+                    stage_id="predict_ctrl19_holdout",
+                    artifact_name="ctrl19_holdout",
+                    path="inputs/control_state/ctrl19_holdout.npz",
+                ),
+                ctrl19_holdout_metadata=_artifact(
+                    ctrl19_run,
+                    stage_id="predict_ctrl19_holdout",
+                    artifact_name="ctrl19_holdout_metadata",
+                    path="inputs/control_state/ctrl19_holdout.json",
+                ),
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        )
+        target_run = target_result.reference
+        _record_run(receipt_path, receipt, "response_target_bundle", target_run)
+
+        core83_result = execution.run(
+            core83_plan(
+                response_target_base=_artifact(
+                    response_run,
+                    stage_id="build_response_target_base",
+                    artifact_name="response_target_base",
+                    path="inputs/core83/response_target_base.npz",
+                ),
+                response_target_base_metadata=_artifact(
+                    response_run,
+                    stage_id="build_response_target_base",
+                    artifact_name="response_target_base_metadata",
+                    path="inputs/core83/response_target_base.json",
+                ),
+                ctrl19_holdout=_artifact(
+                    ctrl19_run,
+                    stage_id="predict_ctrl19_holdout",
+                    artifact_name="ctrl19_holdout",
+                    path="inputs/core83/ctrl19_holdout.npz",
+                ),
+                ctrl19_holdout_metadata=_artifact(
+                    ctrl19_run,
+                    stage_id="predict_ctrl19_holdout",
+                    artifact_name="ctrl19_holdout_metadata",
+                    path="inputs/core83/ctrl19_holdout.json",
+                ),
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        )
+        core83_run = core83_result.reference
+        _record_run(receipt_path, receipt, "core83", core83_run)
+
+        response40_result = execution.run(
+            response40_plan(
+                response_target_base=_artifact(
+                    response_run,
+                    stage_id="build_response_target_base",
+                    artifact_name="response_target_base",
+                    path="inputs/response40/response_target_base.npz",
+                ),
+                response_block_definitions=_artifact(
+                    response_run,
+                    stage_id="build_response_block_definitions",
+                    artifact_name="response_block_definitions",
+                    path="inputs/response40/response_block_definitions.npz",
+                ),
+                family64=_artifact(
+                    family_run,
+                    stage_id="assemble_family64_noninteraction",
+                    artifact_name="prior",
+                    path="inputs/response40/family64.npz",
+                ),
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        )
+        response40_run = response40_result.reference
+        _record_run(receipt_path, receipt, "response40", response40_run)
+
+        original_predictions = None
+        if original_phase1_run is not None:
+            original_predictions = _artifact(
+                _run_reference(root, original_phase1_run),
+                stage_id=original_phase1_stage,
+                artifact_name=original_phase1_artifact,
+                path="inputs/hopfield/original_phase1_predictions.npz",
+                data_role="benchmark",
+            )
+        bridge_predictions = None
+        if mil_stack_bridge_run is not None:
+            bridge_predictions = _artifact(
+                _run_reference(root, mil_stack_bridge_run),
+                stage_id=mil_stack_bridge_stage,
+                artifact_name=mil_stack_bridge_artifact,
+                path="inputs/hopfield/mil_stack_bridge_predictions.npz",
+                data_role="benchmark",
+            )
+        hopfield_result = execution.run(
+            hopfield_plan(
+                sources=HopfieldSourceArtifacts(
+                    core83=_artifact(
+                        core83_run,
+                        stage_id="build_core83",
+                        artifact_name="core83",
+                        path="inputs/hopfield/core83.npz",
+                    ),
+                    response40=_artifact(
+                        response40_run,
+                        stage_id="build_response40",
+                        artifact_name="response40",
+                        path="inputs/hopfield/response40.npz",
+                    ),
+                    family64=_artifact(
+                        family_run,
+                        stage_id="assemble_family64_noninteraction",
+                        artifact_name="prior",
+                        path="inputs/hopfield/family64.npz",
+                    ),
+                    response_targets=_artifact(
+                        target_run,
+                        stage_id="build_response_target_bundle",
+                        artifact_name="response_target_bundle",
+                        path="inputs/hopfield/response_target_bundle.npz",
+                    ),
+                    response_targets_metadata=_artifact(
+                        target_run,
+                        stage_id="build_response_target_bundle",
+                        artifact_name="response_target_bundle_metadata",
+                        path="inputs/hopfield/response_target_bundle.json",
+                    ),
+                    global_control_scoring_truth=_artifact(
+                        response_run,
+                        stage_id="build_response_target_base",
+                        artifact_name="global_control_scoring_truth",
+                        path="inputs/hopfield/global_control_scoring_truth.npz",
+                        data_role="benchmark",
+                    ),
+                    original_phase1_predictions=original_predictions,
+                    mil_stack_bridge_predictions=bridge_predictions,
+                ),
+                source=source,
+                env=environment,
+                device="cuda",
+            ),
+            repository_root=root,
+        )
+        _record_run(receipt_path, receipt, "hopfield", hopfield_result.reference)
+    except BaseException as error:
+        receipt["status"] = "failed"
+        receipt["failure"] = {
+            "type": type(error).__name__,
+            "message": str(error),
+        }
+        _write_receipt(receipt_path, receipt)
+        raise
+
+    receipt["status"] = "succeeded"
+    _write_receipt(receipt_path, receipt)
+    return receipt
+
+
+def _parser() -> argparse.ArgumentParser:
+    """Build the single final-GPU replay interface."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--receipt", type=Path, default=DEFAULT_RECEIPT)
+    parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
+    parser.add_argument("--gene-panel-run", default=DEFAULT_GENE_PANEL_RUN)
+    parser.add_argument("--original-phase1-run")
+    parser.add_argument("--original-phase1-stage", default="infer_hopfield")
+    parser.add_argument("--original-phase1-artifact", default="predictions")
+    parser.add_argument("--mil-stack-bridge-run")
+    parser.add_argument("--mil-stack-bridge-stage", default="infer_hopfield_bridge")
+    parser.add_argument("--mil-stack-bridge-artifact", default="predictions")
+    return parser
+
+
+def main() -> None:
+    """Execute the bounded replay and print the complete final receipt."""
+    arguments = _parser().parse_args()
+    root = arguments.root.resolve()
+    receipt = arguments.receipt
+    receipt_path = receipt if receipt.is_absolute() else root / receipt
+    result = execute_replay(
+        root,
+        receipt_path=receipt_path,
+        slim_atlas_run=arguments.slim_atlas_run,
+        gene_panel_run=arguments.gene_panel_run,
+        original_phase1_run=arguments.original_phase1_run,
+        original_phase1_stage=arguments.original_phase1_stage,
+        original_phase1_artifact=arguments.original_phase1_artifact,
+        mil_stack_bridge_run=arguments.mil_stack_bridge_run,
+        mil_stack_bridge_stage=arguments.mil_stack_bridge_stage,
+        mil_stack_bridge_artifact=arguments.mil_stack_bridge_artifact,
+    )
+    print(_receipt_bytes(result).decode("utf-8"), end="")
+
+
+if __name__ == "__main__":
+    main()
