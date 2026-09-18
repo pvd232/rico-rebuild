@@ -36,7 +36,6 @@ VARIANT_ID = "mixed_src_snk_ripple_raw_pen1_base_lr2e4"
 FAMILY64_SCALE = 1.3
 PREDICTION_TOPK = 1600
 PREDICTION_TEMPERATURE = 0.055
-CORE83_WIDTH = 83
 RESPONSE40_WIDTH = 40
 FAMILY64_WIDTH = 64
 RESPONSE_COORDINATE_COUNT = 210
@@ -697,7 +696,6 @@ def load_hopfield_arrays(
         response_decoder,
         response_rotation,
     ) = _load_response_targets(response_targets_path, metadata)
-    _require_representation_width(core83, label="core83", width=CORE83_WIDTH)
     _require_representation_width(
         response40, label="response40", width=RESPONSE40_WIDTH
     )

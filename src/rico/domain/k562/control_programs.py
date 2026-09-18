@@ -683,10 +683,12 @@ def _fit_control_programs_tensor(
         coverage[np.unique(labels[start:stop])] += 1.0
     coverage /= float(restarts)
 
-    stable = coverage >= config.minimum_run_coverage
+    stable_indices = np.flatnonzero(coverage >= config.minimum_run_coverage)
+    if stable_indices.size == 0:
+        raise ValueError("run-coverage filtering retained no control programs")
 
     return ControlProgramFit(
-        programs=np.clip(centers[stable].T, 0.0, None).astype(np.float32),
+        programs=np.clip(centers[stable_indices].T, 0.0, None).astype(np.float32),
         programs_all=np.asarray(programs_all, dtype=np.float32),
         cluster_assignments=labels,
         run_coverage=coverage,
@@ -808,11 +810,6 @@ def build_control_program_bank(
         device=device,
     )
     realized_rank = int(fit.programs.shape[1])
-    if realized_rank != config.expected_realized_components:
-        raise ValueError(
-            "control-program realized rank differs from the accepted baseline: "
-            f"{realized_rank} != {config.expected_realized_components}"
-        )
     metadata = ControlProgramBankMetadata(
         method="gpu_batched_cnmf_cpu_consensus",
         producer_recipe=reviewed_control_program_recipe(),

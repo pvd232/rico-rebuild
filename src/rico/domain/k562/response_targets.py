@@ -71,15 +71,17 @@ class RidgeCandidate(BaseModel):
 
 
 class HoldShiftRidgeDiagnostics(BaseModel):
-    """Prove that hold shift used ctrl19 rows and only fit/tune responses."""
+    """Prove that hold shift used control-state rows and only fit/tune responses."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    method: Literal["ctrl19_ridge_fit_tune_selected"] = "ctrl19_ridge_fit_tune_selected"
+    method: Literal["control_state_ridge_fit_tune_selected"] = (
+        "control_state_ridge_fit_tune_selected"
+    )
     fit_response_rows: int = Field(gt=0)
     tune_response_rows: int = Field(gt=0)
     hold_response_rows: Literal[0] = 0
-    control_state_component_count: Literal[19] = 19
+    control_state_component_count: int = Field(gt=0)
     selected_penalty: float = Field(gt=0.0)
     selected_tune_row_correlation: float = Field(ge=-1.0, le=1.0)
     candidates: tuple[RidgeCandidate, ...] = Field(min_length=1)
@@ -893,6 +895,7 @@ def _predict_hold_shift(
     return hold, HoldShiftRidgeDiagnostics(
         fit_response_rows=fit_shift.shape[0],
         tune_response_rows=tune_shift.shape[0],
+        control_state_component_count=descriptors.fit.shape[1],
         selected_penalty=best_penalty,
         selected_tune_row_correlation=best_score,
         candidates=tuple(candidates),
@@ -994,8 +997,10 @@ def build_response_target_base(
         or response_metadata.tune_perturbation_count != len(splits.tune)
     ):
         raise ValueError("fit/tune producer counts differ from canonical splits")
-    if control_metadata.realized_rank != 19 or state_metadata.component_count != 19:
-        raise ValueError("response targets require the ordered ctrl19 control state")
+    if control_metadata.realized_rank != state_metadata.component_count:
+        raise ValueError(
+            "control-program bank and projected control-state widths differ"
+        )
     block_metadata = _validate_bound_sources(
         control_program_bank=control_program_bank,
         control_metadata=control_metadata,

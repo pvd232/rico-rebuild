@@ -42,7 +42,7 @@ class Ctrl19HoldoutMetadata(BaseModel):
     method: Literal["fit_k64_distribution_mlp"] = "fit_k64_distribution_mlp"
     query_source: Literal["family64"] = "family64"
     clusters: int = Field(gt=1)
-    control_dimensions: Literal[19] = 19
+    control_dimensions: int = Field(gt=0)
     query_dimensions: int = Field(gt=0)
     fit_rows: int = Field(gt=0)
     tune_rows: int = Field(gt=0)
@@ -90,8 +90,8 @@ def _mean_ctrl19_by_perturbation(
         coefficients = np.asarray(archive["coefficients"], dtype=np.float32)
         labels = np.asarray(archive["perturbation_labels"]).astype(str)
         split_labels = np.asarray(archive["split_labels"]).astype(str)
-    if coefficients.ndim != 2 or coefficients.shape[1] != 19:
-        raise ValueError("control-state coefficients must have shape [cells,19]")
+    if coefficients.ndim != 2 or coefficients.shape[1] == 0:
+        raise ValueError("control-state coefficients must be a nonempty matrix")
 
     def means(split: str, order: tuple[str, ...]) -> np.ndarray:
         rows: list[np.ndarray] = []
@@ -293,6 +293,7 @@ def build_ctrl19_holdout(
     }
     metadata = Ctrl19HoldoutMetadata(
         clusters=config.clusters,
+        control_dimensions=ctrl_fit.shape[1],
         query_dimensions=features["fit"].shape[1],
         fit_rows=len(splits.fit),
         tune_rows=len(splits.tune),

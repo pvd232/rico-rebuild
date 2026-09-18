@@ -45,13 +45,13 @@ class Core83Metadata(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
-    kernel: Literal["ctrl19_ctrl_coeff_svd_float32_apply_v1"] = (
-        "ctrl19_ctrl_coeff_svd_float32_apply_v1"
+    kernel: Literal["control_state_coeff_svd_float32_apply_v1"] = (
+        "control_state_coeff_svd_float32_apply_v1"
     )
-    control_dimensions: Literal[19] = 19
+    control_dimensions: int = Field(gt=0)
     coefficient_dimensions: Literal[210] = 210
     tail_dimensions: Literal[64] = 64
-    dimensions: Literal[83] = 83
+    dimensions: int = Field(gt=0)
     fit_count: int = Field(gt=0)
     tune_count: int = Field(gt=0)
     hold_count: int = Field(gt=0)
@@ -233,8 +233,6 @@ def _validate_source_metadata(
     """Require the exact historical source dimensions and projection."""
     if target.metadata.coordinate_count != 210:
         raise ValueError("core83 requires exactly 210 response coordinates")
-    if descriptor.metadata.control_dimensions != 19:
-        raise ValueError("core83 requires exactly 19 control dimensions")
     if target.metadata.control_coefficient_projection != (
         "centered_response_decoder_ridge"
     ):
@@ -275,8 +273,11 @@ def _validate_numeric_inputs(
 ) -> None:
     """Require exact matrix shapes and finite source values."""
     for split, matrix in descriptor.ctrl19.items():
-        if matrix.shape != (expected_rows[split], 19):
-            raise ValueError(f"ctrl19 {split} shape differs from its declared axes")
+        expected_shape = (expected_rows[split], descriptor.metadata.control_dimensions)
+        if matrix.shape != expected_shape:
+            raise ValueError(
+                f"control state {split} shape differs from its declared axes"
+            )
     if target.coefficient_fit.shape != (expected_rows["fit"], 210):
         raise ValueError("fit control coefficients must have shape [fit,210]")
     if target.coefficient_tune.shape != (expected_rows["tune"], 210):
@@ -553,8 +554,11 @@ def build_core83(
         transform,
     )
     hold = _apply_transform(inputs.ctrl19_hold, hold_coefficients, transform)
-    if any(matrix.shape[1] != 83 for matrix in (fit, tune, hold)):
-        raise ValueError("core83 output width differs from 19 plus 64")
+    output_width = inputs.ctrl19_fit.shape[1] + config.tail_dimensions
+    if any(matrix.shape[1] != output_width for matrix in (fit, tune, hold)):
+        raise ValueError(
+            "core descriptor width differs from control state plus SVD tail"
+        )
     if not all(np.isfinite(matrix).all() for matrix in (fit, tune, hold)):
         raise ValueError("core83 output rows must be finite")
     arrays = {
@@ -566,6 +570,8 @@ def build_core83(
         "perts_hold": inputs.perts_hold,
     }
     metadata = Core83Metadata(
+        control_dimensions=inputs.ctrl19_fit.shape[1],
+        dimensions=output_width,
         fit_count=fit.shape[0],
         tune_count=tune.shape[0],
         hold_count=hold.shape[0],

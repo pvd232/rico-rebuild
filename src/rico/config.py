@@ -228,11 +228,6 @@ class ControlProgramBankConfig(ViperBuildConfig):
         gt=0,
         description="Programs fitted in each NMF restart before stability filtering.",
     )
-    expected_realized_components: int = Field(
-        default=19,
-        gt=0,
-        description="Stable programs required from the accepted canonical K562 build.",
-    )
     restarts: int = Field(
         default=12,
         gt=1,
@@ -279,11 +274,6 @@ class ControlStateProjectionConfig(ViperBuildConfig):
         default="non-targeting",
         min_length=1,
         description="Atlas perturbation label identifying canonical control cells.",
-    )
-    expected_components: int = Field(
-        default=19,
-        gt=0,
-        description="Required number of ordered control-program coordinates.",
     )
     batch_rows: int = Field(
         default=8192,
@@ -456,10 +446,10 @@ class ResponseTargetBundleConfig(ViperBuildConfig):
 
 
 class Core83Config(ViperBuildConfig):
-    """Configure the exact v1938 ctrl19 plus coefficient-SVD descriptor."""
+    """Configure the control-state plus coefficient-SVD descriptor."""
 
-    kernel: Literal["ctrl19_ctrl_coeff_svd_float32_apply_v1"] = (
-        "ctrl19_ctrl_coeff_svd_float32_apply_v1"
+    kernel: Literal["control_state_coeff_svd_float32_apply_v1"] = (
+        "control_state_coeff_svd_float32_apply_v1"
     )
     tail_dimensions: int = Field(default=64, gt=0)
     ridge_penalties: tuple[float, ...] = Field(

@@ -67,7 +67,7 @@ def declare_core83_experiment(
         ctrl19_holdout_metadata=ctrl19_holdout_metadata,
     )
     return experiment(
-        experiment_id="k562_core83",
+        experiment_id="k562_control_core_descriptor",
         variants=(
             variant(
                 "historical_v1938",

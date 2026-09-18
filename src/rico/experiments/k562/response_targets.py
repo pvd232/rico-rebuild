@@ -186,7 +186,7 @@ def declare_response_target_bundle_experiment(
         ctrl19_holdout_metadata=ctrl19_holdout_metadata,
     )
     return experiment(
-        experiment_id="k562_response_target_bundle",
+        experiment_id="k562_response_target_bundle_dynamic_control_state",
         variants=(
             variant(
                 "canonical",

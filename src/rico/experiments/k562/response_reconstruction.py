@@ -169,7 +169,7 @@ def declare_response_reconstruction_experiment(
         "build_response_target_base": target_base,
     }
     return experiment(
-        experiment_id="k562_response_reconstruction",
+        experiment_id="k562_response_reconstruction_dynamic_control_state",
         variants=(
             variant(
                 "canonical",

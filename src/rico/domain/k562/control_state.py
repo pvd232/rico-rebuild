@@ -277,8 +277,6 @@ def read_perturbation_split_order(path: Path) -> PerturbationSplitOrder:
 def _load_program_bank(
     bank_path: Path,
     metadata_path: Path,
-    *,
-    expected_components: int,
 ) -> _ProgramBank:
     """Load and verify the program matrix and its ordered gene axis."""
     metadata = ControlProgramBankMetadata.model_validate_json(
@@ -299,8 +297,6 @@ def _load_program_bank(
         raise ValueError("control-program matrix shape differs from its metadata")
     if len(gene_ids) != metadata.control_gene_count:
         raise ValueError("control-program gene axis differs from its metadata")
-    if metadata.realized_rank != expected_components:
-        raise ValueError("control-program rank differs from the configured ctrl19 rank")
     if ordered_strings_sha256(gene_ids) != metadata.control_gene_ids_sha256:
         raise ValueError("control-program gene-axis digest changed")
     if typed_array_sha256(programs) != metadata.programs_sha256:
@@ -571,11 +567,7 @@ def build_control_state_projection(
 ) -> ControlStateProjection:
     """Project legal K562 cells onto ctrl19 and bind every persisted axis."""
     atlas_metadata = _read_canonical_atlas_metadata(slim_h5ad)
-    bank = _load_program_bank(
-        bank_path,
-        bank_metadata_path,
-        expected_components=config.expected_components,
-    )
+    bank = _load_program_bank(bank_path, bank_metadata_path)
     splits = read_perturbation_split_order(split_path)
     kernel = _prepare_projection_kernel(bank, device)
 
