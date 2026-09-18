@@ -190,8 +190,13 @@ def declare_response_reconstruction_experiment(
         "build_response_block_definitions": block_definitions,
         "build_response_target_base": target_base,
     }
+    experiment_id = (
+        "k562_response_reconstruction_from_verified_sources"
+        if programs
+        else "k562_response_reconstruction_from_control_bank"
+    )
     return experiment(
-        experiment_id="k562_response_reconstruction_from_verified_sources",
+        experiment_id=experiment_id,
         variants=(
             variant(
                 "canonical",
