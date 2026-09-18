@@ -15,15 +15,15 @@ import torch
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sklearn.cluster import KMeans
 
-from rico.cell_types.k562.atlas import (
+from rico.config import ControlProgramBankConfig
+from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.k562.atlas import (
     SlimAtlasMetadata,
     read_slim_atlas_metadata,
 )
-from rico.cell_types.k562.gene_panels import (
+from rico.domain.k562.gene_panels import (
     ControlProgramPanel,
 )
-from rico.config import ControlProgramBankConfig
-from rico.data.fast_h5ad import FastH5ADLoader
 from rico.files import atomic_output, write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes

@@ -12,8 +12,8 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, DownloadSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
-from rico.cell_types.k562.atlas import CellQcRecord
-from rico.cell_types.k562.gene_panels import (
+from rico.domain.k562.atlas import CellQcRecord
+from rico.domain.k562.gene_panels import (
     CORE_IMMEDIATE_EARLY_GENES,
     ImmediateEarlyGeneSet,
     build_control_program_panel,

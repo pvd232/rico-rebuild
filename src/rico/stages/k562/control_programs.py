@@ -2,14 +2,14 @@
 
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.control_programs import (
+from rico.config import ControlProgramBankConfig, ControlResidualsConfig
+from rico.domain.k562.control_programs import (
     build_control_program_bank,
     build_control_residuals,
     write_control_program_bank,
     write_control_residuals,
 )
-from rico.cell_types.k562.gene_panels import ControlProgramPanel
-from rico.config import ControlProgramBankConfig, ControlResidualsConfig
+from rico.domain.k562.gene_panels import ControlProgramPanel
 
 
 @build(config=ControlResidualsConfig)

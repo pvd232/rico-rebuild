@@ -18,13 +18,13 @@ import pandas as pd
 import scanpy as sc
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from rico.cell_types.k562.atlas import CellQcRecord
 from rico.config import (
     ControlProgramPanelConfig,
     GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.k562.atlas import CellQcRecord
 from rico.hashing import ordered_strings_sha256, sha256_bytes
 
 CORE_IMMEDIATE_EARLY_GENES = (

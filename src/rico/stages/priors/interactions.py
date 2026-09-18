@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.identifiers import UniProtFeatureRequestManifest
+from rico.domain.k562.identifiers import UniProtFeatureRequestManifest
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import sha256_file
 from rico.identifiers import load_gene_catalog

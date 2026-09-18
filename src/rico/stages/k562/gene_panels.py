@@ -4,19 +4,19 @@ from pathlib import Path
 
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.atlas import CellQcRecord
-from rico.cell_types.k562.gene_panels import (
+from rico.config import (
+    ControlProgramPanelConfig,
+    GenePanelConfig,
+    ImmediateEarlyGeneConfig,
+)
+from rico.domain.k562.atlas import CellQcRecord
+from rico.domain.k562.gene_panels import (
     ControlProgramPanel,
     ImmediateEarlyGeneSet,
     ResponseProgramPanel,
     build_control_program_panel,
     build_immediate_early_gene_set,
     build_response_program_panel,
-)
-from rico.config import (
-    ControlProgramPanelConfig,
-    GenePanelConfig,
-    ImmediateEarlyGeneConfig,
 )
 from rico.files import write_bytes_atomic
 from rico.serialization import model_json_bytes

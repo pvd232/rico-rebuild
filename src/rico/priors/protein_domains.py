@@ -12,7 +12,7 @@ from typing import Literal, Self
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from rico.cell_types.k562.identifiers import (
+from rico.domain.k562.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )

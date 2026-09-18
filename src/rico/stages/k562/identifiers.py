@@ -3,7 +3,7 @@
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.identifiers import build_k562_gene_catalog
+from rico.domain.k562.identifiers import build_k562_gene_catalog
 from rico.files import write_bytes_atomic
 from rico.serialization import canonical_model_json_bytes
 

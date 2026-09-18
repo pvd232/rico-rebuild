@@ -16,7 +16,7 @@ from viper.authoring import (
 from viper.http import CustomHttpDraft, HttpContext
 from viper.references import LocalFileRef, ResolvedRunRef
 
-from rico.cell_types.k562.atlas import (
+from rico.domain.k562.atlas import (
     build_slim_atlas,
     calculate_cell_qc,
     read_slim_atlas_metadata,

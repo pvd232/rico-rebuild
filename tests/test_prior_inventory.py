@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from rico.cell_types.k562.prior_inventory import (
+from rico.domain.k562.prior_inventory import (
     COMPRESSED_ARRAY_OWNERS,
     EXPECTED_PRIOR_PACKAGES,
     build_prior_inventory,

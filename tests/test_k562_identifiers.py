@@ -17,7 +17,7 @@ from viper.config import BuildConfig
 from viper.references import LocalFileRef, ResolvedRunRef
 from viper.stages import StageContext
 
-from rico.cell_types.k562.identifiers import (
+from rico.domain.k562.identifiers import (
     TARGET_GENE_COUNT,
     UNIPROT_CHUNK_SIZE,
     UNIPROT_FIELDS,

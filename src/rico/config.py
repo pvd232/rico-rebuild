@@ -271,6 +271,96 @@ class ControlProgramBankConfig(ViperBuildConfig):
         description="Whether torch.compile optimizes the repeated NMF update kernels.",
     )
 
+class ControlStateProjectionConfig(ViperBuildConfig):
+    """Configure cellwise NNLS projection onto the accepted control programs."""
+
+    control_label: str = Field(
+        default="non-targeting",
+        min_length=1,
+        description="Atlas perturbation label identifying canonical control cells.",
+    )
+    expected_components: int = Field(
+        default=19,
+        gt=0,
+        description="Required number of ordered control-program coordinates.",
+    )
+    batch_rows: int = Field(
+        default=8192,
+        gt=0,
+        description="Expression rows projected together on the execution device.",
+    )
+    max_iterations: int = Field(
+        default=500,
+        gt=0,
+        description="Maximum projected-gradient iterations for each NNLS batch.",
+    )
+    tolerance: float = Field(
+        default=1.0e-5,
+        gt=0.0,
+        description="Largest coefficient update accepted as NNLS convergence.",
+    )
+
+
+class MatchedControlTransportConfig(ViperBuildConfig):
+    """Configure GPU Sinkhorn matching in the ctrl19 state space."""
+
+    epsilon: float = Field(
+        default=0.5,
+        gt=0.0,
+        description="Entropic regularization applied to the transport cost.",
+    )
+    marginal_relaxation: float = Field(
+        default=1.0,
+        gt=0.0,
+        description="KL relaxation strength for unbalanced transport marginals.",
+    )
+    iterations: int = Field(
+        default=60,
+        gt=0,
+        description="Sinkhorn scaling iterations executed for every batch.",
+    )
+    convergence_tolerance: float = Field(
+        default=1.0e-5,
+        gt=0.0,
+        description="Largest final scaling update considered converged.",
+    )
+    cost_scale: float = Field(
+        default=1.0,
+        gt=0.0,
+        description="Multiplier applied to squared ctrl19 distances.",
+    )
+    whitening_ridge: float = Field(
+        default=1.0e-4,
+        ge=0.0,
+        description="Diagonal ridge added to the control-state covariance.",
+    )
+    max_treated_rows_per_batch: int = Field(
+        default=2048,
+        gt=0,
+        description="Maximum padded treated-cell rows in one GPU transport batch.",
+    )
+
+
+class ResponseProgramBankConfig(ViperBuildConfig):
+    expected_gene_count: int = Field(default=5_000, gt=0)
+    component_count: int = Field(default=210, gt=0)
+    coefficient_max_iterations: int = Field(default=400, gt=0)
+    coefficient_tolerance: float = Field(default=1.0e-5, gt=0.0)
+    sparsity_weight: float = Field(default=1.0e-3, ge=0.0)
+    batch_rows: int = Field(default=512, gt=0)
+    initialization: Literal["signed_svd"] = "signed_svd"
+    coefficient_solver: Literal["projected_gradient_nnls"] = "projected_gradient_nnls"
+
+
+class ResponseCoordinateConfig(ViperBuildConfig):
+    component_count: int = Field(default=210, gt=0)
+    coefficient_threshold: float = Field(default=0.15, ge=0.0)
+    decoder_ridge: float = Field(default=1.0e-3, gt=0.0)
+    encoding_ridge: float = Field(default=1.0e-3, gt=0.0)
+    batch_rows: int = Field(default=8192, gt=0)
+    svd_oversample: int = Field(default=32, ge=0)
+    svd_power_iterations: int = Field(default=2, ge=0)
+    random_seed: int = Field(default=0, ge=0)
 
 class GzipDecompressionConfig(ViperBuildConfig):
     """Bind one gzip expansion to the reviewed identity of its complete output."""

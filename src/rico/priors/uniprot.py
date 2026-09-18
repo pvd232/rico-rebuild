@@ -17,7 +17,7 @@ from pydantic import (
     model_validator,
 )
 
-from rico.cell_types.k562.identifiers import (
+from rico.domain.k562.identifiers import (
     UNIPROT_FIELDS,
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,

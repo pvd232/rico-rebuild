@@ -14,7 +14,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
-from rico.cell_types.k562.identifiers import (
+from rico.domain.k562.identifiers import (
     UNIPROT_FIELDS,
     ExcludedProteinGene,
     ProteinGeneAccessions,

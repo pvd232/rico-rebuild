@@ -2,12 +2,12 @@
 
 from viper.stages import StageContext, build
 
-from rico.cell_types.k562.atlas import (
+from rico.config import CellQcConfig, SlimAtlasConfig
+from rico.domain.k562.atlas import (
     CellQcRecord,
     build_slim_atlas,
     calculate_cell_qc,
 )
-from rico.config import CellQcConfig, SlimAtlasConfig
 from rico.files import write_bytes_atomic
 from rico.serialization import model_json_bytes
 
