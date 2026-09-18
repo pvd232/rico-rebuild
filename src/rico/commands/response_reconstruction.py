@@ -24,11 +24,20 @@ def _run_reference(root: Path, selected: str) -> ResolvedRunRef:
     return resolve_run_reference(root, source)
 
 
+def _resolved_run(root: Path, selected: str | ResolvedRunRef) -> ResolvedRunRef:
+    """Return an existing resolved run or resolve its address."""
+    return (
+        selected
+        if isinstance(selected, ResolvedRunRef)
+        else _run_reference(root, selected)
+    )
+
+
 def execute_response_reconstruction(
     root: Path,
     *,
-    slim_atlas_run: str,
-    gene_panel_run: str,
+    slim_atlas_run: str | ResolvedRunRef,
+    gene_panel_run: str | ResolvedRunRef,
 ) -> RunResult:
     """Execute one source-closed response reconstruction on the active GPU."""
     source = read_source(root)
@@ -44,8 +53,8 @@ def execute_response_reconstruction(
         ),
         python_env=observe_python_env(),
     )
-    slim_run = _run_reference(root, slim_atlas_run)
-    panel_run = _run_reference(root, gene_panel_run)
+    slim_run = _resolved_run(root, slim_atlas_run)
+    panel_run = _resolved_run(root, gene_panel_run)
     draft = response_reconstruction_plan(
         slim_atlas=run_artifact(
             slim_run,

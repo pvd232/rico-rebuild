@@ -10,7 +10,7 @@ from typing import Any, Literal
 import torch
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import run_artifact
+from viper.authoring import plan, run_artifact
 from viper.benchmark import RunArtifactDraft
 from viper.execution import resolve_run_reference
 from viper.references import GitFileRef, GitSource, ResolvedRunRef
@@ -24,19 +24,22 @@ from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
 from rico.files import write_bytes_atomic
 from rico.plans.k562.core83 import core83_plan
 from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
+from rico.plans.k562.gene_panels import declare_gene_panel_experiment
 from rico.plans.k562.hopfield import hopfield_plan
 from rico.plans.k562.response40 import response40_plan
 from rico.plans.k562.response_targets import response_target_bundle_plan
 
 DataRole = Literal["training", "benchmark"]
 
-DEFAULT_SLIM_ATLAS_RUN = (
-    "experiments/k562_atlas_slim_materialization/runs/canonical/"
-    "01M2S128B07TT9J7HM6V0F6H5B/resolved.yaml"
+DEFAULT_RAW_ATLAS_RUN = (
+    "viper://machina/rico@eefaa694923484e2f8fbf64e8a78f97dee65a1eaf3885d49e787643898022feb/"
+    "experiments/k562_atlas_download/runs/figshare_35773219/"
+    "01M2QNEKZSEZ7EM8QFCGN36WAV/resolved.yaml"
 )
-DEFAULT_GENE_PANEL_RUN = (
-    "experiments/k562_gene_panel_build/runs/canonical/"
-    "01M2MXQCWKSD9KBNM76XWJZ93V/resolved.yaml"
+DEFAULT_SLIM_ATLAS_RUN = (
+    "viper://machina/rico@0af202764e58e16c7daae9768eee8814600c1e21a273ec14ac79756e52f9641c/"
+    "experiments/k562_atlas_slim_build/runs/canonical/"
+    "01M2QQ316ET91MR4AGDCZTET6K/resolved.yaml"
 )
 DEFAULT_RECEIPT = Path("runs/final_gpu_replay_receipt.json")
 
@@ -115,8 +118,9 @@ def execute_replay(
     root: Path,
     *,
     receipt_path: Path,
+    raw_atlas_run: str = DEFAULT_RAW_ATLAS_RUN,
     slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
-    gene_panel_run: str = DEFAULT_GENE_PANEL_RUN,
+    gene_panel_run: str | None = None,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
     original_phase1_artifact: str = "predictions",
@@ -126,13 +130,15 @@ def execute_replay(
 ) -> dict[str, Any]:
     """Run the final reconstruction sequence and retain every run reference."""
     source, environment = _cuda_environment(root)
+    raw_atlas_reference = _run_reference(root, raw_atlas_run)
+    slim_atlas_reference = _run_reference(root, slim_atlas_run)
     receipt: dict[str, Any] = {
         "schema_version": 1,
         "status": "running",
         "repository_root": str(root),
         "tracked_inputs": {
-            "slim_atlas": _run_reference(root, slim_atlas_run).model_dump(mode="json"),
-            "gene_panels": _run_reference(root, gene_panel_run).model_dump(mode="json"),
+            "raw_atlas": raw_atlas_reference.model_dump(mode="json"),
+            "slim_atlas": slim_atlas_reference.model_dump(mode="json"),
         },
         "runs": [],
     }
@@ -147,10 +153,39 @@ def execute_replay(
     _write_receipt(receipt_path, receipt)
 
     try:
+        if gene_panel_run is None:
+            panel_result = execution.run(
+                plan(
+                    experiment=declare_gene_panel_experiment(
+                        raw_atlas=_artifact(
+                            raw_atlas_reference,
+                            stage_id="download_k562_gwps",
+                            artifact_name="raw_atlas",
+                            path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
+                        ),
+                        cell_qc=_artifact(
+                            slim_atlas_reference,
+                            stage_id="select_cells",
+                            artifact_name="cell_qc",
+                            path="inputs/k562/cell_qc.json",
+                        ),
+                    ),
+                    source=source,
+                    env=environment,
+                ),
+                repository_root=root,
+            )
+            panel_run = panel_result.reference
+            _record_run(receipt_path, receipt, "gene_panels", panel_run)
+        else:
+            panel_run = _run_reference(root, gene_panel_run)
+            receipt["tracked_inputs"]["gene_panels"] = panel_run.model_dump(mode="json")
+            _write_receipt(receipt_path, receipt)
+
         response_result = execute_response_reconstruction(
             root,
-            slim_atlas_run=slim_atlas_run,
-            gene_panel_run=gene_panel_run,
+            slim_atlas_run=slim_atlas_reference,
+            gene_panel_run=panel_run,
         )
         response_run = response_result.reference
         _record_run(receipt_path, receipt, "response_reconstruction", response_run)
@@ -387,8 +422,9 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--receipt", type=Path, default=DEFAULT_RECEIPT)
+    parser.add_argument("--raw-atlas-run", default=DEFAULT_RAW_ATLAS_RUN)
     parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
-    parser.add_argument("--gene-panel-run", default=DEFAULT_GENE_PANEL_RUN)
+    parser.add_argument("--gene-panel-run")
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
     parser.add_argument("--original-phase1-artifact", default="predictions")
@@ -407,6 +443,7 @@ def main() -> None:
     result = execute_replay(
         root,
         receipt_path=receipt_path,
+        raw_atlas_run=arguments.raw_atlas_run,
         slim_atlas_run=arguments.slim_atlas_run,
         gene_panel_run=arguments.gene_panel_run,
         original_phase1_run=arguments.original_phase1_run,
