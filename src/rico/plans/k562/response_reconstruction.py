@@ -15,6 +15,8 @@ def response_reconstruction_plan(
     control_program_panel: StageInputDraft,
     response_program_panel: StageInputDraft,
     perturbation_splits: StageInputDraft,
+    control_program_bank: StageInputDraft | None = None,
+    control_program_bank_metadata: StageInputDraft | None = None,
     source: GitSource,
     env: EnvSpec,
 ) -> RunPlanDraft:
@@ -25,6 +27,8 @@ def response_reconstruction_plan(
             control_program_panel=control_program_panel,
             response_program_panel=response_program_panel,
             perturbation_splits=perturbation_splits,
+            control_program_bank=control_program_bank,
+            control_program_bank_metadata=control_program_bank_metadata,
         ),
         source=source,
         env=env,

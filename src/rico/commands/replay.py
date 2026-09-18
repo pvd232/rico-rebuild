@@ -193,6 +193,7 @@ def execute_replay(
     immediate_early_gene_run: str = DEFAULT_IEG_RUN,
     perturbation_split_run: str = DEFAULT_SPLIT_RUN,
     gene_panel_run: str | None = None,
+    response_resume_run: str | None = None,
     refresh_slim_atlas: bool = False,
     refresh_gears: bool = False,
     refresh_private_sources: bool = False,
@@ -219,6 +220,11 @@ def execute_replay(
     )
     gene_panel_reference = (
         _run_reference(root, gene_panel_run) if gene_panel_run is not None else None
+    )
+    response_resume_reference = (
+        _run_reference(root, response_resume_run)
+        if response_resume_run is not None
+        else None
     )
     source, environment, capacity = _cuda_environment(root)
     slim_atlas_reference = _resolve_slim_atlas(
@@ -339,6 +345,7 @@ def execute_replay(
             slim_atlas_run=slim_atlas_reference,
             gene_panel_run=panel_run,
             perturbation_split_run=split_reference,
+            control_program_run=response_resume_reference,
         )
         response_reference = response_result.reference
         _record_run(
@@ -378,7 +385,7 @@ def execute_replay(
                     path="inputs/control_state/control_state.npz",
                 ),
                 perturbation_splits=_artifact(
-                    response_reference,
+                    split_reference,
                     stage_id="download_perturbation_splits",
                     artifact_name="perturbation_splits",
                     path="inputs/splits/perturbation_splits.json",
@@ -587,6 +594,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--immediate-early-gene-run", default=DEFAULT_IEG_RUN)
     parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
     parser.add_argument("--gene-panel-run")
+    parser.add_argument("--response-resume-run")
     parser.add_argument("--refresh-slim-atlas", action="store_true")
     parser.add_argument("--refresh-gears", action="store_true")
     parser.add_argument("--refresh-private-sources", action="store_true")
@@ -615,6 +623,7 @@ def main() -> None:
         immediate_early_gene_run=arguments.immediate_early_gene_run,
         perturbation_split_run=arguments.perturbation_split_run,
         gene_panel_run=arguments.gene_panel_run,
+        response_resume_run=arguments.response_resume_run,
         refresh_slim_atlas=arguments.refresh_slim_atlas,
         refresh_gears=arguments.refresh_gears,
         refresh_private_sources=arguments.refresh_private_sources,

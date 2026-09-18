@@ -39,6 +39,7 @@ def execute_response_reconstruction(
     slim_atlas_run: str | ResolvedRunRef,
     gene_panel_run: str | ResolvedRunRef,
     perturbation_split_run: str | ResolvedRunRef,
+    control_program_run: str | ResolvedRunRef | None = None,
 ) -> RunResult:
     """Execute one source-closed response reconstruction on the active GPU."""
     source = read_source(root)
@@ -57,6 +58,11 @@ def execute_response_reconstruction(
     slim_run = _resolved_run(root, slim_atlas_run)
     panel_run = _resolved_run(root, gene_panel_run)
     split_run = _resolved_run(root, perturbation_split_run)
+    program_run = (
+        _resolved_run(root, control_program_run)
+        if control_program_run is not None
+        else None
+    )
     draft = response_reconstruction_plan(
         slim_atlas=run_artifact(
             slim_run,
@@ -94,6 +100,32 @@ def execute_response_reconstruction(
             path="inputs/splits/perturbation_splits.json",
             data_role="training",
         ),
+        control_program_bank=(
+            run_artifact(
+                program_run,
+                StageArtifactRef(
+                    stage_id="build_control_program_bank",
+                    artifact_name="control_program_bank",
+                ),
+                path="inputs/programs/control_program_bank.npz",
+                data_role="training",
+            )
+            if program_run is not None
+            else None
+        ),
+        control_program_bank_metadata=(
+            run_artifact(
+                program_run,
+                StageArtifactRef(
+                    stage_id="build_control_program_bank",
+                    artifact_name="control_program_bank_metadata",
+                ),
+                path="inputs/programs/control_program_bank.json",
+                data_role="training",
+            )
+            if program_run is not None
+            else None
+        ),
         source=source,
         env=environment,
     )
@@ -107,6 +139,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--slim-atlas-run", required=True)
     parser.add_argument("--gene-panel-run", required=True)
     parser.add_argument("--perturbation-split-run", required=True)
+    parser.add_argument("--control-program-run")
     return parser
 
 
@@ -118,6 +151,7 @@ def main() -> None:
         slim_atlas_run=arguments.slim_atlas_run,
         gene_panel_run=arguments.gene_panel_run,
         perturbation_split_run=arguments.perturbation_split_run,
+        control_program_run=arguments.control_program_run,
     )
     print(result.reference.model_dump_json())
 

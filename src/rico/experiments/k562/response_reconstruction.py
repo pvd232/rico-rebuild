@@ -99,19 +99,28 @@ def declare_response_reconstruction_experiment(
     control_program_panel: StageInputDraft,
     response_program_panel: StageInputDraft,
     perturbation_splits: StageInputDraft,
+    control_program_bank: StageInputDraft | None = None,
+    control_program_bank_metadata: StageInputDraft | None = None,
 ) -> ExperimentDraft:
     """Connect response reconstruction through the no-hold target base."""
-    programs = control_program_stages(
-        slim_atlas=slim_atlas,
-        control_program_panel=control_program_panel,
-    )
-    control_bank = programs["build_control_program_bank"]
+    if (control_program_bank is None) != (control_program_bank_metadata is None):
+        raise ValueError("control-program bank inputs must be supplied together")
+    if control_program_bank is None or control_program_bank_metadata is None:
+        programs = control_program_stages(
+            slim_atlas=slim_atlas,
+            control_program_panel=control_program_panel,
+        )
+        control_bank = programs["build_control_program_bank"]
+        bank = control_bank.outputs["control_program_bank"]
+        bank_metadata = control_bank.outputs["control_program_bank_metadata"]
+    else:
+        programs = {}
+        bank = control_program_bank
+        bank_metadata = control_program_bank_metadata
     control_state = control_state_stages(
         slim_atlas=slim_atlas,
-        control_program_bank=control_bank.outputs["control_program_bank"],
-        control_program_bank_metadata=control_bank.outputs[
-            "control_program_bank_metadata"
-        ],
+        control_program_bank=bank,
+        control_program_bank_metadata=bank_metadata,
         response_program_panel=response_program_panel,
         perturbation_splits=perturbation_splits,
     )
@@ -149,10 +158,8 @@ def declare_response_reconstruction_experiment(
         slim_atlas=slim_atlas,
         control_program_panel=control_program_panel,
         response_program_panel=response_program_panel,
-        control_program_bank=control_bank.outputs["control_program_bank"],
-        control_program_bank_metadata=control_bank.outputs[
-            "control_program_bank_metadata"
-        ],
+        control_program_bank=bank,
+        control_program_bank_metadata=bank_metadata,
         control_state=projection.outputs["control_state"],
         control_state_metadata=projection.outputs["control_state_metadata"],
         matched_control_residuals=matched.outputs["matched_control_residuals"],
