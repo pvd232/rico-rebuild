@@ -1,3 +1,6 @@
+"""Compute a batched randomized singular-value decomposition with PyTorch."""
+
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import numpy as np
@@ -6,6 +9,8 @@ import torch
 
 @dataclass(frozen=True)
 class RandomizedSVDResult:
+    """Hold right singular vectors and bounded-transfer diagnostics."""
+
     right_vectors: np.ndarray
     singular_values: np.ndarray
     projected_rank: int
@@ -17,7 +22,9 @@ class RandomizedSVDResult:
 def _rows(
     matrix: np.ndarray,
     batch_rows: int,
-):
+) -> Iterator[tuple[int, int, np.ndarray]]:
+    """Yield contiguous float32 row batches with their source bounds."""
+
     for start in range(0, matrix.shape[0], batch_rows):
         stop = min(start + batch_rows, matrix.shape[0])
         yield (
@@ -31,17 +38,16 @@ def _rows(
         )
 
 
-def randomized_right_singular_vectors(
-    matrix: np.ndarray,
+def _validate_svd_request(
+    values: np.ndarray,
     *,
     rank: int,
     oversample: int,
     power_iterations: int,
     batch_rows: int,
-    random_seed: int,
     device: str,
-) -> RandomizedSVDResult:
-    values = np.asarray(matrix)
+) -> torch.device:
+    """Validate matrix, rank, batching, and execution-device constraints."""
     if values.ndim != 2:
         raise ValueError("SVD input must be two-dimensional")
     if not np.isfinite(values).all():
@@ -52,10 +58,81 @@ def randomized_right_singular_vectors(
         raise ValueError("SVD oversampling and power iterations cannot be negative")
     if batch_rows <= 0:
         raise ValueError("SVD batch size must be positive")
-
     execution_device = torch.device(device)
     if execution_device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
+    return execution_device
+
+
+def _left_projection(
+    values: np.ndarray,
+    right_projection: torch.Tensor,
+    *,
+    batch_rows: int,
+) -> tuple[torch.Tensor, int, int]:
+    """Multiply row batches by one right projection on its device."""
+    projected = torch.empty(
+        values.shape[0],
+        right_projection.shape[1],
+        dtype=torch.float32,
+        device=right_projection.device,
+    )
+    transfer_count = 0
+    transfer_bytes = 0
+    for start, stop, batch in _rows(values, batch_rows):
+        projected[start:stop] = (
+            torch.as_tensor(batch, device=right_projection.device) @ right_projection
+        )
+        transfer_count += 1
+        transfer_bytes += int(batch.nbytes)
+    return projected, transfer_count, transfer_bytes
+
+
+def _right_projection(
+    values: np.ndarray,
+    left_vectors: torch.Tensor,
+    *,
+    batch_rows: int,
+) -> tuple[torch.Tensor, int, int]:
+    """Multiply transposed row batches by one left basis on its device."""
+    projected = torch.zeros(
+        values.shape[1],
+        left_vectors.shape[1],
+        dtype=torch.float32,
+        device=left_vectors.device,
+    )
+    transfer_count = 0
+    transfer_bytes = 0
+    for start, stop, batch in _rows(values, batch_rows):
+        projected += (
+            torch.as_tensor(batch, device=left_vectors.device).T
+            @ left_vectors[start:stop]
+        )
+        transfer_count += 1
+        transfer_bytes += int(batch.nbytes)
+    return projected, transfer_count, transfer_bytes
+
+
+def randomized_right_singular_vectors(
+    matrix: np.ndarray,
+    *,
+    rank: int,
+    oversample: int,
+    power_iterations: int,
+    batch_rows: int,
+    random_seed: int,
+    device: str,
+) -> RandomizedSVDResult:
+    """Approximate leading right singular vectors using bounded row transfers."""
+    values = np.asarray(matrix)
+    execution_device = _validate_svd_request(
+        values,
+        rank=rank,
+        oversample=oversample,
+        power_iterations=power_iterations,
+        batch_rows=batch_rows,
+        device=device,
+    )
 
     projected_rank = min(rank + oversample, min(values.shape))
     generator = torch.Generator(device=execution_device)
@@ -68,69 +145,46 @@ def randomized_right_singular_vectors(
         generator=generator,
     )
 
-    projected = torch.empty(
-        values.shape[0],
-        projected_rank,
-        dtype=torch.float32,
-        device=execution_device,
+    projected, input_transfer_count, input_transfer_bytes = _left_projection(
+        values,
+        omega,
+        batch_rows=batch_rows,
     )
-    batch_count = 0
-    input_transfer_count = 0
-    input_transfer_bytes = 0
-
-    for start, stop, batch in _rows(values, batch_rows):
-        batch_tensor = torch.as_tensor(batch, device=execution_device)
-        projected[start:stop] = batch_tensor @ omega
-        batch_count += 1
-        input_transfer_count += 1
-        input_transfer_bytes += int(batch.nbytes)
+    batch_count = input_transfer_count
 
     left_vectors = torch.linalg.qr(projected, mode="reduced").Q
     del projected
 
     for _ in range(power_iterations):
-        right_projection = torch.zeros(
-            values.shape[1],
-            projected_rank,
-            dtype=torch.float32,
-            device=execution_device,
+        right_projection, transfer_count, transfer_bytes = _right_projection(
+            values,
+            left_vectors,
+            batch_rows=batch_rows,
         )
-        for start, stop, batch in _rows(values, batch_rows):
-            batch_tensor = torch.as_tensor(batch, device=execution_device)
-            right_projection += batch_tensor.T @ left_vectors[start:stop]
-            input_transfer_count += 1
-            input_transfer_bytes += int(batch.nbytes)
-
+        input_transfer_count += transfer_count
+        input_transfer_bytes += transfer_bytes
         right_projection = torch.linalg.qr(
             right_projection,
             mode="reduced",
         ).Q
-        projected = torch.empty(
-            values.shape[0],
-            projected_rank,
-            dtype=torch.float32,
-            device=execution_device,
+        projected, transfer_count, transfer_bytes = _left_projection(
+            values,
+            right_projection,
+            batch_rows=batch_rows,
         )
-        for start, stop, batch in _rows(values, batch_rows):
-            batch_tensor = torch.as_tensor(batch, device=execution_device)
-            projected[start:stop] = batch_tensor @ right_projection
-            input_transfer_count += 1
-            input_transfer_bytes += int(batch.nbytes)
-
+        input_transfer_count += transfer_count
+        input_transfer_bytes += transfer_bytes
         left_vectors = torch.linalg.qr(projected, mode="reduced").Q
         del projected, right_projection
 
-    compressed = torch.zeros(
-        projected_rank,
-        values.shape[1],
-        dtype=torch.float32,
-        device=execution_device,
+    compressed_transpose, transfer_count, transfer_bytes = _right_projection(
+        values,
+        left_vectors,
+        batch_rows=batch_rows,
     )
-    for start, stop, batch in _rows(values, batch_rows):
-        batch_tensor = torch.as_tensor(batch, device=execution_device)
-        compressed += left_vectors[start:stop].T @ batch_tensor
-        input_transfer_count += 1
-        input_transfer_bytes += int(batch.nbytes)
+    compressed = compressed_transpose.T
+    input_transfer_count += transfer_count
+    input_transfer_bytes += transfer_bytes
 
     _, singular_values, right_vectors = torch.linalg.svd(
         compressed,

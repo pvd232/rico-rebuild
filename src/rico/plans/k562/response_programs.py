@@ -1,3 +1,5 @@
+"""Select one executable K562 response-program experiment variant."""
+
 from viper.authoring import RunPlanDraft, StageInputDraft, plan
 from viper.ids import ReplicateId, VariantId
 from viper.references import GitSource
@@ -18,6 +20,8 @@ def response_program_plan(
     env: EnvSpec,
     replicate: ReplicateId = "seed_0",
 ) -> RunPlanDraft:
+    """Bind source, runtime, inputs, variant, and replicate into one run plan."""
+
     return plan(
         experiment=declare_response_program_experiment(
             matched_control_residuals=matched_control_residuals,

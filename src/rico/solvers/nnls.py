@@ -1,3 +1,5 @@
+"""Prepare and solve dense nonnegative least-squares projections."""
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -6,6 +8,8 @@ import torch
 
 @dataclass(frozen=True)
 class DenseNNLSKernel:
+    """Hold a device-resident basis, Gram matrix, and stable step size."""
+
     basis: torch.Tensor
     gram: torch.Tensor
     step_size: torch.Tensor
@@ -13,6 +17,8 @@ class DenseNNLSKernel:
 
 @dataclass(frozen=True)
 class DenseNNLSResult:
+    """Hold projected coefficients and convergence diagnostics."""
+
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
     completed_iterations: int
@@ -26,6 +32,8 @@ def prepare_dense_nnls(
     *,
     device: str,
 ) -> DenseNNLSKernel:
+    """Validate and prepare one dense NNLS basis on the selected device."""
+
     matrix = np.asarray(basis, dtype=np.float32, order="C")
     if matrix.ndim != 2:
         raise ValueError("NNLS basis must be two-dimensional")
@@ -60,6 +68,8 @@ def solve_dense_nnls(
     max_iterations: int,
     tolerance: float,
 ) -> DenseNNLSResult:
+    """Solve a batch of nonnegative projections with projected gradients."""
+
     values = np.asarray(expression, dtype=np.float32, order="C")
     if values.ndim != 2:
         raise ValueError("NNLS expression must be two-dimensional")

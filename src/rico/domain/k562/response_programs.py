@@ -1,3 +1,5 @@
+"""Build response programs from matched-control perturbation residuals."""
+
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -18,6 +20,8 @@ from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls
 
 
 class ResponseProgramSolverDiagnostics(BaseModel):
+    """Record numerical and runtime diagnostics for response-program fitting."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     method: Literal["sparse_signed_svd_gpu_nnls"] = "sparse_signed_svd_gpu_nnls"
@@ -49,6 +53,8 @@ class ResponseProgramSolverDiagnostics(BaseModel):
 
 
 class ResponseProgramBankMetadata(BaseModel):
+    """Bind a response-program bank to its ordered source axes and outputs."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
@@ -74,6 +80,8 @@ class ResponseProgramBankMetadata(BaseModel):
 
 @dataclass(frozen=True)
 class ResponseProgramBank:
+    """Hold response programs, coefficients, axes, errors, and metadata."""
+
     programs: np.ndarray
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
@@ -85,6 +93,8 @@ class ResponseProgramBank:
 
 @dataclass(frozen=True)
 class _ResidualSurface:
+    """Hold validated perturbation-level residuals and their ordered axes."""
+
     residuals: np.ndarray
     perturbation_labels: np.ndarray
     split_labels: np.ndarray
@@ -94,6 +104,8 @@ class _ResidualSurface:
 
 @dataclass(frozen=True)
 class _LoadedResidualArchive:
+    """Hold arrays read from one matched-control residual archive."""
+
     residuals: np.ndarray
     treated_means: np.ndarray
     matched_control_means: np.ndarray
@@ -104,6 +116,8 @@ class _LoadedResidualArchive:
 
 @dataclass(frozen=True)
 class _ProgramFit:
+    """Hold fitted program arrays and aggregate solver diagnostics."""
+
     programs: np.ndarray
     coefficients: np.ndarray
     reconstruction_rmse: np.ndarray
@@ -120,6 +134,8 @@ class _ProgramFit:
 
 
 def _read_residual_archive(path: Path) -> _LoadedResidualArchive:
+    """Read the exact arrays required from a matched-control archive."""
+
     required = {
         "perturbation_labels",
         "split_labels",
@@ -165,6 +181,8 @@ def _validate_residual_shapes(
     metadata: MatchedControlResidualMetadata,
     config: ResponseProgramBankConfig,
 ) -> None:
+    """Require residual arrays to match their declared dimensions."""
+
     expected_shape = (
         metadata.perturbation_count,
         metadata.response_gene_count,
@@ -188,6 +206,8 @@ def _validate_residual_shapes(
 def _validate_residual_values(
     archive: _LoadedResidualArchive,
 ) -> None:
+    """Require finite fit/tune residuals equal treated minus matched control."""
+
     if set(archive.split_labels.tolist()) != {"fit", "tune"}:
         raise ValueError("response programs may consume only fit and tune rows")
     if not np.isfinite(archive.residuals).all():
@@ -207,6 +227,8 @@ def _validate_residual_identity(
     panel: ResponseProgramPanel,
     config: ResponseProgramBankConfig,
 ) -> None:
+    """Require the residual, panel, and metadata gene identities to agree."""
+
     if panel.source_gene_count != config.expected_gene_count:
         raise ValueError("response panel does not contain 5,000 genes")
 
@@ -238,6 +260,8 @@ def _load_residual_surface(
     panel_path: Path,
     config: ResponseProgramBankConfig,
 ) -> tuple[_ResidualSurface, ResponseProgramPanel]:
+    """Load and validate the perturbation-level response surface."""
+
     metadata = MatchedControlResidualMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
@@ -268,6 +292,8 @@ def _fit_sparse_signed_svd(
     *,
     device: str,
 ) -> tuple[np.ndarray, np.ndarray]:
+    """Derive signed sparse response programs from leading SVD vectors."""
+
     execution_device = torch.device(device)
     if execution_device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
@@ -330,6 +356,8 @@ def _project_response_coefficients(
     float,
     int,
 ]:
+    """Project residual rows onto programs with batched nonnegative least squares."""
+
     kernel = prepare_dense_nnls(programs, device=device)
     coefficient_chunks: list[np.ndarray] = []
     rmse_chunks: list[np.ndarray] = []
@@ -376,6 +404,8 @@ def _fit_response_programs(
     *,
     device: str,
 ) -> _ProgramFit:
+    """Fit response programs, coefficients, and execution diagnostics."""
+
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
         torch.cuda.synchronize(execution_device)
@@ -432,6 +462,8 @@ def _fit_response_programs(
 
 
 def _maximum_program_redundancy(programs: np.ndarray) -> float:
+    """Return the largest absolute cosine similarity between two programs."""
+
     normalized = programs / np.maximum(
         np.linalg.norm(programs, axis=0, keepdims=True),
         1.0e-8,
@@ -442,6 +474,8 @@ def _maximum_program_redundancy(programs: np.ndarray) -> float:
 
 
 def _minimum_relative_singular_gap(values: np.ndarray) -> float:
+    """Return the smallest adjacent singular-value gap relative to its leader."""
+
     denominators = np.maximum(values[:-1], 1.0e-8)
     gaps = (values[:-1] - values[1:]) / denominators
     return float(np.maximum(gaps, 0.0).min())
@@ -455,6 +489,8 @@ def build_response_program_bank(
     *,
     device: str = "cuda",
 ) -> ResponseProgramBank:
+    """Build a response-program bank from validated matched-control residuals."""
+
     surface, panel = _load_residual_surface(
         residuals_path,
         residuals_metadata_path,
@@ -529,6 +565,8 @@ def write_response_program_bank(
     metadata_destination: Path,
     bank: ResponseProgramBank,
 ) -> None:
+    """Write response-program arrays and metadata deterministically."""
+
     write_deterministic_npz(
         destination,
         programs=bank.programs,

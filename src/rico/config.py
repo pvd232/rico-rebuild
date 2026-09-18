@@ -271,6 +271,7 @@ class ControlProgramBankConfig(ViperBuildConfig):
         description="Whether torch.compile optimizes the repeated NMF update kernels.",
     )
 
+
 class ControlStateProjectionConfig(ViperBuildConfig):
     """Configure cellwise NNLS projection onto the accepted control programs."""
 
@@ -342,6 +343,8 @@ class MatchedControlTransportConfig(ViperBuildConfig):
 
 
 class ResponseProgramBankConfig(ViperBuildConfig):
+    """Configure response-program fitting and coefficient projection."""
+
     expected_gene_count: int = Field(default=5_000, gt=0)
     component_count: int = Field(default=210, gt=0)
     coefficient_max_iterations: int = Field(default=400, gt=0)
@@ -353,6 +356,8 @@ class ResponseProgramBankConfig(ViperBuildConfig):
 
 
 class ResponseCoordinateConfig(ViperBuildConfig):
+    """Configure response-coordinate decoder fitting and rotation."""
+
     component_count: int = Field(default=210, gt=0)
     coefficient_threshold: float = Field(default=0.15, ge=0.0)
     decoder_ridge: float = Field(default=1.0e-3, gt=0.0)
@@ -361,6 +366,7 @@ class ResponseCoordinateConfig(ViperBuildConfig):
     svd_oversample: int = Field(default=32, ge=0)
     svd_power_iterations: int = Field(default=2, ge=0)
     random_seed: int = Field(default=0, ge=0)
+
 
 class GzipDecompressionConfig(ViperBuildConfig):
     """Bind one gzip expansion to the reviewed identity of its complete output."""

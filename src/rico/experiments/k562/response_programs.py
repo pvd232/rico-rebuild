@@ -1,3 +1,5 @@
+"""Declare the sparse response-program treatment and dense ablation."""
+
 from viper.authoring import (
     ExperimentDraft,
     StageDraft,
@@ -22,6 +24,8 @@ def _response_program_stage(
     matched_control_residuals_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
 ) -> StageDraft:
+    """Declare one response-program build variant with shared inputs."""
+
     return stage(
         response_program_bank,
         stage_id=stage_id,
@@ -55,6 +59,8 @@ def declare_response_program_experiment(
     matched_control_residuals_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
 ) -> ExperimentDraft:
+    """Compare sparse response programs with the zero-threshold ablation."""
+
     sparse = _response_program_stage(
         stage_id="build_sparse_response_program_bank",
         config=ResponseProgramBankConfig(),

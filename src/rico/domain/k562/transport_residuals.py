@@ -636,7 +636,6 @@ def _run_transport(
     )
     cell_output_offset = 0
 
-    
     maximum_scaling_update = 0.0
     maximum_batch_perturbations = 0
     maximum_padded_rows = 0
@@ -870,13 +869,11 @@ def build_matched_control_residuals(
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )
-    residual_state_rows = np.concatenate(
-        [group.state_rows for group in groups]
-    ).astype(np.int64)
+    residual_state_rows = np.concatenate([group.state_rows for group in groups]).astype(
+        np.int64
+    )
     residual_cell_ids = state.cell_ids[residual_state_rows]
-    residual_cell_perturbation_labels = state.perturbation_labels[
-        residual_state_rows
-    ]
+    residual_cell_perturbation_labels = state.perturbation_labels[residual_state_rows]
     residual_cell_split_labels = state.split_labels[residual_state_rows]
     metadata = MatchedControlResidualMetadata(
         perturbation_count=len(groups),
@@ -926,12 +923,15 @@ def build_matched_control_residuals(
         metadata=metadata,
     )
 
+
 def write_matched_control_residuals(
     destination: Path,
     cellwise_destination: Path,
     metadata_destination: Path,
     result: MatchedControlResiduals,
 ) -> None:
+    """Write summary residuals, cellwise residuals, and metadata atomically."""
+
     write_deterministic_npz(
         destination,
         perturbation_labels=result.perturbation_labels,

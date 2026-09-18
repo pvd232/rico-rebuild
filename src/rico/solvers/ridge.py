@@ -1,3 +1,5 @@
+"""Prepare and apply ridge encoders for dense response coordinates."""
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -6,6 +8,8 @@ import torch
 
 @dataclass(frozen=True)
 class RidgeEncoder:
+    """Hold a device-resident decoder and its ridge projection matrix."""
+
     decoder: torch.Tensor
     projection: torch.Tensor
 
@@ -16,6 +20,8 @@ def prepare_ridge_encoder(
     ridge: float,
     device: str,
 ) -> RidgeEncoder:
+    """Validate a decoder and prepare its ridge projection on one device."""
+
     matrix = np.asarray(decoder, dtype=np.float32, order="C")
     if matrix.ndim != 2:
         raise ValueError("ridge decoder must be two-dimensional")
@@ -53,6 +59,8 @@ def encode_ridge(
     values: np.ndarray,
     encoder: RidgeEncoder,
 ) -> np.ndarray:
+    """Encode rows with a prepared ridge projection."""
+
     matrix = np.asarray(values, dtype=np.float32, order="C")
     if matrix.ndim != 2:
         raise ValueError("ridge input must be two-dimensional")
@@ -76,6 +84,8 @@ def decode_ridge(
     coefficients: np.ndarray,
     decoder: np.ndarray,
 ) -> np.ndarray:
+    """Decode coefficient rows through the supplied basis."""
+
     encoded = np.asarray(coefficients, dtype=np.float32, order="C")
     basis = np.asarray(decoder, dtype=np.float32, order="C")
     if encoded.ndim != 2 or basis.ndim != 2:

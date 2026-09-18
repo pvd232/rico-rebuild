@@ -1,3 +1,5 @@
+"""Fit and persist cell-level response coordinates from matched-control residuals."""
+
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -19,6 +21,8 @@ from rico.solvers.ridge import encode_ridge, prepare_ridge_encoder
 
 
 class ResponseCoordinateDiagnostics(BaseModel):
+    """Record numerical and runtime diagnostics for one coordinate fit."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     method: Literal["direct_cell_sparse_svd_ridge_rotation"] = (
@@ -46,6 +50,8 @@ class ResponseCoordinateDiagnostics(BaseModel):
 
 
 class ResponseCoordinateMetadata(BaseModel):
+    """Bind a response-coordinate artifact to its ordered inputs and outputs."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
@@ -71,6 +77,8 @@ class ResponseCoordinateMetadata(BaseModel):
 
 @dataclass(frozen=True)
 class ResponseCoordinates:
+    """Hold fitted decoders, cell coordinates, axes, and immutable metadata."""
+
     decoder: np.ndarray
     rotation: np.ndarray
     rotated_decoder: np.ndarray
@@ -87,6 +95,8 @@ class ResponseCoordinates:
 
 @dataclass(frozen=True)
 class _CoordinateInputs:
+    """Hold validated arrays and metadata consumed by coordinate fitting."""
+
     cellwise_residuals: np.ndarray
     cell_ids: np.ndarray
     perturbation_labels: np.ndarray
@@ -99,6 +109,8 @@ class _CoordinateInputs:
 
 @dataclass(frozen=True)
 class _DecoderFit:
+    """Hold the fitted decoder and its transfer diagnostics."""
+
     decoder: np.ndarray
     singular_values: np.ndarray
     projected_rank: int
@@ -111,6 +123,8 @@ def _soft_threshold(
     values: torch.Tensor,
     threshold: float,
 ) -> torch.Tensor:
+    """Shrink tensor magnitudes toward zero by one fixed threshold."""
+
     return torch.sign(values) * torch.clamp(
         torch.abs(values) - threshold,
         min=0.0,
@@ -123,6 +137,8 @@ def _fit_decoder(
     *,
     device: str,
 ) -> _DecoderFit:
+    """Fit a sparse coefficient basis and ridge decoder in bounded batches."""
+
     svd = randomized_right_singular_vectors(
         residuals,
         rank=config.component_count,
@@ -197,6 +213,8 @@ def _fit_decoder(
 
 @dataclass(frozen=True)
 class _CoordinateFit:
+    """Hold every numerical result and diagnostic from coordinate fitting."""
+
     decoder: np.ndarray
     rotation: np.ndarray
     rotated_decoder: np.ndarray
@@ -221,6 +239,8 @@ def _encode_cells(
     *,
     device: str,
 ) -> tuple[np.ndarray, int, int, int]:
+    """Encode residual cells against one prepared ridge decoder."""
+
     encoder = prepare_ridge_encoder(
         decoder,
         ridge=config.encoding_ridge,
@@ -252,6 +272,8 @@ def _fit_rotation(
     *,
     device: str,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rotate cell coefficients onto descending second-moment eigenvectors."""
+
     execution_device = torch.device(device)
     values = torch.as_tensor(
         coefficients,
@@ -276,6 +298,8 @@ def _subspace_alignment(
     left: np.ndarray,
     right: np.ndarray,
 ) -> float:
+    """Measure mean principal-angle alignment between two column spaces."""
+
     left_basis = np.linalg.qr(np.asarray(left, dtype=np.float64))[0]
     right_basis = np.linalg.qr(np.asarray(right, dtype=np.float64))[0]
     singular_values = np.linalg.svd(
@@ -291,6 +315,8 @@ def _fit_coordinates(
     *,
     device: str,
 ) -> _CoordinateFit:
+    """Fit, rotate, and diagnose response coordinates from validated inputs."""
+
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
         torch.cuda.synchronize(execution_device)
@@ -371,65 +397,84 @@ def _fit_coordinates(
     )
 
 
-def _load_coordinate_inputs(
-    residual_archive_path: Path,
-    residual_cells_path: Path,
-    residual_metadata_path: Path,
-    response_program_bank_path: Path,
-    response_program_metadata_path: Path,
-    config: ResponseCoordinateConfig,
-) -> _CoordinateInputs:
-    residual_metadata = MatchedControlResidualMetadata.model_validate_json(
-        residual_metadata_path.read_text(encoding="utf-8")
-    )
-    program_metadata = ResponseProgramBankMetadata.model_validate_json(
-        response_program_metadata_path.read_text(encoding="utf-8")
-    )
+@dataclass(frozen=True)
+class _ResidualCoordinateArchive:
+    """Hold coordinate axes loaded from the residual summary archive."""
 
-    with np.load(residual_archive_path, allow_pickle=False) as archive:
-        cell_ids = np.asarray(archive["residual_cell_ids"]).astype(str)
-        perturbation_labels = np.asarray(
-            archive["residual_cell_perturbation_labels"]
-        ).astype(str)
-        split_labels = np.asarray(archive["residual_cell_split_labels"]).astype(str)
-        response_gene_ids = np.asarray(archive["response_gene_ids"]).astype(str)
+    cell_ids: np.ndarray
+    perturbation_labels: np.ndarray
+    split_labels: np.ndarray
+    response_gene_ids: np.ndarray
 
-    with np.load(response_program_bank_path, allow_pickle=False) as archive:
-        response_programs = np.asarray(
-            archive["programs"],
-            dtype=np.float32,
-            order="C",
+
+@dataclass(frozen=True)
+class _ResponseProgramArchive:
+    """Hold response programs and their ordered gene axis."""
+
+    programs: np.ndarray
+    response_gene_ids: np.ndarray
+
+
+def _read_residual_coordinate_archive(path: Path) -> _ResidualCoordinateArchive:
+    """Load coordinate axes from the matched-control residual archive."""
+    with np.load(path, allow_pickle=False) as archive:
+        return _ResidualCoordinateArchive(
+            cell_ids=np.asarray(archive["residual_cell_ids"]).astype(str),
+            perturbation_labels=np.asarray(
+                archive["residual_cell_perturbation_labels"]
+            ).astype(str),
+            split_labels=np.asarray(archive["residual_cell_split_labels"]).astype(str),
+            response_gene_ids=np.asarray(archive["response_gene_ids"]).astype(str),
         )
-        program_gene_ids = np.asarray(archive["response_gene_ids"]).astype(str)
 
-    cellwise_residuals = np.load(
-        residual_cells_path,
-        mmap_mode="r",
-        allow_pickle=False,
-    )
 
-    expected_cell_shape = (
-        residual_metadata.residual_cell_count,
-        residual_metadata.response_gene_count,
-    )
-    if cellwise_residuals.shape != expected_cell_shape:
+def _read_response_program_archive(path: Path) -> _ResponseProgramArchive:
+    """Load the response-program matrix and its ordered gene axis."""
+    with np.load(path, allow_pickle=False) as archive:
+        return _ResponseProgramArchive(
+            programs=np.asarray(archive["programs"], dtype=np.float32, order="C"),
+            response_gene_ids=np.asarray(archive["response_gene_ids"]).astype(str),
+        )
+
+
+def _validate_coordinate_shapes(
+    residuals: np.ndarray,
+    archive: _ResidualCoordinateArchive,
+    programs: _ResponseProgramArchive,
+    metadata: MatchedControlResidualMetadata,
+    config: ResponseCoordinateConfig,
+) -> None:
+    """Reject arrays whose dimensions do not match their declared axes."""
+    expected_cell_shape = (metadata.residual_cell_count, metadata.response_gene_count)
+    if residuals.shape != expected_cell_shape:
         raise ValueError("cellwise residual shape differs from metadata")
-    if cell_ids.shape != (residual_metadata.residual_cell_count,):
+    if archive.cell_ids.shape != (metadata.residual_cell_count,):
         raise ValueError("residual cell axis differs from metadata")
-    if perturbation_labels.shape != cell_ids.shape:
+    if archive.perturbation_labels.shape != archive.cell_ids.shape:
         raise ValueError("cell perturbation labels differ from the cell axis")
-    if split_labels.shape != cell_ids.shape:
+    if archive.split_labels.shape != archive.cell_ids.shape:
         raise ValueError("cell split labels differ from the cell axis")
-    if set(split_labels.tolist()) != {"fit", "tune"}:
-        raise ValueError("response coordinates may use only fit and tune cells")
-    if response_gene_ids.shape != (residual_metadata.response_gene_count,):
+    if archive.response_gene_ids.shape != (metadata.response_gene_count,):
         raise ValueError("response gene axis differs from metadata")
-    if response_programs.shape != (
-        residual_metadata.response_gene_count,
+    if programs.programs.shape != (
+        metadata.response_gene_count,
         config.component_count,
     ):
         raise ValueError("response-program bank has the wrong shape")
-    if not np.array_equal(response_gene_ids, program_gene_ids):
+
+
+def _validate_coordinate_identity(
+    residuals: np.ndarray,
+    archive: _ResidualCoordinateArchive,
+    programs: _ResponseProgramArchive,
+    residual_metadata: MatchedControlResidualMetadata,
+    program_metadata: ResponseProgramBankMetadata,
+    config: ResponseCoordinateConfig,
+) -> None:
+    """Reject changed bytes, axes, splits, or component counts."""
+    if set(archive.split_labels.tolist()) != {"fit", "tune"}:
+        raise ValueError("response coordinates may use only fit and tune cells")
+    if not np.array_equal(archive.response_gene_ids, programs.response_gene_ids):
         raise ValueError("response-program and residual gene axes differ")
     if program_metadata.component_count != config.component_count:
         raise ValueError("response-program rank differs from coordinate rank")
@@ -438,18 +483,57 @@ def _load_coordinate_inputs(
         != program_metadata.response_gene_ids_sha256
     ):
         raise ValueError("response-program and residual gene digests differ")
-    if typed_array_sha256(cellwise_residuals) != (
-        residual_metadata.cellwise_residuals_sha256
-    ):
+    if typed_array_sha256(residuals) != residual_metadata.cellwise_residuals_sha256:
         raise ValueError("cellwise residual bytes changed")
+
+
+def _load_coordinate_inputs(
+    residual_archive_path: Path,
+    residual_cells_path: Path,
+    residual_metadata_path: Path,
+    response_program_bank_path: Path,
+    response_program_metadata_path: Path,
+    config: ResponseCoordinateConfig,
+) -> _CoordinateInputs:
+    """Load and validate every artifact consumed by coordinate fitting."""
+    residual_metadata = MatchedControlResidualMetadata.model_validate_json(
+        residual_metadata_path.read_text(encoding="utf-8")
+    )
+    program_metadata = ResponseProgramBankMetadata.model_validate_json(
+        response_program_metadata_path.read_text(encoding="utf-8")
+    )
+
+    residual_archive = _read_residual_coordinate_archive(residual_archive_path)
+    program_archive = _read_response_program_archive(response_program_bank_path)
+    cellwise_residuals = np.load(
+        residual_cells_path,
+        mmap_mode="r",
+        allow_pickle=False,
+    )
+
+    _validate_coordinate_shapes(
+        cellwise_residuals,
+        residual_archive,
+        program_archive,
+        residual_metadata,
+        config,
+    )
+    _validate_coordinate_identity(
+        cellwise_residuals,
+        residual_archive,
+        program_archive,
+        residual_metadata,
+        program_metadata,
+        config,
+    )
 
     return _CoordinateInputs(
         cellwise_residuals=cellwise_residuals,
-        cell_ids=cell_ids,
-        perturbation_labels=perturbation_labels,
-        split_labels=split_labels,
-        response_gene_ids=response_gene_ids,
-        response_programs=response_programs,
+        cell_ids=residual_archive.cell_ids,
+        perturbation_labels=residual_archive.perturbation_labels,
+        split_labels=residual_archive.split_labels,
+        response_gene_ids=residual_archive.response_gene_ids,
+        response_programs=program_archive.programs,
         residual_metadata=residual_metadata,
         program_metadata=program_metadata,
     )
@@ -465,6 +549,8 @@ def build_response_coordinates(
     *,
     device: str = "cuda",
 ) -> ResponseCoordinates:
+    """Build response coordinates and bind them to validated source artifacts."""
+
     inputs = _load_coordinate_inputs(
         residual_archive_path,
         residual_cells_path,
@@ -541,6 +627,8 @@ def write_response_coordinates(
     metadata_destination: Path,
     coordinates: ResponseCoordinates,
 ) -> None:
+    """Write response-coordinate arrays and metadata deterministically."""
+
     write_deterministic_npz(
         destination,
         decoder=coordinates.decoder,

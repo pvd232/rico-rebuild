@@ -407,6 +407,8 @@ def _prepare_projection_kernel(
     bank: _ProgramBank,
     device: str,
 ) -> DenseNNLSKernel:
+    """Prepare the control-program NNLS kernel and reset GPU measurements."""
+
     execution_device = torch.device(device)
     if execution_device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
@@ -495,6 +497,8 @@ def _project_selected_cells(
 
 
 def _peak_device_memory(kernel: DenseNNLSKernel) -> int:
+    """Return peak allocated CUDA bytes, or zero for a CPU kernel."""
+
     device = kernel.basis.device
     if device.type != "cuda":
         return 0
