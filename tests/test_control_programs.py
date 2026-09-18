@@ -36,11 +36,10 @@ from rico.domain.k562.gene_panels import (
     ExcludedGene,
     GeneVariability,
 )
-from rico.hashing import ordered_strings_sha256, typed_array_sha256
-from rico.plans.k562.control_programs import (
-    declare_control_program_bank_experiment,
-    declare_control_program_bank_materialization_experiment,
+from rico.experiments.k562.control_programs import (
+    declare_control_program_experiment,
 )
+from rico.hashing import ordered_strings_sha256, typed_array_sha256
 
 
 def _write_slim_atlas(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -599,7 +598,7 @@ def test_control_program_plan_requires_download_root_closure(tmp_path: Path) -> 
         data_role="training",
     )
 
-    selected = declare_control_program_bank_experiment(
+    selected = declare_control_program_experiment(
         slim_atlas=slim_atlas,
         control_program_panel=panel,
     ).variants["canonical"]
@@ -613,51 +612,5 @@ def test_control_program_plan_requires_download_root_closure(tmp_path: Path) -> 
     assert isinstance(residual_stage.spec, BuildSpecDraft)
     assert isinstance(bank_stage.spec, BuildSpecDraft)
     assert residual_stage.spec.input_roots == "download"
-    assert bank_stage.spec.input_roots == "download"
-    assert selected.estimator.output_name == "control_program_bank"
-
-
-def test_program_bank_materialization_does_not_rebuild_residuals(
-    tmp_path: Path,
-) -> None:
-    """Consume the accepted residual receipt in the only cNMF stage."""
-    residual_run = _run_ref(tmp_path, "c")
-    residuals = run_artifact(
-        residual_run,
-        StageArtifactRef(
-            stage_id="build_control_residuals",
-            artifact_name="control_residuals",
-        ),
-        path="inputs/programs/control_residuals.npz",
-        data_role="training",
-    )
-    metadata = run_artifact(
-        residual_run,
-        StageArtifactRef(
-            stage_id="build_control_residuals",
-            artifact_name="control_residuals_metadata",
-        ),
-        path="inputs/programs/control_residuals.json",
-        data_role="training",
-    )
-    panel = run_artifact(
-        _run_ref(tmp_path, "d"),
-        StageArtifactRef(
-            stage_id="build_control_program_panel",
-            artifact_name="control_program_panel",
-        ),
-        path="inputs/programs/control_program_panel.json",
-        data_role="training",
-    )
-
-    selected = declare_control_program_bank_materialization_experiment(
-        control_residuals=residuals,
-        control_residuals_metadata=metadata,
-        control_program_panel=panel,
-    ).variants["canonical"]
-
-    assert tuple(selected.stages) == ("build_control_program_bank",)
-    bank_stage = selected.stages["build_control_program_bank"]
-    assert isinstance(bank_stage.spec, BuildSpecDraft)
     assert bank_stage.spec.input_roots == "download"
     assert selected.estimator.output_name == "control_program_bank"

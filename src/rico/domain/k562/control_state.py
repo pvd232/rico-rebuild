@@ -270,19 +270,8 @@ class _SelectedCells:
 
 
 def read_perturbation_split_order(path: Path) -> PerturbationSplitOrder:
-    """Read the retained split archive into one validated typed partition."""
-    with np.load(path, allow_pickle=False) as archive:
-        required = {"perts_fit", "perts_tune", "perts_hold"}
-        missing = required.difference(archive.files)
-        if missing:
-            raise ValueError(
-                f"perturbation split archive lacks required members: {sorted(missing)}"
-            )
-        return PerturbationSplitOrder(
-            fit=tuple(np.asarray(archive["perts_fit"]).astype(str).tolist()),
-            tune=tuple(np.asarray(archive["perts_tune"]).astype(str).tolist()),
-            hold=tuple(np.asarray(archive["perts_hold"]).astype(str).tolist()),
-        )
+    """Read the pinned split declaration into one validated typed partition."""
+    return PerturbationSplitOrder.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def _load_program_bank(

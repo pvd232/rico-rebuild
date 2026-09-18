@@ -1,0 +1,128 @@
+"""Declare the complete K562 response-reconstruction execution graph."""
+
+from viper.authoring import (
+    ExperimentDraft,
+    StageDraft,
+    StageInputDraft,
+    download,
+    experiment,
+    replicate,
+    variant,
+)
+from viper.http import HttpRequestSpec, HttpRetrievalPolicy
+from viper.outputs import StageOutputs, output
+
+from rico.artifact_loaders.path_file import load as load_path
+from rico.config import ResponseProgramBankConfig
+from rico.experiments.k562.control_programs import control_program_stages
+from rico.experiments.k562.control_state import control_state_stages
+from rico.experiments.k562.response_coordinates import response_coordinate_stage
+from rico.experiments.k562.response_programs import response_program_stage
+
+SPLIT_SOURCE_COMMIT = "86e0bc001e66ff9c4f1774ab2c3b35c9f22b6624"
+SPLIT_REQUEST = HttpRequestSpec.model_validate(
+    {
+        "url": (
+            "https://raw.githubusercontent.com/pvd232/MANTRA/"
+            f"{SPLIT_SOURCE_COMMIT}/data/contracts/surfaces/gears/5k/"
+            "split_contract.json"
+        ),
+        "version": f"MANTRA-{SPLIT_SOURCE_COMMIT}",
+        "expected_body_sha256": (
+            "3428e2a5b29bc9a7299cd1334e6acb260dbfb95a09bd79b6ea34d233c250949c"
+        ),
+        "expected_body_bytes": 27_192,
+    }
+)
+SPLIT_POLICY = HttpRetrievalPolicy(
+    allowed_schemes=frozenset({"https"}),
+    allowed_hosts=frozenset({"raw.githubusercontent.com"}),
+    allowed_ports=frozenset({443}),
+    accepted_statuses=frozenset({200}),
+    max_redirects=0,
+    max_body_bytes=27_192,
+    timeout_seconds=60,
+)
+
+
+def declare_perturbation_split_download() -> StageDraft:
+    """Declare the pinned fit, tune, and hold perturbation partition."""
+    return download(
+        stage_id="download_perturbation_splits",
+        inputs={"perturbation_splits": SPLIT_REQUEST},
+        outputs=StageOutputs.model_validate(
+            {
+                "perturbation_splits": output(
+                    path="splits/perturbation_splits.json",
+                    loader=load_path,
+                    data_role="training",
+                )
+            }
+        ),
+        policy=SPLIT_POLICY,
+    )
+
+
+def declare_response_reconstruction_experiment(
+    *,
+    slim_atlas: StageInputDraft,
+    control_program_panel: StageInputDraft,
+    response_program_panel: StageInputDraft,
+) -> ExperimentDraft:
+    """Connect every response build from canonical inputs through coordinates."""
+    splits = declare_perturbation_split_download()
+    programs = control_program_stages(
+        slim_atlas=slim_atlas,
+        control_program_panel=control_program_panel,
+    )
+    control_bank = programs["build_control_program_bank"]
+    control_state = control_state_stages(
+        slim_atlas=slim_atlas,
+        control_program_bank=control_bank.outputs["control_program_bank"],
+        control_program_bank_metadata=control_bank.outputs[
+            "control_program_bank_metadata"
+        ],
+        response_program_panel=response_program_panel,
+        perturbation_splits=splits.outputs["perturbation_splits"],
+    )
+    matched = control_state["build_matched_control_residuals"]
+    response_bank = response_program_stage(
+        stage_id="build_response_program_bank",
+        config=ResponseProgramBankConfig(),
+        matched_control_residuals=matched.outputs["matched_control_residuals"],
+        matched_control_residuals_metadata=matched.outputs[
+            "matched_control_residuals_metadata"
+        ],
+        response_program_panel=response_program_panel,
+    )
+    coordinates = response_coordinate_stage(
+        matched_control_residuals=matched.outputs["matched_control_residuals"],
+        matched_control_residual_cells=matched.outputs[
+            "matched_control_residual_cells"
+        ],
+        matched_control_residuals_metadata=matched.outputs[
+            "matched_control_residuals_metadata"
+        ],
+        response_program_bank=response_bank.outputs["response_program_bank"],
+        response_program_bank_metadata=response_bank.outputs[
+            "response_program_bank_metadata"
+        ],
+    )
+    stages = {
+        "download_perturbation_splits": splits,
+        **programs,
+        **control_state,
+        "build_response_program_bank": response_bank,
+        "build_response_coordinates": coordinates,
+    }
+    return experiment(
+        experiment_id="k562_response_reconstruction",
+        variants=(
+            variant(
+                "canonical",
+                stages=stages,
+                estimator=coordinates.outputs["response_coordinates"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )

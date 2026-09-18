@@ -16,7 +16,7 @@ from rico.config import ResponseProgramBankConfig
 from rico.stages.k562.response_programs import response_program_bank
 
 
-def _response_program_stage(
+def response_program_stage(
     *,
     stage_id: str,
     config: ResponseProgramBankConfig,
@@ -61,14 +61,14 @@ def declare_response_program_experiment(
 ) -> ExperimentDraft:
     """Compare sparse response programs with the zero-threshold ablation."""
 
-    sparse = _response_program_stage(
+    sparse = response_program_stage(
         stage_id="build_sparse_response_program_bank",
         config=ResponseProgramBankConfig(),
         matched_control_residuals=matched_control_residuals,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
         response_program_panel=response_program_panel,
     )
-    dense = _response_program_stage(
+    dense = response_program_stage(
         stage_id="build_dense_response_program_ablation",
         config=ResponseProgramBankConfig(sparsity_weight=0.0),
         matched_control_residuals=matched_control_residuals,
