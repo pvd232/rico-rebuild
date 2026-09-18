@@ -56,14 +56,14 @@ DEFAULT_GEARS_RUN = (
     "01M2TYKPTG94GV4J0DRFWKMM1G/resolved.yaml"
 )
 DEFAULT_IEG_RUN = (
-    "viper://machina/rico@cfe7fcbca3488dac227fa00041c90b2772112f1179194985c6cb55f061276c03/"
-    "experiments/k562_gene_panel_source_rebuild_v1/runs/canonical/"
-    "01M2TWEHDNC9P1MRZ7SKD5PNTD/resolved.yaml"
+    "viper://machina/rico@aa8b7de1fb43fbef08e42a4174c2164ac7357bd79a7eea22862dbe977e565e8f/"
+    "experiments/k562_immediate_early_gene_source/runs/canonical/"
+    "01M2TYXHE0C6JBAA8TNBC816S6/resolved.yaml"
 )
 DEFAULT_SPLIT_RUN = (
-    "viper://machina/rico@2e15254cc839b8aed2baa40d3b0cd81294a328dfb82690ec6fe89cce1005ae7b/"
-    "experiments/k562_response_reconstruction_dynamic_control_state/runs/canonical/"
-    "01M2TCW9MM3AA07RHMRF2NWGSQ/resolved.yaml"
+    "viper://machina/rico@17fe6e98e12f6a8ab4d52b9de67b582b65a0a8515f2fbc42df86ac479361e769/"
+    "experiments/k562_perturbation_split_source/runs/canonical/"
+    "01M2TYYAW133YRDEYQQCAR21PS/resolved.yaml"
 )
 DEFAULT_RECEIPT = Path("runs/final_gpu_replay_receipt.json")
 
