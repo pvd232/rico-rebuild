@@ -22,12 +22,16 @@ from rico.commands.response_reconstruction import execute_response_reconstructio
 from rico.cuda_capacity import CudaCapacityCheck, require_replay_cuda_capacity
 from rico.domain.k562.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
+from rico.experiments.k562.response_reconstruction import (
+    declare_perturbation_split_source_experiment,
+)
 from rico.files import write_bytes_atomic
 from rico.plans.k562.core83 import core83_plan
 from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
 from rico.plans.k562.gene_panels import (
     declare_gears_download_experiment,
     declare_gene_panel_build_experiment,
+    declare_immediate_early_gene_experiment,
 )
 from rico.plans.k562.hopfield import hopfield_plan
 from rico.plans.k562.response40 import response40_plan
@@ -151,6 +155,7 @@ def execute_replay(
     immediate_early_gene_run: str = DEFAULT_IEG_RUN,
     perturbation_split_run: str = DEFAULT_SPLIT_RUN,
     refresh_gears: bool = False,
+    refresh_private_sources: bool = False,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
     original_phase1_artifact: str = "predictions",
@@ -162,8 +167,6 @@ def execute_replay(
     """Run the final reconstruction sequence and retain every run reference."""
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
     slim_atlas_reference = _run_reference(root, slim_atlas_run)
-    ieg_reference = _run_reference(root, immediate_early_gene_run)
-    split_reference = _run_reference(root, perturbation_split_run)
     original_phase1_reference = (
         _run_reference(root, original_phase1_run)
         if original_phase1_run is not None
@@ -175,6 +178,30 @@ def execute_replay(
         else None
     )
     source, environment, capacity = _cuda_environment(root)
+    ieg_reference = (
+        execution.run(
+            plan(
+                experiment=declare_immediate_early_gene_experiment(),
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        ).reference
+        if refresh_private_sources and not preflight_only
+        else _run_reference(root, immediate_early_gene_run)
+    )
+    split_reference = (
+        execution.run(
+            plan(
+                experiment=declare_perturbation_split_source_experiment(),
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
+        ).reference
+        if refresh_private_sources and not preflight_only
+        else _run_reference(root, perturbation_split_run)
+    )
     gears_reference = (
         execution.run(
             plan(
@@ -506,6 +533,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--immediate-early-gene-run", default=DEFAULT_IEG_RUN)
     parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
     parser.add_argument("--refresh-gears", action="store_true")
+    parser.add_argument("--refresh-private-sources", action="store_true")
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
     parser.add_argument("--original-phase1-artifact", default="predictions")
@@ -531,6 +559,7 @@ def main() -> None:
         immediate_early_gene_run=arguments.immediate_early_gene_run,
         perturbation_split_run=arguments.perturbation_split_run,
         refresh_gears=arguments.refresh_gears,
+        refresh_private_sources=arguments.refresh_private_sources,
         original_phase1_run=arguments.original_phase1_run,
         original_phase1_stage=arguments.original_phase1_stage,
         original_phase1_artifact=arguments.original_phase1_artifact,

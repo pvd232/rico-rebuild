@@ -77,6 +77,22 @@ def declare_perturbation_split_download() -> StageDraft:
     )
 
 
+def declare_perturbation_split_source_experiment() -> ExperimentDraft:
+    """Acquire the private MANTRA perturbation split once."""
+    splits = declare_perturbation_split_download()
+    return experiment(
+        experiment_id="k562_perturbation_split_source",
+        variants=(
+            variant(
+                "canonical",
+                stages=(splits,),
+                estimator=splits.outputs["perturbation_splits"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
 def declare_response_reconstruction_experiment(
     *,
     slim_atlas: StageInputDraft,

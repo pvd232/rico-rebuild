@@ -226,6 +226,22 @@ def declare_gears_download_experiment() -> ExperimentDraft:
     )
 
 
+def declare_immediate_early_gene_experiment() -> ExperimentDraft:
+    """Acquire and validate the private MANTRA IEG source once."""
+    source, parsed = declare_immediate_early_gene_build()
+    return experiment(
+        experiment_id="k562_immediate_early_gene_source",
+        variants=(
+            variant(
+                "canonical",
+                stages=(source, parsed),
+                estimator=parsed.outputs["immediate_early_genes"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
 def declare_gene_panel_experiment(
     *,
     raw_atlas: RunArtifactDraft,

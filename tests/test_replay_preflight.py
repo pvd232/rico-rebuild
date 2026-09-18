@@ -66,10 +66,10 @@ def test_preflight_only_resolves_every_external_run_before_execution(
     assert resolved == [
         "raw",
         "slim",
-        "ieg",
-        "splits",
         "original",
         "bridge",
+        "ieg",
+        "splits",
         "gears",
     ]
     assert result["status"] == "preflight_passed"
