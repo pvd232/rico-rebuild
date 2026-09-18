@@ -24,7 +24,7 @@ from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
 from rico.files import write_bytes_atomic
 from rico.plans.k562.core83 import core83_plan
 from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
-from rico.plans.k562.gene_panels import declare_gene_panel_experiment
+from rico.plans.k562.gene_panels import declare_gene_panel_build_experiment
 from rico.plans.k562.hopfield import hopfield_plan
 from rico.plans.k562.response40 import response40_plan
 from rico.plans.k562.response_targets import response_target_bundle_plan
@@ -40,6 +40,11 @@ DEFAULT_SLIM_ATLAS_RUN = (
     "viper://machina/rico@0af202764e58e16c7daae9768eee8814600c1e21a273ec14ac79756e52f9641c/"
     "experiments/k562_atlas_slim_build/runs/canonical/"
     "01M2QQ316ET91MR4AGDCZTET6K/resolved.yaml"
+)
+DEFAULT_GEARS_RUN = (
+    "viper://machina/rico@a6f7089214cfa79c205b5cdddd2e74ea9adec73d1fe9cd140d6cfb272643544f/"
+    "experiments/k562_gears_download/runs/harvard_dataverse_7458695/"
+    "01M2MX3AZT9ACGJP9B7RWVMFZ9/resolved.yaml"
 )
 DEFAULT_RECEIPT = Path("runs/final_gpu_replay_receipt.json")
 
@@ -120,6 +125,7 @@ def execute_replay(
     receipt_path: Path,
     raw_atlas_run: str = DEFAULT_RAW_ATLAS_RUN,
     slim_atlas_run: str = DEFAULT_SLIM_ATLAS_RUN,
+    gears_run: str = DEFAULT_GEARS_RUN,
     gene_panel_run: str | None = None,
     original_phase1_run: str | None = None,
     original_phase1_stage: str = "infer_hopfield",
@@ -132,6 +138,7 @@ def execute_replay(
     source, environment = _cuda_environment(root)
     raw_atlas_reference = _run_reference(root, raw_atlas_run)
     slim_atlas_reference = _run_reference(root, slim_atlas_run)
+    gears_reference = _run_reference(root, gears_run)
     receipt: dict[str, Any] = {
         "schema_version": 1,
         "status": "running",
@@ -139,6 +146,7 @@ def execute_replay(
         "tracked_inputs": {
             "raw_atlas": raw_atlas_reference.model_dump(mode="json"),
             "slim_atlas": slim_atlas_reference.model_dump(mode="json"),
+            "gears": gears_reference.model_dump(mode="json"),
         },
         "runs": [],
     }
@@ -156,7 +164,7 @@ def execute_replay(
         if gene_panel_run is None:
             panel_result = execution.run(
                 plan(
-                    experiment=declare_gene_panel_experiment(
+                    experiment=declare_gene_panel_build_experiment(
                         raw_atlas=_artifact(
                             raw_atlas_reference,
                             stage_id="download_k562_gwps",
@@ -168,6 +176,12 @@ def execute_replay(
                             stage_id="select_cells",
                             artifact_name="cell_qc",
                             path="inputs/k562/cell_qc.json",
+                        ),
+                        gears_archive=_artifact(
+                            gears_reference,
+                            stage_id="download_gears_k562",
+                            artifact_name="gears_archive",
+                            path="inputs/k562/replogle_k562_essential.zip",
                         ),
                     ),
                     source=source,
@@ -424,6 +438,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--receipt", type=Path, default=DEFAULT_RECEIPT)
     parser.add_argument("--raw-atlas-run", default=DEFAULT_RAW_ATLAS_RUN)
     parser.add_argument("--slim-atlas-run", default=DEFAULT_SLIM_ATLAS_RUN)
+    parser.add_argument("--gears-run", default=DEFAULT_GEARS_RUN)
     parser.add_argument("--gene-panel-run")
     parser.add_argument("--original-phase1-run")
     parser.add_argument("--original-phase1-stage", default="infer_hopfield")
@@ -445,6 +460,7 @@ def main() -> None:
         receipt_path=receipt_path,
         raw_atlas_run=arguments.raw_atlas_run,
         slim_atlas_run=arguments.slim_atlas_run,
+        gears_run=arguments.gears_run,
         gene_panel_run=arguments.gene_panel_run,
         original_phase1_run=arguments.original_phase1_run,
         original_phase1_stage=arguments.original_phase1_stage,
