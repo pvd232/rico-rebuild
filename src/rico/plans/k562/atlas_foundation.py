@@ -84,13 +84,29 @@ def declare_atlas_build_pipeline(
             }
         ),
     )
-    slim = stage(
+    slim = _declare_slim_atlas_stage(
+        raw_atlas=raw_atlas,
+        cell_qc=quality_control.outputs["cell_qc"],
+    )
+    return {
+        "select_cells": quality_control,
+        "build_slim_atlas": slim,
+    }
+
+
+def _declare_slim_atlas_stage(
+    *,
+    raw_atlas: RunArtifactDraft | StageDraftOutputRef,
+    cell_qc: RunArtifactDraft | StageDraftOutputRef,
+):
+    """Build the canonical slim atlas from one already-selected cell set."""
+    return stage(
         slim_atlas,
         stage_id="build_slim_atlas",
         config=SlimAtlasConfig(),
         inputs={
             "raw_atlas": raw_atlas,
-            "cell_qc": quality_control.outputs["cell_qc"],
+            "cell_qc": cell_qc,
         },
         outputs=StageOutputs.model_validate(
             {
@@ -101,11 +117,8 @@ def declare_atlas_build_pipeline(
                 )
             }
         ),
+        input_roots="download",
     )
-    return {
-        "select_cells": quality_control,
-        "build_slim_atlas": slim,
-    }
 
 
 def declare_atlas_pipeline():
@@ -160,6 +173,26 @@ def declare_atlas_build_experiment(raw_atlas: RunArtifactDraft):
             variant(
                 "canonical",
                 stages=stages,
+                estimator=slim.outputs["slim_atlas"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_slim_atlas_materialization_experiment(
+    *,
+    raw_atlas: RunArtifactDraft,
+    cell_qc: RunArtifactDraft,
+):
+    """Materialize the canonical slim atlas from an accepted QC artifact."""
+    slim = _declare_slim_atlas_stage(raw_atlas=raw_atlas, cell_qc=cell_qc)
+    return experiment(
+        experiment_id="k562_atlas_slim_materialization",
+        variants=(
+            variant(
+                "canonical",
+                stages=(slim,),
                 estimator=slim.outputs["slim_atlas"],
             ),
         ),

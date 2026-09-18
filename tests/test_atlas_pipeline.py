@@ -21,9 +21,15 @@ from rico.plans.k562.atlas_foundation import (
     declare_atlas_download_experiment,
     declare_atlas_experiment,
     declare_atlas_pipeline,
+    declare_slim_atlas_materialization_experiment,
 )
 from viper.artifacts import StageArtifactRef
-from viper.authoring import DownloadSpecDraft, StageDraftOutputRef, run_artifact
+from viper.authoring import (
+    BuildSpecDraft,
+    DownloadSpecDraft,
+    StageDraftOutputRef,
+    run_artifact,
+)
 from viper.http import CustomHttpDraft, HttpContext
 from viper.references import LocalFileRef, ResolvedRunRef
 
@@ -289,4 +295,43 @@ def test_atlas_build_experiment_consumes_verified_download(tmp_path: Path) -> No
     assert tuple(selected.stages) == ("select_cells", "build_slim_atlas")
     assert selected.stages["select_cells"].spec.inputs["raw_atlas"] == raw_atlas
     assert selected.stages["build_slim_atlas"].spec.inputs["raw_atlas"] == raw_atlas
+    assert selected.estimator.output_name == "slim_atlas"
+
+
+def test_slim_materialization_uses_the_accepted_qc_artifact(tmp_path: Path) -> None:
+    """Rebuild only the slim H5AD without selecting a different cell set."""
+    producer = ResolvedRunRef(
+        sha256="a" * 64,
+        bytes=1,
+        stored_at=LocalFileRef(
+            workspace=tmp_path.resolve(),
+            store_id="b" * 32,
+            commit="c" * 64,
+            path="experiments/atlas/runs/canonical/run/resolved.yaml",
+        ),
+    )
+    raw_atlas = run_artifact(
+        producer,
+        StageArtifactRef(stage_id="download", artifact_name="raw_atlas"),
+        path="inputs/k562/raw_atlas.h5ad",
+        data_role="training",
+    )
+    cell_qc = run_artifact(
+        producer,
+        StageArtifactRef(stage_id="select_cells", artifact_name="cell_qc"),
+        path="inputs/k562/cell_qc.json",
+        data_role="training",
+    )
+
+    study = declare_slim_atlas_materialization_experiment(
+        raw_atlas=raw_atlas,
+        cell_qc=cell_qc,
+    )
+    selected = study.variants["canonical"]
+    slim = selected.stages["build_slim_atlas"]
+
+    assert tuple(selected.stages) == ("build_slim_atlas",)
+    assert isinstance(slim.spec, BuildSpecDraft)
+    assert slim.spec.inputs == {"raw_atlas": raw_atlas, "cell_qc": cell_qc}
+    assert slim.spec.input_roots == "download"
     assert selected.estimator.output_name == "slim_atlas"
