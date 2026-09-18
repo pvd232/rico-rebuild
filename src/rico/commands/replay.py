@@ -155,6 +155,7 @@ def execute_replay(
     gears_run: str = DEFAULT_GEARS_RUN,
     immediate_early_gene_run: str = DEFAULT_IEG_RUN,
     perturbation_split_run: str = DEFAULT_SPLIT_RUN,
+    gene_panel_run: str | None = None,
     refresh_gears: bool = False,
     refresh_private_sources: bool = False,
     original_phase1_run: str | None = None,
@@ -177,6 +178,9 @@ def execute_replay(
         _run_reference(root, mil_stack_bridge_run)
         if mil_stack_bridge_run is not None
         else None
+    )
+    gene_panel_reference = (
+        _run_reference(root, gene_panel_run) if gene_panel_run is not None else None
     )
     source, environment, capacity = _cuda_environment(root)
     ieg_reference = (
@@ -247,40 +251,41 @@ def execute_replay(
         return receipt
 
     try:
-        panel_result = execution.run(
-            plan(
-                experiment=declare_gene_panel_build_experiment(
-                    raw_atlas=_artifact(
-                        raw_atlas_reference,
-                        stage_id="download_k562_gwps",
-                        artifact_name="raw_atlas",
-                        path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
+        panel_run = gene_panel_reference
+        if panel_run is None:
+            panel_run = execution.run(
+                plan(
+                    experiment=declare_gene_panel_build_experiment(
+                        raw_atlas=_artifact(
+                            raw_atlas_reference,
+                            stage_id="download_k562_gwps",
+                            artifact_name="raw_atlas",
+                            path="inputs/k562/K562_essential_raw_singlecell_01.h5ad",
+                        ),
+                        cell_qc=_artifact(
+                            slim_atlas_reference,
+                            stage_id="select_cells",
+                            artifact_name="cell_qc",
+                            path="inputs/k562/cell_qc.json",
+                        ),
+                        gears_archive=_artifact(
+                            gears_reference,
+                            stage_id="download_gears_k562",
+                            artifact_name="gears_archive",
+                            path="inputs/k562/replogle_k562_essential.zip",
+                        ),
+                        immediate_early_genes=_artifact(
+                            ieg_reference,
+                            stage_id="build_immediate_early_gene_set",
+                            artifact_name="immediate_early_genes",
+                            path="inputs/k562/immediate_early_genes.json",
+                        ),
                     ),
-                    cell_qc=_artifact(
-                        slim_atlas_reference,
-                        stage_id="select_cells",
-                        artifact_name="cell_qc",
-                        path="inputs/k562/cell_qc.json",
-                    ),
-                    gears_archive=_artifact(
-                        gears_reference,
-                        stage_id="download_gears_k562",
-                        artifact_name="gears_archive",
-                        path="inputs/k562/replogle_k562_essential.zip",
-                    ),
-                    immediate_early_genes=_artifact(
-                        ieg_reference,
-                        stage_id="build_immediate_early_gene_set",
-                        artifact_name="immediate_early_genes",
-                        path="inputs/k562/immediate_early_genes.json",
-                    ),
+                    source=source,
+                    env=environment,
                 ),
-                source=source,
-                env=environment,
-            ),
-            repository_root=root,
-        )
-        panel_run = panel_result.reference
+                repository_root=root,
+            ).reference
         _record_run(receipt_path, receipt, "gene_panels", panel_run)
 
         response_result = execute_response_reconstruction(
@@ -535,6 +540,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--gears-run", default=DEFAULT_GEARS_RUN)
     parser.add_argument("--immediate-early-gene-run", default=DEFAULT_IEG_RUN)
     parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
+    parser.add_argument("--gene-panel-run")
     parser.add_argument("--refresh-gears", action="store_true")
     parser.add_argument("--refresh-private-sources", action="store_true")
     parser.add_argument("--original-phase1-run")
@@ -561,6 +567,7 @@ def main() -> None:
         gears_run=arguments.gears_run,
         immediate_early_gene_run=arguments.immediate_early_gene_run,
         perturbation_split_run=arguments.perturbation_split_run,
+        gene_panel_run=arguments.gene_panel_run,
         refresh_gears=arguments.refresh_gears,
         refresh_private_sources=arguments.refresh_private_sources,
         original_phase1_run=arguments.original_phase1_run,
