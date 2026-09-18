@@ -31,6 +31,7 @@ from rico.domain.k562.control_programs import (
     write_control_program_bank,
     write_control_residuals,
 )
+from rico.domain.k562.control_state import PerturbationSplitOrder
 from rico.domain.k562.gene_panels import (
     ControlProgramPanel,
     ExcludedGene,
@@ -40,6 +41,22 @@ from rico.experiments.k562.control_programs import (
     declare_control_program_experiment,
 )
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
+
+
+def test_perturbation_split_order_retains_source_surface_path() -> None:
+    """Retain the historical surface path without treating it as model input."""
+    record = PerturbationSplitOrder.model_validate(
+        {
+            "fit": ["FIT"],
+            "tune": ["TUNE"],
+            "hold": ["HOLD"],
+            "source_surface_npz": "sota5/artifacts/surface/gears5k/SURFACE_DELTAS.npz",
+        }
+    )
+
+    assert record.source_surface_npz == (
+        "sota5/artifacts/surface/gears5k/SURFACE_DELTAS.npz"
+    )
 
 
 def _write_slim_atlas(path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:

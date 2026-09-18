@@ -40,6 +40,11 @@ class ControlStateRecord(BaseModel):
 class PerturbationSplitOrder(ControlStateRecord):
     """Bind each perturbation to exactly one ordered benchmark split."""
 
+    source_surface_npz: str | None = Field(
+        default=None,
+        min_length=1,
+        description="Historical MANTRA surface path recorded by the source manifest.",
+    )
     fit: tuple[str, ...] = Field(
         min_length=1,
         description="Ordered perturbations whose response rows may train the model.",
