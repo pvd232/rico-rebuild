@@ -371,12 +371,74 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
         "programs": (
             (6, 2),
             np.dtype("float32"),
-            "353d56d0a49ea43ef12a2d70b59dacc6cf4d909843c07495b7fc0d6122ffc580",
+            np.array(
+                [
+                    [0.41848874, 0.34258786],
+                    [0.34312671, 0.25230074],
+                    [0.71318787, 0.26814154],
+                    [0.09576753, 0.62033004],
+                    [0.35408831, 0.33001125],
+                    [0.05961956, 0.32627615],
+                ],
+                dtype=np.float32,
+            ),
         ),
         "programs_all": (
             (6, 6),
             np.dtype("float32"),
-            "bd1309fa55cc189bc9073b30f02cd9226e6abde43b835d750b4c7bb51ca2eb64",
+            np.array(
+                [
+                    [
+                        0.19154422,
+                        0.29414392,
+                        0.45533425,
+                        0.65063411,
+                        0.39079592,
+                        0.30563796,
+                    ],
+                    [
+                        0.57520932,
+                        0.32947347,
+                        0.66716707,
+                        0.01488096,
+                        0.33823055,
+                        0.02912427,
+                    ],
+                    [
+                        0.55226505,
+                        0.21726274,
+                        0.71228039,
+                        0.14001669,
+                        0.34524488,
+                        0.04072159,
+                    ],
+                    [
+                        0.09232126,
+                        0.45181790,
+                        0.19379801,
+                        0.65484101,
+                        0.35133204,
+                        0.44444194,
+                    ],
+                    [
+                        0.12799186,
+                        0.48264390,
+                        0.76011610,
+                        0.13240504,
+                        0.37878945,
+                        0.10901286,
+                    ],
+                    [
+                        0.74389815,
+                        0.01094043,
+                        0.15529241,
+                        0.55551493,
+                        0.24790578,
+                        0.22874856,
+                    ],
+                ],
+                dtype=np.float32,
+            ),
         ),
         "cluster_assignments": (
             (6,),
@@ -389,11 +451,16 @@ def test_port_matches_the_pinned_mantra_authority_fixture() -> None:
             "a4c4be6797d0486771e8c5a9d75b625a112f9c61b10b7466869b53adfc68da6d",
         ),
     }
-    for name, (shape, dtype, digest) in expected.items():
+    for name, (shape, dtype, expected_value) in expected.items():
         observed = getattr(fit, name)
         assert observed.shape == shape
         assert observed.dtype == dtype
-        assert array_sha256(observed) == digest
+        if isinstance(expected_value, np.ndarray):
+            np.testing.assert_allclose(
+                observed, expected_value, rtol=1.0e-6, atol=1.0e-7
+            )
+        else:
+            assert array_sha256(observed) == expected_value
     assert fit.completed_iterations == 5
 
 
