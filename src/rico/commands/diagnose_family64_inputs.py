@@ -19,7 +19,7 @@ for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
             m.AnnData = object
         sys.modules[mod] = m
 
-from mantra.eval.eval import pearson_delta
+from rico.eval.metrics import pearson_delta
 from rico.domain.k562.hopfield import (
     HopfieldArrays,
     HopfieldEncoder,

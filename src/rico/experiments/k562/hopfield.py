@@ -114,6 +114,8 @@ def declare_hopfield_experiment(
     sources: HopfieldSourceArtifacts,
     *,
     device: Literal["cpu", "cuda"] = "cpu",
+    experiment_id: str = "k562_hopfield_v1938_source_replay",
+    variant_id: str = "family64_v1938",
 ) -> ExperimentDraft:
     """Connect explicit source artifacts through construction, train, and eval."""
 
@@ -254,10 +256,10 @@ def declare_hopfield_experiment(
         metrics=(HOLD_PEARSON_DELTA,),
     )
     return experiment(
-        experiment_id="k562_hopfield_v1938_source_replay",
+        experiment_id=experiment_id,
         variants=(
             variant(
-                "family64_v1938",
+                variant_id,
                 stages=(construction, training, inference, diagnostics, evaluation),
                 estimator=training.outputs["model"],
             ),

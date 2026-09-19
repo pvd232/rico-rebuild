@@ -19,8 +19,7 @@ from viper.resume import (
     save_resume_state,
 )
 from viper.stages import StageContext, build, diagnostic, eval, train
-
-from mantra.eval.eval import pearson_delta
+from rico.eval.metrics import pearson_delta
 from rico.domain.k562.hopfield import (
     CANONICAL_EVALUATOR,
     CANONICAL_SCORING_SURFACE,

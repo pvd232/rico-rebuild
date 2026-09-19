@@ -47,7 +47,7 @@ FAMILY64_WIDTH = 64
 RESPONSE_COORDINATE_COUNT = 210
 RESPONSE_GENE_COUNT = 5000
 CANONICAL_SCORING_SURFACE = "global_control_log1p_cp10k_pearson_delta"
-CANONICAL_EVALUATOR = "src/mantra/eval/eval.py::pearson_delta"
+CANONICAL_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
 HISTORICAL_SOURCE_COMMIT = "919db054d6b0a87815824a9e1702ad1e710632ff"
 HISTORICAL_MODEL_SOURCES = (
     "experiments/v1938_sota_clean_repro/src/step01/hopfield/encoder.py",
@@ -309,9 +309,12 @@ class HopfieldEvaluationConfig(DiagnosticConfig):
         default=CANONICAL_SCORING_SURFACE,
         description="Named response surface supplied only to the evaluation stage.",
     )
-    evaluator: Literal["src/mantra/eval/eval.py::pearson_delta"] = Field(
+    evaluator: Literal[
+        "src/rico/eval/metrics.py::pearson_delta",
+        "src/mantra/eval/eval.py::pearson_delta",
+    ] = Field(
         default=CANONICAL_EVALUATOR,
-        description="Canonical MANTRA function used to score every compared prediction.",
+        description="Canonical function used to score every compared prediction.",
     )
 
 
