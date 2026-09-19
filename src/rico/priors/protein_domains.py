@@ -12,11 +12,11 @@ from typing import Literal, Self
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from rico.config import ProteinDomainConfig
 from rico.domain.k562.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
-from rico.config import ProteinDomainConfig
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import (

@@ -45,7 +45,6 @@ def declare_ctrl19_holdout_experiment(
                 ),
             }
         ),
-        input_roots="download",
     )
     return experiment(
         experiment_id="k562_control_state_holdout",

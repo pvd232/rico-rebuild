@@ -46,7 +46,6 @@ def response40_stage(
                 ),
             }
         ),
-        input_roots="download",
     )
 
 

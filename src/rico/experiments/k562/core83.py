@@ -48,7 +48,6 @@ def core83_stage(
                 ),
             }
         ),
-        input_roots="download",
     )
 
 

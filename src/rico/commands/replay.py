@@ -194,6 +194,7 @@ def execute_replay(
     perturbation_split_run: str = DEFAULT_SPLIT_RUN,
     gene_panel_run: str | None = None,
     response_resume_run: str | None = None,
+    response_run: str | None = None,
     refresh_slim_atlas: bool = False,
     refresh_gears: bool = False,
     refresh_private_sources: bool = False,
@@ -203,6 +204,14 @@ def execute_replay(
     mil_stack_bridge_run: str | None = None,
     mil_stack_bridge_stage: str = "infer_hopfield_bridge",
     mil_stack_bridge_artifact: str = "predictions",
+    gene_catalog_run: str | None = None,
+    protein_domains_run: str | None = None,
+    interaction_family_run: str | None = None,
+    family64_run: str | None = None,
+    ctrl19_holdout_run: str | None = None,
+    response_target_bundle_run: str | None = None,
+    core83_run: str | None = None,
+    response40_run: str | None = None,
     preflight_only: bool = False,
 ) -> dict[str, Any]:
     """Run the final reconstruction sequence and retain every run reference."""
@@ -224,6 +233,51 @@ def execute_replay(
     response_resume_reference = (
         _run_reference(root, response_resume_run)
         if response_resume_run is not None
+        else None
+    )
+    response_run_reference = (
+        _run_reference(root, response_run)
+        if response_run is not None
+        else None
+    )
+    gene_catalog_reference = (
+        _run_reference(root, gene_catalog_run)
+        if gene_catalog_run is not None
+        else None
+    )
+    protein_domains_reference = (
+        _run_reference(root, protein_domains_run)
+        if protein_domains_run is not None
+        else None
+    )
+    interaction_family_reference = (
+        _run_reference(root, interaction_family_run)
+        if interaction_family_run is not None
+        else None
+    )
+    family64_reference = (
+        _run_reference(root, family64_run)
+        if family64_run is not None
+        else None
+    )
+    ctrl19_holdout_reference = (
+        _run_reference(root, ctrl19_holdout_run)
+        if ctrl19_holdout_run is not None
+        else None
+    )
+    response_target_bundle_reference = (
+        _run_reference(root, response_target_bundle_run)
+        if response_target_bundle_run is not None
+        else None
+    )
+    core83_reference = (
+        _run_reference(root, core83_run)
+        if core83_run is not None
+        else None
+    )
+    response40_reference = (
+        _run_reference(root, response40_run)
+        if response40_run is not None
         else None
     )
     source, environment, capacity = _cuda_environment(root)
@@ -340,14 +394,17 @@ def execute_replay(
             ).reference
         _record_run(receipt_path, receipt, "gene_panels", panel_run)
 
-        response_result = execute_response_reconstruction(
-            root,
-            slim_atlas_run=slim_atlas_reference,
-            gene_panel_run=panel_run,
-            perturbation_split_run=split_reference,
-            control_program_run=response_resume_reference,
-        )
-        response_reference = response_result.reference
+        if response_run_reference is not None:
+            response_reference = response_run_reference
+        else:
+            response_result = execute_response_reconstruction(
+                root,
+                slim_atlas_run=slim_atlas_reference,
+                gene_panel_run=panel_run,
+                perturbation_split_run=split_reference,
+                control_program_run=response_resume_reference,
+            )
+            response_reference = response_result.reference
         _record_run(
             receipt_path,
             receipt,
@@ -355,151 +412,200 @@ def execute_replay(
             response_reference,
         )
 
-        family_results = execute_family64_foundation(
-            root,
-            slim_atlas_artifact(root, slim_atlas_reference),
-            response_run=response_reference,
-            response_stage="build_response_target_base",
-            response_artifact="response_target_base",
-        )
-        for name in (
-            "gene_catalog",
-            "protein_domains",
-            "interaction_family",
-            "family64",
-        ):
+        if family64_reference is not None:
+            family_run = family64_reference
+            if gene_catalog_reference is not None:
+                _record_run(
+                    receipt_path,
+                    receipt,
+                    "family64_foundation.gene_catalog",
+                    gene_catalog_reference,
+                )
+            if protein_domains_reference is not None:
+                _record_run(
+                    receipt_path,
+                    receipt,
+                    "family64_foundation.protein_domains",
+                    protein_domains_reference,
+                )
+            if interaction_family_reference is not None:
+                _record_run(
+                    receipt_path,
+                    receipt,
+                    "family64_foundation.interaction_family",
+                    interaction_family_reference,
+                )
             _record_run(
                 receipt_path,
                 receipt,
-                f"family64_foundation.{name}",
-                family_results[name],
+                "family64_foundation.family64",
+                family_run,
             )
-        family_run = family_results["family64"]
+        else:
+            family_results = execute_family64_foundation(
+                root,
+                slim_atlas_artifact(root, slim_atlas_reference),
+                response_run=response_reference,
+                response_stage="build_response_target_base",
+                response_artifact="response_target_base",
+                gene_catalog_run=gene_catalog_reference,
+                protein_domains_run=protein_domains_reference,
+                interaction_family_run=interaction_family_reference,
+            )
+            for name in (
+                "gene_catalog",
+                "protein_domains",
+                "interaction_family",
+                "family64",
+            ):
+                _record_run(
+                    receipt_path,
+                    receipt,
+                    f"family64_foundation.{name}",
+                    family_results[name],
+                )
+            family_run = family_results["family64"]
 
-        ctrl19_result = execution.run(
-            ctrl19_holdout_plan(
-                control_state=_artifact(
-                    response_reference,
-                    stage_id="build_control_state_projection",
-                    artifact_name="control_state",
-                    path="inputs/control_state/control_state.npz",
+        if ctrl19_holdout_reference is not None:
+            ctrl19_run = ctrl19_holdout_reference
+            _record_run(receipt_path, receipt, "ctrl19_holdout", ctrl19_run)
+        else:
+            ctrl19_result = execution.run(
+                ctrl19_holdout_plan(
+                    control_state=_artifact(
+                        response_reference,
+                        stage_id="build_control_state_projection",
+                        artifact_name="control_state",
+                        path="inputs/control_state/control_state.npz",
+                    ),
+                    perturbation_splits=_artifact(
+                        split_reference,
+                        stage_id="download_perturbation_splits",
+                        artifact_name="perturbation_splits",
+                        path="inputs/splits/perturbation_splits.json",
+                    ),
+                    family64=_artifact(
+                        family_run,
+                        stage_id="assemble_family64_noninteraction",
+                        artifact_name="prior",
+                        path="inputs/priors/family64.npz",
+                    ),
+                    source=source,
+                    env=environment,
+                    config=Ctrl19HoldoutConfig(device="cuda"),
                 ),
-                perturbation_splits=_artifact(
-                    split_reference,
-                    stage_id="download_perturbation_splits",
-                    artifact_name="perturbation_splits",
-                    path="inputs/splits/perturbation_splits.json",
-                ),
-                family64=_artifact(
-                    family_run,
-                    stage_id="assemble_family64_noninteraction",
-                    artifact_name="prior",
-                    path="inputs/priors/family64.npz",
-                ),
-                source=source,
-                env=environment,
-                config=Ctrl19HoldoutConfig(device="cuda"),
-            ),
-            repository_root=root,
-        )
-        ctrl19_run = ctrl19_result.reference
-        _record_run(receipt_path, receipt, "ctrl19_holdout", ctrl19_run)
+                repository_root=root,
+            )
+            ctrl19_run = ctrl19_result.reference
+            _record_run(receipt_path, receipt, "ctrl19_holdout", ctrl19_run)
 
-        target_result = execution.run(
-            response_target_bundle_plan(
-                response_target_base=_artifact(
-                    response_reference,
-                    stage_id="build_response_target_base",
-                    artifact_name="response_target_base",
-                    path="inputs/responses/response_target_base.npz",
+        if response_target_bundle_reference is not None:
+            target_run = response_target_bundle_reference
+            _record_run(receipt_path, receipt, "response_target_bundle", target_run)
+        else:
+            target_result = execution.run(
+                response_target_bundle_plan(
+                    response_target_base=_artifact(
+                        response_reference,
+                        stage_id="build_response_target_base",
+                        artifact_name="response_target_base",
+                        path="inputs/responses/response_target_base.npz",
+                    ),
+                    response_target_base_metadata=_artifact(
+                        response_reference,
+                        stage_id="build_response_target_base",
+                        artifact_name="response_target_base_metadata",
+                        path="inputs/responses/response_target_base.json",
+                    ),
+                    ctrl19_holdout=_artifact(
+                        ctrl19_run,
+                        stage_id="predict_ctrl19_holdout",
+                        artifact_name="ctrl19_holdout",
+                        path="inputs/control_state/ctrl19_holdout.npz",
+                    ),
+                    ctrl19_holdout_metadata=_artifact(
+                        ctrl19_run,
+                        stage_id="predict_ctrl19_holdout",
+                        artifact_name="ctrl19_holdout_metadata",
+                        path="inputs/control_state/ctrl19_holdout.json",
+                    ),
+                    source=source,
+                    env=environment,
                 ),
-                response_target_base_metadata=_artifact(
-                    response_reference,
-                    stage_id="build_response_target_base",
-                    artifact_name="response_target_base_metadata",
-                    path="inputs/responses/response_target_base.json",
-                ),
-                ctrl19_holdout=_artifact(
-                    ctrl19_run,
-                    stage_id="predict_ctrl19_holdout",
-                    artifact_name="ctrl19_holdout",
-                    path="inputs/control_state/ctrl19_holdout.npz",
-                ),
-                ctrl19_holdout_metadata=_artifact(
-                    ctrl19_run,
-                    stage_id="predict_ctrl19_holdout",
-                    artifact_name="ctrl19_holdout_metadata",
-                    path="inputs/control_state/ctrl19_holdout.json",
-                ),
-                source=source,
-                env=environment,
-            ),
-            repository_root=root,
-        )
-        target_run = target_result.reference
-        _record_run(receipt_path, receipt, "response_target_bundle", target_run)
+                repository_root=root,
+            )
+            target_run = target_result.reference
+            _record_run(receipt_path, receipt, "response_target_bundle", target_run)
 
-        core83_result = execution.run(
-            core83_plan(
-                response_target_base=_artifact(
-                    response_reference,
-                    stage_id="build_response_target_base",
-                    artifact_name="response_target_base",
-                    path="inputs/core83/response_target_base.npz",
+        if core83_reference is not None:
+            core83_run = core83_reference
+            _record_run(receipt_path, receipt, "core83", core83_run)
+        else:
+            core83_result = execution.run(
+                core83_plan(
+                    response_target_base=_artifact(
+                        response_reference,
+                        stage_id="build_response_target_base",
+                        artifact_name="response_target_base",
+                        path="inputs/core83/response_target_base.npz",
+                    ),
+                    response_target_base_metadata=_artifact(
+                        response_reference,
+                        stage_id="build_response_target_base",
+                        artifact_name="response_target_base_metadata",
+                        path="inputs/core83/response_target_base.json",
+                    ),
+                    ctrl19_holdout=_artifact(
+                        ctrl19_run,
+                        stage_id="predict_ctrl19_holdout",
+                        artifact_name="ctrl19_holdout",
+                        path="inputs/core83/ctrl19_holdout.npz",
+                    ),
+                    ctrl19_holdout_metadata=_artifact(
+                        ctrl19_run,
+                        stage_id="predict_ctrl19_holdout",
+                        artifact_name="ctrl19_holdout_metadata",
+                        path="inputs/core83/ctrl19_holdout.json",
+                    ),
+                    source=source,
+                    env=environment,
                 ),
-                response_target_base_metadata=_artifact(
-                    response_reference,
-                    stage_id="build_response_target_base",
-                    artifact_name="response_target_base_metadata",
-                    path="inputs/core83/response_target_base.json",
-                ),
-                ctrl19_holdout=_artifact(
-                    ctrl19_run,
-                    stage_id="predict_ctrl19_holdout",
-                    artifact_name="ctrl19_holdout",
-                    path="inputs/core83/ctrl19_holdout.npz",
-                ),
-                ctrl19_holdout_metadata=_artifact(
-                    ctrl19_run,
-                    stage_id="predict_ctrl19_holdout",
-                    artifact_name="ctrl19_holdout_metadata",
-                    path="inputs/core83/ctrl19_holdout.json",
-                ),
-                source=source,
-                env=environment,
-            ),
-            repository_root=root,
-        )
-        core83_run = core83_result.reference
-        _record_run(receipt_path, receipt, "core83", core83_run)
+                repository_root=root,
+            )
+            core83_run = core83_result.reference
+            _record_run(receipt_path, receipt, "core83", core83_run)
 
-        response40_result = execution.run(
-            response40_plan(
-                response_target_base=_artifact(
-                    response_reference,
-                    stage_id="build_response_target_base",
-                    artifact_name="response_target_base",
-                    path="inputs/response40/response_target_base.npz",
+        if response40_reference is not None:
+            response40_run = response40_reference
+            _record_run(receipt_path, receipt, "response40", response40_run)
+        else:
+            response40_result = execution.run(
+                response40_plan(
+                    response_target_base=_artifact(
+                        response_reference,
+                        stage_id="build_response_target_base",
+                        artifact_name="response_target_base",
+                        path="inputs/response40/response_target_base.npz",
+                    ),
+                    response_block_definitions=_artifact(
+                        response_reference,
+                        stage_id="build_response_block_definitions",
+                        artifact_name="response_block_definitions",
+                        path="inputs/response40/response_block_definitions.npz",
+                    ),
+                    family64=_artifact(
+                        family_run,
+                        stage_id="assemble_family64_noninteraction",
+                        artifact_name="prior",
+                        path="inputs/response40/family64.npz",
+                    ),
+                    source=source,
+                    env=environment,
                 ),
-                response_block_definitions=_artifact(
-                    response_reference,
-                    stage_id="build_response_block_definitions",
-                    artifact_name="response_block_definitions",
-                    path="inputs/response40/response_block_definitions.npz",
-                ),
-                family64=_artifact(
-                    family_run,
-                    stage_id="assemble_family64_noninteraction",
-                    artifact_name="prior",
-                    path="inputs/response40/family64.npz",
-                ),
-                source=source,
-                env=environment,
-            ),
-            repository_root=root,
-        )
-        response40_run = response40_result.reference
-        _record_run(receipt_path, receipt, "response40", response40_run)
+                repository_root=root,
+            )
+            response40_run = response40_result.reference
+            _record_run(receipt_path, receipt, "response40", response40_run)
 
         original_predictions = None
         if original_phase1_reference is not None:
@@ -508,7 +614,7 @@ def execute_replay(
                 stage_id=original_phase1_stage,
                 artifact_name=original_phase1_artifact,
                 path="inputs/hopfield/original_phase1_predictions.npz",
-                data_role="benchmark",
+                data_role="eval",
             )
         bridge_predictions = None
         if mil_stack_bridge_reference is not None:
@@ -517,7 +623,7 @@ def execute_replay(
                 stage_id=mil_stack_bridge_stage,
                 artifact_name=mil_stack_bridge_artifact,
                 path="inputs/hopfield/mil_stack_bridge_predictions.npz",
-                data_role="benchmark",
+                data_role="eval",
             )
         hopfield_result = execution.run(
             hopfield_plan(
@@ -595,6 +701,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--perturbation-split-run", default=DEFAULT_SPLIT_RUN)
     parser.add_argument("--gene-panel-run")
     parser.add_argument("--response-resume-run")
+    parser.add_argument("--response-run")
     parser.add_argument("--refresh-slim-atlas", action="store_true")
     parser.add_argument("--refresh-gears", action="store_true")
     parser.add_argument("--refresh-private-sources", action="store_true")
@@ -604,6 +711,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--mil-stack-bridge-run")
     parser.add_argument("--mil-stack-bridge-stage", default="infer_hopfield_bridge")
     parser.add_argument("--mil-stack-bridge-artifact", default="predictions")
+    parser.add_argument("--gene-catalog-run")
+    parser.add_argument("--protein-domains-run")
+    parser.add_argument("--interaction-family-run")
+    parser.add_argument("--family64-run")
+    parser.add_argument("--ctrl19-holdout-run")
+    parser.add_argument("--response-target-bundle-run")
+    parser.add_argument("--core83-run")
+    parser.add_argument("--response40-run")
     parser.add_argument("--preflight-only", action="store_true")
     return parser
 
@@ -624,6 +739,7 @@ def main() -> None:
         perturbation_split_run=arguments.perturbation_split_run,
         gene_panel_run=arguments.gene_panel_run,
         response_resume_run=arguments.response_resume_run,
+        response_run=arguments.response_run,
         refresh_slim_atlas=arguments.refresh_slim_atlas,
         refresh_gears=arguments.refresh_gears,
         refresh_private_sources=arguments.refresh_private_sources,
@@ -633,6 +749,14 @@ def main() -> None:
         mil_stack_bridge_run=arguments.mil_stack_bridge_run,
         mil_stack_bridge_stage=arguments.mil_stack_bridge_stage,
         mil_stack_bridge_artifact=arguments.mil_stack_bridge_artifact,
+        gene_catalog_run=arguments.gene_catalog_run,
+        protein_domains_run=arguments.protein_domains_run,
+        interaction_family_run=arguments.interaction_family_run,
+        family64_run=arguments.family64_run,
+        ctrl19_holdout_run=arguments.ctrl19_holdout_run,
+        response_target_bundle_run=arguments.response_target_bundle_run,
+        core83_run=arguments.core83_run,
+        response40_run=arguments.response40_run,
         preflight_only=arguments.preflight_only,
     )
     print(_receipt_bytes(result).decode("utf-8"), end="")

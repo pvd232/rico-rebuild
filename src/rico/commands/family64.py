@@ -64,7 +64,7 @@ DEFAULT_RUNS = {
     ),
     "apid": (
         "experiments/prior_source_apid/runs/canonical/"
-        "01M2QKXBVZNP2PX3KX8DTMEJXF/resolved.yaml"
+        "01M2QM27K1F4BE0E1MY75PNTCH/resolved.yaml"
     ),
     "biogrid": (
         "experiments/prior_source_biogrid/runs/canonical/"
@@ -92,7 +92,7 @@ DEFAULT_RUNS = {
     ),
     "corum": (
         "experiments/prior_source_corum/runs/canonical/"
-        "01M2QFVTCETQAB9ZBX699MZG1V/resolved.yaml"
+        "01M2QFXWGFTCMYEV7S55B4B08M/resolved.yaml"
     ),
 }
 
@@ -180,6 +180,9 @@ def execute_family64_foundation(
     response_run: str | ResolvedRunRef,
     response_stage: str,
     response_artifact: str,
+    gene_catalog_run: str | ResolvedRunRef | None = None,
+    protein_domains_run: str | ResolvedRunRef | None = None,
+    interaction_family_run: str | ResolvedRunRef | None = None,
 ) -> dict[str, ResolvedRunRef]:
     source, environment = _environment(root)
     hgnc = _artifact(
@@ -189,25 +192,33 @@ def execute_family64_foundation(
         "source",
         "inputs/sources/hgnc_complete_set.json",
     )
-    gene_catalog_result = _execute(
-        root,
-        declare_gene_catalog_build_experiment(
-            slim_atlas=slim,
-            hgnc_complete_set=hgnc,
-        ),
-        source,
-        environment,
-    )
+    if gene_catalog_run is not None:
+        gene_catalog_reference = (
+            _run_reference(root, gene_catalog_run)
+            if isinstance(gene_catalog_run, str)
+            else gene_catalog_run
+        )
+    else:
+        gene_catalog_result = _execute(
+            root,
+            declare_gene_catalog_build_experiment(
+                slim_atlas=slim,
+                hgnc_complete_set=hgnc,
+            ),
+            source,
+            environment,
+        )
+        gene_catalog_reference = gene_catalog_result.reference
     catalog = _artifact(
         root,
-        gene_catalog_result.reference,
+        gene_catalog_reference,
         "build_k562_gene_catalog",
         "gene_catalog",
         "inputs/identifiers/gene_catalog.json",
     )
     requests = _artifact(
         root,
-        gene_catalog_result.reference,
+        gene_catalog_reference,
         "build_k562_gene_catalog",
         "uniprot_request_manifest",
         "inputs/identifiers/uniprot_feature_requests.json",
@@ -233,76 +244,100 @@ def execute_family64_foundation(
         )
         for pin in pins.chunks
     }
-    protein_result = _execute(
-        root,
-        declare_protein_domain_experiment(
-            gene_catalog=catalog,
-            request_manifest=requests,
-            source_index=source_index,
-            response_chunks=response_chunks,
-        ),
-        source,
-        environment,
-    )
-
-    interaction_ids = (
-        "biogrid",
-        "intact",
-        "huri",
-        "apid",
-        "complex_portal",
-        "comppi_interactions",
-        "comppi_localizations",
-    )
-    catalog_model = load_prior_source_catalog(
-        root / "evidence/priors/source_catalog.json"
-    )
-    source_by_id = {item.source_id: item for item in catalog_model.sources}
-    interaction_sources = {
-        source_id: _artifact(
-            root,
-            DEFAULT_RUNS[source_id],
-            f"download_{source_id}_{source_by_id[source_id].files[0].file_id}",
-            "source",
-            f"inputs/interactions/{source_by_id[source_id].files[0].filename}",
+    if protein_domains_run is not None:
+        protein_reference = (
+            _run_reference(root, protein_domains_run)
+            if isinstance(protein_domains_run, str)
+            else protein_domains_run
         )
-        for source_id in interaction_ids
-    }
-    identities = tuple(
-        _source_identity(root, source_id) for source_id in interaction_ids
-    )
-    corum_identity = _source_identity(root, "corum")
-    corum_source = _artifact(
-        root,
-        DEFAULT_RUNS["corum"],
-        f"download_corum_{source_by_id['corum'].files[0].file_id}",
-        "source",
-        f"inputs/interactions/{source_by_id['corum'].files[0].filename}",
-    )
-    interaction_result = _execute(
-        root,
-        declare_interaction_family_experiment(
-            InteractionSourceArtifacts(
+    else:
+        protein_result = _execute(
+            root,
+            declare_protein_domain_experiment(
                 gene_catalog=catalog,
                 request_manifest=requests,
-                interaction_sources=interaction_sources,
-                corum_source=corum_source,
+                source_index=source_index,
+                response_chunks=response_chunks,
             ),
-            InteractionBuildConfigs(
-                union=PpiUnionConfig(sources=identities),
-                spectral=CompressionConfig(),
-                corum=CorumConfig(source=corum_identity),
+            source,
+            environment,
+        )
+        protein_reference = protein_result.reference
+
+    if interaction_family_run is not None:
+        interaction_reference = (
+            _run_reference(root, interaction_family_run)
+            if isinstance(interaction_family_run, str)
+            else interaction_family_run
+        )
+    else:
+        interaction_ids = (
+            "biogrid",
+            "intact",
+            "huri",
+            "apid",
+            "complex_portal",
+            "comppi_interactions",
+            "comppi_localizations",
+        )
+        catalog_model = load_prior_source_catalog(
+            root / "evidence/priors/source_catalog.json"
+        )
+        source_by_id = {item.source_id: item for item in catalog_model.sources}
+        interaction_sources = {
+            source_id: _artifact(
+                root,
+                DEFAULT_RUNS[source_id],
+                f"download_{source_id}_{source_by_id[source_id].files[0].file_id}",
+                "source",
+                f"inputs/interactions/{source_by_id[source_id].files[0].filename}",
+            )
+            for source_id in interaction_ids
+        }
+        identities = tuple(
+            _source_identity(root, source_id) for source_id in interaction_ids
+        )
+        corum_identity = _source_identity(root, "corum")
+        corum_source = _artifact(
+            root,
+            DEFAULT_RUNS["corum"],
+            f"download_corum_{source_by_id['corum'].files[0].file_id}",
+            "source",
+            f"inputs/interactions/{source_by_id['corum'].files[0].filename}",
+        )
+        interaction_result = _execute(
+            root,
+            declare_interaction_family_experiment(
+                InteractionSourceArtifacts(
+                    gene_catalog=catalog,
+                    request_manifest=requests,
+                    interaction_sources=interaction_sources,
+                    corum_source=corum_source,
+                ),
+                InteractionBuildConfigs(
+                    union=PpiUnionConfig(sources=identities),
+                    spectral=CompressionConfig(),
+                    corum=CorumConfig(source=corum_identity),
+                ),
             ),
-        ),
-        source,
-        environment,
-    )
-    response_targets = _artifact(
+            source,
+            environment,
+        )
+        interaction_reference = interaction_result.reference
+
+    split_identity = _artifact(
         root,
         response_run,
         response_stage,
         response_artifact,
-        "inputs/responses/preliminary_targets.npz",
+        "inputs/responses/split_identity.npz",
+    )
+    coefficient_targets = _artifact(
+        root,
+        response_run,
+        response_stage,
+        response_artifact,
+        "inputs/responses/coefficient_targets.npz",
     )
     family_result = _execute(
         root,
@@ -336,36 +371,36 @@ def execute_family64_foundation(
                 ),
                 protein_domains=_artifact(
                     root,
-                    protein_result.reference,
+                    protein_reference,
                     "build_protein_domains",
                     "protein_domains",
                     "inputs/priors/protein_domains.npz",
                 ),
                 corum=_artifact(
                     root,
-                    interaction_result.reference,
+                    interaction_reference,
                     "compress_corum",
                     "corum",
                     "inputs/priors/corum.npz",
                 ),
                 ppi_spectral=_artifact(
                     root,
-                    interaction_result.reference,
+                    interaction_reference,
                     "compress_ppi_spectral",
                     "ppi_spectral",
                     "inputs/priors/ppi_spectral.npz",
                 ),
-                split_identity=response_targets,
-                coefficient_targets=response_targets,
+                split_identity=split_identity,
+                coefficient_targets=coefficient_targets,
             )
         ),
         source,
         environment,
     )
     return {
-        "gene_catalog": gene_catalog_result.reference,
-        "protein_domains": protein_result.reference,
-        "interaction_family": interaction_result.reference,
+        "gene_catalog": gene_catalog_reference,
+        "protein_domains": protein_reference,
+        "interaction_family": interaction_reference,
         "family64": family_result.reference,
     }
 

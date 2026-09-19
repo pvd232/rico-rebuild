@@ -16,10 +16,9 @@ from viper.authoring import (
 from viper.benchmark import RunArtifactDraft
 from viper.metrics import FloatComparator, MetricDependency, max, measure
 from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
-from viper.resume import load_resume_state
-
 from rico.artifact_loaders.path_bundle import load as load_bundle
 from rico.artifact_loaders.path_file import load as load_path
+from rico.artifact_loaders.resume_state import load as load_resume_state
 from rico.domain.k562.hopfield import (
     HopfieldConstructionConfig,
     HopfieldDiagnosticConfig,
@@ -51,6 +50,7 @@ class HopfieldSourceArtifacts:
     response_targets: Artifact
     response_targets_metadata: Artifact
     global_control_scoring_truth: Artifact
+    test: Artifact | None = None
     original_phase1_predictions: Artifact | None = None
     mil_stack_bridge_predictions: Artifact | None = None
 
@@ -89,9 +89,10 @@ class HopfieldInferenceOutputs(StageOutputs[OutputT], Generic[OutputT]):
     attention: OutputT
 
 
-class HopfieldEvaluationOutputs(EvalOutputs[OutputT], Generic[OutputT]):
+class HopfieldEvaluationOutputs(StageOutputs[OutputT], Generic[OutputT]):
     """Name evaluated candidate predictions and the PearsonDelta comparison."""
 
+    predictions: OutputT
     evaluation_report: OutputT
 
 
@@ -140,7 +141,6 @@ def declare_hopfield_experiment(
             ),
         ),
         file_access="declared",
-        input_roots="download",
     )
     training = stage(
         train_hopfield,
@@ -181,7 +181,6 @@ def declare_hopfield_experiment(
         metrics=(TUNE_CORRELATION,),
         objective=max(TUNE_CORRELATION),
         file_access="declared",
-        input_roots="download",
     )
     inference = stage(
         infer_hopfield,
@@ -195,16 +194,15 @@ def declare_hopfield_experiment(
             predictions=output(
                 path="hopfield/inference/predictions.npz",
                 loader=load_path,
-                data_role="benchmark",
+                data_role="eval",
             ),
             attention=output(
                 path="hopfield/inference/attention.json",
                 loader=load_path,
-                data_role="benchmark",
+                data_role="eval",
             ),
         ),
         file_access="declared",
-        input_roots="download",
     )
     diagnostics = stage(
         diagnose_hopfield,
@@ -221,13 +219,19 @@ def declare_hopfield_experiment(
             diagnostics=output(
                 path="hopfield/diagnostics/diagnostics.json",
                 loader=load_path,
-                data_role="benchmark",
+                data_role="eval",
             )
         ),
         file_access="declared",
-        input_roots="download",
+    )
+    test_artifact = (
+        sources.test
+        if sources.test is not None
+        else sources.global_control_scoring_truth
     )
     evaluation_inputs = {
+        "model": training.outputs["model"],
+        "test": test_artifact,
         "response_targets_metadata": sources.response_targets_metadata,
         "scoring_truth": sources.global_control_scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
@@ -243,10 +247,8 @@ def declare_hopfield_experiment(
     evaluation = stage(
         evaluate_hopfield,
         stage_id="evaluate_hopfield",
-        eval_id="hold_global_control",
         config=HopfieldEvaluationConfig(),
         inputs=evaluation_inputs,
-        split_inputs=("scoring_truth",),
         outputs=HopfieldEvaluationOutputs[OutputDraft](
             predictions=output(
                 path="hopfield/evaluation/candidate_hold_predictions.npz",
@@ -260,9 +262,7 @@ def declare_hopfield_experiment(
             ),
         ),
         metrics=(HOLD_PEARSON_DELTA,),
-        objective=max(HOLD_PEARSON_DELTA),
         file_access="declared",
-        input_roots="download",
     )
     return experiment(
         experiment_id="k562_hopfield_v1938_source_replay",
@@ -270,7 +270,7 @@ def declare_hopfield_experiment(
             variant(
                 "family64_v1938",
                 stages=(construction, training, inference, diagnostics, evaluation),
-                estimator=evaluation.outputs["predictions"],
+                estimator=training.outputs["model"],
             ),
         ),
         replicates=(replicate(seed=123_457),),

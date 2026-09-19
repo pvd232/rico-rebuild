@@ -404,10 +404,14 @@ def _prediction_payload(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]
         )
 
 
-@eval(config=HopfieldEvaluationConfig)
+@diagnostic(config=HopfieldEvaluationConfig)
 def evaluate_hopfield(context: StageContext[HopfieldEvaluationConfig]) -> None:
     """Score candidate and baselines on the same canonical global-control truth."""
 
+    if "model" in context.inputs:
+        context.inputs["model"].open("rb").close()
+    if "test" in context.inputs:
+        context.inputs["test"].open("rb").close()
     truth, truth_perts, truth_genes, response_target_bundle_id = (
         load_global_control_scoring_truth(
             context.inputs["scoring_truth"],

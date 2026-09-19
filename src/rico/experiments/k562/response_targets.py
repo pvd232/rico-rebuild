@@ -116,7 +116,6 @@ def response_target_bundle_stage(
                 ),
             }
         ),
-        input_roots="download",
     )
 
 

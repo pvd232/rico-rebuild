@@ -302,7 +302,7 @@ class HopfieldDiagnosticConfig(DiagnosticConfig):
     )
 
 
-class HopfieldEvaluationConfig(EvalConfig):
+class HopfieldEvaluationConfig(DiagnosticConfig):
     """Bind the replay to the canonical global-control PearsonDelta surface."""
 
     scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = Field(
