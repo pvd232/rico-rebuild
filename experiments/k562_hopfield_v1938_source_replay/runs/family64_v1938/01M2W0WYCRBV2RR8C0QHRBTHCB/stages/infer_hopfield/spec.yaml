@@ -1,0 +1,147 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  predictions:
+    kind: file
+    path: experiments/k562_hopfield_v1938_source_replay/runs/family64_v1938/01M2W0WYCRBV2RR8C0QHRBTHCB/artifacts/infer_hopfield/predictions/hopfield/inference/predictions.npz
+    relative_path: hopfield/inference/predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+  attention:
+    kind: file
+    path: experiments/k562_hopfield_v1938_source_replay/runs/family64_v1938/01M2W0WYCRBV2RR8C0QHRBTHCB/artifacts/infer_hopfield/attention/hopfield/inference/attention.json
+    relative_path: hopfield/inference/attention.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/k562/hopfield.py
+  symbol: infer_hopfield
+  sha256: 94ddcdecf66be6df4514847086be1d6e2e24d225e5f5eeb81d69c16ef6d96eab
+  bytes: 17964
+  dependencies:
+  - path: src/rico/domain/k562/response_targets.py
+    sha256: 2f251fdd65301c6bac7417d9a528f53a50237b282670d343fb7d15c67455ac00
+    bytes: 50013
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+config_type:
+  owner: workspace
+  path: src/rico/domain/k562/hopfield.py
+  symbol: HopfieldInferenceConfig
+  sha256: 875b4dc8ee4d4ed6711da8262af652e53e1e0118edce45f0441c606536585a1d
+  bytes: 43428
+  definition_sha256: f9ed6ffc3667a3035d1f8d9d38688b92579dbc13608b4c565e22517d453961a5
+  schema_sha256: f81649d81f40bfffa507c301fa539ada6b8d86e2490ca890d4ad068844655180
+reuse: never
+file_access: declared
+inputs:
+  core83:
+    kind: stored
+    pointer:
+      sha256: 35021ed1fa247d2ba7785e3df617aef2c7d54b907c10d7936f68c8bcb794a332
+      bytes: 519
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: 6f35bf2257838fbd33507a4ed48f73b3f93d218fe5e270cca08a8c876c383b56
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_core83/core83.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/core83.npz
+    data_role: training
+    materialization: attempt_workspace
+  response40:
+    kind: stored
+    pointer:
+      sha256: 9a35bd89d435f71a4f89550082532fc2e9691bdb8257d53d460f88aa905fa78e
+      bytes: 527
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: 59ddaf0cf95f5a4a9df44ded925d746e1bf0848224dca3cb98ccd234cd06e334
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response40/response40.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/response40.npz
+    data_role: training
+    materialization: attempt_workspace
+  family64:
+    kind: stored
+    pointer:
+      sha256: b8602e1783eb1ab03833083e32c3200fdd0be7146e8349b77b8fab655cfee4c7
+      bytes: 538
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: a95e5ea8f475520717e428a2dd7a526921a259ceacfaffb0df5d3b4cf84c50a8
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/assemble_family64_noninteraction/prior.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/family64.npz
+    data_role: training
+    materialization: attempt_workspace
+  response_targets:
+    kind: stored
+    pointer:
+      sha256: 445453969c2ef4dca9de2c9e622201d30458a27beeb189e0e53970d79db9ee89
+      bytes: 551
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: 06b559caadc82a31b1acf6e6e876013d37f0b7cef25ee427309fad3d39e84afd
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response_target_bundle/response_target_bundle.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/response_target_bundle.npz
+    data_role: training
+    materialization: attempt_workspace
+  response_targets_metadata:
+    kind: stored
+    pointer:
+      sha256: ecc9a7122786ee3ad6715cde54c9821659257f211f0ff7df7319dbaff90012e4
+      bytes: 560
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: d3ec89cd9c35df9415b4ecf9035ce20fa93994fbe67ae5eb8955fd0e65eb32af
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/response_target_bundle.json
+    data_role: training
+    materialization: attempt_workspace
+  model:
+    kind: future
+    producer_stage_id: train_hopfield
+    name: model
+input_roots: any
+config:
+  schema_version: 2
+  device: cpu
+  memory_split: fit
+  topk: 1600
+  temperature: 0.055

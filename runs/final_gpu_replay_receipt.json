@@ -1,0 +1,279 @@
+{
+  "preflight": {
+    "cuda_capacity": {
+      "device": "cuda",
+      "free_bytes": 23455662080,
+      "operation": "K562 source replay",
+      "ready": true,
+      "required_bytes": 20000000000,
+      "reserve_bytes": 4000000000,
+      "total_bytes": 23659151360,
+      "workload_bytes": 16000000000
+    },
+    "external_run_references_resolved": true
+  },
+  "repository_root": "/home/machina/rico",
+  "runs": [
+    {
+      "name": "gene_panels",
+      "reference": {
+        "bytes": 1008,
+        "kind": "resolved_run",
+        "sha256": "83116011ce5727856af8f2b2f887ace906aa61d62d30888e41961e795188172a",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/resolved.yaml",
+          "prefix": "viper",
+          "revision": "a5edd64d01a8c1f827d4d19d863cfe50cb7de15f9ac5c45a08269d4f4c9bc365",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "response_reconstruction",
+      "reference": {
+        "bytes": 1015,
+        "kind": "resolved_run",
+        "sha256": "17b5aab3a5ec6864a8f779f667a44d86e396e563b4a97e49e04d9268d44f6422",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C/resolved.yaml",
+          "prefix": "viper",
+          "revision": "a90d599458862f4de2d8e7586ccbe3b6ece4838e7bec7e715695a2f700afd996",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "family64_foundation.gene_catalog",
+      "reference": {
+        "bytes": 968,
+        "kind": "resolved_run",
+        "sha256": "4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_gene_catalog_build/runs/canonical/01M2VYA3R0BXCTYKS54WQGAA75/resolved.yaml",
+          "prefix": "viper",
+          "revision": "51224a240976006a59cebde20e98c650dbdb8454f0c510c4c7e3c513d9251c77",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "family64_foundation.protein_domains",
+      "reference": {
+        "bytes": 952,
+        "kind": "resolved_run",
+        "sha256": "a697e1d86e224c2c9433fe0039b16657780d7fbbadc99cef44fe6d4ff014cc4c",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/protein_domains/runs/canonical/01M2VYCG66XV992Y3THV4XKM38/resolved.yaml",
+          "prefix": "viper",
+          "revision": "276cca5d415903a45f7bd51ed2578ac06438df29b61b76af8849da12f1870b92",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "family64_foundation.interaction_family",
+      "reference": {
+        "bytes": 958,
+        "kind": "resolved_run",
+        "sha256": "027b8ab1bf28d485fa292aee4cef0bc3dc9d40506b983215d8670df8b996bc30",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX/resolved.yaml",
+          "prefix": "viper",
+          "revision": "62bb446e954e55ce0a842a026ff4a22c4ae03f3f3c9499b692556b0ff450a107",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "family64_foundation.family64",
+      "reference": {
+        "bytes": 968,
+        "kind": "resolved_run",
+        "sha256": "29cbd138e696eb49359d7dd27e6ae5f486570a589e39eff645291195d1020650",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/family64_noninteraction/runs/canonical/01M2VZG5R28P83VHNQQMQ763E0/resolved.yaml",
+          "prefix": "viper",
+          "revision": "b3376dfdcb7290c48aadaaca8c1475b77b88a417b18636fecd9f570f3d4ce775",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "ctrl19_holdout",
+      "reference": {
+        "bytes": 974,
+        "kind": "resolved_run",
+        "sha256": "60e02e96175387fed8c0f168ffe5b1918bdaf5faf6a1ca8b70538e6089c03449",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_control_state_holdout/runs/canonical/01M2W09Z9XZE7P7PCD6NXTGBW2/resolved.yaml",
+          "prefix": "viper",
+          "revision": "8b3206c69ae892f44e82cdc22d876fe6037185c8e91871cd518610cbaf9f0d90",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "response_target_bundle",
+      "reference": {
+        "bytes": 1020,
+        "kind": "resolved_run",
+        "sha256": "38c2b840fc6cbc22072f679250b1082a070ef1bd3c4f6122df39a7b0d75508f7",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_response_target_bundle_dynamic_control_state/runs/canonical/01M2W0C2Q7PDK4YSSE5SZEEHYF/resolved.yaml",
+          "prefix": "viper",
+          "revision": "93f053eca738ac84406c465288edb6208dc9c477a45d6a2f8038bafcea2a90d1",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "core83",
+      "reference": {
+        "bytes": 992,
+        "kind": "resolved_run",
+        "sha256": "ad079b728112b56af4c523f6d1fc9c12613295195346cd4687ea8507a9718d26",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_control_core_descriptor/runs/historical_v1938/01M2W0E6E4QTNNA3WYHS29FKTA/resolved.yaml",
+          "prefix": "viper",
+          "revision": "2148107714b866bf797bef3b33cbc749fe83d207b84cb2f6903a3eaaff6cdf8c",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "response40",
+      "reference": {
+        "bytes": 966,
+        "kind": "resolved_run",
+        "sha256": "b5387e5b2a428c07c82175d9096f6686e68e88ea1f2a17578302e1471e6d5853",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_response40/runs/historical_v1938/01M2W0FY73KG9AS3XWYK5RRT5G/resolved.yaml",
+          "prefix": "viper",
+          "revision": "836eff4e27af8e1fb181fb3ec7ae9261a346c57b11709211621bc7ef24798678",
+          "workspace": "rico"
+        }
+      }
+    },
+    {
+      "name": "hopfield",
+      "reference": {
+        "bytes": 999,
+        "kind": "resolved_run",
+        "sha256": "a4d71a61804c35466703fe6b327bab78a0d111754919a1deaa83ff995f32442b",
+        "stored_at": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "machina",
+          "path": "experiments/k562_hopfield_v1938_source_replay/runs/family64_v1938/01M2WAX877E16C3VYSMW7YWHVM/resolved.yaml",
+          "prefix": "viper",
+          "revision": "8caaf7f1805aae9f4dbbcfa18462e3a0e3f4de8ef6f50c2f108ac1df4952d3e4",
+          "workspace": "rico"
+        }
+      }
+    }
+  ],
+  "schema_version": 1,
+  "status": "succeeded",
+  "tracked_inputs": {
+    "gears": {
+      "bytes": 1012,
+      "kind": "resolved_run",
+      "sha256": "b88464702876266fac49de5af049e63c89d5da07f233fd9bf09cc13a74f879aa",
+      "stored_at": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "machina",
+        "path": "experiments/k562_gears_source_acquisition/runs/harvard_dataverse_7458695/01M2TYKPTG94GV4J0DRFWKMM1G/resolved.yaml",
+        "prefix": "viper",
+        "revision": "eb361f3c3a7892b45b924989425d385a5894ffcaaa3f257cded7f2ab869f730d",
+        "workspace": "rico"
+      }
+    },
+    "immediate_early_genes": {
+      "bytes": 986,
+      "kind": "resolved_run",
+      "sha256": "3145d8fba7957e7e04100b29eacdeaeff80814afad3a40b03aa653e554f93625",
+      "stored_at": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "machina",
+        "path": "experiments/k562_immediate_early_gene_source/runs/canonical/01M2TYXHE0C6JBAA8TNBC816S6/resolved.yaml",
+        "prefix": "viper",
+        "revision": "aa8b7de1fb43fbef08e42a4174c2164ac7357bd79a7eea22862dbe977e565e8f",
+        "workspace": "rico"
+      }
+    },
+    "perturbation_splits": {
+      "bytes": 982,
+      "kind": "resolved_run",
+      "sha256": "ea380213455a4183b5093affb51acfe85652f88f9b3e72b788c8274d938cad25",
+      "stored_at": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "machina",
+        "path": "experiments/k562_perturbation_split_source/runs/canonical/01M2TYYAW133YRDEYQQCAR21PS/resolved.yaml",
+        "prefix": "viper",
+        "revision": "17fe6e98e12f6a8ab4d52b9de67b582b65a0a8515f2fbc42df86ac479361e769",
+        "workspace": "rico"
+      }
+    },
+    "raw_atlas": {
+      "bytes": 866,
+      "kind": "resolved_run",
+      "sha256": "53fbc774a43f2a9705f2e438be769f693757da45fae90458ce14f1e38c7c208d",
+      "stored_at": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "machina",
+        "path": "experiments/k562_atlas_download/runs/figshare_35773219/01M2QNEKZSEZ7EM8QFCGN36WAV/resolved.yaml",
+        "prefix": "viper",
+        "revision": "eefaa694923484e2f8fbf64e8a78f97dee65a1eaf3885d49e787643898022feb",
+        "workspace": "rico"
+      }
+    },
+    "slim_atlas": {
+      "bytes": 984,
+      "kind": "resolved_run",
+      "sha256": "182d288dd93974264f9aa8c9464b73a833ae6eb0d1856ab5f0d196a92ce84b11",
+      "stored_at": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "machina",
+        "path": "experiments/k562_atlas_slim_materialization/runs/canonical/01M2V09AYNNNSA244ENZHKSMP8/resolved.yaml",
+        "prefix": "viper",
+        "revision": "5a362115e9f32fcfb49114486100f9af5672bc1b1c1c8eeeb5b77fc81984c395",
+        "workspace": "rico"
+      }
+    }
+  }
+}

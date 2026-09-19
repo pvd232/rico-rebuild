@@ -14,6 +14,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
+from rico.config import ProteinDomainConfig
 from rico.domain.k562.identifiers import (
     UNIPROT_FIELDS,
     ExcludedProteinGene,
@@ -21,7 +22,6 @@ from rico.domain.k562.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )
-from rico.config import ProteinDomainConfig
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.protein_domains import declare_protein_domain_experiment
 from rico.priors.protein_domains import (

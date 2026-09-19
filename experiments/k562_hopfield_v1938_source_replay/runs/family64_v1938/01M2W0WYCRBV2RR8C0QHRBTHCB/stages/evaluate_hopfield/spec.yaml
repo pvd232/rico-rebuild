@@ -1,0 +1,125 @@
+kind: eval
+schema_version: 2
+env: null
+metric_ids:
+- hold_pearson_delta
+outputs:
+  predictions:
+    kind: file
+    path: experiments/k562_hopfield_v1938_source_replay/runs/family64_v1938/01M2W0WYCRBV2RR8C0QHRBTHCB/artifacts/evaluate_hopfield/predictions/hopfield/evaluation/candidate_hold_predictions.npz
+    relative_path: hopfield/evaluation/candidate_hold_predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+  evaluation_report:
+    kind: file
+    path: experiments/k562_hopfield_v1938_source_replay/runs/family64_v1938/01M2W0WYCRBV2RR8C0QHRBTHCB/artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json
+    relative_path: hopfield/evaluation/pearson_delta.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/k562/hopfield.py
+  symbol: evaluate_hopfield
+  sha256: 94ddcdecf66be6df4514847086be1d6e2e24d225e5f5eeb81d69c16ef6d96eab
+  bytes: 17964
+  dependencies:
+  - path: src/mantra/eval/eval.py
+    sha256: a4afd009eeabc28eceb528c88192791b0689b958f96581819715076acc81fc08
+    bytes: 1223
+  - path: src/rico/domain/k562/response_targets.py
+    sha256: 2f251fdd65301c6bac7417d9a528f53a50237b282670d343fb7d15c67455ac00
+    bytes: 50013
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+config_type:
+  owner: workspace
+  path: src/rico/domain/k562/hopfield.py
+  symbol: HopfieldEvaluationConfig
+  sha256: 875b4dc8ee4d4ed6711da8262af652e53e1e0118edce45f0441c606536585a1d
+  bytes: 43428
+  definition_sha256: cb2dea19c9c86dea9901cd83ae4241adee2df93d052c769211fd8aeeb5ad97c5
+  schema_sha256: a1d620d53ea60759b2ea14ee0da9ededd3e6ad3f7781a236bb1d232df2ac0395
+reuse: never
+file_access: declared
+inputs:
+  model:
+    kind: future
+    producer_stage_id: train_hopfield
+    name: model
+  test:
+    kind: stored
+    pointer:
+      sha256: 5b2e64b851b8217183673a9ed06f0562f433c80089ed3622b2af2f9c85e66ef2
+      bytes: 555
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: 2700494d114112ae8fd3b6232363a9f32a379bb0e08ab76095c5dca335594b4a
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response_target_base/global_control_scoring_truth.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/test.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+  response_targets_metadata:
+    kind: stored
+    pointer:
+      sha256: ecc9a7122786ee3ad6715cde54c9821659257f211f0ff7df7319dbaff90012e4
+      bytes: 560
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: d3ec89cd9c35df9415b4ecf9035ce20fa93994fbe67ae5eb8955fd0e65eb32af
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/response_target_bundle.json
+    data_role: training
+    materialization: attempt_workspace
+  scoring_truth:
+    kind: stored
+    pointer:
+      sha256: 5b2e64b851b8217183673a9ed06f0562f433c80089ed3622b2af2f9c85e66ef2
+      bytes: 555
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: machina
+        workspace: rico
+        revision: 2700494d114112ae8fd3b6232363a9f32a379bb0e08ab76095c5dca335594b4a
+        path: .viper/pointers/7798efa1a9d903f5cfc5fb7097e749a40f11531d1429e914ce11c98c5d52e19d/build_response_target_base/global_control_scoring_truth.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/global_control_scoring_truth.npz
+    data_role: benchmark
+    materialization: attempt_workspace
+  candidate_predictions:
+    kind: future
+    producer_stage_id: infer_hopfield
+    name: predictions
+input_roots: any
+eval_id: hold_global_control
+objective:
+  metric_id: hold_pearson_delta
+  direction: max
+split_inputs:
+- scoring_truth
+config:
+  schema_version: 2
+  scoring_surface: global_control_log1p_cp10k_pearson_delta
+  evaluator: src/mantra/eval/eval.py::pearson_delta
