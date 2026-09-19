@@ -224,14 +224,8 @@ def declare_hopfield_experiment(
         ),
         file_access="declared",
     )
-    test_artifact = (
-        sources.test
-        if sources.test is not None
-        else sources.global_control_scoring_truth
-    )
     evaluation_inputs = {
         "model": training.outputs["model"],
-        "test": test_artifact,
         "response_targets_metadata": sources.response_targets_metadata,
         "scoring_truth": sources.global_control_scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
