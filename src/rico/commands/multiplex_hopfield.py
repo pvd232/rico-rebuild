@@ -166,11 +166,10 @@ def execute_multiplex_viper_pipeline(root: Path, device_type: str = "cpu") -> di
     for stage_ref in hopfield_result.latest_attempt.resolved_stages:
         if stage_ref.stage_id == "evaluate_hopfield":
             spec_p = Path(stage_ref.resolved_spec.path)
-            eval_stage_path = root / spec_p.parent / "artifacts/evaluate_hopfield/evaluation_report/pearson_delta.json"
+            eval_stage_path = root / spec_p.parent / "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
             break
             
     if eval_stage_path is None or not eval_stage_path.exists():
-        # Fallback to searching the experiment run directory
         run_dir = root / hopfield_result.path.parent
         eval_reports = list(run_dir.glob("**/pearson_delta.json"))
         if eval_reports:
