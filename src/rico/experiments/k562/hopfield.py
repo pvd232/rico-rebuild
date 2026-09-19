@@ -140,7 +140,6 @@ def declare_hopfield_experiment(
                 data_role="training",
             ),
         ),
-        file_access="declared",
     )
     training = stage(
         train_hopfield,
@@ -180,7 +179,6 @@ def declare_hopfield_experiment(
         ),
         metrics=(TUNE_CORRELATION,),
         objective=max(TUNE_CORRELATION),
-        file_access="declared",
     )
     inference = stage(
         infer_hopfield,
@@ -202,7 +200,6 @@ def declare_hopfield_experiment(
                 data_role="eval",
             ),
         ),
-        file_access="declared",
     )
     diagnostics = stage(
         diagnose_hopfield,
@@ -222,7 +219,6 @@ def declare_hopfield_experiment(
                 data_role="eval",
             )
         ),
-        file_access="declared",
     )
     evaluation_inputs = {
         "model": training.outputs["model"],
@@ -256,7 +252,6 @@ def declare_hopfield_experiment(
             ),
         ),
         metrics=(HOLD_PEARSON_DELTA,),
-        file_access="declared",
     )
     return experiment(
         experiment_id="k562_hopfield_v1938_source_replay",
