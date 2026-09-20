@@ -21,7 +21,12 @@ from rico.domain.hopfield.types import (
     HopfieldInputError,
 )
 from rico.domain.response_targets import ResponseTargetBundleMetadata
-from rico.hashing import ordered_strings_sha256, sha256_bytes, sha256_file
+from rico.hashing import (
+    ordered_strings_sha256,
+    sha256_bytes,
+    sha256_file,
+    typed_array_sha256,
+)
 
 
 def _standardize(
@@ -121,6 +126,28 @@ def _validate_response_metadata_axes(
         raise HopfieldInputError("response gene axis digest differs from metadata")
 
 
+def _string_axis(archive: np.lib.npyio.NpzFile, key: str) -> np.ndarray:
+    """Read one one-dimensional string axis from a verified NPZ archive."""
+    if key not in archive.files:
+        raise HopfieldInputError(f"artifact does not declare {key}")
+    axis = np.asarray(archive[key]).astype(str)
+    if axis.ndim != 1 or axis.size == 0 or len(set(axis.tolist())) != axis.size:
+        raise HopfieldInputError(f"{key} must be a non-empty unique string axis")
+    return axis
+
+
+def _matrix(archive: np.lib.npyio.NpzFile, key: str) -> np.ndarray:
+    """Read one finite two-dimensional float32 matrix from an NPZ archive."""
+    if key not in archive.files:
+        raise HopfieldInputError(f"artifact does not declare {key}")
+    value = np.asarray(archive[key], dtype=np.float32)
+    if value.ndim != 2 or value.shape[0] == 0 or value.shape[1] == 0:
+        raise HopfieldInputError(f"{key} must be a non-empty matrix")
+    if not np.isfinite(value).all():
+        raise HopfieldInputError(f"{key} contains non-finite values")
+    return value
+
+
 def _load_response_targets(
     path: Path, metadata: ResponseTargetBundleMetadata
 ) -> tuple[
@@ -133,27 +160,49 @@ def _load_response_targets(
     np.ndarray,
 ]:
     """Load target axes and arrays from the response bundle."""
-    with np.load(path, allow_pickle=False) as archive:
-        target_axes = {
-            "fit": np.asarray(archive["perts_fit"]).astype(str),
-            "tune": np.asarray(archive["perts_tune"]).astype(str),
-            "hold": np.asarray(archive["perts_hold"]).astype(str),
-        }
-        coefficient = {
-            "fit": np.asarray(archive["coefficient_targets_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["coefficient_targets_tune"], dtype=np.float32),
-        }
-        matched_delta = {
-            "fit": np.asarray(archive["matched_delta_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["matched_delta_tune"], dtype=np.float32),
-        }
-        gene_shift = {
-            "hold": np.asarray(archive["gene_shift_hold"], dtype=np.float32),
-        }
-        genes = np.asarray(archive["genes"]).astype(str)
-        response_decoder = np.asarray(archive["response_decoder"], dtype=np.float32)
-        response_rotation = np.asarray(archive["response_rotation"], dtype=np.float32)
-
+    target_axes: dict[str, np.ndarray] = {}
+    coefficient: dict[str, np.ndarray] = {}
+    matched_delta: dict[str, np.ndarray] = {}
+    gene_shift: dict[str, np.ndarray] = {}
+    expected_keys = {
+        "response_gene_ids",
+        "perts_fit",
+        "perts_tune",
+        "perts_hold",
+        "matched_delta_fit",
+        "matched_delta_tune",
+        "gene_shift_fit",
+        "gene_shift_tune",
+        "gene_shift_hold",
+        "coefficient_targets_fit",
+        "coefficient_targets_tune",
+        "control_coefficients_fit",
+        "control_coefficients_tune",
+        "response_decoder",
+        "response_rotation",
+    }
+    with np.load(path, allow_pickle=False) as targets:
+        if set(targets.files) != expected_keys:
+            raise HopfieldInputError("response target bundle has an unexpected schema")
+        for name in targets.files:
+            expected_digest = metadata.training_array_sha256.get(name)
+            if expected_digest is None:
+                raise HopfieldInputError(
+                    f"response target metadata does not bind {name}"
+                )
+            if typed_array_sha256(np.asarray(targets[name])) != expected_digest:
+                raise HopfieldInputError(
+                    f"response target {name} differs from metadata"
+                )
+        genes = _string_axis(targets, "response_gene_ids")
+        for split in SPLITS:
+            target_axes[split] = _string_axis(targets, f"perts_{split}")
+            gene_shift[split] = _matrix(targets, f"gene_shift_{split}")
+        for split in TRAIN_SPLITS:
+            coefficient[split] = _matrix(targets, f"coefficient_targets_{split}")
+            matched_delta[split] = _matrix(targets, f"matched_delta_{split}")
+        response_decoder = _matrix(targets, "response_decoder")
+        response_rotation = _matrix(targets, "response_rotation")
     return (
         target_axes,
         coefficient,
