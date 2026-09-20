@@ -24,6 +24,7 @@ from rico.experiments.multi_tower_hopfield import (
     MultiTowerHopfieldSources,
     declare_multi_tower_hopfield_experiment,
 )
+from rico.paths import CanonicalWorkspacePaths as Paths, require_canonical_input
 
 
 def execute_multi_tower_hopfield_pipeline(
@@ -52,34 +53,20 @@ def execute_multi_tower_hopfield_pipeline(
     print("EXECUTING MODULAR MULTI-TOWER PRIOR HOPFIELD PIPELINE")
     print("=======================================================")
 
-    ctrl19_input = None
-    for candidate in (
-        root / "inputs/control_state/ctrl19_holdout.npz",
-        root / "inputs/regenerated/ctrl19_holdout.npz",
-        root / "inputs/core83/ctrl19_holdout.npz",
-    ):
-        if candidate.exists():
-            ctrl19_input = viper_input(
-                "ctrl19_holdout",
-                path=str(candidate.relative_to(root)),
-                data_role="training",
-            )
-            break
-
     sources = MultiTowerHopfieldSources(
-        gene_catalog=viper_input("gene_catalog", path="inputs/regenerated/gene_catalog.json", data_role="training"),
-        core83=viper_input("core83", path="inputs/regenerated/core83.npz", data_role="training"),
-        gene_family=viper_input("gene_family", path="inputs/regenerated/priors/gene_family.npz", data_role="training"),
-        protein_domains=viper_input("protein_domains", path="inputs/regenerated/priors/protein_domains.npz", data_role="training"),
-        subcellular=viper_input("subcellular", path="inputs/regenerated/priors/subcellular.npz", data_role="training"),
-        corum=viper_input("corum", path="inputs/regenerated/priors/corum.npz", data_role="training"),
-        pathway_hallmark=viper_input("pathway_hallmark", path="inputs/regenerated/priors/pathway_hallmark.npz", data_role="training"),
-        ppi_spectral=viper_input("ppi_spectral", path="inputs/regenerated/priors/ppi_spectral.npz", data_role="training"),
-        joung_tfatlas=viper_input("joung_tfatlas", path="inputs/regenerated/priors/joung_tfatlas.npz", data_role="training"),
-        response_targets=viper_input("response_targets", path="inputs/regenerated/response_target_bundle.npz", data_role="training"),
-        response_targets_metadata=viper_input("response_targets_metadata", path="inputs/regenerated/response_target_bundle.json", data_role="training"),
-        global_control_scoring_truth=viper_input("scoring_truth", path="inputs/regenerated/global_control_scoring_truth.npz", data_role="benchmark"),
-        ctrl19_holdout=ctrl19_input,
+        gene_catalog=require_canonical_input(root, "gene_catalog", Paths.GENE_CATALOG, "training"),
+        core83=require_canonical_input(root, "core83", Paths.CORE83, "training"),
+        gene_family=require_canonical_input(root, "gene_family", Paths.PRIOR_GENE_FAMILY, "training"),
+        protein_domains=require_canonical_input(root, "protein_domains", Paths.PRIOR_PROTEIN_DOMAINS, "training"),
+        subcellular=require_canonical_input(root, "subcellular", Paths.PRIOR_SUBCELLULAR, "training"),
+        corum=require_canonical_input(root, "corum", Paths.PRIOR_CORUM, "training"),
+        pathway_hallmark=require_canonical_input(root, "pathway_hallmark", Paths.PRIOR_PATHWAY_HALLMARK, "training"),
+        ppi_spectral=require_canonical_input(root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"),
+        joung_tfatlas=require_canonical_input(root, "joung_tfatlas", Paths.PRIOR_JOUNG_TFATLAS, "training"),
+        response_targets=require_canonical_input(root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"),
+        response_targets_metadata=require_canonical_input(root, "response_targets_metadata", Paths.RESPONSE_TARGET_BUNDLE_JSON, "training"),
+        global_control_scoring_truth=require_canonical_input(root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"),
+        ctrl19_holdout=require_canonical_input(root, "ctrl19_holdout", Paths.CTRL19_HOLDOUT, "training"),
     )
 
     active_variants = tuple(MULTI_TOWER_VARIANTS.keys()) if variants is None else variants
