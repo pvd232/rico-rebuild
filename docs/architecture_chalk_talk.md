@@ -173,7 +173,7 @@ where:
 
 ---
 
-## 5. Component 4: Response Programs & Coordinate Decomposition (210D $R_{210}$)
+## 5. Component 4: Continuous Response Program SVD Projection (64D SVD Tail)
 
 ### Mathematical Formulation
 Per-condition perturbation response residuals relative to matched control:
@@ -183,29 +183,27 @@ Projection onto $K=210$ response program bases:
 $$\Delta X_p \approx C_p R_{210}$$
 where $C_p \in \mathbb{R}^{210}$ and $R_{210} \in \mathbb{R}^{210 \times G}$.
 
-Unrotated response coordinates ($C_{\text{unrot}} \in \mathbb{R}^{N \times 210}$) and 64D SVD projection basis ($V_{\text{top64}} \in \mathbb{R}^{210 \times 64}$):
-$$C_{\text{unrot}} = C_{\text{rot}} U^\top$$
-$$V_{\text{top64}} = \text{SVD}_{64}(C_{\text{unrot}})$$
-$$\mathbf{s}_p = C_{\text{unrot}, p} V_{\text{top64}} \in \mathbb{R}^{64}$$
+The 64D SVD projection basis $V_{\text{top64}} \in \mathbb{R}^{210 \times 64}$:
+$$V_{\text{top64}} = \text{SVD}_{64}(C)$$
+$$\mathbf{s}_p = C_p V_{\text{top64}} \in \mathbb{R}^{64}$$
 
-### Implementation Snippet (`src/rico/domain/unrotated.py`)
+### Implementation Snippet
 ```python
-def _fit_unrotated_svd(
+def _fit_svd_basis(
     targets: dict[str, np.ndarray],
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Recover unrotated response coefficients and fit 64D SVD basis."""
-    rotation = np.asarray(targets["response_rotation"], dtype=np.float32)
-    c_fit_unrot = np.asarray(targets["control_coefficients_fit"], dtype=np.float32) @ rotation
-    c_tune_unrot = np.asarray(targets["control_coefficients_tune"], dtype=np.float32) @ rotation
-    c_train_unrot = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Fit 64D SVD basis from response coefficients."""
+    c_fit = np.asarray(targets["control_coefficients_fit"], dtype=np.float32)
+    c_tune = np.asarray(targets["control_coefficients_tune"], dtype=np.float32)
+    c_train = np.concatenate([c_fit, c_tune], axis=0)
 
-    # Singular Value Decomposition of unrotated response manifold
-    _, _, vh = np.linalg.svd(c_train_unrot, full_matrices=False)
+    # Singular Value Decomposition of response manifold
+    _, _, vh = np.linalg.svd(c_train, full_matrices=False)
     v_top64 = vh[:64].T.astype(np.float32)
 
-    proj_fit = c_fit_unrot @ v_top64
-    proj_tune = c_tune_unrot @ v_top64
-    return proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot
+    proj_fit = c_fit @ v_top64
+    proj_tune = c_tune @ v_top64
+    return proj_fit, proj_tune, v_top64
 ```
 
 ---
@@ -253,12 +251,12 @@ $$Q = \left[ \alpha \cdot \text{Std}(\mathbf{p}_{\text{cluster64}}) \;\middle\|\
 ┌──────────────────────────────┬──────────────────────────────┬──────────────────────────────┐
 │ Block 1: 64D Cluster Prob    │ Block 2: 64D Linear SVD      │ Block 3: 64D Family Prior    │
 ├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
-│ Soft Cluster Posteriors      │ Control Program SVD Basis    │ 7-Layer Multiplex Diffusion  │
+│ Soft Cluster Posteriors      │ Response Program SVD Basis   │ 6-Layer Multiplex Diffusion  │
 │ (Non-linear Mixture Archetype)│ (Continuous Linear Tail)    │ (Biological Gene Network)    │
 └──────────────────────────────┴──────────────────────────────┴──────────────────────────────┘
 ```
 
-### Implementation Snippet (`src/rico/domain/unrotated.py`)
+### Implementation Snippet
 ```python
 def build_cluster64_descriptors(
     *,
@@ -286,8 +284,8 @@ def build_cluster64_descriptors(
         "hold": np.asarray(holdout["cluster_probability_hold"], dtype=np.float32),
     }
 
-    # 2. 64D Unrotated SVD Basis & KNN holdout estimation
-    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(targets)
+    # 2. 64D SVD Response Basis & KNN holdout estimation
+    proj_fit, proj_tune, v_top64 = _fit_svd_basis(targets)
     raw_fam = _extract_family64(family)
     proj_hold = _estimate_hold_svd_knn(
         raw_fam=raw_fam,
@@ -379,7 +377,7 @@ Training optimizes the metric encoder $E_\theta$ through two complementary infor
 #### 1. Primary Metric Alignment KL Divergence ($\mathcal{L}_{\text{KL}}$)
 Aligns the predicted perturbation query similarity logits with the empirical response manifold similarity matrix $\mathbf{T}_{\text{resp}}$:
 $$\mathcal{L}_{\text{KL}} = D_{\text{KL}}\left( \text{Softmax}\left(\frac{E_\theta(\mathbf{X}) E_\theta(\mathbf{X})^\top}{\tau_{\text{sim}}}\right) \;\Bigg\|\; \mathbf{T}_{\text{resp}} \right)$$
-where $\mathbf{T}_{\text{resp}} = \text{Softmax}\left(\frac{\mathbf{C}_{\text{unrot}} \mathbf{C}_{\text{unrot}}^\top}{\tau_{\text{target}}}\right)$ is the unrotated response coefficient similarity matrix with zeroed diagonal.
+where $\mathbf{T}_{\text{resp}} = \text{Softmax}\left(\frac{\mathbf{C} \mathbf{C}^\top}{\tau_{\text{target}}}\right)$ is the response coefficient similarity matrix with zeroed diagonal.
 
 #### 2. Denoised Coefficient-Bank Posterior Regularization ($\mathcal{L}_{\text{bank}}$)
 Enforces structural manifold coherence by requiring the retrieved coefficient mixture $\tilde{\mathbf{C}}_{\text{pred}} = \mathbf{A} \mathbf{C}_{\text{fit}}$ to accurately reconstruct the target coefficient bank posterior:
