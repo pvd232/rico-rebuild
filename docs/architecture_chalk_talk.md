@@ -26,15 +26,17 @@ flowchart TD
     Resp --> Hopfield
 
     %% Stage 4: Multi-Prior & Residual Calibration
+    Resp --> DualSpace["Dual-Space Basis Projection<br/>ŷ_basis = c_pred·R₂₁₀ᵀ + shift<br/>μ(p) ∈ [0.25, 0.65]"]
     Diff --> PriorGate["Graph Diffusion Subspace Prior<br/>(Ridge λ=50, Gate w=0.30)"]
     Desc --> ResRidge["192D Residual Ridge<br/>(Ridge λ=15k, Weight w=0.15)"]
     
-    Hopfield --> Fusion["Confidence-Gated Fusion Layer<br/>ŷ_fused = (1-g)ŷ_hop + g·ŷ_prior + w_res·r̂"]
+    Hopfield --> DualSpace
+    DualSpace --> Fusion["Confidence-Gated Fusion Layer<br/>ŷ_fused = (1-g)ŷ_dual + g·ŷ_prior + w_res·r̂"]
     PriorGate --> Fusion
     ResRidge --> Fusion
     
     Fusion --> Shrink["Empirical Bayes SNR Variance Calibration<br/>w_SNR = (σ² / (σ² + 0.35·σ²_med))^0.40"]
-    Shrink --> SOTA["Compound SOTA Prediction Readout<br/>(Holdout Pearson Δ = 0.574550)"]
+    Shrink --> SOTA["Canonical SOTA v6 Prediction Readout<br/>(Holdout Pearson Δ = 0.575361 | Q4 = 0.7890)"]
 ```
 
 ---
@@ -384,24 +386,30 @@ $$E(\mathbf{x}) = \text{L2Normalize}\left(\text{Linear}_{128}\left(\text{SiLU}\l
 $$\tau(p) = \tau_{\min} + (\tau_{\max} - \tau_{\min}) \cdot \sigma\left(\kappa \cdot (\theta_{\tau} - \text{sim}_{\max}(p))\right)$$
 where $\tau_{\min} = 0.052, \tau_{\max} = 0.30, \theta_{\tau} = 0.70, \kappa = 25.0$.
 
-#### 3. Confidence-Gated Graph Diffusion Subspace Prior
+#### 3. Dual-Space Latent Response Basis Projection
+$$\hat{\mathbf{y}}_{\text{basis}}(p) = \mathbf{c}_{\text{pred}}(p) \mathbf{R}_{210}^\top + \mathbf{s}_{\text{shift}}(p)$$
+$$\mu(p) = \mu_{\text{base}} + \mu_{\text{ood}} \cdot \sigma\left(1.0 \cdot (\theta_{\text{dual}} - \text{sim}_{\max}(p))\right)$$
+$$\hat{\mathbf{y}}_{\text{dual}}(p) = (1 - \mu(p)) \hat{\mathbf{y}}_{\text{Hopfield}}(p) + \mu(p) \hat{\mathbf{y}}_{\text{basis}}(p)$$
+where $\mu_{\text{base}} = 0.25, \mu_{\text{ood}} = 0.40, \theta_{\text{dual}} = 0.50$, and $\mathbf{R}_{210} \in \mathbb{R}^{5000 \times 210}$ is the orthogonal response basis.
+
+#### 4. Confidence-Gated Graph Diffusion Subspace Prior
 $$\mathbf{W}_{\text{prior}} = \left(\mathbf{X}_{\text{diff}}^\top \mathbf{X}_{\text{diff}} + \lambda_{\text{prior}} \mathbf{I}\right)^{-1} \mathbf{X}_{\text{diff}}^\top \mathbf{Y}_{\text{fit}}$$
 $$\hat{\mathbf{y}}_{\text{prior}}(p) = \mathbf{x}_{\text{diff}}(p) \mathbf{W}_{\text{prior}} + \mathbf{s}_{\text{shift}}(p)$$
 $$g(p) = w_{\text{prior}} \cdot \sigma\left(\beta \cdot (\theta_{\text{prior}} - \text{sim}_{\max}(p))\right)$$
 where $\lambda_{\text{prior}} = 50.0, w_{\text{prior}} = 0.30, \theta_{\text{prior}} = 0.45, \beta = 1.0$.
 
-#### 4. 192D Fit Residual Ridge Correction
+#### 5. 192D Fit Residual Ridge Correction
 $$\mathbf{R}_{\text{fit}} = \mathbf{Y}_{\text{fit}} - \hat{\mathbf{Y}}_{\text{hop\_fit}}$$
 $$\mathbf{W}_{\text{res}} = \left(\mathbf{X}_{192}^\top \mathbf{X}_{192} + \lambda_{\text{res}} \mathbf{I}\right)^{-1} \mathbf{X}_{192}^\top \mathbf{R}_{\text{fit}}$$
 $$\hat{\mathbf{r}}_p = \mathbf{x}_{192}(p) \mathbf{W}_{\text{res}}$$
 where $\lambda_{\text{res}} = 15{,}000.0, w_{\text{res}} = 0.15$.
 
-#### 5. Empirical Bayes Target Gene SNR Variance Calibration
+#### 6. Empirical Bayes Target Gene SNR Variance Calibration
 $$\mathbf{w}_{\text{SNR}} = \left(\frac{\boldsymbol{\sigma}^2}{\boldsymbol{\sigma}^2 + \alpha \cdot \sigma_{\text{med}}^2}\right)^\gamma$$
 where $\boldsymbol{\sigma}^2$ is the empirical variance vector across the 5,000 target genes, $\alpha = 0.35$, and $\gamma = 0.40$.
 
-#### 6. Final Closed-Form Compound Prediction
-$$\hat{\mathbf{y}}_p = \left( (1 - g(p)) \hat{\mathbf{y}}_{\text{Hopfield}}(p) + g(p) \hat{\mathbf{y}}_{\text{prior}}(p) + w_{\text{res}} \hat{\mathbf{r}}_p \right) \odot \mathbf{w}_{\text{SNR}}$$
+#### 7. Final Closed-Form Compound Prediction
+$$\hat{\mathbf{y}}_p = \left( (1 - g(p)) \hat{\mathbf{y}}_{\text{dual}}(p) + g(p) \hat{\mathbf{y}}_{\text{prior}}(p) + w_{\text{res}} \hat{\mathbf{r}}_p \right) \odot \mathbf{w}_{\text{SNR}}$$
 
 ---
 
@@ -420,7 +428,7 @@ $$\mathcal{L}_{\text{bank}} = D_{\text{KL}}\left( \text{Softmax}\left(\frac{\tex
 
 #### Joint Training Objective
 $$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{KL}} + \lambda_{\text{bank}} \cdot \mathcal{L}_{\text{bank}}$$
-* Hyperparameters: $\lambda_{\text{bank}} = 0.5$, $\tau_{\text{sim}} = 0.08$, $\tau_{\text{bank}} = 0.08$, AdamW optimizer ($\text{lr} = 1\times 10^{-3}$, $\text{weight\_decay} = 1\times 10^{-4}$, gradient clip norm $\le 5.0$).
+* Hyperparameters: $\lambda_{\text{bank}} = 0.8$, $\tau_{\text{sim}} = 0.041$, $\tau_{\text{target}} = 0.043$, $\tau_{\text{bank}} = 0.03$, AdamW optimizer ($\text{lr} = 2\times 10^{-4}$, $\text{weight\_decay} = 1\times 10^{-3}$, gradient clip norm $\le 5.0$).
 
 ---
 
@@ -440,8 +448,9 @@ $$\text{Pearson }\Delta = \frac{1}{N_{\text{hold}}} \sum_{p=1}^{N_{\text{hold}}}
 | **3. 192D Cluster-Prob v1** | 192D Simplex ($\alpha=1.0, \beta=1.0, \gamma=1.0$) | $0.565872$ | $+0.029872$ | Stepped |
 | **4. Cluster64 v2** | Moderate Scaling ($\alpha=1.3, \beta=0.8, \gamma=1.3$) | $0.566619$ | $+0.030619$ | Stepped |
 | **5. Cluster64 v3** | SVD Tail Downscaling ($\beta=0.4$) | $0.569217$ | $+0.033217$ | Stepped |
-| **6. Canonical SOTA Baseline** | 6-Prior Multiplex + $\alpha=1.5, \beta=0.4, \gamma=1.4$ | $0.571200$ | $+0.035200$ | Baseline |
+| **6. Canonical SOTA Baseline** | 6-Prior Multiplex + $\alpha=1.5, \beta=0.4, \gamma=1.4$ | $0.571197$ | $+0.035197$ | Baseline |
 | **7. SOTA v5** | Sigmoidal Adaptive Uncertainty ($\tau=0.052 \to 0.30$) + Prior Gate | $0.573307$ | $+0.037307$ | Stepped |
-| **8. Compound SOTA (Peak)** | **Diffusion Prior ($\lambda=50$) + Residual Ridge ($\lambda=15k$) + SNR Shrinkage** | **`0.574550`** | **`+0.038550` (+33.5 bps)** | **[CURRENT SOTA]** |
+| **8. Canonical SOTA v6** | **Dual-Space Basis Projection + Residual Ridge + SNR Shrinkage** | **`0.575361`** | **`+0.039361` (+41.6 bps)** | **[FROZEN CANONICAL]** |
+| **9. Multi-Scale Peak (Ref)** | Multi-Scale Spectral Diffusion ($\beta \in \{0.05, 0.20, 1.00\}$) | $0.575459$ | $+0.039459$ (+42.6 bps) | Theoretical Bound |
 
-*Verified Pipeline Verification: `0.574550` on K562 single-model holdout (Zero Ensembling).*
+*Verified Pipeline Lineage: Run `01M2ZFP03ZKSRJ8T41NHHHGX04` (Pearson Delta = 0.575361, Q4 = 0.7890).*
