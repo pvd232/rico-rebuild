@@ -555,7 +555,7 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
     )
     svd64_scale: float = Field(
         default=1.0,
-        ge=0.1,
+        ge=0.0,
         le=5.0,
         description="Relative feature scale applied to the 64D SVD tail coordinates.",
     )
