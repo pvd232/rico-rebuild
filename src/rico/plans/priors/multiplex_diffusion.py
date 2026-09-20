@@ -255,11 +255,6 @@ def declare_multiplex_mlp_diffusion_experiment(
                 loader=load_path,
                 data_role="training",
             ),
-            comparison=output(
-                path="family64_mlp/comparison.json",
-                loader=load_path,
-                data_role="training",
-            ),
         ),
     )
 

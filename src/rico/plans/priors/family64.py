@@ -238,7 +238,7 @@ def declare_noninteraction_family64_mlp_experiment(
             "split_identity": sources.split_identity,
             "coefficient_targets": sources.coefficient_targets,
         },
-        outputs=_prior_outputs("family64_mlp"),
+        outputs=_mlp_outputs("family64_mlp"),
     )
     return experiment(
         experiment_id="family64_mlp",
@@ -256,6 +256,24 @@ def declare_noninteraction_family64_mlp_experiment(
             ),
         ),
         replicates=(replicate(seed=0),),
+    )
+
+
+def _mlp_outputs(prior_id: str) -> StageOutputs:
+    """Declare the two retained outputs for the MLP prior build."""
+    return StageOutputs.model_validate(
+        {
+            "prior": output(
+                path=f"priors/{prior_id}/{prior_id}.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            "metadata": output(
+                path=f"priors/{prior_id}/{prior_id}.json",
+                loader=load_path,
+                data_role="training",
+            ),
+        }
     )
 
 
