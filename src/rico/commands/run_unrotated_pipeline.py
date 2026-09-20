@@ -9,27 +9,6 @@ import types
 from pathlib import Path
 from typing import Any
 
-# Mock scverse/pandas modules if optional dependencies are not installed in the python environment
-class _MockDataFrame:
-    pass
-
-class _MockSeries:
-    pass
-
-class _MockAnnData:
-    pass
-
-for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
-    if mod not in sys.modules:
-        m = types.ModuleType(mod)
-        m.__spec__ = types.SimpleNamespace(origin="mock", submodule_search_locations=[])
-        if mod == "pandas":
-            m.DataFrame = _MockDataFrame
-            m.Series = _MockSeries
-        elif mod == "anndata":
-            m.AnnData = _MockAnnData
-        sys.modules[mod] = m
-
 import numpy as np
 import torch
 from viper import execution

@@ -85,15 +85,37 @@ def build_unrotated_descriptors(
     ctrl19_hold_key = "core83_hold_proxy" if "core83_hold_proxy" in core83 else "core83_hold"
     ctrl19_hold = np.asarray(core83[ctrl19_hold_key][:, :19], dtype=np.float32)
 
-    # 4. Predict hold unrotated coefficients from ctrl19 via ridge
+    # 4. Predict hold unrotated coefficients from ctrl19 via tune-selected ridge
+    best_penalty = float(ridge_penalty)
+    best_score = -np.inf
+    candidates = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0)
+    
+    x_fit_aug = np.concatenate([ctrl19_fit, np.ones((ctrl19_fit.shape[0], 1), dtype=np.float32)], axis=1)
+    x_tune_aug = np.concatenate([ctrl19_tune, np.ones((ctrl19_tune.shape[0], 1), dtype=np.float32)], axis=1)
+    gram_fit = x_fit_aug.T @ x_fit_aug
+
+    for pen in candidates:
+        reg = float(pen) * np.eye(gram_fit.shape[0], dtype=np.float32)
+        reg[-1, -1] = 0.0
+        w_cand = np.linalg.solve(gram_fit + reg, x_fit_aug.T @ c_fit_unrot)
+        tune_pred = x_tune_aug @ w_cand
+        # Rowwise mean correlation
+        x0 = tune_pred - tune_pred.mean(axis=1, keepdims=True)
+        y0 = c_tune_unrot - c_tune_unrot.mean(axis=1, keepdims=True)
+        den = np.maximum(np.linalg.norm(x0, axis=1) * np.linalg.norm(y0, axis=1), 1e-12)
+        score = float(np.mean(np.sum(x0 * y0, axis=1) / den))
+        if score > best_score:
+            best_score = score
+            best_penalty = float(pen)
+
     x_tr = np.concatenate([ctrl19_fit, ctrl19_tune], axis=0)
     x_tr_aug = np.concatenate([x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1)
     y_tr = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
     
-    gram = x_tr_aug.T @ x_tr_aug
-    reg = float(ridge_penalty) * np.eye(gram.shape[0], dtype=np.float32)
-    reg[-1, -1] = 0.0  # no penalty on intercept
-    ridge_w = np.linalg.solve(gram + reg, x_tr_aug.T @ y_tr)
+    gram_tr = x_tr_aug.T @ x_tr_aug
+    reg_tr = float(best_penalty) * np.eye(gram_tr.shape[0], dtype=np.float32)
+    reg_tr[-1, -1] = 0.0
+    ridge_w = np.linalg.solve(gram_tr + reg_tr, x_tr_aug.T @ y_tr)
 
     x_hold_aug = np.concatenate([ctrl19_hold, np.ones((ctrl19_hold.shape[0], 1), dtype=np.float32)], axis=1)
     c_hold_unrot = x_hold_aug @ ridge_w
