@@ -19,7 +19,7 @@ from viper.resume import (
     save_resume_state,
 )
 from viper.stages import StageContext, build, diagnostic, eval, train
-from rico.eval.metrics import pearson_delta
+
 from rico.domain.k562.hopfield import (
     CANONICAL_EVALUATOR,
     CANONICAL_SCORING_SURFACE,
@@ -48,6 +48,7 @@ from rico.domain.k562.hopfield import (
     rowwise_mean_correlation,
     train_v1938_encoder,
 )
+from rico.eval.metrics import pearson_delta
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import sha256_file, typed_array_sha256
 

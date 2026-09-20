@@ -27,10 +27,16 @@ from rico.plans.priors.multiplex_diffusion import (
 )
 
 
+UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
+    "variant_1_linear_ridge",
+    "variant_2_knn_k16_t020",
+    "variant_3_knn_k16_t020_scale16",
+)
+
+
 def execute_unrotated_viper_pipeline(
     root: Path,
     device_type: str = "cpu",
-    variant_name: str = "all",
 ) -> dict[str, Any]:
     """Execute the end-to-end Multiplex Graph Diffusion and Rotation-Free Hopfield pipeline via VIPER."""
     source = read_source(root)
@@ -80,7 +86,7 @@ def execute_unrotated_viper_pipeline(
     print(f"  Status: {multiplex_result.status}")
 
     print("\n=======================================================")
-    print("STEP 2: Executing Rotation-Free (147D) Hopfield Lifecycle & Eval...")
+    print("STEP 2: Executing Explicit Rotation-Free (147D) Variants...")
     print("=======================================================")
 
     hopfield_sources = UnrotatedHopfieldSources(
@@ -96,66 +102,62 @@ def execute_unrotated_viper_pipeline(
         global_control_scoring_truth=viper_input("scoring_truth", path="inputs/regenerated/global_control_scoring_truth.npz", data_role="benchmark"),
     )
 
-    target_variant_ids = (
-        None if variant_name == "all" else (variant_name,)
-    )
-
-    unrot_plan = unrotated_hopfield_plan(
-        sources=hopfield_sources,
-        source=source,
-        env=environment,
-        device=device_type,  # pyright: ignore[reportArgumentType]
-        experiment_id="k562_unrotated_hopfield_replay",
-        variant_ids=target_variant_ids,
-    )
-
-    hopfield_result = execution.run(unrot_plan, repository_root=root)
-    hopfield_run_id = hopfield_result.path.parent.name
-    print(f"Rotation-Free Hopfield Lifecycle completed successfully.")
-    print(f"  Run ID: {hopfield_run_id}")
-    print(f"  Status: {hopfield_result.status}")
-
-    # Collect Pearson Delta evaluation reports across all attempted variants
     variant_scores: dict[str, float] = {}
     variant_reports: dict[str, Any] = {}
+    hopfield_run_ids: dict[str, str] = {}
 
-    for attempt in hopfield_result.attempts:
-        var_id = attempt.variant_id
-        for stage_ref in attempt.resolved_stages:
-            if stage_ref.stage_id == "evaluate_hopfield":
-                spec_p = Path(stage_ref.resolved_spec.path)
-                eval_stage_path = (
-                    root
-                    / spec_p.parent
-                    / "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
-                )
-                if eval_stage_path.exists():
-                    report = json.loads(eval_stage_path.read_text(encoding="utf-8"))
-                    val = report.get("candidate", {}).get("pearson_delta", float("nan"))
-                    variant_scores[var_id] = val
-                    variant_reports[var_id] = report
+    for var_id in UNROTATED_VARIANTS_TO_EVALUATE:
+        print(f"\n--- Running VIPER Variant: {var_id} ---")
+        unrot_plan = unrotated_hopfield_plan(
+            sources=hopfield_sources,
+            source=source,
+            env=environment,
+            variant_id=var_id,
+            device=device_type,  # pyright: ignore[reportArgumentType]
+            experiment_id="k562_unrotated_hopfield_replay",
+        )
 
-    # Fallback to scanning run directory if needed
-    if not variant_scores:
-        run_dir = root / hopfield_result.path.parent
-        for rep in run_dir.glob("**/pearson_delta.json"):
-            report = json.loads(rep.read_text(encoding="utf-8"))
-            val = report.get("candidate", {}).get("pearson_delta", float("nan"))
-            variant_scores[rep.parent.name] = val
-            variant_reports[rep.parent.name] = report
+        hopfield_result = execution.run(unrot_plan, repository_root=root)
+        run_id = hopfield_result.path.parent.name
+        hopfield_run_ids[var_id] = str(run_id)
+
+        eval_report_path = (
+            root
+            / hopfield_result.path.parent
+            / "artifacts"
+            / "evaluate_hopfield"
+            / "evaluation_report"
+            / "hopfield"
+            / "evaluation"
+            / "pearson_delta.json"
+        )
+        if not eval_report_path.exists():
+            reports = list((root / hopfield_result.path.parent).glob("**/pearson_delta.json"))
+            if reports:
+                eval_report_path = reports[0]
+
+        if eval_report_path.exists():
+            rep = json.loads(eval_report_path.read_text(encoding="utf-8"))
+            val = rep.get("candidate", {}).get("pearson_delta", float("nan"))
+            variant_scores[var_id] = val
+            variant_reports[var_id] = rep
+            print(f"  Status: {hopfield_result.status} (Run ID: {run_id})")
+            print(f"  Holdout Pearson Delta: {val:.6f}")
+        else:
+            print(f"  Status: {hopfield_result.status} (Run ID: {run_id})")
 
     print("\n=======================================================")
     print("ROTATION-FREE VIPER PIPELINE VARIANT COMPARISON:")
     print(f"  Multiplex Prior Run ID: {multiplex_run_id}")
-    print(f"  Hopfield Eval Run ID:   {hopfield_run_id}")
     print("-------------------------------------------------------")
     for var_id, score in sorted(variant_scores.items()):
-        print(f"  * {var_id:<32}: Pearson Delta = {score:.6f}")
+        run_id_str = hopfield_run_ids.get(var_id, "unknown")
+        print(f"  * {var_id:<32} (Run {run_id_str[:10]}...): Pearson Delta = {score:.6f}")
     print("=======================================================\n")
 
     return {
         "multiplex_run_id": str(multiplex_run_id),
-        "hopfield_run_id": str(hopfield_run_id),
+        "hopfield_run_ids": hopfield_run_ids,
         "variant_scores": variant_scores,
         "variant_reports": variant_reports,
     }
@@ -165,23 +167,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Execute Rotation-Free VIPER Pipeline")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    parser.add_argument(
-        "--variant",
-        choices=[
-            "all",
-            "variant_1_linear_ridge",
-            "variant_2_knn_k16_t020",
-            "variant_3_knn_k16_t020_scale16",
-        ],
-        default="all",
-        help="Specific VIPER variant to execute, or 'all' to compare all variants.",
-    )
     args = parser.parse_args()
 
     results = execute_unrotated_viper_pipeline(
         args.root.resolve(),
         device_type=args.device,
-        variant_name=args.variant,
     )
     print(json.dumps(results, indent=2))
 

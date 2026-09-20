@@ -287,34 +287,17 @@ def declare_unrotated_hopfield_experiment(
     *,
     device: Literal["cpu", "cuda"] = "cpu",
     experiment_id: str = "k562_unrotated_hopfield_replay",
-    variant_id: str | None = None,
-    variant_ids: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
-    """Connect the clean 147D rotation-free query space through Hopfield lifecycle."""
-    if variant_id is not None and variant_ids is None:
-        target_ids = (variant_id,)
-    elif variant_ids is not None:
-        target_ids = variant_ids
-    else:
-        target_ids = tuple(UNROTATED_VARIANTS.keys())
-
-    variant_drafts = []
-    for vid in target_ids:
-        cfg = UNROTATED_VARIANTS.get(
-            vid,
-            UnrotatedDescriptorConfig(
-                method="linear_ridge" if "linear" in vid else "knn_retrieval"
-            ),
+    """Connect the clean 147D rotation-free query space through Hopfield lifecycle across all variants."""
+    variant_drafts = [
+        _build_unrotated_variant(
+            variant_id=vid,
+            desc_config=cfg,
+            sources=sources,
+            device=device,
         )
-        variant_drafts.append(
-            _build_unrotated_variant(
-                variant_id=vid,
-                desc_config=cfg,
-                sources=sources,
-                device=device,
-            )
-        )
-
+        for vid, cfg in UNROTATED_VARIANTS.items()
+    ]
     return experiment(
         experiment_id=experiment_id,
         variants=tuple(variant_drafts),
