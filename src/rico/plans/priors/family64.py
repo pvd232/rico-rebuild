@@ -7,14 +7,12 @@ from dataclasses import dataclass
 
 from viper.authoring import (
     ExperimentDraft,
-    ExternalInputDraft,
-    StageDraftOutputRef,
+    StageInputDraft,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -33,7 +31,7 @@ from rico.stages.priors.family64 import (
     subcellular,
 )
 
-Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
+Artifact = StageInputDraft
 
 
 @dataclass(frozen=True)

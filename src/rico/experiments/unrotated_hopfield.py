@@ -7,15 +7,13 @@ from typing import Literal
 
 from viper.authoring import (
     ExperimentDraft,
-    ExternalInputDraft,
-    StageDraftOutputRef,
+    StageInputDraft,
     VariantDraft,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.metrics import max
 from viper.outputs import OutputDraft, StageOutputs, output
 
@@ -47,7 +45,7 @@ from rico.stages.hopfield import (
 )
 from rico.stages.unrotated import unrotated_descriptors
 
-Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
+Artifact = StageInputDraft
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,14 +7,12 @@ from typing import Generic, Literal, TypeVar
 
 from viper.authoring import (
     ExperimentDraft,
-    ExternalInputDraft,
-    StageDraftOutputRef,
+    StageInputDraft,
     experiment,
     replicate,
     stage,
     variant,
 )
-from viper.benchmark import RunArtifactDraft
 from viper.metrics import FloatComparator, MetricDependency, max, measure
 from viper.outputs import OutputDraft, StageOutputs, TrainOutputs, output
 
@@ -38,34 +36,8 @@ from rico.stages.hopfield import (
     tune_coefficient_correlation,
 )
 
-Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
+Artifact = StageInputDraft
 OutputT = TypeVar("OutputT")
-
-
-@dataclass(frozen=True, slots=True)
-class HopfieldSourceArtifacts:
-    """Bind every source-derived model and benchmark artifact used by H7."""
-
-    core83: Artifact
-    response40: Artifact
-    family64: Artifact
-    response_targets: Artifact
-    response_targets_metadata: Artifact
-    global_control_scoring_truth: Artifact
-    test: Artifact | None = None
-    original_phase1_predictions: Artifact | None = None
-    mil_stack_bridge_predictions: Artifact | None = None
-
-    def model_inputs(self) -> dict[str, Artifact]:
-        """Return the complete artifact set visible to construction and training."""
-
-        return {
-            "core83": self.core83,
-            "response40": self.response40,
-            "family64": self.family64,
-            "response_targets": self.response_targets,
-            "response_targets_metadata": self.response_targets_metadata,
-        }
 
 
 class HopfieldConstructionOutputs(StageOutputs[OutputT], Generic[OutputT]):
@@ -110,6 +82,33 @@ HOLD_PEARSON_DELTA = measure(
     ),
     comparator=FloatComparator(mode="exact"),
 )
+
+
+@dataclass(frozen=True, slots=True)
+class HopfieldSourceArtifacts:
+    """Bind every source-derived model and benchmark artifact used by H7."""
+
+    core83: Artifact
+    response40: Artifact
+    family64: Artifact
+    response_targets: Artifact
+    response_targets_metadata: Artifact
+    global_control_scoring_truth: Artifact
+    test: Artifact | None = None
+    original_phase1_predictions: Artifact | None = None
+    mil_stack_bridge_predictions: Artifact | None = None
+
+    def model_inputs(self) -> dict[str, Artifact]:
+        """Return the complete artifact set visible to construction and training."""
+
+        return {
+            "core83": self.core83,
+            "response40": self.response40,
+            "family64": self.family64,
+            "response_targets": self.response_targets,
+            "response_targets_metadata": self.response_targets_metadata,
+        }
+
 
 
 def declare_hopfield_experiment(
