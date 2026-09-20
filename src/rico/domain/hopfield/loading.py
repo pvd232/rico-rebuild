@@ -330,14 +330,38 @@ def load_global_control_scoring_truth(
     path: Path,
     metadata_path: Path,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, str]:
-    """Read hold scoring truth and verify byte provenance."""
+    """Read hold scoring truth and verify its byte and array provenance."""
     metadata = ResponseTargetBundleMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
     if metadata.scoring_surface != CANONICAL_SCORING_SURFACE:
         raise HopfieldInputError("evaluation metadata names another scoring surface")
+    expected_keys = {
+        "response_gene_ids",
+        "perts_fit",
+        "perts_tune",
+        "perts_hold",
+        "global_delta_fit",
+        "global_delta_tune",
+        "global_delta_hold",
+        "counts_fit",
+        "counts_tune",
+        "counts_hold",
+    }
     with np.load(path, allow_pickle=False) as archive:
-        truth = np.asarray(archive["global_delta_hold"], dtype=np.float32)
-        counts = np.asarray(archive["counts_hold"], dtype=np.float32)
-        perts = np.asarray(archive["perts_hold"]).astype(str)
-    return truth, counts, perts, metadata.bundle_id
+        if set(archive.files) != expected_keys:
+            raise HopfieldInputError(
+                "global-control scoring truth has an unexpected schema"
+            )
+        for name in archive.files:
+            expected_digest = metadata.base_metadata.scoring_array_sha256.get(name)
+            if expected_digest is None:
+                raise HopfieldInputError(
+                    f"response metadata does not bind scoring {name}"
+                )
+            if typed_array_sha256(np.asarray(archive[name])) != expected_digest:
+                raise HopfieldInputError(f"scoring truth {name} differs from metadata")
+        truth = _matrix(archive, "global_delta_hold")
+        perturbations = _string_axis(archive, "perts_hold")
+        genes = _string_axis(archive, "response_gene_ids")
+    return truth, perturbations, genes, metadata.bundle_id
