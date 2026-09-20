@@ -491,6 +491,10 @@ class UnrotatedDescriptorConfig(ViperBuildConfig):
         default="knn_retrieval",
         description="Method used to estimate holdout response coordinates.",
     )
+    retrieval_pool: Literal["fit_only", "fit_and_tune"] = Field(
+        default="fit_and_tune",
+        description="Candidate training pool used for KNN response retrieval.",
+    )
     knn_k: int = Field(
         default=16,
         ge=1,

@@ -30,7 +30,11 @@ from rico.plans.priors.multiplex_diffusion import (
 UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
     "variant_1_linear_ridge",
     "variant_2_knn_k16_t020",
-    "variant_3_knn_k16_t020_scale16",
+    "variant_3_knn_k16_t010",
+    "variant_4_knn_k8_t015",
+    "variant_5_knn_k32_t020",
+    "variant_6_knn_fitonly_k16_t020",
+    "variant_7_knn_fitonly_k16_t010",
 )
 
 

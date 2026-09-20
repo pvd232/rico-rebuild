@@ -29,6 +29,7 @@ class UnrotatedDescriptorMetadata(BaseModel):
         "direct_unrotated_svd_family64_v1"
     )
     hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
+    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_and_tune"
     dimensions: Literal[147] = 147
     control_dimensions: Literal[19] = 19
     svd_dimensions: Literal[64] = 64
@@ -65,6 +66,7 @@ def build_unrotated_descriptors(
     core83_path: Path,
     family64_path: Path,
     method: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval",
+    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_and_tune",
     knn_k: int = 16,
     knn_temperature: float = 0.20,
     family64_scale: float = 1.3,
@@ -105,7 +107,13 @@ def build_unrotated_descriptors(
     # 5. Estimate holdout unrotated 64D SVD response coordinates
     if method == "knn_retrieval":
         # Graph-prior nearest neighbor retrieval using multiplex family64
-        fam_train = np.concatenate([raw_fam["fit"], raw_fam["tune"]], axis=0)
+        if retrieval_pool == "fit_only":
+            fam_train = raw_fam["fit"]
+            proj_train = proj_fit
+        else:
+            fam_train = np.concatenate([raw_fam["fit"], raw_fam["tune"]], axis=0)
+            proj_train = np.concatenate([proj_fit, proj_tune], axis=0)
+
         fam_hold = raw_fam["hold"]
 
         norm_train = np.linalg.norm(fam_train, axis=1, keepdims=True)
@@ -119,7 +127,6 @@ def build_unrotated_descriptors(
         k_eff = min(int(knn_k), fam_train.shape[0])
         top_k_idx = np.argpartition(-sim, kth=k_eff - 1, axis=1)[:, :k_eff]
 
-        proj_train = np.concatenate([proj_fit, proj_tune], axis=0)  # (N_train, 64)
         proj_hold = np.zeros((fam_hold.shape[0], 64), dtype=np.float32)
 
         for i in range(fam_hold.shape[0]):

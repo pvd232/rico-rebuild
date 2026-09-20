@@ -73,16 +73,50 @@ UNROTATED_VARIANTS: dict[str, UnrotatedDescriptorConfig] = {
     "variant_2_knn_k16_t020": UnrotatedDescriptorConfig(
         dimensions=147,
         method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
         knn_k=16,
         knn_temperature=0.20,
         family64_scale=1.3,
     ),
-    "variant_3_knn_k16_t020_scale16": UnrotatedDescriptorConfig(
+    "variant_3_knn_k16_t010": UnrotatedDescriptorConfig(
         dimensions=147,
         method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.10,
+        family64_scale=1.3,
+    ),
+    "variant_4_knn_k8_t015": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=8,
+        knn_temperature=0.15,
+        family64_scale=1.3,
+    ),
+    "variant_5_knn_k32_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=32,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "variant_6_knn_fitonly_k16_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
         knn_k=16,
         knn_temperature=0.20,
-        family64_scale=1.6,
+        family64_scale=1.3,
+    ),
+    "variant_7_knn_fitonly_k16_t010": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=16,
+        knn_temperature=0.10,
+        family64_scale=1.3,
     ),
 }
 
