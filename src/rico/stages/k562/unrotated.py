@@ -18,6 +18,9 @@ def unrotated_descriptors(context: StageContext[UnrotatedDescriptorConfig]) -> N
         response_targets_path=context.inputs["response_targets"],
         core83_path=context.inputs["core83"],
         family64_path=context.inputs["family64"],
+        method=context.config.method,
+        knn_k=context.config.knn_k,
+        knn_temperature=context.config.knn_temperature,
         family64_scale=context.config.family64_scale,
         ridge_penalty=context.config.ridge_penalty,
     )

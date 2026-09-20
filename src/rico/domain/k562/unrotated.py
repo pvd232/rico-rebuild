@@ -25,6 +25,7 @@ class UnrotatedDescriptorMetadata(BaseModel):
     method: Literal["direct_unrotated_svd_family64_v1"] = (
         "direct_unrotated_svd_family64_v1"
     )
+    hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
     dimensions: Literal[147] = 147
     control_dimensions: Literal[19] = 19
     svd_dimensions: Literal[64] = 64
@@ -36,7 +37,9 @@ class UnrotatedDescriptorMetadata(BaseModel):
     tune_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     hold_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     descriptor_sha256: dict[str, str]
-    family64_scale: float = Field(default=1.3, ge=1.0, le=2.0)
+    family64_scale: float = Field(default=1.3, ge=0.1, le=5.0)
+    knn_k: int = Field(default=16, ge=1)
+    knn_temperature: float = Field(default=0.20, gt=0.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +61,9 @@ def build_unrotated_descriptors(
     response_targets_path: Path,
     core83_path: Path,
     family64_path: Path,
+    method: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval",
+    knn_k: int = 16,
+    knn_temperature: float = 0.20,
     family64_scale: float = 1.3,
     ridge_penalty: float = 1.0,
 ) -> UnrotatedDescriptorBuild:
@@ -85,43 +91,78 @@ def build_unrotated_descriptors(
     ctrl19_hold_key = "core83_hold_proxy" if "core83_hold_proxy" in core83 else "core83_hold"
     ctrl19_hold = np.asarray(core83[ctrl19_hold_key][:, :19], dtype=np.float32)
 
-    # 4. Predict hold unrotated coefficients from ctrl19 via tune-selected ridge
-    best_penalty = float(ridge_penalty)
-    best_score = -np.inf
-    candidates = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0)
-    
-    x_fit_aug = np.concatenate([ctrl19_fit, np.ones((ctrl19_fit.shape[0], 1), dtype=np.float32)], axis=1)
-    x_tune_aug = np.concatenate([ctrl19_tune, np.ones((ctrl19_tune.shape[0], 1), dtype=np.float32)], axis=1)
-    gram_fit = x_fit_aug.T @ x_fit_aug
+    # 4. Extract raw family64 features
+    fam_hold_key = "family64_hold_proxy" if "family64_hold_proxy" in family else "family64_hold"
+    raw_fam = {
+        "fit": np.asarray(family["family64_fit"], dtype=np.float32),
+        "tune": np.asarray(family["family64_tune"], dtype=np.float32),
+        "hold": np.asarray(family[fam_hold_key], dtype=np.float32),
+    }
 
-    for pen in candidates:
-        reg = float(pen) * np.eye(gram_fit.shape[0], dtype=np.float32)
-        reg[-1, -1] = 0.0
-        w_cand = np.linalg.solve(gram_fit + reg, x_fit_aug.T @ c_fit_unrot)
-        tune_pred = x_tune_aug @ w_cand
-        # Rowwise mean correlation
-        x0 = tune_pred - tune_pred.mean(axis=1, keepdims=True)
-        y0 = c_tune_unrot - c_tune_unrot.mean(axis=1, keepdims=True)
-        den = np.maximum(np.linalg.norm(x0, axis=1) * np.linalg.norm(y0, axis=1), 1e-12)
-        score = float(np.mean(np.sum(x0 * y0, axis=1) / den))
-        if score > best_score:
-            best_score = score
-            best_penalty = float(pen)
+    # 5. Estimate holdout unrotated 64D SVD response coordinates
+    if method == "knn_retrieval":
+        # Graph-prior nearest neighbor retrieval using multiplex family64
+        fam_train = np.concatenate([raw_fam["fit"], raw_fam["tune"]], axis=0)
+        fam_hold = raw_fam["hold"]
 
-    x_tr = np.concatenate([ctrl19_fit, ctrl19_tune], axis=0)
-    x_tr_aug = np.concatenate([x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1)
-    y_tr = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
-    
-    gram_tr = x_tr_aug.T @ x_tr_aug
-    reg_tr = float(best_penalty) * np.eye(gram_tr.shape[0], dtype=np.float32)
-    reg_tr[-1, -1] = 0.0
-    ridge_w = np.linalg.solve(gram_tr + reg_tr, x_tr_aug.T @ y_tr)
+        norm_train = np.linalg.norm(fam_train, axis=1, keepdims=True)
+        norm_train = np.maximum(norm_train, 1e-12)
+        norm_hold = np.linalg.norm(fam_hold, axis=1, keepdims=True)
+        norm_hold = np.maximum(norm_hold, 1e-12)
 
-    x_hold_aug = np.concatenate([ctrl19_hold, np.ones((ctrl19_hold.shape[0], 1), dtype=np.float32)], axis=1)
-    c_hold_unrot = x_hold_aug @ ridge_w
-    proj_hold = c_hold_unrot @ v_top64
+        # Cosine similarity in graph prior space
+        sim = (fam_hold / norm_hold) @ (fam_train / norm_train).T  # (N_hold, N_train)
 
-    # 5. Build raw 83D unrotated descriptors (19D ctrl19 + 64D unrotated SVD)
+        k_eff = min(int(knn_k), fam_train.shape[0])
+        top_k_idx = np.argpartition(-sim, kth=k_eff - 1, axis=1)[:, :k_eff]
+
+        proj_train = np.concatenate([proj_fit, proj_tune], axis=0)  # (N_train, 64)
+        proj_hold = np.zeros((fam_hold.shape[0], 64), dtype=np.float32)
+
+        for i in range(fam_hold.shape[0]):
+            row_idx = top_k_idx[i]
+            logits = sim[i, row_idx] / float(knn_temperature)
+            logits_max = np.max(logits)
+            exp_logits = np.exp(logits - logits_max)
+            weights = exp_logits / np.sum(exp_logits)
+            proj_hold[i] = np.sum(weights[:, None] * proj_train[row_idx], axis=0)
+    else:
+        # Linear Ridge regression from ctrl19
+        best_penalty = float(ridge_penalty)
+        best_score = -np.inf
+        candidates = (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0)
+
+        x_fit_aug = np.concatenate([ctrl19_fit, np.ones((ctrl19_fit.shape[0], 1), dtype=np.float32)], axis=1)
+        x_tune_aug = np.concatenate([ctrl19_tune, np.ones((ctrl19_tune.shape[0], 1), dtype=np.float32)], axis=1)
+        gram_fit = x_fit_aug.T @ x_fit_aug
+
+        for pen in candidates:
+            reg = float(pen) * np.eye(gram_fit.shape[0], dtype=np.float32)
+            reg[-1, -1] = 0.0
+            w_cand = np.linalg.solve(gram_fit + reg, x_fit_aug.T @ c_fit_unrot)
+            tune_pred = x_tune_aug @ w_cand
+            x0 = tune_pred - tune_pred.mean(axis=1, keepdims=True)
+            y0 = c_tune_unrot - c_tune_unrot.mean(axis=1, keepdims=True)
+            den = np.maximum(np.linalg.norm(x0, axis=1) * np.linalg.norm(y0, axis=1), 1e-12)
+            score = float(np.mean(np.sum(x0 * y0, axis=1) / den))
+            if score > best_score:
+                best_score = score
+                best_penalty = float(pen)
+
+        x_tr = np.concatenate([ctrl19_fit, ctrl19_tune], axis=0)
+        x_tr_aug = np.concatenate([x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1)
+        y_tr = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
+
+        gram_tr = x_tr_aug.T @ x_tr_aug
+        reg_tr = float(best_penalty) * np.eye(gram_tr.shape[0], dtype=np.float32)
+        reg_tr[-1, -1] = 0.0
+        ridge_w = np.linalg.solve(gram_tr + reg_tr, x_tr_aug.T @ y_tr)
+
+        x_hold_aug = np.concatenate([ctrl19_hold, np.ones((ctrl19_hold.shape[0], 1), dtype=np.float32)], axis=1)
+        c_hold_unrot = x_hold_aug @ ridge_w
+        proj_hold = c_hold_unrot @ v_top64
+
+    # 6. Build raw 83D unrotated descriptors (19D ctrl19 + 64D unrotated SVD)
     raw_core_unrot = {
         "fit": np.concatenate([ctrl19_fit, proj_fit], axis=1),
         "tune": np.concatenate([ctrl19_tune, proj_tune], axis=1),
@@ -129,16 +170,10 @@ def build_unrotated_descriptors(
     }
     std_core = _standardize(raw_core_unrot)
 
-    # 6. Normalize family64
-    fam_hold_key = "family64_hold_proxy" if "family64_hold_proxy" in family else "family64_hold"
-    raw_fam = {
-        "fit": np.asarray(family["family64_fit"], dtype=np.float32),
-        "tune": np.asarray(family["family64_tune"], dtype=np.float32),
-        "hold": np.asarray(family[fam_hold_key], dtype=np.float32),
-    }
+    # 7. Normalize family64
     std_fam = _standardize(raw_fam, scale=float(family64_scale))
 
-    # 7. Concatenate into clean 147D query space
+    # 8. Concatenate into clean 147D query space
     feature = {
         "feature_fit": np.concatenate([std_core["fit"], std_fam["fit"]], axis=1).astype(np.float32),
         "feature_tune": np.concatenate([std_core["tune"], std_fam["tune"]], axis=1).astype(np.float32),
@@ -161,6 +196,9 @@ def build_unrotated_descriptors(
             "hold_proxy": typed_array_sha256(feature["feature_hold_proxy"]),
         },
         family64_scale=float(family64_scale),
+        hold_prediction_mode=method,
+        knn_k=int(knn_k),
+        knn_temperature=float(knn_temperature),
     )
 
     return UnrotatedDescriptorBuild(arrays=feature, metadata=metadata)

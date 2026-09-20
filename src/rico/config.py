@@ -487,6 +487,30 @@ class UnrotatedDescriptorConfig(ViperBuildConfig):
     """Configure the clean 147D rotation-free query space construction."""
 
     dimensions: int = Field(default=147, ge=147, le=147)
-    family64_scale: float = Field(default=1.3, ge=1.0, le=2.0)
-    ridge_penalty: float = Field(default=1.0, gt=0.0)
+    method: Literal["linear_ridge", "knn_retrieval"] = Field(
+        default="knn_retrieval",
+        description="Method used to estimate holdout response coordinates.",
+    )
+    knn_k: int = Field(
+        default=16,
+        ge=1,
+        le=1024,
+        description="Number of nearest neighbors used in graph prior retrieval.",
+    )
+    knn_temperature: float = Field(
+        default=0.20,
+        gt=0.0,
+        description="Softmax temperature for nearest neighbor weighting.",
+    )
+    family64_scale: float = Field(
+        default=1.3,
+        ge=0.1,
+        le=5.0,
+        description="Relative feature scale applied to the family64 prior.",
+    )
+    ridge_penalty: float = Field(
+        default=1.0,
+        gt=0.0,
+        description="L2 regularization penalty for linear ridge estimation.",
+    )
 

@@ -62,20 +62,43 @@ class UnrotatedHopfieldSources:
     mil_stack_bridge_predictions: Artifact | None = None
 
 
-def declare_unrotated_hopfield_experiment(
-    sources: UnrotatedHopfieldSources,
-    *,
-    device: Literal["cpu", "cuda"] = "cpu",
-    experiment_id: str = "k562_unrotated_hopfield_replay",
-    variant_id: str = "unrotated_147d_closed_form",
-) -> ExperimentDraft:
-    """Connect the clean 147D rotation-free query space through Hopfield lifecycle."""
+UNROTATED_VARIANTS: dict[str, UnrotatedDescriptorConfig] = {
+    "variant_1_linear_ridge": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="linear_ridge",
+        family64_scale=1.3,
+        ridge_penalty=1.0,
+    ),
+    "variant_2_knn_k16_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        knn_k=16,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "variant_3_knn_k16_t020_scale16": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        knn_k=16,
+        knn_temperature=0.20,
+        family64_scale=1.6,
+    ),
+}
 
+
+def _build_unrotated_variant(
+    *,
+    variant_id: str,
+    desc_config: UnrotatedDescriptorConfig,
+    sources: UnrotatedHopfieldSources,
+    device: Literal["cpu", "cuda"],
+):
+    """Construct stages for one unrotated Hopfield variant."""
     # 1. Build 147D unrotated descriptors
     unrot_stage = stage(
         unrotated_descriptors,
         stage_id="build_unrotated_descriptors",
-        config=UnrotatedDescriptorConfig(dimensions=147),
+        config=desc_config,
         inputs={
             "core83": sources.core83,
             "family64": sources.family64,
@@ -84,12 +107,12 @@ def declare_unrotated_hopfield_experiment(
         outputs=StageOutputs.model_validate(
             {
                 "unrotated_descriptors": output(
-                    path="descriptors/unrotated_147d.npz",
+                    path=f"descriptors/{variant_id}_unrotated_147d.npz",
                     loader=load_path,
                     data_role="training",
                 ),
                 "unrotated_descriptors_metadata": output(
-                    path="descriptors/unrotated_147d.json",
+                    path=f"descriptors/{variant_id}_unrotated_147d.json",
                     loader=load_path,
                     data_role="training",
                 ),
@@ -245,22 +268,56 @@ def declare_unrotated_hopfield_experiment(
         metrics=(HOLD_PEARSON_DELTA,),
     )
 
+    return variant(
+        variant_id,
+        stages=(
+            unrot_stage,
+            construction,
+            training,
+            inference,
+            diagnostics,
+            evaluation,
+        ),
+        estimator=training.outputs["model"],
+    )
+
+
+def declare_unrotated_hopfield_experiment(
+    sources: UnrotatedHopfieldSources,
+    *,
+    device: Literal["cpu", "cuda"] = "cpu",
+    experiment_id: str = "k562_unrotated_hopfield_replay",
+    variant_id: str | None = None,
+    variant_ids: tuple[str, ...] | None = None,
+) -> ExperimentDraft:
+    """Connect the clean 147D rotation-free query space through Hopfield lifecycle."""
+    if variant_id is not None and variant_ids is None:
+        target_ids = (variant_id,)
+    elif variant_ids is not None:
+        target_ids = variant_ids
+    else:
+        target_ids = tuple(UNROTATED_VARIANTS.keys())
+
+    variant_drafts = []
+    for vid in target_ids:
+        cfg = UNROTATED_VARIANTS.get(
+            vid,
+            UnrotatedDescriptorConfig(
+                method="linear_ridge" if "linear" in vid else "knn_retrieval"
+            ),
+        )
+        variant_drafts.append(
+            _build_unrotated_variant(
+                variant_id=vid,
+                desc_config=cfg,
+                sources=sources,
+                device=device,
+            )
+        )
+
     return experiment(
         experiment_id=experiment_id,
-        variants=(
-            variant(
-                variant_id,
-                stages=(
-                    unrot_stage,
-                    construction,
-                    training,
-                    inference,
-                    diagnostics,
-                    evaluation,
-                ),
-                estimator=training.outputs["model"],
-            ),
-        ),
+        variants=tuple(variant_drafts),
         replicates=(replicate(seed=123_457),),
     )
 

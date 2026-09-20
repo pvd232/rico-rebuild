@@ -21,7 +21,8 @@ def unrotated_hopfield_plan(
     env: EnvSpec,
     device: Literal["cpu", "cuda"] = "cpu",
     experiment_id: str = "k562_unrotated_hopfield_replay",
-    variant_id: str = "unrotated_147d_closed_form",
+    variant_id: str | None = None,
+    variant_ids: tuple[str, ...] | None = None,
 ) -> RunPlanDraft:
     """Bind unrotated sources and environment into one executable run plan."""
     return plan(
@@ -30,6 +31,7 @@ def unrotated_hopfield_plan(
             device=device,
             experiment_id=experiment_id,
             variant_id=variant_id,
+            variant_ids=variant_ids,
         ),
         source=source,
         env=env,
