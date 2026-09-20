@@ -180,9 +180,8 @@ def _fit_coordinates(
         ),
         coefficient_sparsity=float((coefficients == 0.0).float().mean().item()),
         input_transfer_count=2,
-        input_transfer_bytes=
-            inputs.cellwise_residuals.nbytes + inputs.response_programs.nbytes
-        ,
+        input_transfer_bytes=inputs.cellwise_residuals.nbytes
+        + inputs.response_programs.nbytes,
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )

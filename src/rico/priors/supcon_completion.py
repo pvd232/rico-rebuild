@@ -67,11 +67,11 @@ def supervised_contrastive_loss(
     # Positive mask: pair has same class label and is not self
     labels_eq = torch.eq(labels.unsqueeze(1), labels.unsqueeze(0)).float()
     mask = labels_eq * logits_mask
-    
+
     # Compute log-sum-exp over negatives
     exp_logits = torch.exp(sim) * logits_mask
     log_prob = sim - torch.log(exp_logits.sum(1, keepdim=True) + 1e-8)
-    
+
     # Mean of log-likelihood over positive pairs
     pos_count = mask.sum(1)
     mean_log_prob_pos = torch.where(
@@ -97,11 +97,13 @@ def train_clean_supcon_encoder(
     device = torch.device(device)
     x = torch.from_numpy(base_features).to(device=device, dtype=torch.float32)
     y = torch.from_numpy(class_labels).to(device=device, dtype=torch.long)
-    
-    model = SupConEncoder(in_features=x.shape[1], hidden_dim=hidden_dim, out_dim=out_dim).to(device)
+
+    model = SupConEncoder(
+        in_features=x.shape[1], hidden_dim=hidden_dim, out_dim=out_dim
+    ).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
-    
+
     model.train()
     for _ in range(epochs):
         optimizer.zero_grad()
@@ -110,7 +112,7 @@ def train_clean_supcon_encoder(
         loss.backward()
         optimizer.step()
         scheduler.step()
-        
+
     model.eval()
     with torch.no_grad():
         final_embeddings = model(x).detach().cpu().numpy().astype(np.float32)
@@ -126,19 +128,27 @@ def complete_target_matrix_ridge(
     """Impute missing rows of a target matrix using closed-form Ridge regression on SupCon representations."""
     x_train = encoder_features[covered_mask].astype(np.float64)
     y_train = target_matrix[covered_mask].astype(np.float64)
-    
+
     # Append bias column
-    x_train_aug = np.concatenate([x_train, np.ones((x_train.shape[0], 1), dtype=np.float64)], axis=1)
-    x_all_aug = np.concatenate([encoder_features.astype(np.float64), np.ones((encoder_features.shape[0], 1), dtype=np.float64)], axis=1)
-    
+    x_train_aug = np.concatenate(
+        [x_train, np.ones((x_train.shape[0], 1), dtype=np.float64)], axis=1
+    )
+    x_all_aug = np.concatenate(
+        [
+            encoder_features.astype(np.float64),
+            np.ones((encoder_features.shape[0], 1), dtype=np.float64),
+        ],
+        axis=1,
+    )
+
     d = x_train_aug.shape[1]
     reg = alpha * np.eye(d, dtype=np.float64)
     reg[-1, -1] = 0.0  # Unpenalized intercept
-    
+
     gram = x_train_aug.T @ x_train_aug + reg
     beta = np.linalg.solve(gram, x_train_aug.T @ y_train)
     y_pred = (x_all_aug @ beta).astype(np.float32)
-    
+
     completed = target_matrix.copy().astype(np.float32)
     completed[~covered_mask] = y_pred[~covered_mask]
     return completed
@@ -166,12 +176,18 @@ def compute_completed_grn_operators(
         epochs=120,
         device=device,
     )
-    
+
     # 2. Impute missing rows for each operator
-    completed_src = complete_target_matrix_ridge(supcon_emb, raw_ppr_src, covered_mask, alpha=alpha_ridge)
-    completed_snk = complete_target_matrix_ridge(supcon_emb, raw_ppr_snk, covered_mask, alpha=alpha_ridge)
-    completed_rip = complete_target_matrix_ridge(supcon_emb, raw_ripple, covered_mask, alpha=alpha_ridge)
-    
+    completed_src = complete_target_matrix_ridge(
+        supcon_emb, raw_ppr_src, covered_mask, alpha=alpha_ridge
+    )
+    completed_snk = complete_target_matrix_ridge(
+        supcon_emb, raw_ppr_snk, covered_mask, alpha=alpha_ridge
+    )
+    completed_rip = complete_target_matrix_ridge(
+        supcon_emb, raw_ripple, covered_mask, alpha=alpha_ridge
+    )
+
     # 3. Project completed operators to 256D low-rank coordinates if needed
     def project_or_truncate(mat: np.ndarray) -> np.ndarray:
         if mat.shape[1] == svd_dim:
@@ -186,7 +202,7 @@ def compute_completed_grn_operators(
             if res[pivot, col] < 0:
                 res[:, col] *= -1
         return res
-        
+
     return CompletedGRNResult(
         ppr_src=project_or_truncate(completed_src),
         ppr_snk=project_or_truncate(completed_snk),

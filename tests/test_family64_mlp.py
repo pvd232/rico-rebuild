@@ -57,7 +57,8 @@ def test_train_mlp_prior_predictor_fit_only_convergence() -> None:
         "hold_proxy": np.random.randn(n_hold, input_dim).astype(np.float32),
     }
     coefficients = {
-        "fit": synthetic_target(augmented["fit"]) + 0.05 * np.random.randn(n_fit, output_dim).astype(np.float32),
+        "fit": synthetic_target(augmented["fit"])
+        + 0.05 * np.random.randn(n_fit, output_dim).astype(np.float32),
         "tune": synthetic_target(augmented["tune"]),
     }
 

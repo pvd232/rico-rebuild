@@ -66,6 +66,7 @@ def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> Hopfield
     """Load the explicit source artifacts shared by H7 model stages."""
     if "unrotated_descriptors" in context.inputs:
         from rico.domain.unrotated import load_unrotated_hopfield_arrays
+
         return load_unrotated_hopfield_arrays(
             unrotated_descriptors_path=context.inputs["unrotated_descriptors"],
             response_targets_path=context.inputs["response_targets"],
@@ -79,7 +80,6 @@ def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> Hopfield
         response_targets_metadata_path=context.inputs["response_targets_metadata"],
         family64_scale=family64_scale,
     )
-
 
 
 @metric(metric_id="tune_coefficient_correlation", mode="stateless")

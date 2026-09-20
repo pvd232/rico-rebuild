@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from rico.domain.hopfield.inference import predict_raw_gene_readout
 from rico.domain.hopfield.loading import (
+    _load_response_targets,
+    _standardize,
+    _validate_response_contract,
+    _validate_response_metadata_axes,
     load_global_control_scoring_truth,
     load_hopfield_arrays,
 )
@@ -15,10 +19,12 @@ from rico.domain.hopfield.model import (
     load_checkpoint,
 )
 from rico.domain.hopfield.training import (
+    centered_l2,
     hopfield_training_workload_bytes,
     require_hopfield_training_capacity,
     resolve_device,
     rowwise_mean_correlation,
+    topk_distribution,
     train_hopfield_encoder,
     train_v1938_encoder,
 )
@@ -27,6 +33,8 @@ from rico.domain.hopfield.types import (
     CANONICAL_SCORING_SURFACE,
     FAMILY64_SCALE,
     FAMILY64_WIDTH,
+    HISTORICAL_MODEL_SOURCES,
+    HISTORICAL_SOURCE_COMMIT,
     PREDICTION_TEMPERATURE,
     PREDICTION_TOPK,
     RESPONSE40_WIDTH,
@@ -51,6 +59,8 @@ __all__ = (
     "CANONICAL_SCORING_SURFACE",
     "FAMILY64_SCALE",
     "FAMILY64_WIDTH",
+    "HISTORICAL_MODEL_SOURCES",
+    "HISTORICAL_SOURCE_COMMIT",
     "PREDICTION_TEMPERATURE",
     "PREDICTION_TOPK",
     "RESPONSE40_WIDTH",
@@ -69,6 +79,11 @@ __all__ = (
     "HopfieldTrainingConfig",
     "ResponseTargetBundleMetadata",
     "ScoreRecorder",
+    "_load_response_targets",
+    "_standardize",
+    "_validate_response_contract",
+    "_validate_response_metadata_axes",
+    "centered_l2",
     "checkpoint_payload",
     "configure_reproducible_torch",
     "initialized_parameter_digests",
@@ -80,6 +95,7 @@ __all__ = (
     "require_hopfield_training_capacity",
     "resolve_device",
     "rowwise_mean_correlation",
+    "topk_distribution",
     "train_hopfield_encoder",
     "train_v1938_encoder",
 )

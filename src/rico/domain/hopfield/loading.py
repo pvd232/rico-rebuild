@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import numpy as np
-import torch
 
 from rico.domain.hopfield.types import (
     CANONICAL_SCORING_SURFACE,
@@ -23,7 +21,7 @@ from rico.domain.hopfield.types import (
     HopfieldInputError,
 )
 from rico.domain.response_targets import ResponseTargetBundleMetadata
-from rico.hashing import sha256_bytes, sha256_file
+from rico.hashing import ordered_strings_sha256, sha256_bytes, sha256_file
 
 
 def _standardize(
@@ -73,17 +71,14 @@ def _validate_response_contract(
         raise HopfieldInputError(
             f"response gene axis length is {genes.shape}, expected ({RESPONSE_GENE_COUNT},)"
         )
-    if (
-        response_decoder.shape
-        != (RESPONSE_GENE_COUNT, RESPONSE_COORDINATE_COUNT)
-    ):
+    if response_decoder.shape != (RESPONSE_GENE_COUNT, RESPONSE_COORDINATE_COUNT):
         raise HopfieldInputError(
             f"response decoder shape is {response_decoder.shape}, "
             f"expected ({RESPONSE_GENE_COUNT}, {RESPONSE_COORDINATE_COUNT})"
         )
-    if (
-        response_rotation.shape
-        != (RESPONSE_COORDINATE_COUNT, RESPONSE_COORDINATE_COUNT)
+    if response_rotation.shape != (
+        RESPONSE_COORDINATE_COUNT,
+        RESPONSE_COORDINATE_COUNT,
     ):
         raise HopfieldInputError(
             f"response rotation shape is {response_rotation.shape}, "
@@ -101,6 +96,29 @@ def _validate_response_contract(
                 f"matched delta {split} shape is {matched_delta[split].shape}, "
                 f"expected ({count}, {RESPONSE_GENE_COUNT})"
             )
+
+
+def _validate_response_metadata_axes(
+    *,
+    target_axes: dict[str, np.ndarray],
+    genes: np.ndarray,
+    metadata: ResponseTargetBundleMetadata,
+) -> None:
+    """Require response axes to match the ordered digests in bundle metadata."""
+    for split, digest in (
+        ("fit", metadata.base_metadata.fit_perturbations_sha256),
+        ("tune", metadata.base_metadata.tune_perturbations_sha256),
+        ("hold", metadata.base_metadata.hold_perturbations_sha256),
+    ):
+        if ordered_strings_sha256(target_axes[split].tolist()) != digest:
+            raise HopfieldInputError(
+                f"response target {split} perturbation order differs from metadata"
+            )
+    if (
+        ordered_strings_sha256(genes.tolist())
+        != metadata.base_metadata.response_gene_ids_sha256
+    ):
+        raise HopfieldInputError("response gene axis digest differs from metadata")
 
 
 def _load_response_targets(
@@ -161,7 +179,9 @@ def load_hopfield_arrays(
         response_targets_metadata_path.read_text(encoding="utf-8")
     )
     if metadata.scoring_surface != CANONICAL_SCORING_SURFACE:
-        raise HopfieldInputError("response target metadata names another scoring surface")
+        raise HopfieldInputError(
+            "response target metadata names another scoring surface"
+        )
 
     (
         target_axes,
@@ -174,16 +194,27 @@ def load_hopfield_arrays(
     ) = _load_response_targets(response_targets_path, metadata)
 
     core83_data = _read_npz(core83_path)
-    core83 = {split: np.asarray(core83_data[f"core83_{split}"], dtype=np.float32) for split in SPLITS}
+    core83 = {
+        split: np.asarray(core83_data[f"core83_{split}"], dtype=np.float32)
+        for split in SPLITS
+    }
     response40_data = _read_npz(response40_path)
-    response40 = {split: np.asarray(response40_data[f"response40_{split}"], dtype=np.float32) for split in SPLITS}
+    response40 = {
+        split: np.asarray(response40_data[f"response40_{split}"], dtype=np.float32)
+        for split in SPLITS
+    }
     family64_data = _read_npz(family64_path)
     family64 = {
-        split: np.asarray(family64_data[f"family64_{split if split != 'hold' else 'hold_proxy'}"], dtype=np.float32)
+        split: np.asarray(
+            family64_data[f"family64_{split if split != 'hold' else 'hold_proxy'}"],
+            dtype=np.float32,
+        )
         for split in SPLITS
     }
 
-    _require_representation_width(response40, label="response40", width=RESPONSE40_WIDTH)
+    _require_representation_width(
+        response40, label="response40", width=RESPONSE40_WIDTH
+    )
     _require_representation_width(family64, label="family64", width=FAMILY64_WIDTH)
     _validate_response_contract(
         target_axes=target_axes,
@@ -193,11 +224,23 @@ def load_hopfield_arrays(
         response_decoder=response_decoder,
         response_rotation=response_rotation,
     )
+    _validate_response_metadata_axes(
+        target_axes=target_axes,
+        genes=genes,
+        metadata=metadata,
+    )
 
-    descriptor = _standardize({split: np.concatenate([core83[split], response40[split]], axis=1) for split in SPLITS})
+    descriptor = _standardize(
+        {
+            split: np.concatenate([core83[split], response40[split]], axis=1)
+            for split in SPLITS
+        }
+    )
     normalized_family64 = _standardize(family64, scale=family64_scale)
     feature = {
-        split: np.concatenate([descriptor[split], normalized_family64[split]], axis=1).astype(np.float32)
+        split: np.concatenate(
+            [descriptor[split], normalized_family64[split]], axis=1
+        ).astype(np.float32)
         for split in SPLITS
     }
 

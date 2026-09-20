@@ -14,6 +14,152 @@ from rico.domain.hopfield.types import (
 )
 
 
+def _compute_attention_weights(
+    query: torch.Tensor,
+    memory_embedding: torch.Tensor,
+    config: HopfieldInferenceConfig,
+    is_fit_split: bool,
+    num_fit_rows: int,
+    device: torch.device,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Calculate normalized continuous Hopfield attention weights over memory keys."""
+    similarities = query @ memory_embedding.T
+    if is_fit_split:
+        rows = torch.arange(num_fit_rows, device=device)
+        similarities[rows, rows] = -1.0e9
+
+    selected = torch.topk(
+        similarities,
+        k=min(config.topk, similarities.shape[1]),
+        dim=1,
+    )
+
+    if config.adaptive_uncertainty_enabled:
+        max_sim = selected.values.max(dim=1, keepdim=True).values
+        gate = torch.sigmoid(config.adaptive_kappa * (config.adaptive_theta - max_sim))
+        tau = (
+            config.adaptive_tau_min
+            + (config.adaptive_tau_max - config.adaptive_tau_min) * gate
+        )
+        weights = torch.softmax(selected.values / tau, dim=1)
+    else:
+        weights = torch.softmax(selected.values / config.temperature, dim=1)
+
+    dense_weights = torch.zeros_like(similarities)
+    dense_weights.scatter_(1, selected.indices, weights)
+    return weights, dense_weights, similarities
+
+
+def _apply_dual_space_projection(
+    raw_hop: torch.Tensor,
+    coefficient_prediction: torch.Tensor,
+    query: torch.Tensor,
+    memory_embedding: torch.Tensor,
+    arrays: HopfieldArrays,
+    config: HopfieldInferenceConfig,
+    split: str,
+    device: torch.device,
+) -> torch.Tensor:
+    """Project latent basis predictions back to gene space if decoder is available."""
+    if not (
+        config.dual_space_enabled
+        and hasattr(arrays, "response_decoder")
+        and arrays.response_decoder is not None
+    ):
+        return raw_hop
+
+    decoder = torch.as_tensor(arrays.response_decoder, device=device)
+    basis_pred = coefficient_prediction @ decoder.T
+    sims_all = query @ memory_embedding.T
+    if split == "fit":
+        rows_m = torch.arange(arrays.feature[split].shape[0], device=device)
+        sims_all[rows_m, rows_m] = -1.0e9
+    max_sim_query = sims_all.max(dim=1, keepdim=True).values
+    mu = config.dual_space_base_weight + config.dual_space_ood_weight * torch.sigmoid(
+        1.0 * (config.dual_space_thresh - max_sim_query)
+    )
+    return (1.0 - mu) * raw_hop + mu * basis_pred
+
+
+def _apply_prior_fusion(
+    prediction: torch.Tensor,
+    query: torch.Tensor,
+    memory_features: torch.Tensor,
+    memory_values: torch.Tensor,
+    memory_embedding: torch.Tensor,
+    arrays: HopfieldArrays,
+    config: HopfieldInferenceConfig,
+    split: str,
+    device: torch.device,
+) -> torch.Tensor:
+    """Apply confidence-gated biological multiplex graph diffusion prior fusion."""
+    if not (config.prior_fusion_enabled and arrays.feature_dim >= 128):
+        return prediction
+
+    prior_slice = slice(64, 128) if arrays.feature_dim >= 192 else slice(0, 64)
+    prior_fit = memory_features[:, prior_slice]
+    prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
+    i_mat = torch.eye(prior_fit.shape[1], device=device)
+    w_ridge = torch.linalg.solve(
+        prior_fit.T @ prior_fit + config.prior_ridge_lambda * i_mat,
+        prior_fit.T @ memory_values,
+    )
+    prior_pred = prior_query @ w_ridge
+    if split == "hold":
+        prior_pred = prior_pred + torch.as_tensor(
+            arrays.gene_shift["hold"], device=device
+        )
+    max_sim_query = (query @ memory_embedding.T).max(dim=1, keepdim=True).values
+    blend_gate = config.prior_blend_weight * torch.sigmoid(
+        1.0 * (config.prior_blend_thresh - max_sim_query)
+    )
+    return (1.0 - blend_gate) * prediction + blend_gate * prior_pred
+
+
+def _apply_residual_correction(
+    prediction: torch.Tensor,
+    memory_features: torch.Tensor,
+    memory_values: torch.Tensor,
+    memory_embedding: torch.Tensor,
+    arrays: HopfieldArrays,
+    config: HopfieldInferenceConfig,
+    split: str,
+    device: torch.device,
+) -> torch.Tensor:
+    """Apply linear residual field correction on continuous Hopfield approximation errors."""
+    if not config.residual_correction_enabled:
+        return prediction
+
+    sims_fit = memory_embedding @ memory_embedding.T
+    rows_fit = torch.arange(memory_features.shape[0], device=device)
+    sims_fit[rows_fit, rows_fit] = -1.0e9
+    w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
+    residuals_fit = memory_values - (w_fit @ memory_values)
+    i_feat = torch.eye(memory_features.shape[1], device=device)
+    w_res = torch.linalg.solve(
+        memory_features.T @ memory_features + config.residual_ridge_lambda * i_feat,
+        memory_features.T @ residuals_fit,
+    )
+    query_feat = torch.as_tensor(arrays.feature[split], device=device)
+    res_pred = query_feat @ w_res
+    return prediction + config.residual_weight * res_pred
+
+
+def _apply_snr_weighting(
+    prediction: torch.Tensor,
+    memory_values: torch.Tensor,
+    config: HopfieldInferenceConfig,
+) -> torch.Tensor:
+    """Apply soft SNR variance weighting to downweight hyper-variable/noisy gene readouts."""
+    if not config.snr_weighting_enabled:
+        return prediction
+
+    gene_var = memory_values.var(dim=0, keepdim=True)
+    med_var = gene_var.median()
+    w_snr = (gene_var / (gene_var + config.snr_alpha * med_var)) ** config.snr_power
+    return prediction * w_snr
+
+
 def predict_raw_gene_readout(
     model: HopfieldEncoder,
     arrays: HopfieldArrays,
@@ -44,32 +190,14 @@ def predict_raw_gene_readout(
             dense_weights = torch.empty((0, 0), device=device)
 
             for step in range(config.iterative_steps):
-                similarities = query @ memory_embedding.T
-                if split == "fit":
-                    rows = torch.arange(arrays.feature[split].shape[0], device=device)
-                    similarities[rows, rows] = -1.0e9
-
-                selected = torch.topk(
-                    similarities,
-                    k=min(config.topk, similarities.shape[1]),
-                    dim=1,
+                weights, dense_weights, _ = _compute_attention_weights(
+                    query=query,
+                    memory_embedding=memory_embedding,
+                    config=config,
+                    is_fit_split=(split == "fit"),
+                    num_fit_rows=arrays.feature[split].shape[0],
+                    device=device,
                 )
-
-                if config.adaptive_uncertainty_enabled:
-                    max_sim = selected.values.max(dim=1, keepdim=True).values
-                    gate = torch.sigmoid(
-                        config.adaptive_kappa * (config.adaptive_theta - max_sim)
-                    )
-                    tau = (
-                        config.adaptive_tau_min
-                        + (config.adaptive_tau_max - config.adaptive_tau_min) * gate
-                    )
-                    weights = torch.softmax(selected.values / tau, dim=1)
-                else:
-                    weights = torch.softmax(selected.values / config.temperature, dim=1)
-
-                dense_weights = torch.zeros_like(similarities)
-                dense_weights.scatter_(1, selected.indices, weights)
 
                 if step < config.iterative_steps - 1:
                     retrieved_query = dense_weights @ memory_embedding
@@ -83,82 +211,54 @@ def predict_raw_gene_readout(
             raw_hop = dense_weights @ memory_values
             coefficient_prediction = dense_weights @ memory_coefficients
 
-            # 1. Dual-Space Latent Response Basis Projection
-            if (
-                config.dual_space_enabled
-                and hasattr(arrays, "response_decoder")
-                and arrays.response_decoder is not None
-            ):
-                decoder = torch.as_tensor(arrays.response_decoder, device=device)
-                basis_pred = coefficient_prediction @ decoder.T
-                sims_all = query @ memory_embedding.T
-                if split == "fit":
-                    rows_m = torch.arange(arrays.feature[split].shape[0], device=device)
-                    sims_all[rows_m, rows_m] = -1.0e9
-                max_sim_query = sims_all.max(dim=1, keepdim=True).values
-                mu = config.dual_space_base_weight + config.dual_space_ood_weight * torch.sigmoid(
-                    1.0 * (config.dual_space_thresh - max_sim_query)
-                )
-                prediction = (1.0 - mu) * raw_hop + mu * basis_pred
-            else:
-                prediction = raw_hop
+            prediction = _apply_dual_space_projection(
+                raw_hop=raw_hop,
+                coefficient_prediction=coefficient_prediction,
+                query=query,
+                memory_embedding=memory_embedding,
+                arrays=arrays,
+                config=config,
+                split=split,
+                device=device,
+            )
 
             if split == "hold":
                 prediction = prediction + torch.as_tensor(
                     arrays.gene_shift["hold"], device=device
                 )
 
-            # 2. Confidence-Gated Prior Fusion
-            if config.prior_fusion_enabled and arrays.feature_dim >= 128:
-                prior_slice = slice(64, 128) if arrays.feature_dim >= 192 else slice(0, 64)
-                prior_fit = memory_features[:, prior_slice]
-                prior_query = torch.as_tensor(
-                    arrays.feature[split][:, prior_slice], device=device
-                )
-                I_mat = torch.eye(prior_fit.shape[1], device=device)
-                W_ridge = torch.linalg.solve(
-                    prior_fit.T @ prior_fit + config.prior_ridge_lambda * I_mat,
-                    prior_fit.T @ memory_values,
-                )
-                prior_pred = prior_query @ W_ridge
-                if split == "hold":
-                    prior_pred = prior_pred + torch.as_tensor(
-                        arrays.gene_shift["hold"], device=device
-                    )
-                max_sim_query = (query @ memory_embedding.T).max(dim=1, keepdim=True).values
-                blend_gate = config.prior_blend_weight * torch.sigmoid(
-                    1.0 * (config.prior_blend_thresh - max_sim_query)
-                )
-                prediction = (1.0 - blend_gate) * prediction + blend_gate * prior_pred
+            prediction = _apply_prior_fusion(
+                prediction=prediction,
+                query=query,
+                memory_features=memory_features,
+                memory_values=memory_values,
+                memory_embedding=memory_embedding,
+                arrays=arrays,
+                config=config,
+                split=split,
+                device=device,
+            )
 
-            # 3. Continuous Hopfield Residual Field Correction
-            if config.residual_correction_enabled:
-                sims_fit = memory_embedding @ memory_embedding.T
-                rows_fit = torch.arange(memory_features.shape[0], device=device)
-                sims_fit[rows_fit, rows_fit] = -1.0e9
-                w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
-                residuals_fit = memory_values - (w_fit @ memory_values)
-                I_feat = torch.eye(memory_features.shape[1], device=device)
-                W_res = torch.linalg.solve(
-                    memory_features.T @ memory_features + config.residual_ridge_lambda * I_feat,
-                    memory_features.T @ residuals_fit,
-                )
-                query_feat = torch.as_tensor(arrays.feature[split], device=device)
-                res_pred = query_feat @ W_res
-                prediction = prediction + config.residual_weight * res_pred
+            prediction = _apply_residual_correction(
+                prediction=prediction,
+                memory_features=memory_features,
+                memory_values=memory_values,
+                memory_embedding=memory_embedding,
+                arrays=arrays,
+                config=config,
+                split=split,
+                device=device,
+            )
 
-            # 4. Soft Signal-to-Noise Ratio (SNR) Variance Regularization
-            if config.snr_weighting_enabled:
-                gene_var = memory_values.var(dim=0, keepdim=True)
-                med_var = gene_var.median()
-                w_snr = (
-                    gene_var / (gene_var + config.snr_alpha * med_var)
-                ) ** config.snr_power
-                prediction = prediction * w_snr
+            prediction = _apply_snr_weighting(
+                prediction=prediction,
+                memory_values=memory_values,
+                config=config,
+            )
 
-            entropy = -(
-                weights * torch.log(torch.clamp(weights, min=1.0e-8))
-            ).sum(dim=1)
+            entropy = -(weights * torch.log(torch.clamp(weights, min=1.0e-8))).sum(
+                dim=1
+            )
 
         predictions[split] = prediction.detach().cpu().numpy().astype(np.float32)
         coefficient_predictions[split] = (
@@ -166,12 +266,8 @@ def predict_raw_gene_readout(
         )
         attention[split] = {
             "entropy_mean": float(entropy.mean().detach().cpu()),
-            "effective_support_mean": float(
-                torch.exp(entropy).mean().detach().cpu()
-            ),
-            "max_weight_mean": float(
-                weights.max(dim=1).values.mean().detach().cpu()
-            ),
+            "effective_support_mean": float(torch.exp(entropy).mean().detach().cpu()),
+            "max_weight_mean": float(weights.max(dim=1).values.mean().detach().cpu()),
         }
 
     return predictions, coefficient_predictions, attention

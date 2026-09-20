@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,7 +21,12 @@ from rico.domain.hopfield import (
     _validate_response_metadata_axes,
 )
 from rico.files import write_bytes_atomic
-from rico.hashing import ordered_strings_sha256, sha256_bytes, sha256_file, typed_array_sha256
+from rico.hashing import (
+    ordered_strings_sha256,
+    sha256_bytes,
+    sha256_file,
+    typed_array_sha256,
+)
 from rico.serialization import model_json_bytes
 
 if TYPE_CHECKING:
@@ -31,6 +36,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Metadata & Build Dataclasses
 # ---------------------------------------------------------------------------
+
 
 class UnrotatedDescriptorMetadata(BaseModel):
     """Bind 147D rotation-free descriptor rows to exact axes and input digests."""
@@ -106,6 +112,7 @@ class Cluster64DescriptorBuild:
 # Core Shared Math & Projection Helpers
 # ---------------------------------------------------------------------------
 
+
 def _read_npz(path: Path) -> dict[str, np.ndarray]:
     """Read one closed NPZ archive into owned arrays."""
     with np.load(path, allow_pickle=False) as archive:
@@ -117,8 +124,12 @@ def _fit_unrotated_svd(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Recover unrotated response coefficients and fit 64D SVD basis."""
     rotation = np.asarray(targets["response_rotation"], dtype=np.float32)
-    c_fit_unrot = np.asarray(targets["control_coefficients_fit"], dtype=np.float32) @ rotation
-    c_tune_unrot = np.asarray(targets["control_coefficients_tune"], dtype=np.float32) @ rotation
+    c_fit_unrot = (
+        np.asarray(targets["control_coefficients_fit"], dtype=np.float32) @ rotation
+    )
+    c_tune_unrot = (
+        np.asarray(targets["control_coefficients_tune"], dtype=np.float32) @ rotation
+    )
     c_train_unrot = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
 
     _, _, vh = np.linalg.svd(c_train_unrot, full_matrices=False)
@@ -131,7 +142,9 @@ def _fit_unrotated_svd(
 
 def _extract_family64(family: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """Extract and standardize raw family64 split dictionaries."""
-    fam_hold_key = "family64_hold_proxy" if "family64_hold_proxy" in family else "family64_hold"
+    fam_hold_key = (
+        "family64_hold_proxy" if "family64_hold_proxy" in family else "family64_hold"
+    )
     return {
         "fit": np.asarray(family["family64_fit"], dtype=np.float32),
         "tune": np.asarray(family["family64_tune"], dtype=np.float32),
@@ -198,8 +211,12 @@ def _estimate_hold_svd_ridge(
     x_tune = x_control["tune"]
     x_hold = x_control["hold"]
 
-    x_fit_aug = np.concatenate([x_fit, np.ones((x_fit.shape[0], 1), dtype=np.float32)], axis=1)
-    x_tune_aug = np.concatenate([x_tune, np.ones((x_tune.shape[0], 1), dtype=np.float32)], axis=1)
+    x_fit_aug = np.concatenate(
+        [x_fit, np.ones((x_fit.shape[0], 1), dtype=np.float32)], axis=1
+    )
+    x_tune_aug = np.concatenate(
+        [x_tune, np.ones((x_tune.shape[0], 1), dtype=np.float32)], axis=1
+    )
     gram_fit = x_fit_aug.T @ x_fit_aug
 
     best_penalty = float(ridge_penalty)
@@ -220,7 +237,9 @@ def _estimate_hold_svd_ridge(
             best_penalty = float(pen)
 
     x_tr = np.concatenate([x_fit, x_tune], axis=0)
-    x_tr_aug = np.concatenate([x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1)
+    x_tr_aug = np.concatenate(
+        [x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1
+    )
     y_tr = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
 
     gram_tr = x_tr_aug.T @ x_tr_aug
@@ -228,7 +247,9 @@ def _estimate_hold_svd_ridge(
     reg_tr[-1, -1] = 0.0
     ridge_w = np.linalg.solve(gram_tr + reg_tr, x_tr_aug.T @ y_tr)
 
-    x_hold_aug = np.concatenate([x_hold, np.ones((x_hold.shape[0], 1), dtype=np.float32)], axis=1)
+    x_hold_aug = np.concatenate(
+        [x_hold, np.ones((x_hold.shape[0], 1), dtype=np.float32)], axis=1
+    )
     c_hold_unrot = x_hold_aug @ ridge_w
     return (c_hold_unrot @ v_top64).astype(np.float32)
 
@@ -236,6 +257,7 @@ def _estimate_hold_svd_ridge(
 # ---------------------------------------------------------------------------
 # 147D Unrotated Query Construction
 # ---------------------------------------------------------------------------
+
 
 def build_unrotated_descriptors(
     *,
@@ -255,10 +277,14 @@ def build_unrotated_descriptors(
     family = _read_npz(family64_path)
 
     # 1. Fit unrotated SVD basis
-    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(targets)
+    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(
+        targets
+    )
 
     # 2. Extract 19D ctrl19 features
-    ctrl19_hold_key = "core83_hold_proxy" if "core83_hold_proxy" in core83 else "core83_hold"
+    ctrl19_hold_key = (
+        "core83_hold_proxy" if "core83_hold_proxy" in core83 else "core83_hold"
+    )
     ctrl19 = {
         "fit": np.asarray(core83["core83_fit"][:, :19], dtype=np.float32),
         "tune": np.asarray(core83["core83_tune"][:, :19], dtype=np.float32),
@@ -300,9 +326,15 @@ def build_unrotated_descriptors(
 
     # 7. Concatenate into clean 147D query space: [83D core | 64D family]
     feature = {
-        "feature_fit": np.concatenate([std_core["fit"], std_fam["fit"]], axis=1).astype(np.float32),
-        "feature_tune": np.concatenate([std_core["tune"], std_fam["tune"]], axis=1).astype(np.float32),
-        "feature_hold_proxy": np.concatenate([std_core["hold"], std_fam["hold"]], axis=1).astype(np.float32),
+        "feature_fit": np.concatenate([std_core["fit"], std_fam["fit"]], axis=1).astype(
+            np.float32
+        ),
+        "feature_tune": np.concatenate(
+            [std_core["tune"], std_fam["tune"]], axis=1
+        ).astype(np.float32),
+        "feature_hold_proxy": np.concatenate(
+            [std_core["hold"], std_fam["hold"]], axis=1
+        ).astype(np.float32),
         "perts_fit": np.asarray(targets["perts_fit"]).astype(str),
         "perts_tune": np.asarray(targets["perts_tune"]).astype(str),
         "perts_hold": np.asarray(targets["perts_hold"]).astype(str),
@@ -312,9 +344,15 @@ def build_unrotated_descriptors(
         fit_count=int(feature["feature_fit"].shape[0]),
         tune_count=int(feature["feature_tune"].shape[0]),
         hold_count=int(feature["feature_hold_proxy"].shape[0]),
-        fit_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_fit"].tolist())),
-        tune_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_tune"].tolist())),
-        hold_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_hold"].tolist())),
+        fit_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_fit"].tolist())
+        ),
+        tune_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_tune"].tolist())
+        ),
+        hold_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_hold"].tolist())
+        ),
         descriptor_sha256={
             "fit": typed_array_sha256(feature["feature_fit"]),
             "tune": typed_array_sha256(feature["feature_tune"]),
@@ -343,6 +381,7 @@ def write_unrotated_descriptors(
 # ---------------------------------------------------------------------------
 # 192D Cluster-Prob Query Construction
 # ---------------------------------------------------------------------------
+
 
 def build_cluster64_descriptors(
     *,
@@ -378,12 +417,16 @@ def build_cluster64_descriptors(
     }
     for split, arr in cluster_prob.items():
         if arr.ndim != 2 or arr.shape[1] != 64:
-            raise ValueError(f"cluster_probability_{split} must be (N, 64); got {arr.shape}")
+            raise ValueError(
+                f"cluster_probability_{split} must be (N, 64); got {arr.shape}"
+            )
         if not np.isfinite(arr).all():
             raise ValueError(f"cluster_probability_{split} contains non-finite values")
 
     # 2. Fit unrotated SVD basis
-    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(targets)
+    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(
+        targets
+    )
 
     # 3. Extract 64D family prior
     raw_fam = _extract_family64(family)
@@ -410,7 +453,9 @@ def build_cluster64_descriptors(
     # 5. Standardize 64D cluster_prob block across fit+tune with optional scale
     clust_train = np.concatenate([cluster_prob["fit"], cluster_prob["tune"]], axis=0)
     clust_mean = clust_train.mean(axis=0, keepdims=True).astype(np.float32)
-    clust_std = np.maximum(clust_train.std(axis=0, keepdims=True).astype(np.float32), 1e-6)
+    clust_std = np.maximum(
+        clust_train.std(axis=0, keepdims=True).astype(np.float32), 1e-6
+    )
     std_clust = {
         split: (
             float(cluster64_scale) * (cluster_prob[split] - clust_mean) / clust_std
@@ -454,9 +499,15 @@ def build_cluster64_descriptors(
         hold_count=int(feature["feature_hold_proxy"].shape[0]),
         hold_prediction_mode=method,
         retrieval_pool=retrieval_pool,
-        fit_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_fit"].tolist())),
-        tune_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_tune"].tolist())),
-        hold_perturbations_sha256=ordered_strings_sha256(tuple(feature["perts_hold"].tolist())),
+        fit_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_fit"].tolist())
+        ),
+        tune_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_tune"].tolist())
+        ),
+        hold_perturbations_sha256=ordered_strings_sha256(
+            tuple(feature["perts_hold"].tolist())
+        ),
         descriptor_sha256={
             "fit": typed_array_sha256(feature["feature_fit"]),
             "tune": typed_array_sha256(feature["feature_tune"]),
@@ -486,6 +537,7 @@ def write_cluster64_descriptors(
 # Shared Hopfield Array Loader
 # ---------------------------------------------------------------------------
 
+
 def _load_descriptor_hopfield_arrays(
     *,
     descriptors_path: Path,
@@ -502,7 +554,9 @@ def _load_descriptor_hopfield_arrays(
         response_targets_metadata_path.read_text(encoding="utf-8")
     )
     if metadata.scoring_surface != CANONICAL_SCORING_SURFACE:
-        raise HopfieldInputError("response target metadata names another scoring surface")
+        raise HopfieldInputError(
+            "response target metadata names another scoring surface"
+        )
 
     (
         target_axes,
@@ -532,7 +586,9 @@ def _load_descriptor_hopfield_arrays(
         "fit": np.asarray(desc["feature_fit"], dtype=np.float32),
         "tune": np.asarray(desc["feature_tune"], dtype=np.float32),
         "hold": np.asarray(
-            desc["feature_hold_proxy"] if "feature_hold_proxy" in desc else desc["feature_hold"],
+            desc["feature_hold_proxy"]
+            if "feature_hold_proxy" in desc
+            else desc["feature_hold"],
             dtype=np.float32,
         ),
     }
@@ -597,4 +653,3 @@ def load_cluster64_hopfield_arrays(
         response_targets_path=response_targets_path,
         response_targets_metadata_path=response_targets_metadata_path,
     )
-

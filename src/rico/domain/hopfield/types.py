@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Literal, Protocol
 
 import numpy as np
 from pydantic import Field
@@ -29,6 +28,39 @@ RESPONSE_COORDINATE_COUNT = 210
 RESPONSE_GENE_COUNT = 5000
 CANONICAL_SCORING_SURFACE = "global_control_log1p_cp10k_pearson_delta"
 CANONICAL_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
+HISTORICAL_SOURCE_COMMIT = "919db054d6b0a87815824a9e1702ad1e710632ff"
+HISTORICAL_MODEL_SOURCES = (
+    "experiments/v1938_sota_clean_repro/src/step01/hopfield/encoder.py",
+    "experiments/v1938_sota_clean_repro/src/step01/hopfield/model.py",
+    "experiments/v1938_sota_clean_repro/src/step01/hopfield/train.py",
+)
+
+
+__all__ = (
+    "CANONICAL_EVALUATOR",
+    "CANONICAL_SCORING_SURFACE",
+    "FAMILY64_SCALE",
+    "FAMILY64_WIDTH",
+    "HISTORICAL_MODEL_SOURCES",
+    "HISTORICAL_SOURCE_COMMIT",
+    "PREDICTION_TEMPERATURE",
+    "PREDICTION_TOPK",
+    "RESPONSE40_WIDTH",
+    "RESPONSE_COORDINATE_COUNT",
+    "RESPONSE_GENE_COUNT",
+    "SPLITS",
+    "TRAIN_SPLITS",
+    "VARIANT_ID",
+    "HopfieldArrays",
+    "HopfieldConstructionConfig",
+    "HopfieldDiagnosticConfig",
+    "HopfieldEvaluationConfig",
+    "HopfieldInferenceConfig",
+    "HopfieldInputError",
+    "HopfieldTrainingConfig",
+    "ResponseTargetBundleMetadata",
+    "ScoreRecorder",
+)
 
 
 class HopfieldInputError(ValueError):
@@ -189,9 +221,17 @@ class HopfieldTrainingConfig(TrainConfig):
     )
 
 
-class HopfieldInferenceConfig(DiagnosticConfig):
+class HopfieldInferenceConfig(BuildConfig):
     """Configure continuous Hopfield associative retrieval and dual-space decoding."""
 
+    device: Literal["cpu", "cuda"] = Field(
+        default="cpu",
+        description="Torch device used for checkpoint-only inference.",
+    )
+    memory_split: Literal["fit"] = Field(
+        default="fit",
+        description="Only split whose matched response rows form retrieval values.",
+    )
     temperature: float = Field(
         default=PREDICTION_TEMPERATURE,
         gt=0.0,

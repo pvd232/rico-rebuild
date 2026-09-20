@@ -9,8 +9,8 @@ from typing import Any
 
 import numpy as np
 import torch
-from torch import nn
 import torch.nn.functional as functional
+from torch import nn
 
 from rico.domain.hopfield.types import (
     HopfieldArrays,
@@ -114,7 +114,9 @@ def load_checkpoint(
     }
     missing = required - set(loaded.keys())
     if missing:
-        raise HopfieldInputError(f"checkpoint is missing required fields: {sorted(missing)}")
+        raise HopfieldInputError(
+            f"checkpoint is missing required fields: {sorted(missing)}"
+        )
     model = HopfieldEncoder(
         in_dim=int(loaded["feature_dim"]),
         hidden_dim=int(loaded["hidden_dim"]),

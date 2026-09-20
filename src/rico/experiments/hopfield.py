@@ -110,7 +110,6 @@ class HopfieldSourceArtifacts:
         }
 
 
-
 def declare_hopfield_experiment(
     sources: HopfieldSourceArtifacts,
     *,

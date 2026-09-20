@@ -18,7 +18,9 @@ from rico.loss.functions import (
 
 
 @metric(metric_id="monitor_tune_correlation", mode="stateless")
-def monitor_tune_correlation(_context: MetricContext[MetricConfig], value: float) -> float:
+def monitor_tune_correlation(
+    _context: MetricContext[MetricConfig], value: float
+) -> float:
     """Measure tune split correlation during training."""
     return float(value)
 

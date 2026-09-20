@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from viper.authoring import StageInputDraft, input as viper_input
+from viper.authoring import StageInputDraft
+from viper.authoring import input as viper_input
 
 DataRole = Literal["training", "benchmark"]
 
@@ -32,8 +33,12 @@ class CanonicalWorkspacePaths:
     COEFFICIENT_TARGETS = Path("inputs/regenerated/coefficient_targets.npz")
     RESPONSE_TARGET_BUNDLE = Path("inputs/regenerated/response_target_bundle.npz")
     RESPONSE_TARGET_BUNDLE_JSON = Path("inputs/regenerated/response_target_bundle.json")
-    RESPONSE_BLOCK_DEFINITIONS = Path("inputs/regenerated/response_block_definitions.npz")
-    GLOBAL_CONTROL_SCORING_TRUTH = Path("inputs/regenerated/global_control_scoring_truth.npz")
+    RESPONSE_BLOCK_DEFINITIONS = Path(
+        "inputs/regenerated/response_block_definitions.npz"
+    )
+    GLOBAL_CONTROL_SCORING_TRUTH = Path(
+        "inputs/regenerated/global_control_scoring_truth.npz"
+    )
 
     # Prior Graph Networks
     PRIOR_GENE_FAMILY = Path("inputs/regenerated/priors/gene_family.npz")

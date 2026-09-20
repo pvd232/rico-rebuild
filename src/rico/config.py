@@ -570,4 +570,3 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
         gt=0.0,
         description="L2 regularization penalty for linear ridge estimation.",
     )
-

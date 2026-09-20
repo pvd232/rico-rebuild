@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,6 @@ from rico.cuda_capacity import (
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.domain.hopfield.types import (
     HopfieldArrays,
-    HopfieldConstructionConfig,
     HopfieldInputError,
     HopfieldTrainingConfig,
     ScoreRecorder,
@@ -74,23 +72,115 @@ def require_hopfield_training_capacity(
     )
 
 
+StateDict = dict[str, Any]
+
+
+def centered_l2(value: torch.Tensor) -> torch.Tensor:
+    """Return row-centered unit vectors used by the utility matrix."""
+    centered = value - value.mean(dim=1, keepdim=True)
+    return functional.normalize(centered, dim=1)
+
+
+def topk_distribution(
+    utility: torch.Tensor, topk: int, temperature: float
+) -> torch.Tensor:
+    """Return the retained top-k softmax distribution for each utility row."""
+    selected = torch.topk(utility, k=min(topk, utility.shape[1]), dim=1)
+    masked = torch.full_like(utility, -1.0e9)
+    masked.scatter_(1, selected.indices, selected.values)
+    return torch.softmax(masked / float(temperature), dim=1)
+
+
 def rowwise_mean_correlation(
-    predictions: torch.Tensor, targets: torch.Tensor
+    prediction: np.ndarray | torch.Tensor,
+    truth: np.ndarray | torch.Tensor,
 ) -> float:
-    """Compute mean row-wise Pearson correlation."""
-    p_dev = predictions - predictions.mean(dim=1, keepdim=True)
-    t_dev = targets - targets.mean(dim=1, keepdim=True)
-    cov = (p_dev * t_dev).sum(dim=1)
-    denom = torch.sqrt((p_dev**2).sum(dim=1) * (t_dev**2).sum(dim=1)) + 1.0e-8
-    return float((cov / denom).mean().item())
+    """Return float32 mean row-wise Pearson correlation."""
+    if isinstance(prediction, np.ndarray):
+        predicted = torch.as_tensor(np.asarray(prediction, dtype=np.float32))
+    else:
+        predicted = prediction.to(dtype=torch.float32)
+    if isinstance(truth, np.ndarray):
+        expected = torch.as_tensor(np.asarray(truth, dtype=np.float32))
+    else:
+        expected = truth.to(dtype=torch.float32)
+
+    predicted = predicted - predicted.mean(dim=1, keepdim=True)
+    expected = expected - expected.mean(dim=1, keepdim=True)
+    rows = (predicted * expected).sum(dim=1) / torch.clamp(
+        predicted.norm(dim=1) * expected.norm(dim=1), min=1.0e-8
+    )
+    return float(rows.mean().detach().cpu())
 
 
-def _cosine_learning_rate(
-    initial_lr: float, epoch: int, total_epochs: int
-) -> float:
-    """Cosine learning rate decay schedule."""
-    progress = epoch / max(1, total_epochs)
-    return float(0.5 * initial_lr * (1.0 + math.cos(math.pi * progress)))
+def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
+    """Apply whitened-PCA reconstruction without leaving the device."""
+    value = memory.to(torch.float64)
+    mean = value.mean(dim=0, keepdim=True)
+    standard_deviation = value.std(dim=0, correction=0, keepdim=True).clamp_min(1.0e-6)
+    whitened = (value - mean) / standard_deviation
+    left, singular, right = torch.linalg.svd(whitened, full_matrices=False)
+    pivots = right.abs().argmax(dim=1)
+    rows = torch.arange(right.shape[0], device=right.device)
+    signs = torch.sign(right[rows, pivots])
+    signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
+    left = left * signs
+    right = right * signs[:, None]
+    kept = min(rank, right.shape[0])
+    reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + whitened.mean(
+        dim=0, keepdim=True
+    )
+    return (reconstruction * standard_deviation + mean).to(torch.float32)
+
+
+def _smooth_bank(
+    memory: torch.Tensor,
+    coefficient_key: torch.Tensor,
+    *,
+    neighbor_count: int,
+    blend: float,
+) -> torch.Tensor:
+    """Blend each denoised bank row with its nearest coefficient neighbors."""
+    normalized = coefficient_key / coefficient_key.norm(dim=1, keepdim=True).clamp_min(
+        1.0e-8
+    )
+    similarity = normalized @ normalized.T
+    similarity.fill_diagonal_(-torch.inf)
+    count = min(neighbor_count, max(similarity.shape[1] - 1, 1))
+    neighbors = torch.topk(similarity, k=count, dim=1)
+    weights = torch.softmax(neighbors.values, dim=1)
+    neighbor_mean = torch.einsum("nk,nkd->nd", weights, memory[neighbors.indices])
+    return (1.0 - blend) * memory + blend * neighbor_mean
+
+
+def _predict_monitor_coefficients(
+    model: HopfieldEncoder,
+    memory_features: torch.Tensor,
+    memory_coefficients: torch.Tensor,
+    *,
+    monitor_offset: int,
+    monitor_rows: int,
+    config: HopfieldTrainingConfig,
+) -> np.ndarray:
+    """Predict only the monitor split from resident training memory."""
+    with torch.no_grad():
+        memory_embedding = model(memory_features)
+        query = memory_embedding[monitor_offset : monitor_offset + monitor_rows]
+        similarity = query @ memory_embedding.T
+        rows = torch.arange(query.shape[0], device=query.device)
+        similarity[rows, rows + monitor_offset] = -torch.inf
+        selected = torch.topk(
+            similarity,
+            k=min(config.prediction_topk, similarity.shape[1]),
+            dim=1,
+        )
+        selected_weights = torch.softmax(
+            selected.values / config.similarity_temperature, dim=1
+        )
+        weights = torch.zeros_like(similarity)
+        weights.scatter_(1, selected.indices, selected_weights)
+        prediction = weights @ memory_coefficients
+    return prediction.detach().cpu().numpy().astype(np.float32)
 
 
 def train_hopfield_encoder(
@@ -100,116 +190,151 @@ def train_hopfield_encoder(
     *,
     device: torch.device,
     record_score: ScoreRecorder,
-    checkpoint_directory: Path | None = None,
-) -> tuple[HopfieldEncoder, dict[str, Any], int, float, list[dict[str, Any]]]:
-    """Train the Hopfield encoder on coefficient retrieval targets."""
+    checkpoint_directory: Path,
+) -> tuple[
+    HopfieldEncoder, list[dict[str, float]], torch.optim.Optimizer, int, StateDict
+]:
+    """Train the Hopfield encoder on coefficient retrieval targets and retain scored checkpoints."""
     configure_reproducible_torch(config.seed, device)
-    model = model.to(device)
-
-    fit_features = torch.as_tensor(arrays.feature["fit"], device=device)
-    fit_coeffs = torch.as_tensor(arrays.coefficient["fit"], device=device)
-    tune_features = torch.as_tensor(arrays.feature["tune"], device=device)
-    tune_coeffs = torch.as_tensor(arrays.coefficient["tune"], device=device)
-
-    # Target similarity matrices
-    sim_c = fit_coeffs @ fit_coeffs.T
-    sim_c.fill_diagonal_(-1.0e9)
-    target_dist = torch.softmax(sim_c / config.target_temperature, dim=1)
-
-    # Denoised bank targets
-    u, s, v = torch.linalg.svd(fit_coeffs)
-    whitened = u[:, : config.bank_rank]
-    norm_bank = functional.normalize(whitened, dim=1)
-    sim_b = norm_bank @ norm_bank.T
-    sim_b.fill_diagonal_(-1.0e9)
-    bank_target_dist = torch.softmax(
-        sim_b / config.bank_posterior_temperature, dim=1
+    model.to(device)
+    features = torch.as_tensor(
+        np.concatenate(
+            [arrays.feature[split] for split in config.train_splits], axis=0
+        ),
+        device=device,
     )
-
+    coefficients = torch.as_tensor(
+        np.concatenate(
+            [arrays.coefficient[split] for split in config.train_splits], axis=0
+        ),
+        device=device,
+    )
+    monitor_offset = sum(
+        arrays.feature[split].shape[0]
+        for split in config.train_splits
+        if split != config.monitor_split
+    )
+    monitor_rows = arrays.feature[config.monitor_split].shape[0]
+    utility = centered_l2(coefficients) @ centered_l2(coefficients).T
+    utility.fill_diagonal_(-1.0e9)
+    target = topk_distribution(
+        utility, config.target_topk, config.target_temperature
+    ).detach()
+    bank = _whitened_pca_bank(coefficients, config.bank_rank)
+    bank = _smooth_bank(
+        bank,
+        coefficients,
+        neighbor_count=config.bank_neighbor_count,
+        blend=config.bank_neighbor_blend,
+    )
+    normalized_bank = centered_l2(bank)
+    bank_utility = centered_l2(coefficients) @ normalized_bank.T
+    bank_utility.fill_diagonal_(-1.0e9)
+    bank_target = topk_distribution(
+        bank_utility,
+        config.bank_posterior_topk,
+        config.bank_posterior_temperature,
+    ).detach()
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config.learning_rate,
         weight_decay=config.weight_decay,
+        fused=device.type == "cuda",
     )
-
-    best_score = -float("inf")
+    checkpoint_directory.mkdir(parents=True, exist_ok=True)
+    history: list[dict[str, float]] = []
+    best_score = float("-inf")
     best_epoch = 0
-    best_state_dict: dict[str, Any] = {}
-    history: list[dict[str, Any]] = []
+    best_state: dict[str, torch.Tensor] | None = None
+    epochs_no_improve = 0
 
     for epoch in range(1, config.epochs + 1):
         model.train()
-        optimizer.zero_grad()
-
-        lr = _cosine_learning_rate(config.learning_rate, epoch, config.epochs)
-        for param_group in optimizer.param_groups:
-            param_group["lr"] = lr
-
-        emb_fit = model(fit_features)
-        sim_logits = emb_fit @ emb_fit.T
-        sim_logits.fill_diagonal_(-1.0e9)
-        pred_dist = torch.log_softmax(
-            sim_logits / config.similarity_temperature, dim=1
+        embedding = model(features)
+        logits = embedding @ embedding.T / config.similarity_temperature
+        logits.fill_diagonal_(-1.0e9)
+        weights = torch.softmax(logits, dim=1)
+        predicted_coefficients = weights @ coefficients
+        kl_loss = functional.kl_div(
+            functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
-
-        loss_target = functional.kl_div(
-            pred_dist, target_dist, reduction="batchmean"
+        predicted_bank_logits = centered_l2(predicted_coefficients) @ normalized_bank.T
+        predicted_bank_logits.fill_diagonal_(-1.0e9)
+        bank_loss = functional.kl_div(
+            functional.log_softmax(
+                predicted_bank_logits / config.bank_posterior_temperature, dim=1
+            ),
+            bank_target,
+            reduction="batchmean",
         )
-        loss_bank = functional.kl_div(
-            pred_dist, bank_target_dist, reduction="batchmean"
-        )
-        total_loss = (
-            loss_target + config.bank_posterior_weight * loss_bank
-        )
-
-        total_loss.backward()
+        loss = kl_loss + config.bank_posterior_weight * bank_loss
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
         optimizer.step()
-
         if (
-            epoch % config.monitor_interval == 0
-            or epoch == config.epochs
-            or epoch == 1
+            epoch != 1
+            and epoch % config.monitor_interval != 0
+            and epoch != config.epochs
         ):
-            model.eval()
-            with torch.no_grad():
-                emb_fit_eval = model(fit_features)
-                emb_tune_eval = model(tune_features)
-                weights_tune = torch.softmax(
-                    emb_tune_eval @ emb_fit_eval.T / config.similarity_temperature,
-                    dim=1,
-                )
-                pred_tune_coeffs = weights_tune @ fit_coeffs
-                tune_score = rowwise_mean_correlation(
-                    pred_tune_coeffs, tune_coeffs
-                )
-
-            record_score(tune_score, epoch=epoch)
-            history.append(
-                {
-                    "epoch": epoch,
-                    "tune_score": tune_score,
-                    "loss": float(total_loss.item()),
-                }
-            )
-
-            if tune_score > best_score:
-                best_score = tune_score
-                best_epoch = epoch
-                best_state_dict = {
-                    k: v.detach().cpu().clone()
-                    for k, v in model.state_dict().items()
-                }
-
-    if best_state_dict:
-        model.load_state_dict(best_state_dict)
+            continue
+        model.eval()
+        coefficient_prediction = _predict_monitor_coefficients(
+            model,
+            features,
+            coefficients,
+            monitor_offset=monitor_offset,
+            monitor_rows=monitor_rows,
+            config=config,
+        )
+        score = rowwise_mean_correlation(
+            coefficient_prediction,
+            arrays.coefficient[config.monitor_split],
+        )
+        measurement = record_score(score, epoch=epoch, step=epoch)
+        observed_score = float(measurement.value)
+        row = {
+            "epoch": float(epoch),
+            "loss": float(loss.detach().cpu()),
+            "kl_loss": float(kl_loss.detach().cpu()),
+            "bank_posterior_loss": float(bank_loss.detach().cpu()),
+            "monitor_coeff_rowwise_mean_correlation": observed_score,
+        }
+        history.append(row)
+        checkpoint = checkpoint_directory / f"epoch-{epoch:03d}.pt"
+        torch.save(
+            {
+                "schema_version": 1,
+                "variant_id": arrays.source_digests.get("variant_id", "canonical"),
+                "bundle_digest": arrays.bundle_digest,
+                "seed": config.seed,
+                "epoch": epoch,
+                "monitor_score": observed_score,
+                "state_dict": {
+                    name: value.detach().cpu()
+                    for name, value in model.state_dict().items()
+                },
+            },
+            checkpoint,
+        )
+        if observed_score > best_score:
+            best_score = observed_score
+            best_epoch = epoch
+            best_state = {
+                name: value.detach().cpu().clone()
+                for name, value in model.state_dict().items()
+            }
+            epochs_no_improve = 0
+        else:
+            epochs_no_improve += 1
+            if config.patience is not None and epochs_no_improve >= config.patience:
+                break
+    if best_state is None:
+        raise HopfieldInputError("training did not emit a scored checkpoint")
+    final_optimizer_state = optimizer.state_dict()
+    model.load_state_dict(best_state)
     model.eval()
-
-    summary = {
-        "best_epoch": best_epoch,
-        "best_tune_score": best_score,
-        "final_epochs": config.epochs,
-    }
-    return model, summary, best_epoch, best_score, history
+    return model, history, optimizer, best_epoch, final_optimizer_state
 
 
 # Legacy alias

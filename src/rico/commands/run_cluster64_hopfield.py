@@ -9,7 +9,6 @@ from typing import Any
 
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import input as viper_input
 from viper.authoring import plan, run_artifact
 from viper.references import GitFileRef
 from viper.repository import read_source
@@ -25,7 +24,8 @@ from rico.experiments.cluster64_hopfield import (
     Cluster64HopfieldSources,
     declare_cluster64_hopfield_experiment,
 )
-from rico.paths import CanonicalWorkspacePaths as Paths, require_canonical_input
+from rico.paths import CanonicalWorkspacePaths as Paths
+from rico.paths import require_canonical_input
 from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
@@ -62,16 +62,34 @@ def execute_cluster64_pipeline(
     print("=======================================================")
 
     multiplex_sources = MultiplexSourceArtifacts(
-        gene_catalog=require_canonical_input(root, "gene_catalog", Paths.GENE_CATALOG, "training"),
-        gene_family=require_canonical_input(root, "gene_family", Paths.PRIOR_GENE_FAMILY, "training"),
-        protein_domains=require_canonical_input(root, "protein_domains", Paths.PRIOR_PROTEIN_DOMAINS, "training"),
-        subcellular=require_canonical_input(root, "subcellular", Paths.PRIOR_SUBCELLULAR, "training"),
+        gene_catalog=require_canonical_input(
+            root, "gene_catalog", Paths.GENE_CATALOG, "training"
+        ),
+        gene_family=require_canonical_input(
+            root, "gene_family", Paths.PRIOR_GENE_FAMILY, "training"
+        ),
+        protein_domains=require_canonical_input(
+            root, "protein_domains", Paths.PRIOR_PROTEIN_DOMAINS, "training"
+        ),
+        subcellular=require_canonical_input(
+            root, "subcellular", Paths.PRIOR_SUBCELLULAR, "training"
+        ),
         corum=require_canonical_input(root, "corum", Paths.PRIOR_CORUM, "training"),
-        pathway_hallmark=require_canonical_input(root, "pathway_hallmark", Paths.PRIOR_PATHWAY_HALLMARK, "training"),
-        ppi_spectral=require_canonical_input(root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"),
-        joung_tfatlas=require_canonical_input(root, "joung_tfatlas", Paths.PRIOR_JOUNG_TFATLAS, "training"),
-        split_identity=require_canonical_input(root, "split_identity", Paths.SPLIT_IDENTITY, "training"),
-        coefficient_targets=require_canonical_input(root, "coefficient_targets", Paths.COEFFICIENT_TARGETS, "training"),
+        pathway_hallmark=require_canonical_input(
+            root, "pathway_hallmark", Paths.PRIOR_PATHWAY_HALLMARK, "training"
+        ),
+        ppi_spectral=require_canonical_input(
+            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+        ),
+        joung_tfatlas=require_canonical_input(
+            root, "joung_tfatlas", Paths.PRIOR_JOUNG_TFATLAS, "training"
+        ),
+        split_identity=require_canonical_input(
+            root, "split_identity", Paths.SPLIT_IDENTITY, "training"
+        ),
+        coefficient_targets=require_canonical_input(
+            root, "coefficient_targets", Paths.COEFFICIENT_TARGETS, "training"
+        ),
     )
 
     multiplex_experiment = declare_multiplex_diffusion_experiment(multiplex_sources)
@@ -91,7 +109,9 @@ def execute_cluster64_pipeline(
     print("=======================================================")
 
     hopfield_sources = Cluster64HopfieldSources(
-        ctrl19_holdout=require_canonical_input(root, "ctrl19_holdout", Paths.CTRL19_HOLDOUT, "training"),
+        ctrl19_holdout=require_canonical_input(
+            root, "ctrl19_holdout", Paths.CTRL19_HOLDOUT, "training"
+        ),
         family64=run_artifact(
             multiplex_result.reference,
             StageArtifactRef(
@@ -100,9 +120,18 @@ def execute_cluster64_pipeline(
             path="inputs/hopfield/family64.npz",
             data_role="training",
         ),
-        response_targets=require_canonical_input(root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"),
-        response_targets_metadata=require_canonical_input(root, "response_targets_metadata", Paths.RESPONSE_TARGET_BUNDLE_JSON, "training"),
-        scoring_truth=require_canonical_input(root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"),
+        response_targets=require_canonical_input(
+            root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
+        ),
+        response_targets_metadata=require_canonical_input(
+            root,
+            "response_targets_metadata",
+            Paths.RESPONSE_TARGET_BUNDLE_JSON,
+            "training",
+        ),
+        scoring_truth=require_canonical_input(
+            root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"
+        ),
     )
 
     selected = variant_keys if variant_keys is not None else DEFAULT_VARIANTS
@@ -145,8 +174,7 @@ def execute_cluster64_pipeline(
     for var_id, score in sorted(variant_scores.items(), key=lambda x: -x[1]):
         run_id_str = hopfield_run_ids.get(var_id, "unknown")
         print(
-            f"  * {var_id:<38} (Run {run_id_str[:10]}...): "
-            f"Pearson Delta = {score:.6f}"
+            f"  * {var_id:<38} (Run {run_id_str[:10]}...): Pearson Delta = {score:.6f}"
         )
     print("=======================================================\n")
 

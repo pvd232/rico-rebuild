@@ -62,35 +62,51 @@ class MultiplexGraphConfig(BuildConfig):
 
 
 @build(config=MultiplexGraphConfig)
-def build_multiplex_graph_diffusion(context: StageContext[MultiplexGraphConfig]) -> None:
+def build_multiplex_graph_diffusion(
+    context: StageContext[MultiplexGraphConfig],
+) -> None:
     """Compute closed-form PPR Source, Sink, and Ripple on coupled multiplex graph."""
     catalog = load_gene_catalog(context.inputs["gene_catalog"])
     gene_family_build = load_prior_build(context.inputs["gene_family"], catalog=catalog)
-    ppi_spectral_build = load_prior_build(context.inputs["ppi_spectral"], catalog=catalog)
+    ppi_spectral_build = load_prior_build(
+        context.inputs["ppi_spectral"], catalog=catalog
+    )
     joung_build = load_prior_build(context.inputs["joung_tfatlas"], catalog=catalog)
-    
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    
+
     # 1. Physical interaction adjacency from ppi_spectral
     ppi_spectral_mat = ppi_spectral_build.matrix
-    ppi_adj = torch.from_numpy(ppi_spectral_mat @ ppi_spectral_mat.T).to(device=device, dtype=torch.float32)
-    
+    ppi_adj = torch.from_numpy(ppi_spectral_mat @ ppi_spectral_mat.T).to(
+        device=device, dtype=torch.float32
+    )
+
     # 2. Directed regulatory adjacency from Joung TF-atlas
-    raw_grn_adj = torch.from_numpy(np.abs(joung_build.matrix)).to(device=device, dtype=torch.float32)
-    
+    raw_grn_adj = torch.from_numpy(np.abs(joung_build.matrix)).to(
+        device=device, dtype=torch.float32
+    )
+
     # Detect orphan nodes
-    orphan_src = (raw_grn_adj.sum(dim=1) == 0)
-    orphan_snk = (raw_grn_adj.sum(dim=0) == 0)
-    
+    orphan_src = raw_grn_adj.sum(dim=1) == 0
+    orphan_snk = raw_grn_adj.sum(dim=0) == 0
+
     # 3. Multiplex transition matrices
-    A_multiplex_src = build_multiplex_adjacency(ppi_adj, raw_grn_adj, beta=context.config.multiplex_beta)
-    A_multiplex_snk = build_multiplex_adjacency(ppi_adj.t(), raw_grn_adj.t(), beta=context.config.multiplex_beta)
-    
+    A_multiplex_src = build_multiplex_adjacency(
+        ppi_adj, raw_grn_adj, beta=context.config.multiplex_beta
+    )
+    A_multiplex_snk = build_multiplex_adjacency(
+        ppi_adj.t(), raw_grn_adj.t(), beta=context.config.multiplex_beta
+    )
+
     # 4. Homologous restart teleportation kernels
     gf_matrix = gene_family_build.matrix
-    restart_src = compute_homology_restart_matrix(gf_matrix, orphan_src, top_k=10, device=device)
-    restart_snk = compute_homology_restart_matrix(gf_matrix, orphan_snk, top_k=10, device=device)
-    
+    restart_src = compute_homology_restart_matrix(
+        gf_matrix, orphan_src, top_k=10, device=device
+    )
+    restart_snk = compute_homology_restart_matrix(
+        gf_matrix, orphan_snk, top_k=10, device=device
+    )
+
     # 5. Closed-form Personalized PageRank
     ppr_src_dense = compute_closed_form_ppr(
         A_multiplex_src,
@@ -99,7 +115,7 @@ def build_multiplex_graph_diffusion(context: StageContext[MultiplexGraphConfig])
         restart_matrix=restart_src,
     )
     ppr_src_emb = randomized_svd_projection(ppr_src_dense, dim=context.config.svd_dim)
-    
+
     ppr_snk_dense = compute_closed_form_ppr(
         A_multiplex_snk,
         alpha=context.config.alpha,
@@ -107,7 +123,7 @@ def build_multiplex_graph_diffusion(context: StageContext[MultiplexGraphConfig])
         restart_matrix=restart_snk,
     )
     ppr_snk_emb = randomized_svd_projection(ppr_snk_dense, dim=context.config.svd_dim)
-    
+
     # 6. Localized Ripple expansion
     A_sym = 0.5 * (A_multiplex_src + A_multiplex_src.t())
     ripple_dense = compute_closed_form_ripple(
@@ -116,12 +132,16 @@ def build_multiplex_graph_diffusion(context: StageContext[MultiplexGraphConfig])
         gamma=context.config.ripple_gamma,
     )
     ripple_emb = randomized_svd_projection(ripple_dense, dim=context.config.svd_dim)
-    
+
     # Publish outputs
     hgnc_ids = np.asarray([g.hgnc_id for g in catalog.genes])
-    
-    for name, emb in (("ppr_src", ppr_src_emb), ("ppr_snk", ppr_snk_emb), ("ripple", ripple_emb)):
-        mask = (np.abs(emb).sum(axis=1) > 1e-8)
+
+    for name, emb in (
+        ("ppr_src", ppr_src_emb),
+        ("ppr_snk", ppr_snk_emb),
+        ("ripple", ripple_emb),
+    ):
+        mask = np.abs(emb).sum(axis=1) > 1e-8
         write_npz_compressed_atomic(
             context.outputs[name],
             {
@@ -130,7 +150,7 @@ def build_multiplex_graph_diffusion(context: StageContext[MultiplexGraphConfig])
                 "hgnc_ids": hgnc_ids,
             },
         )
-        
+
     metadata = {
         "schema_version": 1,
         "operator": "multiplex_closed_form_diffusion",

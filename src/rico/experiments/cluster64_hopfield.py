@@ -53,9 +53,9 @@ class Cluster64HopfieldSources:
     """Bind inputs used by the 192D cluster-prob Hopfield pipeline."""
 
     # Descriptor-build inputs
-    ctrl19_holdout: Artifact          # cluster_probability_{fit,tune,hold} (64D)
-    family64: Artifact                # multiplex family64 gene prior (64D)
-    response_targets: Artifact        # response target bundle
+    ctrl19_holdout: Artifact  # cluster_probability_{fit,tune,hold} (64D)
+    family64: Artifact  # multiplex family64 gene prior (64D)
+    response_targets: Artifact  # response target bundle
     response_targets_metadata: Artifact
     scoring_truth: Artifact
     original_phase1_predictions: Artifact | None = None
@@ -65,6 +65,7 @@ class Cluster64HopfieldSources:
 # ---------------------------------------------------------------------------
 # Variant specifications
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True, slots=True)
 class Cluster64VariantSpec:
@@ -287,6 +288,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
 # Variant builder
 # ---------------------------------------------------------------------------
 
+
 def _build_cluster64_variant(
     *,
     variant_id: str,
@@ -491,6 +493,7 @@ def _build_cluster64_variant(
 # ---------------------------------------------------------------------------
 # Experiment declaration
 # ---------------------------------------------------------------------------
+
 
 def declare_cluster64_hopfield_experiment(
     sources: Cluster64HopfieldSources,

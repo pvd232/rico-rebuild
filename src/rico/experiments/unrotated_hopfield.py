@@ -301,9 +301,13 @@ def _build_unrotated_variant(
         "candidate_predictions": inference.outputs["predictions"],
     }
     if sources.original_phase1_predictions is not None:
-        evaluation_inputs["original_phase1_predictions"] = sources.original_phase1_predictions
+        evaluation_inputs["original_phase1_predictions"] = (
+            sources.original_phase1_predictions
+        )
     if sources.mil_stack_bridge_predictions is not None:
-        evaluation_inputs["mil_stack_bridge_predictions"] = sources.mil_stack_bridge_predictions
+        evaluation_inputs["mil_stack_bridge_predictions"] = (
+            sources.mil_stack_bridge_predictions
+        )
 
     evaluation = stage(
         evaluate_hopfield,
@@ -366,4 +370,3 @@ def declare_unrotated_hopfield_experiment(
         variants=tuple(variant_drafts),
         replicates=(replicate(seed=123_457),),
     )
-

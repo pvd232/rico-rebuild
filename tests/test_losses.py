@@ -69,7 +69,9 @@ def test_hopfield_dual_kl_loss_properties() -> None:
     bank_logits = torch.randn(10, 10, requires_grad=True)
     bank_target = torch.softmax(torch.randn(10, 10), dim=1)
 
-    loss = hopfield_dual_kl_loss(logits, target, bank_logits, bank_target, bank_weight=0.8)
+    loss = hopfield_dual_kl_loss(
+        logits, target, bank_logits, bank_target, bank_weight=0.8
+    )
     loss.backward()
     assert logits.grad is not None
     assert bank_logits.grad is not None

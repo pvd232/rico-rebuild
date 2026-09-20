@@ -136,7 +136,9 @@ def _train_mlp_prior_predictor(
     np.random.seed(config.seed)
 
     device = torch.device(
-        config.device if torch.cuda.is_available() and config.device == "cuda" else "cpu"
+        config.device
+        if torch.cuda.is_available() and config.device == "cuda"
+        else "cpu"
     )
 
     fit_x_np = augmented["fit"]

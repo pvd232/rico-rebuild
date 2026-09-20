@@ -10,8 +10,10 @@ def pearson_rows(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     A = np.asarray(a, dtype=np.float64, order="C")
     B = np.asarray(b, dtype=np.float64, order="C")
     if A.shape != B.shape or A.ndim != 2:
-        raise ValueError(f"expected identical 2D shape, got A={list(A.shape)} B={list(B.shape)}")
-    
+        raise ValueError(
+            f"expected identical 2D shape, got A={list(A.shape)} B={list(B.shape)}"
+        )
+
     A0 = A - A.mean(axis=1, keepdims=True)
     B0 = B - B.mean(axis=1, keepdims=True)
     den = np.linalg.norm(A0, axis=1) * np.linalg.norm(B0, axis=1) + 1e-8
