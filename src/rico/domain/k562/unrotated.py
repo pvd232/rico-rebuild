@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,6 +14,9 @@ from rico.domain.k562.hopfield import _standardize
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
+
+if TYPE_CHECKING:
+    from rico.domain.k562.hopfield import HopfieldArrays
 
 
 class UnrotatedDescriptorMetadata(BaseModel):
@@ -222,6 +225,7 @@ def load_unrotated_hopfield_arrays(
 ) -> HopfieldArrays:
     """Assemble 147D query rows and training targets from unrotated descriptors."""
     import json
+
     from rico.domain.k562.hopfield import (
         CANONICAL_SCORING_SURFACE,
         HopfieldArrays,

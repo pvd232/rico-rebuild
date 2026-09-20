@@ -4,20 +4,21 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
-import types
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-import torch
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import input as viper_input, plan, run_artifact
-from viper.execution import resolve_run_reference
-from viper.references import GitFileRef, ResolvedRunRef
+from viper.authoring import input as viper_input
+from viper.authoring import plan, run_artifact
+from viper.references import GitFileRef
 from viper.repository import read_source
-from viper.runtime import CPUComputeSpec, CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.runtime import (
+    CPUComputeSpec,
+    CUDAComputeSpec,
+    LocalEnvSpec,
+    observe_python_env,
+)
 
 from rico.experiments.k562.unrotated_hopfield import UnrotatedHopfieldSources
 from rico.plans.k562.unrotated_hopfield import unrotated_hopfield_plan
@@ -25,7 +26,6 @@ from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
-
 
 UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
     "variant_1_linear_ridge",
@@ -81,7 +81,7 @@ def execute_unrotated_viper_pipeline(
 
     multiplex_result = execution.run(multiplex_plan, repository_root=root)
     multiplex_run_id = multiplex_result.path.parent.name
-    print(f"Multiplex Diffusion & Family64 completed successfully.")
+    print("Multiplex Diffusion & Family64 completed successfully.")
     print(f"  Run ID: {multiplex_run_id}")
     print(f"  Status: {multiplex_result.status}")
 

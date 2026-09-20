@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, Literal, TypeVar
+from typing import Literal
 
 from viper.authoring import (
     ExperimentDraft,
     StageDraftOutputRef,
+    VariantDraft,
     experiment,
     replicate,
     stage,
     variant,
 )
 from viper.benchmark import RunArtifactDraft
-from viper.metrics import FloatComparator, MetricDependency, max, measure
+from viper.metrics import max
 from viper.outputs import OutputDraft, StageOutputs, output
 
 from rico.artifact_loaders.path_bundle import load as load_bundle
@@ -46,7 +47,6 @@ from rico.stages.k562.hopfield import (
 from rico.stages.k562.unrotated import unrotated_descriptors
 
 Artifact = RunArtifactDraft | StageDraftOutputRef
-OutputT = TypeVar("OutputT")
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +92,7 @@ def _build_unrotated_variant(
     desc_config: UnrotatedDescriptorConfig,
     sources: UnrotatedHopfieldSources,
     device: Literal["cpu", "cuda"],
-):
+) -> VariantDraft:
     """Construct stages for one unrotated Hopfield variant."""
     # 1. Build 147D unrotated descriptors
     unrot_stage = stage(
