@@ -374,7 +374,7 @@ def declare_cluster64_hopfield_experiment(
     sources: Cluster64HopfieldSources,
     *,
     device: Literal["cpu", "cuda"] = "cpu",
-    experiment_id: str = "k562_cluster64_hopfield",
+    experiment_id: str = "k562_cluster64_hopfield_v2",
     variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
     """Declare the 192D cluster-prob Hopfield experiment across descriptor variants."""
