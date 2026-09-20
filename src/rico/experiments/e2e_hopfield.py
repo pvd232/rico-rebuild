@@ -19,6 +19,7 @@ from viper.outputs import OutputDraft, StageOutputs, output
 
 from rico.artifact_loaders.path_bundle import load as load_bundle
 from rico.artifact_loaders.path_file import load as load_path
+from rico.artifact_loaders.resume_state import load as load_resume_state
 from rico.config import UnrotatedDescriptorConfig
 from rico.domain.e2e_hopfield import (
     EndToEndHopfieldConstructionConfig,
@@ -34,7 +35,7 @@ from rico.experiments.hopfield import (
     HopfieldInferenceOutputs,
     HopfieldTrainingOutputs,
 )
-from rico.losses.metrics import PEARSON_DELTA_BENCHMARK, TUNE_CORRELATION_MEASURE
+from rico.losses.metrics import TUNE_CORRELATION_MEASURE
 from rico.stages.e2e_hopfield import (
     construct_e2e_hopfield,
     diagnose_e2e_hopfield,
@@ -151,6 +152,11 @@ def _build_e2e_variant(
                     loader=load_path,
                     data_role="training",
                 ),
+                "resume_state": output(
+                    path="e2e_hopfield/training/resume_state.pt",
+                    loader=load_resume_state,
+                    data_role="training",
+                ),
                 "checkpoints": output(
                     path="e2e_hopfield/training/checkpoints",
                     loader=load_bundle,
@@ -238,7 +244,7 @@ def _build_e2e_variant(
                 data_role="benchmark",
             ),
         ),
-        metrics=(PEARSON_DELTA_BENCHMARK,),
+        metrics=(HOLD_PEARSON_DELTA,),
     )
 
     return variant(

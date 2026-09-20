@@ -8,6 +8,13 @@ from typing import Any
 
 import numpy as np
 import torch
+from viper.randomness import capture_main_process_rng
+from viper.resume import (
+    DataLoaderConfiguration,
+    DataLoaderResumeState,
+    ResumeState,
+    save_resume_state,
+)
 from viper.stages import StageContext, build, diagnostic, train
 
 from rico.domain.e2e_hopfield import (
@@ -136,7 +143,7 @@ def train_e2e_hopfield(context: StageContext[EndToEndHopfieldTrainingConfig]) ->
     })()
 
     checkpoint_dir = context.outputs["checkpoints"]
-    best_model, history, best_epoch, metrics = train_e2e_hopfield_model(
+    best_model, history, best_epoch, metrics, final_optimizer_state = train_e2e_hopfield_model(
         model=model,
         arrays=arrays,  # pyright: ignore[reportArgumentType]
         config=context.config,
@@ -155,6 +162,20 @@ def train_e2e_hopfield(context: StageContext[EndToEndHopfieldTrainingConfig]) ->
             "state_dict": {k: v.detach().cpu() for k, v in best_model.state_dict().items()},
         },
         context.outputs["model"],
+    )
+    save_resume_state(
+        context.outputs["resume_state"],
+        ResumeState(
+            optimizer_state=final_optimizer_state,
+            main_process_rng=capture_main_process_rng(
+                context.numpy_generators,
+                capture_legacy_global=True,
+            ),
+            dataloader=DataLoaderResumeState(
+                configuration=DataLoaderConfiguration(workers=0),
+                state_dict={"epoch": context.config.epochs},
+            ),
+        ),
     )
     _write_json(
         context.outputs["training_record"],

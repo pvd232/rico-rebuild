@@ -15,6 +15,7 @@ from pydantic import Field
 import torch
 from torch import nn
 import torch.nn.functional as functional
+from torch.optim.optimizer import StateDict
 from viper.config import BuildConfig, DiagnosticConfig, TrainConfig
 
 from rico.domain.hopfield import (
@@ -162,7 +163,7 @@ def train_e2e_hopfield_model(
     *,
     device: torch.device,
     checkpoint_directory: Path,
-) -> tuple[EndToEndHopfieldNetwork, list[dict[str, float]], int, dict[str, Any]]:
+) -> tuple[EndToEndHopfieldNetwork, list[dict[str, float]], int, dict[str, Any], StateDict]:
     """Train the End-to-End Hopfield model with the specified loss function."""
     configure_reproducible_torch(config.seed, device)
     model.to(device)
@@ -304,9 +305,10 @@ def train_e2e_hopfield_model(
     if best_state is None:
         raise RuntimeError("No checkpoint state was saved during training")
 
+    final_optimizer_state = optimizer.state_dict()
     model.load_state_dict(best_state)
     model.eval()
-    return model, history, best_epoch, {"best_tune_correlation": best_score}
+    return model, history, best_epoch, {"best_tune_correlation": best_score}, final_optimizer_state
 
 
 def predict_e2e_hopfield(
