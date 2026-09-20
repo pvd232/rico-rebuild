@@ -66,97 +66,134 @@ class Cluster64HopfieldSources:
 # Variant specifications
 # ---------------------------------------------------------------------------
 
-CLUSTER64_VARIANTS: dict[str, Cluster64DescriptorConfig] = {
+@dataclass(frozen=True, slots=True)
+class Cluster64VariantSpec:
+    desc: Cluster64DescriptorConfig
+    infer: HopfieldInferenceConfig = HopfieldInferenceConfig()
+
+
+CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
-    # 1. Full-Pool Hyperparameter Grid (Building on winner 0.565872)
+    # 1. SVD64 Tail Downscaling & Dropping Sweep (Building on svd=0.8 -> 0.566619)
     # ---------------------------------------------------------------------------
-    "cluster64_full_k16_t020": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        family64_scale=1.3,
+    "cluster64_v3_svd06": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.6,
+            family64_scale=1.3,
+        ),
     ),
-    "cluster64_full_k20_t020": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=20,
-        knn_temperature=0.20,
-        family64_scale=1.3,
+    "cluster64_v3_svd04": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.4,
+            family64_scale=1.3,
+        ),
     ),
-    "cluster64_full_k24_t020": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=24,
-        knn_temperature=0.20,
-        family64_scale=1.3,
+    "cluster64_v3_svd02": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.2,
+            family64_scale=1.3,
+        ),
     ),
-    "cluster64_full_k16_t018": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.18,
-        family64_scale=1.3,
-    ),
-    "cluster64_full_k16_t022": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.22,
-        family64_scale=1.3,
-    ),
-    "cluster64_full_k20_t022": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=20,
-        knn_temperature=0.22,
-        family64_scale=1.3,
-    ),
-    "cluster64_full_k16_t020_s15": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        family64_scale=1.5,
+    "cluster64_v3_svd00_drop": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.0,
+            family64_scale=1.3,
+        ),
     ),
     # ---------------------------------------------------------------------------
-    # 2. 192D Sub-Space Metric Scaling (Multi-Tower weights on Cluster / SVD / Family)
+    # 2. Joint High Cluster + Low SVD + Sharp Temp
     # ---------------------------------------------------------------------------
-    "cluster64_full_clust15_fam13": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        cluster64_scale=1.5,
-        svd64_scale=1.0,
-        family64_scale=1.3,
+    "cluster64_v3_clust14_svd06_fam14_t018": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.4,
+            svd64_scale=0.6,
+            family64_scale=1.4,
+        ),
     ),
-    "cluster64_full_clust15_fam15": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        cluster64_scale=1.5,
-        svd64_scale=1.0,
-        family64_scale=1.5,
+    "cluster64_v3_clust15_svd05_fam14": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.5,
+            family64_scale=1.4,
+        ),
     ),
-    "cluster64_full_clust13_svd08_fam13": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        cluster64_scale=1.3,
-        svd64_scale=0.8,
-        family64_scale=1.3,
+    "cluster64_v3_clust16_svd04_fam14": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.6,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
     ),
-    "cluster64_full_clust15_k20_t022": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=20,
-        knn_temperature=0.22,
-        cluster64_scale=1.5,
-        svd64_scale=1.0,
-        family64_scale=1.4,
+    # ---------------------------------------------------------------------------
+    # 3. Iterative Continuous Hopfield Dynamics (T=2 Relaxation Steps)
+    # ---------------------------------------------------------------------------
+    "cluster64_v3_2step_b03": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.8,
+            family64_scale=1.3,
+        ),
+        infer=HopfieldInferenceConfig(iterative_steps=2, step_blend=0.3),
+    ),
+    "cluster64_v3_2step_b05": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.8,
+            family64_scale=1.3,
+        ),
+        infer=HopfieldInferenceConfig(iterative_steps=2, step_blend=0.5),
+    ),
+    "cluster64_v3_best_2step_svd05": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.5,
+            family64_scale=1.4,
+        ),
+        infer=HopfieldInferenceConfig(iterative_steps=2, step_blend=0.3),
     ),
 }
 
@@ -168,7 +205,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64DescriptorConfig] = {
 def _build_cluster64_variant(
     *,
     variant_id: str,
-    desc_config: Cluster64DescriptorConfig,
+    spec: Cluster64VariantSpec,
     sources: Cluster64HopfieldSources,
     device: Literal["cpu", "cuda"],
 ) -> VariantDraft:
@@ -178,7 +215,7 @@ def _build_cluster64_variant(
     desc_stage = stage(
         cluster64_descriptors,
         stage_id="build_cluster64_descriptors",
-        config=desc_config,
+        config=spec.desc,
         inputs={
             "ctrl19_holdout": sources.ctrl19_holdout,
             "family64": sources.family64,
@@ -276,7 +313,13 @@ def _build_cluster64_variant(
     inference = stage(
         infer_hopfield,
         stage_id="infer_hopfield",
-        config=HopfieldInferenceConfig(device=device),
+        config=HopfieldInferenceConfig(
+            device=device,
+            topk=spec.infer.topk,
+            temperature=spec.infer.temperature,
+            iterative_steps=spec.infer.iterative_steps,
+            step_blend=spec.infer.step_blend,
+        ),
         inputs={
             **model_inputs,
             "model": training.outputs["model"],
@@ -374,7 +417,7 @@ def declare_cluster64_hopfield_experiment(
     sources: Cluster64HopfieldSources,
     *,
     device: Literal["cpu", "cuda"] = "cpu",
-    experiment_id: str = "k562_cluster64_hopfield_v2",
+    experiment_id: str = "k562_cluster64_hopfield_v3",
     variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
     """Declare the 192D cluster-prob Hopfield experiment across descriptor variants."""
@@ -386,11 +429,11 @@ def declare_cluster64_hopfield_experiment(
     variant_drafts = [
         _build_cluster64_variant(
             variant_id=vid,
-            desc_config=cfg,
+            spec=spec,
             sources=sources,
             device=device,
         )
-        for vid, cfg in selected.items()
+        for vid, spec in selected.items()
     ]
     return experiment(
         experiment_id=experiment_id,

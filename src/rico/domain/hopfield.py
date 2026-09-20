@@ -284,15 +284,26 @@ class HopfieldInferenceConfig(BuildConfig):
         default="fit",
         description="Only split whose matched response rows form retrieval values.",
     )
-    topk: Literal[1600] = Field(
+    topk: int = Field(
         default=PREDICTION_TOPK,
+        gt=0,
         description="Maximum fit-memory rows retained for each prediction.",
     )
     temperature: float = Field(
         default=PREDICTION_TEMPERATURE,
-        ge=0.055,
-        le=0.055,
+        gt=0.0,
         description="Softmax temperature applied to fit-memory similarities.",
+    )
+    iterative_steps: int = Field(
+        default=1,
+        ge=1,
+        description="Number of continuous Hopfield query relaxation steps.",
+    )
+    step_blend: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Momentum blend between query and retrieved state in multi-step updates.",
     )
 
 
@@ -1178,18 +1189,29 @@ def predict_raw_gene_readout(
     for split in SPLITS:
         with torch.no_grad():
             query = model(torch.as_tensor(arrays.feature[split], device=device))
-            similarities = query @ memory_embedding.T
-            if split == "fit":
-                rows = torch.arange(arrays.feature[split].shape[0], device=device)
-                similarities[rows, rows] = -1.0e9
-            selected = torch.topk(
-                similarities,
-                k=min(config.topk, similarities.shape[1]),
-                dim=1,
-            )
-            weights = torch.softmax(selected.values / config.temperature, dim=1)
-            dense_weights = torch.zeros_like(similarities)
-            dense_weights.scatter_(1, selected.indices, weights)
+            weights = torch.empty((0, 0), device=device)
+            dense_weights = torch.empty((0, 0), device=device)
+            for step in range(config.iterative_steps):
+                similarities = query @ memory_embedding.T
+                if split == "fit":
+                    rows = torch.arange(arrays.feature[split].shape[0], device=device)
+                    similarities[rows, rows] = -1.0e9
+                selected = torch.topk(
+                    similarities,
+                    k=min(config.topk, similarities.shape[1]),
+                    dim=1,
+                )
+                weights = torch.softmax(selected.values / config.temperature, dim=1)
+                dense_weights = torch.zeros_like(similarities)
+                dense_weights.scatter_(1, selected.indices, weights)
+                if step < config.iterative_steps - 1:
+                    retrieved_query = dense_weights @ memory_embedding
+                    query = functional.normalize(
+                        (1.0 - config.step_blend) * query
+                        + config.step_blend * retrieved_query,
+                        p=2,
+                        dim=-1,
+                    )
             prediction = dense_weights @ memory_values
             coefficient_prediction = dense_weights @ memory_coefficients
             if split == "hold":
