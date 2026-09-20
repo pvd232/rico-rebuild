@@ -10,15 +10,15 @@ A self-contained technical and mathematical guide to the entire **RICO (Robust I
 flowchart TD
     %% Stage 1: Upstream Single-Cell Atlas & Factorization
     Atlas["Single-Cell scRNA-seq Atlas<br/>(K562 Essential Screens)"] --> QC["QC & Normalization<br/>(5-MAD, log1p cp10k, IEG Residuals)"]
-    QC --> cNMF["Control cNMF<br/>(64D Program Basis)"]
     QC --> Resp["Response Manifold<br/>(210D Basis R₂₁₀)"]
+    QC --> cNMF["Control cNMF<br/>(64D Program Basis)"]
+    Graphs["6 Biological Knowledge Graphs<br/>(STRING, Hallmark, CORUM, HPA, Pfam, HGNC)"] --> Diff["Multiplex Graph Diffusion<br/>(64D Prior Embeddings)"]
 
     %% Stage 2: Biological Priors & Query Assembly
-    Graphs["6 Biological Knowledge Graphs<br/>(STRING, Hallmark, CORUM, HPA, Pfam, HGNC)"] --> Diff["Multiplex Graph Diffusion<br/>(64D Prior Embeddings)"]
     cNMF --> MLP["DistributionMLP<br/>(64D Cluster Posterior p ∈ Δ⁶³)"]
-    MLP --> Desc["192D Query Descriptor<br/>[α·Clust64 + β·SVD64 + γ·Prior64]"]
+    Resp -.-> Desc["192D Query Descriptor<br/>[α·Clust64 + β·SVD64 + γ·Prior64]"]
+    MLP --> Desc
     Diff --> Desc
-    Resp -.-> Desc
 
     %% Stage 3: Associative Memory Retrieval
     Desc --> Metric["Metric Learning Encoder<br/>(Dual KL Divergence Alignment)"]
