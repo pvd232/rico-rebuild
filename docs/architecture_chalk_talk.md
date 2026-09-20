@@ -94,19 +94,18 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
-│                           7 Biological Knowledge Graphs                                 │
+│                           6 Biological Knowledge Graphs                                 │
 ├──────────────────────────┬─────────────────────────────┬────────────────────────────────┤
 │ 1. STRING v12            │ Physical & Functional PPI   │ Protein-protein binding edges  │
-│ 2. Joung TF Atlas        │ Transcriptional Regulation  │ TF overexpression signatures   │
-│ 3. MSigDB Hallmark       │ Canonical Pathways          │ 50 biological states/pathways  │
-│ 4. CORUM 3.0             │ Protein Complexes           │ Mammalian multi-protein units  │
-│ 5. Human Protein Atlas   │ Subcellular Localization    │ Spatial compartment colocation │
-│ 6. Pfam / InterPro       │ Protein Domain Architecture │ Shared biochemical domains     │
-│ 7. HGNC Gene Family      │ Evolutionary Families       │ Curated family trees & GO terms│
+│ 2. MSigDB Hallmark       │ Canonical Pathways          │ 50 biological states/pathways  │
+│ 3. CORUM 3.0             │ Protein Complexes           │ Mammalian multi-protein units  │
+│ 4. Human Protein Atlas   │ Subcellular Localization    │ Spatial compartment colocation │
+│ 5. Pfam / InterPro       │ Protein Domain Architecture │ Shared biochemical domains     │
+│ 6. HGNC Gene Family      │ Evolutionary Families       │ Curated family trees & GO terms│
 └──────────────────────────┴─────────────────────────────┴────────────────────────────────┘
 ```
 
-### Detailed Breakdown of the 7 Priors
+### Detailed Breakdown of the 6 Priors
 
 #### 1. STRING v12 (Physical & Functional Protein Interactions)
 * **Biological Scope**: Captures physical binding, metabolic enzyme assemblies, and direct physical signaling interactions among human proteins. Disrupting one member of an obligate protein complex destabilizes interacting partners.
@@ -116,19 +115,14 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
   - Construct symmetric adjacency $A_{ij} = w_{ij} / 1000.0$ with zero diagonal.
   - Spectral decomposition of the normalized Laplacian $L = I - D^{-1/2} A D^{-1/2}$.
 
-#### 2. Joung et al. TF Overexpression Atlas (Ablated from Canonical SOTA)
-* **Biological Scope**: Genome-wide transcriptomic profiling following CRISPR activation / overexpression of human transcription factors (TFs). Captures direct causal regulatory cascades from master regulators to downstream regulons.
-* **Raw Data Source**: Single-cell RNA-seq over-expression atlas across human cell models (Joung et al., *Nature* 2023).
-* **Ablation Discovery**: While structurally intuitive, Joung TF has empirical single-cell profiles for only $\sim 300$ transcription factors ($>90\%$ of genes in the catalog are zero). Ablating Joung TF removed sparse noise that was diluting dense biological signals, yielding a universal **$+0.0022$ to $+0.0024$ boost** across all validation configurations. The canonical SOTA pipeline fuses the remaining 6 high-density biological priors.
-
-#### 3. MSigDB Hallmark Gene Sets (Canonical Biological Pathways)
+#### 2. MSigDB Hallmark Gene Sets (Canonical Biological Pathways)
 * **Biological Scope**: 50 curated, non-redundant gene sets that represent coherent biological processes (e.g., *p53 Pathway, G2M Checkpoint, Hypoxia, Glycolysis, Apoptosis, TNF-$\alpha$ Signaling via NF-$\kappa$B, Interferon Gamma Response*).
 * **Raw Data Source**: Molecular Signatures Database (MSigDB) Hallmark Collection v2023.2 GMT.
 * **Transformation & Graph Build**:
   - Build binary bipartite incidence matrix $B \in \{0, 1\}^{G \times 50}$ where $B_{ip} = 1$ if gene $i \in \text{Pathway } p$.
   - Construct co-pathway adjacency $A = B B^\top$, setting diagonal entries to 0.
 
-#### 4. CORUM 3.0 (Mammalian Protein Complexes)
+#### 3. CORUM 3.0 (Mammalian Protein Complexes)
 * **Biological Scope**: Gold-standard manually curated mammalian multi-protein complexes. Co-complex subunits typically share near-identical knockout phenotypes and co-expression profiles.
 * **Raw Data Source**: CORUM 3.0 Core Complex database.
 * **Transformation & Graph Build**:
@@ -137,7 +131,7 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
     $$A_{ij} = \frac{|C_i \cap C_j|}{|C_i \cup C_j|}$$
   - Produces dense cliques for functional complexes (e.g. 26S Proteasome, Spliceosome, Mediator, Polymerase II).
 
-#### 5. Human Protein Atlas / COMPARTMENTS (Subcellular Spatial Localization)
+#### 4. Human Protein Atlas / COMPARTMENTS (Subcellular Spatial Localization)
 * **Biological Scope**: Spatial compartmentalization dictates molecular accessibility. Proteins in the same organelle (nucleus, nucleolus, mitochondrion, endoplasmic reticulum, Golgi, plasma membrane) participate in shared localized functions.
 * **Raw Data Source**: Jensen COMPARTMENTS database integrated with HPA subcellular immunofluorescence confocal microscopy.
 * **Transformation & Graph Build**:
@@ -145,7 +139,7 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
   - Construct spatial compartment binary vectors $\mathbf{s}_i \in \{0, 1\}^{C}$.
   - Compute spatial inner-product adjacency $A_{ij} = \mathbf{s}_i^\top \mathbf{s}_j$.
 
-#### 6. Pfam / InterPro (Protein Domain Architecture)
+#### 5. Pfam / InterPro (Protein Domain Architecture)
 * **Biological Scope**: Modular domain compositions (e.g., kinase domains, zinc fingers, WD40 repeats, bromodomains, SH3 domains). Proteins sharing structural domain architectures share biochemical mechanisms and binding interfaces.
 * **Raw Data Source**: InterPro / Pfam domain coordinate annotations mapped to human transcripts.
 * **Transformation & Graph Build**:
@@ -153,7 +147,7 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
   - Calculate domain Jaccard similarity $A_{ij} = \text{Jaccard}(\text{domains}_i, \text{domains}_j)$.
   - Construct bag-of-words domain occurrence feature vectors.
 
-#### 7. HGNC Gene Family Hierarchy (Evolutionary & Functional Families)
+#### 6. HGNC Gene Family Hierarchy (Evolutionary & Functional Families)
 * **Biological Scope**: Curated human gene family hierarchies (e.g., solute carriers, GPCRs, zinc finger C2H2 proteins, ribosomal proteins) and UniProt molecular function terms.
 * **Raw Data Source**: HGNC curated family trees and UniProtKB feature tables.
 * **Transformation & Graph Build**:
@@ -163,14 +157,14 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
 ---
 
 ### Multiplex Laplacian Heat Kernel Diffusion & Reduction
-Each of the 7 adjacency matrices $A_m \in \mathbb{R}^{G \times G}$ is converted to its normalized symmetric Laplacian:
+Each of the 6 adjacency matrices $A_m \in \mathbb{R}^{G \times G}$ is converted to its normalized symmetric Laplacian:
 $$L_m = I - D_m^{-1/2} A_m D_m^{-1/2}$$
 
 We compute the **Laplacian Matrix Exponential (Heat Kernel)** at diffusion time $\beta = 0.2$:
 $$S_m = \exp(-\beta L_m)$$
 
-The 7 diffused representations are stacked and compressed via SVD to produce the 64D biological prior:
-$$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots \mid S_7] \right)$$
+The 6 diffused representations are stacked and compressed via SVD to produce the 64D biological prior:
+$$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots \mid S_6] \right)$$
 
 ---
 
