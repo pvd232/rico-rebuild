@@ -1,0 +1,85 @@
+"""Modular domain logic for canonical Hopfield associative memory retrieval."""
+
+from __future__ import annotations
+
+from rico.domain.hopfield.inference import predict_raw_gene_readout
+from rico.domain.hopfield.loading import (
+    load_global_control_scoring_truth,
+    load_hopfield_arrays,
+)
+from rico.domain.hopfield.model import (
+    HopfieldEncoder,
+    checkpoint_payload,
+    configure_reproducible_torch,
+    initialized_parameter_digests,
+    load_checkpoint,
+)
+from rico.domain.hopfield.training import (
+    hopfield_training_workload_bytes,
+    require_hopfield_training_capacity,
+    resolve_device,
+    rowwise_mean_correlation,
+    train_hopfield_encoder,
+    train_v1938_encoder,
+)
+from rico.domain.hopfield.types import (
+    CANONICAL_EVALUATOR,
+    CANONICAL_SCORING_SURFACE,
+    FAMILY64_SCALE,
+    FAMILY64_WIDTH,
+    PREDICTION_TEMPERATURE,
+    PREDICTION_TOPK,
+    RESPONSE40_WIDTH,
+    RESPONSE_COORDINATE_COUNT,
+    RESPONSE_GENE_COUNT,
+    SPLITS,
+    TRAIN_SPLITS,
+    VARIANT_ID,
+    HopfieldArrays,
+    HopfieldConstructionConfig,
+    HopfieldDiagnosticConfig,
+    HopfieldEvaluationConfig,
+    HopfieldInferenceConfig,
+    HopfieldInputError,
+    HopfieldTrainingConfig,
+    ResponseTargetBundleMetadata,
+    ScoreRecorder,
+)
+
+__all__ = (
+    "CANONICAL_EVALUATOR",
+    "CANONICAL_SCORING_SURFACE",
+    "FAMILY64_SCALE",
+    "FAMILY64_WIDTH",
+    "PREDICTION_TEMPERATURE",
+    "PREDICTION_TOPK",
+    "RESPONSE40_WIDTH",
+    "RESPONSE_COORDINATE_COUNT",
+    "RESPONSE_GENE_COUNT",
+    "SPLITS",
+    "TRAIN_SPLITS",
+    "VARIANT_ID",
+    "HopfieldArrays",
+    "HopfieldConstructionConfig",
+    "HopfieldDiagnosticConfig",
+    "HopfieldEncoder",
+    "HopfieldEvaluationConfig",
+    "HopfieldInferenceConfig",
+    "HopfieldInputError",
+    "HopfieldTrainingConfig",
+    "ResponseTargetBundleMetadata",
+    "ScoreRecorder",
+    "checkpoint_payload",
+    "configure_reproducible_torch",
+    "initialized_parameter_digests",
+    "load_checkpoint",
+    "load_global_control_scoring_truth",
+    "load_hopfield_arrays",
+    "predict_raw_gene_readout",
+    "hopfield_training_workload_bytes",
+    "require_hopfield_training_capacity",
+    "resolve_device",
+    "rowwise_mean_correlation",
+    "train_hopfield_encoder",
+    "train_v1938_encoder",
+)

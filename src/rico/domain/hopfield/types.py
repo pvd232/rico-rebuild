@@ -1,0 +1,364 @@
+"""Types, configurations, and data structures for canonical Hopfield retrieval."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal, Protocol
+
+import numpy as np
+from pydantic import Field
+from viper.config import (
+    BuildConfig,
+    DiagnosticConfig,
+    TrainConfig,
+)
+from viper.metrics import Measurement
+
+from rico.domain.response_targets import ResponseTargetBundleMetadata
+
+SPLITS = ("fit", "tune", "hold")
+TRAIN_SPLITS = ("fit", "tune")
+VARIANT_ID = "mixed_src_snk_ripple_raw_pen1_base_lr2e4"
+FAMILY64_SCALE = 1.3
+PREDICTION_TOPK = 1600
+PREDICTION_TEMPERATURE = 0.055
+RESPONSE40_WIDTH = 40
+FAMILY64_WIDTH = 64
+RESPONSE_COORDINATE_COUNT = 210
+RESPONSE_GENE_COUNT = 5000
+CANONICAL_SCORING_SURFACE = "global_control_log1p_cp10k_pearson_delta"
+CANONICAL_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
+
+
+class HopfieldInputError(ValueError):
+    """Report an input, axis, or configuration that violates the contract."""
+
+
+class HopfieldConstructionConfig(BuildConfig):
+    """Configure the canonical encoder architecture and initialization."""
+
+    variant_id: Literal["mixed_src_snk_ripple_raw_pen1_base_lr2e4"] = Field(
+        default=VARIANT_ID,
+        description="Selected Hopfield encoder variant identifier.",
+    )
+    seed: int = Field(
+        default=123_457,
+        description="Random seed applied before the encoder parameters are initialized.",
+    )
+    hidden_dim: int = Field(
+        default=384,
+        gt=0,
+        description="Width of hidden layers in the encoder network.",
+    )
+    latent_dim: int = Field(
+        default=128,
+        gt=0,
+        description="Width of the normalized retrieval embedding.",
+    )
+    family64_scale: float = Field(
+        default=FAMILY64_SCALE,
+        ge=1.3,
+        le=1.3,
+        description="Scale applied after fit-and-tune z-scoring of family64 rows.",
+    )
+
+
+class HopfieldTrainingConfig(TrainConfig):
+    """Configure the encoder metric-space training and checkpoint-selection."""
+
+    seed: Literal[123457] = Field(
+        default=123_457,
+        description="Random seed fixed for deterministic training.",
+    )
+    device: Literal["cpu", "cuda"] = Field(
+        default="cpu",
+        description="Torch device used for encoder training.",
+    )
+    epochs: int = Field(
+        default=89,
+        gt=0,
+        description="Number of full-batch encoder updates.",
+    )
+    patience: int | None = Field(
+        default=15,
+        description="Number of epochs without tune improvement before early stopping.",
+    )
+    learning_rate: float = Field(
+        default=0.0002,
+        ge=0.0002,
+        le=0.0002,
+        description="AdamW initial learning rate.",
+    )
+    weight_decay: float = Field(
+        default=0.001,
+        ge=0.001,
+        le=0.001,
+        description="AdamW weight decay applied to encoder parameters.",
+    )
+    similarity_temperature: float = Field(
+        default=0.041,
+        ge=0.041,
+        le=0.041,
+        description="Temperature applied to encoder-similarity logits during training.",
+    )
+    target_temperature: float = Field(
+        default=0.043,
+        ge=0.043,
+        le=0.043,
+        description="Temperature applied to coefficient-similarity retrieval targets.",
+    )
+    target_topk: Literal[1920] = Field(
+        default=1920,
+        description="Maximum coefficient neighbors retained in each training target.",
+    )
+    bank_posterior_weight: float = Field(
+        default=0.8,
+        ge=0.8,
+        le=0.8,
+        description="Weight assigned to the denoised coefficient-bank posterior loss.",
+    )
+    bank_posterior_topk: Literal[1280] = Field(
+        default=1280,
+        description="Maximum denoised-bank neighbors retained in each posterior target.",
+    )
+    bank_posterior_temperature: float = Field(
+        default=0.03,
+        ge=0.03,
+        le=0.03,
+        description="Temperature applied to denoised coefficient-bank posteriors.",
+    )
+    bank_rank: Literal[160] = Field(
+        default=160,
+        description="Whitened-PCA rank used to denoise the coefficient memory bank.",
+    )
+    bank_neighbor_count: Literal[4] = Field(
+        default=4,
+        description="Nearest coefficient rows blended into each denoised bank row.",
+    )
+    bank_neighbor_blend: float = Field(
+        default=0.5,
+        ge=0.5,
+        le=0.5,
+        description="Fraction of each denoised row replaced by its neighbor average.",
+    )
+    monitor_interval: Literal[10] = Field(
+        default=10,
+        description="Epoch interval between retained tune coefficient-correlation scores.",
+    )
+    train_splits: tuple[Literal["fit"], Literal["tune"]] = Field(
+        default=("fit", "tune"),
+        description="Ordered response-bearing splits used for training.",
+    )
+    prediction_memory_splits: tuple[Literal["fit"], Literal["tune"]] = Field(
+        default=("fit", "tune"),
+        description="Ordered memory splits used by checkpoint-selection predictions.",
+    )
+    monitor_split: Literal["tune"] = Field(
+        default="tune",
+        description="Response-bearing split used to select the accepted checkpoint.",
+    )
+    monitor_metric: Literal["coeff_rowcorr"] = Field(
+        default="coeff_rowcorr",
+        description="Tune statistic used to rank scored checkpoints.",
+    )
+    prediction_topk: Literal[1920] = Field(
+        default=1920,
+        description="Maximum fit-and-tune neighbors used by monitor predictions.",
+    )
+    early_stop_patience: Literal[0] = Field(
+        default=0,
+        description="Zero disables early stopping in the baseline 89-epoch run.",
+    )
+    gene_value_weight: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Weight assigned to raw gene-space reconstruction loss.",
+    )
+    gene_value_temperature: float = Field(
+        default=0.055,
+        gt=0.0,
+        description="Temperature applied to raw gene-space similarities.",
+    )
+    gene_pearson_weight: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Weight assigned to differentiable Pearson delta gene loss.",
+    )
+
+
+class HopfieldInferenceConfig(DiagnosticConfig):
+    """Configure continuous Hopfield associative retrieval and dual-space decoding."""
+
+    temperature: float = Field(
+        default=PREDICTION_TEMPERATURE,
+        gt=0.0,
+        description="Base softmax temperature used for retrieval attention.",
+    )
+    topk: int = Field(
+        default=PREDICTION_TOPK,
+        gt=0,
+        description="Maximum nearest neighbors retained during attention retrieval.",
+    )
+    iterative_steps: int = Field(
+        default=1,
+        ge=1,
+        description="Number of continuous Hopfield query relaxation steps.",
+    )
+    step_blend: float = Field(
+        default=0.5,
+        ge=0.0,
+        le=1.0,
+        description="Momentum blend between query and retrieved state in multi-step updates.",
+    )
+    adaptive_uncertainty_enabled: bool = Field(
+        default=False,
+        description="Whether to use query-specific adaptive uncertainty temperature scaling.",
+    )
+    adaptive_tau_min: float = Field(
+        default=0.052,
+        gt=0.0,
+        description="Base sharp temperature applied to high-confidence interior queries.",
+    )
+    adaptive_tau_max: float = Field(
+        default=0.30,
+        gt=0.0,
+        description="Regularized maximum temperature applied to out-of-distribution queries.",
+    )
+    adaptive_theta: float = Field(
+        default=0.70,
+        description="Cosine similarity midpoint for the sigmoidal temperature transition.",
+    )
+    adaptive_kappa: float = Field(
+        default=25.0,
+        gt=0.0,
+        description="Steepness of the sigmoidal adaptive uncertainty temperature transition.",
+    )
+    prior_fusion_enabled: bool = Field(
+        default=False,
+        description="Whether to blend retrieved predictions with closed-form prior ridge on OOD tail.",
+    )
+    prior_ridge_lambda: float = Field(
+        default=50000.0,
+        gt=0.0,
+        description="L2 ridge penalty for the closed-form prior predictor.",
+    )
+    prior_blend_thresh: float = Field(
+        default=0.50,
+        description="Cosine similarity threshold below which prior blending activates.",
+    )
+    prior_blend_weight: float = Field(
+        default=0.60,
+        ge=0.0,
+        le=1.0,
+        description="Maximum blend weight assigned to prior predictions on extreme OOD tail.",
+    )
+    dual_space_enabled: bool = Field(
+        default=False,
+        description="Whether to blend raw Hopfield predictions with 210D latent response basis reconstruction.",
+    )
+    dual_space_base_weight: float = Field(
+        default=0.25,
+        ge=0.0,
+        le=1.0,
+        description="Base convex weight assigned to the 210D orthogonal basis reconstruction.",
+    )
+    dual_space_ood_weight: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
+        description="Additional convex weight assigned to 210D basis for out-of-distribution queries.",
+    )
+    dual_space_thresh: float = Field(
+        default=0.50,
+        description="Similarity threshold midpoint for the sigmoidal dual-space basis transition.",
+    )
+    residual_correction_enabled: bool = Field(
+        default=False,
+        description="Whether to apply continuous Hopfield training residual field correction.",
+    )
+    residual_ridge_lambda: float = Field(
+        default=15000.0,
+        gt=0.0,
+        description="L2 ridge penalty for the continuous residual field solver.",
+    )
+    residual_weight: float = Field(
+        default=0.15,
+        ge=0.0,
+        le=1.0,
+        description="Multiplier applied to the estimated residual field correction.",
+    )
+    snr_weighting_enabled: bool = Field(
+        default=False,
+        description="Whether to apply soft-threshold signal-to-noise ratio gene variance weighting.",
+    )
+    snr_alpha: float = Field(
+        default=0.35,
+        ge=0.0,
+        description="Regularization multiplier relative to median gene variance.",
+    )
+    snr_power: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
+        description="Sub-linear power exponent for gene variance shrinkage.",
+    )
+
+
+class HopfieldDiagnosticConfig(DiagnosticConfig):
+    """Select prediction diagnostics emitted after inference."""
+
+    expected_splits: tuple[Literal["fit", "tune", "hold"], ...] = Field(
+        default=SPLITS,
+        description="Ordered splits that diagnostics must observe without refitting.",
+    )
+
+
+class HopfieldEvaluationConfig(DiagnosticConfig):
+    """Bind evaluation to the canonical global-control PearsonDelta surface."""
+
+    scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = Field(
+        default=CANONICAL_SCORING_SURFACE,
+        description="Named response surface supplied to the evaluation stage.",
+    )
+    evaluator: Literal[
+        "src/rico/eval/metrics.py::pearson_delta",
+        "src/mantra/eval/eval.py::pearson_delta",
+    ] = Field(
+        default=CANONICAL_EVALUATOR,
+        description="Canonical function used to score every compared prediction.",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class HopfieldArrays:
+    """Hold split arrays consumed by Hopfield training and inference."""
+
+    feature: dict[str, np.ndarray]
+    coefficient: dict[str, np.ndarray]
+    matched_delta: dict[str, np.ndarray]
+    gene_shift: dict[str, np.ndarray]
+    perturbations: dict[str, np.ndarray]
+    genes: np.ndarray
+    response_decoder: np.ndarray
+    response_rotation: np.ndarray
+    bundle_digest: str
+    response_target_bundle_id: str
+    source_digests: dict[str, str]
+
+    @property
+    def feature_dim(self) -> int:
+        """Return the encoder input width shared by all splits."""
+        return int(self.feature["fit"].shape[1])
+
+
+class ScoreRecorder(Protocol):
+    """Describe the bound VIPER metric recorder used during training."""
+
+    def __call__(
+        self, value: float, *, epoch: int | None = None, step: int | None = None
+    ) -> Measurement:
+        """Record one scalar at an optional epoch and step."""
+        ...
