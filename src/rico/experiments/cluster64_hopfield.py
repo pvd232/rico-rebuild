@@ -363,13 +363,7 @@ def _build_cluster64_variant(
     inference = stage(
         infer_hopfield,
         stage_id="infer_hopfield",
-        config=HopfieldInferenceConfig(
-            device=device,
-            topk=spec.infer.topk,
-            temperature=spec.infer.temperature,
-            iterative_steps=spec.infer.iterative_steps,
-            step_blend=spec.infer.step_blend,
-        ),
+        config=spec.infer.model_copy(update={"device": device}),
         inputs={
             **model_inputs,
             "model": training.outputs["model"],
