@@ -353,15 +353,80 @@ def build_cluster64_descriptors(
 
 ## 8. Component 7: Modern Continuous Hopfield Associative Memory
 
+### Neural Architecture Diagram
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        HOPFIELD METRIC LEARNING ARCHITECTURE                           │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                        │
+│  Query Descriptor (192D)                          Training Key Descriptors (122 × 192) │
+│  [α·Cluster64  β·SVD64  γ·Family64]              [α·Cluster64  β·SVD64  γ·Family64]    │
+│            │                                                    │                      │
+│            ▼                                                    ▼                      │
+│  ┌─────────────────────────┐                           ┌─────────────────────────┐     │
+│  │ Linear(192 → 384) + SiLU│                           │ Linear(192 → 384) + SiLU│     │
+│  │ LayerNorm(384)          │                           │ LayerNorm(384)          │     │
+│  │ Linear(384 → 384) + SiLU│                           │ Linear(384 → 384) + SiLU│     │
+│  │ Linear(384 → 128)       │                           │ Linear(384 → 128)       │     │
+│  │ L2 Normalization        │                           │ L2 Normalization        │     │
+│  └─────────────────────────┘                           └─────────────────────────┘     │
+│            │ (1 × 128)                                          │ (122 × 128)          │
+│            └─────────────────────────┬──────────────────────────┘                      │
+│                                      ▼                                                 │
+│                     Scaled Cosine Similarity Logits                                    │
+│                        S_ij = (q_i · k_j) / τ_sim                                      │
+│                                      │                                                 │
+│                                      ▼                                                 │
+│                     Top-k Softmax Attention Weights                                    │
+│                     w_i = Softmax( TopK(S_i, k) )  ∈ Δ^{k-1}                           │
+│                                      │                                                 │
+│                                      ▼                                                 │
+│                     Associative Memory Value Readout                                   │
+│                     Δŷ_i = ∑_j w_ij · Δy_j  (1 × 5,000)                                │
+│                                      │                                                 │
+│                                      ▼                                                 │
+│                     Global Control Shift Addition                                      │
+│                     ŷ_i = x̄_ctrl + Δŷ_i                                               │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
 ### Mathematical Formulation
 Given memory bank $M \in \mathbb{R}^{N_{\text{mem}} \times G}$ containing observed delta responses ($\Delta y \in \mathbb{R}^{5000}$), queries $Q \in \mathbb{R}^{N_{\text{test}} \times 192}$ and keys $K \in \mathbb{R}^{N_{\text{mem}} \times 192}$:
 
-1. **Non-Linear Query/Key Encoder**:
-   $$E(x) = \text{Linear}_{128}\left(\text{SiLU}\left(\text{LayerNorm}\left(\text{SiLU}\left(\text{Linear}_{384}(x)\right)\right)\right)\right)$$
-2. **Top-$k$ Attention Weighting Matrix**:
-   $$A_{ij} = \text{Softmax}_{\tau}\left( \text{TopK}\left( \frac{E(Q_i)^\top E(K_j)}{\|E(Q_i)\| \|E(K_j)\|}, k \right) \right)$$
+1. **Non-Linear Query/Key Metric Encoder**:
+   $$E(\mathbf{x}) = \text{L2Normalize}\left(\text{Linear}_{128}\left(\text{SiLU}\left(\text{Linear}_{384}\left(\text{LayerNorm}\left(\text{SiLU}\left(\text{Linear}_{384}(\mathbf{x})\right)\right)\right)\right)\right)\right)$$
+2. **Top-$k$ Softmax Attention Weighting**:
+   $$A_{ij} = \text{Softmax}_{\tau}\left( \text{TopK}\left( \frac{E(\mathbf{q}_i)^\top E(\mathbf{k}_j)}{\tau_{\text{sim}}}, \; k \right) \right)$$
 3. **Associative Response Retrieval**:
    $$\hat{\Delta}_i = \sum_{j=1}^{N_{\text{mem}}} A_{ij} M_j$$
+
+---
+
+### Dual Canonical Loss Functions & Training Objective
+
+Training optimizes the metric encoder $E_\theta$ through two complementary information-theoretic objectives:
+
+#### 1. Primary Metric Alignment KL Divergence ($\mathcal{L}_{\text{KL}}$)
+Aligns the predicted perturbation query similarity logits with the empirical response manifold similarity matrix $\mathbf{T}_{\text{resp}}$:
+$$\mathcal{L}_{\text{KL}} = D_{\text{KL}}\left( \text{Softmax}\left(\frac{E_\theta(\mathbf{X}) E_\theta(\mathbf{X})^\top}{\tau_{\text{sim}}}\right) \;\Bigg\|\; \mathbf{T}_{\text{resp}} \right)$$
+where $\mathbf{T}_{\text{resp}} = \text{Softmax}\left(\frac{\mathbf{C}_{\text{unrot}} \mathbf{C}_{\text{unrot}}^\top}{\tau_{\text{target}}}\right)$ is the unrotated response coefficient similarity matrix with zeroed diagonal.
+
+#### 2. Denoised Coefficient-Bank Posterior Regularization ($\mathcal{L}_{\text{bank}}$)
+Enforces structural manifold coherence by requiring the retrieved coefficient mixture $\tilde{\mathbf{C}}_{\text{pred}} = \mathbf{A} \mathbf{C}_{\text{fit}}$ to accurately reconstruct the target coefficient bank posterior:
+$$\mathcal{L}_{\text{bank}} = D_{\text{KL}}\left( \text{Softmax}\left(\frac{\text{CenteredL2}(\tilde{\mathbf{C}}_{\text{pred}}) \mathbf{C}_{\text{bank}}^\top}{\tau_{\text{bank}}}\right) \;\Bigg\|\; \mathbf{T}_{\text{bank}} \right)$$
+
+#### Joint Training Objective
+$$\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{KL}} + \lambda_{\text{bank}} \cdot \mathcal{L}_{\text{bank}}$$
+* Hyperparameters: $\lambda_{\text{bank}} = 0.5$, $\tau_{\text{sim}} = 0.08$, $\tau_{\text{bank}} = 0.08$, AdamW optimizer ($\text{lr} = 1\times 10^{-3}$, $\text{weight\_decay} = 1\times 10^{-4}$, gradient clip norm $\le 5.0$).
+
+---
+
+### Benchmark Evaluation Objective
+
+The competition and validation benchmark evaluates mean Pearson correlation of predicted transcriptomic shifts on unseen holdout perturbations across the top 5,000 highly variable genes:
+$$\text{Pearson }\Delta = \frac{1}{N_{\text{hold}}} \sum_{p=1}^{N_{\text{hold}}} \frac{\sum_{g=1}^{5000} (\hat{\Delta}_{pg} - \bar{\hat{\Delta}}_p)(\Delta_{pg} - \bar{\Delta}_p)}{\sqrt{\sum_{g=1}^{5000} (\hat{\Delta}_{pg} - \bar{\hat{\Delta}}_p)^2} \sqrt{\sum_{g=1}^{5000} (\Delta_{pg} - \bar{\Delta}_p)^2}}$$
+
+---
 
 ### Implementation Snippet (`src/rico/domain/hopfield.py`)
 ```python
@@ -383,32 +448,38 @@ class HopfieldEncoder(nn.Module):
         return self.net(x)
 
 
-def hopfield_associative_lookup(
-    query_descriptors: torch.Tensor,     # (N_test, 192)
-    memory_keys: torch.Tensor,           # (N_mem, 192)
-    memory_values: torch.Tensor,         # (N_mem, 5000)
-    encoder: HopfieldEncoder,
-    *,
-    temperature: float = 0.041,
-    topk: int = 1920,
-) -> torch.Tensor:
-    """Execute modern continuous Hopfield associative retrieval."""
-    # 1. Encode into normalized latent metric space
-    q_latent = functional.normalize(encoder(query_descriptors), p=2, dim=-1)
-    k_latent = functional.normalize(encoder(memory_keys), p=2, dim=-1)
+def compute_hopfield_training_loss(
+    model: HopfieldEncoder,
+    features: torch.Tensor,
+    coefficients: torch.Tensor,
+    target: torch.Tensor,
+    bank_target: torch.Tensor,
+    normalized_bank: torch.Tensor,
+    config: HopfieldTrainingConfig,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Compute the dual KL divergence training loss."""
+    embedding = model(features)
+    logits = embedding @ embedding.T / config.similarity_temperature
+    logits.fill_diagonal_(-1.0e9)
+    weights = torch.softmax(logits, dim=1)
+    predicted_coefficients = weights @ coefficients
 
-    # 2. Cosine Similarity Logits
-    logits = (q_latent @ k_latent.T) / temperature
+    # 1. Primary Metric Alignment KL Loss
+    kl_loss = functional.kl_div(
+        functional.log_softmax(logits, dim=1), target, reduction="batchmean"
+    )
 
-    # 3. Top-k Softmax Attention
-    val, idx = torch.topk(logits, k=min(topk, logits.shape[1]), dim=1)
-    weights = torch.softmax(val, dim=1)  # (N_test, topk)
+    # 2. Denoised Coefficient-Bank Posterior Loss
+    predicted_bank_logits = centered_l2(predicted_coefficients) @ normalized_bank.T
+    predicted_bank_logits.fill_diagonal_(-1.0e9)
+    bank_loss = functional.kl_div(
+        functional.log_softmax(predicted_bank_logits / config.bank_posterior_temperature, dim=1),
+        bank_target,
+        reduction="batchmean",
+    )
 
-    # 4. Dense Matrix Product Associative Retrieval
-    dense_attn = torch.zeros_like(logits).scatter_(1, idx, weights)
-    predicted_deltas = dense_attn @ memory_values  # (N_test, 5000)
-
-    return predicted_deltas
+    total_loss = kl_loss + config.bank_posterior_weight * bank_loss
+    return total_loss, kl_loss, bank_loss
 ```
 
 ---
