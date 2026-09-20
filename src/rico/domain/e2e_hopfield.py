@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-import json
-import os
-import random
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-import pydantic
-from pydantic import Field
 import torch
-from torch import nn
 import torch.nn.functional as functional
+from pydantic import Field
+from torch import nn
 from torch.optim.optimizer import StateDict
 from viper.config import BuildConfig, DiagnosticConfig, TrainConfig
 
@@ -24,19 +19,15 @@ from rico.domain.hopfield import (
     PREDICTION_TEMPERATURE,
     PREDICTION_TOPK,
     SPLITS,
-    TRAIN_SPLITS,
     HopfieldArrays,
     _smooth_bank,
     _whitened_pca_bank,
     centered_l2,
     configure_reproducible_torch,
-    load_global_control_scoring_truth,
-    load_hopfield_arrays,
-    resolve_device,
     rowwise_mean_correlation,
     topk_distribution,
 )
-from rico.losses.functions import (
+from rico.loss.functions import (
     cosine_similarity_loss,
     hopfield_dual_kl_loss,
     mse_response_loss,
@@ -47,9 +38,16 @@ from rico.losses.functions import (
 class EndToEndHopfieldConstructionConfig(BuildConfig):
     """Configuration for End-to-End Hopfield network construction."""
 
-    seed: int = Field(default=123_457, description="Random seed applied before network initialization.")
-    hidden_dim: int = Field(default=384, gt=0, description="Hidden dimension of query encoder.")
-    latent_dim: int = Field(default=128, gt=0, description="Latent query/key projection dimension.")
+    seed: int = Field(
+        default=123_457,
+        description="Random seed applied before network initialization.",
+    )
+    hidden_dim: int = Field(
+        default=384, gt=0, description="Hidden dimension of query encoder."
+    )
+    latent_dim: int = Field(
+        default=128, gt=0, description="Latent query/key projection dimension."
+    )
 
 
 class EndToEndHopfieldTrainingConfig(TrainConfig):
@@ -60,33 +58,67 @@ class EndToEndHopfieldTrainingConfig(TrainConfig):
         description="Stateless loss objective used during end-to-end backpropagation.",
     )
     seed: int = Field(default=123_457, description="Random seed fixed during training.")
-    device: Literal["cpu", "cuda"] = Field(default="cpu", description="Torch compute device.")
-    epochs: int = Field(default=100, gt=0, description="Number of full-batch training epochs.")
-    learning_rate: float = Field(default=0.0002, gt=0.0, description="AdamW learning rate.")
-    weight_decay: float = Field(default=0.001, ge=0.0, description="AdamW weight decay.")
-    similarity_temperature: float = Field(default=0.041, gt=0.0, description="Temperature for attention logits.")
-    target_temperature: float = Field(default=0.043, gt=0.0, description="Temperature for coefficient targets.")
-    target_topk: int = Field(default=1920, gt=0, description="Top-k neighbors for utility targets.")
-    bank_posterior_weight: float = Field(default=0.8, ge=0.0, description="Weight for denoised bank loss.")
-    bank_posterior_topk: int = Field(default=1280, gt=0, description="Top-k neighbors for bank targets.")
-    bank_posterior_temperature: float = Field(default=0.03, gt=0.0, description="Bank temperature.")
+    device: Literal["cpu", "cuda"] = Field(
+        default="cpu", description="Torch compute device."
+    )
+    epochs: int = Field(
+        default=100, gt=0, description="Number of full-batch training epochs."
+    )
+    learning_rate: float = Field(
+        default=0.0002, gt=0.0, description="AdamW learning rate."
+    )
+    weight_decay: float = Field(
+        default=0.001, ge=0.0, description="AdamW weight decay."
+    )
+    similarity_temperature: float = Field(
+        default=0.041, gt=0.0, description="Temperature for attention logits."
+    )
+    target_temperature: float = Field(
+        default=0.043, gt=0.0, description="Temperature for coefficient targets."
+    )
+    target_topk: int = Field(
+        default=1920, gt=0, description="Top-k neighbors for utility targets."
+    )
+    bank_posterior_weight: float = Field(
+        default=0.8, ge=0.0, description="Weight for denoised bank loss."
+    )
+    bank_posterior_topk: int = Field(
+        default=1280, gt=0, description="Top-k neighbors for bank targets."
+    )
+    bank_posterior_temperature: float = Field(
+        default=0.03, gt=0.0, description="Bank temperature."
+    )
     bank_rank: int = Field(default=160, gt=0, description="Whitened PCA rank for bank.")
-    bank_neighbor_count: int = Field(default=4, gt=0, description="Neighbor blend count for bank.")
-    bank_neighbor_blend: float = Field(default=0.5, ge=0.0, le=1.0, description="Neighbor blend fraction.")
-    monitor_interval: int = Field(default=10, gt=0, description="Epoch interval between monitor evaluations.")
+    bank_neighbor_count: int = Field(
+        default=4, gt=0, description="Neighbor blend count for bank."
+    )
+    bank_neighbor_blend: float = Field(
+        default=0.5, ge=0.0, le=1.0, description="Neighbor blend fraction."
+    )
+    monitor_interval: int = Field(
+        default=10, gt=0, description="Epoch interval between monitor evaluations."
+    )
     train_splits: tuple[Literal["fit"], Literal["tune"]] = Field(
         default=("fit", "tune"),
         description="Training splits.",
     )
-    monitor_split: Literal["tune"] = Field(default="tune", description="Validation split for checkpoint selection.")
+    monitor_split: Literal["tune"] = Field(
+        default="tune", description="Validation split for checkpoint selection."
+    )
 
 
 class EndToEndHopfieldInferenceConfig(BuildConfig):
     """Configuration for End-to-End Hopfield inference."""
 
-    device: Literal["cpu", "cuda"] = Field(default="cpu", description="Torch compute device.")
-    topk: int = Field(default=PREDICTION_TOPK, gt=0, description="Retrieval top-k neighbors.")
-    temperature: float = Field(default=PREDICTION_TEMPERATURE, gt=0.0, description="Softmax temperature.")
+    device: Literal["cpu", "cuda"] = Field(
+        default="cpu", description="Torch compute device."
+    )
+    topk: int = Field(
+        default=PREDICTION_TOPK, gt=0, description="Retrieval top-k neighbors."
+    )
+    temperature: float = Field(
+        default=PREDICTION_TEMPERATURE, gt=0.0, description="Softmax temperature."
+    )
 
 
 class EndToEndHopfieldEvaluationConfig(DiagnosticConfig):
@@ -163,30 +195,34 @@ def train_e2e_hopfield_model(
     *,
     device: torch.device,
     checkpoint_directory: Path,
-) -> tuple[EndToEndHopfieldNetwork, list[dict[str, float]], int, dict[str, Any], StateDict]:
+) -> tuple[
+    EndToEndHopfieldNetwork, list[dict[str, float]], int, dict[str, Any], StateDict
+]:
     """Train the End-to-End Hopfield model with the specified loss function."""
     configure_reproducible_torch(config.seed, device)
     model.to(device)
 
     fit_features = torch.as_tensor(arrays.feature["fit"], device=device)
-    fit_coefficients = torch.as_tensor(arrays.coefficient["fit"], device=device)
     fit_deltas = torch.as_tensor(arrays.matched_delta["fit"], device=device)
 
     all_features = torch.as_tensor(
-        np.concatenate([arrays.feature[split] for split in config.train_splits], axis=0),
+        np.concatenate(
+            [arrays.feature[split] for split in config.train_splits], axis=0
+        ),
         device=device,
     )
     all_coefficients = torch.as_tensor(
-        np.concatenate([arrays.coefficient[split] for split in config.train_splits], axis=0),
+        np.concatenate(
+            [arrays.coefficient[split] for split in config.train_splits], axis=0
+        ),
         device=device,
     )
     all_deltas = torch.as_tensor(
-        np.concatenate([arrays.matched_delta[split] for split in config.train_splits], axis=0),
+        np.concatenate(
+            [arrays.matched_delta[split] for split in config.train_splits], axis=0
+        ),
         device=device,
     )
-
-    monitor_offset = arrays.feature["fit"].shape[0] if config.monitor_split == "tune" else 0
-    monitor_rows = arrays.feature[config.monitor_split].shape[0]
 
     # Precompute coefficient targets for KL loss variant
     utility = centered_l2(all_coefficients) @ centered_l2(all_coefficients).T

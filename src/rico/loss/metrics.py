@@ -9,7 +9,7 @@ from viper.metrics import (
     metric,
 )
 
-from rico.losses.functions import (
+from rico.loss.functions import (
     cosine_similarity_loss,
     hopfield_dual_kl_loss,
     mse_response_loss,

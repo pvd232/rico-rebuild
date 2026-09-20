@@ -32,9 +32,9 @@ from rico.domain.hopfield import (
     HopfieldDiagnosticConfig,
     HopfieldInputError,
     load_global_control_scoring_truth,
-    load_hopfield_arrays,
     resolve_device,
 )
+from rico.domain.unrotated import load_unrotated_hopfield_arrays
 from rico.eval.metrics import pearson_delta
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import sha256_file, typed_array_sha256
@@ -48,22 +48,11 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
     )
 
 
-def _load_arrays_from_context(context: StageContext[Any]) -> Any:
-    """Load Hopfield arrays from declared stage inputs."""
-    return load_hopfield_arrays(
-        core83_path=context.inputs["unrotated_descriptors"],
-        response40_path=context.inputs["unrotated_descriptors"],  # dummy reference matching schema
-        family64_path=context.inputs["unrotated_descriptors"],
-        response_targets_path=context.inputs["response_targets"],
-        response_targets_metadata_path=context.inputs["response_targets_metadata"],
-    )
-
-
 @build(config=EndToEndHopfieldConstructionConfig)
 def construct_e2e_hopfield(context: StageContext[EndToEndHopfieldConstructionConfig]) -> None:
     """Initialize End-to-End Hopfield network architecture."""
     with np.load(context.inputs["unrotated_descriptors"], allow_pickle=True) as archive:
-        desc_fit = np.asarray(archive["descriptors_fit"], dtype=np.float32)
+        desc_fit = np.asarray(archive["feature_fit"], dtype=np.float32)
         in_dim = int(desc_fit.shape[1])
 
     model = EndToEndHopfieldNetwork(
@@ -103,49 +92,16 @@ def train_e2e_hopfield(context: StageContext[EndToEndHopfieldTrainingConfig]) ->
     )
     model.load_state_dict(init_state["state_dict"])
 
-    # Load descriptors and response targets
-    with np.load(context.inputs["unrotated_descriptors"], allow_pickle=True) as archive:
-        features = {
-            "fit": np.asarray(archive["descriptors_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["descriptors_tune"], dtype=np.float32),
-            "hold": np.asarray(archive["descriptors_hold_proxy"], dtype=np.float32),
-        }
-        perts = {
-            "fit": np.asarray(archive["perts_fit"]).astype(str),
-            "tune": np.asarray(archive["perts_tune"]).astype(str),
-            "hold": np.asarray(archive["perts_hold"]).astype(str),
-        }
-
-    with np.load(context.inputs["response_targets"], allow_pickle=False) as targets:
-        coefficients = {
-            "fit": np.asarray(targets["coefficient_targets_fit"], dtype=np.float32),
-            "tune": np.asarray(targets["coefficient_targets_tune"], dtype=np.float32),
-        }
-        matched_deltas = {
-            "fit": np.asarray(targets["matched_delta_fit"], dtype=np.float32),
-            "tune": np.asarray(targets["matched_delta_tune"], dtype=np.float32),
-        }
-        gene_shift = {
-            "fit": np.asarray(targets["gene_shift_fit"], dtype=np.float32),
-            "tune": np.asarray(targets["gene_shift_tune"], dtype=np.float32),
-            "hold": np.asarray(targets["gene_shift_hold"], dtype=np.float32),
-        }
-        genes = np.asarray(targets["response_gene_ids"]).astype(str)
-
-    arrays = type("HopfieldArraysWrapper", (), {
-        "feature": features,
-        "coefficient": coefficients,
-        "matched_delta": matched_deltas,
-        "gene_shift": gene_shift,
-        "perturbations": perts,
-        "genes": genes,
-        "bundle_digest": "e2e_hopfield_digest",
-    })()
+    arrays = load_unrotated_hopfield_arrays(
+        unrotated_descriptors_path=context.inputs["unrotated_descriptors"],
+        response_targets_path=context.inputs["response_targets"],
+        response_targets_metadata_path=context.inputs["response_targets_metadata"],
+    )
 
     checkpoint_dir = context.outputs["checkpoints"]
     best_model, history, best_epoch, metrics, final_optimizer_state = train_e2e_hopfield_model(
         model=model,
-        arrays=arrays,  # pyright: ignore[reportArgumentType]
+        arrays=arrays,
         config=context.config,
         device=device,
         checkpoint_directory=checkpoint_dir,
@@ -202,41 +158,15 @@ def infer_e2e_hopfield(context: StageContext[EndToEndHopfieldInferenceConfig]) -
     )
     model.load_state_dict(saved["state_dict"])
 
-    with np.load(context.inputs["unrotated_descriptors"], allow_pickle=True) as archive:
-        features = {
-            "fit": np.asarray(archive["descriptors_fit"], dtype=np.float32),
-            "tune": np.asarray(archive["descriptors_tune"], dtype=np.float32),
-            "hold": np.asarray(archive["descriptors_hold_proxy"], dtype=np.float32),
-        }
-        perts = {
-            "fit": np.asarray(archive["perts_fit"]).astype(str),
-            "tune": np.asarray(archive["perts_tune"]).astype(str),
-            "hold": np.asarray(archive["perts_hold"]).astype(str),
-        }
-
-    with np.load(context.inputs["response_targets"], allow_pickle=False) as targets:
-        matched_deltas = {
-            "fit": np.asarray(targets["matched_delta_fit"], dtype=np.float32),
-            "tune": np.asarray(targets["matched_delta_tune"], dtype=np.float32),
-        }
-        gene_shift = {
-            "fit": np.asarray(targets["gene_shift_fit"], dtype=np.float32),
-            "tune": np.asarray(targets["gene_shift_tune"], dtype=np.float32),
-            "hold": np.asarray(targets["gene_shift_hold"], dtype=np.float32),
-        }
-        genes = np.asarray(targets["response_gene_ids"]).astype(str)
-
-    arrays = type("HopfieldArraysWrapper", (), {
-        "feature": features,
-        "matched_delta": matched_deltas,
-        "gene_shift": gene_shift,
-        "perturbations": perts,
-        "genes": genes,
-    })()
+    arrays = load_unrotated_hopfield_arrays(
+        unrotated_descriptors_path=context.inputs["unrotated_descriptors"],
+        response_targets_path=context.inputs["response_targets"],
+        response_targets_metadata_path=context.inputs["response_targets_metadata"],
+    )
 
     predictions, attention = predict_e2e_hopfield(
         model=model,
-        arrays=arrays,  # pyright: ignore[reportArgumentType]
+        arrays=arrays,
         config=context.config,
         device=device,
     )
@@ -247,10 +177,10 @@ def infer_e2e_hopfield(context: StageContext[EndToEndHopfieldInferenceConfig]) -
             "pred_fit": predictions["fit"],
             "pred_tune": predictions["tune"],
             "pred_hold": predictions["hold"],
-            "perts_fit": perts["fit"],
-            "perts_tune": perts["tune"],
-            "perts_hold": perts["hold"],
-            "response_gene_ids": genes,
+            "perts_fit": arrays.perturbations["fit"],
+            "perts_tune": arrays.perturbations["tune"],
+            "perts_hold": arrays.perturbations["hold"],
+            "response_gene_ids": arrays.genes,
         },
     )
     _write_json(context.outputs["attention"], attention)

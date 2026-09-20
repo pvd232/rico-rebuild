@@ -35,7 +35,7 @@ from rico.experiments.hopfield import (
     HopfieldInferenceOutputs,
     HopfieldTrainingOutputs,
 )
-from rico.losses.metrics import TUNE_CORRELATION_MEASURE
+from rico.loss.metrics import TUNE_CORRELATION_MEASURE
 from rico.stages.e2e_hopfield import (
     construct_e2e_hopfield,
     diagnose_e2e_hopfield,

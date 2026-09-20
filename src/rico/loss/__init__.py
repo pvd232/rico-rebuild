@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from rico.losses.functions import (
+from rico.loss.functions import (
     cosine_similarity_loss,
     hopfield_dual_kl_loss,
     mse_response_loss,
     pearson_delta_loss,
 )
-from rico.losses.metrics import (
+from rico.loss.metrics import (
     TUNE_CORRELATION_MEASURE,
     monitor_tune_correlation,
 )
