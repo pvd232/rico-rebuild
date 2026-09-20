@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from viper.authoring import (
     ExperimentDraft,
+    ExternalInputDraft,
     StageDraftOutputRef,
     experiment,
     replicate,
@@ -32,7 +33,7 @@ from rico.stages.priors.family64 import (
     subcellular,
 )
 
-Artifact = RunArtifactDraft | StageDraftOutputRef
+Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
 
 
 @dataclass(frozen=True)

@@ -7,6 +7,7 @@ from typing import Generic, Literal, TypeVar
 
 from viper.authoring import (
     ExperimentDraft,
+    ExternalInputDraft,
     StageDraftOutputRef,
     experiment,
     replicate,
@@ -15,7 +16,8 @@ from viper.authoring import (
 )
 from viper.benchmark import RunArtifactDraft
 from viper.metrics import FloatComparator, MetricDependency, max, measure
-from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
+from viper.outputs import OutputDraft, StageOutputs, TrainOutputs, output
+
 from rico.artifact_loaders.path_bundle import load as load_bundle
 from rico.artifact_loaders.path_file import load as load_path
 from rico.artifact_loaders.resume_state import load as load_resume_state
@@ -36,7 +38,7 @@ from rico.stages.k562.hopfield import (
     tune_coefficient_correlation,
 )
 
-Artifact = RunArtifactDraft | StageDraftOutputRef
+Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
 OutputT = TypeVar("OutputT")
 
 

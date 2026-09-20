@@ -7,6 +7,7 @@ from typing import Literal
 
 from viper.authoring import (
     ExperimentDraft,
+    ExternalInputDraft,
     StageDraftOutputRef,
     VariantDraft,
     experiment,
@@ -46,7 +47,7 @@ from rico.stages.k562.hopfield import (
 )
 from rico.stages.k562.unrotated import unrotated_descriptors
 
-Artifact = RunArtifactDraft | StageDraftOutputRef
+Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
 
 
 @dataclass(frozen=True, slots=True)

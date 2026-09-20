@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from viper.authoring import (
     ExperimentDraft,
+    ExternalInputDraft,
     StageDraftOutputRef,
     experiment,
     replicate,
@@ -23,7 +24,7 @@ from rico.stages.priors.graph_diffusion import (
     build_multiplex_graph_diffusion,
 )
 
-Artifact = RunArtifactDraft | StageDraftOutputRef
+Artifact = ExternalInputDraft | RunArtifactDraft | StageDraftOutputRef
 
 
 @dataclass(frozen=True)
