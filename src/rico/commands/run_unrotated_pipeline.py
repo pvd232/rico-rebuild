@@ -29,13 +29,6 @@ from rico.plans.unrotated_hopfield import unrotated_hopfield_plan
 
 UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
     "benchmark_unrotated_knn_k16_t020",
-    "variant_1_linear_ridge",
-    "variant_2_knn_k16_t020",
-    "variant_3_knn_k16_t010",
-    "variant_4_knn_k8_t015",
-    "variant_5_knn_k32_t020",
-    "variant_6_knn_fitonly_k16_t020",
-    "variant_7_knn_fitonly_k16_t010",
 )
 
 
@@ -91,14 +84,8 @@ def execute_unrotated_viper_pipeline(
     print(f"  Status: {multiplex_result.status}")
 
     print("\n=======================================================")
-    print("STEP 2: Executing Explicit Rotation-Free (147D) Variants...")
+    print("STEP 2: Executing Benchmark Rotation-Free (147D) Variants...")
     print("=======================================================")
-
-    # Clear previous experiment spec directory if experiment definition has been updated
-    import shutil
-    old_spec_dir = root / "experiments" / "k562_unrotated_hopfield_replay"
-    if old_spec_dir.exists():
-        shutil.rmtree(old_spec_dir, ignore_errors=True)
 
     hopfield_sources = UnrotatedHopfieldSources(
         core83=viper_input("core83", path="inputs/regenerated/core83.npz", data_role="training"),
@@ -125,7 +112,7 @@ def execute_unrotated_viper_pipeline(
             env=environment,
             variant_id=var_id,
             device=device_type,  # pyright: ignore[reportArgumentType]
-            experiment_id="k562_unrotated_hopfield_replay",
+            experiment_id="k562_unrotated_hopfield_benchmark",
         )
 
         hopfield_result = execution.run(unrot_plan, repository_root=root)

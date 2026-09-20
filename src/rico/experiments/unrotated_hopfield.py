@@ -78,52 +78,28 @@ UNROTATED_VARIANTS: dict[str, UnrotatedDescriptorConfig] = {
         family64_scale=1.3,
         ridge_penalty=1.0,
     ),
-    "variant_2_knn_k16_t020": UnrotatedDescriptorConfig(
+    "variant_2_knn_k16_t010": UnrotatedDescriptorConfig(
         dimensions=147,
         method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
-        knn_k=16,
-        knn_temperature=0.20,
-        family64_scale=1.3,
-    ),
-    "variant_3_knn_k16_t010": UnrotatedDescriptorConfig(
-        dimensions=147,
-        method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
+        retrieval_pool="fit_only",
         knn_k=16,
         knn_temperature=0.10,
         family64_scale=1.3,
     ),
-    "variant_4_knn_k8_t015": UnrotatedDescriptorConfig(
+    "variant_3_knn_k8_t015": UnrotatedDescriptorConfig(
         dimensions=147,
         method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
+        retrieval_pool="fit_only",
         knn_k=8,
         knn_temperature=0.15,
         family64_scale=1.3,
     ),
-    "variant_5_knn_k32_t020": UnrotatedDescriptorConfig(
+    "variant_4_knn_k32_t020": UnrotatedDescriptorConfig(
         dimensions=147,
         method="knn_retrieval",
-        retrieval_pool="fit_and_tune",
+        retrieval_pool="fit_only",
         knn_k=32,
         knn_temperature=0.20,
-        family64_scale=1.3,
-    ),
-    "variant_6_knn_fitonly_k16_t020": UnrotatedDescriptorConfig(
-        dimensions=147,
-        method="knn_retrieval",
-        retrieval_pool="fit_only",
-        knn_k=16,
-        knn_temperature=0.20,
-        family64_scale=1.3,
-    ),
-    "variant_7_knn_fitonly_k16_t010": UnrotatedDescriptorConfig(
-        dimensions=147,
-        method="knn_retrieval",
-        retrieval_pool="fit_only",
-        knn_k=16,
-        knn_temperature=0.10,
         family64_scale=1.3,
     ),
 }
@@ -329,7 +305,7 @@ def declare_unrotated_hopfield_experiment(
     sources: UnrotatedHopfieldSources,
     *,
     device: Literal["cpu", "cuda"] = "cpu",
-    experiment_id: str = "k562_unrotated_hopfield_replay",
+    experiment_id: str = "k562_unrotated_hopfield_benchmark",
 ) -> ExperimentDraft:
     """Connect the clean 147D rotation-free query space through Hopfield lifecycle across all variants."""
     variant_drafts = [
