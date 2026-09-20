@@ -94,6 +94,12 @@ def execute_unrotated_viper_pipeline(
     print("STEP 2: Executing Explicit Rotation-Free (147D) Variants...")
     print("=======================================================")
 
+    # Clear previous experiment spec directory if experiment definition has been updated
+    import shutil
+    old_spec_dir = root / "experiments" / "k562_unrotated_hopfield_replay"
+    if old_spec_dir.exists():
+        shutil.rmtree(old_spec_dir, ignore_errors=True)
+
     hopfield_sources = UnrotatedHopfieldSources(
         core83=viper_input("core83", path="inputs/regenerated/core83.npz", data_role="training"),
         family64=run_artifact(
