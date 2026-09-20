@@ -183,7 +183,7 @@ def _resolve_slim_atlas(
     ).reference
 
 
-def execute_replay(
+def execute_replay(  # noqa: C901
     root: Path,
     *,
     receipt_path: Path,
@@ -538,8 +538,8 @@ def execute_replay(
             _record_run(receipt_path, receipt, "response_target_bundle", target_run)
 
         if core83_reference is not None:
-            core83_run = core83_reference
-            _record_run(receipt_path, receipt, "core83", core83_run)
+            active_core83_run = core83_reference
+            _record_run(receipt_path, receipt, "core83", active_core83_run)
         else:
             core83_result = execution.run(
                 core83_plan(
@@ -572,12 +572,12 @@ def execute_replay(
                 ),
                 repository_root=root,
             )
-            core83_run = core83_result.reference
-            _record_run(receipt_path, receipt, "core83", core83_run)
+            active_core83_run = core83_result.reference
+            _record_run(receipt_path, receipt, "core83", active_core83_run)
 
         if response40_reference is not None:
-            response40_run = response40_reference
-            _record_run(receipt_path, receipt, "response40", response40_run)
+            active_response40_run = response40_reference
+            _record_run(receipt_path, receipt, "response40", active_response40_run)
         else:
             response40_result = execution.run(
                 response40_plan(
@@ -604,8 +604,8 @@ def execute_replay(
                 ),
                 repository_root=root,
             )
-            response40_run = response40_result.reference
-            _record_run(receipt_path, receipt, "response40", response40_run)
+            active_response40_run = response40_result.reference
+            _record_run(receipt_path, receipt, "response40", active_response40_run)
 
         original_predictions = None
         if original_phase1_reference is not None:
@@ -614,7 +614,7 @@ def execute_replay(
                 stage_id=original_phase1_stage,
                 artifact_name=original_phase1_artifact,
                 path="inputs/hopfield/original_phase1_predictions.npz",
-                data_role="eval",
+                data_role="benchmark",
             )
         bridge_predictions = None
         if mil_stack_bridge_reference is not None:
@@ -623,19 +623,19 @@ def execute_replay(
                 stage_id=mil_stack_bridge_stage,
                 artifact_name=mil_stack_bridge_artifact,
                 path="inputs/hopfield/mil_stack_bridge_predictions.npz",
-                data_role="eval",
+                data_role="benchmark",
             )
         hopfield_result = execution.run(
             hopfield_plan(
                 sources=HopfieldSourceArtifacts(
                     core83=_artifact(
-                        core83_run,
+                        active_core83_run,
                         stage_id="build_core83",
                         artifact_name="core83",
                         path="inputs/hopfield/core83.npz",
                     ),
                     response40=_artifact(
-                        response40_run,
+                        active_response40_run,
                         stage_id="build_response40",
                         artifact_name="response40",
                         path="inputs/hopfield/response40.npz",

@@ -16,10 +16,6 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from sklearn.linear_model import Ridge
-from sklearn.utils.extmath import randomized_svd
-
-from rico.hashing import array_bytes_sha256
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +32,9 @@ class CompletedGRNResult:
 class SupConEncoder(nn.Module):
     """Multi-layer MLP encoder with L2-normalized metric projection."""
 
-    def __init__(self, in_features: int, hidden_dim: int = 512, out_dim: int = 256):
+    def __init__(
+        self, in_features: int, hidden_dim: int = 512, out_dim: int = 256
+    ) -> None:
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(in_features, hidden_dim),

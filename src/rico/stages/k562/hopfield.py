@@ -18,7 +18,7 @@ from viper.resume import (
     ResumeState,
     save_resume_state,
 )
-from viper.stages import StageContext, build, diagnostic, eval, train
+from viper.stages import StageContext, build, diagnostic, train
 
 from rico.domain.k562.hopfield import (
     CANONICAL_EVALUATOR,

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import torch
@@ -14,8 +12,8 @@ from viper.stages import StageContext, build
 
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import array_bytes_sha256
-from rico.identifiers import GeneCatalog, load_gene_catalog
-from rico.priors.family64 import PriorBuild, load_prior_build
+from rico.identifiers import load_gene_catalog
+from rico.priors.family64 import load_prior_build
 from rico.priors.graph_diffusion import (
     build_multiplex_adjacency,
     compute_closed_form_ppr,

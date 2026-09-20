@@ -2,61 +2,38 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
-import os
-import sys
 import time
-import types
 from pathlib import Path
-from typing import Any
-
-class _MockDataFrame:
-    pass
-
-class _MockSeries:
-    pass
-
-class _MockAnnData:
-    pass
-
-for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
-    if mod not in sys.modules:
-        m = types.ModuleType(mod)
-        m.__spec__ = types.SimpleNamespace(origin="mock", submodule_search_locations=[])
-        if mod == "pandas":
-            m.DataFrame = _MockDataFrame
-            m.Series = _MockSeries
-        elif mod == "anndata":
-            m.AnnData = _MockAnnData
-        sys.modules[mod] = m
-
-
+from typing import Any, Literal, cast
 
 import numpy as np
 import torch
+from viper.metrics import Measurement
 
-from rico.eval.metrics import pearson_delta
 from rico.domain.k562.hopfield import (
+    SPLITS,
     HopfieldArrays,
     HopfieldEncoder,
     HopfieldInferenceConfig,
     HopfieldTrainingConfig,
-    SPLITS,
     _standardize,
     predict_raw_gene_readout,
     train_v1938_encoder,
 )
+from rico.eval.metrics import pearson_delta
 from rico.identifiers import GeneCatalog
 from rico.priors.family64 import (
     Family64Config,
     PriorBuild,
-    load_prior_build,
+    PriorBuildMetadata,
     _family64_source_matrices,
-    _standardize_family64_sources,
     _grouped_ridge_predictions,
-    _project_family64_features,
     _load_split_identities,
-    _load_coefficient_targets,
+    _project_family64_features,
+    _standardize_family64_sources,
+    load_prior_build,
 )
 from rico.priors.graph_diffusion import (
     build_multiplex_adjacency,
@@ -125,13 +102,10 @@ def fit_custom_family64(
     }
 
 
-class DummyMeasurement:
-    def __init__(self, val: float) -> None:
-        self.value = val
-
-
-def dummy_recorder(score: float, epoch: int, step: int) -> DummyMeasurement:
-    return DummyMeasurement(score)
+def dummy_recorder(
+    value: float, *, epoch: int | None = None, step: int | None = None
+) -> Measurement:
+    return cast(Measurement, None)
 
 
 def run_hopfield_benchmark(
@@ -147,7 +121,7 @@ def run_hopfield_benchmark(
     ckpt_dir: Path,
     device: torch.device,
 ) -> dict[str, Any]:
-    print(f"\n=======================================================")
+    print("\n=======================================================")
     print(f"Benchmarking Condition: {name} (Feature Dim: {feature['fit'].shape[1]})")
     t0 = time.perf_counter()
 
@@ -165,8 +139,9 @@ def run_hopfield_benchmark(
         source_digests={},
     )
 
+    dev_type = cast(Literal["cpu", "cuda"], device.type)
     model = HopfieldEncoder(arrays.feature_dim, 384, 128).to(device)
-    config = HopfieldTrainingConfig(device=device.type)
+    config = HopfieldTrainingConfig(device=dev_type)
 
     cond_ckpt = ckpt_dir / name
     trained_model, history, opt, best_epoch, _ = train_v1938_encoder(
@@ -179,7 +154,7 @@ def run_hopfield_benchmark(
     )
     train_time = time.perf_counter() - t0
 
-    inf_config = HopfieldInferenceConfig(device=device.type)
+    inf_config = HopfieldInferenceConfig(device=dev_type)
     predictions, _, _ = predict_raw_gene_readout(
         trained_model,
         arrays,
@@ -195,7 +170,7 @@ def run_hopfield_benchmark(
     print(f"  Best Epoch: {best_epoch}")
     print(f"  Final Loss: {history[-1]['loss']:.4f}")
     print(f"  Holdout Pearson Delta: {score:.6f}")
-    print(f"=======================================================\n")
+    print("=======================================================\n")
 
     return {
         "condition": name,
@@ -212,14 +187,28 @@ def make_prior_build_from_matrix(
     catalog: GeneCatalog,
     mat: np.ndarray,
     mask: np.ndarray | None = None,
+    prior_id: str = "matrix",
 ) -> PriorBuild:
+    f32_mat = mat.astype(np.float32)
     if mask is None:
-        mask = (np.abs(mat).sum(axis=1) > 1e-8)
+        mask = (np.abs(f32_mat).sum(axis=1) > 1e-8)
+    bool_mask = mask.astype(bool)
+    hgnc_ids = tuple(gene.hgnc_id for gene in catalog.genes)
+    metadata = PriorBuildMetadata(
+        prior_id=prior_id,
+        hgnc_ids=hgnc_ids,
+        columns=tuple(f"dim_{i}" for i in range(f32_mat.shape[1])),
+        covered_gene_count=int(bool_mask.sum()),
+        unresolved_labels=(),
+        transformation={},
+        matrix_sha256=hashlib.sha256(f32_mat.tobytes()).hexdigest(),
+        mask_sha256=hashlib.sha256(bool_mask.tobytes()).hexdigest(),
+    )
     return PriorBuild(
-        matrix=mat.astype(np.float32),
-        mask=mask.astype(bool),
-        hgnc_ids=tuple(gene.hgnc_id for gene in catalog.genes),
-        metadata=None,
+        matrix=f32_mat,
+        mask=bool_mask,
+        hgnc_ids=hgnc_ids,
+        metadata=metadata,
     )
 
 

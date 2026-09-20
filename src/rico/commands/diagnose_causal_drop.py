@@ -4,39 +4,25 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
 import time
-import types
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-
-# Ensure mocks for non-computation dependencies if running in minimal python env
-for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
-    if mod not in sys.modules:
-        m = types.ModuleType(mod)
-        m.__spec__ = types.SimpleNamespace(origin="mock", submodule_search_locations=[])
-        if mod == "pandas":
-            m.DataFrame = object
-            m.Series = object
-        elif mod == "anndata":
-            m.AnnData = object
-        sys.modules[mod] = m
+from typing import Any, Literal, cast
 
 import numpy as np
 import torch
+from viper.metrics import Measurement
 
-from rico.eval.metrics import pearson_delta
 from rico.domain.k562.hopfield import (
+    SPLITS,
     HopfieldArrays,
     HopfieldEncoder,
     HopfieldInferenceConfig,
     HopfieldTrainingConfig,
-    SPLITS,
     _standardize,
     predict_raw_gene_readout,
     train_v1938_encoder,
 )
+from rico.eval.metrics import pearson_delta
 
 
 def file_sha256(path: Path) -> str:
@@ -82,13 +68,10 @@ def assemble_feature(
     }
 
 
-class DummyMeasurement:
-    def __init__(self, val: float) -> None:
-        self.value = val
-
-
-def dummy_recorder(score: float, epoch: int, step: int) -> DummyMeasurement:
-    return DummyMeasurement(score)
+def dummy_recorder(
+    value: float, *, epoch: int | None = None, step: int | None = None
+) -> Measurement:
+    return cast(Measurement, None)
 
 
 def run_condition(
@@ -104,7 +87,7 @@ def run_condition(
     ckpt_dir: Path,
     device: torch.device,
 ) -> dict[str, Any]:
-    print(f"\n=======================================================")
+    print("\n=======================================================")
     print(f"Starting condition: {name} (feature_dim = {feature['fit'].shape[1]})")
     t0 = time.perf_counter()
 
@@ -122,8 +105,9 @@ def run_condition(
         source_digests={},
     )
 
+    dev_type = cast(Literal["cpu", "cuda"], device.type)
     model = HopfieldEncoder(arrays.feature_dim, 384, 128).to(device)
-    config = HopfieldTrainingConfig(device=device.type)
+    config = HopfieldTrainingConfig(device=dev_type)
 
     cond_ckpt = ckpt_dir / name
     trained_model, history, opt, best_epoch, _ = train_v1938_encoder(
@@ -136,7 +120,7 @@ def run_condition(
     )
     train_time = time.perf_counter() - t0
 
-    inf_config = HopfieldInferenceConfig(device=device.type)
+    inf_config = HopfieldInferenceConfig(device=dev_type)
     predictions, coeff_preds, attention = predict_raw_gene_readout(
         trained_model,
         arrays,
@@ -153,7 +137,7 @@ def run_condition(
     print(f"  Final Loss: {history[-1]['loss']:.4f}")
     print(f"  Monitor Correlation: {history[-1]['monitor_coeff_rowwise_mean_correlation']:.4f}")
     print(f"  HOLD PEARSON DELTA: {score:.6f}")
-    print(f"=======================================================\n")
+    print("=======================================================\n")
 
     return {
         "condition": name,

@@ -4,42 +4,23 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
-import types
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-# Mock scverse/pandas modules if optional dependencies are not installed in the python environment
-class _MockDataFrame:
-    pass
-
-class _MockSeries:
-    pass
-
-class _MockAnnData:
-    pass
-
-for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
-    if mod not in sys.modules:
-        m = types.ModuleType(mod)
-        m.__spec__ = types.SimpleNamespace(origin="mock", submodule_search_locations=[])
-        if mod == "pandas":
-            m.DataFrame = _MockDataFrame
-            m.Series = _MockSeries
-        elif mod == "anndata":
-            m.AnnData = _MockAnnData
-        sys.modules[mod] = m
-
-import numpy as np
-import torch
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import input as viper_input, plan, run_artifact
+from viper.authoring import input as viper_input
+from viper.authoring import plan, run_artifact
 from viper.benchmark import RunArtifactDraft
 from viper.execution import resolve_run_reference
 from viper.references import GitFileRef, ResolvedRunRef
 from viper.repository import read_source
-from viper.runtime import CPUComputeSpec, CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.runtime import (
+    CPUComputeSpec,
+    CUDAComputeSpec,
+    LocalEnvSpec,
+    observe_python_env,
+)
 
 from rico.experiments.k562.hopfield import (
     HopfieldSourceArtifacts,
@@ -49,7 +30,6 @@ from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
-from rico.stages.priors.graph_diffusion import MultiplexGraphConfig
 
 
 def _run_reference(root: Path, value: str | ResolvedRunRef) -> ResolvedRunRef:
@@ -65,18 +45,20 @@ def _artifact(
     stage_id: str,
     artifact_name: str,
     path: str,
-    data_role: str = "training",
+    data_role: Literal["training", "benchmark"] = "training",
 ) -> RunArtifactDraft:
     reference = _run_reference(root, run)
     return run_artifact(
         reference,
         StageArtifactRef(stage_id=stage_id, artifact_name=artifact_name),
         path=path,
-        data_role=data_role,  # pyright: ignore[reportArgumentType]
+        data_role=data_role,
     )
 
 
-def execute_multiplex_viper_pipeline(root: Path, device_type: str = "cpu") -> dict[str, Any]:
+def execute_multiplex_viper_pipeline(
+    root: Path, device_type: Literal["cpu", "cuda"] = "cpu"
+) -> dict[str, Any]:
     """Execute the end-to-end Multiplex Graph Diffusion and Hopfield pipeline strictly via VIPER."""
     source = read_source(root)
     compute = (
@@ -121,7 +103,7 @@ def execute_multiplex_viper_pipeline(root: Path, device_type: str = "cpu") -> di
 
     multiplex_result = execution.run(multiplex_plan, repository_root=root)
     multiplex_run_id = multiplex_result.path.parent.name
-    print(f"Multiplex Diffusion & Family64 completed successfully.")
+    print("Multiplex Diffusion & Family64 completed successfully.")
     print(f"  Run ID: {multiplex_run_id}")
     print(f"  Status: {multiplex_result.status}")
 
@@ -145,7 +127,7 @@ def execute_multiplex_viper_pipeline(root: Path, device_type: str = "cpu") -> di
 
     hopfield_experiment = declare_hopfield_experiment(
         sources=hopfield_sources,
-        device=device_type,  # pyright: ignore[reportArgumentType]
+        device=device_type,
         experiment_id="k562_multiplex_hopfield_replay",
         variant_id="multiplex_closed_form",
     )
@@ -157,7 +139,7 @@ def execute_multiplex_viper_pipeline(root: Path, device_type: str = "cpu") -> di
 
     hopfield_result = execution.run(hopfield_plan_draft, repository_root=root)
     hopfield_run_id = hopfield_result.path.parent.name
-    print(f"Hopfield Replay completed successfully.")
+    print("Hopfield Replay completed successfully.")
     print(f"  Run ID: {hopfield_run_id}")
     print(f"  Status: {hopfield_result.status}")
 

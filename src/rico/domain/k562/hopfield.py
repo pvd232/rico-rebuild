@@ -18,7 +18,6 @@ from torch.optim.optimizer import StateDict
 from viper.config import (
     BuildConfig,
     DiagnosticConfig,
-    EvalConfig,
     TrainConfig,
 )
 from viper.metrics import Measurement

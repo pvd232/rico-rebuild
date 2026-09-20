@@ -1,47 +1,37 @@
 """A/B Testing on Inputs to Family64: Comparing Legacy vs Regenerated Prior Blocks and Targets."""
 
-import sys
-import types
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
+
 import numpy as np
 import torch
+from viper.metrics import Measurement
 
-# Ensure mocks for non-computation dependencies
-for mod in ["anndata", "pandas", "scanpy", "scanpy.pp", "scanpy.tl"]:
-    if mod not in sys.modules:
-        m = types.ModuleType(mod)
-        m.__spec__ = types.SimpleNamespace(origin="mock", submodule_search_locations=[])
-        if mod == "pandas":
-            m.DataFrame = object
-            m.Series = object
-        elif mod == "anndata":
-            m.AnnData = object
-        sys.modules[mod] = m
-
-from rico.eval.metrics import pearson_delta
 from rico.domain.k562.hopfield import (
+    SPLITS,
     HopfieldArrays,
     HopfieldEncoder,
     HopfieldInferenceConfig,
     HopfieldTrainingConfig,
-    SPLITS,
     _standardize,
     predict_raw_gene_readout,
     train_v1938_encoder,
 )
+from rico.eval.metrics import pearson_delta
 from rico.identifiers import GeneCatalog
 from rico.priors.family64 import (
     Family64Config,
-    assemble_family64,
-    load_prior_build,
     _family64_source_matrices,
-    _standardize_family64_sources,
     _grouped_ridge_predictions,
-    _project_family64_features,
-    _load_split_identities,
     _load_coefficient_targets,
+    _load_split_identities,
+    _project_family64_features,
+    _standardize_family64_sources,
+    load_prior_build,
 )
+
 
 def load_rep(path: Path, prefix: str) -> dict[str, np.ndarray]:
     with np.load(path, allow_pickle=True) as z:
@@ -54,7 +44,12 @@ def load_rep(path: Path, prefix: str) -> dict[str, np.ndarray]:
             ),
         }
 
-def assemble(core, resp, fam):
+
+def assemble(
+    core: dict[str, np.ndarray],
+    resp: dict[str, np.ndarray],
+    fam: dict[str, np.ndarray],
+) -> dict[str, np.ndarray]:
     desc = _standardize({
         split: np.concatenate([core[split], resp[split]], axis=1)
         for split in SPLITS
@@ -65,12 +60,12 @@ def assemble(core, resp, fam):
         for split in SPLITS
     }
 
-class DummyMeasurement:
-    def __init__(self, val: float) -> None:
-        self.value = val
 
-def dummy_recorder(score: float, epoch: int, step: int) -> DummyMeasurement:
-    return DummyMeasurement(score)
+def dummy_recorder(
+    value: float, *, epoch: int | None = None, step: int | None = None
+) -> Measurement:
+    return cast(Measurement, None)
+
 
 def eval_family_candidate(
     name: str,
@@ -99,8 +94,9 @@ def eval_family_candidate(
         response_target_bundle_id="fam_diag",
         source_digests={},
     )
+    dev_type = cast(Literal["cpu", "cuda"], device.type)
     model = HopfieldEncoder(arrays.feature_dim, 384, 128).to(device)
-    config = HopfieldTrainingConfig(device=device.type)
+    config = HopfieldTrainingConfig(device=dev_type)
     ckpt_dir = Path("/Users/machina/Developer/ChatGPT/mantra-rebuild/runs/fam_diag_ckpts") / name.replace(" ", "_").replace("(", "").replace(")", "").replace("+", "_")
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     trained_model, history, opt, best_epoch, _ = train_v1938_encoder(
@@ -111,7 +107,7 @@ def eval_family_candidate(
         record_score=dummy_recorder,
         checkpoint_directory=ckpt_dir,
     )
-    inf_config = HopfieldInferenceConfig(device=device.type)
+    inf_config = HopfieldInferenceConfig(device=dev_type)
     predictions, _, _ = predict_raw_gene_readout(trained_model, arrays, inf_config, device=device)
     score = float(pearson_delta(predictions["hold"], old_truth_hold))
     return score
@@ -156,7 +152,7 @@ def custom_family64_build(
     }
 
 
-def main():
+def main() -> None:
     repo_root = Path("/Users/machina/Developer/ChatGPT/mantra-rebuild")
     old_dir = Path("/Users/machina/Developer/ChatGPT/mantra/experiments/v1938_sota_clean_repro/inputs")
     new_dir = repo_root / "inputs/regenerated"

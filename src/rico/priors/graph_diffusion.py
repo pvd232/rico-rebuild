@@ -14,9 +14,6 @@ from typing import Sequence
 
 import numpy as np
 import torch
-from sklearn.utils.extmath import randomized_svd
-
-from rico.hashing import array_bytes_sha256
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,7 +183,6 @@ def compute_multiplex_diffusion_operators(
 ) -> GraphDiffusionResult:
     """Compute closed-form PPR Source, PPR Sink, and Ripple on coupled multiplex graph."""
     device = torch.device(device)
-    n = len(gene_list)
     
     # 1. Tensorize GRN and PPI
     grn_adj = build_directed_grn_adjacency(grn_edges, gene_list, device=device)
