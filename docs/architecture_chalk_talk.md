@@ -85,7 +85,7 @@ Selection of top **5,000 Highly Variable Genes (HVGs)**:
 
 ---
 
-## 3. Component 2: The 6 Biological Knowledge Graphs (Priors)
+## 3. Component 2: The 6 Biological Knowledge Graphs
 
 Six complementary biological knowledge bases provide structural prior geometry:
 
@@ -162,7 +162,7 @@ $$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots 
 
 ---
 
-## 4. Component 3: Control Program Factorization (cNMF & 64D Basis)
+## 4. Component 3: Control Program Factorization
 
 ### Mathematical Formulation
 Consensus Non-Negative Matrix Factorization (cNMF) decomposes cleaned control cells $X_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times G}$ into $K=64$ non-negative gene programs:
@@ -173,7 +173,7 @@ where:
 
 ---
 
-## 5. Component 4: Continuous Response Program SVD Projection (64D SVD Tail)
+## 5. Component 4: Continuous Response Program SVD Projection
 
 ### Mathematical Formulation
 Per-condition perturbation response residuals relative to matched control:
@@ -208,7 +208,7 @@ def _fit_svd_basis(
 
 ---
 
-## 6. Component 5: Control Centroid DistributionMLP (64D Soft Cluster Posteriors)
+## 6. Component 5: Control Centroid Distribution MLP
 
 ### Mathematical Formulation
 Pre-perturbation cellular heterogeneity is parameterized as a Gaussian Mixture Model over 64 archetypes:
