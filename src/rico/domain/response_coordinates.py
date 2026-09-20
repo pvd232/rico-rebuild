@@ -160,7 +160,7 @@ def _fit_coordinates(
     peak_memory = 0
     if execution_device.type == "cuda":
         torch.cuda.synchronize(execution_device)
-        peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
+        peak_memory = torch.cuda.max_memory_allocated(execution_device)
 
     return _CoordinateFit(
         decoder=decoder.detach().cpu().numpy().astype(np.float32, copy=False),
@@ -180,9 +180,9 @@ def _fit_coordinates(
         ),
         coefficient_sparsity=float((coefficients == 0.0).float().mean().item()),
         input_transfer_count=2,
-        input_transfer_bytes=int(
+        input_transfer_bytes=
             inputs.cellwise_residuals.nbytes + inputs.response_programs.nbytes
-        ),
+        ,
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )

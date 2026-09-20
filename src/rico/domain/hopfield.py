@@ -359,12 +359,12 @@ class HopfieldEncoder(nn.Module):
 
         super().__init__()
         self.net = nn.Sequential(
-            nn.Linear(int(in_dim), int(hidden_dim)),
+            nn.Linear(in_dim, hidden_dim),
             nn.SiLU(),
-            nn.LayerNorm(int(hidden_dim)),
-            nn.Linear(int(hidden_dim), int(hidden_dim)),
+            nn.LayerNorm(hidden_dim),
+            nn.Linear(hidden_dim, hidden_dim),
             nn.SiLU(),
-            nn.Linear(int(hidden_dim), int(latent_dim)),
+            nn.Linear(hidden_dim, latent_dim),
         )
 
     def forward(self, value: torch.Tensor) -> torch.Tensor:
@@ -377,11 +377,11 @@ def configure_reproducible_torch(seed: int, device: torch.device) -> None:
     """Apply the deterministic v1938 seed and kernel policy."""
 
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
-    random.seed(int(seed))
-    np.random.seed(int(seed))
-    torch.manual_seed(int(seed))
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
     if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(int(seed))
+        torch.cuda.manual_seed_all(seed)
     torch.use_deterministic_algorithms(True)
     torch.set_float32_matmul_precision("highest")
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -422,7 +422,7 @@ def topk_distribution(
 ) -> torch.Tensor:
     """Return the retained top-k softmax distribution for each utility row."""
 
-    selected = torch.topk(utility, k=min(int(topk), utility.shape[1]), dim=1)
+    selected = torch.topk(utility, k=min(topk, utility.shape[1]), dim=1)
     masked = torch.full_like(utility, -1.0e9)
     masked.scatter_(1, selected.indices, selected.values)
     return torch.softmax(masked / float(temperature), dim=1)
@@ -844,7 +844,7 @@ def checkpoint_payload(
         "hidden_dim": config.hidden_dim,
         "latent_dim": config.latent_dim,
         "seed": config.seed,
-        "epoch": int(epoch),
+        "epoch": epoch,
         "state_dict": {
             name: value.detach().cpu() for name, value in model.state_dict().items()
         },
@@ -898,7 +898,7 @@ def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
     signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
     left = left * signs
     right = right * signs[:, None]
-    kept = min(int(rank), right.shape[0])
+    kept = min(rank, right.shape[0])
     reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + whitened.mean(
         dim=0, keepdim=True
     )
@@ -919,7 +919,7 @@ def _smooth_bank(
     )
     similarity = normalized @ normalized.T
     similarity.fill_diagonal_(-torch.inf)
-    count = min(int(neighbor_count), max(similarity.shape[1] - 1, 1))
+    count = min(neighbor_count, max(similarity.shape[1] - 1, 1))
     neighbors = torch.topk(similarity, k=count, dim=1)
     weights = torch.softmax(neighbors.values, dim=1)
     neighbor_mean = torch.einsum("nk,nkd->nd", weights, memory[neighbors.indices])

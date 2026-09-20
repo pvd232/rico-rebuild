@@ -547,6 +547,18 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
         gt=0.0,
         description="Softmax temperature for nearest neighbor weighting.",
     )
+    cluster64_scale: float = Field(
+        default=1.0,
+        ge=0.1,
+        le=5.0,
+        description="Relative feature scale applied to the 64D cluster assignment probabilities.",
+    )
+    svd64_scale: float = Field(
+        default=1.0,
+        ge=0.1,
+        le=5.0,
+        description="Relative feature scale applied to the 64D SVD tail coordinates.",
+    )
     family64_scale: float = Field(
         default=1.3,
         ge=0.1,

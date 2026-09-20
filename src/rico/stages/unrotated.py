@@ -45,6 +45,8 @@ def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> N
         retrieval_pool=context.config.retrieval_pool,
         knn_k=context.config.knn_k,
         knn_temperature=context.config.knn_temperature,
+        cluster64_scale=context.config.cluster64_scale,
+        svd64_scale=context.config.svd64_scale,
         family64_scale=context.config.family64_scale,
         ridge_penalty=context.config.ridge_penalty,
     )

@@ -140,12 +140,12 @@ class EndToEndHopfieldNetwork(nn.Module):
     def __init__(self, in_dim: int, hidden_dim: int, latent_dim: int) -> None:
         super().__init__()
         self.encoder = nn.Sequential(
-            nn.Linear(int(in_dim), int(hidden_dim)),
+            nn.Linear(in_dim, hidden_dim),
             nn.SiLU(),
-            nn.LayerNorm(int(hidden_dim)),
-            nn.Linear(int(hidden_dim), int(hidden_dim)),
+            nn.LayerNorm(hidden_dim),
+            nn.Linear(hidden_dim, hidden_dim),
             nn.SiLU(),
-            nn.Linear(int(hidden_dim), int(latent_dim)),
+            nn.Linear(hidden_dim, latent_dim),
         )
 
     def encode(self, features: torch.Tensor) -> torch.Tensor:
@@ -177,7 +177,7 @@ class EndToEndHopfieldNetwork(nn.Module):
             logits[rows, rows + self_offset] = -1.0e9
 
         if topk is not None and topk < logits.shape[1]:
-            selected = torch.topk(logits, k=int(topk), dim=1)
+            selected = torch.topk(logits, k=topk, dim=1)
             weights = torch.softmax(selected.values, dim=1)
             dense_weights = torch.zeros_like(logits)
             dense_weights.scatter_(1, selected.indices, weights)

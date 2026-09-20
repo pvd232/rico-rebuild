@@ -463,7 +463,7 @@ def _project_selected_cells(
         maximum_update=float(result.maximum_update.item()),
         maximum_kkt_violation=float(result.maximum_kkt_violation.item()),
         input_transfer_count=1,
-        input_transfer_bytes=int(selected_expression.values.nbytes),
+        input_transfer_bytes=selected_expression.values.nbytes,
     )
 
 
@@ -474,7 +474,7 @@ def _peak_device_memory(kernel: DenseNNLSKernel) -> int:
     if device.type != "cuda":
         return 0
     torch.cuda.synchronize(device)
-    return int(torch.cuda.max_memory_allocated(device))
+    return torch.cuda.max_memory_allocated(device)
 
 
 def _build_solver_diagnostics(

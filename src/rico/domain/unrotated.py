@@ -74,6 +74,8 @@ class Cluster64DescriptorMetadata(BaseModel):
     tune_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     hold_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     descriptor_sha256: dict[str, str]
+    cluster64_scale: float = Field(default=1.0, ge=0.1, le=5.0)
+    svd64_scale: float = Field(default=1.0, ge=0.1, le=5.0)
     family64_scale: float = Field(default=1.3, ge=0.1, le=5.0)
     knn_k: int = Field(default=16, ge=1)
     knn_temperature: float = Field(default=0.20, gt=0.0)
@@ -164,7 +166,7 @@ def build_unrotated_descriptors(
         # Cosine similarity in standardized graph prior space
         sim = (fam_hold_std / norm_hold) @ (fam_train_std / norm_train).T  # (N_hold, N_train)
 
-        k_eff = min(int(knn_k), fam_train.shape[0])
+        k_eff = min(knn_k, fam_train.shape[0])
         top_k_idx = np.argpartition(-sim, kth=k_eff - 1, axis=1)[:, :k_eff]
 
         proj_hold = np.zeros((fam_hold.shape[0], 64), dtype=np.float32)
@@ -247,7 +249,7 @@ def build_unrotated_descriptors(
         },
         family64_scale=float(family64_scale),
         hold_prediction_mode=method,
-        knn_k=int(knn_k),
+        knn_k=knn_k,
         knn_temperature=float(knn_temperature),
     )
 
@@ -364,6 +366,8 @@ def build_cluster64_descriptors(
     retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_only",
     knn_k: int = 16,
     knn_temperature: float = 0.20,
+    cluster64_scale: float = 1.0,
+    svd64_scale: float = 1.0,
     family64_scale: float = 1.3,
     ridge_penalty: float = 1.0,
 ) -> Cluster64DescriptorBuild:
@@ -442,7 +446,7 @@ def build_cluster64_descriptors(
         )
         sim = (fam_hold_std / norm_hold) @ (fam_train_std / norm_train).T
 
-        k_eff = min(int(knn_k), fam_train.shape[0])
+        k_eff = min(knn_k, fam_train.shape[0])
         top_k_idx = np.argpartition(-sim, kth=k_eff - 1, axis=1)[:, :k_eff]
         proj_hold = np.zeros((fam_hold.shape[0], 64), dtype=np.float32)
         for i in range(fam_hold.shape[0]):
@@ -496,22 +500,24 @@ def build_cluster64_descriptors(
         )
         proj_hold = (x_hold_aug @ ridge_w) @ v_top64
 
-    # 5. Standardize cluster_prob block across fit+tune
+    # 5. Standardize cluster_prob block across fit+tune with optional scale
     clust_train = np.concatenate([cluster_prob["fit"], cluster_prob["tune"]], axis=0)
     clust_mean = clust_train.mean(axis=0, keepdims=True).astype(np.float32)
     clust_std = np.maximum(
         clust_train.std(axis=0, keepdims=True).astype(np.float32), 1e-6
     )
     std_clust = {
-        split: ((cluster_prob[split] - clust_mean) / clust_std).astype(np.float32)
+        split: (
+            float(cluster64_scale) * (cluster_prob[split] - clust_mean) / clust_std
+        ).astype(np.float32)
         for split in ("fit", "tune", "hold")
     }
 
-    # 6. Standardize SVD tail block
+    # 6. Standardize SVD tail block with optional scale
     raw_proj = {"fit": proj_fit, "tune": proj_tune, "hold": proj_hold}
-    std_proj = _standardize(raw_proj)
+    std_proj = _standardize(raw_proj, scale=float(svd64_scale))
 
-    # 7. Normalize family64
+    # 7. Normalize family64 with scale
     std_fam = _standardize(raw_fam, scale=float(family64_scale))
 
     # 8. Concatenate into 192D query space: [cluster_prob | SVD tail | family64]
@@ -556,8 +562,10 @@ def build_cluster64_descriptors(
             "tune": typed_array_sha256(feature["feature_tune"]),
             "hold_proxy": typed_array_sha256(feature["feature_hold_proxy"]),
         },
+        cluster64_scale=float(cluster64_scale),
+        svd64_scale=float(svd64_scale),
         family64_scale=float(family64_scale),
-        knn_k=int(knn_k),
+        knn_k=knn_k,
         knn_temperature=float(knn_temperature),
     )
     return Cluster64DescriptorBuild(arrays=feature, metadata=metadata)

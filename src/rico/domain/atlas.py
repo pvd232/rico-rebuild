@@ -118,7 +118,7 @@ def _mitochondrial_gene_mask(var: pd.DataFrame) -> np.ndarray:
     for field in ("gene_name", "symbol"):
         if field in var:
             return var[field].astype(str).str.upper().str.startswith("MT-").to_numpy()
-    return var.index.astype(str).str.upper().str.startswith("MT-").to_numpy()
+    return np.asarray([str(x).upper().startswith("MT-") for x in var.index], dtype=bool)
 
 
 def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
@@ -198,15 +198,13 @@ def calculate_cell_qc(
 def _normalize_log1p(matrix: object, target_sum: float) -> object:
     """Normalize each cell to one count total and apply log1p in float32."""
     if sparse.issparse(matrix):
-        normalized = sparse.csr_matrix(matrix, dtype=np.float32, copy=True)
+        normalized = cast(Any, matrix).astype(np.float32, copy=True).tocsr()
         totals = np.asarray(normalized.sum(axis=1)).ravel()
         if (totals <= 0).any():
             raise ValueError("selected cells must have positive count totals")
-        normalized = sparse.csr_matrix(
-            sparse.diags(target_sum / totals).dot(normalized)
-        )
-        normalized.data = np.log1p(normalized.data).astype(np.float32, copy=False)
-        return normalized
+        scaled = sparse.diags(target_sum / totals).dot(normalized).tocsr()
+        scaled.data = np.log1p(scaled.data).astype(np.float32, copy=False)
+        return scaled
 
     normalized = np.asarray(matrix, dtype=np.float32).copy()
     totals = normalized.sum(axis=1, dtype=np.float64)

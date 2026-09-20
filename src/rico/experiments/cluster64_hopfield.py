@@ -67,44 +67,96 @@ class Cluster64HopfieldSources:
 # ---------------------------------------------------------------------------
 
 CLUSTER64_VARIANTS: dict[str, Cluster64DescriptorConfig] = {
-    # Mirror of the SOTA 147D variant (k=16, t=0.20, fit_only, scale=1.3)
-    "cluster64_knn_k16_t020": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_only",
-        knn_k=16,
-        knn_temperature=0.20,
-        family64_scale=1.3,
-    ),
-    # SOTA neighbourhood size from 147D experiments
-    "cluster64_knn_k8_t015": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_only",
-        knn_k=8,
-        knn_temperature=0.15,
-        family64_scale=1.3,
-    ),
-    "cluster64_knn_k12_t020": Cluster64DescriptorConfig(
-        method="knn_retrieval",
-        retrieval_pool="fit_only",
-        knn_k=12,
-        knn_temperature=0.20,
-        family64_scale=1.3,
-    ),
-    # Try fit+tune retrieval pool
-    "cluster64_knn_k16_t020_full_pool": Cluster64DescriptorConfig(
+    # ---------------------------------------------------------------------------
+    # 1. Full-Pool Hyperparameter Grid (Building on winner 0.565872)
+    # ---------------------------------------------------------------------------
+    "cluster64_full_k16_t020": Cluster64DescriptorConfig(
         method="knn_retrieval",
         retrieval_pool="fit_and_tune",
         knn_k=16,
         knn_temperature=0.20,
         family64_scale=1.3,
     ),
-    # Higher family scale
-    "cluster64_knn_k16_t020_s15": Cluster64DescriptorConfig(
+    "cluster64_full_k20_t020": Cluster64DescriptorConfig(
         method="knn_retrieval",
-        retrieval_pool="fit_only",
+        retrieval_pool="fit_and_tune",
+        knn_k=20,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_k24_t020": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=24,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_k16_t018": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.18,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_k16_t022": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.22,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_k20_t022": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=20,
+        knn_temperature=0.22,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_k16_t020_s15": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
         knn_k=16,
         knn_temperature=0.20,
         family64_scale=1.5,
+    ),
+    # ---------------------------------------------------------------------------
+    # 2. 192D Sub-Space Metric Scaling (Multi-Tower weights on Cluster / SVD / Family)
+    # ---------------------------------------------------------------------------
+    "cluster64_full_clust15_fam13": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.20,
+        cluster64_scale=1.5,
+        svd64_scale=1.0,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_clust15_fam15": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.20,
+        cluster64_scale=1.5,
+        svd64_scale=1.0,
+        family64_scale=1.5,
+    ),
+    "cluster64_full_clust13_svd08_fam13": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=16,
+        knn_temperature=0.20,
+        cluster64_scale=1.3,
+        svd64_scale=0.8,
+        family64_scale=1.3,
+    ),
+    "cluster64_full_clust15_k20_t022": Cluster64DescriptorConfig(
+        method="knn_retrieval",
+        retrieval_pool="fit_and_tune",
+        knn_k=20,
+        knn_temperature=0.22,
+        cluster64_scale=1.5,
+        svd64_scale=1.0,
+        family64_scale=1.4,
     ),
 }
 

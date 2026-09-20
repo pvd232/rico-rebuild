@@ -547,8 +547,8 @@ def build_control_residuals(
     metadata = ControlResidualsMetadata(
         method="linear_covariate_residuals_with_gene_shift",
         control_label=control_label,
-        control_cell_count=int(source.cell_ids.size),
-        control_gene_count=int(gene_ids.size),
+        control_cell_count=source.cell_ids.size,
+        control_gene_count=gene_ids.size,
         control_cell_ids_sha256=source.cell_ids_sha256,
         control_gene_ids_sha256=ordered_strings_sha256(source.gene_ids),
         gene_ordering="lexicographic Ensembl gene identifier",
@@ -768,9 +768,9 @@ def fit_control_program_bank(
 
     if cuda_device is not None:
         torch.cuda.synchronize(cuda_device)
-        peak_device_memory_bytes = int(torch.cuda.max_memory_allocated(cuda_device))
+        peak_device_memory_bytes = torch.cuda.max_memory_allocated(cuda_device)
         input_transfer_count = 1
-        input_transfer_bytes = int(values.numel() * values.element_size())
+        input_transfer_bytes = values.numel() * values.element_size()
     else:
         peak_device_memory_bytes = 0
         input_transfer_count = 0

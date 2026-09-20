@@ -321,7 +321,7 @@ def _fit_response_programs(
     peak_memory = 0
     if execution_device.type == "cuda":
         torch.cuda.synchronize(execution_device)
-        peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
+        peak_memory = torch.cuda.max_memory_allocated(execution_device)
 
     return _ProgramFit(
         programs=programs.detach().cpu().numpy().astype(np.float32, copy=False),
@@ -339,7 +339,7 @@ def _fit_response_programs(
             .astype(np.float32, copy=False)
         ),
         input_transfer_count=1,
-        input_transfer_bytes=int(residuals.nbytes),
+        input_transfer_bytes=residuals.nbytes,
         peak_device_memory_bytes=peak_memory,
         elapsed_seconds=perf_counter() - started_at,
     )

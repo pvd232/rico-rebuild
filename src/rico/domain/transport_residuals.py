@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
-from typing import Literal, Self
+from typing import Iterable, Literal, Self, cast
 
 import numpy as np
 import torch
@@ -440,7 +440,7 @@ def _build_groups(
         ("tune", splits.tune),
     )
     for split_name, perturbations in pairs:
-        for perturbation in perturbations:
+        for perturbation in cast(Iterable, perturbations):
             rows = np.asarray(
                 rows_by_key.get((split_name, perturbation), ()), dtype=np.int64
             )
@@ -663,7 +663,7 @@ def _run_transport(
         group_count=len(groups),
         input_transfer_count=2 if execution_device.type == "cuda" else 0,
         input_transfer_bytes=(
-            int(expression.values.nbytes + whitened_state.nbytes)
+            expression.values.nbytes + whitened_state.nbytes
             if execution_device.type == "cuda"
             else 0
         ),
@@ -721,7 +721,7 @@ def build_matched_control_residuals(
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
         torch.cuda.synchronize(execution_device)
-        peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
+        peak_memory = torch.cuda.max_memory_allocated(execution_device)
     else:
         peak_memory = 0
 
