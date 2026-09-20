@@ -102,7 +102,7 @@ def execute_cluster64_pipeline(
         ),
         response_targets=require_canonical_input(root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"),
         response_targets_metadata=require_canonical_input(root, "response_targets_metadata", Paths.RESPONSE_TARGET_BUNDLE_JSON, "training"),
-        global_control_scoring_truth=require_canonical_input(root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"),
+        scoring_truth=require_canonical_input(root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"),
     )
 
     selected = variant_keys if variant_keys is not None else DEFAULT_VARIANTS

@@ -305,6 +305,48 @@ class HopfieldInferenceConfig(BuildConfig):
         le=1.0,
         description="Momentum blend between query and retrieved state in multi-step updates.",
     )
+    adaptive_uncertainty_enabled: bool = Field(
+        default=False,
+        description="Whether to use query-specific adaptive uncertainty temperature scaling.",
+    )
+    adaptive_tau_min: float = Field(
+        default=0.052,
+        gt=0.0,
+        description="Base sharp temperature applied to high-confidence interior queries.",
+    )
+    adaptive_tau_max: float = Field(
+        default=0.30,
+        gt=0.0,
+        description="Regularized maximum temperature applied to out-of-distribution queries.",
+    )
+    adaptive_theta: float = Field(
+        default=0.70,
+        description="Cosine similarity midpoint for the sigmoidal temperature transition.",
+    )
+    adaptive_kappa: float = Field(
+        default=25.0,
+        gt=0.0,
+        description="Steepness of the sigmoidal adaptive uncertainty temperature transition.",
+    )
+    prior_fusion_enabled: bool = Field(
+        default=False,
+        description="Whether to blend retrieved predictions with closed-form prior ridge on OOD tail.",
+    )
+    prior_ridge_lambda: float = Field(
+        default=50000.0,
+        gt=0.0,
+        description="L2 ridge penalty for the closed-form prior gene-space predictor.",
+    )
+    prior_blend_thresh: float = Field(
+        default=0.50,
+        description="Cosine similarity threshold below which prior blending activates.",
+    )
+    prior_blend_weight: float = Field(
+        default=0.60,
+        ge=0.0,
+        le=1.0,
+        description="Maximum blend weight assigned to prior predictions on extreme OOD tail.",
+    )
 
 
 class HopfieldDiagnosticConfig(DiagnosticConfig):
@@ -1201,7 +1243,13 @@ def predict_raw_gene_readout(
                     k=min(config.topk, similarities.shape[1]),
                     dim=1,
                 )
-                weights = torch.softmax(selected.values / config.temperature, dim=1)
+                if config.adaptive_uncertainty_enabled:
+                    max_sim = selected.values.max(dim=1, keepdim=True).values
+                    gate = torch.sigmoid(config.adaptive_kappa * (config.adaptive_theta - max_sim))
+                    tau = config.adaptive_tau_min + (config.adaptive_tau_max - config.adaptive_tau_min) * gate
+                    weights = torch.softmax(selected.values / tau, dim=1)
+                else:
+                    weights = torch.softmax(selected.values / config.temperature, dim=1)
                 dense_weights = torch.zeros_like(similarities)
                 dense_weights.scatter_(1, selected.indices, weights)
                 if step < config.iterative_steps - 1:
@@ -1218,6 +1266,24 @@ def predict_raw_gene_readout(
                 prediction = prediction + torch.as_tensor(
                     arrays.gene_shift["hold"], device=device
                 )
+            if config.prior_fusion_enabled and arrays.feature_dim >= 192:
+                fam_fit = memory_features[:, 128:192]
+                fam_query = torch.as_tensor(arrays.feature[split][:, 128:192], device=device)
+                I_mat = torch.eye(fam_fit.shape[1], device=device)
+                W_ridge = torch.linalg.solve(
+                    fam_fit.T @ fam_fit + config.prior_ridge_lambda * I_mat,
+                    fam_fit.T @ memory_values,
+                )
+                prior_pred = fam_query @ W_ridge
+                if split == "hold":
+                    prior_pred = prior_pred + torch.as_tensor(
+                        arrays.gene_shift["hold"], device=device
+                    )
+                max_sim_query = (query @ memory_embedding.T).max(dim=1, keepdim=True).values
+                blend_gate = config.prior_blend_weight * torch.sigmoid(
+                    1.0 * (config.prior_blend_thresh - max_sim_query)
+                )
+                prediction = (1.0 - blend_gate) * prediction + blend_gate * prior_pred
             entropy = -(weights * torch.log(torch.clamp(weights, min=1.0e-8))).sum(
                 dim=1
             )

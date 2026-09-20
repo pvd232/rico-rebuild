@@ -57,7 +57,7 @@ class Cluster64HopfieldSources:
     family64: Artifact                # multiplex family64 gene prior (64D)
     response_targets: Artifact        # response target bundle
     response_targets_metadata: Artifact
-    global_control_scoring_truth: Artifact
+    scoring_truth: Artifact
     original_phase1_predictions: Artifact | None = None
     mil_stack_bridge_predictions: Artifact | None = None
 
@@ -74,7 +74,32 @@ class Cluster64VariantSpec:
 
 CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
-    # Canonical Winning SOTA (6-Prior Family64 + SVD Tail Downscaled to 0.4)
+    # Canonical Winning SOTA v5 (Adaptive Uncertainty + Confidence-Gated Prior Fusion: 0.573307)
+    # ---------------------------------------------------------------------------
+    "cluster64_canonical_sota_v5": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+        infer=HopfieldInferenceConfig(
+            adaptive_uncertainty_enabled=True,
+            adaptive_tau_min=0.052,
+            adaptive_tau_max=0.30,
+            adaptive_theta=0.70,
+            adaptive_kappa=25.0,
+            prior_fusion_enabled=True,
+            prior_ridge_lambda=50000.0,
+            prior_blend_thresh=0.50,
+            prior_blend_weight=0.60,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
+    # Canonical Winning SOTA v4 (6-Prior Family64 + SVD Tail Downscaled to 0.4: 0.571200)
     # ---------------------------------------------------------------------------
     "cluster64_canonical_sota": Cluster64VariantSpec(
         desc=Cluster64DescriptorConfig(
@@ -388,7 +413,7 @@ def _build_cluster64_variant(
     evaluation_inputs: dict = {
         "model": training.outputs["model"],
         "response_targets_metadata": sources.response_targets_metadata,
-        "scoring_truth": sources.global_control_scoring_truth,
+        "scoring_truth": sources.scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
     }
     if sources.original_phase1_predictions is not None:
@@ -442,7 +467,7 @@ def declare_cluster64_hopfield_experiment(
     sources: Cluster64HopfieldSources,
     *,
     device: Literal["cpu", "cuda"] = "cpu",
-    experiment_id: str = "k562_cluster64_hopfield_v4",
+    experiment_id: str = "k562_cluster64_hopfield_v5",
     variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
     """Declare the 192D cluster-prob Hopfield experiment across descriptor variants."""

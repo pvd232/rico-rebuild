@@ -1,4 +1,4 @@
-# MANTRA-RICO End-to-End Architecture: Chalk Talk Reference
+# RICO: Technical & Mathematical Reference
 
 A self-contained technical and mathematical guide to the entire **RICO (Robust Inference of Cellular Outcomes)** perturbation response prediction pipeline.
 
@@ -7,23 +7,30 @@ A self-contained technical and mathematical guide to the entire **RICO (Robust I
 ## 1. High-Level Pipeline Data Flow
 
 ```mermaid
-graph TD
-    A[Raw scRNA-seq Atlas<br/>K562 Essential Screens] --> B[Quality Control & Normalization<br/>5-MAD Filter, log1p_cp10k, HVG, IEG Regression]
-    B --> C[Control Program cNMF<br/>64D Linear Basis & Covariate Shift]
-    B --> D[Response Programs<br/>210D Transport Residual Programs R₂₁₀]
-    
-    C --> E[DistributionMLP / Mixture Model<br/>Predicts 64D Soft Cluster Posterior p ∈ Δ⁶³]
-    
-    F[6 Biological Knowledge Graphs<br/>STRING PPI, MSigDB Hallmark, CORUM, HPA, Pfam, HGNC] --> G[Multiplex Laplacian Graph Diffusion<br/>64D Family Prior Embedding (Joung TF ablated)]
-    
-    E --> H[192D Query Descriptor<br/>α=1.5 Cluster + β=0.4 SVD + γ=1.4 Family]
-    C --> H
-    G --> H
-    
-    H --> I[Metric Learning Encoder<br/>SiLU + LayerNorm Projection]
-    I --> J[Modern Continuous Hopfield Network<br/>Top-k Softmax Attention over Target Memory Bank]
-    D --> J
-    J --> K[Predicted Holdout Transcriptomic Profile<br/>Pearson Δ = 0.571]
+flowchart LR
+    subgraph S1["1. Single-Cell Atlas"]
+        A["Raw scRNA-seq Atlas<br/>(K562 Essential Screens)"] --> B["Quality Control & Normalization<br/>(5-MAD, log1p cp10k, IEG Residuals)"]
+    end
+
+    subgraph S2["2. Dual Factorization"]
+        B --> C["Control cNMF<br/>(64D Program Basis)"]
+        B --> D["Response Programs<br/>(210D Residuals R₂₁₀)"]
+    end
+
+    subgraph S3["3. Biological Priors & Descriptors"]
+        F["6 Biological Graphs<br/>(STRING, Hallmark, CORUM, HPA, Pfam, HGNC)"] --> G["Multiplex Graph Diffusion<br/>(64D Family Embeddings)"]
+        C --> E["DistributionMLP<br/>(64D Cluster Posterior p ∈ Δ⁶³)"]
+        E --> H["192D Query Descriptor<br/>(α=1.5 Clust + β=0.4 SVD + γ=1.4 Prior)"]
+        C --> H
+        G --> H
+    end
+
+    subgraph S4["4. Associative Retrieval & Prediction"]
+        H --> I["Metric Learning Encoder<br/>(Dual KL Metric Alignment)"]
+        I --> J["Modern Continuous Hopfield<br/>(Exact Softmax Attention)"]
+        D --> J
+        J --> K["Holdout Predictions<br/>(Pearson Δ = 0.5712)"]
+    end
 ```
 
 ---
