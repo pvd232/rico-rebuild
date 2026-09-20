@@ -28,6 +28,7 @@ from rico.plans.priors.multiplex_diffusion import (
 from rico.plans.unrotated_hopfield import unrotated_hopfield_plan
 
 UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
+    "benchmark_unrotated_knn_k16_t020",
     "variant_1_linear_ridge",
     "variant_2_knn_k16_t020",
     "variant_3_knn_k16_t010",
