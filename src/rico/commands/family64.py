@@ -17,7 +17,7 @@ from viper.references import GitFileRef, GitSource, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.plans.k562.identifiers import declare_gene_catalog_build_experiment
+from rico.plans.identifiers import declare_gene_catalog_build_experiment
 from rico.plans.priors.family64 import (
     Family64SourceArtifacts,
     declare_noninteraction_family64_experiment,

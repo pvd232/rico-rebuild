@@ -3,7 +3,7 @@
 RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
 
 The first executable plan is
-`rico.plans.k562.atlas_foundation.declare_atlas_experiment()`. It:
+`rico.plans.atlas_foundation.declare_atlas_experiment()`. It:
 
 1. downloads the pinned 10.6 GB K562 GWPS H5AD from Figshare with a
    plan-pinned `aria2c` binary;
@@ -19,7 +19,7 @@ VIPER verifies its expected byte count and SHA-256 before either build stage
 runs.
 
 The next executable plan is
-`rico.plans.k562.gene_panels.declare_gene_panel_experiment()`. It:
+`rico.plans.gene_panels.declare_gene_panel_experiment()`. It:
 
 1. downloads the official GEARS `replogle_k562_essential` archive from Harvard
    Dataverse file `7458695` and verifies its 669,703,049 bytes and SHA-256;
@@ -39,7 +39,7 @@ preserves requested row and gene order, reports missing genes explicitly, and
 uses the retained MANTRA column-first path for dense cell selections.
 
 The prior reconstruction begins with
-`rico.plans.k562.prior_inventory.declare_prior_inventory_experiment()`. It
+`rico.plans.prior_inventory.declare_prior_inventory_experiment()`. It
 consolidates the 24 retained prior source sets, every available parity report,
 the 11-array compressed-bundle manifest, and the selected `family64` build
 declarations. The resulting record traces raw sources to typed prior packages,

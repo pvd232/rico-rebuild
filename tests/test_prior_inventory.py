@@ -2,14 +2,24 @@
 
 import json
 from pathlib import Path
+from typing import TypedDict
 
 import pytest
 
-from rico.domain.k562.prior_inventory import (
+from rico.domain.prior_inventory import (
     COMPRESSED_ARRAY_OWNERS,
     EXPECTED_PRIOR_PACKAGES,
     build_prior_inventory,
 )
+
+
+class InventoryInputs(TypedDict):
+    source_sets: dict[str, Path]
+    parity_reports: dict[str, Path]
+    compressed_manifest: Path
+    family64_build_config: Path
+    family64_source_paths: Path
+    legacy_source_commit: str
 
 
 def _write_json(path: Path, value: object) -> Path:
@@ -18,7 +28,7 @@ def _write_json(path: Path, value: object) -> Path:
     return path
 
 
-def _inventory_inputs(tmp_path: Path) -> dict[str, object]:
+def _inventory_inputs(tmp_path: Path) -> InventoryInputs:
     """Create one complete, compact legacy provenance surface."""
     source_sets: dict[str, Path] = {}
     parity_reports: dict[str, Path] = {}

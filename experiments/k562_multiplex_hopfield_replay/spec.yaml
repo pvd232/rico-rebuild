@@ -1,0 +1,50 @@
+schema_version: 2
+experiment_id: k562_multiplex_hopfield_replay
+factors: []
+variant_ids:
+- multiplex_closed_form
+replicates:
+- replicate_id: seed_123457
+  seed: 123457
+metrics:
+- schema_version: 1
+  metric_id: hold_pearson_delta
+  implementation:
+    path: src/rico/stages/k562/hopfield.py
+    symbol: hold_pearson_delta
+    sha256: 687cc08f674d0b90e12adc9e69789578cf54e8402e3e5062d96646d30264e672
+    bytes: 17970
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 64e4b15cf76e5c31ed80a3b259ce5d4dba5b55ec373b24e0b04caf04c4a09368
+    bytes: 2875
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: evaluation_report
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 1
+  metric_id: tune_coefficient_correlation
+  implementation:
+    path: src/rico/stages/k562/hopfield.py
+    symbol: tune_coefficient_correlation
+    sha256: 687cc08f674d0b90e12adc9e69789578cf54e8402e3e5062d96646d30264e672
+    bytes: 17970
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 64e4b15cf76e5c31ed80a3b259ce5d4dba5b55ec373b24e0b04caf04c4a09368
+    bytes: 2875
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null

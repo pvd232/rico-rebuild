@@ -15,7 +15,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, StageDraftOutputRef, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
-from rico.domain.k562.identifiers import UniProtFeatureRequestManifest
+from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.family64 import (
     Family64BaselineArtifacts,

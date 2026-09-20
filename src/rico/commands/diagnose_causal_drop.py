@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from viper.metrics import Measurement
 
-from rico.domain.k562.hopfield import (
+from rico.domain.hopfield import (
     SPLITS,
     HopfieldArrays,
     HopfieldEncoder,

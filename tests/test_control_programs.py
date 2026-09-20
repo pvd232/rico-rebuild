@@ -15,8 +15,8 @@ from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.config import ControlProgramBankConfig
-from rico.domain.k562.atlas import SlimAtlasMetadata
-from rico.domain.k562.control_programs import (
+from rico.domain.atlas import SlimAtlasMetadata
+from rico.domain.control_programs import (
     CANONICAL_EXPRESSION_SURFACE,
     CANONICAL_TARGET_SUM,
     CONTROL_RESIDUAL_COVARIATES,
@@ -31,13 +31,13 @@ from rico.domain.k562.control_programs import (
     write_control_program_bank,
     write_control_residuals,
 )
-from rico.domain.k562.control_state import PerturbationSplitOrder
-from rico.domain.k562.gene_panels import (
+from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.gene_panels import (
     ControlProgramPanel,
     ExcludedGene,
     GeneVariability,
 )
-from rico.experiments.k562.control_programs import (
+from rico.experiments.control_programs import (
     declare_control_program_experiment,
 )
 from rico.hashing import ordered_strings_sha256, typed_array_sha256

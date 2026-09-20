@@ -17,8 +17,8 @@ from rico.config import (
     GenePanelConfig,
     ImmediateEarlyGeneConfig,
 )
-from rico.domain.k562.atlas import CellQcRecord
-from rico.domain.k562.gene_panels import (
+from rico.domain.atlas import CellQcRecord
+from rico.domain.gene_panels import (
     CORE_IMMEDIATE_EARLY_GENES,
     ImmediateEarlyGeneSet,
     build_control_program_panel,
@@ -26,7 +26,7 @@ from rico.domain.k562.gene_panels import (
     build_response_program_panel,
 )
 from rico.hashing import ordered_strings_sha256
-from rico.plans.k562.gene_panels import (
+from rico.plans.gene_panels import (
     GEARS_K562_ARCHIVE_SHA256,
     GEARS_K562_POLICY,
     GEARS_K562_REQUEST,

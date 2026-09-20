@@ -17,13 +17,13 @@ from viper.http import CustomHttpDraft, HttpContext
 from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.config import Aria2Config, SlimAtlasConfig
-from rico.domain.k562.atlas import (
+from rico.domain.atlas import (
     build_slim_atlas,
     calculate_cell_qc,
     read_slim_atlas_metadata,
 )
 from rico.http import ARIA2_EXECUTABLE, _aria2_command
-from rico.plans.k562.atlas_foundation import (
+from rico.plans.atlas_foundation import (
     K562_GWPS_POLICY,
     K562_GWPS_REQUEST,
     declare_atlas_build_experiment,

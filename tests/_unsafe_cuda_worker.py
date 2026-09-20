@@ -2,7 +2,7 @@
 
 from _initialize_cuda import CUDA_INITIALIZED
 
-from rico.domain.k562.control_programs import configure_cuda_determinism
+from rico.domain.control_programs import configure_cuda_determinism
 
 
 def main() -> None:

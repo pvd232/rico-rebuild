@@ -15,7 +15,7 @@ from viper.references import GitFileRef, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.plans.k562.response_reconstruction import response_reconstruction_plan
+from rico.plans.response_reconstruction import response_reconstruction_plan
 
 
 def _run_reference(root: Path, selected: str) -> ResolvedRunRef:

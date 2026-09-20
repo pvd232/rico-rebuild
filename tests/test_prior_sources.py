@@ -64,7 +64,7 @@ def _source(*files: PrimitiveSourceFile) -> PrimitiveSource:
         consumers=("prior_a", "prior_b"),
         files=files or (_file(),),
         parser=ParserInput(
-            implementation="rico.domain.k562.priors.example:parse",
+            implementation="rico.domain.priors.example:parse",
             parameters={"minimum_score": 0.5},
         ),
         typed_outputs=(

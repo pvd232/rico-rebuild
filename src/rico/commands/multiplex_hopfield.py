@@ -22,7 +22,7 @@ from viper.runtime import (
     observe_python_env,
 )
 
-from rico.experiments.k562.hopfield import (
+from rico.experiments.hopfield import (
     HopfieldSourceArtifacts,
     declare_hopfield_experiment,
 )

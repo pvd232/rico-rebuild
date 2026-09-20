@@ -21,8 +21,8 @@ from viper.runtime import (
     observe_python_env,
 )
 
-from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
-from rico.plans.k562.hopfield import hopfield_plan
+from rico.experiments.hopfield import HopfieldSourceArtifacts
+from rico.plans.hopfield import hopfield_plan
 
 DataRole = Literal["training", "benchmark"]
 

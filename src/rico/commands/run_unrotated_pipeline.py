@@ -20,12 +20,12 @@ from viper.runtime import (
     observe_python_env,
 )
 
-from rico.experiments.k562.unrotated_hopfield import UnrotatedHopfieldSources
-from rico.plans.k562.unrotated_hopfield import unrotated_hopfield_plan
+from rico.experiments.unrotated_hopfield import UnrotatedHopfieldSources
 from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
+from rico.plans.unrotated_hopfield import unrotated_hopfield_plan
 
 UNROTATED_VARIANTS_TO_EVALUATE: tuple[str, ...] = (
     "variant_1_linear_ridge",

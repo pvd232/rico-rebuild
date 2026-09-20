@@ -13,7 +13,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from rico.config import ProteinDomainConfig
-from rico.domain.k562.identifiers import (
+from rico.domain.identifiers import (
     UniProtFeatureRequestManifest,
     UniProtRequestChunk,
 )

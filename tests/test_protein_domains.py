@@ -15,7 +15,7 @@ from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.config import ProteinDomainConfig
-from rico.domain.k562.identifiers import (
+from rico.domain.identifiers import (
     UNIPROT_FIELDS,
     ExcludedProteinGene,
     ProteinGeneAccessions,

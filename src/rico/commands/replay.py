@@ -21,25 +21,25 @@ from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from rico.commands.family64 import execute_family64_foundation, slim_atlas_artifact
 from rico.commands.response_reconstruction import execute_response_reconstruction
 from rico.cuda_capacity import CudaCapacityCheck, require_replay_cuda_capacity
-from rico.domain.k562.ctrl19_holdout import Ctrl19HoldoutConfig
-from rico.experiments.k562.hopfield import HopfieldSourceArtifacts
-from rico.experiments.k562.response_reconstruction import (
+from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.experiments.hopfield import HopfieldSourceArtifacts
+from rico.experiments.response_reconstruction import (
     declare_perturbation_split_source_experiment,
 )
 from rico.files import write_bytes_atomic
-from rico.plans.k562.atlas_foundation import (
+from rico.plans.atlas_foundation import (
     declare_slim_atlas_materialization_experiment,
 )
-from rico.plans.k562.core83 import core83_plan
-from rico.plans.k562.ctrl19_holdout import ctrl19_holdout_plan
-from rico.plans.k562.gene_panels import (
+from rico.plans.core83 import core83_plan
+from rico.plans.ctrl19_holdout import ctrl19_holdout_plan
+from rico.plans.gene_panels import (
     declare_gears_download_experiment,
     declare_gene_panel_build_experiment,
     declare_immediate_early_gene_experiment,
 )
-from rico.plans.k562.hopfield import hopfield_plan
-from rico.plans.k562.response40 import response40_plan
-from rico.plans.k562.response_targets import response_target_bundle_plan
+from rico.plans.hopfield import hopfield_plan
+from rico.plans.response40 import response40_plan
+from rico.plans.response_targets import response_target_bundle_plan
 
 DataRole = Literal["training", "benchmark"]
 

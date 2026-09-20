@@ -4,7 +4,7 @@ import os
 
 import torch
 
-from rico.domain.k562.control_programs import (
+from rico.domain.control_programs import (
     DEFAULT_DETERMINISTIC_CUBLAS_WORKSPACE,
 )
 

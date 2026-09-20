@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from viper.config import BuildConfig as ViperBuildConfig
 
 from rico.data.fast_h5ad import FastH5ADLoader
-from rico.domain.k562.identifiers import UniProtFeatureRequestManifest
+from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import UniProtFeatureRow

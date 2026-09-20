@@ -11,7 +11,7 @@ from rico.cuda_capacity import (
     evaluate_cuda_capacity,
     require_cuda_capacity,
 )
-from rico.domain.k562.hopfield import (
+from rico.domain.hopfield import (
     HopfieldArrays,
     HopfieldEncoder,
     HopfieldTrainingConfig,
