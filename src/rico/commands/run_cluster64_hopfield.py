@@ -129,12 +129,26 @@ def execute_cluster64_pipeline(
     print("STEP 2: Executing 192D Cluster-Prob Hopfield Variants...")
     print("=======================================================")
 
+    ctrl19_input = None
+    for candidate in (
+        root / "inputs/control_state/ctrl19_holdout.npz",
+        root / "inputs/regenerated/ctrl19_holdout.npz",
+        root / "inputs/core83/ctrl19_holdout.npz",
+    ):
+        if candidate.exists():
+            ctrl19_input = viper_input(
+                "ctrl19_holdout",
+                path=str(candidate.relative_to(root)),
+                data_role="training",
+            )
+            break
+    if ctrl19_input is None:
+        raise FileNotFoundError(
+            f"Could not find ctrl19_holdout.npz in {[str(c) for c in (root / 'inputs/control_state/ctrl19_holdout.npz', root / 'inputs/regenerated/ctrl19_holdout.npz', root / 'inputs/core83/ctrl19_holdout.npz')]}"
+        )
+
     hopfield_sources = Cluster64HopfieldSources(
-        ctrl19_holdout=viper_input(
-            "ctrl19_holdout",
-            path="inputs/regenerated/ctrl19_holdout.npz",
-            data_role="training",
-        ),
+        ctrl19_holdout=ctrl19_input,
         family64=run_artifact(
             multiplex_result.reference,
             StageArtifactRef(
