@@ -10,7 +10,7 @@ A self-contained technical and mathematical guide to the entire **RICO (Robust I
 graph TD
     A[Raw scRNA-seq Atlas<br/>K562 Essential Screens] --> B[Quality Control & Normalization<br/>5-MAD Filter, log1p_cp10k, HVG, IEG Regression]
     B --> C[Control Program cNMF<br/>64D Linear Basis & Covariate Shift]
-    B --> D[Response Programs<br/>40D Non-Negative Transport Residuals]
+    B --> D[Response Programs<br/>210D Transport Residual Programs R₂₁₀]
     
     C --> E[DistributionMLP / Mixture Model<br/>Predicts 64D Soft Cluster Posterior p ∈ Δ⁶³]
     
@@ -173,18 +173,20 @@ where:
 
 ---
 
-## 5. Component 4: Response Programs & Coordinate Decomposition (40D $R_{40}$)
+## 5. Component 4: Response Programs & Coordinate Decomposition (210D $R_{210}$)
 
 ### Mathematical Formulation
 Per-condition perturbation response residuals relative to matched control:
 $$\Delta X_p = X_p - \hat{X}_{\text{ctrl}}(p)$$
 
-Projection onto $R=40$ response program bases:
-$$\Delta X_p \approx C_p R_{40}$$
+Projection onto $K=210$ response program bases:
+$$\Delta X_p \approx C_p R_{210}$$
+where $C_p \in \mathbb{R}^{210}$ and $R_{210} \in \mathbb{R}^{210 \times G}$.
 
-Unrotated response coordinates and 64D SVD basis:
+Unrotated response coordinates ($C_{\text{unrot}} \in \mathbb{R}^{N \times 210}$) and 64D SVD projection basis ($V_{\text{top64}} \in \mathbb{R}^{210 \times 64}$):
 $$C_{\text{unrot}} = C_{\text{rot}} U^\top$$
 $$V_{\text{top64}} = \text{SVD}_{64}(C_{\text{unrot}})$$
+$$\mathbf{s}_p = C_{\text{unrot}, p} V_{\text{top64}} \in \mathbb{R}^{64}$$
 
 ### Implementation Snippet (`src/rico/domain/unrotated.py`)
 ```python
