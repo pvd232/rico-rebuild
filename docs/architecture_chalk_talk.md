@@ -181,12 +181,13 @@ $$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots 
 ## 4. Component 3: Control Program Factorization (cNMF & 64D Basis)
 
 ### Mathematical Formulation
-Given baseline unperturbed control cells $X_{\text{ctrl}} \in \mathbb{R}^{N_{\text{ctrl}} \times G}$, we decompose the expression matrix into $K=64$ non-negative gene programs:
-$$X_{\text{ctrl}} \approx W_{\text{ctrl}} H_{\text{ctrl}} + \boldsymbol{\mu}_{\text{gene}}$$
+Given cleaned non-negative control cells $X_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times G}$, consensus Non-Negative Matrix Factorization (cNMF) decomposes the expression manifold directly into $K=64$ non-negative gene programs:
+$$X_{\text{ctrl}} \approx W_{\text{ctrl}} H_{\text{ctrl}}$$
 where:
-* $H_{\text{ctrl}} \in \mathbb{R}_{+}^{64 \times G}$: 64 invariant control gene programs (dictionary).
+* $H_{\text{ctrl}} \in \mathbb{R}_{+}^{64 \times G}$: 64 invariant control gene programs (dictionary of basis programs).
 * $W_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times 64}$: Per-cell control program usage weights.
-* $\boldsymbol{\mu}_{\text{gene}}$: Baseline mean gene expression shift.
+
+*(Note: cNMF contains no additive mean shift term. The only shift is the non-negative floor shift $\text{shift}_g = \max(0, -\min_c X_{\text{resid}, cg})$ applied during covariate residualization to ensure $X_{\text{ctrl}} \ge 0$.)*
 
 ### Implementation Snippet (`src/rico/domain/control_programs.py`)
 ```python
@@ -194,15 +195,11 @@ def fit_control_program_bank(
     expression: np.ndarray,
     *,
     program_count: int = 64,
-    max_iterations: int = 200,
+    max_iterations: int = 500,
     tolerance: float = 1e-4,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Fit 64 non-negative control programs from unperturbed control cells."""
-    # 1. Gene baseline shift
-    gene_shift = np.mean(expression, axis=0, keepdims=True).astype(np.float32)
-    centered = np.maximum(expression - gene_shift, 0.0)
-
-    # 2. Block Coordinate Descent Non-Negative Matrix Factorization
+) -> tuple[np.ndarray, np.ndarray]:
+    """Fit 64 non-negative control programs directly from unperturbed control cells."""
+    # Block Coordinate Descent Non-Negative Matrix Factorization
     model = NMF(
         n_components=program_count,
         init="nndsvd",
@@ -210,10 +207,10 @@ def fit_control_program_bank(
         max_iter=max_iterations,
         tol=tolerance,
     )
-    weights = model.fit_transform(centered)  # (N_cells, 64)
-    programs = model.components_              # (64, G)
+    weights = model.fit_transform(expression)  # (N_cells, 64)
+    programs = model.components_               # (64, G)
 
-    return weights, programs, gene_shift
+    return weights, programs
 ```
 
 ---
