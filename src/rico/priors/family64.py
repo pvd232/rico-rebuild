@@ -120,7 +120,6 @@ class Family64Config(PriorBuildConfig):
             "corum",
             "pathway_hallmark",
             "ppi_spectral",
-            "joung_tfatlas",
         ),
         min_length=1,
         description="Ordered accepted prior blocks concatenated before reduction.",
@@ -133,7 +132,6 @@ class Family64Config(PriorBuildConfig):
             "corum": 1.0,
             "pathway_hallmark": 1.0,
             "ppi_spectral": 0.25,
-            "joung_tfatlas": 1.0,
         },
         description="Per-source diagonal ridge penalty multipliers.",
     )

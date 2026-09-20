@@ -88,7 +88,7 @@ class Cluster64DescriptorMetadata(BaseModel):
     hold_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     descriptor_sha256: dict[str, str]
     cluster64_scale: float = Field(default=1.0, ge=0.1, le=5.0)
-    svd64_scale: float = Field(default=1.0, ge=0.1, le=5.0)
+    svd64_scale: float = Field(default=1.0, ge=0.0, le=5.0)
     family64_scale: float = Field(default=1.3, ge=0.1, le=5.0)
     knn_k: int = Field(default=16, ge=1)
     knn_temperature: float = Field(default=0.20, gt=0.0)

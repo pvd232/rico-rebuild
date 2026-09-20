@@ -74,6 +74,31 @@ class Cluster64VariantSpec:
 
 CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
+    # Canonical Winning SOTA (6-Prior Family64 + SVD Tail Downscaled to 0.4)
+    # ---------------------------------------------------------------------------
+    "cluster64_canonical_sota": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+    ),
+    "cluster64_sota_svd04_fam13": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.20,
+            cluster64_scale=1.3,
+            svd64_scale=0.4,
+            family64_scale=1.3,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
     # 1. SVD64 Tail Downscaling & Dropping Sweep (Building on svd=0.8 -> 0.566619)
     # ---------------------------------------------------------------------------
     "cluster64_v3_svd06": Cluster64VariantSpec(
