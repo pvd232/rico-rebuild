@@ -45,52 +45,49 @@ Raw Reads / UMIs (C ∈ ℕ^{N × G})
 ```
 
 ### A. 5-MAD Adaptive Outlier Quality Control
-Standard fixed hard cutoffs (e.g. arbitrary $\ge 1{,}000$ counts) fail across heterogeneous sequencing batches and bias against viable cells in quiescent states. We employ **5 Median Absolute Deviations (5-MAD)** around the median for data-driven outlier rejection:
+Data-driven outlier rejection is performed using **5 Median Absolute Deviations (5-MAD)** around the median:
 $$\text{MAD}(z) = \text{median}\left(|z - \text{median}(z)|\right)$$
 
-We compute symmetric acceptance intervals $[\text{median} - 5 \cdot \text{MAD}, \; \text{median} + 5 \cdot \text{MAD}]$ across 4 metrics:
-1. **$\log(1 + \text{Total UMI Counts})$**: Rejects empty droplets and ambient RNA debris on the lower tail, and unresolvable cell doublets/multiplets on the upper tail.
-2. **$\log(1 + \text{Detected Genes})$**: Rejects low-complexity degraded cells (low tail) and multiplets (high tail).
-3. **$\text{Top-20 Gene Count Percentage}$**: Calculates the percentage of a cell's total library consumed by its 20 most abundant transcripts. High percentages indicate library collapse or low-complexity artifacts.
-4. **$\text{Mitochondrial UMI Percentage}$**: High mitochondrial reads indicate dying, apoptotic, or ruptured cells whose cytoplasmic membranes broke before droplet encapsulation, leaking cytosolic mRNA. In addition to 5-MAD filtering, an absolute hard ceiling of $\text{Mito} \le 15.0\%$ is strictly enforced.
+Symmetric acceptance intervals $[\text{median} - 5 \cdot \text{MAD}, \; \text{median} + 5 \cdot \text{MAD}]$ are evaluated across 4 metrics:
+1. **$\log(1 + \text{Total UMI Counts})$**: Filters low-depth empty droplets and ambient RNA debris (lower tail) and unresolvable cell doublets/multiplets (upper tail).
+2. **$\log(1 + \text{Detected Genes})$**: Filters low-complexity degraded cells (lower tail) and multiplets (upper tail).
+3. **$\text{Top-20 Gene Count Percentage}$**: Percentage of total cellular counts consumed by the 20 most abundant transcripts.
+4. **$\text{Mitochondrial UMI Percentage}$**: High mitochondrial reads mark ruptured cells with cytoplasmic mRNA leakage. Standard 5-MAD filtering is combined with a ceiling constraint of $\text{Mito} \le 15.0\%$.
 
 ### B. $\log1\text{p\_cp}10\text{k}$ Depth Normalization
-Droplet encapsulation efficiency causes total detected counts per cell to vary across orders of magnitude. We normalize each cell to a standardized library size of **10,000 Counts Per Cell (CP10k)**:
+Cells are normalized to a standardized library size of **10,000 Counts Per Cell (CP10k)**:
 $$\text{CP10k}(C_{cg}) = \frac{C_{cg}}{\sum_{j=1}^G C_{cj}} \times 10{,}000$$
 
-We then apply the natural log plus one transformation:
+Followed by natural log plus one variance stabilization:
 $$X_{cg} = \log\left(1 + \text{CP10k}(C_{cg})\right)$$
-* **Why 10,000 counts?** 10k closely reflects the median sequencing depth of 10x Genomics single-cell capture, preventing artificial deflation of non-zero entries.
-* **Why $\log(1 + x)$?** Single-cell mRNA sampling follows Poisson / negative binomial dispersion. The $\log(1 + x)$ transform acts as a variance-stabilizing transformation, compressing extreme count spikes and placing gene expression onto an additive linear scale suitable for matrix factorization and neural representations.
 
 ### C. Immediate Early Gene (IEG) & Covariate Residualization
-Cell dissociation, enzymatic trypsinization, centrifugation, and FACS sorting subject cells to acute physical and temperature stress. This induces rapid, massive transcription of **Immediate Early Genes (IEGs)**—specifically the *AP-1* and *Egr* transcription factor families (*FOS, FOSB, JUN, JUNB, JUND, EGR1, ATF3, IER2, ZFP36*). Left uncorrected, this technical artifact dominates single-cell variance and obscures the true perturbation-specific phenotype.
+Technical stress induced during cell dissociation and sorting triggers transcription of Immediate Early Genes (*FOS, FOSB, JUN, JUNB, JUND, EGR1, ATF3, IER2, ZFP36*). Control cells are residualized against technical covariates in closed form:
 
-We residualize control cells against technical covariates in closed form:
-1. **Covariate Vector**: For each control cell $c$, we compute:
-   - $z$-scored mitochondrial percentage: $\mathbf{z}_{\text{mito}} \in \mathbb{R}^N$
-   - $z$-scored average expression of the core 12-IEG panel: $\mathbf{z}_{\text{IEG}} \in \mathbb{R}^N$
-2. **Linear Design Matrix**:
+1. **Covariate Vector**:
+   * $z$-scored mitochondrial percentage: $\mathbf{z}_{\text{mito}} \in \mathbb{R}^N$
+   * $z$-scored expression of the core 12-IEG panel: $\mathbf{z}_{\text{IEG}} \in \mathbb{R}^N$
+2. **Design Matrix**:
    $$D = \begin{bmatrix} \mathbf{z}_{\text{mito}} & \mathbf{z}_{\text{IEG}} & \mathbf{1} \end{bmatrix} \in \mathbb{R}^{N \times 3}$$
-3. **Least-Squares Regression**:
+3. **Least-Squares Residualization**:
    $$B = (D^\top D)^{-1} D^\top X_{\text{ctrl}} \in \mathbb{R}^{3 \times G}$$
    $$X_{\text{resid}} = X_{\text{ctrl}} - D B$$
-4. **Non-Negative Gene Shift**: To ensure non-negativity for downstream cNMF, each gene is shifted by its minimum residual:
+4. **Non-Negative Shift**:
    $$\text{shift}_g = \max\left(0, -\min_{c} X_{\text{resid}, cg}\right)$$
    $$X_{\text{clean}} = X_{\text{resid}} + \mathbf{shift}$$
 
 ### D. Highly Variable Gene (HVG) Selection
-Of the $\sim 20{,}000$ human genes, the vast majority are either uniformly expressed housekeeping genes or low-expression noise. We identify the top **5,000 Highly Variable Genes (HVGs)**:
-1. Genes are placed into 20 expression bins based on mean expression $\mu_g$.
-2. Normalized dispersion (variance-to-mean ratio standardized within each bin) is calculated:
+Selection of top **5,000 Highly Variable Genes (HVGs)**:
+1. Mean expression binning across 20 expression intervals.
+2. Dispersion calculation:
    $$d_g = \frac{\sigma_g^2}{\mu_g}$$
-3. The top 5,000 genes with the highest normalized dispersion are retained, capturing all primary axes of perturbation response while eliminating uninformative Poisson background noise.
+3. The top 5,000 genes with highest standardized dispersion are retained.
 
 ---
 
-## 3. Component 2: The 7 Biological Knowledge Graphs (Priors)
+## 3. Component 2: The 6 Biological Knowledge Graphs (Priors)
 
-Holdout perturbation prediction requires structural, physical, pathway, and regulatory priors to generalize to genes never seen during training. We integrate **7 complementary biological knowledge bases**:
+Six complementary biological knowledge bases provide structural prior geometry:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
@@ -108,62 +105,59 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
 ### Detailed Breakdown of the 6 Priors
 
 #### 1. STRING v12 (Physical & Functional Protein Interactions)
-* **Biological Scope**: Captures physical binding, metabolic enzyme assemblies, and direct physical signaling interactions among human proteins. Disrupting one member of an obligate protein complex destabilizes interacting partners.
-* **Raw Data Source**: STRING v12 Homo sapiens network (`9606.protein.links.v12.0.txt`), mapping Ensembl peptide IDs to canonical HGNC gene symbols.
+* **Biological Scope**: Physical binding, metabolic assemblies, and signaling interactions among human proteins.
+* **Raw Data Source**: STRING v12 Homo sapiens network (`9606.protein.links.v12.0.txt`).
 * **Transformation & Graph Build**:
-  - Filter for high-confidence combined evidence score $w_{ij} \ge 400$.
-  - Construct symmetric adjacency $A_{ij} = w_{ij} / 1000.0$ with zero diagonal.
-  - Spectral decomposition of the normalized Laplacian $L = I - D^{-1/2} A D^{-1/2}$.
+  - Threshold: evidence score $w_{ij} \ge 400$.
+  - Symmetric adjacency: $A_{ij} = w_{ij} / 1000.0$ with zero diagonal.
+  - Normalized Laplacian: $L = I - D^{-1/2} A D^{-1/2}$.
 
 #### 2. MSigDB Hallmark Gene Sets (Canonical Biological Pathways)
-* **Biological Scope**: 50 curated, non-redundant gene sets that represent coherent biological processes (e.g., *p53 Pathway, G2M Checkpoint, Hypoxia, Glycolysis, Apoptosis, TNF-$\alpha$ Signaling via NF-$\kappa$B, Interferon Gamma Response*).
-* **Raw Data Source**: Molecular Signatures Database (MSigDB) Hallmark Collection v2023.2 GMT.
+* **Biological Scope**: 50 curated gene sets representing coherent biological processes.
+* **Raw Data Source**: MSigDB Hallmark Collection v2023.2 GMT.
 * **Transformation & Graph Build**:
-  - Build binary bipartite incidence matrix $B \in \{0, 1\}^{G \times 50}$ where $B_{ip} = 1$ if gene $i \in \text{Pathway } p$.
-  - Construct co-pathway adjacency $A = B B^\top$, setting diagonal entries to 0.
+  - Binary bipartite incidence matrix: $B \in \{0, 1\}^{G \times 50}$.
+  - Co-pathway adjacency: $A = B B^\top$ (zero diagonal).
 
 #### 3. CORUM 3.0 (Mammalian Protein Complexes)
-* **Biological Scope**: Gold-standard manually curated mammalian multi-protein complexes. Co-complex subunits typically share near-identical knockout phenotypes and co-expression profiles.
+* **Biological Scope**: Curated mammalian multi-protein complexes.
 * **Raw Data Source**: CORUM 3.0 Core Complex database.
 * **Transformation & Graph Build**:
-  - Extract complex subunit memberships $C \in \{0, 1\}^{G \times K_{\text{complex}}}$.
-  - Calculate pairwise co-complex Jaccard similarity:
+  - Subunit incidence matrix: $C \in \{0, 1\}^{G \times K_{\text{complex}}}$.
+  - Pairwise Jaccard similarity adjacency:
     $$A_{ij} = \frac{|C_i \cap C_j|}{|C_i \cup C_j|}$$
-  - Produces dense cliques for functional complexes (e.g. 26S Proteasome, Spliceosome, Mediator, Polymerase II).
 
 #### 4. Human Protein Atlas / COMPARTMENTS (Subcellular Spatial Localization)
-* **Biological Scope**: Spatial compartmentalization dictates molecular accessibility. Proteins in the same organelle (nucleus, nucleolus, mitochondrion, endoplasmic reticulum, Golgi, plasma membrane) participate in shared localized functions.
-* **Raw Data Source**: Jensen COMPARTMENTS database integrated with HPA subcellular immunofluorescence confocal microscopy.
+* **Biological Scope**: Subcellular spatial compartmentalization.
+* **Raw Data Source**: Jensen COMPARTMENTS integrated with HPA confocal microscopy.
 * **Transformation & Graph Build**:
-  - Filter for localization evidence score $\ge 2.5$.
-  - Construct spatial compartment binary vectors $\mathbf{s}_i \in \{0, 1\}^{C}$.
-  - Compute spatial inner-product adjacency $A_{ij} = \mathbf{s}_i^\top \mathbf{s}_j$.
+  - Filter: localization evidence score $\ge 2.5$.
+  - Spatial binary vectors: $\mathbf{s}_i \in \{0, 1\}^{C}$.
+  - Inner-product adjacency: $A_{ij} = \mathbf{s}_i^\top \mathbf{s}_j$.
 
 #### 5. Pfam / InterPro (Protein Domain Architecture)
-* **Biological Scope**: Modular domain compositions (e.g., kinase domains, zinc fingers, WD40 repeats, bromodomains, SH3 domains). Proteins sharing structural domain architectures share biochemical mechanisms and binding interfaces.
-* **Raw Data Source**: InterPro / Pfam domain coordinate annotations mapped to human transcripts.
+* **Biological Scope**: Modular biochemical domain compositions.
+* **Raw Data Source**: InterPro / Pfam domain coordinate annotations.
 * **Transformation & Graph Build**:
-  - Extract domain signatures for each gene.
-  - Calculate domain Jaccard similarity $A_{ij} = \text{Jaccard}(\text{domains}_i, \text{domains}_j)$.
-  - Construct bag-of-words domain occurrence feature vectors.
+  - Domain Jaccard similarity: $A_{ij} = \text{Jaccard}(\text{domains}_i, \text{domains}_j)$.
 
 #### 6. HGNC Gene Family Hierarchy (Evolutionary & Functional Families)
-* **Biological Scope**: Curated human gene family hierarchies (e.g., solute carriers, GPCRs, zinc finger C2H2 proteins, ribosomal proteins) and UniProt molecular function terms.
-* **Raw Data Source**: HGNC curated family trees and UniProtKB feature tables.
+* **Biological Scope**: Curated human gene family hierarchies and molecular functions.
+* **Raw Data Source**: HGNC family trees and UniProtKB feature tables.
 * **Transformation & Graph Build**:
-  - Inverse Document Frequency (IDF) feature selection (filtering terms present in $>30\%$ of genes to discard generic uninformative superclasses).
-  - Construct hierarchical family co-membership graph and 2048-bucket disambiguation hashes.
+  - IDF feature selection (filtering terms present in $>30\%$ of genes).
+  - Co-membership graph and 2048-bucket disambiguation hashes.
 
 ---
 
 ### Multiplex Laplacian Heat Kernel Diffusion & Reduction
-Each of the 6 adjacency matrices $A_m \in \mathbb{R}^{G \times G}$ is converted to its normalized symmetric Laplacian:
+Each adjacency matrix $A_m \in \mathbb{R}^{G \times G}$ is converted to its normalized symmetric Laplacian:
 $$L_m = I - D_m^{-1/2} A_m D_m^{-1/2}$$
 
-We compute the **Laplacian Matrix Exponential (Heat Kernel)** at diffusion time $\beta = 0.2$:
+Laplacian Matrix Exponential (Heat Kernel) at diffusion time $\beta = 0.2$:
 $$S_m = \exp(-\beta L_m)$$
 
-The 6 diffused representations are stacked and compressed via SVD to produce the 64D biological prior:
+The 6 diffused representations are stacked and reduced via SVD to generate the 64D biological prior:
 $$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots \mid S_6] \right)$$
 
 ---
@@ -171,50 +165,24 @@ $$\mathbf{f}_{\text{family64}} = \text{SVD}_{64}\left( [S_1 \mid S_2 \mid \dots 
 ## 4. Component 3: Control Program Factorization (cNMF & 64D Basis)
 
 ### Mathematical Formulation
-Given cleaned non-negative control cells $X_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times G}$, consensus Non-Negative Matrix Factorization (cNMF) decomposes the expression manifold directly into $K=64$ non-negative gene programs:
+Consensus Non-Negative Matrix Factorization (cNMF) decomposes cleaned control cells $X_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times G}$ into $K=64$ non-negative gene programs:
 $$X_{\text{ctrl}} \approx W_{\text{ctrl}} H_{\text{ctrl}}$$
 where:
-* $H_{\text{ctrl}} \in \mathbb{R}_{+}^{64 \times G}$: 64 invariant control gene programs (dictionary of basis programs).
-* $W_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times 64}$: Per-cell control program usage weights.
-
-*(Note: cNMF contains no additive mean shift term. The only shift is the non-negative floor shift $\text{shift}_g = \max(0, -\min_c X_{\text{resid}, cg})$ applied during covariate residualization to ensure $X_{\text{ctrl}} \ge 0$.)*
-
-### Implementation Snippet (`src/rico/domain/control_programs.py`)
-```python
-def fit_control_program_bank(
-    expression: np.ndarray,
-    *,
-    program_count: int = 64,
-    max_iterations: int = 500,
-    tolerance: float = 1e-4,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Fit 64 non-negative control programs directly from unperturbed control cells."""
-    # Block Coordinate Descent Non-Negative Matrix Factorization
-    model = NMF(
-        n_components=program_count,
-        init="nndsvd",
-        solver="cd",
-        max_iter=max_iterations,
-        tol=tolerance,
-    )
-    weights = model.fit_transform(expression)  # (N_cells, 64)
-    programs = model.components_               # (64, G)
-
-    return weights, programs
-```
+* $H_{\text{ctrl}} \in \mathbb{R}_{+}^{64 \times G}$: 64 invariant control gene programs.
+* $W_{\text{ctrl}} \in \mathbb{R}_{+}^{N_{\text{ctrl}} \times 64}$: Per-cell program usage weights.
 
 ---
 
 ## 5. Component 4: Response Programs & Coordinate Decomposition (40D $R_{40}$)
 
 ### Mathematical Formulation
-For each perturbed condition $p$, the single-cell response residual matrix is computed relative to the matched control manifold:
+Per-condition perturbation response residuals relative to matched control:
 $$\Delta X_p = X_p - \hat{X}_{\text{ctrl}}(p)$$
-We project $\Delta X_p$ onto $R=40$ response program bases:
-$$\Delta X_p \approx C_p R_{40}$$
-where $C_p \in \mathbb{R}^{40}$ represents the continuous response coordinates of perturbation $p$.
 
-To eliminate coordinate arbitrariness, unrotated response coordinates are recovered via orthogonal SVD:
+Projection onto $R=40$ response program bases:
+$$\Delta X_p \approx C_p R_{40}$$
+
+Unrotated response coordinates and 64D SVD basis:
 $$C_{\text{unrot}} = C_{\text{rot}} U^\top$$
 $$V_{\text{top64}} = \text{SVD}_{64}(C_{\text{unrot}})$$
 
@@ -243,11 +211,11 @@ def _fit_unrotated_svd(
 ## 6. Component 5: Control Centroid DistributionMLP (64D Soft Cluster Posteriors)
 
 ### Mathematical Formulation
-Rather than treating pre-perturbation state as a noisy 19D point coordinate, cells are modeled as a **Bayesian Gaussian Mixture Model over 64 archetypes**:
+Pre-perturbation cellular heterogeneity is parameterized as a Gaussian Mixture Model over 64 archetypes:
 $$p(\text{cell } c \in \text{Cluster } k \mid x_c) = \pi_k \cdot \mathcal{N}(x_c \mid \boldsymbol{\mu}_k, \Sigma_k)$$
-The `DistributionMLP` maps perturbation identity $\mathbf{g}_p$ to the expected mixture weights:
+The `DistributionMLP` maps perturbation identity $\mathbf{g}_p$ to expected mixture weights:
 $$\mathbf{p}_p = \text{Softmax}\left(\text{MLP}(\mathbf{g}_p)\right) \in \Delta^{63}$$
-In Hopfield query space, the inner product $\mathbf{p}_i^\top \mathbf{p}_j$ computes the **expected co-clustering probability**, creating a robust simplex geometry.
+In Hopfield query space, the inner product $\mathbf{p}_i^\top \mathbf{p}_j$ computes expected co-clustering probability.
 
 ### Implementation Snippet (`src/rico/domain/ctrl19_holdout.py`)
 ```python
