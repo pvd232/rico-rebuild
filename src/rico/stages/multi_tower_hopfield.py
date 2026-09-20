@@ -52,11 +52,14 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def _extract_inputs_bundle(context_inputs: Mapping[str, Path]) -> tuple[dict[str, np.ndarray], dict[str, dict[str, np.ndarray]], Any]:
     """Helper to load all multi-tower hopfield arrays from stage context inputs."""
-    priors_paths = {name: context_inputs[name] for name in PRIOR_NAMES}
+    catalog_priors = [name for name in PRIOR_NAMES if name != "ctrl_cluster_prob"]
+    priors_paths = {name: context_inputs[name] for name in catalog_priors if name in context_inputs}
+    ctrl19_path = context_inputs.get("ctrl19_holdout")
     return load_multi_tower_hopfield_inputs(
         gene_catalog_path=context_inputs["gene_catalog"],
         core83_path=context_inputs["core83"],
         priors_paths=priors_paths,
+        ctrl19_holdout_path=ctrl19_path,
         response_targets_path=context_inputs["response_targets"],
         response_targets_metadata_path=context_inputs["response_targets_metadata"],
     )
@@ -69,7 +72,7 @@ def construct_multi_tower_hopfield(
     """Initialize Multi-Tower Hopfield network architecture."""
     core_features, prior_features, _ = _extract_inputs_bundle(context.inputs)
     core_dim = int(core_features["fit"].shape[1])
-    prior_dims = {name: int(prior_features[name]["fit"].shape[1]) for name in PRIOR_NAMES}
+    prior_dims = {name: int(prior_features[name]["fit"].shape[1]) for name in prior_features}
 
     torch.manual_seed(context.config.seed)
     model = MultiTowerHopfieldNetwork(

@@ -14,7 +14,7 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.metrics import max, min
+from viper.metrics import max
 from viper.outputs import OutputDraft, StageOutputs, output
 
 from rico.artifact_loaders.path_bundle import load as load_bundle
@@ -30,10 +30,8 @@ from rico.domain.e2e_hopfield import (
 from rico.domain.hopfield import HopfieldDiagnosticConfig
 from rico.experiments.hopfield import (
     HOLD_PEARSON_DELTA,
-    HopfieldDiagnosticConfig,
     HopfieldEvaluationOutputs,
     HopfieldInferenceOutputs,
-    HopfieldTrainingOutputs,
 )
 from rico.loss.metrics import TUNE_CORRELATION_MEASURE
 from rico.stages.e2e_hopfield import (

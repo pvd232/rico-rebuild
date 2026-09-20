@@ -52,6 +52,20 @@ def execute_multi_tower_hopfield_pipeline(
     print("EXECUTING MODULAR MULTI-TOWER PRIOR HOPFIELD PIPELINE")
     print("=======================================================")
 
+    ctrl19_input = None
+    for candidate in (
+        root / "inputs/control_state/ctrl19_holdout.npz",
+        root / "inputs/regenerated/ctrl19_holdout.npz",
+        root / "inputs/core83/ctrl19_holdout.npz",
+    ):
+        if candidate.exists():
+            ctrl19_input = viper_input(
+                "ctrl19_holdout",
+                path=str(candidate.relative_to(root)),
+                data_role="training",
+            )
+            break
+
     sources = MultiTowerHopfieldSources(
         gene_catalog=viper_input("gene_catalog", path="inputs/regenerated/gene_catalog.json", data_role="training"),
         core83=viper_input("core83", path="inputs/regenerated/core83.npz", data_role="training"),
@@ -65,6 +79,7 @@ def execute_multi_tower_hopfield_pipeline(
         response_targets=viper_input("response_targets", path="inputs/regenerated/response_target_bundle.npz", data_role="training"),
         response_targets_metadata=viper_input("response_targets_metadata", path="inputs/regenerated/response_target_bundle.json", data_role="training"),
         global_control_scoring_truth=viper_input("scoring_truth", path="inputs/regenerated/global_control_scoring_truth.npz", data_role="benchmark"),
+        ctrl19_holdout=ctrl19_input,
     )
 
     active_variants = tuple(MULTI_TOWER_VARIANTS.keys()) if variants is None else variants
@@ -77,7 +92,8 @@ def execute_multi_tower_hopfield_pipeline(
 
     variant_results: dict[str, dict[str, Any]] = {}
     for variant_key in active_variants:
-        fusion_mode = MULTI_TOWER_VARIANTS.get(variant_key, "unknown")
+        spec = MULTI_TOWER_VARIANTS.get(variant_key)
+        fusion_mode = spec.fusion_mode if spec else "unknown"
         print(f"\n--- Running Variant: {variant_key} (Fusion Mode: {fusion_mode}) ---")
         variant_plan = plan(
             experiment=exp,

@@ -60,19 +60,63 @@ class MultiTowerHopfieldSources:
     response_targets: Artifact
     response_targets_metadata: Artifact
     global_control_scoring_truth: Artifact
+    ctrl19_holdout: Artifact | None = None
 
 
-MULTI_TOWER_VARIANTS: dict[str, Literal["hierarchical", "joint", "flat"]] = {
-    "variant_hierarchical_fusion": "hierarchical",
-    "variant_joint_fusion": "joint",
-    "variant_flat_uncompressed": "flat",
+@dataclass(frozen=True, slots=True)
+class MultiTowerVariantSpec:
+    fusion_mode: Literal["hierarchical", "joint", "flat"] = "hierarchical"
+    similarity_temperature: float = 0.041
+    target_temperature: float = 0.043
+    target_topk: int = 1920
+    bank_posterior_weight: float = 0.8
+    bank_posterior_topk: int = 1280
+    bank_posterior_temperature: float = 0.03
+    bank_rank: int = 160
+    learning_rate: float = 0.0002
+    inference_topk: int = 100
+    inference_temperature: float = 0.025
+
+
+MULTI_TOWER_VARIANTS: dict[str, MultiTowerVariantSpec] = {
+    "variant_hierarchical_fusion": MultiTowerVariantSpec(fusion_mode="hierarchical"),
+    "variant_joint_fusion": MultiTowerVariantSpec(fusion_mode="joint"),
+    "variant_flat_uncompressed": MultiTowerVariantSpec(fusion_mode="flat"),
+    "variant_sweep_temp_sharp": MultiTowerVariantSpec(
+        fusion_mode="hierarchical",
+        similarity_temperature=0.025,
+        target_temperature=0.025,
+        inference_temperature=0.015,
+        inference_topk=80,
+    ),
+    "variant_sweep_temp_smooth": MultiTowerVariantSpec(
+        fusion_mode="hierarchical",
+        similarity_temperature=0.055,
+        target_temperature=0.055,
+        inference_temperature=0.035,
+        inference_topk=120,
+    ),
+    "variant_sweep_topk_1280": MultiTowerVariantSpec(
+        fusion_mode="hierarchical",
+        target_topk=1280,
+        bank_posterior_topk=960,
+    ),
+    "variant_sweep_high_lr": MultiTowerVariantSpec(
+        fusion_mode="hierarchical",
+        learning_rate=0.0005,
+    ),
+    "variant_sweep_dense_bank": MultiTowerVariantSpec(
+        fusion_mode="hierarchical",
+        bank_posterior_weight=1.2,
+        bank_rank=200,
+    ),
 }
 
 
 def _build_multi_tower_variant(
     *,
     variant_id: str,
-    fusion_mode: Literal["hierarchical", "joint", "flat"],
+    spec: MultiTowerVariantSpec,
     sources: MultiTowerHopfieldSources,
     device: Literal["cpu", "cuda"],
 ) -> VariantDraft:
@@ -89,13 +133,14 @@ def _build_multi_tower_variant(
         "joung_tfatlas": sources.joung_tfatlas,
         "response_targets": sources.response_targets,
         "response_targets_metadata": sources.response_targets_metadata,
+        **({"ctrl19_holdout": sources.ctrl19_holdout} if sources.ctrl19_holdout is not None else {}),
     }
 
     # 1. Construct Multi-Tower Hopfield
     construction = stage(
         construct_multi_tower_hopfield,
         stage_id="construct_multi_tower_hopfield",
-        config=MultiTowerHopfieldConstructionConfig(fusion_mode=fusion_mode),
+        config=MultiTowerHopfieldConstructionConfig(fusion_mode=spec.fusion_mode),
         inputs=model_inputs,
         outputs=StageOutputs.model_validate(
             {
@@ -117,7 +162,18 @@ def _build_multi_tower_variant(
     training = stage(
         train_multi_tower_hopfield,
         stage_id="train_multi_tower_hopfield",
-        config=MultiTowerHopfieldTrainingConfig(fusion_mode=fusion_mode, device=device),
+        config=MultiTowerHopfieldTrainingConfig(
+            fusion_mode=spec.fusion_mode,
+            similarity_temperature=spec.similarity_temperature,
+            target_temperature=spec.target_temperature,
+            target_topk=spec.target_topk,
+            bank_posterior_weight=spec.bank_posterior_weight,
+            bank_posterior_topk=spec.bank_posterior_topk,
+            bank_posterior_temperature=spec.bank_posterior_temperature,
+            bank_rank=spec.bank_rank,
+            learning_rate=spec.learning_rate,
+            device=device,
+        ),
         inputs={
             **model_inputs,
             "initialized_encoder": construction.outputs["initialized_encoder"],
@@ -160,7 +216,11 @@ def _build_multi_tower_variant(
     inference = stage(
         infer_multi_tower_hopfield,
         stage_id="infer_multi_tower_hopfield",
-        config=MultiTowerHopfieldInferenceConfig(device=device),
+        config=MultiTowerHopfieldInferenceConfig(
+            topk=spec.inference_topk,
+            temperature=spec.inference_temperature,
+            device=device,
+        ),
         inputs={
             **model_inputs,
             "model": training.outputs["model"],
@@ -244,8 +304,8 @@ def declare_multi_tower_hopfield_experiment(
     experiment_id: str = "k562_multi_tower_hopfield",
     variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
-    """Declare Modular Multi-Tower Prior Hopfield experiment across fusion strategies."""
-    selected_variants: dict[str, Literal["hierarchical", "joint", "flat"]] = (
+    """Declare Modular Multi-Tower Prior Hopfield experiment across fusion strategies and sweeps."""
+    selected_variants: dict[str, MultiTowerVariantSpec] = (
         MULTI_TOWER_VARIANTS
         if variant_keys is None
         else {k: MULTI_TOWER_VARIANTS[k] for k in variant_keys if k in MULTI_TOWER_VARIANTS}
@@ -253,14 +313,15 @@ def declare_multi_tower_hopfield_experiment(
     variant_drafts = [
         _build_multi_tower_variant(
             variant_id=vid,
-            fusion_mode=mode,
+            spec=spec,
             sources=sources,
             device=device,
         )
-        for vid, mode in selected_variants.items()
+        for vid, spec in selected_variants.items()
     ]
     return experiment(
         experiment_id=experiment_id,
         variants=tuple(variant_drafts),
         replicates=(replicate(seed=123_457),),
     )
+

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import torch
-import pytest
 
 from rico.domain.e2e_hopfield import (
     EndToEndHopfieldNetwork,
-    EndToEndHopfieldTrainingConfig,
 )
-from rico.loss.functions import pearson_delta_loss, cosine_similarity_loss, mse_response_loss
+from rico.loss.functions import (
+    pearson_delta_loss,
+)
 
 
 def test_e2e_hopfield_forward_and_gradient_flow() -> None:

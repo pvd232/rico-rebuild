@@ -86,11 +86,14 @@ def test_multi_tower_input_loader() -> None:
     if not (inputs_dir / "core83.npz").exists():
         pytest.skip("Repository inputs not found in current directory")
 
-    priors_paths = {name: inputs_dir / f"priors/{name}.npz" for name in PRIOR_NAMES}
+    catalog_priors = [name for name in PRIOR_NAMES if name != "ctrl_cluster_prob"]
+    priors_paths = {name: inputs_dir / f"priors/{name}.npz" for name in catalog_priors}
+    ctrl19_path = inputs_dir / "ctrl19_holdout.npz" if (inputs_dir / "ctrl19_holdout.npz").exists() else None
     core_features, prior_features, arrays = load_multi_tower_hopfield_inputs(
         gene_catalog_path=inputs_dir / "gene_catalog.json",
         core83_path=inputs_dir / "core83.npz",
         priors_paths=priors_paths,
+        ctrl19_holdout_path=ctrl19_path,
         response_targets_path=inputs_dir / "response_target_bundle.npz",
         response_targets_metadata_path=inputs_dir / "response_target_bundle.json",
     )
@@ -100,8 +103,9 @@ def test_multi_tower_input_loader() -> None:
     assert core_features["tune"].shape == (357, 84)
     assert core_features["hold"].shape == (273, 84)
 
-    assert set(prior_features.keys()) == set(PRIOR_NAMES)
-    for name in PRIOR_NAMES:
+    expected_priors = list(catalog_priors) + (["ctrl_cluster_prob"] if ctrl19_path else [])
+    assert set(prior_features.keys()) == set(expected_priors)
+    for name in expected_priors:
         assert prior_features[name]["fit"].shape[0] == 1427
         assert prior_features[name]["tune"].shape[0] == 357
         assert prior_features[name]["hold"].shape[0] == 273
@@ -239,8 +243,11 @@ def test_multi_tower_experiment_declaration() -> None:
 
     exp = declare_multi_tower_hopfield_experiment(sources, device="cpu")
     assert exp.experiment_id == "k562_multi_tower_hopfield"
-    assert len(exp.variants) == 3
+    assert len(exp.variants) == 8
     variant_ids = list(exp.variants.keys())
     assert "variant_hierarchical_fusion" in variant_ids
     assert "variant_joint_fusion" in variant_ids
     assert "variant_flat_uncompressed" in variant_ids
+    assert "variant_sweep_temp_sharp" in variant_ids
+    assert "variant_sweep_high_lr" in variant_ids
+

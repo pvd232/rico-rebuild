@@ -30,8 +30,6 @@ from rico.domain.hopfield import (
     _whitened_pca_bank,
     centered_l2,
     configure_reproducible_torch,
-    load_global_control_scoring_truth,
-    resolve_device,
     rowwise_mean_correlation,
     sha256_bytes,
     sha256_file,
@@ -49,6 +47,7 @@ PRIOR_NAMES = (
     "pathway_hallmark",
     "ppi_spectral",
     "joung_tfatlas",
+    "ctrl_cluster_prob",
 )
 
 
@@ -461,6 +460,7 @@ def load_multi_tower_hopfield_inputs(
     gene_catalog_path: Path,
     core83_path: Path,
     priors_paths: dict[str, Path],
+    ctrl19_holdout_path: Path | None = None,
     response_targets_path: Path,
     response_targets_metadata_path: Path,
 ) -> tuple[dict[str, np.ndarray], dict[str, dict[str, np.ndarray]], HopfieldArrays]:
@@ -486,7 +486,8 @@ def load_multi_tower_hopfield_inputs(
     }
 
     prior_features: dict[str, dict[str, np.ndarray]] = {}
-    for name in PRIOR_NAMES:
+    catalog_priors = [name for name in PRIOR_NAMES if name != "ctrl_cluster_prob"]
+    for name in catalog_priors:
         if name not in priors_paths:
             raise HopfieldInputError(f"Missing prior artifact path for {name}")
         with np.load(priors_paths[name], allow_pickle=True) as archive:
@@ -502,6 +503,19 @@ def load_multi_tower_hopfield_inputs(
             prior_features[name] = {
                 split: np.nan_to_num((matrix[split_indices[split]] - mean) / std).astype(np.float32)
                 for split in SPLITS
+            }
+
+    if ctrl19_holdout_path is not None:
+        with np.load(ctrl19_holdout_path, allow_pickle=True) as archive:
+            prob_fit = np.asarray(archive["cluster_probability_fit"], dtype=np.float32)
+            prob_tune = np.asarray(archive["cluster_probability_tune"], dtype=np.float32)
+            prob_hold = np.asarray(archive["cluster_probability_hold"], dtype=np.float32)
+            mean_p = prob_fit.mean(axis=0, keepdims=True)
+            std_p = np.maximum(prob_fit.std(axis=0, keepdims=True), 1.0e-6)
+            prior_features["ctrl_cluster_prob"] = {
+                "fit": np.nan_to_num((prob_fit - mean_p) / std_p).astype(np.float32),
+                "tune": np.nan_to_num((prob_tune - mean_p) / std_p).astype(np.float32),
+                "hold": np.nan_to_num((prob_hold - mean_p) / std_p).astype(np.float32),
             }
 
     metadata = ResponseTargetBundleMetadata.model_validate_json(
@@ -537,7 +551,8 @@ def load_multi_tower_hopfield_inputs(
     source_digests = {
         "gene_catalog": sha256_file(gene_catalog_path),
         "core83": sha256_file(core83_path),
-        **{f"prior_{k}": sha256_file(priors_paths[k]) for k in PRIOR_NAMES},
+        **{f"prior_{k}": sha256_file(priors_paths[k]) for k in priors_paths},
+        **({"ctrl19_holdout": sha256_file(ctrl19_holdout_path)} if ctrl19_holdout_path else {}),
         "response_targets": sha256_file(response_targets_path),
         "response_targets_metadata": sha256_file(response_targets_metadata_path),
     }
