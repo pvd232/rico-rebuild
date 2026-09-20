@@ -113,22 +113,45 @@ def execute_mlp_prior_viper_pipeline(
         device="cuda" if device_type == "cuda" else "cpu",
     )
 
-    hopfield_plan = plan(
-        experiment=pulse_check_experiment,
-        source=source,
-        env=environment,
-    )
+    hopfield_results: dict[str, dict[str, Any]] = {}
+    for variant_key in TARGETED_MLP_VARIANTS:
+        print(f"\n--- Running Variant: {variant_key} ---")
+        hopfield_plan = plan(
+            experiment=pulse_check_experiment,
+            variant=variant_key,
+            source=source,
+            env=environment,
+        )
+        result = execution.run(hopfield_plan, repository_root=root)
+        run_id = result.path.parent.name
+        metric_path = (
+            result.path
+            / "artifacts"
+            / "evaluate_hopfield"
+            / "evaluation_report"
+            / "hopfield"
+            / "evaluation"
+            / "pearson_delta.json"
+        )
+        metric_val: float | None = None
+        if metric_path.exists():
+            with metric_path.open() as f:
+                metric_val = float(json.load(f).get("hold_pearson_delta", 0.0))
 
-    hopfield_result = execution.run(hopfield_plan, repository_root=root)
-    hopfield_run_id = hopfield_result.path.parent.name
-    print("Targeted MLP Hopfield pulse check completed.")
-    print(f"  Run ID: {hopfield_run_id}")
-    print(f"  Status: {hopfield_result.status}")
+        print(f"  Run ID: {run_id}")
+        print(f"  Status: {result.status}")
+        if metric_val is not None:
+            print(f"  Holdout Pearson Delta: {metric_val:.6f}")
+
+        hopfield_results[variant_key] = {
+            "run_id": run_id,
+            "status": result.status,
+            "hold_pearson_delta": metric_val,
+        }
 
     return {
         "multiplex_mlp_run_id": multiplex_run_id,
-        "hopfield_pulse_check_run_id": hopfield_run_id,
-        "status": hopfield_result.status,
+        "hopfield_pulse_check": hopfield_results,
     }
 
 
