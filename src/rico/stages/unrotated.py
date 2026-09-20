@@ -1,12 +1,14 @@
-"""Expose 147D unrotated query construction as one VIPER Build stage."""
+"""Expose 147D and 192D unrotated query construction as VIPER Build stages."""
 
 from __future__ import annotations
 
 from viper.stages import StageContext, build
 
-from rico.config import UnrotatedDescriptorConfig
+from rico.config import Cluster64DescriptorConfig, UnrotatedDescriptorConfig
 from rico.domain.unrotated import (
+    build_cluster64_descriptors,
     build_unrotated_descriptors,
+    write_cluster64_descriptors,
     write_unrotated_descriptors,
 )
 
@@ -28,5 +30,26 @@ def unrotated_descriptors(context: StageContext[UnrotatedDescriptorConfig]) -> N
     write_unrotated_descriptors(
         context.outputs["unrotated_descriptors"],
         context.outputs["unrotated_descriptors_metadata"],
+        result,
+    )
+
+
+@build(config=Cluster64DescriptorConfig)
+def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> None:
+    """Build the 192D cluster-prob + SVD tail + family64 Hopfield query descriptor."""
+    result = build_cluster64_descriptors(
+        response_targets_path=context.inputs["response_targets"],
+        ctrl19_holdout_path=context.inputs["ctrl19_holdout"],
+        family64_path=context.inputs["family64"],
+        method=context.config.method,
+        retrieval_pool=context.config.retrieval_pool,
+        knn_k=context.config.knn_k,
+        knn_temperature=context.config.knn_temperature,
+        family64_scale=context.config.family64_scale,
+        ridge_penalty=context.config.ridge_penalty,
+    )
+    write_cluster64_descriptors(
+        context.outputs["cluster64_descriptors"],
+        context.outputs["cluster64_descriptors_metadata"],
         result,
     )
