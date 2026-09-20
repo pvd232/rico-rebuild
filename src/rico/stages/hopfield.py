@@ -264,8 +264,11 @@ def infer_hopfield(context: StageContext[HopfieldInferenceConfig]) -> None:
     arrays = _arrays(context)
     device = resolve_device(context.config.device)
     checkpoint, model = load_checkpoint(context.inputs["model"], device=device)
-    if checkpoint["bundle_digest"] != arrays.bundle_digest:
-        raise HopfieldInputError("accepted checkpoint names another input bundle")
+    if checkpoint.get("feature_dim") != arrays.feature_dim:
+        raise HopfieldInputError(
+            f"checkpoint feature dimension ({checkpoint.get('feature_dim')}) "
+            f"differs from input descriptors ({arrays.feature_dim})"
+        )
     model.eval()
     predictions, coefficient_predictions, attention = predict_raw_gene_readout(
         model, arrays, context.config, device=device

@@ -107,6 +107,10 @@ class HopfieldTrainingConfig(TrainConfig):
         gt=0,
         description="Number of full-batch encoder updates in the selected run.",
     )
+    patience: int | None = Field(
+        default=15,
+        description="Number of epochs without tune improvement before early stopping.",
+    )
     learning_rate: float = Field(
         default=0.0002,
         ge=0.0002,
@@ -1060,6 +1064,7 @@ def train_v1938_encoder(
     best_score = float("-inf")
     best_epoch = 0
     best_state: dict[str, torch.Tensor] | None = None
+    epochs_no_improve = 0
     for epoch in range(1, config.epochs + 1):
         model.train()
         embedding = model(features)
@@ -1136,6 +1141,11 @@ def train_v1938_encoder(
                 name: value.detach().cpu().clone()
                 for name, value in model.state_dict().items()
             }
+            epochs_no_improve = 0
+        else:
+            epochs_no_improve += 1
+            if config.patience is not None and epochs_no_improve >= config.patience:
+                break
     if best_state is None:
         raise HopfieldInputError("training did not emit a scored checkpoint")
     final_optimizer_state = optimizer.state_dict()
