@@ -481,3 +481,12 @@ class ProteinDomainConfig(ViperBuildConfig):
         le=1.0,
         description="Largest accepted duplicate rate among covered domain rows.",
     )
+
+
+class UnrotatedDescriptorConfig(ViperBuildConfig):
+    """Configure the clean 147D rotation-free query space construction."""
+
+    dimensions: int = Field(default=147, ge=147, le=147)
+    family64_scale: float = Field(default=1.3, ge=1.0, le=2.0)
+    ridge_penalty: float = Field(default=1.0, gt=0.0)
+

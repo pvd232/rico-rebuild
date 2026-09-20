@@ -62,8 +62,14 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> HopfieldArrays:
-    """Load the four explicit source artifacts shared by H7 model stages."""
-
+    """Load the explicit source artifacts shared by H7 model stages."""
+    if "unrotated_descriptors" in context.inputs:
+        from rico.domain.k562.unrotated import load_unrotated_hopfield_arrays
+        return load_unrotated_hopfield_arrays(
+            unrotated_descriptors_path=context.inputs["unrotated_descriptors"],
+            response_targets_path=context.inputs["response_targets"],
+            response_targets_metadata_path=context.inputs["response_targets_metadata"],
+        )
     return load_hopfield_arrays(
         core83_path=context.inputs["core83"],
         response40_path=context.inputs["response40"],
@@ -72,6 +78,7 @@ def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> Hopfield
         response_targets_metadata_path=context.inputs["response_targets_metadata"],
         family64_scale=family64_scale,
     )
+
 
 
 @metric(metric_id="tune_coefficient_correlation", mode="stateless")

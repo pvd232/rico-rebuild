@@ -1,0 +1,266 @@
+"""Declare the rotation-free 147-dimensional Hopfield lifecycle experiment."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Generic, Literal, TypeVar
+
+from viper.authoring import (
+    ExperimentDraft,
+    StageDraftOutputRef,
+    experiment,
+    replicate,
+    stage,
+    variant,
+)
+from viper.benchmark import RunArtifactDraft
+from viper.metrics import FloatComparator, MetricDependency, max, measure
+from viper.outputs import OutputDraft, StageOutputs, output
+
+from rico.artifact_loaders.path_bundle import load as load_bundle
+from rico.artifact_loaders.path_file import load as load_path
+from rico.artifact_loaders.resume_state import load as load_resume_state
+from rico.config import UnrotatedDescriptorConfig
+from rico.domain.k562.hopfield import (
+    HopfieldConstructionConfig,
+    HopfieldDiagnosticConfig,
+    HopfieldEvaluationConfig,
+    HopfieldInferenceConfig,
+    HopfieldTrainingConfig,
+)
+from rico.experiments.k562.hopfield import (
+    HOLD_PEARSON_DELTA,
+    TUNE_CORRELATION,
+    HopfieldConstructionOutputs,
+    HopfieldEvaluationOutputs,
+    HopfieldInferenceOutputs,
+    HopfieldTrainingOutputs,
+)
+from rico.stages.k562.hopfield import (
+    construct_hopfield,
+    diagnose_hopfield,
+    evaluate_hopfield,
+    infer_hopfield,
+    train_hopfield,
+)
+from rico.stages.k562.unrotated import unrotated_descriptors
+
+Artifact = RunArtifactDraft | StageDraftOutputRef
+OutputT = TypeVar("OutputT")
+
+
+@dataclass(frozen=True, slots=True)
+class UnrotatedHopfieldSources:
+    """Bind inputs used by the rotation-free Hopfield pipeline."""
+
+    core83: Artifact
+    family64: Artifact
+    response_targets: Artifact
+    response_targets_metadata: Artifact
+    global_control_scoring_truth: Artifact
+    original_phase1_predictions: Artifact | None = None
+    mil_stack_bridge_predictions: Artifact | None = None
+
+
+def declare_unrotated_hopfield_experiment(
+    sources: UnrotatedHopfieldSources,
+    *,
+    device: Literal["cpu", "cuda"] = "cpu",
+    experiment_id: str = "k562_unrotated_hopfield_replay",
+    variant_id: str = "unrotated_147d_closed_form",
+) -> ExperimentDraft:
+    """Connect the clean 147D rotation-free query space through Hopfield lifecycle."""
+
+    # 1. Build 147D unrotated descriptors
+    unrot_stage = stage(
+        unrotated_descriptors,
+        stage_id="build_unrotated_descriptors",
+        config=UnrotatedDescriptorConfig(dimensions=147),
+        inputs={
+            "core83": sources.core83,
+            "family64": sources.family64,
+            "response_targets": sources.response_targets,
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "unrotated_descriptors": output(
+                    path="descriptors/unrotated_147d.npz",
+                    loader=load_path,
+                    data_role="training",
+                ),
+                "unrotated_descriptors_metadata": output(
+                    path="descriptors/unrotated_147d.json",
+                    loader=load_path,
+                    data_role="training",
+                ),
+            }
+        ),
+    )
+
+    model_inputs = {
+        "unrotated_descriptors": unrot_stage.outputs["unrotated_descriptors"],
+        "response_targets": sources.response_targets,
+        "response_targets_metadata": sources.response_targets_metadata,
+    }
+
+    # 2. Construct Hopfield
+    construction = stage(
+        construct_hopfield,
+        stage_id="construct_hopfield",
+        config=HopfieldConstructionConfig(),
+        inputs=model_inputs,
+        outputs=HopfieldConstructionOutputs[OutputDraft](
+            initialized_encoder=output(
+                path="hopfield/construction/initialized_encoder.pt",
+                loader=load_path,
+                data_role="training",
+            ),
+            memory_layout=output(
+                path="hopfield/construction/memory_layout.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            construction_record=output(
+                path="hopfield/construction/construction.json",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+    )
+
+    # 3. Train Hopfield
+    training = stage(
+        train_hopfield,
+        stage_id="train_hopfield",
+        config=HopfieldTrainingConfig(device=device),
+        inputs={
+            **model_inputs,
+            "initialized_encoder": construction.outputs["initialized_encoder"],
+        },
+        outputs=HopfieldTrainingOutputs[OutputDraft](
+            model=output(
+                path="hopfield/training/accepted_encoder.pt",
+                loader=load_path,
+                data_role="training",
+            ),
+            resume_state=output(
+                path="hopfield/training/resume_state.pt",
+                loader=load_resume_state,
+                data_role="training",
+            ),
+            checkpoints=output(
+                path="hopfield/training/checkpoints",
+                loader=load_bundle,
+                data_role="training",
+                kind="bundle",
+            ),
+            training_record=output(
+                path="hopfield/training/training.json",
+                loader=load_path,
+                data_role="training",
+            ),
+            training_log=output(
+                path="hopfield/training/training.jsonl",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+        metrics=(TUNE_CORRELATION,),
+        objective=max(TUNE_CORRELATION),
+    )
+
+    # 4. Infer Hopfield
+    inference = stage(
+        infer_hopfield,
+        stage_id="infer_hopfield",
+        config=HopfieldInferenceConfig(device=device),
+        inputs={
+            **model_inputs,
+            "model": training.outputs["model"],
+        },
+        outputs=HopfieldInferenceOutputs[OutputDraft](
+            predictions=output(
+                path="hopfield/inference/predictions.npz",
+                loader=load_path,
+                data_role="eval",
+            ),
+            attention=output(
+                path="hopfield/inference/attention.json",
+                loader=load_path,
+                data_role="eval",
+            ),
+        ),
+    )
+
+    # 5. Diagnose Hopfield
+    diagnostics = stage(
+        diagnose_hopfield,
+        stage_id="diagnose_hopfield",
+        config=HopfieldDiagnosticConfig(),
+        inputs={
+            **model_inputs,
+            "model": training.outputs["model"],
+            "training_record": training.outputs["training_record"],
+            "predictions": inference.outputs["predictions"],
+            "attention": inference.outputs["attention"],
+        },
+        outputs=StageOutputs[OutputDraft](
+            diagnostics=output(
+                path="hopfield/diagnostics/diagnostics.json",
+                loader=load_path,
+                data_role="eval",
+            )
+        ),
+    )
+
+    # 6. Evaluate Hopfield
+    evaluation_inputs = {
+        "model": training.outputs["model"],
+        "response_targets_metadata": sources.response_targets_metadata,
+        "scoring_truth": sources.global_control_scoring_truth,
+        "candidate_predictions": inference.outputs["predictions"],
+    }
+    if sources.original_phase1_predictions is not None:
+        evaluation_inputs["original_phase1_predictions"] = sources.original_phase1_predictions
+    if sources.mil_stack_bridge_predictions is not None:
+        evaluation_inputs["mil_stack_bridge_predictions"] = sources.mil_stack_bridge_predictions
+
+    evaluation = stage(
+        evaluate_hopfield,
+        stage_id="evaluate_hopfield",
+        config=HopfieldEvaluationConfig(),
+        inputs=evaluation_inputs,
+        outputs=HopfieldEvaluationOutputs[OutputDraft](
+            predictions=output(
+                path="hopfield/evaluation/candidate_hold_predictions.npz",
+                loader=load_path,
+                data_role="benchmark",
+            ),
+            evaluation_report=output(
+                path="hopfield/evaluation/pearson_delta.json",
+                loader=load_path,
+                data_role="benchmark",
+            ),
+        ),
+        metrics=(HOLD_PEARSON_DELTA,),
+    )
+
+    return experiment(
+        experiment_id=experiment_id,
+        variants=(
+            variant(
+                variant_id,
+                stages=(
+                    unrot_stage,
+                    construction,
+                    training,
+                    inference,
+                    diagnostics,
+                    evaluation,
+                ),
+                estimator=training.outputs["model"],
+            ),
+        ),
+        replicates=(replicate(seed=123_457),),
+    )
+
