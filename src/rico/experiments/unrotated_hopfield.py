@@ -70,6 +70,46 @@ UNROTATED_VARIANTS: dict[str, UnrotatedDescriptorConfig] = {
         knn_temperature=0.20,
         family64_scale=1.3,
     ),
+    "mlp_knn_k16_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=16,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "mlp_knn_k16_t015": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=16,
+        knn_temperature=0.15,
+        family64_scale=1.3,
+    ),
+    "mlp_knn_k20_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=20,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
+    "mlp_knn_k16_t020_s15": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=16,
+        knn_temperature=0.20,
+        family64_scale=1.5,
+    ),
+    "mlp_knn_k12_t020": UnrotatedDescriptorConfig(
+        dimensions=147,
+        method="knn_retrieval",
+        retrieval_pool="fit_only",
+        knn_k=12,
+        knn_temperature=0.20,
+        family64_scale=1.3,
+    ),
     "variant_1_linear_ridge": UnrotatedDescriptorConfig(
         dimensions=147,
         method="linear_ridge",
@@ -304,8 +344,14 @@ def declare_unrotated_hopfield_experiment(
     *,
     device: Literal["cpu", "cuda"] = "cpu",
     experiment_id: str = "k562_unrotated_hopfield_benchmark",
+    variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:
-    """Connect the clean 147D rotation-free query space through Hopfield lifecycle across all variants."""
+    """Connect the clean 147D rotation-free query space through Hopfield lifecycle across selected variants."""
+    selected_variants = (
+        UNROTATED_VARIANTS
+        if variant_keys is None
+        else {k: UNROTATED_VARIANTS[k] for k in variant_keys if k in UNROTATED_VARIANTS}
+    )
     variant_drafts = [
         _build_unrotated_variant(
             variant_id=vid,
@@ -313,7 +359,7 @@ def declare_unrotated_hopfield_experiment(
             sources=sources,
             device=device,
         )
-        for vid, cfg in UNROTATED_VARIANTS.items()
+        for vid, cfg in selected_variants.items()
     ]
     return experiment(
         experiment_id=experiment_id,

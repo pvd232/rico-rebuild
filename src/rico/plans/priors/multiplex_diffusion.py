@@ -16,7 +16,8 @@ from viper.outputs import OutputDraft, StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.priors.family64 import Family64Config
-from rico.stages.priors.family64 import family64_noninteraction
+from rico.priors.family64_mlp import Family64MLPConfig
+from rico.stages.priors.family64 import family64_mlp, family64_noninteraction
 from rico.stages.priors.graph_diffusion import (
     MultiplexGraphConfig,
     build_multiplex_graph_diffusion,
@@ -153,6 +154,120 @@ def declare_multiplex_diffusion_experiment(
         variants=(
             variant(
                 "multiplex_closed_form",
+                stages=(diffusion_stage, family_stage),
+                estimator=family_stage.outputs["prior"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_multiplex_mlp_diffusion_experiment(
+    sources: MultiplexSourceArtifacts,
+    diffusion_config: MultiplexGraphConfig = MultiplexGraphConfig(),
+    family_config: Family64MLPConfig | None = None,
+) -> ExperimentDraft:
+    """Declare multiplex graph diffusion coupled with non-linear MLP Family64 fusion."""
+    if family_config is None:
+        family_config = Family64MLPConfig(
+            dimensions=64,
+            source_names=(
+                "gene_family",
+                "protein_domains",
+                "subcellular",
+                "corum",
+                "pathway_hallmark",
+                "ppi_spectral",
+                "grn_ppr_src",
+                "grn_ppr_snk",
+                "grn_ripple",
+            ),
+            hidden_dims=(512, 256),
+            dropout=0.10,
+            learning_rate=1.0e-3,
+            max_epochs=200,
+            patience=25,
+            batch_size=64,
+        )
+
+    # 1. Multiplex Graph Diffusion Stage
+    diffusion_stage = stage(
+        build_multiplex_graph_diffusion,
+        stage_id="build_multiplex_graph_diffusion",
+        config=diffusion_config,
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "gene_family": sources.gene_family,
+            "ppi_spectral": sources.ppi_spectral,
+            "joung_tfatlas": sources.joung_tfatlas,
+        },
+        outputs=StageOutputs[OutputDraft](
+            ppr_src=output(
+                path="priors/grn_ppr_src.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            ppr_snk=output(
+                path="priors/grn_ppr_snk.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            ripple=output(
+                path="priors/grn_ripple.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            metadata=output(
+                path="priors/multiplex_diffusion_metadata.json",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+    )
+
+    # 2. MLP Family64 Multiplex Fusion Stage
+    family_stage = stage(
+        family64_mlp,
+        stage_id="build_multiplex_family64_mlp",
+        config=family_config,
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "gene_family": sources.gene_family,
+            "protein_domains": sources.protein_domains,
+            "subcellular": sources.subcellular,
+            "corum": sources.corum,
+            "pathway_hallmark": sources.pathway_hallmark,
+            "ppi_spectral": sources.ppi_spectral,
+            "grn_ppr_src": diffusion_stage.outputs["ppr_src"],
+            "grn_ppr_snk": diffusion_stage.outputs["ppr_snk"],
+            "grn_ripple": diffusion_stage.outputs["ripple"],
+            "split_identity": sources.split_identity,
+            "coefficient_targets": sources.coefficient_targets,
+        },
+        outputs=StageOutputs[OutputDraft](
+            prior=output(
+                path="family64_mlp/family64.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            metadata=output(
+                path="family64_mlp/metadata.json",
+                loader=load_path,
+                data_role="training",
+            ),
+            comparison=output(
+                path="family64_mlp/comparison.json",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+    )
+
+    return experiment(
+        experiment_id="k562_multiplex_graph_diffusion_and_family64_mlp",
+        variants=(
+            variant(
+                "multiplex_mlp",
                 stages=(diffusion_stage, family_stage),
                 estimator=family_stage.outputs["prior"],
             ),

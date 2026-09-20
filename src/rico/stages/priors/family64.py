@@ -26,6 +26,7 @@ from rico.priors.family64 import (
     compare_family64_baselines,
     load_prior_build,
 )
+from rico.priors.family64_mlp import Family64MLPConfig, assemble_family64_mlp
 from rico.priors.protein_domains import load_protein_domain_inputs
 from rico.serialization import canonical_model_json_bytes
 
@@ -115,6 +116,27 @@ def family64_noninteraction(context: StageContext[Family64Config]) -> None:
         context.config,
     )
     _publish_family64(context, result)
+
+
+@build(config=Family64MLPConfig)
+def family64_mlp(context: StageContext[Family64MLPConfig]) -> None:
+    """Fit the non-linear MLP response-informed family64 mapping on fit targets."""
+    catalog = load_gene_catalog(context.inputs["gene_catalog"])
+    blocks = {
+        name: load_prior_build(context.inputs[name], catalog=catalog)
+        for name in context.config.source_names
+    }
+    result = assemble_family64_mlp(
+        catalog,
+        blocks,
+        context.inputs["split_identity"],
+        context.inputs["coefficient_targets"],
+        context.config,
+    )
+    _write_family64_build(context.outputs["prior"], result)
+    write_bytes_atomic(
+        context.outputs["metadata"], canonical_model_json_bytes(result.metadata)
+    )
 
 
 def _publish_family64(

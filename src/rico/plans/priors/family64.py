@@ -23,7 +23,9 @@ from rico.priors.family64 import (
     PathwayHallmarkConfig,
     SubcellularConfig,
 )
+from rico.priors.family64_mlp import Family64MLPConfig
 from rico.stages.priors.family64 import (
+    family64_mlp,
     family64_noninteraction,
     gene_family,
     joung_tfatlas,
@@ -148,6 +150,98 @@ def declare_noninteraction_family64_experiment(
     )
     return experiment(
         experiment_id="family64_noninteraction",
+        variants=(
+            variant(
+                "canonical",
+                stages=(
+                    gene_family_stage,
+                    subcellular_stage,
+                    joung_stage,
+                    hallmark_stage,
+                    family_stage,
+                ),
+                estimator=family_stage.outputs["prior"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def declare_noninteraction_family64_mlp_experiment(
+    sources: Family64SourceArtifacts,
+    *,
+    config: Family64MLPConfig | None = None,
+) -> ExperimentDraft:
+    """Declare the source-derived non-linear MLP Family64 graph."""
+    if config is None:
+        config = Family64MLPConfig()
+
+    gene_family_stage = stage(
+        gene_family,
+        stage_id="build_gene_family",
+        config=GeneFamilyConfig(),
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "hgnc_complete_set": sources.hgnc_complete_set,
+            "request_manifest": sources.request_manifest,
+            "source_index": sources.source_index,
+            **{
+                f"chunk__{chunk_id}": artifact
+                for chunk_id, artifact in sources.response_chunks.items()
+            },
+        },
+        outputs=_prior_outputs("gene_family"),
+    )
+    subcellular_stage = stage(
+        subcellular,
+        stage_id="build_subcellular",
+        config=SubcellularConfig(),
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "jensen_compartments": sources.jensen_compartments,
+        },
+        outputs=_prior_outputs("subcellular"),
+    )
+    joung_stage = stage(
+        joung_tfatlas,
+        stage_id="build_joung_tfatlas",
+        config=JoungAtlasConfig(),
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "joung_h5ad": sources.joung_h5ad,
+        },
+        outputs=_prior_outputs("joung_tfatlas"),
+    )
+    hallmark_stage = stage(
+        pathway_hallmark,
+        stage_id="build_pathway_hallmark",
+        config=PathwayHallmarkConfig(),
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "hallmark_gmt": sources.hallmark_gmt,
+        },
+        outputs=_prior_outputs("pathway_hallmark"),
+    )
+    family_stage = stage(
+        family64_mlp,
+        stage_id="assemble_family64_mlp",
+        config=config,
+        inputs={
+            "gene_catalog": sources.gene_catalog,
+            "gene_family": gene_family_stage.outputs["prior"],
+            "protein_domains": sources.protein_domains,
+            "subcellular": subcellular_stage.outputs["prior"],
+            "corum": sources.corum,
+            "pathway_hallmark": hallmark_stage.outputs["prior"],
+            "ppi_spectral": sources.ppi_spectral,
+            "joung_tfatlas": joung_stage.outputs["prior"],
+            "split_identity": sources.split_identity,
+            "coefficient_targets": sources.coefficient_targets,
+        },
+        outputs=_prior_outputs("family64_mlp"),
+    )
+    return experiment(
+        experiment_id="family64_mlp",
         variants=(
             variant(
                 "canonical",
