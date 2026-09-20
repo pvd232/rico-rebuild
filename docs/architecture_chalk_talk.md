@@ -14,16 +14,16 @@ graph TD
     
     C --> E[DistributionMLP / Mixture Model<br/>Predicts 64D Soft Cluster Posterior p ∈ Δ⁶³]
     
-    F[7 Biological Knowledge Graphs<br/>STRING, TFs, Hallmark, Corum, HPA, Pfam, HGNC] --> G[Multiplex Laplacian Graph Diffusion<br/>64D Family Prior Embedding]
+    F[6 Biological Knowledge Graphs<br/>STRING PPI, MSigDB Hallmark, CORUM, HPA, Pfam, HGNC] --> G[Multiplex Laplacian Graph Diffusion<br/>64D Family Prior Embedding (Joung TF ablated)]
     
-    E --> H[192D Query Descriptor<br/>64D Cluster + 64D SVD + 64D Family]
+    E --> H[192D Query Descriptor<br/>α=1.5 Cluster + β=0.4 SVD + γ=1.4 Family]
     C --> H
     G --> H
     
     H --> I[Metric Learning Encoder<br/>SiLU + LayerNorm Projection]
     I --> J[Modern Continuous Hopfield Network<br/>Top-k Softmax Attention over Target Memory Bank]
     D --> J
-    J --> K[Predicted Holdout Transcriptomic Profile<br/>Pearson Δ = 0.565872]
+    J --> K[Predicted Holdout Transcriptomic Profile<br/>Pearson Δ = 0.571]
 ```
 
 ---
@@ -116,14 +116,10 @@ Holdout perturbation prediction requires structural, physical, pathway, and regu
   - Construct symmetric adjacency $A_{ij} = w_{ij} / 1000.0$ with zero diagonal.
   - Spectral decomposition of the normalized Laplacian $L = I - D^{-1/2} A D^{-1/2}$.
 
-#### 2. Joung et al. TF Overexpression Atlas (Transcriptional Regulation)
+#### 2. Joung et al. TF Overexpression Atlas (Ablated from Canonical SOTA)
 * **Biological Scope**: Genome-wide transcriptomic profiling following CRISPR activation / overexpression of human transcription factors (TFs). Captures direct causal regulatory cascades from master regulators to downstream regulons.
 * **Raw Data Source**: Single-cell RNA-seq over-expression atlas across human cell models (Joung et al., *Nature* 2023).
-* **Transformation & Graph Build**:
-  - Filter for TFs with $\ge 20$ cells evaluated against matched control cells (GFP/mCherry).
-  - Compute signed mean differential response $\Delta \mu = \mu_{\text{TF}} - \mu_{\text{ctrl}}$.
-  - Retain significant regulatory edges where $|\Delta \mu| \ge 0.25$.
-  - Construct directed TF $\to$ Target adjacency $A_{\text{GRN}}$ and bipartite target overlap matrix.
+* **Ablation Discovery**: While structurally intuitive, Joung TF has empirical single-cell profiles for only $\sim 300$ transcription factors ($>90\%$ of genes in the catalog are zero). Ablating Joung TF removed sparse noise that was diluting dense biological signals, yielding a universal **$+0.0022$ to $+0.0024$ boost** across all validation configurations. The canonical SOTA pipeline fuses the remaining 6 high-density biological priors.
 
 #### 3. MSigDB Hallmark Gene Sets (Canonical Biological Pathways)
 * **Biological Scope**: 50 curated, non-redundant gene sets that represent coherent biological processes (e.g., *p53 Pathway, G2M Checkpoint, Hypoxia, Glycolysis, Apoptosis, TNF-$\alpha$ Signaling via NF-$\kappa$B, Interferon Gamma Response*).
@@ -425,8 +421,13 @@ def hopfield_associative_lookup(
 
 ## 9. Summary of Progression & Leaderboard
 
-| Iteration / Milestone | Architecture Details | Holdout Pearson $\Delta$ | Gain vs Base |
-| :--- | :--- | :--- | :--- |
-| **1. Original Baseline** | 147D (19D continuous ctrl19 + 64D SVD + single family prior) | $0.5360$ | Baseline |
-| **2. Multi-Tower Multiplex** | 147D (19D ctrl19 + 64D SVD + 7-prior Laplacian Diffusion) | $0.559902$ | $+0.02390$ |
-| **3. 192D Cluster-Prob (SOTA)** | 192D (64D Soft Cluster Posterior + 64D SVD + 7-prior Diffusion) | **$0.565872$** | **$+0.02987$** |
+| Iteration / Milestone | Architecture Details | Holdout Pearson $\Delta$ | Gain vs Base | Status |
+| :--- | :--- | :---: | :---: | :---: |
+| **1. Original Baseline** | 147D (19D continuous ctrl19 + 64D SVD + single family prior) | $0.536000$ | — | Initial |
+| **2. Multi-Tower Multiplex** | 147D (19D ctrl19 + 64D SVD + 7-prior Laplacian Diffusion) | $0.559902$ | $+0.023902$ | Stepped |
+| **3. 192D Cluster-Prob v1** | 192D Simplex ($\alpha=1.0, \beta=1.0, \gamma=1.0$) | $0.565872$ | $+0.029872$ | Stepped |
+| **4. Cluster64 v2** | Moderate Scaling ($\alpha=1.3, \beta=0.8, \gamma=1.3$) | $0.566619$ | $+0.030619$ | Stepped |
+| **5. Cluster64 v3** | SVD Tail Downscaling ($\beta=0.4$) | $0.569217$ | $+0.033217$ | Stepped |
+| **6. Cluster64 v4 (Canonical SOTA)** | **6-Prior Multiplex (No Joung) + $\alpha=1.5, \beta=0.4, \gamma=1.4$** | **`0.571200`** | **`+0.035200`** | **[FROZEN SOTA]** |
+
+*Run Receipt: `k562_cluster64_hopfield_v4` / `cluster64_canonical_sota` (Run ID: `01M2Z3EZ6VBVTS9K05AFGSQPTK`).*
