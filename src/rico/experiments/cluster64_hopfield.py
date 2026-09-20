@@ -74,6 +74,41 @@ class Cluster64VariantSpec:
 
 CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
+    # Canonical Winning SOTA v6 (Dual-Space Associative Memory + Residual Correction + SNR: 0.575366)
+    # ---------------------------------------------------------------------------
+    "cluster64_canonical_sota_v6_dual_space": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+        infer=HopfieldInferenceConfig(
+            adaptive_uncertainty_enabled=True,
+            adaptive_tau_min=0.052,
+            adaptive_tau_max=0.30,
+            adaptive_theta=0.70,
+            adaptive_kappa=25.0,
+            dual_space_enabled=True,
+            dual_space_base_weight=0.25,
+            dual_space_ood_weight=0.40,
+            dual_space_thresh=0.50,
+            prior_fusion_enabled=True,
+            prior_ridge_lambda=50.0,
+            prior_blend_thresh=0.45,
+            prior_blend_weight=0.30,
+            residual_correction_enabled=True,
+            residual_ridge_lambda=15000.0,
+            residual_weight=0.15,
+            snr_weighting_enabled=True,
+            snr_alpha=0.35,
+            snr_power=0.40,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
     # Canonical Winning SOTA v5 (Adaptive Uncertainty + Confidence-Gated Prior Fusion: 0.573307)
     # ---------------------------------------------------------------------------
     "cluster64_canonical_sota_v5": Cluster64VariantSpec(

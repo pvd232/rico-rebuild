@@ -347,6 +347,56 @@ class HopfieldInferenceConfig(BuildConfig):
         le=1.0,
         description="Maximum blend weight assigned to prior predictions on extreme OOD tail.",
     )
+    dual_space_enabled: bool = Field(
+        default=False,
+        description="Whether to blend raw Hopfield predictions with 210D latent response basis reconstruction.",
+    )
+    dual_space_base_weight: float = Field(
+        default=0.25,
+        ge=0.0,
+        le=1.0,
+        description="Base convex weight assigned to the 210D orthogonal basis reconstruction.",
+    )
+    dual_space_ood_weight: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
+        description="Additional convex weight assigned to 210D basis for out-of-distribution queries.",
+    )
+    dual_space_thresh: float = Field(
+        default=0.50,
+        description="Similarity threshold midpoint for the sigmoidal dual-space basis transition.",
+    )
+    residual_correction_enabled: bool = Field(
+        default=False,
+        description="Whether to apply continuous Hopfield training residual field correction.",
+    )
+    residual_ridge_lambda: float = Field(
+        default=15000.0,
+        gt=0.0,
+        description="L2 ridge penalty for the continuous residual field solver.",
+    )
+    residual_weight: float = Field(
+        default=0.15,
+        ge=0.0,
+        le=1.0,
+        description="Multiplier applied to the estimated residual field correction.",
+    )
+    snr_weighting_enabled: bool = Field(
+        default=False,
+        description="Whether to apply soft-threshold signal-to-noise ratio gene variance weighting.",
+    )
+    snr_alpha: float = Field(
+        default=0.35,
+        ge=0.0,
+        description="Regularization multiplier relative to median gene variance.",
+    )
+    snr_power: float = Field(
+        default=0.40,
+        ge=0.0,
+        le=1.0,
+        description="Sub-linear power exponent for gene variance shrinkage.",
+    )
 
 
 class HopfieldDiagnosticConfig(DiagnosticConfig):
@@ -1260,21 +1310,39 @@ def predict_raw_gene_readout(
                         p=2,
                         dim=-1,
                     )
-            prediction = dense_weights @ memory_values
+            raw_hop = dense_weights @ memory_values
             coefficient_prediction = dense_weights @ memory_coefficients
+            
+            if config.dual_space_enabled and hasattr(arrays, "response_decoder") and arrays.response_decoder is not None:
+                decoder = torch.as_tensor(arrays.response_decoder, device=device)
+                basis_pred = coefficient_prediction @ decoder.T
+                sims_all = query @ memory_embedding.T
+                if split == "fit":
+                    rows_m = torch.arange(arrays.feature[split].shape[0], device=device)
+                    sims_all[rows_m, rows_m] = -1.0e9
+                max_sim_query = sims_all.max(dim=1, keepdim=True).values
+                mu = config.dual_space_base_weight + config.dual_space_ood_weight * torch.sigmoid(
+                    1.0 * (config.dual_space_thresh - max_sim_query)
+                )
+                prediction = (1.0 - mu) * raw_hop + mu * basis_pred
+            else:
+                prediction = raw_hop
+
             if split == "hold":
                 prediction = prediction + torch.as_tensor(
                     arrays.gene_shift["hold"], device=device
                 )
-            if config.prior_fusion_enabled and arrays.feature_dim >= 192:
-                fam_fit = memory_features[:, 128:192]
-                fam_query = torch.as_tensor(arrays.feature[split][:, 128:192], device=device)
-                I_mat = torch.eye(fam_fit.shape[1], device=device)
+
+            if config.prior_fusion_enabled and arrays.feature_dim >= 128:
+                prior_slice = slice(64, 128) if arrays.feature_dim >= 192 else slice(0, 64)
+                prior_fit = memory_features[:, prior_slice]
+                prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
+                I_mat = torch.eye(prior_fit.shape[1], device=device)
                 W_ridge = torch.linalg.solve(
-                    fam_fit.T @ fam_fit + config.prior_ridge_lambda * I_mat,
-                    fam_fit.T @ memory_values,
+                    prior_fit.T @ prior_fit + config.prior_ridge_lambda * I_mat,
+                    prior_fit.T @ memory_values,
                 )
-                prior_pred = fam_query @ W_ridge
+                prior_pred = prior_query @ W_ridge
                 if split == "hold":
                     prior_pred = prior_pred + torch.as_tensor(
                         arrays.gene_shift["hold"], device=device
@@ -1284,6 +1352,27 @@ def predict_raw_gene_readout(
                     1.0 * (config.prior_blend_thresh - max_sim_query)
                 )
                 prediction = (1.0 - blend_gate) * prediction + blend_gate * prior_pred
+
+            if config.residual_correction_enabled:
+                sims_fit = memory_embedding @ memory_embedding.T
+                rows_fit = torch.arange(memory_features.shape[0], device=device)
+                sims_fit[rows_fit, rows_fit] = -1.0e9
+                w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
+                residuals_fit = memory_values - (w_fit @ memory_values)
+                I_feat = torch.eye(memory_features.shape[1], device=device)
+                W_res = torch.linalg.solve(
+                    memory_features.T @ memory_features + config.residual_ridge_lambda * I_feat,
+                    memory_features.T @ residuals_fit,
+                )
+                query_feat = torch.as_tensor(arrays.feature[split], device=device)
+                res_pred = query_feat @ W_res
+                prediction = prediction + config.residual_weight * res_pred
+
+            if config.snr_weighting_enabled:
+                gene_var = memory_values.var(dim=0, keepdim=True)
+                med_var = gene_var.median()
+                w_snr = (gene_var / (gene_var + config.snr_alpha * med_var)) ** config.snr_power
+                prediction = prediction * w_snr
             entropy = -(weights * torch.log(torch.clamp(weights, min=1.0e-8))).sum(
                 dim=1
             )
