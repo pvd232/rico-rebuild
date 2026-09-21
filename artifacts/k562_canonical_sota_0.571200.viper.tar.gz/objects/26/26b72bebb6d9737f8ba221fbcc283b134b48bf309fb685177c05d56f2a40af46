@@ -1,0 +1,136 @@
+kind: train
+schema_version: 2
+env: null
+metric_ids:
+- tune_coefficient_correlation
+outputs:
+  model:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+    relative_path: hopfield/training/accepted_encoder.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  resume_state:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/resume_state/hopfield/training/resume_state.pt
+    relative_path: hopfield/training/resume_state.pt
+    loader:
+      path: src/rico/artifact_loaders/resume_state.py
+      symbol: load
+      sha256: f9e3eff600c846bf9be7821ab568ec715a08e259bae8ee2650e9e52e7445ba30
+      bytes: 393
+    data_role: training
+  checkpoints:
+    kind: bundle
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/checkpoints/hopfield/training/checkpoints
+    relative_path: hopfield/training/checkpoints
+    loader:
+      path: src/rico/artifact_loaders/path_bundle.py
+      symbol: load
+      sha256: 29632b582b33a56d7519929bea3322ea26f1d85f0c69afd1bd4c0138fdffc863
+      bytes: 313
+    data_role: training
+  training_record:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/training_record/hopfield/training/training.json
+    relative_path: hopfield/training/training.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  training_log:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/training_log/hopfield/training/training.jsonl
+    relative_path: hopfield/training/training.jsonl
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: train_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+config_type:
+  owner: workspace
+  path: src/rico/domain/hopfield.py
+  symbol: HopfieldTrainingConfig
+  sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+  bytes: 44683
+reuse: never
+file_access: unrestricted
+inputs:
+  unrotated_descriptors:
+    kind: future
+    producer_stage_id: build_cluster64_descriptors
+    name: cluster64_descriptors
+  response_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.npz
+    data_role: training
+  response_targets_metadata:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.json
+    data_role: training
+  initialized_encoder:
+    kind: future
+    producer_stage_id: construct_hopfield
+    name: initialized_encoder
+input_roots: any
+objective:
+  metric_id: tune_coefficient_correlation
+  direction: max
+config:
+  schema_version: 2
+  seed: 123457
+  device: cpu
+  epochs: 89
+  patience: 15
+  learning_rate: 0.0002
+  weight_decay: 0.001
+  similarity_temperature: 0.041
+  target_temperature: 0.043
+  target_topk: 1920
+  bank_posterior_weight: 0.8
+  bank_posterior_topk: 1280
+  bank_posterior_temperature: 0.03
+  bank_rank: 160
+  bank_neighbor_count: 4
+  bank_neighbor_blend: 0.5
+  monitor_interval: 10
+  train_splits:
+  - fit
+  - tune
+  prediction_memory_splits:
+  - fit
+  - tune
+  monitor_split: tune
+  monitor_metric: coeff_rowcorr
+  prediction_topk: 1920
+  early_stop_patience: 0
+  gene_value_weight: 0.0
+  family_bonus: 0.0
+  mode_identity_weight: 0.0
+  geometry_block_weight: 0.0
+  geometry_slot_weight: 0.0
+  geometry_coefficient_route_weight: 0.0
+  geometry_coefficient_route_scale: 12.0
+  geometry_slot_minimum_effective_count: 0.0
+  geometry_slot_maximum_effective_count: 0.0
+  bank_svd_backend: numpy_svd
+  bank_svd_seed: 0
+  bank_svd_sign_mode: vt_max_abs_positive
+  training_value_memory: coeff
+  prediction_value_memory: coeff

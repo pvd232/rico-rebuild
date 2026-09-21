@@ -1,0 +1,380 @@
+schema_version: 2
+run_id: 01M2Z3EZ6VBVTS9K05AFGSQPTK
+experiment_id: k562_cluster64_hopfield_v4
+variant_id: cluster64_canonical_sota
+replicate_id: seed_123457
+benchmark_id: null
+seed: 123457
+source:
+  kind: git
+  repository: https://github.com/pvd232/rico-rebuild.git
+  commit: ed4860b281bc0b6786b36bc485fd6d1661e9920d
+env:
+  kind: local
+  compute:
+    kind: cpu
+  lockfile:
+    kind: git
+    repository: https://github.com/pvd232/rico-rebuild.git
+    commit: ed4860b281bc0b6786b36bc485fd6d1661e9920d
+    path: pyproject.toml
+  python_env:
+    python_version: 3.13.9
+    distributions:
+    - name: anaconda-anon-usage
+      version: 0.7.4
+    - name: anaconda-auth
+      version: 0.10.0
+    - name: anaconda-cli-base
+      version: 0.6.0
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.6.0
+    - name: anyio
+      version: 4.15.1
+    - name: archspec
+      version: 0.2.5
+    - name: array-api-compat
+      version: 1.15.0
+    - name: beautifulsoup4
+      version: 4.15.0
+    - name: boltons
+      version: 25.0.0
+    - name: brotlicffi
+      version: 1.0.9.2
+    - name: cachetools
+      version: 6.2.4
+    - name: certifi
+      version: 2026.7.22
+    - name: cffi
+      version: 2.0.0
+    - name: charset-normalizer
+      version: 3.4.4
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: conda
+      version: 26.1.1
+    - name: conda-anaconda-telemetry
+      version: 0.3.0
+    - name: conda-anaconda-tos
+      version: 0.2.2
+    - name: conda-content-trust
+      version: 0.2.0
+    - name: conda-libmamba-solver
+      version: 25.4.0
+    - name: conda-package-handling
+      version: 2.4.0
+    - name: conda-package-streaming
+      version: 0.12.0
+    - name: contourpy
+      version: 1.4.0
+    - name: cryptography
+      version: 46.0.3
+    - name: cycler
+      version: 0.12.1
+    - name: distro
+      version: 1.9.0
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: 1.5.1
+    - name: filelock
+      version: 3.32.7
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: frozendict
+      version: 2.4.6
+    - name: fsspec
+      version: 2026.7.0
+    - name: google-api-core
+      version: 2.28.1
+    - name: google-auth
+      version: 2.45.0
+    - name: google-cloud-core
+      version: 2.5.0
+    - name: google-cloud-storage
+      version: 3.7.0
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.8.0
+    - name: googleapis-common-protos
+      version: 1.72.0
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.31.0
+    - name: idna
+      version: '3.11'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jaraco-classes
+      version: 3.4.0
+    - name: jaraco-context
+      version: 0.0.0
+    - name: jaraco-functools
+      version: 4.1.0
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: jsonpatch
+      version: '1.33'
+    - name: jsonpointer
+      version: 3.0.0
+    - name: keyring
+      version: 25.6.0
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: libmambapy
+      version: 2.3.2
+    - name: llvmlite
+      version: 0.49.0
+    - name: markdown-it-py
+      version: 4.0.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mdurl
+      version: 0.1.2
+    - name: menuinst
+      version: 2.4.1
+    - name: more-itertools
+      version: 10.8.0
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: 3.6.1
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.17.0
+    - name: numpy
+      version: 2.5.3
+    - name: packaging
+      version: '25.0'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: 26.2.1
+    - name: pkce
+      version: 1.0.3
+    - name: platformdirs
+      version: 4.5.0
+    - name: pluggy
+      version: 1.5.0
+    - name: proto-plus
+      version: 1.27.0
+    - name: protobuf
+      version: 6.33.2
+    - name: pyasn1
+      version: 0.6.1
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pycosat
+      version: 0.6.6
+    - name: pycparser
+      version: '2.23'
+    - name: pydantic
+      version: 2.12.3
+    - name: pydantic-core
+      version: 2.41.4
+    - name: pydantic-settings
+      version: 2.10.1
+    - name: pygments
+      version: 2.19.2
+    - name: pyjwt
+      version: 2.10.1
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyopenssl
+      version: 25.3.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pypdf
+      version: 6.18.1
+    - name: pyright
+      version: 1.1.414
+    - name: pysocks
+      version: 1.7.1
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: python-dotenv
+      version: 1.1.0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: readchar
+      version: 4.2.1
+    - name: regex
+      version: 2026.9.10
+    - name: requests
+      version: 2.32.5
+    - name: rich
+      version: 14.2.0
+    - name: rico
+      version: 0.1.0
+    - name: rsa
+      version: 4.9.1
+    - name: ruamel-yaml
+      version: 0.18.16
+    - name: ruamel-yaml-clib
+      version: 0.2.14
+    - name: ruff
+      version: 0.16.7
+    - name: safetensors
+      version: 0.8.0
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: semver
+      version: 3.0.4
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 80.9.0
+    - name: shellingham
+      version: 1.5.4
+    - name: six
+      version: 1.17.0
+    - name: soupsieve
+      version: 2.9.2
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: tokenizers
+      version: 0.23.2
+    - name: tomli
+      version: 2.2.1
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.67.1
+    - name: transformers
+      version: 5.17.0
+    - name: truststore
+      version: 0.10.1
+    - name: typer
+      version: 0.17.4
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.2
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.5.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wheel
+      version: 0.45.1
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+    - name: zstandard
+      version: 0.24.0
+reproducibility:
+  determinism:
+    deterministic_algorithms: true
+    deterministic_warn_only: false
+    cudnn_deterministic: true
+    cudnn_benchmark: false
+    cublas_workspace_config: :4096:8
+  precision:
+    float32_matmul_precision: highest
+    cudnn_allow_tf32: false
+    autocast_enabled: false
+    autocast_dtype: null
+  parallelism:
+    process_count: 1
+    torch_intraop_threads: 1
+    torch_interop_threads: 1
+    dataloader:
+      workers: 0
+      prefetch_factor: null
+      persistent_workers: false
+      in_order: true
+  numpy_randomness:
+    generators: {}
+    capture_legacy_global: true
+execution_policy:
+  mode: reproducible
+  version: 1
+stages:
+- stage_id: build_cluster64_descriptors
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/build_cluster64_descriptors/spec.yaml
+  sha256: 8b442056dfa6d058fb497a09257da8c03d9e18ca60e4cba23784a0379d95dbd1
+  bytes: 2773
+- stage_id: construct_hopfield
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/construct_hopfield/spec.yaml
+  sha256: c31a4b5ab6c96b0341a1da93d86ed1f7516dc7f59ba5920384a087339f168713
+  bytes: 2567
+- stage_id: train_hopfield
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/train_hopfield/spec.yaml
+  sha256: 4bbf8de03156c4db6aa942edbf7db3a8b9ea2cc7cda0512242493490e55e8349
+  bytes: 4477
+- stage_id: infer_hopfield
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/infer_hopfield/spec.yaml
+  sha256: d3b2ddf2ee844baf119f4030c4469569583ff2a4c0b575301d5716adee4c97ca
+  bytes: 2053
+- stage_id: diagnose_hopfield
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/diagnose_hopfield/spec.yaml
+  sha256: 6488086946267589974839466a549a60ac73c4ca0d397bcf9c515ff9d80be7bd
+  bytes: 1835
+- stage_id: evaluate_hopfield
+  spec: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/stages/evaluate_hopfield/spec.yaml
+  sha256: 86e489962c1f064f75d30715e17295a09331b39ec2238ab6c9f5eb7b43de209c
+  bytes: 2141
+estimator:
+  stage_id: train_hopfield
+  artifact_name: model

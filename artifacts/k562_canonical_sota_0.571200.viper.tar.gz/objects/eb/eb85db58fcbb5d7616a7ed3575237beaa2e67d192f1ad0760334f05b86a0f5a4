@@ -1,0 +1,73 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  initialized_encoder:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/construct_hopfield/initialized_encoder/hopfield/construction/initialized_encoder.pt
+    relative_path: hopfield/construction/initialized_encoder.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  memory_layout:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/construct_hopfield/memory_layout/hopfield/construction/memory_layout.npz
+    relative_path: hopfield/construction/memory_layout.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  construction_record:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/construct_hopfield/construction_record/hopfield/construction/construction.json
+    relative_path: hopfield/construction/construction.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: construct_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+config_type:
+  owner: workspace
+  path: src/rico/domain/hopfield.py
+  symbol: HopfieldConstructionConfig
+  sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+  bytes: 44683
+reuse: never
+file_access: unrestricted
+inputs:
+  unrotated_descriptors:
+    kind: future
+    producer_stage_id: build_cluster64_descriptors
+    name: cluster64_descriptors
+  response_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.npz
+    data_role: training
+  response_targets_metadata:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.json
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  variant_id: mixed_src_snk_ripple_raw_pen1_base_lr2e4
+  seed: 123457
+  hidden_dim: 384
+  latent_dim: 128
+  family64_scale: 1.3

@@ -1,0 +1,79 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  cluster64_descriptors:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_canonical_sota_cluster64_192d.npz
+    relative_path: descriptors/cluster64_canonical_sota_cluster64_192d.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  cluster64_descriptors_metadata:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/build_cluster64_descriptors/cluster64_descriptors_metadata/descriptors/cluster64_canonical_sota_cluster64_192d.json
+    relative_path: descriptors/cluster64_canonical_sota_cluster64_192d.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/unrotated.py
+  symbol: cluster64_descriptors
+  sha256: b545c3754749a8e8542a8e43d6fbf732f27e4f116637a0fe91a06771c6abdfa6
+  bytes: 2283
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: Cluster64DescriptorConfig
+  sha256: 26ddaa50bc27dc891a1f2dc9488dbb02233d66e859f43e60b30479e4b0d5f629
+  bytes: 19109
+reuse: never
+file_access: unrestricted
+inputs:
+  ctrl19_holdout:
+    kind: external
+    source:
+      kind: local
+      path: inputs/control_state/ctrl19_holdout.npz
+    data_role: training
+  family64:
+    kind: stored
+    pointer:
+      sha256: 1331fcb387028acfa014af61df0675fc7fb9507b95b1cc060cd26bb9624a997e
+      bytes: 600
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+        store: .viper/store
+        store_id: 8f32f0cf15debe20371d758ab8484591
+        commit: db69753d7dd59324e32ce1916bec313c1cbc92e455cc24c7f46d0b2a399555ec
+        path: .viper/pointers/e5ad316ff59e04c4ce31adf14d016114fe3644da1fcfb6608d5e26166d26400e/build_multiplex_family64/prior.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/family64.npz
+    data_role: training
+    materialization: attempt_workspace
+  response_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.npz
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  dimensions: 192
+  method: knn_retrieval
+  retrieval_pool: fit_and_tune
+  knn_k: 16
+  knn_temperature: 0.18
+  cluster64_scale: 1.5
+  svd64_scale: 0.4
+  family64_scale: 1.4
+  ridge_penalty: 1.0

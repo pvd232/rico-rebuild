@@ -1,0 +1,65 @@
+kind: diagnostic
+schema_version: 2
+env: null
+metric_ids:
+- hold_pearson_delta
+outputs:
+  predictions:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/evaluate_hopfield/predictions/hopfield/evaluation/candidate_hold_predictions.npz
+    relative_path: hopfield/evaluation/candidate_hold_predictions.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+  evaluation_report:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json
+    relative_path: hopfield/evaluation/pearson_delta.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: benchmark
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: evaluate_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+config_type:
+  owner: workspace
+  path: src/rico/domain/hopfield.py
+  symbol: HopfieldEvaluationConfig
+  sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+  bytes: 44683
+reuse: never
+file_access: unrestricted
+inputs:
+  model:
+    kind: future
+    producer_stage_id: train_hopfield
+    name: model
+  response_targets_metadata:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.json
+    data_role: training
+  scoring_truth:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/global_control_scoring_truth.npz
+    data_role: benchmark
+  candidate_predictions:
+    kind: future
+    producer_stage_id: infer_hopfield
+    name: predictions
+input_roots: any
+config:
+  schema_version: 2
+  scoring_surface: global_control_log1p_cp10k_pearson_delta
+  evaluator: src/rico/eval/metrics.py::pearson_delta

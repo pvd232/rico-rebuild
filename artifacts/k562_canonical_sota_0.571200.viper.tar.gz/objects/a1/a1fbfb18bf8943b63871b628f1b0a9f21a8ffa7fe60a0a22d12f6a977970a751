@@ -1,0 +1,92 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  ppr_src:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_src/priors/grn_ppr_src.npz
+    relative_path: priors/grn_ppr_src.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  ppr_snk:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_snk/priors/grn_ppr_snk.npz
+    relative_path: priors/grn_ppr_snk.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  ripple:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ripple/priors/grn_ripple.npz
+    relative_path: priors/grn_ripple.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  metadata:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/metadata/priors/multiplex_diffusion_metadata.json
+    relative_path: priors/multiplex_diffusion_metadata.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/graph_diffusion.py
+  symbol: build_multiplex_graph_diffusion
+  sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+  bytes: 5580
+config_type:
+  owner: workspace
+  path: src/rico/stages/priors/graph_diffusion.py
+  symbol: MultiplexGraphConfig
+  sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+  bytes: 5580
+reuse: never
+file_access: unrestricted
+inputs:
+  gene_catalog:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/gene_catalog.json
+    data_role: training
+  gene_family:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/gene_family.npz
+    data_role: training
+  ppi_spectral:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/ppi_spectral.npz
+    data_role: training
+  joung_tfatlas:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/joung_tfatlas.npz
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  alpha: 0.15
+  n_iters: 30
+  ripple_l: 4
+  ripple_gamma: 0.5
+  multiplex_beta: 0.5
+  svd_dim: 256

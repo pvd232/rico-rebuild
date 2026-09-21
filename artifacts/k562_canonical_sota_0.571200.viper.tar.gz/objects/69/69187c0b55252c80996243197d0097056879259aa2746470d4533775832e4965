@@ -1,0 +1,36 @@
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: train_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+context:
+  schema_version: 2
+  run_id: 01M2Z3EZ6VBVTS9K05AFGSQPTK
+  attempt_id: 1
+  stage_id: train_hopfield
+  config_type:
+    owner: workspace
+    path: src/rico/domain/hopfield.py
+    symbol: HopfieldTrainingConfig
+    sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+    bytes: 44683
+  config_digest: 4a9028a2500e22ad8b99fd562f6a3c84a40e22b057ec2366b6db92c9a37c5db8
+  inputs:
+    unrotated_descriptors: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_canonical_sota_cluster64_192d.npz
+    response_targets: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/train_hopfield/response_targets.npz
+    response_targets_metadata: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/train_hopfield/response_targets_metadata.json
+    initialized_encoder: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/construct_hopfield/initialized_encoder/hopfield/construction/initialized_encoder.pt
+  outputs:
+    model: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+    resume_state: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/resume_state/hopfield/training/resume_state.pt
+    checkpoints: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/checkpoints/hopfield/training/checkpoints
+    training_record: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/training_record/hopfield/training/training.json
+    training_log: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/training_log/hopfield/training/training.jsonl
+  metric_ids:
+  - tune_coefficient_correlation
+  numpy_generator_names: []
+context_digest: 9c201b53a0cc1b9e6ffce090e750c41178e5435890483f862303a818cf2e1ae8
+started_at: '2026-09-20T09:49:05.338623Z'
+completed_at: '2026-09-20T09:49:19.362476Z'
+outcome: succeeded
+file_access: null

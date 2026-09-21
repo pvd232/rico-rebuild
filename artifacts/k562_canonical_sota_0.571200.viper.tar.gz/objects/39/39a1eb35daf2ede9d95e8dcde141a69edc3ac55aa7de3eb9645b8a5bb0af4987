@@ -1,0 +1,134 @@
+{
+  "bundle_digest": "ed078fd44433d8b4b86405f80cd473ec73c6fcbab8d0143e8b7600c9b32bdf18",
+  "checkpoint_decisions": {
+    "criterion": "maximum tune coefficient rowwise mean correlation",
+    "hold_response_access": false,
+    "selected_epoch": 89
+  },
+  "configuration": {
+    "bank_neighbor_blend": 0.5,
+    "bank_neighbor_count": 4,
+    "bank_posterior_temperature": 0.03,
+    "bank_posterior_topk": 1280,
+    "bank_posterior_weight": 0.8,
+    "bank_rank": 160,
+    "bank_svd_backend": "numpy_svd",
+    "bank_svd_seed": 0,
+    "bank_svd_sign_mode": "vt_max_abs_positive",
+    "device": "cpu",
+    "early_stop_patience": 0,
+    "epochs": 89,
+    "family_bonus": 0.0,
+    "gene_value_weight": 0.0,
+    "geometry_block_weight": 0.0,
+    "geometry_coefficient_route_scale": 12.0,
+    "geometry_coefficient_route_weight": 0.0,
+    "geometry_slot_maximum_effective_count": 0.0,
+    "geometry_slot_minimum_effective_count": 0.0,
+    "geometry_slot_weight": 0.0,
+    "learning_rate": 0.0002,
+    "mode_identity_weight": 0.0,
+    "monitor_interval": 10,
+    "monitor_metric": "coeff_rowcorr",
+    "monitor_split": "tune",
+    "patience": 15,
+    "prediction_memory_splits": [
+      "fit",
+      "tune"
+    ],
+    "prediction_topk": 1920,
+    "prediction_value_memory": "coeff",
+    "schema_version": 2,
+    "seed": 123457,
+    "similarity_temperature": 0.041,
+    "target_temperature": 0.043,
+    "target_topk": 1920,
+    "train_splits": [
+      "fit",
+      "tune"
+    ],
+    "training_value_memory": "coeff",
+    "weight_decay": 0.001
+  },
+  "cuda_capacity": null,
+  "device": "cpu",
+  "final_weights_sha256": "45e9201332c29aee688ce282223d73aeadc498f9abfb23ac3224983bf2ca4dc0",
+  "history": [
+    {
+      "bank_posterior_loss": 5.494683265686035,
+      "epoch": 1.0,
+      "kl_loss": 8.480223655700684,
+      "loss": 12.875970840454102,
+      "monitor_coeff_rowwise_mean_correlation": 0.520101010799408
+    },
+    {
+      "bank_posterior_loss": 4.699545860290527,
+      "epoch": 10.0,
+      "kl_loss": 3.956712007522583,
+      "loss": 7.716348648071289,
+      "monitor_coeff_rowwise_mean_correlation": 0.5636212229728699
+    },
+    {
+      "bank_posterior_loss": 4.131084442138672,
+      "epoch": 20.0,
+      "kl_loss": 2.343755006790161,
+      "loss": 5.648622512817383,
+      "monitor_coeff_rowwise_mean_correlation": 0.5904287695884705
+    },
+    {
+      "bank_posterior_loss": 3.385254144668579,
+      "epoch": 30.0,
+      "kl_loss": 2.0295660495758057,
+      "loss": 4.73776912689209,
+      "monitor_coeff_rowwise_mean_correlation": 0.6146348118782043
+    },
+    {
+      "bank_posterior_loss": 2.7969515323638916,
+      "epoch": 40.0,
+      "kl_loss": 1.8238542079925537,
+      "loss": 4.061415672302246,
+      "monitor_coeff_rowwise_mean_correlation": 0.6362736225128174
+    },
+    {
+      "bank_posterior_loss": 2.326843023300171,
+      "epoch": 50.0,
+      "kl_loss": 1.663709044456482,
+      "loss": 3.5251834392547607,
+      "monitor_coeff_rowwise_mean_correlation": 0.6554775834083557
+    },
+    {
+      "bank_posterior_loss": 1.9468947649002075,
+      "epoch": 60.0,
+      "kl_loss": 1.5145424604415894,
+      "loss": 3.0720582008361816,
+      "monitor_coeff_rowwise_mean_correlation": 0.6733842492103577
+    },
+    {
+      "bank_posterior_loss": 1.667384386062622,
+      "epoch": 70.0,
+      "kl_loss": 1.37777841091156,
+      "loss": 2.7116858959198,
+      "monitor_coeff_rowwise_mean_correlation": 0.6865531802177429
+    },
+    {
+      "bank_posterior_loss": 1.4748499393463135,
+      "epoch": 80.0,
+      "kl_loss": 1.253757119178772,
+      "loss": 2.4336371421813965,
+      "monitor_coeff_rowwise_mean_correlation": 0.6980322599411011
+    },
+    {
+      "bank_posterior_loss": 1.3265814781188965,
+      "epoch": 89.0,
+      "kl_loss": 1.1618459224700928,
+      "loss": 2.223111152648926,
+      "monitor_coeff_rowwise_mean_correlation": 0.7061573266983032
+    }
+  ],
+  "peak_gpu_memory_bytes": 0,
+  "response_target_bundle_id": "cea38d0927bbab1b543d972a392fbbb892f9496427a939598c339baab5323513",
+  "runtime_seconds": 11.218966334010474,
+  "schema_version": 1,
+  "seed": 123457,
+  "variant_id": "mixed_src_snk_ripple_raw_pen1_base_lr2e4"
+}

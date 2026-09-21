@@ -1,0 +1,33 @@
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: evaluate_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+context:
+  schema_version: 2
+  run_id: 01M2Z3EZ6VBVTS9K05AFGSQPTK
+  attempt_id: 1
+  stage_id: evaluate_hopfield
+  config_type:
+    owner: workspace
+    path: src/rico/domain/hopfield.py
+    symbol: HopfieldEvaluationConfig
+    sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+    bytes: 44683
+  config_digest: 59637a593f3f8633830010ee89e0b9b26ef3983d4cfadbf2221304f7a1dc5313
+  inputs:
+    model: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+    response_targets_metadata: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/evaluate_hopfield/response_targets_metadata.json
+    scoring_truth: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/evaluate_hopfield/scoring_truth.npz
+    candidate_predictions: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/infer_hopfield/predictions/hopfield/inference/predictions.npz
+  outputs:
+    predictions: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/evaluate_hopfield/predictions/hopfield/evaluation/candidate_hold_predictions.npz
+    evaluation_report: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json
+  metric_ids:
+  - hold_pearson_delta
+  numpy_generator_names: []
+context_digest: 8feb935f625325e987588f46cff67a52ec54d70d7a28308c526650285163ece6
+started_at: '2026-09-20T09:49:47.165619Z'
+completed_at: '2026-09-20T09:49:51.237236Z'
+outcome: succeeded
+file_access: null

@@ -1,0 +1,34 @@
+implementation:
+  path: src/rico/stages/priors/graph_diffusion.py
+  symbol: build_multiplex_graph_diffusion
+  sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+  bytes: 5580
+context:
+  schema_version: 2
+  run_id: 01M2Z3DRMTXSG6CVNBXJ8B53EK
+  attempt_id: 1
+  stage_id: build_multiplex_graph_diffusion
+  config_type:
+    owner: workspace
+    path: src/rico/stages/priors/graph_diffusion.py
+    symbol: MultiplexGraphConfig
+    sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+    bytes: 5580
+  config_digest: 0f36bd4182a3c0e54b91fa6a353ca403e97d5651683587223badc83a3932f4b4
+  inputs:
+    gene_catalog: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/gene_catalog.json
+    gene_family: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/gene_family.npz
+    ppi_spectral: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/ppi_spectral.npz
+    joung_tfatlas: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/joung_tfatlas.npz
+  outputs:
+    ppr_src: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_src/priors/grn_ppr_src.npz
+    ppr_snk: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_snk/priors/grn_ppr_snk.npz
+    ripple: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ripple/priors/grn_ripple.npz
+    metadata: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/metadata/priors/multiplex_diffusion_metadata.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 18610014ab43fb3877c1d967a0accf2145eea0ad2bf535ad4666cdebca29df0e
+started_at: '2026-09-20T09:47:49.431817Z'
+completed_at: '2026-09-20T09:47:53.892288Z'
+outcome: succeeded
+file_access: null

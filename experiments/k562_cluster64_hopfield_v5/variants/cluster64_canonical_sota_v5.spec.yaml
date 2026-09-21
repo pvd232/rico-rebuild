@@ -1,0 +1,104 @@
+schema_version: 2
+experiment_id: k562_cluster64_hopfield_v5
+variant_id: cluster64_canonical_sota_v5
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_cluster64_descriptors
+  config:
+    schema_version: 2
+    dimensions: 192
+    method: knn_retrieval
+    retrieval_pool: fit_and_tune
+    knn_k: 16
+    knn_temperature: 0.18
+    cluster64_scale: 1.5
+    svd64_scale: 0.4
+    family64_scale: 1.4
+    ridge_penalty: 1.0
+- kind: build
+  stage_id: construct_hopfield
+  config:
+    schema_version: 2
+    variant_id: mixed_src_snk_ripple_raw_pen1_base_lr2e4
+    seed: 123457
+    hidden_dim: 384
+    latent_dim: 128
+    family64_scale: 1.3
+- kind: train
+  stage_id: train_hopfield
+  config:
+    schema_version: 2
+    seed: 123457
+    device: cpu
+    epochs: 89
+    patience: 15
+    learning_rate: 0.0002
+    weight_decay: 0.001
+    similarity_temperature: 0.041
+    target_temperature: 0.043
+    target_topk: 1920
+    bank_posterior_weight: 0.8
+    bank_posterior_topk: 1280
+    bank_posterior_temperature: 0.03
+    bank_rank: 160
+    bank_neighbor_count: 4
+    bank_neighbor_blend: 0.5
+    monitor_interval: 10
+    train_splits:
+    - fit
+    - tune
+    prediction_memory_splits:
+    - fit
+    - tune
+    monitor_split: tune
+    monitor_metric: coeff_rowcorr
+    prediction_topk: 1920
+    early_stop_patience: 0
+    gene_value_weight: 0.0
+    family_bonus: 0.0
+    mode_identity_weight: 0.0
+    geometry_block_weight: 0.0
+    geometry_slot_weight: 0.0
+    geometry_coefficient_route_weight: 0.0
+    geometry_coefficient_route_scale: 12.0
+    geometry_slot_minimum_effective_count: 0.0
+    geometry_slot_maximum_effective_count: 0.0
+    bank_svd_backend: numpy_svd
+    bank_svd_seed: 0
+    bank_svd_sign_mode: vt_max_abs_positive
+    training_value_memory: coeff
+    prediction_value_memory: coeff
+- kind: build
+  stage_id: infer_hopfield
+  config:
+    schema_version: 2
+    device: cpu
+    memory_split: fit
+    topk: 1600
+    temperature: 0.055
+    iterative_steps: 1
+    step_blend: 0.5
+    adaptive_uncertainty_enabled: true
+    adaptive_tau_min: 0.052
+    adaptive_tau_max: 0.3
+    adaptive_theta: 0.7
+    adaptive_kappa: 25.0
+    prior_fusion_enabled: true
+    prior_ridge_lambda: 50000.0
+    prior_blend_thresh: 0.5
+    prior_blend_weight: 0.6
+- kind: diagnostic
+  stage_id: diagnose_hopfield
+  config:
+    schema_version: 2
+    expected_splits:
+    - fit
+    - tune
+    - hold
+- kind: diagnostic
+  stage_id: evaluate_hopfield
+  config:
+    schema_version: 2
+    scoring_surface: global_control_log1p_cp10k_pearson_delta
+    evaluator: src/rico/eval/metrics.py::pearson_delta

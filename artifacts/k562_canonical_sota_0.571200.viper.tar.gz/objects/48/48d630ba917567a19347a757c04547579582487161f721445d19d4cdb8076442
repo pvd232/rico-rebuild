@@ -1,0 +1,140 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  prior:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_family64/prior/family64/family64.npz
+    relative_path: family64/family64.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  metadata:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_family64/metadata/family64/metadata.json
+    relative_path: family64/metadata.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  comparison:
+    kind: file
+    path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_family64/comparison/family64/comparison.json
+    relative_path: family64/comparison.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/priors/family64.py
+  symbol: family64_noninteraction
+  sha256: 3b74ed9f5befc4d0c02ee2ba529d50981a346f296e8690d113ee544bacaf8992
+  bytes: 7876
+config_type:
+  owner: workspace
+  path: src/rico/priors/family64.py
+  symbol: Family64Config
+  sha256: e92f6e86cb0d2f9fd19493450db48ffa323c47c3a148059b8e0aa87001173d18
+  bytes: 44547
+reuse: never
+file_access: unrestricted
+inputs:
+  gene_catalog:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/gene_catalog.json
+    data_role: training
+  gene_family:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/gene_family.npz
+    data_role: training
+  protein_domains:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/protein_domains.npz
+    data_role: training
+  subcellular:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/subcellular.npz
+    data_role: training
+  corum:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/corum.npz
+    data_role: training
+  pathway_hallmark:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/pathway_hallmark.npz
+    data_role: training
+  ppi_spectral:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/ppi_spectral.npz
+    data_role: training
+  grn_ppr_src:
+    kind: future
+    producer_stage_id: build_multiplex_graph_diffusion
+    name: ppr_src
+  grn_ppr_snk:
+    kind: future
+    producer_stage_id: build_multiplex_graph_diffusion
+    name: ppr_snk
+  grn_ripple:
+    kind: future
+    producer_stage_id: build_multiplex_graph_diffusion
+    name: ripple
+  split_identity:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/split_identity.npz
+    data_role: training
+  coefficient_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/coefficient_targets.npz
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  dimensions: 64
+  source_names:
+  - gene_family
+  - protein_domains
+  - subcellular
+  - corum
+  - pathway_hallmark
+  - ppi_spectral
+  - grn_ppr_src
+  - grn_ppr_snk
+  - grn_ripple
+  penalties:
+    gene_family: 1.0
+    protein_domains: 1.0
+    subcellular: 1.0
+    corum: 1.0
+    pathway_hallmark: 1.0
+    ppi_spectral: 0.25
+    grn_ppr_src: 1.0
+    grn_ppr_snk: 1.0
+    grn_ripple: 1.0
+  ridge_scale: 10000.0

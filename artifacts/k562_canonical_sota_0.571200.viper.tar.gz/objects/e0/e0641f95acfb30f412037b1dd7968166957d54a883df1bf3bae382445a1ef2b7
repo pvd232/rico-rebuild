@@ -1,0 +1,604 @@
+schema_version: 2
+kind: build
+spec:
+  kind: build
+  schema_version: 2
+  env: null
+  metric_ids: []
+  outputs:
+    ppr_src:
+      kind: file
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_src/priors/grn_ppr_src.npz
+      relative_path: priors/grn_ppr_src.npz
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: training
+    ppr_snk:
+      kind: file
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_snk/priors/grn_ppr_snk.npz
+      relative_path: priors/grn_ppr_snk.npz
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: training
+    ripple:
+      kind: file
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ripple/priors/grn_ripple.npz
+      relative_path: priors/grn_ripple.npz
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: training
+    metadata:
+      kind: file
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/metadata/priors/multiplex_diffusion_metadata.json
+      relative_path: priors/multiplex_diffusion_metadata.json
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: training
+  implementation:
+    path: src/rico/stages/priors/graph_diffusion.py
+    symbol: build_multiplex_graph_diffusion
+    sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+    bytes: 5580
+  config_type:
+    owner: workspace
+    path: src/rico/stages/priors/graph_diffusion.py
+    symbol: MultiplexGraphConfig
+    sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+    bytes: 5580
+  reuse: never
+  file_access: unrestricted
+  inputs:
+    gene_catalog:
+      kind: external
+      source:
+        kind: local
+        path: inputs/regenerated/gene_catalog.json
+      data_role: training
+    gene_family:
+      kind: external
+      source:
+        kind: local
+        path: inputs/regenerated/priors/gene_family.npz
+      data_role: training
+    ppi_spectral:
+      kind: external
+      source:
+        kind: local
+        path: inputs/regenerated/priors/ppi_spectral.npz
+      data_role: training
+    joung_tfatlas:
+      kind: external
+      source:
+        kind: local
+        path: inputs/regenerated/priors/joung_tfatlas.npz
+      data_role: training
+  input_roots: any
+  config:
+    schema_version: 2
+    alpha: 0.15
+    n_iters: 30
+    ripple_l: 4
+    ripple_gamma: 0.5
+    multiplex_beta: 0.5
+    svd_dim: 256
+artifacts:
+  ppr_src:
+    kind: file
+    relative_path: priors/grn_ppr_src.npz
+    file:
+      sha256: 7c45023a4e3d0ddef0488386ccf8c7475ea513877fd2b27612bac591bcf985c0
+      bytes: 1995795
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_src/priors/grn_ppr_src.npz
+  ppr_snk:
+    kind: file
+    relative_path: priors/grn_ppr_snk.npz
+    file:
+      sha256: 6316da8d5f4969138cfd656663f951a2937d3bd0a6f6892fe93711d4b42e12a9
+      bytes: 2005402
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ppr_snk/priors/grn_ppr_snk.npz
+  ripple:
+    kind: file
+    relative_path: priors/grn_ripple.npz
+    file:
+      sha256: 07ec5d76c9105b811450c6fede3c0ec720a5dbabb4504e33e63836099f0a8c8e
+      bytes: 10998
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/ripple/priors/grn_ripple.npz
+  metadata:
+    kind: file
+    relative_path: priors/multiplex_diffusion_metadata.json
+    file:
+      sha256: 50ffe472b9b7da1cc69366cc702aa40948cf71785fa9d1fdb0e7d99c78a5447f
+      bytes: 477
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/artifacts/build_multiplex_graph_diffusion/metadata/priors/multiplex_diffusion_metadata.json
+completed_at: '2026-09-20T09:47:54.695723Z'
+completion:
+  kind: executed
+  source:
+    sha256: 07f7ab8658692e2d16594566cb31f4362b004a224b14985639b9518f7981d74d
+    bytes: 5580
+    stored_at:
+      kind: git
+      repository: https://github.com/pvd232/rico-rebuild.git
+      commit: ed4860b281bc0b6786b36bc485fd6d1661e9920d
+      path: src/rico/stages/priors/graph_diffusion.py
+  env:
+    kind: local
+    compute:
+      kind: cpu
+    lockfile:
+      sha256: 59ff2cfd1e5995ffe38580c3d35f8c64e9ef686e3b122756785bc9837d0ceeb9
+      bytes: 960
+      stored_at:
+        kind: git
+        repository: https://github.com/pvd232/rico-rebuild.git
+        commit: ed4860b281bc0b6786b36bc485fd6d1661e9920d
+        path: pyproject.toml
+    python_env:
+      python_version: 3.13.9
+      distributions:
+      - name: anaconda-anon-usage
+        version: 0.7.4
+      - name: anaconda-auth
+        version: 0.10.0
+      - name: anaconda-cli-base
+        version: 0.6.0
+      - name: anndata
+        version: 0.12.19
+      - name: annotated-types
+        version: 0.6.0
+      - name: anyio
+        version: 4.15.1
+      - name: archspec
+        version: 0.2.5
+      - name: array-api-compat
+        version: 1.15.0
+      - name: beautifulsoup4
+        version: 4.15.0
+      - name: boltons
+        version: 25.0.0
+      - name: brotlicffi
+        version: 1.0.9.2
+      - name: cachetools
+        version: 6.2.4
+      - name: certifi
+        version: 2026.7.22
+      - name: cffi
+        version: 2.0.0
+      - name: charset-normalizer
+        version: 3.4.4
+      - name: click
+        version: 8.5.0
+      - name: cloudpickle
+        version: 3.1.2
+      - name: conda
+        version: 26.1.1
+      - name: conda-anaconda-telemetry
+        version: 0.3.0
+      - name: conda-anaconda-tos
+        version: 0.2.2
+      - name: conda-content-trust
+        version: 0.2.0
+      - name: conda-libmamba-solver
+        version: 25.4.0
+      - name: conda-package-handling
+        version: 2.4.0
+      - name: conda-package-streaming
+        version: 0.12.0
+      - name: contourpy
+        version: 1.4.0
+      - name: cryptography
+        version: 46.0.3
+      - name: cycler
+        version: 0.12.1
+      - name: distro
+        version: 1.9.0
+      - name: donfig
+        version: 0.8.1.post1
+      - name: fast-array-utils
+        version: 1.5.1
+      - name: filelock
+        version: 3.32.7
+      - name: fonttools
+        version: 4.65.0
+      - name: formulaic
+        version: 1.2.2
+      - name: frozendict
+        version: 2.4.6
+      - name: fsspec
+        version: 2026.7.0
+      - name: google-api-core
+        version: 2.28.1
+      - name: google-auth
+        version: 2.45.0
+      - name: google-cloud-core
+        version: 2.5.0
+      - name: google-cloud-storage
+        version: 3.7.0
+      - name: google-crc32c
+        version: 1.8.0
+      - name: google-resumable-media
+        version: 2.8.0
+      - name: googleapis-common-protos
+        version: 1.72.0
+      - name: h11
+        version: 0.16.0
+      - name: h5py
+        version: 3.16.0
+      - name: hf-xet
+        version: 1.6.0
+      - name: httpcore
+        version: 1.0.9
+      - name: httpx
+        version: 0.28.1
+      - name: huggingface-hub
+        version: 1.31.0
+      - name: idna
+        version: '3.11'
+      - name: iniconfig
+        version: 2.3.0
+      - name: interface-meta
+        version: 2.0.1
+      - name: jaraco-classes
+        version: 3.4.0
+      - name: jaraco-context
+        version: 0.0.0
+      - name: jaraco-functools
+        version: 4.1.0
+      - name: jinja2
+        version: 3.1.6
+      - name: joblib
+        version: 1.6.0
+      - name: jsonpatch
+        version: '1.33'
+      - name: jsonpointer
+        version: 3.0.0
+      - name: keyring
+        version: 25.6.0
+      - name: kiwisolver
+        version: 1.5.1
+      - name: legacy-api-wrap
+        version: '1.5'
+      - name: libmambapy
+        version: 2.3.2
+      - name: llvmlite
+        version: 0.49.0
+      - name: markdown-it-py
+        version: 4.0.0
+      - name: markupsafe
+        version: 3.0.3
+      - name: matplotlib
+        version: 3.11.2
+      - name: mdurl
+        version: 0.1.2
+      - name: menuinst
+        version: 2.4.1
+      - name: more-itertools
+        version: 10.8.0
+      - name: mpmath
+        version: 1.3.0
+      - name: msgspec
+        version: 0.21.1
+      - name: narwhals
+        version: 2.26.0
+      - name: natsort
+        version: 8.4.0
+      - name: networkx
+        version: 3.6.1
+      - name: nodeenv
+        version: 1.10.0
+      - name: numba
+        version: 0.67.0
+      - name: numcodecs
+        version: 0.17.0
+      - name: numpy
+        version: 2.5.3
+      - name: packaging
+        version: '25.0'
+      - name: pandas
+        version: 2.3.3
+      - name: patsy
+        version: 1.0.3
+      - name: pillow
+        version: 12.3.0
+      - name: pip
+        version: 26.2.1
+      - name: pkce
+        version: 1.0.3
+      - name: platformdirs
+        version: 4.5.0
+      - name: pluggy
+        version: 1.5.0
+      - name: proto-plus
+        version: 1.27.0
+      - name: protobuf
+        version: 6.33.2
+      - name: pyasn1
+        version: 0.6.1
+      - name: pyasn1-modules
+        version: 0.4.2
+      - name: pycosat
+        version: 0.6.6
+      - name: pycparser
+        version: '2.23'
+      - name: pydantic
+        version: 2.12.3
+      - name: pydantic-core
+        version: 2.41.4
+      - name: pydantic-settings
+        version: 2.10.1
+      - name: pygments
+        version: 2.19.2
+      - name: pyjwt
+        version: 2.10.1
+      - name: pynndescent
+        version: 0.6.0
+      - name: pyopenssl
+        version: 25.3.0
+      - name: pyparsing
+        version: 3.3.2
+      - name: pypdf
+        version: 6.18.1
+      - name: pyright
+        version: 1.1.414
+      - name: pysocks
+        version: 1.7.1
+      - name: pytest
+        version: 9.1.1
+      - name: python-dateutil
+        version: 2.9.0.post0
+      - name: python-dotenv
+        version: 1.1.0
+      - name: pytz
+        version: 2026.3.post1
+      - name: pyyaml
+        version: 6.0.3
+      - name: readchar
+        version: 4.2.1
+      - name: regex
+        version: 2026.9.10
+      - name: requests
+        version: 2.32.5
+      - name: rich
+        version: 14.2.0
+      - name: rico
+        version: 0.1.0
+      - name: rsa
+        version: 4.9.1
+      - name: ruamel-yaml
+        version: 0.18.16
+      - name: ruamel-yaml-clib
+        version: 0.2.14
+      - name: ruff
+        version: 0.16.7
+      - name: safetensors
+        version: 0.8.0
+      - name: scanpy
+        version: 1.12.4
+      - name: scikit-learn
+        version: 1.9.1
+      - name: scikit-misc
+        version: 0.5.2
+      - name: scipy
+        version: 1.18.1
+      - name: scverse-misc
+        version: 0.1.6
+      - name: seaborn
+        version: 0.13.2
+      - name: semver
+        version: 3.0.4
+      - name: session-info2
+        version: 0.4.2
+      - name: setuptools
+        version: 80.9.0
+      - name: shellingham
+        version: 1.5.4
+      - name: six
+        version: 1.17.0
+      - name: soupsieve
+        version: 2.9.2
+      - name: statsmodels
+        version: 0.15.0
+      - name: sympy
+        version: 1.14.0
+      - name: threadpoolctl
+        version: 3.7.0
+      - name: tokenizers
+        version: 0.23.2
+      - name: tomli
+        version: 2.2.1
+      - name: torch
+        version: 2.14.0
+      - name: torchdata
+        version: 0.11.0
+      - name: tqdm
+        version: 4.67.1
+      - name: transformers
+        version: 5.17.0
+      - name: truststore
+        version: 0.10.1
+      - name: typer
+        version: 0.17.4
+      - name: typing-extensions
+        version: 4.16.0
+      - name: typing-inspection
+        version: 0.4.2
+      - name: tzdata
+        version: '2026.4'
+      - name: umap-learn
+        version: 0.5.12
+      - name: urllib3
+        version: 2.5.0
+      - name: viper-provenance
+        version: 0.1.0a5
+      - name: wheel
+        version: 0.45.1
+      - name: wrapt
+        version: 2.4.1
+      - name: zarr
+        version: 3.4.0
+      - name: zstandard
+        version: 0.24.0
+  execution_context:
+    host:
+      provider: local
+      operating_system: Darwin
+      release: 25.6.0
+      architecture: arm64
+    cpu:
+      architecture: arm64
+      model: arm64
+      instruction_features:
+      - NEON
+      - NEON_FP16
+      - NEON_VFPV4
+      - ASIMD
+      - ASIMDHP
+      - ASIMDDP
+    backend:
+      kind: cpu
+      device: cpu
+    numerical_runtime:
+      python_version: 3.13.9
+      pytorch_version: 2.14.0
+      numpy_version: 2.5.3
+      blas:
+        implementation: accelerate
+        version: unknown
+      lapack:
+        implementation: accelerate
+        version: unknown
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0
+        threads: 1
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: ''
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONHASHSEED: '0'
+    observed_controls:
+      backend: cpu
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_enabled: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+    generators:
+    - family: python
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 908f96a0315aa4af805679793bc4df6e7956e7c5c1fb29a84d4feaa2fca4a91c
+    - family: numpy_legacy
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 8d880a0cee918de58a27298a223a2eac943649a3de9067710718d65d05563079
+    - family: torch_cpu
+      seed: 0
+      name: null
+      device_index: null
+      state_sha256: 1ccf17250133dec5e96478acd63e13d728d0dbbabb30389415a302c6f872f81f
+  invocation:
+    sha256: f4b4427bd0dc3eda1e952d9e1c99e6d6481f45095e38fe34324e83b825a0b970
+    bytes: 2207
+    stored_at:
+      kind: local
+      workspace: /Users/machina/Developer/ChatGPT/mantra-rebuild
+      store: .viper/store
+      store_id: 8f32f0cf15debe20371d758ab8484591
+      commit: 1599c48793b512231e2873d7d5e1520f724a7177356266f2afefa5c85a07c77f
+      path: experiments/k562_multiplex_graph_diffusion_and_family64/runs/multiplex_closed_form/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempts/1/invocations/build_multiplex_graph_diffusion.yaml
+    kind: stage_invocation
+  command:
+  - python
+  - -m
+  - viper._workers.stages
+inputs:
+  gene_catalog:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/gene_catalog.json
+    file:
+      sha256: 5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2
+      bytes: 436464
+      path: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/gene_catalog.json
+    data_role: training
+  gene_family:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/gene_family.npz
+    file:
+      sha256: f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6
+      bytes: 200619
+      path: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/gene_family.npz
+    data_role: training
+  ppi_spectral:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/ppi_spectral.npz
+    file:
+      sha256: bb32eabd6280a07eb67443bd98792048eafed0fd080cdb2b68df5ca9281c849f
+      bytes: 993085
+      path: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/ppi_spectral.npz
+    data_role: training
+  joung_tfatlas:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/priors/joung_tfatlas.npz
+    file:
+      sha256: c1bfa7e97b2237957434e1fa74eb0ae51eaac300662d7da44d23bb6e40e78388
+      bytes: 32006
+      path: .viper/workspaces/01M2Z3DRMTXSG6CVNBXJ8B53EK/attempt-1/inputs/build_multiplex_graph_diffusion/joung_tfatlas.npz
+    data_role: training
+download_source_closure: null

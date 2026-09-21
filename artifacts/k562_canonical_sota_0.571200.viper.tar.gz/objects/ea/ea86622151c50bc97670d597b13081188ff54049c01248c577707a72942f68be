@@ -1,0 +1,32 @@
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: infer_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+context:
+  schema_version: 2
+  run_id: 01M2Z3EZ6VBVTS9K05AFGSQPTK
+  attempt_id: 1
+  stage_id: infer_hopfield
+  config_type:
+    owner: workspace
+    path: src/rico/domain/hopfield.py
+    symbol: HopfieldInferenceConfig
+    sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+    bytes: 44683
+  config_digest: 33725ba16bcb7e9f3a582f2ac3f1f65f01ebb2cbfa6af55ac4ccc239c840962c
+  inputs:
+    unrotated_descriptors: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_canonical_sota_cluster64_192d.npz
+    response_targets: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/infer_hopfield/response_targets.npz
+    response_targets_metadata: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/infer_hopfield/response_targets_metadata.json
+    model: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+  outputs:
+    predictions: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/infer_hopfield/predictions/hopfield/inference/predictions.npz
+    attention: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/infer_hopfield/attention/hopfield/inference/attention.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: 905517eb03efb7807787cb7d1b1bf62e3f0e3d00236f84e6aadde487aa0eade3
+started_at: '2026-09-20T09:49:25.332639Z'
+completed_at: '2026-09-20T09:49:30.952590Z'
+outcome: succeeded
+file_access: null

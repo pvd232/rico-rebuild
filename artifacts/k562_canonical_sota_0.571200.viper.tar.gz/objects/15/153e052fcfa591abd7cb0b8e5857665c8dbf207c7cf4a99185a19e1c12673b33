@@ -1,0 +1,34 @@
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: diagnose_hopfield
+  sha256: bd6d91e09f48791f10da6353fb6309522ec6459e16f2d95eb34a6b0ef064e664
+  bytes: 18482
+context:
+  schema_version: 2
+  run_id: 01M2Z3EZ6VBVTS9K05AFGSQPTK
+  attempt_id: 1
+  stage_id: diagnose_hopfield
+  config_type:
+    owner: workspace
+    path: src/rico/domain/hopfield.py
+    symbol: HopfieldDiagnosticConfig
+    sha256: 200c096e75f43bc3506de996b967d89dda82229bac53ae8a7cfa1d4153ccfb9b
+    bytes: 44683
+  config_digest: a4e5129f260e8f6be0ae2c3820321be9b719ace2b09544ca4f17aaf6d7caebd6
+  inputs:
+    unrotated_descriptors: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_canonical_sota_cluster64_192d.npz
+    response_targets: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/diagnose_hopfield/response_targets.npz
+    response_targets_metadata: .viper/workspaces/01M2Z3EZ6VBVTS9K05AFGSQPTK/attempt-1/inputs/diagnose_hopfield/response_targets_metadata.json
+    model: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+    training_record: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/train_hopfield/training_record/hopfield/training/training.json
+    predictions: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/infer_hopfield/predictions/hopfield/inference/predictions.npz
+    attention: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/infer_hopfield/attention/hopfield/inference/attention.json
+  outputs:
+    diagnostics: experiments/k562_cluster64_hopfield_v4/runs/cluster64_canonical_sota/01M2Z3EZ6VBVTS9K05AFGSQPTK/artifacts/diagnose_hopfield/diagnostics/hopfield/diagnostics/diagnostics.json
+  metric_ids: []
+  numpy_generator_names: []
+context_digest: f321b11435a9e808426a62f9406857600498c22de66de40251164a9327bc4ccb
+started_at: '2026-09-20T09:49:36.972885Z'
+completed_at: '2026-09-20T09:49:41.323169Z'
+outcome: succeeded
+file_access: null
