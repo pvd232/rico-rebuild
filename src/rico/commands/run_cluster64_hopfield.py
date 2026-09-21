@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -11,8 +12,9 @@ import yaml
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
+from viper.cloud import ViperCloud
 from viper.execution.results import RunResult
-from viper.references import GitFileRef
+from viper.references import GcsStageResultSnapshotRef, GitFileRef
 from viper.repository import read_source
 from viper.runtime import (
     CPUComputeSpec,
@@ -75,6 +77,52 @@ def _find_pearson_delta_report(root: Path, result: RunResult) -> Path | None:
     return None
 
 
+def _cloud_report_source(snapshot: GcsStageResultSnapshotRef, path: str) -> str:
+    """Render a GCS snapshot member as a readable remote source path."""
+    return (
+        f"gcs://{snapshot.bucket}/{snapshot.prefix}/{snapshot.owner}/"
+        f"{snapshot.workspace}/{snapshot.revision}/{path}"
+    )
+
+
+def _load_pearson_delta_report(
+    root: Path, result: RunResult
+) -> tuple[dict[str, Any], str] | None:
+    """Load the Hopfield PearsonDelta report from local files or cloud snapshots."""
+    report_path = _find_pearson_delta_report(root, result)
+    if report_path is not None:
+        return json.loads(report_path.read_text(encoding="utf-8")), _repo_relative(
+            root, report_path
+        )
+
+    for stage in result.latest_attempt.resolved_stages:
+        if stage.stage_id != "evaluate_hopfield":
+            continue
+        snapshot = stage.snapshot
+        if snapshot.kind != "gcs":
+            continue
+        stage_path = Path(stage.resolved_spec.path)
+        run_snapshot_root = stage_path.parents[2]
+        report_path_string = (run_snapshot_root / EVALUATION_REPORT_PATH).as_posix()
+        cloud = ViperCloud.for_snapshot(root, snapshot)
+        identities = {
+            identity.path: identity for identity in cloud.list_files(snapshot)
+        }
+        identity = identities.get(report_path_string)
+        if identity is None:
+            continue
+        raw = cloud.fetch(cloud.file_ref(snapshot, identity.path))
+        if (
+            len(raw) != identity.bytes
+            or hashlib.sha256(raw).hexdigest() != identity.sha256
+        ):
+            raise ValueError("remote PearsonDelta report identity changed")
+        return json.loads(raw.decode("utf-8")), _cloud_report_source(
+            snapshot, identity.path
+        )
+    return None
+
+
 def _repo_relative(root: Path, path: Path) -> str:
     """Return one path relative to the repository root when possible."""
     absolute = path if path.is_absolute() else root / path
@@ -122,7 +170,7 @@ def _write_cluster64_benchmark_record(
     variant_id: str,
     variant_spec: Cluster64VariantSpec,
     result: RunResult,
-    report_path: Path,
+    report_source: str,
     report: dict[str, Any],
 ) -> Path:
     """Write the local cluster64 benchmark manifest and score report."""
@@ -145,7 +193,7 @@ def _write_cluster64_benchmark_record(
             "artifact_name": "model",
         },
         "score_report": _repo_relative(root, benchmark_report),
-        "source_score_report": _repo_relative(root, report_path),
+        "source_score_report": report_source,
         "metric": {
             "metric_id": "hold_pearson_delta",
             "value": score,
@@ -169,6 +217,7 @@ def execute_cluster64_pipeline(
     root: Path,
     device_type: str = "cpu",
     variant_keys: tuple[str, ...] | None = None,
+    experiment_id: str = "k562_cluster64_hopfield_v6",
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
     source = read_source(root)
@@ -269,6 +318,7 @@ def execute_cluster64_pipeline(
         hopfield_sources,
         device=device_type,  # type: ignore[arg-type]
         variant_keys=selected,
+        experiment_id=experiment_id,
     )
 
     variant_scores: dict[str, float] = {}
@@ -289,9 +339,9 @@ def execute_cluster64_pipeline(
         print(f"  Run ID: {run_id}")
         print(f"  Status: {result.status}")
 
-        report_path = _find_pearson_delta_report(root, result)
-        if report_path is not None:
-            rep = json.loads(report_path.read_text(encoding="utf-8"))
+        loaded_report = _load_pearson_delta_report(root, result)
+        if loaded_report is not None:
+            rep, report_source = loaded_report
             val = rep.get("candidate", {}).get("pearson_delta", float("nan"))
             variant_scores[var_id] = val
             variant_reports[var_id] = rep
@@ -300,7 +350,7 @@ def execute_cluster64_pipeline(
                 variant_id=var_id,
                 variant_spec=CLUSTER64_VARIANTS[var_id],
                 result=result,
-                report_path=report_path,
+                report_source=report_source,
                 report=rep,
             )
             print(f"  Holdout Pearson Delta: {val:.6f}")
@@ -332,6 +382,11 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     parser.add_argument(
+        "--experiment-id",
+        default="k562_cluster64_hopfield_v6",
+        help="Experiment directory to author, e.g. k562_cluster64_hopfield_v7",
+    )
+    parser.add_argument(
         "--variants",
         nargs="+",
         default=None,
@@ -343,6 +398,7 @@ def main() -> None:
         args.root.resolve(),
         device_type=args.device,
         variant_keys=tuple(args.variants) if args.variants else None,
+        experiment_id=args.experiment_id,
     )
     print(json.dumps(results, indent=2))
 

@@ -97,7 +97,7 @@ def test_cluster64_benchmark_record_writes_run_indexed_manifest(
         variant_id="cluster64_canonical_sota_v5",
         variant_spec=CLUSTER64_VARIANTS["cluster64_canonical_sota_v5"],
         result=result,
-        report_path=report_path,
+        report_source=str(report_path),
         report=report,
     )
 
@@ -113,6 +113,7 @@ def test_cluster64_benchmark_record_writes_run_indexed_manifest(
         "artifact_name": "model",
     }
     assert manifest["metric"]["value"] == 0.5711996429072174
+    assert manifest["source_score_report"] == str(report_path)
     assert (
         tmp_path
         / "benchmarks/cluster64_hopfield/runs/k562_cluster64_hopfield_v5"
