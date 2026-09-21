@@ -296,6 +296,7 @@ def _build_unrotated_variant(
     # 6. Evaluate Hopfield
     evaluation_inputs = {
         "model": training.outputs["model"],
+        "test": sources.global_control_scoring_truth,
         "response_targets_metadata": sources.response_targets_metadata,
         "scoring_truth": sources.global_control_scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
@@ -327,6 +328,9 @@ def _build_unrotated_variant(
             ),
         ),
         metrics=(HOLD_PEARSON_DELTA,),
+        objective=max(HOLD_PEARSON_DELTA),
+        eval_id="cluster64_hopfield",
+        split_inputs=("scoring_truth",),
     )
 
     return variant(

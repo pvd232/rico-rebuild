@@ -479,6 +479,7 @@ def _build_cluster64_variant(
     # 6. Evaluate Hopfield
     evaluation_inputs: dict = {
         "model": training.outputs["model"],
+        "test": sources.scoring_truth,
         "response_targets_metadata": sources.response_targets_metadata,
         "scoring_truth": sources.scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
@@ -510,6 +511,9 @@ def _build_cluster64_variant(
             ),
         ),
         metrics=(HOLD_PEARSON_DELTA,),
+        objective=max(HOLD_PEARSON_DELTA),
+        eval_id="cluster64_hopfield",
+        split_inputs=("scoring_truth",),
     )
 
     return variant(

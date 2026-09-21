@@ -6,7 +6,7 @@ import yaml
 from viper.authoring import input as viper_input
 
 from rico.commands.run_ctrl19_substitution_hopfield import (
-    _variant_from_benchmark,
+    _variant_from_baseline,
     load_baseline_family64,
 )
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
@@ -37,24 +37,20 @@ def test_ctrl19_experiment_accepts_explicit_experiment_id() -> None:
     assert experiment.experiment_id == "k562_control_state_holdout_ctrl19_substitution"
 
 
-def test_variant_from_benchmark_uses_benchmark_yaml_value() -> None:
-    benchmark = {
-        "benchmark_id": "cluster64_hopfield",
+def test_variant_from_baseline_uses_baseline_config_value() -> None:
+    baseline = {
+        "pipeline_id": "cluster64_hopfield",
         "variant_id": "cluster64_reported_sota_lockdown",
     }
 
-    assert _variant_from_benchmark(benchmark) == "cluster64_reported_sota_lockdown"
+    assert _variant_from_baseline(baseline) == "cluster64_reported_sota_lockdown"
 
 
 def test_load_baseline_family64_reads_stored_pointer_from_benchmark() -> None:
     root = Path.cwd()
-    benchmark_yaml = root / (
-        "benchmarks/cluster64_hopfield/runs/k562_cluster64_hopfield_v8/"
-        "cluster64_reported_sota_lockdown/01M312TY65NTZ3TRFATG84ZV7T/"
-        "benchmark.yaml"
-    )
+    baseline_config = root / "benchmarks/cluster64_hopfield.baseline.yaml"
 
-    family64 = load_baseline_family64(root, benchmark_yaml)
+    family64 = load_baseline_family64(root, baseline_config)
 
     assert family64.artifact.stage_id == "build_multiplex_family64"
     assert family64.artifact.artifact_name == "prior"

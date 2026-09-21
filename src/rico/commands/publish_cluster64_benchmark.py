@@ -1,0 +1,293 @@
+"""Publish an official two-run VIPER benchmark for the cluster64 Hopfield model.
+
+Top-level functions:
+    `execute_official_cluster64_benchmark` runs the benchmark input publisher,
+    regenerated ctrl19, the benchmarked Hopfield candidate, and VIPER's
+    independent confirmation.
+    `main` parses CLI arguments and prints the benchmark result location.
+
+Example:
+    python -m rico.commands.publish_cluster64_benchmark \
+      --root . \
+      --device cuda \
+      --ctrl-clusters 64 \
+      --experiment-id k562_cluster64_hopfield_v12_official_k064_whitened \
+      --ctrl-experiment-id k562_control_state_holdout_official_k064_whitened
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any, Literal
+
+from viper import execution
+from viper.artifacts import StageArtifactRef
+from viper.authoring import experiment, plan, replicate, run_artifact, stage, variant
+from viper.authoring import input as viper_input
+from viper.benchmark import RunArtifactDraft, at_least, benchmark
+from viper.outputs import StageOutputs, output
+from viper.references import GitFileRef, GitSource
+from viper.repository import read_source
+from viper.runtime import (
+    CPUComputeSpec,
+    CUDAComputeSpec,
+    LocalEnvSpec,
+    observe_python_env,
+)
+
+from rico.artifact_loaders.path_file import load as load_path
+from rico.commands.run_ctrl19_substitution_hopfield import (
+    DEFAULT_BASELINE_CONFIG,
+    _load_yaml_mapping,
+    _variant_from_baseline,
+    load_baseline_family64,
+)
+from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
+from rico.experiments.cluster64_hopfield import (
+    CLUSTER64_VARIANTS,
+    Cluster64HopfieldSources,
+    Cluster64VariantSpec,
+    declare_cluster64_hopfield_experiment,
+)
+from rico.experiments.hopfield import HOLD_PEARSON_DELTA
+from rico.paths import CanonicalWorkspacePaths as Paths
+from rico.paths import require_canonical_input
+from rico.plans.ctrl19_holdout import ctrl19_holdout_plan
+from rico.stages.benchmark_inputs import publish_scoring_truth
+
+
+def _environment(root: Path, device: Literal["cpu", "cuda"]) -> LocalEnvSpec:
+    source = read_source(root)
+    compute = (
+        CPUComputeSpec()
+        if device == "cpu"
+        else CUDAComputeSpec(model="NVIDIA L4", count=1)
+    )
+    return LocalEnvSpec(
+        compute=compute,
+        lockfile=GitFileRef(
+            repository=source.repository,
+            commit=source.commit,
+            path="pyproject.toml",
+        ),
+        python_env=observe_python_env(),
+    )
+
+
+def _scoring_truth_artifact(
+    root: Path, source: GitSource, env: LocalEnvSpec
+) -> RunArtifactDraft:
+    scoring_truth_stage = stage(
+        publish_scoring_truth,
+        stage_id="publish_scoring_truth",
+        inputs={
+            "scoring_truth": require_canonical_input(
+                root,
+                "scoring_truth",
+                Paths.GLOBAL_CONTROL_SCORING_TRUTH,
+                "benchmark",
+            )
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "scoring_truth": output(
+                    path="inputs/benchmarks/cluster64_hopfield/global_control_scoring_truth.npz",
+                    loader=load_path,
+                    data_role="benchmark",
+                )
+            }
+        ),
+    )
+    scoring_truth_experiment = experiment(
+        experiment_id="k562_cluster64_hopfield_benchmark_inputs",
+        variants=(
+            variant(
+                "canonical",
+                stages=(scoring_truth_stage,),
+                estimator=scoring_truth_stage.outputs["scoring_truth"],
+            ),
+        ),
+        replicates=(replicate(seed=123_457),),
+    )
+    result = execution.run(
+        plan(experiment=scoring_truth_experiment, source=source, env=env),
+        repository_root=root,
+    )
+    if result.status != "succeeded":
+        raise RuntimeError(f"benchmark input publication failed: {result.status}")
+    return run_artifact(
+        result.reference,
+        StageArtifactRef(
+            stage_id="publish_scoring_truth",
+            artifact_name="scoring_truth",
+        ),
+        path="inputs/benchmarks/cluster64_hopfield/global_control_scoring_truth.npz",
+        data_role="benchmark",
+    )
+
+
+def execute_official_cluster64_benchmark(
+    *,
+    root: Path,
+    baseline_config: Path,
+    experiment_id: str,
+    ctrl_experiment_id: str,
+    device: Literal["cpu", "cuda"],
+    ctrl_clusters: int,
+    ctrl_cluster_whitening: bool,
+    threshold: float,
+) -> dict[str, Any]:
+    """Run and publish one official VIPER benchmark result."""
+    root = root.resolve()
+    baseline_path = (
+        baseline_config if baseline_config.is_absolute() else root / baseline_config
+    )
+    source = read_source(root)
+    env = _environment(root, device)
+    baseline = _load_yaml_mapping(baseline_path)
+    variant_id = _variant_from_baseline(baseline)
+    base_variant = CLUSTER64_VARIANTS[variant_id]
+    descriptor_dimensions = int(ctrl_clusters + 64 + 64)
+    variant_spec = Cluster64VariantSpec(
+        desc=base_variant.desc.model_copy(
+            update={
+                "cluster_dimensions": int(ctrl_clusters),
+                "dimensions": descriptor_dimensions,
+            }
+        ),
+        infer=base_variant.infer,
+    )
+    family64 = load_baseline_family64(root, baseline_path)
+    scoring_truth = _scoring_truth_artifact(root, source, env)
+
+    ctrl_plan = ctrl19_holdout_plan(
+        control_state=viper_input(
+            "control_state",
+            path="inputs/control_state/control_state.npz",
+            data_role="training",
+        ),
+        perturbation_splits=require_canonical_input(
+            root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
+        ),
+        family64=family64,
+        source=source,
+        env=env,
+        config=Ctrl19HoldoutConfig(
+            device=device,
+            clusters=ctrl_clusters,
+            cluster_whitening=ctrl_cluster_whitening,
+        ),
+        experiment_id=ctrl_experiment_id,
+    )
+    ctrl_result = execution.run(ctrl_plan, repository_root=root)
+    if ctrl_result.status != "succeeded":
+        raise RuntimeError(f"ctrl19 benchmark input run failed: {ctrl_result.status}")
+
+    ctrl19 = run_artifact(
+        ctrl_result.reference,
+        StageArtifactRef(
+            stage_id="predict_ctrl19_holdout",
+            artifact_name="ctrl19_holdout",
+        ),
+        path="inputs/control_state/ctrl19_holdout.npz",
+        data_role="training",
+    )
+    sources = Cluster64HopfieldSources(
+        ctrl19_holdout=ctrl19,
+        family64=family64,
+        response_targets=require_canonical_input(
+            root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
+        ),
+        response_targets_metadata=require_canonical_input(
+            root,
+            "response_targets_metadata",
+            Paths.RESPONSE_TARGET_BUNDLE_JSON,
+            "training",
+        ),
+        scoring_truth=scoring_truth,
+    )
+    experiment = declare_cluster64_hopfield_experiment(
+        sources,
+        device=device,
+        variant_keys=(variant_id,),
+        experiment_id=experiment_id,
+        variant_specs={variant_id: variant_spec},
+    )
+    selected_benchmark = benchmark(
+        benchmark_id="cluster64_hopfield",
+        eval_id="cluster64_hopfield",
+        test=scoring_truth,
+        splits={"scoring_truth": scoring_truth},
+        metrics=(HOLD_PEARSON_DELTA,),
+        criteria=(at_least(HOLD_PEARSON_DELTA, threshold),),
+    )
+    candidate = execution.run(
+        plan(
+            experiment=experiment,
+            variant=variant_id,
+            benchmark=selected_benchmark,
+            source=source,
+            env=env,
+        ),
+        repository_root=root,
+    )
+    if candidate.status != "succeeded":
+        raise RuntimeError(f"benchmark candidate run failed: {candidate.status}")
+    benchmark_result = execution.benchmark(
+        root,
+        candidate.path,
+        root / "benchmarks/cluster64_hopfield.spec.yaml",
+    )
+    return {
+        "candidate_run": str(candidate.path.relative_to(root)),
+        "benchmark_result": str(benchmark_result.path.relative_to(root)),
+        "benchmark_status": benchmark_result.status,
+        "ctrl19_run": str(ctrl_result.path.relative_to(root)),
+        "threshold": threshold,
+    }
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Publish an official VIPER cluster64_hopfield benchmark."
+    )
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--baseline-config", type=Path, default=DEFAULT_BASELINE_CONFIG)
+    parser.add_argument(
+        "--experiment-id",
+        default="k562_cluster64_hopfield_v12_official_k064_whitened",
+    )
+    parser.add_argument(
+        "--ctrl-experiment-id",
+        default="k562_control_state_holdout_official_k064_whitened",
+    )
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--ctrl-clusters", type=int, default=64)
+    parser.add_argument(
+        "--ctrl-cluster-whitening",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
+    parser.add_argument("--threshold", type=float, default=0.576)
+    return parser
+
+
+def main() -> None:
+    args = _parser().parse_args()
+    result = execute_official_cluster64_benchmark(
+        root=args.root,
+        baseline_config=args.baseline_config,
+        experiment_id=args.experiment_id,
+        ctrl_experiment_id=args.ctrl_experiment_id,
+        device=args.device,
+        ctrl_clusters=args.ctrl_clusters,
+        ctrl_cluster_whitening=args.ctrl_cluster_whitening,
+        threshold=args.threshold,
+    )
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

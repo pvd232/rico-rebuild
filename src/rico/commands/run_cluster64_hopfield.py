@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import yaml
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
@@ -26,10 +25,8 @@ from viper.runtime import (
 from rico.experiments.cluster64_hopfield import (
     CLUSTER64_VARIANTS,
     Cluster64HopfieldSources,
-    Cluster64VariantSpec,
     declare_cluster64_hopfield_experiment,
 )
-from rico.files import write_bytes_atomic
 from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
 from rico.plans.priors.multiplex_diffusion import (
@@ -130,87 +127,6 @@ def _repo_relative(root: Path, path: Path) -> str:
         return absolute.relative_to(root).as_posix()
     except ValueError:
         return absolute.as_posix()
-
-
-def _write_new_or_same(path: Path, raw: bytes) -> None:
-    """Write a local benchmark file without replacing different evidence."""
-    if path.exists():
-        if path.read_bytes() == raw:
-            return
-        raise FileExistsError(
-            f"benchmark file already exists with different bytes: {path}"
-        )
-    write_bytes_atomic(path, raw)
-
-
-def _cluster64_benchmark_dir(root: Path, result_path: Path) -> Path:
-    """Return the local benchmark directory for one cluster64 run."""
-    run_directory = _run_directory(root, result_path)
-    relative_run = run_directory.relative_to(root)
-    parts = relative_run.parts
-    if len(parts) != 5 or parts[0] != "experiments" or parts[2] != "runs":
-        raise ValueError(
-            "cluster64 run path is outside experiments/<id>/runs/<variant>/<run>"
-        )
-    _, experiment_id, _, variant_id, run_id = parts
-    return (
-        root
-        / "benchmarks"
-        / "cluster64_hopfield"
-        / "runs"
-        / experiment_id
-        / variant_id
-        / run_id
-    )
-
-
-def _write_cluster64_benchmark_record(
-    root: Path,
-    *,
-    variant_id: str,
-    variant_spec: Cluster64VariantSpec,
-    result: RunResult,
-    report_source: str,
-    report: dict[str, Any],
-) -> Path:
-    """Write the local cluster64 benchmark manifest and score report."""
-    benchmark_dir = _cluster64_benchmark_dir(root, result.path)
-    benchmark_report = benchmark_dir / "pearson_delta.json"
-    _write_new_or_same(
-        benchmark_report,
-        (json.dumps(report, indent=2, sort_keys=True) + "\n").encode(),
-    )
-    score = report.get("candidate", {}).get("pearson_delta")
-    record = {
-        "schema_version": 1,
-        "benchmark_id": "cluster64_hopfield",
-        "variant_id": variant_id,
-        "run_id": result.path.parent.name,
-        "status": result.status,
-        "resolved_run": _repo_relative(root, result.path),
-        "selected_model": {
-            "stage_id": "train_hopfield",
-            "artifact_name": "model",
-        },
-        "score_report": _repo_relative(root, benchmark_report),
-        "source_score_report": report_source,
-        "metric": {
-            "metric_id": "hold_pearson_delta",
-            "value": score,
-            "surface": report.get("scoring_surface"),
-            "function": report.get("scoring_function"),
-        },
-        "parameters": {
-            "descriptor": variant_spec.desc.model_dump(mode="python"),
-            "inference": variant_spec.infer.model_dump(mode="python"),
-        },
-    }
-    benchmark_yaml = benchmark_dir / "benchmark.yaml"
-    _write_new_or_same(
-        benchmark_yaml,
-        yaml.safe_dump(record, sort_keys=False).encode(),
-    )
-    return benchmark_yaml
 
 
 def execute_cluster64_pipeline(
@@ -345,16 +261,8 @@ def execute_cluster64_pipeline(
             val = rep.get("candidate", {}).get("pearson_delta", float("nan"))
             variant_scores[var_id] = val
             variant_reports[var_id] = rep
-            benchmark_path = _write_cluster64_benchmark_record(
-                root,
-                variant_id=var_id,
-                variant_spec=CLUSTER64_VARIANTS[var_id],
-                result=result,
-                report_source=report_source,
-                report=rep,
-            )
             print(f"  Holdout Pearson Delta: {val:.6f}")
-            print(f"  Local Benchmark: {_repo_relative(root, benchmark_path)}")
+            print(f"  PearsonDelta Report: {report_source}")
 
     print("\n=======================================================")
     print("192D CLUSTER-PROB HOPFIELD VARIANT COMPARISON:")

@@ -18,7 +18,7 @@ from viper.resume import (
     ResumeState,
     save_resume_state,
 )
-from viper.stages import StageContext, build, diagnostic, train
+from viper.stages import StageContext, build, diagnostic, eval, train
 
 from rico.domain.hopfield import (
     CANONICAL_SCORING_SURFACE,
@@ -417,7 +417,7 @@ def _prediction_payload(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]
         )
 
 
-@diagnostic(config=HopfieldEvaluationConfig)
+@eval(config=HopfieldEvaluationConfig)
 def evaluate_hopfield(context: StageContext[HopfieldEvaluationConfig]) -> None:
     """Score candidate and baselines on the same canonical global-control truth."""
 

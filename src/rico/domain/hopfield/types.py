@@ -10,6 +10,7 @@ from pydantic import Field
 from viper.config import (
     BuildConfig,
     DiagnosticConfig,
+    EvalConfig,
     TrainConfig,
 )
 from viper.metrics import Measurement
@@ -360,7 +361,7 @@ class HopfieldDiagnosticConfig(DiagnosticConfig):
     )
 
 
-class HopfieldEvaluationConfig(DiagnosticConfig):
+class HopfieldEvaluationConfig(EvalConfig):
     """Bind evaluation to the canonical global-control PearsonDelta surface."""
 
     scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = Field(

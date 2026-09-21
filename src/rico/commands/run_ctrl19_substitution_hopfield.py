@@ -1,18 +1,18 @@
-"""Run a control19-substitution Hopfield experiment from a benchmark YAML.
+"""Run a control19-substitution Hopfield experiment from a baseline config.
 
-This command reads a checked-in `cluster64_hopfield` benchmark record, rebuilds
+This command reads a checked-in `cluster64_hopfield` baseline config, rebuilds
 `ctrl19_holdout` with the current control-state code, and runs the same
-benchmark variant with the benchmark's non-descendant artifacts held fixed.
+variant with the baseline's non-descendant artifacts held fixed.
 
 Top-level functions:
-    `load_baseline_family64` verifies the benchmark's stored family64 pointer.
+    `load_baseline_family64` verifies the baseline's stored family64 pointer.
     `execute_ctrl19_substitution` runs ctrl19 generation and downstream Hopfield.
     `main` parses CLI arguments and prints a compact run summary.
 
 Example:
     python -m rico.commands.run_ctrl19_substitution_hopfield \
       --root . \
-      --benchmark-yaml benchmarks/cluster64_hopfield/runs/k562_cluster64_hopfield_v8/cluster64_reported_sota_lockdown/01M312TY65NTZ3TRFATG84ZV7T/benchmark.yaml \
+      --baseline-config benchmarks/cluster64_hopfield.baseline.yaml \
       --experiment-id k562_cluster64_hopfield_v9_ctrl19_substitution \
       --ctrl-experiment-id k562_control_state_holdout_ctrl19_substitution
 """
@@ -55,10 +55,7 @@ from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
 from rico.plans.ctrl19_holdout import ctrl19_holdout_plan
 
-DEFAULT_BENCHMARK_YAML = Path(
-    "benchmarks/cluster64_hopfield/runs/k562_cluster64_hopfield_v8/"
-    "cluster64_reported_sota_lockdown/01M312TY65NTZ3TRFATG84ZV7T/benchmark.yaml"
-)
+DEFAULT_BASELINE_CONFIG = Path("benchmarks/cluster64_hopfield.baseline.yaml")
 
 
 def _load_yaml_mapping(path: Path) -> dict[str, Any]:
@@ -68,30 +65,30 @@ def _load_yaml_mapping(path: Path) -> dict[str, Any]:
     return value
 
 
-def _baseline_run_dir(root: Path, benchmark: dict[str, Any]) -> Path:
-    resolved_run = benchmark.get("resolved_run")
+def _baseline_run_dir(root: Path, baseline: dict[str, Any]) -> Path:
+    resolved_run = baseline.get("resolved_run")
     if not isinstance(resolved_run, str):
-        raise ValueError("benchmark YAML is missing resolved_run")
+        raise ValueError("baseline config is missing resolved_run")
     run_dir = (root / resolved_run).parent
     if not run_dir.is_dir():
         raise FileNotFoundError(
-            f"benchmark resolved run directory is missing: {run_dir}"
+            f"baseline resolved run directory is missing: {run_dir}"
         )
     return run_dir
 
 
-def _variant_from_benchmark(benchmark: dict[str, Any]) -> str:
-    variant_id = benchmark.get("variant_id")
+def _variant_from_baseline(baseline: dict[str, Any]) -> str:
+    variant_id = baseline.get("variant_id")
     if not isinstance(variant_id, str):
-        raise ValueError("benchmark YAML is missing variant_id")
+        raise ValueError("baseline config is missing variant_id")
     if variant_id not in CLUSTER64_VARIANTS:
-        raise ValueError(f"unknown cluster64 variant in benchmark YAML: {variant_id}")
+        raise ValueError(f"unknown cluster64 variant in baseline config: {variant_id}")
     return variant_id
 
 
-def _stored_family64_input(root: Path, benchmark: dict[str, Any]) -> StoredInputRef:
+def _stored_family64_input(root: Path, baseline: dict[str, Any]) -> StoredInputRef:
     stage_spec = (
-        _baseline_run_dir(root, benchmark)
+        _baseline_run_dir(root, baseline)
         / "stages"
         / ("build_cluster64_descriptors/spec.yaml")
     )
@@ -108,12 +105,12 @@ def _stored_family64_input(root: Path, benchmark: dict[str, Any]) -> StoredInput
     return stored
 
 
-def load_baseline_family64(root: Path, benchmark_yaml: Path) -> RunArtifactDraft:
-    """Return the family64 artifact selected by one benchmark's stored pointer."""
-    benchmark = _load_yaml_mapping(benchmark_yaml)
-    if benchmark.get("benchmark_id") != "cluster64_hopfield":
-        raise ValueError("benchmark YAML must describe cluster64_hopfield")
-    stored = _stored_family64_input(root, benchmark)
+def load_baseline_family64(root: Path, baseline_config: Path) -> RunArtifactDraft:
+    """Return the family64 artifact selected by one baseline's stored pointer."""
+    baseline = _load_yaml_mapping(baseline_config)
+    if baseline.get("pipeline_id") != "cluster64_hopfield":
+        raise ValueError("baseline config must describe cluster64_hopfield")
+    stored = _stored_family64_input(root, baseline)
     fetcher = RunFetcher(root, LocalArtifactStore(root), "")
     if isinstance(stored.pointer, ResolvedArtifactPointerRef):
         pointer_raw = fetcher.read_verified(stored.pointer)
@@ -149,7 +146,7 @@ def _environment(root: Path, device: Literal["cpu", "cuda"]) -> LocalEnvSpec:
 def execute_ctrl19_substitution(
     *,
     root: Path,
-    benchmark_yaml: Path,
+    baseline_config: Path,
     experiment_id: str,
     ctrl_experiment_id: str,
     device: Literal["cpu", "cuda"] = "cpu",
@@ -158,11 +155,11 @@ def execute_ctrl19_substitution(
 ) -> dict[str, Any]:
     """Run current ctrl19 generation followed by the benchmarked cluster64 variant."""
     root = root.resolve()
-    benchmark_path = (
-        benchmark_yaml if benchmark_yaml.is_absolute() else root / benchmark_yaml
+    baseline_path = (
+        baseline_config if baseline_config.is_absolute() else root / baseline_config
     )
-    benchmark = _load_yaml_mapping(benchmark_path)
-    variant_id = _variant_from_benchmark(benchmark)
+    baseline = _load_yaml_mapping(baseline_path)
+    variant_id = _variant_from_baseline(baseline)
     base_variant = CLUSTER64_VARIANTS[variant_id]
     descriptor_dimensions = int(ctrl_clusters + 64 + 64)
     variant_spec = Cluster64VariantSpec(
@@ -176,7 +173,7 @@ def execute_ctrl19_substitution(
     )
     source = read_source(root)
     env = _environment(root, device)
-    family64 = load_baseline_family64(root, benchmark_path)
+    family64 = load_baseline_family64(root, baseline_path)
 
     ctrl_plan = ctrl19_holdout_plan(
         control_state=viper_input(
@@ -249,8 +246,8 @@ def execute_ctrl19_substitution(
         report, report_source = loaded_report
         score = report.get("candidate", {}).get("pearson_delta")
     return {
-        "benchmark_yaml": str(benchmark_path.relative_to(root)),
-        "baseline_run_id": benchmark.get("run_id"),
+        "baseline_config": str(baseline_path.relative_to(root)),
+        "baseline_id": baseline.get("baseline_id"),
         "variant_id": variant_id,
         "ctrl_clusters": ctrl_clusters,
         "ctrl_cluster_whitening": ctrl_cluster_whitening,
@@ -265,10 +262,10 @@ def execute_ctrl19_substitution(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Run a ctrl19 substitution from a cluster64 benchmark YAML."
+        description="Run a ctrl19 substitution from a cluster64 baseline config."
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--benchmark-yaml", type=Path, default=DEFAULT_BENCHMARK_YAML)
+    parser.add_argument("--baseline-config", type=Path, default=DEFAULT_BASELINE_CONFIG)
     parser.add_argument(
         "--experiment-id",
         default="k562_cluster64_hopfield_v9_ctrl19_substitution",
@@ -293,7 +290,7 @@ def main() -> None:
     args = _parser().parse_args()
     result = execute_ctrl19_substitution(
         root=args.root,
-        benchmark_yaml=args.benchmark_yaml,
+        baseline_config=args.baseline_config,
         experiment_id=args.experiment_id,
         ctrl_experiment_id=args.ctrl_experiment_id,
         device=args.device,
