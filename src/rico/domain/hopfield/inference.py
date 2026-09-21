@@ -8,6 +8,7 @@ import torch.nn.functional as functional
 
 from rico.domain.hopfield.model import HopfieldEncoder
 from rico.domain.hopfield.types import (
+    FAMILY64_WIDTH,
     SPLITS,
     HopfieldArrays,
     HopfieldInferenceConfig,
@@ -96,7 +97,7 @@ def _apply_prior_fusion(
     if not (config.prior_fusion_enabled and arrays.feature_dim >= 128):
         return prediction
 
-    prior_slice = slice(64, 128) if arrays.feature_dim >= 192 else slice(0, 64)
+    prior_slice = slice(arrays.feature_dim - FAMILY64_WIDTH, arrays.feature_dim)
     prior_fit = memory_features[:, prior_slice]
     prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
     i_mat = torch.eye(prior_fit.shape[1], device=device)

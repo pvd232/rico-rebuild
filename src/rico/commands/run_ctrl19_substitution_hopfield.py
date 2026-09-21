@@ -48,6 +48,7 @@ from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.cluster64_hopfield import (
     CLUSTER64_VARIANTS,
     Cluster64HopfieldSources,
+    Cluster64VariantSpec,
     declare_cluster64_hopfield_experiment,
 )
 from rico.paths import CanonicalWorkspacePaths as Paths
@@ -162,6 +163,17 @@ def execute_ctrl19_substitution(
     )
     benchmark = _load_yaml_mapping(benchmark_path)
     variant_id = _variant_from_benchmark(benchmark)
+    base_variant = CLUSTER64_VARIANTS[variant_id]
+    descriptor_dimensions = int(ctrl_clusters + 64 + 64)
+    variant_spec = Cluster64VariantSpec(
+        desc=base_variant.desc.model_copy(
+            update={
+                "cluster_dimensions": int(ctrl_clusters),
+                "dimensions": descriptor_dimensions,
+            }
+        ),
+        infer=base_variant.infer,
+    )
     source = read_source(root)
     env = _environment(root, device)
     family64 = load_baseline_family64(root, benchmark_path)
@@ -221,6 +233,7 @@ def execute_ctrl19_substitution(
         device=device,
         variant_keys=(variant_id,),
         experiment_id=experiment_id,
+        variant_specs={variant_id: variant_spec},
     )
     hopfield_plan = plan(
         experiment=experiment,

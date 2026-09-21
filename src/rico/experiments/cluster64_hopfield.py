@@ -1,4 +1,4 @@
-"""Declare the 192D cluster-prob Hopfield experiment (64D cluster + 64D SVD + 64D family)."""
+"""Declare the cluster-prob Hopfield experiment."""
 
 from __future__ import annotations
 
@@ -50,10 +50,10 @@ Artifact = StageInputDraft
 
 @dataclass(frozen=True, slots=True)
 class Cluster64HopfieldSources:
-    """Bind inputs used by the 192D cluster-prob Hopfield pipeline."""
+    """Bind inputs used by the cluster-prob Hopfield pipeline."""
 
     # Descriptor-build inputs
-    ctrl19_holdout: Artifact  # cluster_probability_{fit,tune,hold} (64D)
+    ctrl19_holdout: Artifact  # cluster_probability_{fit,tune,hold}
     family64: Artifact  # multiplex family64 gene prior (64D)
     response_targets: Artifact  # response target bundle
     response_targets_metadata: Artifact
@@ -332,9 +332,9 @@ def _build_cluster64_variant(
     sources: Cluster64HopfieldSources,
     device: Literal["cpu", "cuda"],
 ) -> VariantDraft:
-    """Construct stages for one 192D cluster-prob Hopfield variant."""
+    """Construct stages for one cluster-prob Hopfield variant."""
 
-    # 1. Build 192D cluster-prob descriptors
+    # 1. Build cluster-prob descriptors
     desc_stage = stage(
         cluster64_descriptors,
         stage_id="build_cluster64_descriptors",
@@ -347,12 +347,12 @@ def _build_cluster64_variant(
         outputs=StageOutputs.model_validate(
             {
                 "cluster64_descriptors": output(
-                    path=f"descriptors/{variant_id}_cluster64_192d.npz",
+                    path=f"descriptors/{variant_id}_cluster_descriptor.npz",
                     loader=load_path,
                     data_role="training",
                 ),
                 "cluster64_descriptors_metadata": output(
-                    path=f"descriptors/{variant_id}_cluster64_192d.json",
+                    path=f"descriptors/{variant_id}_cluster_descriptor.json",
                     loader=load_path,
                     data_role="training",
                 ),
@@ -537,12 +537,14 @@ def declare_cluster64_hopfield_experiment(
     device: Literal["cpu", "cuda"] = "cpu",
     experiment_id: str = "k562_cluster64_hopfield_v6",
     variant_keys: tuple[str, ...] | None = None,
+    variant_specs: dict[str, Cluster64VariantSpec] | None = None,
 ) -> ExperimentDraft:
-    """Declare the 192D cluster-prob Hopfield experiment across descriptor variants."""
+    """Declare the cluster-prob Hopfield experiment across descriptor variants."""
+    available = CLUSTER64_VARIANTS if variant_specs is None else variant_specs
     selected = (
-        CLUSTER64_VARIANTS
+        available
         if variant_keys is None
-        else {k: CLUSTER64_VARIANTS[k] for k in variant_keys if k in CLUSTER64_VARIANTS}
+        else {k: available[k] for k in variant_keys if k in available}
     )
     variant_drafts = [
         _build_cluster64_variant(

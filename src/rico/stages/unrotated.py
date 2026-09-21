@@ -1,4 +1,4 @@
-"""Expose 147D and 192D unrotated query construction as VIPER Build stages."""
+"""Expose unrotated query construction as VIPER Build stages."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def unrotated_descriptors(context: StageContext[UnrotatedDescriptorConfig]) -> N
 
 @build(config=Cluster64DescriptorConfig)
 def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> None:
-    """Build the 192D cluster-prob + SVD tail + family64 Hopfield query descriptor."""
+    """Build the cluster-prob + SVD tail + family64 Hopfield query descriptor."""
     result = build_cluster64_descriptors(
         response_targets_path=context.inputs["response_targets"],
         ctrl19_holdout_path=context.inputs["ctrl19_holdout"],
@@ -49,6 +49,8 @@ def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> N
         svd64_scale=context.config.svd64_scale,
         family64_scale=context.config.family64_scale,
         ridge_penalty=context.config.ridge_penalty,
+        expected_cluster_dimensions=context.config.cluster_dimensions,
+        expected_dimensions=context.config.dimensions,
     )
     write_cluster64_descriptors(
         context.outputs["cluster64_descriptors"],

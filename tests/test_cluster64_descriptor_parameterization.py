@@ -1,0 +1,130 @@
+"""Tests for variable-width cluster probability Hopfield descriptors."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from rico.domain.hopfield import HopfieldArrays, HopfieldInferenceConfig
+from rico.domain.hopfield.inference import _apply_prior_fusion
+from rico.domain.unrotated import build_cluster64_descriptors
+
+
+def _write_descriptor_inputs(tmp_path: Path, *, cluster_dimensions: int) -> tuple:
+    fit_count = 40
+    tune_count = 30
+    hold_count = 5
+    coefficient_width = 70
+
+    response_targets = tmp_path / "response_targets.npz"
+    np.savez(
+        response_targets,
+        response_rotation=np.eye(coefficient_width, dtype=np.float32),
+        control_coefficients_fit=np.arange(
+            fit_count * coefficient_width, dtype=np.float32
+        ).reshape(fit_count, coefficient_width),
+        control_coefficients_tune=np.arange(
+            tune_count * coefficient_width, dtype=np.float32
+        ).reshape(tune_count, coefficient_width),
+        perts_fit=np.asarray([f"fit_{i}" for i in range(fit_count)]),
+        perts_tune=np.asarray([f"tune_{i}" for i in range(tune_count)]),
+        perts_hold=np.asarray([f"hold_{i}" for i in range(hold_count)]),
+    )
+
+    holdout = tmp_path / "ctrl19_holdout.npz"
+    np.savez(
+        holdout,
+        cluster_probability_fit=np.full(
+            (fit_count, cluster_dimensions), 1.0 / cluster_dimensions, dtype=np.float32
+        ),
+        cluster_probability_tune=np.full(
+            (tune_count, cluster_dimensions),
+            1.0 / cluster_dimensions,
+            dtype=np.float32,
+        ),
+        cluster_probability_hold=np.full(
+            (hold_count, cluster_dimensions),
+            1.0 / cluster_dimensions,
+            dtype=np.float32,
+        ),
+    )
+
+    family64 = tmp_path / "family64.npz"
+    np.savez(
+        family64,
+        family64_fit=np.eye(fit_count, 64, dtype=np.float32),
+        family64_tune=np.eye(tune_count, 64, dtype=np.float32),
+        family64_hold_proxy=np.eye(hold_count, 64, dtype=np.float32),
+    )
+    return response_targets, holdout, family64
+
+
+def test_cluster_descriptor_width_follows_cluster_probability_width(
+    tmp_path: Path,
+) -> None:
+    response_targets, holdout, family64 = _write_descriptor_inputs(
+        tmp_path, cluster_dimensions=32
+    )
+
+    build = build_cluster64_descriptors(
+        response_targets_path=response_targets,
+        ctrl19_holdout_path=holdout,
+        family64_path=family64,
+        knn_k=4,
+        expected_cluster_dimensions=32,
+        expected_dimensions=160,
+    )
+
+    assert build.arrays["feature_fit"].shape == (40, 160)
+    assert build.arrays["feature_tune"].shape == (30, 160)
+    assert build.arrays["feature_hold_proxy"].shape == (5, 160)
+    assert build.metadata.cluster_dimensions == 32
+    assert build.metadata.dimensions == 160
+
+
+def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -> None:
+    feature = {
+        "fit": np.zeros((3, 160), dtype=np.float32),
+        "tune": np.zeros((1, 160), dtype=np.float32),
+        "hold": np.zeros((1, 160), dtype=np.float32),
+    }
+    feature["fit"][:, -64:-61] = np.eye(3, dtype=np.float32)
+    feature["hold"][0, -64] = 1.0
+    arrays = HopfieldArrays(
+        feature=feature,
+        coefficient={},
+        matched_delta={},
+        gene_shift={"hold": np.zeros((1, 2), dtype=np.float32)},
+        perturbations={},
+        genes=np.asarray(["g0", "g1"]),
+        response_decoder=np.zeros((2, 2), dtype=np.float32),
+        response_rotation=np.eye(2, dtype=np.float32),
+        bundle_digest="0" * 64,
+        response_target_bundle_id="bundle",
+        source_digests={},
+    )
+    config = HopfieldInferenceConfig(
+        prior_fusion_enabled=True,
+        prior_ridge_lambda=1.0e-6,
+        prior_blend_thresh=100.0,
+        prior_blend_weight=1.0,
+    )
+
+    fused = _apply_prior_fusion(
+        prediction=torch.zeros((1, 2), dtype=torch.float32),
+        query=torch.zeros((1, 4), dtype=torch.float32),
+        memory_features=torch.as_tensor(feature["fit"]),
+        memory_values=torch.tensor(
+            [[2.0, 0.0], [0.0, 3.0], [0.0, 0.0]], dtype=torch.float32
+        ),
+        memory_embedding=torch.zeros((3, 4), dtype=torch.float32),
+        arrays=arrays,
+        config=config,
+        split="hold",
+        device=torch.device("cpu"),
+    )
+
+    assert float(fused[0, 0]) > 1.9
+    assert abs(float(fused[0, 1])) < 1.0e-4

@@ -1,4 +1,4 @@
-"""Domain logic for the clean, rotation-free 147D and 192D Hopfield query representations."""
+"""Domain logic for clean, rotation-free Hopfield query representations."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ class UnrotatedDescriptorBuild:
 
 
 class Cluster64DescriptorMetadata(BaseModel):
-    """Bind 192D cluster-prob descriptor rows to exact axes and input digests."""
+    """Bind cluster-prob descriptor rows to exact axes and input digests."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -82,8 +82,8 @@ class Cluster64DescriptorMetadata(BaseModel):
     method: Literal["cluster64_svd_family64_v1"] = "cluster64_svd_family64_v1"
     hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
     retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_only"
-    dimensions: Literal[192] = 192
-    cluster_dimensions: Literal[64] = 64
+    dimensions: int = Field(ge=129)
+    cluster_dimensions: int = Field(ge=1)
     svd_dimensions: Literal[64] = 64
     family_dimensions: Literal[64] = 64
     fit_count: int = Field(gt=0)
@@ -102,7 +102,7 @@ class Cluster64DescriptorMetadata(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class Cluster64DescriptorBuild:
-    """Carry split 192D cluster-prob feature rows and their metadata."""
+    """Carry split cluster-prob feature rows and their metadata."""
 
     arrays: dict[str, np.ndarray]
     metadata: Cluster64DescriptorMetadata
@@ -383,6 +383,36 @@ def write_unrotated_descriptors(
 # ---------------------------------------------------------------------------
 
 
+def _validate_cluster_probabilities(
+    cluster_prob: dict[str, np.ndarray],
+    expected_cluster_dimensions: int | None,
+) -> int:
+    """Return the shared cluster probability width after contract checks."""
+    cluster_dimensions: int | None = None
+    for split, arr in cluster_prob.items():
+        if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
+            raise ValueError(f"cluster_probability_{split} must be a non-empty matrix")
+        if cluster_dimensions is None:
+            cluster_dimensions = int(arr.shape[1])
+        elif arr.shape[1] != cluster_dimensions:
+            raise ValueError(
+                f"cluster_probability_{split} width is {arr.shape[1]}, "
+                f"expected {cluster_dimensions}"
+            )
+        if not np.isfinite(arr).all():
+            raise ValueError(f"cluster_probability_{split} contains non-finite values")
+    if cluster_dimensions is None:
+        raise ValueError("cluster_probability inputs are missing")
+    if expected_cluster_dimensions is not None and (
+        cluster_dimensions != expected_cluster_dimensions
+    ):
+        raise ValueError(
+            f"cluster_probability width is {cluster_dimensions}, "
+            f"expected {expected_cluster_dimensions}"
+        )
+    return cluster_dimensions
+
+
 def build_cluster64_descriptors(
     *,
     response_targets_path: Path,
@@ -396,32 +426,23 @@ def build_cluster64_descriptors(
     svd64_scale: float = 1.0,
     family64_scale: float = 1.3,
     ridge_penalty: float = 1.0,
+    expected_cluster_dimensions: int | None = 64,
+    expected_dimensions: int | None = 192,
 ) -> Cluster64DescriptorBuild:
-    """Build the 192D cluster-prob + SVD tail + family64 Hopfield query space.
-
-    Replaces the 19D ctrl19 continuous z-scores with the 64D soft cluster assignment
-    posterior probabilities from the DistributionMLP.
-
-    Descriptor layout (192D total):
-        [ cluster_prob (64D) | unrotated SVD tail (64D) | family64 (64D) ]
-    """
+    """Build the cluster-prob + SVD tail + family64 Hopfield query space."""
     targets = _read_npz(response_targets_path)
     holdout = _read_npz(ctrl19_holdout_path)
     family = _read_npz(family64_path)
 
-    # 1. Load and validate 64D soft cluster probability vectors
+    # 1. Load and validate soft cluster probability vectors
     cluster_prob = {
         "fit": np.asarray(holdout["cluster_probability_fit"], dtype=np.float32),
         "tune": np.asarray(holdout["cluster_probability_tune"], dtype=np.float32),
         "hold": np.asarray(holdout["cluster_probability_hold"], dtype=np.float32),
     }
-    for split, arr in cluster_prob.items():
-        if arr.ndim != 2 or arr.shape[1] != 64:
-            raise ValueError(
-                f"cluster_probability_{split} must be (N, 64); got {arr.shape}"
-            )
-        if not np.isfinite(arr).all():
-            raise ValueError(f"cluster_probability_{split} contains non-finite values")
+    cluster_dimensions = _validate_cluster_probabilities(
+        cluster_prob, expected_cluster_dimensions
+    )
 
     # 2. Fit unrotated SVD basis
     proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(
@@ -470,7 +491,7 @@ def build_cluster64_descriptors(
     # 7. Normalize 64D family64 with scaling factor
     std_fam = _standardize(raw_fam, scale=float(family64_scale))
 
-    # 8. Concatenate into 192D query space: [cluster_prob | SVD tail | family64]
+    # 8. Concatenate into query space: [cluster_prob | SVD tail | family64]
     feature = {
         "feature_fit": np.concatenate(
             [std_clust["fit"], std_proj["fit"], std_fam["fit"]], axis=1
@@ -486,14 +507,22 @@ def build_cluster64_descriptors(
         "perts_hold": np.asarray(targets["perts_hold"]).astype(str),
     }
 
+    descriptor_width = int(cluster_dimensions + 64 + 64)
+    if expected_dimensions is not None and descriptor_width != expected_dimensions:
+        raise ValueError(
+            f"cluster descriptor width is {descriptor_width}, expected {expected_dimensions}"
+        )
     for split in ("fit", "tune", "hold"):
         key = "feature_hold_proxy" if split == "hold" else f"feature_{split}"
-        if feature[key].shape[1] != 192:
+        if feature[key].shape[1] != descriptor_width:
             raise ValueError(
-                f"cluster64 descriptor {split} width is {feature[key].shape[1]}, expected 192"
+                f"cluster descriptor {split} width is {feature[key].shape[1]}, "
+                f"expected {descriptor_width}"
             )
 
     metadata = Cluster64DescriptorMetadata(
+        dimensions=descriptor_width,
+        cluster_dimensions=cluster_dimensions,
         fit_count=int(feature["feature_fit"].shape[0]),
         tune_count=int(feature["feature_tune"].shape[0]),
         hold_count=int(feature["feature_hold_proxy"].shape[0]),
@@ -528,7 +557,7 @@ def write_cluster64_descriptors(
     metadata_destination: Path,
     build: Cluster64DescriptorBuild,
 ) -> None:
-    """Persist 192D cluster-prob descriptors and metadata atomically."""
+    """Persist cluster-prob descriptors and metadata atomically."""
     write_deterministic_npz(destination, **build.arrays)
     write_bytes_atomic(metadata_destination, model_json_bytes(build.metadata))
 
@@ -645,7 +674,7 @@ def load_cluster64_hopfield_arrays(
     response_targets_path: Path,
     response_targets_metadata_path: Path,
 ) -> HopfieldArrays:
-    """Assemble 192D query rows and training targets from cluster64 descriptors."""
+    """Assemble query rows and training targets from cluster64 descriptors."""
     return _load_descriptor_hopfield_arrays(
         descriptors_path=cluster64_descriptors_path,
         descriptor_source_key="cluster64_descriptors",

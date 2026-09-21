@@ -520,14 +520,18 @@ class UnrotatedDescriptorConfig(ViperBuildConfig):
 
 
 class Cluster64DescriptorConfig(ViperBuildConfig):
-    """Configure the 192D cluster-prob + SVD tail + family64 query space construction.
+    """Configure cluster-prob + SVD tail + family64 query space construction."""
 
-    Replaces the 19D ctrl19 z-score with the full 64D soft cluster probability
-    vector from the DistributionMLP, expanding the core from 83D to 128D and the
-    full unrotated descriptor from 147D to 192D.
-    """
-
-    dimensions: int = Field(default=192, ge=192, le=192)
+    dimensions: int = Field(
+        default=192,
+        ge=129,
+        description="Total descriptor width: cluster_dimensions + 64 SVD columns + 64 family64 columns.",
+    )
+    cluster_dimensions: int = Field(
+        default=64,
+        ge=1,
+        description="Expected width of the soft cluster probability block.",
+    )
     method: Literal["linear_ridge", "knn_retrieval"] = Field(
         default="knn_retrieval",
         description="Method used to estimate holdout response coordinates.",
@@ -551,7 +555,7 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
         default=1.0,
         ge=0.1,
         le=5.0,
-        description="Relative feature scale applied to the 64D cluster assignment probabilities.",
+        description="Relative feature scale applied to the cluster assignment probabilities.",
     )
     svd64_scale: float = Field(
         default=1.0,
