@@ -152,6 +152,8 @@ def execute_ctrl19_substitution(
     experiment_id: str,
     ctrl_experiment_id: str,
     device: Literal["cpu", "cuda"] = "cpu",
+    ctrl_clusters: int = 64,
+    ctrl_cluster_whitening: bool = True,
 ) -> dict[str, Any]:
     """Run current ctrl19 generation followed by the benchmarked cluster64 variant."""
     root = root.resolve()
@@ -176,7 +178,11 @@ def execute_ctrl19_substitution(
         family64=family64,
         source=source,
         env=env,
-        config=Ctrl19HoldoutConfig(device=device),
+        config=Ctrl19HoldoutConfig(
+            device=device,
+            clusters=ctrl_clusters,
+            cluster_whitening=ctrl_cluster_whitening,
+        ),
         experiment_id=ctrl_experiment_id,
     )
 
@@ -233,6 +239,8 @@ def execute_ctrl19_substitution(
         "benchmark_yaml": str(benchmark_path.relative_to(root)),
         "baseline_run_id": benchmark.get("run_id"),
         "variant_id": variant_id,
+        "ctrl_clusters": ctrl_clusters,
+        "ctrl_cluster_whitening": ctrl_cluster_whitening,
         "ctrl19_run": str(ctrl_result.path.relative_to(root)),
         "ctrl19_status": ctrl_result.status,
         "hopfield_run": str(hopfield_result.path.relative_to(root)),
@@ -259,6 +267,12 @@ def _parser() -> argparse.ArgumentParser:
         help="Control-state experiment directory for the regenerated ctrl19 artifact.",
     )
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--ctrl-clusters", type=int, default=64)
+    parser.add_argument(
+        "--ctrl-cluster-whitening",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
     return parser
 
 
@@ -270,6 +284,8 @@ def main() -> None:
         experiment_id=args.experiment_id,
         ctrl_experiment_id=args.ctrl_experiment_id,
         device=args.device,
+        ctrl_clusters=args.ctrl_clusters,
+        ctrl_cluster_whitening=args.ctrl_cluster_whitening,
     )
     print(json.dumps(result, indent=2, sort_keys=True))
 

@@ -32,6 +32,7 @@ class Ctrl19HoldoutConfig(EmbedConfig):
     epochs: int = Field(default=400, gt=0)
     learning_rate: float = Field(default=3.0e-4, gt=0.0)
     weight_decay: float = Field(default=1.0e-4, ge=0.0)
+    cluster_whitening: bool = True
     whitening_ridge: float = Field(default=1.0e-4, gt=0.0)
     target_smoothing: float = Field(default=1.0e-3, ge=0.0, lt=1.0)
     seed: int = 0
@@ -50,6 +51,7 @@ class Ctrl19HoldoutMetadata(BaseModel):
     tune_rows: int = Field(gt=0)
     hold_rows: int = Field(gt=0)
     hold_response_rows_read: Literal[0] = 0
+    cluster_whitening: bool = True
     selected_epoch: int = Field(ge=0)
     selected_tune_kl: float = Field(ge=0.0)
     array_sha256: dict[str, str]
@@ -169,23 +171,29 @@ def _cluster_targets(
     combined = np.concatenate((fit, tune), axis=0).astype(np.float64)
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
-    covariance = centered.T @ centered / float(combined.shape[0] - 1)
-    regularized = covariance + config.whitening_ridge * np.eye(
-        covariance.shape[0], dtype=np.float64
-    )
-    eigenvalues, eigenvectors = np.linalg.eigh(regularized)
-    order = np.argsort(eigenvalues)[::-1]
-    eigenvalues = eigenvalues[order]
-    eigenvectors = eigenvectors[:, order]
-    transform = eigenvectors @ np.diag(1.0 / np.sqrt(np.maximum(eigenvalues, 1.0e-12)))
-    whitened = centered @ transform
+    if config.cluster_whitening:
+        covariance = centered.T @ centered / float(combined.shape[0] - 1)
+        regularized = covariance + config.whitening_ridge * np.eye(
+            covariance.shape[0], dtype=np.float64
+        )
+        eigenvalues, eigenvectors = np.linalg.eigh(regularized)
+        order = np.argsort(eigenvalues)[::-1]
+        eigenvalues = eigenvalues[order]
+        eigenvectors = eigenvectors[:, order]
+        transform = eigenvectors @ np.diag(
+            1.0 / np.sqrt(np.maximum(eigenvalues, 1.0e-12))
+        )
+        clustered = centered @ transform
+    else:
+        transform = np.eye(centered.shape[1], dtype=np.float64)
+        clustered = centered
     clustering = KMeans(
         n_clusters=config.clusters,
         n_init=cast(Any, 20),
         max_iter=300,
         random_state=config.seed,
         algorithm="lloyd",
-    ).fit(whitened)
+    ).fit(clustered)
     raw_labels = clustering.labels_
     if raw_labels is None:
         raise RuntimeError("KMeans did not produce control-state labels")
@@ -363,6 +371,7 @@ def build_ctrl19_holdout(
         fit_rows=len(splits.fit),
         tune_rows=len(splits.tune),
         hold_rows=len(splits.hold),
+        cluster_whitening=config.cluster_whitening,
         selected_epoch=selected_epoch,
         selected_tune_kl=selected_tune,
         array_sha256={
