@@ -78,7 +78,7 @@ def _environment(root: Path, device: Literal["cpu", "cuda"]) -> LocalEnvSpec:
 
 def _scoring_truth_artifact(
     root: Path, source: GitSource, env: LocalEnvSpec
-) -> RunArtifactDraft:
+) -> tuple[RunArtifactDraft, RunArtifactDraft]:
     scoring_truth_stage = stage(
         publish_scoring_truth,
         stage_id="publish_scoring_truth",
@@ -117,15 +117,23 @@ def _scoring_truth_artifact(
     )
     if result.status != "succeeded":
         raise RuntimeError(f"benchmark input publication failed: {result.status}")
-    return run_artifact(
+    artifact = StageArtifactRef(
+        stage_id="publish_scoring_truth",
+        artifact_name="scoring_truth",
+    )
+    test = run_artifact(
         result.reference,
-        StageArtifactRef(
-            stage_id="publish_scoring_truth",
-            artifact_name="scoring_truth",
-        ),
-        path="inputs/benchmarks/cluster64_hopfield/global_control_scoring_truth.npz",
+        artifact,
+        path="inputs/benchmarks/cluster64_hopfield/test/global_control_scoring_truth.npz",
         data_role="benchmark",
     )
+    scoring_truth = run_artifact(
+        result.reference,
+        artifact,
+        path="inputs/benchmarks/cluster64_hopfield/splits/scoring_truth.npz",
+        data_role="benchmark",
+    )
+    return test, scoring_truth
 
 
 def execute_official_cluster64_benchmark(
@@ -160,7 +168,7 @@ def execute_official_cluster64_benchmark(
         infer=base_variant.infer,
     )
     family64 = load_baseline_family64(root, baseline_path)
-    scoring_truth = _scoring_truth_artifact(root, source, env)
+    benchmark_test, scoring_truth = _scoring_truth_artifact(root, source, env)
 
     ctrl_plan = ctrl19_holdout_plan(
         control_state=viper_input(
@@ -207,6 +215,7 @@ def execute_official_cluster64_benchmark(
             "training",
         ),
         scoring_truth=scoring_truth,
+        benchmark_test=benchmark_test,
     )
     experiment = declare_cluster64_hopfield_experiment(
         sources,
@@ -218,8 +227,8 @@ def execute_official_cluster64_benchmark(
     selected_benchmark = benchmark(
         benchmark_id="cluster64_hopfield",
         eval_id="cluster64_hopfield",
-        test=scoring_truth,
-        splits={"test": scoring_truth},
+        test=benchmark_test,
+        splits={"scoring_truth": scoring_truth},
         metrics=(HOLD_PEARSON_DELTA,),
         criteria=(at_least(HOLD_PEARSON_DELTA, threshold),),
     )

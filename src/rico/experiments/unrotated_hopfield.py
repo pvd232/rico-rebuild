@@ -57,6 +57,7 @@ class UnrotatedHopfieldSources:
     response_targets: Artifact
     response_targets_metadata: Artifact
     global_control_scoring_truth: Artifact
+    benchmark_test: Artifact | None = None
     original_phase1_predictions: Artifact | None = None
     mil_stack_bridge_predictions: Artifact | None = None
 
@@ -296,8 +297,9 @@ def _build_unrotated_variant(
     # 6. Evaluate Hopfield
     evaluation_inputs = {
         "model": training.outputs["model"],
-        "test": sources.global_control_scoring_truth,
+        "test": sources.benchmark_test or sources.global_control_scoring_truth,
         "response_targets_metadata": sources.response_targets_metadata,
+        "scoring_truth": sources.global_control_scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
     }
     if sources.original_phase1_predictions is not None:
@@ -329,7 +331,7 @@ def _build_unrotated_variant(
         metrics=(HOLD_PEARSON_DELTA,),
         objective=max(HOLD_PEARSON_DELTA),
         eval_id="cluster64_hopfield",
-        split_inputs=("test",),
+        split_inputs=("scoring_truth",),
     )
 
     return variant(
