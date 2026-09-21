@@ -219,7 +219,7 @@ def execute_official_cluster64_benchmark(
         benchmark_id="cluster64_hopfield",
         eval_id="cluster64_hopfield",
         test=scoring_truth,
-        splits={"scoring_truth": scoring_truth},
+        splits={"test": scoring_truth},
         metrics=(HOLD_PEARSON_DELTA,),
         criteria=(at_least(HOLD_PEARSON_DELTA, threshold),),
     )
