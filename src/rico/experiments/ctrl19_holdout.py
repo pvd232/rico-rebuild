@@ -21,6 +21,7 @@ def declare_ctrl19_holdout_experiment(
     perturbation_splits: StageInputDraft,
     family64: StageInputDraft,
     config: Ctrl19HoldoutConfig,
+    experiment_id: str = "k562_control_state_holdout",
 ) -> ExperimentDraft:
     prediction = stage(
         ctrl19_holdout,
@@ -47,7 +48,7 @@ def declare_ctrl19_holdout_experiment(
         ),
     )
     return experiment(
-        experiment_id="k562_control_state_holdout",
+        experiment_id=experiment_id,
         variants=(
             variant(
                 "canonical",

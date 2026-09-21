@@ -18,6 +18,7 @@ def ctrl19_holdout_plan(
     source: GitSource,
     env: EnvSpec,
     config: Ctrl19HoldoutConfig,
+    experiment_id: str = "k562_control_state_holdout",
 ) -> RunPlanDraft:
     return plan(
         experiment=declare_ctrl19_holdout_experiment(
@@ -25,6 +26,7 @@ def ctrl19_holdout_plan(
             perturbation_splits=perturbation_splits,
             family64=family64,
             config=config,
+            experiment_id=experiment_id,
         ),
         source=source,
         env=env,
