@@ -161,11 +161,11 @@ def execute_ctrl19_substitution(
     baseline = _load_yaml_mapping(baseline_path)
     variant_id = _variant_from_baseline(baseline)
     base_variant = CLUSTER64_VARIANTS[variant_id]
-    descriptor_dimensions = int(ctrl_clusters + 64 + 64)
+    descriptor_dimensions = ctrl_clusters + 64 + 64
     variant_spec = Cluster64VariantSpec(
         desc=base_variant.desc.model_copy(
             update={
-                "cluster_dimensions": int(ctrl_clusters),
+                "cluster_dimensions": ctrl_clusters,
                 "dimensions": descriptor_dimensions,
             }
         ),
