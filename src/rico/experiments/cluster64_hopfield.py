@@ -75,6 +75,42 @@ class Cluster64VariantSpec:
 
 CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
+    # Reported SOTA lockdown candidate (K=960, tau=[0.050, 0.400], residual ridge=25k)
+    # ---------------------------------------------------------------------------
+    "cluster64_reported_sota_lockdown": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_and_tune",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+        infer=HopfieldInferenceConfig(
+            topk=960,
+            adaptive_uncertainty_enabled=True,
+            adaptive_tau_min=0.050,
+            adaptive_tau_max=0.400,
+            adaptive_theta=0.70,
+            adaptive_kappa=25.0,
+            dual_space_enabled=True,
+            dual_space_base_weight=0.25,
+            dual_space_ood_weight=0.40,
+            dual_space_thresh=0.50,
+            prior_fusion_enabled=True,
+            prior_ridge_lambda=50.0,
+            prior_blend_thresh=0.45,
+            prior_blend_weight=0.30,
+            residual_correction_enabled=True,
+            residual_ridge_lambda=25000.0,
+            residual_weight=0.15,
+            snr_weighting_enabled=True,
+            snr_alpha=0.25,
+            snr_power=0.40,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
     # Canonical Winning SOTA v6 (Dual-Space Associative Memory + Residual Correction + SNR: 0.575366)
     # ---------------------------------------------------------------------------
     "cluster64_canonical_sota_v6_dual_space": Cluster64VariantSpec(

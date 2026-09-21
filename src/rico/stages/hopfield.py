@@ -21,7 +21,6 @@ from viper.resume import (
 from viper.stages import StageContext, build, diagnostic, train
 
 from rico.domain.hopfield import (
-    CANONICAL_EVALUATOR,
     CANONICAL_SCORING_SURFACE,
     HISTORICAL_MODEL_SOURCES,
     HISTORICAL_SOURCE_COMMIT,
@@ -48,7 +47,11 @@ from rico.domain.hopfield import (
     rowwise_mean_correlation,
     train_v1938_encoder,
 )
-from rico.eval.metrics import pearson_delta
+from rico.eval.metrics import (
+    pearson_delta,
+    resolve_pearson_delta_evaluator,
+    score_pearson_delta,
+)
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import sha256_file, typed_array_sha256
 
@@ -438,6 +441,9 @@ def evaluate_hopfield(context: StageContext[HopfieldEvaluationConfig]) -> None:
         )
         if input_name in context.inputs
     )
+    scoring_function, scoring_device = resolve_pearson_delta_evaluator(
+        context.config.evaluator
+    )
     for label, input_name in comparisons:
         prediction, perturbations, genes = _prediction_payload(
             context.inputs[input_name]
@@ -454,7 +460,11 @@ def evaluate_hopfield(context: StageContext[HopfieldEvaluationConfig]) -> None:
             raise HopfieldInputError(
                 f"{label} prediction shape differs from scoring truth"
             )
-        score = pearson_delta(prediction, truth)
+        score, scoring_function, scoring_device = score_pearson_delta(
+            prediction,
+            truth,
+            evaluator=context.config.evaluator,
+        )
         if not np.isfinite(score):
             raise HopfieldInputError(f"{label} PearsonDelta is not finite")
         reports[label] = {
@@ -476,7 +486,9 @@ def evaluate_hopfield(context: StageContext[HopfieldEvaluationConfig]) -> None:
         "schema_version": 1,
         "response_target_bundle_id": response_target_bundle_id,
         "metric": "PearsonDelta",
-        "scoring_function": CANONICAL_EVALUATOR,
+        "scoring_function": scoring_function,
+        "scoring_device": scoring_device,
+        "configured_evaluator": context.config.evaluator,
         "scoring_surface": CANONICAL_SCORING_SURFACE,
         "scoring_shape": list(truth.shape),
         **reports,

@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
+import torch
+
+NUMPY_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
+TORCH_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta_torch"
+AUTO_PEARSON_DELTA_EVALUATOR = "auto"
 
 
 def pearson_rows(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -26,3 +31,63 @@ def pearson_delta(pred_deltas: np.ndarray, true_deltas: np.ndarray) -> float:
     rows = np.asarray(rows, dtype=np.float64)
     rows = rows[np.isfinite(rows)]
     return float(np.mean(rows)) if int(rows.size) else float("nan")
+
+
+def pearson_delta_torch(
+    pred_deltas: np.ndarray,
+    true_deltas: np.ndarray,
+    *,
+    device: str = "cpu",
+) -> float:
+    """Calculate mean holdout Pearson Delta with torch tensor operations."""
+    execution_device = torch.device(device)
+    A = torch.as_tensor(pred_deltas, dtype=torch.float64, device=execution_device)
+    B = torch.as_tensor(true_deltas, dtype=torch.float64, device=execution_device)
+    if A.shape != B.shape or A.ndim != 2:
+        raise ValueError(
+            f"expected identical 2D shape, got A={list(A.shape)} B={list(B.shape)}"
+        )
+
+    A0 = A - A.mean(dim=1, keepdim=True)
+    B0 = B - B.mean(dim=1, keepdim=True)
+    den = torch.linalg.vector_norm(A0, dim=1) * torch.linalg.vector_norm(B0, dim=1)
+    rows = torch.sum(A0 * B0, dim=1) / torch.clamp(den, min=1.0e-8)
+    rows = rows[torch.isfinite(rows)]
+    if execution_device.type == "cuda":
+        torch.cuda.synchronize(execution_device)
+    return float(rows.mean().detach().cpu()) if int(rows.numel()) else float("nan")
+
+
+def resolve_pearson_delta_evaluator(
+    evaluator: str,
+) -> tuple[str, str]:
+    """Select the concrete PearsonDelta function and execution device."""
+    if evaluator == AUTO_PEARSON_DELTA_EVALUATOR:
+        if torch.cuda.is_available():
+            return TORCH_PEARSON_DELTA_EVALUATOR, "cuda"
+        return NUMPY_PEARSON_DELTA_EVALUATOR, "cpu"
+    if evaluator == TORCH_PEARSON_DELTA_EVALUATOR:
+        return evaluator, "cuda" if torch.cuda.is_available() else "cpu"
+    if evaluator in {
+        NUMPY_PEARSON_DELTA_EVALUATOR,
+        "src/mantra/eval/eval.py::pearson_delta",
+    }:
+        return NUMPY_PEARSON_DELTA_EVALUATOR, "cpu"
+    raise ValueError(f"unsupported PearsonDelta evaluator: {evaluator}")
+
+
+def score_pearson_delta(
+    pred_deltas: np.ndarray,
+    true_deltas: np.ndarray,
+    *,
+    evaluator: str = AUTO_PEARSON_DELTA_EVALUATOR,
+) -> tuple[float, str, str]:
+    """Score PearsonDelta and return score, concrete evaluator, and device."""
+    selected, device = resolve_pearson_delta_evaluator(evaluator)
+    if selected == TORCH_PEARSON_DELTA_EVALUATOR:
+        return (
+            pearson_delta_torch(pred_deltas, true_deltas, device=device),
+            selected,
+            device,
+        )
+    return pearson_delta(pred_deltas, true_deltas), selected, device

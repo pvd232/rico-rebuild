@@ -27,7 +27,9 @@ FAMILY64_WIDTH = 64
 RESPONSE_COORDINATE_COUNT = 210
 RESPONSE_GENE_COUNT = 5000
 CANONICAL_SCORING_SURFACE = "global_control_log1p_cp10k_pearson_delta"
-CANONICAL_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
+CANONICAL_EVALUATOR = "auto"
+NUMPY_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
+TORCH_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta_torch"
 HISTORICAL_SOURCE_COMMIT = "919db054d6b0a87815824a9e1702ad1e710632ff"
 HISTORICAL_MODEL_SOURCES = (
     "experiments/v1938_sota_clean_repro/src/step01/hopfield/encoder.py",
@@ -50,6 +52,8 @@ __all__ = (
     "RESPONSE_GENE_COUNT",
     "SPLITS",
     "TRAIN_SPLITS",
+    "NUMPY_PEARSON_DELTA_EVALUATOR",
+    "TORCH_PEARSON_DELTA_EVALUATOR",
     "VARIANT_ID",
     "HopfieldArrays",
     "HopfieldConstructionConfig",
@@ -364,7 +368,9 @@ class HopfieldEvaluationConfig(DiagnosticConfig):
         description="Named response surface supplied to the evaluation stage.",
     )
     evaluator: Literal[
+        "auto",
         "src/rico/eval/metrics.py::pearson_delta",
+        "src/rico/eval/metrics.py::pearson_delta_torch",
         "src/mantra/eval/eval.py::pearson_delta",
     ] = Field(
         default=CANONICAL_EVALUATOR,
