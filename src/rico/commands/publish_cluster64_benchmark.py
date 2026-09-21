@@ -23,12 +23,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
+from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import experiment, plan, replicate, run_artifact, stage, variant
 from viper.authoring import input as viper_input
 from viper.benchmark import RunArtifactDraft, at_least, benchmark
+from viper.execution._source import RunFetcher
+from viper.inputs import StoredInputRef
 from viper.outputs import StageOutputs, output
-from viper.references import GitFileRef, GitSource
+from viper.references import GitFileRef, GitSource, ResolvedArtifactPointerRef
 from viper.repository import read_source
 from viper.runtime import (
     CPUComputeSpec,
@@ -36,6 +38,8 @@ from viper.runtime import (
     LocalEnvSpec,
     observe_python_env,
 )
+from viper.serialization import parse_yaml_bytes
+from viper.storage import LocalArtifactStore
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.commands.run_ctrl19_substitution_hopfield import (
@@ -136,10 +140,44 @@ def _scoring_truth_artifact(
     return test, scoring_truth
 
 
+def _stored_artifact_input(
+    *,
+    root: Path,
+    run_resolved: Path,
+    stage_id: str,
+    input_name: str,
+) -> RunArtifactDraft:
+    run_path = run_resolved if run_resolved.is_absolute() else root / run_resolved
+    stage_spec = run_path.parent / "stages" / stage_id / "spec.yaml"
+    stage = _load_yaml_mapping(stage_spec)
+    inputs = stage.get("inputs")
+    if not isinstance(inputs, dict):
+        raise ValueError(f"stage spec is missing inputs: {stage_spec}")
+    selected = inputs.get(input_name)
+    if not isinstance(selected, dict):
+        raise ValueError(f"stage spec is missing {input_name} input: {stage_spec}")
+    stored = StoredInputRef.model_validate(selected)
+    if stored.kind != "stored":
+        raise ValueError(f"{input_name} input is not a stored artifact pointer")
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    if isinstance(stored.pointer, ResolvedArtifactPointerRef):
+        pointer_raw = fetcher.read_verified(stored.pointer)
+    else:
+        pointer_raw = fetcher(stored.pointer)
+    pointer = ArtifactPointer.model_validate(parse_yaml_bytes(pointer_raw))
+    return run_artifact(
+        pointer.run,
+        pointer.artifact,
+        path=stored.path,
+        data_role=stored.data_role,
+    )
+
+
 def execute_official_cluster64_benchmark(
     *,
     root: Path,
     baseline_config: Path,
+    ctrl19_source_run: Path | None,
     experiment_id: str,
     ctrl_experiment_id: str,
     device: Literal["cpu", "cuda"],
@@ -170,38 +208,49 @@ def execute_official_cluster64_benchmark(
     family64 = load_baseline_family64(root, baseline_path)
     benchmark_test, scoring_truth = _scoring_truth_artifact(root, source, env)
 
-    ctrl_plan = ctrl19_holdout_plan(
-        control_state=viper_input(
-            "control_state",
-            path="inputs/control_state/control_state.npz",
+    ctrl_result_path: Path | None = None
+    if ctrl19_source_run is None:
+        ctrl_plan = ctrl19_holdout_plan(
+            control_state=viper_input(
+                "control_state",
+                path="inputs/control_state/control_state.npz",
+                data_role="training",
+            ),
+            perturbation_splits=require_canonical_input(
+                root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
+            ),
+            family64=family64,
+            source=source,
+            env=env,
+            config=Ctrl19HoldoutConfig(
+                device=device,
+                clusters=ctrl_clusters,
+                cluster_whitening=ctrl_cluster_whitening,
+            ),
+            experiment_id=ctrl_experiment_id,
+        )
+        ctrl_result = execution.run(ctrl_plan, repository_root=root)
+        if ctrl_result.status != "succeeded":
+            raise RuntimeError(
+                f"ctrl19 benchmark input run failed: {ctrl_result.status}"
+            )
+        ctrl_result_path = ctrl_result.path
+        ctrl19 = run_artifact(
+            ctrl_result.reference,
+            StageArtifactRef(
+                stage_id="predict_ctrl19_holdout",
+                artifact_name="ctrl19_holdout",
+            ),
+            path="inputs/control_state/ctrl19_holdout.npz",
             data_role="training",
-        ),
-        perturbation_splits=require_canonical_input(
-            root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
-        ),
-        family64=family64,
-        source=source,
-        env=env,
-        config=Ctrl19HoldoutConfig(
-            device=device,
-            clusters=ctrl_clusters,
-            cluster_whitening=ctrl_cluster_whitening,
-        ),
-        experiment_id=ctrl_experiment_id,
-    )
-    ctrl_result = execution.run(ctrl_plan, repository_root=root)
-    if ctrl_result.status != "succeeded":
-        raise RuntimeError(f"ctrl19 benchmark input run failed: {ctrl_result.status}")
-
-    ctrl19 = run_artifact(
-        ctrl_result.reference,
-        StageArtifactRef(
-            stage_id="predict_ctrl19_holdout",
-            artifact_name="ctrl19_holdout",
-        ),
-        path="inputs/control_state/ctrl19_holdout.npz",
-        data_role="training",
-    )
+        )
+    else:
+        ctrl19 = _stored_artifact_input(
+            root=root,
+            run_resolved=ctrl19_source_run,
+            stage_id="build_cluster64_descriptors",
+            input_name="ctrl19_holdout",
+        )
     sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19,
         family64=family64,
@@ -253,7 +302,11 @@ def execute_official_cluster64_benchmark(
         "candidate_run": str(candidate.path.relative_to(root)),
         "benchmark_result": str(benchmark_result.path.relative_to(root)),
         "benchmark_status": benchmark_result.status,
-        "ctrl19_run": str(ctrl_result.path.relative_to(root)),
+        "ctrl19_run": (
+            str(ctrl_result_path.relative_to(root))
+            if ctrl_result_path is not None
+            else str(ctrl19_source_run)
+        ),
         "threshold": threshold,
     }
 
@@ -264,6 +317,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--baseline-config", type=Path, default=DEFAULT_BASELINE_CONFIG)
+    parser.add_argument("--ctrl19-source-run", type=Path)
     parser.add_argument(
         "--experiment-id",
         default="k562_cluster64_hopfield_v12_official_k064_whitened",
@@ -288,6 +342,7 @@ def main() -> None:
     result = execute_official_cluster64_benchmark(
         root=args.root,
         baseline_config=args.baseline_config,
+        ctrl19_source_run=args.ctrl19_source_run,
         experiment_id=args.experiment_id,
         ctrl_experiment_id=args.ctrl_experiment_id,
         device=args.device,
