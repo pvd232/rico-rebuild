@@ -1,0 +1,312 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-09-21T06:07:38.952305Z'
+completed_at: '2026-09-21T06:11:37.084263Z'
+resolved_stages:
+- stage_id: build_cluster64_descriptors
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 131bc6d6f5f47b6cf9828ebb1c2dce3e6e08190c8bfec931c2b9ae000b84543d
+  resolved_spec:
+    sha256: 726ac5e54b58ea677915d16b6929b6d95992542f0927a2a3c8ff9c05a6a8232a
+    bytes: 15917
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/build_cluster64_descriptors/resolved.yaml
+- stage_id: construct_hopfield
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 29e52034a86cfc79b35b2b12f12c6bc8496a88b6990619bc44e9e4c266c67656
+  resolved_spec:
+    sha256: 0438aaa542aefe1e72ba169c3dc70f417a13fe5072507951dc2e03e9511b7d2c
+    bytes: 15186
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/construct_hopfield/resolved.yaml
+- stage_id: train_hopfield
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: fdbdc7518df776a80e7fcf2de819edbd5ad996163f202bded3e10ba5a17c250f
+  resolved_spec:
+    sha256: 4aee35d2c108eff727a51e04dfbee52f526c1021cb8541b4a482067897105ebd
+    bytes: 21863
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/train_hopfield/resolved.yaml
+- stage_id: infer_hopfield
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: dc822fd55d86a872b20c8bf1fc35266aac125173326ad15e39c1371c45533447
+  resolved_spec:
+    sha256: 2706f9fadc40b6586ebd3230571f192d9696b9da61d414a03ba57a7c0381277f
+    bytes: 15576
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/infer_hopfield/resolved.yaml
+- stage_id: diagnose_hopfield
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 0c84b5ebf4bacb101215da4c8bba71f2fd571faad012c45c544ff0315b5be1a2
+  resolved_spec:
+    sha256: 99e01befd0afb131a300bee64292353cffe7e6b5eae817d9087a9c7721a2bda5
+    bytes: 16104
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/diagnose_hopfield/resolved.yaml
+- stage_id: evaluate_hopfield
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 6bceca8e4ce84fff0aa0d6eeca2d10e168e13edb3a5b6857f5284ee2eb5aa86c
+  resolved_spec:
+    sha256: 9e77cb5d43941d7850cda4a2a71fecb7647328a8d45ae026c984a4fad00e8de8
+    bytes: 14825
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/evaluate_hopfield/resolved.yaml
+invocations:
+- sha256: c11e4305ea0fa7f79500210d7ce29f8d40d6a448e255ac0499093fa2c53ca614
+  bytes: 2814
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: b6a436c00ddc5252660020b38e1d28dd083c027829fe4c95a92a6ed323691bb2
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/build_cluster64_descriptors.yaml
+  kind: stage_invocation
+- sha256: 8d3fb9634e8c57b330d1a8e266ecb1c6a24154d9e8536597c42550142fc9a2c1
+  bytes: 2947
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 73003ebfd4da2b3f0afc69ef3aad8ea95d0222527f49b745b15788690a49ac58
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/construct_hopfield.yaml
+  kind: stage_invocation
+- sha256: 658cf59166ac8ffe8abcbb61d15f7932de2f283e24bd2dd9730f48803f217274
+  bytes: 3820
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: b0ed19b26d1d19748953cbe4d6f28fcdd0115da172b81a854b4a1ce9b5974885
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/train_hopfield.yaml
+  kind: stage_invocation
+- sha256: 01a8a15e8319f5ee7833d5c6673e542e94ac4c732ea60b38f7cb5bb136865c20
+  bytes: 3128
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 623e07fe9c69e831fe9e96c619e288685284f366ae7ba50cb2ef911484df70ab
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/infer_hopfield.yaml
+  kind: stage_invocation
+- sha256: 48577bdb6ba097c3db872f9f1543309be828fdb3f5f9a807f2cc028ddca3c150
+  bytes: 3428
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 775c8f71e9c76a7245f39d4aef42f2304e7123b3b9895494b8c55759e4bb6afd
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/diagnose_hopfield.yaml
+  kind: stage_invocation
+- sha256: 456eb1ec525792c661610e32137b7769e1d349984b26a98b83f15cbb4baed998
+  bytes: 2855
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: e9f79598370a77220724163b97e49b831a0df12245a654b38aaadd229e3cda8b
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/invocations/evaluate_hopfield.yaml
+  kind: stage_invocation
+journal:
+  sha256: 0b0af7fb95e7f846d51760d7a9ab2ccb05e92a7753bf0ba8161f6aa5e8356603
+  bytes: 2818
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: 2671d3eee6a11eb211fcec65fb8b56fe773a4d6b43dc4870c9d278b24d6453fc
+  bytes: 214
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/measurements/evaluate_hopfield.hold_pearson_delta.jsonl
+- sha256: c76830be46a6a5690d4affbef8519612a18b2ffa87f0dc0f9ee1caf0e459f48f
+  bytes: 2175
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/measurements/train_hopfield.tune_coefficient_correlation.jsonl
+metric_verification_files:
+- sha256: e30293ece80c352c9b191a2e647bdb1058a4c6007cac51bdbcf0973a0434c081
+  bytes: 17689
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/metric_verification/evaluate_hopfield.hold_pearson_delta.yaml
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/build_cluster64_descriptors.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/build_cluster64_descriptors.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/construct_hopfield.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/construct_hopfield.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/diagnose_hopfield.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/diagnose_hopfield.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/evaluate_hopfield.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/evaluate_hopfield.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/infer_hopfield.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/infer_hopfield.stdout.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/train_hopfield.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ce9f6e0ccdca2c1db1cef66d0424b59fa10287812016574d5093fb0b21fb6981
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/attempts/1/logs/train_hopfield.stdout.log
+failure: null

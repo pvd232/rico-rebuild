@@ -1,0 +1,91 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  initialized_encoder:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/artifacts/construct_hopfield/initialized_encoder/hopfield/construction/initialized_encoder.pt
+    relative_path: hopfield/construction/initialized_encoder.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  memory_layout:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/artifacts/construct_hopfield/memory_layout/hopfield/construction/memory_layout.npz
+    relative_path: hopfield/construction/memory_layout.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  construction_record:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/artifacts/construct_hopfield/construction_record/hopfield/construction/construction.json
+    relative_path: hopfield/construction/construction.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/hopfield.py
+  symbol: construct_hopfield
+  sha256: 3b808a7aa4e3ced7ef2971a07bdb5b1b2fd596411b5ecc2a41e4d25c77de5537
+  bytes: 18859
+  dependencies:
+  - path: src/rico/domain/hopfield/loading.py
+    sha256: 5f82afdbd551d151897f44f2bc03a13abe26cdad481555fc5eb070087032ac12
+    bytes: 13131
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 34a5174e517ba83f08ef716bdc2c3ac20136efed884657ddc624c1b3f8e9d53c
+    bytes: 3960
+  - path: src/rico/domain/response_targets.py
+    sha256: c1a634cb4884323f5f808fb412b763d2252ed734fe5dfb1d97262119809edbf8
+    bytes: 49968
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+config_type:
+  owner: workspace
+  path: src/rico/domain/hopfield/types.py
+  symbol: HopfieldConstructionConfig
+  sha256: 82856b12f95264261a9705dcd0adee3784a0eea6884443a6e1da21fb480e65b5
+  bytes: 13699
+  definition_sha256: 7d4dc8b02b367a2c969a3b949dfdd80ff0ce0bfebe15f2b16f709886b6ec81f6
+  schema_sha256: 63acc0d8b313b7ac93ac1bf5c86ff1416ee6ff84d91271c30b17eaef8c8cd5ec
+reuse: never
+file_access: unrestricted
+inputs:
+  unrotated_descriptors:
+    kind: future
+    producer_stage_id: build_cluster64_descriptors
+    name: cluster64_descriptors
+  response_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.npz
+    data_role: training
+  response_targets_metadata:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.json
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  variant_id: mixed_src_snk_ripple_raw_pen1_base_lr2e4
+  seed: 123457
+  hidden_dim: 384
+  latent_dim: 128
+  family64_scale: 1.3

@@ -1,0 +1,20 @@
+schema_version: 2
+experiment_id: k562_control_state_holdout_ctrl19_substitution
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: embed
+  stage_id: predict_ctrl19_holdout
+  config:
+    schema_version: 2
+    device: cpu
+    clusters: 64
+    hidden_width: 256
+    hidden_depth: 2
+    dropout: 0.1
+    epochs: 400
+    learning_rate: 0.0003
+    weight_decay: 0.0001
+    whitening_ridge: 0.0001
+    target_smoothing: 0.001
+    seed: 0

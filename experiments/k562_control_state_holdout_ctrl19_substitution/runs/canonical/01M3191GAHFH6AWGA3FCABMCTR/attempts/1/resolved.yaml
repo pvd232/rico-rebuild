@@ -1,0 +1,67 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: succeeded
+started_at: '2026-09-21T06:04:29.602654Z'
+completed_at: '2026-09-21T06:07:06.441081Z'
+resolved_stages:
+- stage_id: predict_ctrl19_holdout
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: a7a8ed0c2b915b80aa46da01c3cc56c35f0f15473ed28f33cb5d648c5052f160
+  resolved_spec:
+    sha256: 4d44d3012866fbb02bf9702a2007e4f54fc02e0548d4aef0660994c76f206ef6
+    bytes: 14537
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/stages/predict_ctrl19_holdout/resolved.yaml
+invocations:
+- sha256: 95dfa8788056a4228c72cbb2fb6a640ef71a3e2d153688b8388e1f3f936106b6
+  bytes: 2494
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: d64d645eec33fda8ad6594006e1b3791827d3eb6bf9a0a85f8063fd7bec5b06f
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/attempts/1/invocations/predict_ctrl19_holdout.yaml
+  kind: stage_invocation
+journal:
+  sha256: fb522b0209aeff7218f48b5d2a68b1fda8c7d8f2824e275e2b5d476179767908
+  bytes: 1140
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 08101f61943aed5bf6d5b0afe84a43aa9b199fdc7d99615a78ab7b5ac705ae5d
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 08101f61943aed5bf6d5b0afe84a43aa9b199fdc7d99615a78ab7b5ac705ae5d
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/attempts/1/logs/predict_ctrl19_holdout.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 08101f61943aed5bf6d5b0afe84a43aa9b199fdc7d99615a78ab7b5ac705ae5d
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/attempts/1/logs/predict_ctrl19_holdout.stdout.log
+failure: null

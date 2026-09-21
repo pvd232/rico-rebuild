@@ -1,0 +1,112 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  cluster64_descriptors:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_reported_sota_lockdown_cluster64_192d.npz
+    relative_path: descriptors/cluster64_reported_sota_lockdown_cluster64_192d.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  cluster64_descriptors_metadata:
+    kind: file
+    path: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/artifacts/build_cluster64_descriptors/cluster64_descriptors_metadata/descriptors/cluster64_reported_sota_lockdown_cluster64_192d.json
+    relative_path: descriptors/cluster64_reported_sota_lockdown_cluster64_192d.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/unrotated.py
+  symbol: cluster64_descriptors
+  sha256: b545c3754749a8e8542a8e43d6fbf732f27e4f116637a0fe91a06771c6abdfa6
+  bytes: 2283
+  dependencies:
+  - path: src/rico/domain/control_programs.py
+    sha256: 3cbc06ea4259172aa2063c60a1de12d8ca1da94c172e8a84ceb3853358021335
+    bytes: 43191
+  - path: src/rico/domain/hopfield/loading.py
+    sha256: 5f82afdbd551d151897f44f2bc03a13abe26cdad481555fc5eb070087032ac12
+    bytes: 13131
+  - path: src/rico/domain/unrotated.py
+    sha256: d81cfce67d89648a1e82c1f0ca23488eee296aa3b1e40aa39bd272a33c564e92
+    bytes: 24088
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+  - path: src/rico/serialization.py
+    sha256: 53618d1d04e734019aad56535e590475377a2179a63d7102034c28edfad367e2
+    bytes: 1179
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: Cluster64DescriptorConfig
+  sha256: 78a2ec843c76bae99d941e758d1d5c7414b282ac2f6a8d91dfc236a678f8d2f0
+  bytes: 19108
+  definition_sha256: 80e6ffa9f867a80ba1fbc0f823ab7e082eac5129afd0a5ec003e164bf4b761a7
+  schema_sha256: 3ce4b028eba71771fa8b6eac89456354581f5bf20a69fdc982be16a2f109d65f
+reuse: never
+file_access: unrestricted
+inputs:
+  ctrl19_holdout:
+    kind: stored
+    pointer:
+      sha256: 4151479ee4aa443f4b46c1c033e77a225ebcc96f6fff1b736324f4aca01e48ff
+      bytes: 573
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: pvd232
+        workspace: rico_rebuild
+        revision: 98c3bcd1d6d3d5780272d0b44c957560fc748d004a035f69a5c468df89821c5a
+        path: .viper/pointers/b052ca6bf2c8630e8dd95f12d77c26c47943710e4621a3ac1ed18a5a1d943f1e/predict_ctrl19_holdout/ctrl19_holdout.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/control_state/ctrl19_holdout.npz
+    data_role: training
+    materialization: attempt_workspace
+  family64:
+    kind: stored
+    pointer:
+      sha256: f84431f297a43083b0e42f86f201e967fcf3be7cfb141cab9387f0fd234e4844
+      bytes: 575
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: pvd232
+        workspace: rico_rebuild
+        revision: d3c1f113c98f4633164c17e4f874af6b9d38e9e5eb4aa449874938b6c3632f84
+        path: .viper/pointers/c0aca636160f72f919d259ce42320e8185d2f92d7d04a16b1f883dbe8e0fd647/build_multiplex_family64/prior.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/family64.npz
+    data_role: training
+    materialization: attempt_workspace
+  response_targets:
+    kind: external
+    source:
+      kind: local
+      path: inputs/regenerated/response_target_bundle.npz
+    data_role: training
+input_roots: any
+config:
+  schema_version: 2
+  dimensions: 192
+  method: knn_retrieval
+  retrieval_pool: fit_and_tune
+  knn_k: 16
+  knn_temperature: 0.18
+  cluster64_scale: 1.5
+  svd64_scale: 0.4
+  family64_scale: 1.4
+  ridge_penalty: 1.0

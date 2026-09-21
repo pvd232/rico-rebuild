@@ -1,0 +1,101 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  ctrl19_holdout:
+    kind: file
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/artifacts/predict_ctrl19_holdout/ctrl19_holdout/control_state/ctrl19_holdout.npz
+    relative_path: control_state/ctrl19_holdout.npz
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+  ctrl19_holdout_metadata:
+    kind: file
+    path: experiments/k562_control_state_holdout_ctrl19_substitution/runs/canonical/01M3191GAHFH6AWGA3FCABMCTR/artifacts/predict_ctrl19_holdout/ctrl19_holdout_metadata/control_state/ctrl19_holdout.json
+    relative_path: control_state/ctrl19_holdout.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+      bytes: 317
+    data_role: training
+implementation:
+  path: src/rico/stages/ctrl19_holdout.py
+  symbol: ctrl19_holdout
+  sha256: 6a152bb44790ec7423434d6fd49f2ce865d92c53fb78afb5837c88c32fd6e792
+  bytes: 718
+  dependencies:
+  - path: src/rico/domain/control_programs.py
+    sha256: 3cbc06ea4259172aa2063c60a1de12d8ca1da94c172e8a84ceb3853358021335
+    bytes: 43191
+  - path: src/rico/domain/control_state.py
+    sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+  - path: src/rico/serialization.py
+    sha256: 53618d1d04e734019aad56535e590475377a2179a63d7102034c28edfad367e2
+    bytes: 1179
+config_type:
+  owner: workspace
+  path: src/rico/domain/ctrl19_holdout.py
+  symbol: Ctrl19HoldoutConfig
+  sha256: 645ec9767da269d0be2fd5c77e13c64a039a7cd310fe98bcfd01cde0de7bb9ee
+  bytes: 14580
+  definition_sha256: 2adc3ccf296ba642a185ec636aba46759105b5084bde9cbc0e957de443c3ea08
+  schema_sha256: 3abd653107c040cbcad8324f3601e1a43436e2b2560b292d1bb1c4553548f509
+reuse: never
+file_access: unrestricted
+inputs:
+  control_state:
+    kind: external
+    source:
+      kind: local
+      path: inputs/control_state/control_state.npz
+    data_role: training
+  perturbation_splits:
+    kind: external
+    source:
+      kind: local
+      path: inputs/splits/perturbation_splits.json
+    data_role: training
+  family64:
+    kind: stored
+    pointer:
+      sha256: f84431f297a43083b0e42f86f201e967fcf3be7cfb141cab9387f0fd234e4844
+      bytes: 575
+      stored_at:
+        kind: gcs
+        bucket: mantra-mlfg-prod-uscentral1-8e7a
+        prefix: viper
+        owner: pvd232
+        workspace: rico_rebuild
+        revision: d3c1f113c98f4633164c17e4f874af6b9d38e9e5eb4aa449874938b6c3632f84
+        path: .viper/pointers/c0aca636160f72f919d259ce42320e8185d2f92d7d04a16b1f883dbe8e0fd647/build_multiplex_family64/prior.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/hopfield/family64.npz
+    data_role: training
+    materialization: attempt_workspace
+input_roots: any
+objective: null
+config:
+  schema_version: 2
+  device: cpu
+  clusters: 64
+  hidden_width: 256
+  hidden_depth: 2
+  dropout: 0.1
+  epochs: 400
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  whitening_ridge: 0.0001
+  target_smoothing: 0.001
+  seed: 0
