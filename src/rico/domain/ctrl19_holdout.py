@@ -15,7 +15,9 @@ from torch.nn import functional as F
 from viper.config import EmbedConfig
 
 from rico.domain.control_programs import write_deterministic_npz
-from rico.domain.control_state import read_perturbation_split_order
+from rico.domain.control_state import (
+    read_perturbation_split_order,
+)
 from rico.files import write_bytes_atomic
 from rico.hashing import typed_array_sha256
 from rico.serialization import model_json_bytes
@@ -83,23 +85,37 @@ class _DistributionMLP(nn.Module):
 
 def _mean_ctrl19_by_perturbation(
     path: Path,
-    fit: tuple[str, ...],
-    tune: tuple[str, ...],
-) -> tuple[np.ndarray, np.ndarray]:
+    fit: tuple[str, ...],  # n_perts_fit
+    tune: tuple[str, ...],  # n_perts_tune
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     with np.load(path, allow_pickle=False) as archive:
-        coefficients = np.asarray(archive["coefficients"], dtype=np.float32)
-        labels = np.asarray(archive["perturbation_labels"]).astype(str)
-        split_labels = np.asarray(archive["split_labels"]).astype(str)
+        coefficients = np.asarray(
+            archive["coefficients"], dtype=np.float32
+        )  # n_cells x perts
+        labels = np.asarray(archive["perturbation_labels"]).astype(
+            str
+        )  # n_cells x perts
+        split_labels = np.asarray(archive["split_labels"]).astype(
+            str
+        )  # n_cells x perts
     if coefficients.ndim != 2 or coefficients.shape[1] == 0:
         raise ValueError("control-state coefficients must be a nonempty matrix")
 
-    ordered_keys = tuple(("fit", value) for value in fit) + tuple(
-        ("tune", value) for value in tune
+    ordered_keys = (
+        tuple(("fit", value) for value in fit)
+        + tuple(
+            ("tune", value)
+            for value in tune  # tuple with n_perts fit+tune, x[0] = "fit" | "tune", x[1] = pert label
+        )
     )
-    key_to_index = {key: index for index, key in enumerate(ordered_keys)}
+    key_to_index = {
+        key: index for index, key in enumerate(ordered_keys)
+    }  # dict.key = ordered_keys.val, dict.val = ordered_keys.index ( enumerate )
     selected_rows: list[int] = []
     group_indices: list[int] = []
-    for row, (split, perturbation) in enumerate(zip(split_labels, labels, strict=True)):
+    for row, (split, perturbation) in enumerate(
+        zip(split_labels, labels, strict=True)
+    ):  # tuple[int, tuple[("fit", APOE)]]
         index = key_to_index.get((str(split), str(perturbation)))
         if index is not None:
             selected_rows.append(row)
@@ -112,7 +128,7 @@ def _mean_ctrl19_by_perturbation(
         missing = [ordered_keys[index] for index in np.flatnonzero(counts == 0)]
         raise ValueError(f"control state lacks perturbations: {missing[:8]}")
     means = (sums / counts[:, None]).astype(np.float32)
-    return means[: len(fit)], means[len(fit) :]
+    return (means[: len(fit)], means[len(fit) :], groups)
 
 
 def _load_family64(
@@ -270,15 +286,56 @@ def build_ctrl19_holdout(
     config: Ctrl19HoldoutConfig,
 ) -> Ctrl19HoldoutBuild:
     splits = read_perturbation_split_order(perturbation_splits)
-    ctrl_fit, ctrl_tune = _mean_ctrl19_by_perturbation(
+    ctrl_fit, ctrl_tune, groups = _mean_ctrl19_by_perturbation(
         control_state, splits.fit, splits.tune
-    )
+    )  # n_perts_fit x 20D, n_perts_tune x 20D, 1 x n_cells
+
+    path = control_state
+    with np.load(path, allow_pickle=False) as archive:
+        coefficients = np.asarray(
+            archive["coefficients"], dtype=np.float32
+        )  # n_cells x 20
+        labels = np.asarray(archive["perturbation_labels"]).astype(str)  # n_cells
+        split_labels = np.asarray(archive["split_labels"]).astype(str)  # n_cells
+
+    fit_indices = np.where(split_labels == "fit")[0]
+    fit_cell_coeffs = coefficients[fit_indices]
+    fit_cell_pert_names = labels[fit_indices]
+
+    tune_indices = np.where(split_labels == "tune")[0]
+    tune_cell_coeffs = coefficients[tune_indices]
+    tune_cell_pert_names = labels[tune_indices]
+
     features = _load_family64(family64, splits.fit, splits.tune, splits.hold)
     target_fit, target_tune, decoder, fitted = _cluster_targets(
-        ctrl_fit, ctrl_tune, config
+        fit_cell_coeffs, tune_cell_coeffs, config
     )
+
+    assert len(splits.fit) == ctrl_fit.shape[0] == features["fit"].shape[0]
+    fit_pert_names = [label for label in splits.fit]
+    target_fit_by_pert = np.zeros((len(splits.fit), target_fit.shape[1]))
+    assert target_fit_by_pert.shape == (len(splits.fit), config.clusters)
+
+    for i, name in enumerate(fit_pert_names):
+        pert_cell_indices = np.where(fit_cell_pert_names == name)[0]
+        pert_cell_cnt = len(pert_cell_indices)
+        imputed_cluster_prop = target_fit[pert_cell_indices].sum(axis=0) / pert_cell_cnt
+        target_fit_by_pert[i] = imputed_cluster_prop
+
+    tune_pert_names = [label for label in splits.tune]
+    target_tune_by_pert = np.zeros((len(splits.tune), target_fit.shape[1]))
+    assert target_tune_by_pert.shape == (len(splits.tune), config.clusters)
+
+    for i, name in enumerate(tune_pert_names):
+        pert_cell_indices = np.where(tune_cell_pert_names == name)[0]
+        pert_cell_cnt = len(pert_cell_indices)
+        imputed_cluster_prop = (
+            target_tune[pert_cell_indices].sum(axis=0) / pert_cell_cnt
+        )
+        target_tune_by_pert[i] = imputed_cluster_prop
+
     probabilities, weights, selected_epoch, selected_tune = _fit_distribution_mlp(
-        features, target_fit, target_tune, config
+        features, target_fit_by_pert, target_tune_by_pert, config
     )
     ctrl19 = {
         split: np.asarray(probabilities[split] @ decoder, dtype=np.float32)
@@ -294,8 +351,8 @@ def build_ctrl19_holdout(
         "cluster_probability_fit": probabilities["fit"],
         "cluster_probability_tune": probabilities["tune"],
         "cluster_probability_hold": probabilities["hold"],
-        "cluster_target_fit": target_fit,
-        "cluster_target_tune": target_tune,
+        "cell_cluster_target_fit": target_fit,
+        "cell_cluster_target_tune": target_tune,
         **fitted,
         **weights,
     }
