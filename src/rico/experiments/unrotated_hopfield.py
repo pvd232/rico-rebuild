@@ -149,7 +149,7 @@ def _build_unrotated_variant(
     variant_id: str,
     desc_config: UnrotatedDescriptorConfig,
     sources: UnrotatedHopfieldSources,
-    device: Literal["cpu", "cuda"],
+    device: Literal["cpu", "cuda", "mps"],
 ) -> VariantDraft:
     """Construct stages for one unrotated Hopfield variant."""
     # 1. Build 147D unrotated descriptors

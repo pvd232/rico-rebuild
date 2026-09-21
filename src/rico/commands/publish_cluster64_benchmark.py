@@ -180,7 +180,7 @@ def execute_official_cluster64_benchmark(
     ctrl19_source_run: Path | None,
     experiment_id: str,
     ctrl_experiment_id: str,
-    device: Literal["cpu", "cuda"],
+    device: Literal["cpu", "cuda", "mps"],
     ctrl_clusters: int,
     ctrl_cluster_whitening: bool,
     threshold: float,

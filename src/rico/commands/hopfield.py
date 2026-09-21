@@ -76,7 +76,7 @@ def execute_hopfield(
     mil_stack_bridge_run: str | None,
     mil_stack_bridge_stage: str,
     mil_stack_bridge_artifact: str,
-    device: Literal["cpu", "cuda"],
+    device: Literal["cpu", "cuda", "mps"],
 ) -> RunResult:
     """Execute one H7 graph from explicit prior-run artifact references."""
 

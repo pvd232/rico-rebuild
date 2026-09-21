@@ -20,7 +20,7 @@ def unrotated_hopfield_plan(
     source: GitSource,
     env: EnvSpec,
     variant_id: str = "variant_2_knn_k16_t020",
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
     experiment_id: str = "k562_unrotated_hopfield_replay",
 ) -> RunPlanDraft:
     """Bind unrotated sources and environment into one executable run plan for a chosen variant."""

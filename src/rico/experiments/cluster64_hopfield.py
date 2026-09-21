@@ -331,7 +331,7 @@ def _build_cluster64_variant(
     variant_id: str,
     spec: Cluster64VariantSpec,
     sources: Cluster64HopfieldSources,
-    device: Literal["cpu", "cuda"],
+    device: Literal["cpu", "cuda", "mps"],
 ) -> VariantDraft:
     """Construct stages for one cluster-prob Hopfield variant."""
 

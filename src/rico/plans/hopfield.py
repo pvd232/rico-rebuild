@@ -17,7 +17,7 @@ def hopfield_plan(
     sources: HopfieldSourceArtifacts,
     source: GitSource,
     env: EnvSpec,
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
 ) -> RunPlanDraft:
     """Return one executable plan for the declared source and artifact bundle."""
 

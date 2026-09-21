@@ -108,7 +108,7 @@ class HopfieldTrainingConfig(TrainConfig):
         default=123_457,
         description="Random seed fixed for deterministic training.",
     )
-    device: Literal["cpu", "cuda"] = Field(
+    device: Literal["cpu", "cuda", "mps"] = Field(
         default="cpu",
         description="Torch device used for encoder training.",
     )
@@ -229,7 +229,7 @@ class HopfieldTrainingConfig(TrainConfig):
 class HopfieldInferenceConfig(BuildConfig):
     """Configure continuous Hopfield associative retrieval and dual-space decoding."""
 
-    device: Literal["cpu", "cuda"] = Field(
+    device: Literal["cpu", "cuda", "mps"] = Field(
         default="cpu",
         description="Torch device used for checkpoint-only inference.",
     )

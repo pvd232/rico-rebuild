@@ -149,7 +149,7 @@ def execute_ctrl19_substitution(
     baseline_config: Path,
     experiment_id: str,
     ctrl_experiment_id: str,
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
     ctrl_clusters: int = 64,
     ctrl_cluster_whitening: bool = True,
 ) -> dict[str, Any]:

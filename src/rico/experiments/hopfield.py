@@ -113,7 +113,7 @@ class HopfieldSourceArtifacts:
 def declare_hopfield_experiment(
     sources: HopfieldSourceArtifacts,
     *,
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
     experiment_id: str = "k562_hopfield_v1938_source_replay",
     variant_id: str = "family64_v1938",
 ) -> ExperimentDraft:
