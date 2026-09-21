@@ -10,6 +10,7 @@ from typing import Any
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
+from viper.execution.results import RunResult
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import (
@@ -33,6 +34,42 @@ from rico.plans.priors.multiplex_diffusion import (
 
 # Run all variants by default; pass --variants to select a subset
 DEFAULT_VARIANTS: tuple[str, ...] = tuple(CLUSTER64_VARIANTS.keys())
+EVALUATION_REPORT_PATH = Path(
+    "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
+)
+
+
+def _run_directory(root: Path, result_path: Path) -> Path:
+    """Return the local run directory containing one resolved run record."""
+    return (
+        result_path.parent if result_path.is_absolute() else root / result_path.parent
+    )
+
+
+def _find_pearson_delta_report(root: Path, result: RunResult) -> Path | None:
+    """Find the Hopfield PearsonDelta report in the run tree or local VIPER store."""
+    reports = sorted(_run_directory(root, result.path).glob("**/pearson_delta.json"))
+    if reports:
+        return reports[0]
+
+    for stage in result.latest_attempt.resolved_stages:
+        if stage.stage_id != "evaluate_hopfield":
+            continue
+        snapshot = stage.snapshot
+        if snapshot.kind != "local":
+            continue
+        stage_path = Path(stage.resolved_spec.path)
+        run_snapshot_root = stage_path.parents[2]
+        report = (
+            Path(snapshot.workspace)
+            / snapshot.store
+            / snapshot.commit
+            / run_snapshot_root
+            / EVALUATION_REPORT_PATH
+        )
+        if report.exists():
+            return report
+    return None
 
 
 def execute_cluster64_pipeline(
@@ -159,9 +196,9 @@ def execute_cluster64_pipeline(
         print(f"  Run ID: {run_id}")
         print(f"  Status: {result.status}")
 
-        reports = list((root / result.path.parent).glob("**/pearson_delta.json"))
-        if reports:
-            rep = json.loads(reports[0].read_text(encoding="utf-8"))
+        report_path = _find_pearson_delta_report(root, result)
+        if report_path is not None:
+            rep = json.loads(report_path.read_text(encoding="utf-8"))
             val = rep.get("candidate", {}).get("pearson_delta", float("nan"))
             variant_scores[var_id] = val
             variant_reports[var_id] = rep
