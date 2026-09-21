@@ -16,6 +16,7 @@ from rico.domain.hopfield import (
     HopfieldEncoder,
     HopfieldTrainingConfig,
     hopfield_training_workload_bytes,
+    resolve_device,
 )
 
 
@@ -102,3 +103,9 @@ def test_cuda_admission_fails_before_oversized_workload(
             workload_bytes=70,
             reserve_bytes=30,
         )
+
+
+def test_resolve_device_accepts_available_mps(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+
+    assert resolve_device("mps") == torch.device("mps")

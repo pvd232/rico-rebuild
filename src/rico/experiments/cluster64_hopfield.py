@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from viper.authoring import (
@@ -71,6 +71,7 @@ class Cluster64HopfieldSources:
 @dataclass(frozen=True, slots=True)
 class Cluster64VariantSpec:
     desc: Cluster64DescriptorConfig
+    train: HopfieldTrainingConfig = field(default_factory=HopfieldTrainingConfig)
     infer: HopfieldInferenceConfig = HopfieldInferenceConfig()
 
 
@@ -396,7 +397,7 @@ def _build_cluster64_variant(
     training = stage(
         train_hopfield,
         stage_id="train_hopfield",
-        config=HopfieldTrainingConfig(device=device),
+        config=spec.train.model_copy(update={"device": device}),
         inputs={
             **model_inputs,
             "initialized_encoder": construction.outputs["initialized_encoder"],
@@ -539,7 +540,7 @@ def _build_cluster64_variant(
 def declare_cluster64_hopfield_experiment(
     sources: Cluster64HopfieldSources,
     *,
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
     experiment_id: str = "k562_cluster64_hopfield_v6",
     variant_keys: tuple[str, ...] | None = None,
     variant_specs: dict[str, Cluster64VariantSpec] | None = None,

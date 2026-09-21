@@ -29,6 +29,10 @@ def resolve_device(device_name: str) -> torch.device:
         if not torch.cuda.is_available():
             raise HopfieldInputError("cuda device requested but not available")
         return torch.device("cuda")
+    if device_name == "mps":
+        if not torch.backends.mps.is_available():
+            raise HopfieldInputError("mps device requested but not available")
+        return torch.device("mps")
     return torch.device("cpu")
 
 
@@ -115,7 +119,9 @@ def rowwise_mean_correlation(
 
 def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
     """Apply whitened-PCA reconstruction without leaving the device."""
-    value = memory.to(torch.float64)
+    original_device = memory.device
+    value = memory.to("cpu" if original_device.type == "mps" else original_device)
+    value = value.to(torch.float64)
     mean = value.mean(dim=0, keepdim=True)
     standard_deviation = value.std(dim=0, correction=0, keepdim=True).clamp_min(1.0e-6)
     whitened = (value - mean) / standard_deviation
@@ -130,7 +136,10 @@ def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
     reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + whitened.mean(
         dim=0, keepdim=True
     )
-    return (reconstruction * standard_deviation + mean).to(torch.float32)
+    return (reconstruction * standard_deviation + mean).to(
+        device=original_device,
+        dtype=torch.float32,
+    )
 
 
 def _smooth_bank(

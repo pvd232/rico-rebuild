@@ -351,7 +351,7 @@ def _build_unrotated_variant(
 def declare_unrotated_hopfield_experiment(
     sources: UnrotatedHopfieldSources,
     *,
-    device: Literal["cpu", "cuda"] = "cpu",
+    device: Literal["cpu", "cuda", "mps"] = "cpu",
     experiment_id: str = "k562_unrotated_hopfield_benchmark",
     variant_keys: tuple[str, ...] | None = None,
 ) -> ExperimentDraft:

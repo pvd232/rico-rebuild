@@ -125,12 +125,12 @@ def load_baseline_family64(root: Path, baseline_config: Path) -> RunArtifactDraf
     )
 
 
-def _environment(root: Path, device: Literal["cpu", "cuda"]) -> LocalEnvSpec:
+def _environment(root: Path, device: Literal["cpu", "cuda", "mps"]) -> LocalEnvSpec:
     source = read_source(root)
     compute = (
-        CPUComputeSpec()
-        if device == "cpu"
-        else CUDAComputeSpec(model="NVIDIA L4", count=1)
+        CUDAComputeSpec(model="NVIDIA L4", count=1)
+        if device == "cuda"
+        else CPUComputeSpec()
     )
     return LocalEnvSpec(
         compute=compute,
@@ -173,6 +173,7 @@ def execute_ctrl19_substitution(
     )
     source = read_source(root)
     env = _environment(root, device)
+    ctrl_device: Literal["cpu", "cuda"] = "cuda" if device == "cuda" else "cpu"
     family64 = load_baseline_family64(root, baseline_path)
 
     ctrl_plan = ctrl19_holdout_plan(
@@ -188,7 +189,7 @@ def execute_ctrl19_substitution(
         source=source,
         env=env,
         config=Ctrl19HoldoutConfig(
-            device=device,
+            device=ctrl_device,
             clusters=ctrl_clusters,
             cluster_whitening=ctrl_cluster_whitening,
         ),
@@ -276,7 +277,7 @@ def _parser() -> argparse.ArgumentParser:
         default="k562_control_state_holdout_ctrl19_substitution",
         help="Control-state experiment directory for the regenerated ctrl19 artifact.",
     )
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
     parser.add_argument("--ctrl-clusters", type=int, default=64)
     parser.add_argument(
         "--ctrl-cluster-whitening",

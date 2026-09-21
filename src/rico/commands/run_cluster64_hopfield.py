@@ -25,6 +25,7 @@ from viper.runtime import (
 from rico.experiments.cluster64_hopfield import (
     CLUSTER64_VARIANTS,
     Cluster64HopfieldSources,
+    Cluster64VariantSpec,
     declare_cluster64_hopfield_experiment,
 )
 from rico.paths import CanonicalWorkspacePaths as Paths
@@ -134,13 +135,15 @@ def execute_cluster64_pipeline(
     device_type: str = "cpu",
     variant_keys: tuple[str, ...] | None = None,
     experiment_id: str = "k562_cluster64_hopfield_v6",
+    fit_only_encoder: bool = False,
+    encoder_topk: int | None = None,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
     source = read_source(root)
     compute = (
-        CPUComputeSpec()
-        if device_type == "cpu"
-        else CUDAComputeSpec(model="NVIDIA L4", count=1)
+        CUDAComputeSpec(model="NVIDIA L4", count=1)
+        if device_type == "cuda"
+        else CPUComputeSpec()
     )
     environment = LocalEnvSpec(
         compute=compute,
@@ -230,11 +233,38 @@ def execute_cluster64_pipeline(
     )
 
     selected = variant_keys if variant_keys is not None else DEFAULT_VARIANTS
+    variant_specs = None
+    if fit_only_encoder or encoder_topk is not None:
+        variant_specs = {}
+        for variant_key in selected:
+            base = CLUSTER64_VARIANTS[variant_key]
+            training_update: dict[str, Any] = {}
+            if fit_only_encoder:
+                training_update.update(
+                    {
+                        "train_splits": ("fit",),
+                        "prediction_memory_splits": ("fit",),
+                        "monitor_split": "fit",
+                    }
+                )
+            if encoder_topk is not None:
+                training_update.update(
+                    {
+                        "target_topk": encoder_topk,
+                        "prediction_topk": encoder_topk,
+                    }
+                )
+            variant_specs[variant_key] = Cluster64VariantSpec(
+                desc=base.desc,
+                train=base.train.model_copy(update=training_update),
+                infer=base.infer,
+            )
     hopfield_experiment = declare_cluster64_hopfield_experiment(
         hopfield_sources,
         device=device_type,  # type: ignore[arg-type]
         variant_keys=selected,
         experiment_id=experiment_id,
+        variant_specs=variant_specs,
     )
 
     variant_scores: dict[str, float] = {}
@@ -288,7 +318,9 @@ def main() -> None:
         description="Execute 192D Cluster-Prob Hopfield VIPER Pipeline"
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
+    parser.add_argument("--fit-only-encoder", action="store_true")
+    parser.add_argument("--encoder-topk", type=int)
     parser.add_argument(
         "--experiment-id",
         default="k562_cluster64_hopfield_v6",
@@ -307,6 +339,8 @@ def main() -> None:
         device_type=args.device,
         variant_keys=tuple(args.variants) if args.variants else None,
         experiment_id=args.experiment_id,
+        fit_only_encoder=args.fit_only_encoder,
+        encoder_topk=args.encoder_topk,
     )
     print(json.dumps(results, indent=2))
 

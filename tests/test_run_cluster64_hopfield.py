@@ -92,3 +92,22 @@ def test_reported_sota_lockdown_variant_matches_stated_parameters() -> None:
     assert spec.infer.residual_weight == 0.15
     assert spec.infer.snr_alpha == 0.25
     assert spec.infer.snr_power == 0.40
+
+
+def test_fit_only_encoder_variant_overrides_training_surface() -> None:
+    spec = CLUSTER64_VARIANTS["cluster64_reported_sota_lockdown"]
+    override = spec.train.model_copy(
+        update={
+            "train_splits": ("fit",),
+            "prediction_memory_splits": ("fit",),
+            "monitor_split": "fit",
+            "target_topk": 1600,
+            "prediction_topk": 1600,
+        }
+    )
+
+    assert override.train_splits == ("fit",)
+    assert override.prediction_memory_splits == ("fit",)
+    assert override.monitor_split == "fit"
+    assert override.target_topk == 1600
+    assert override.prediction_topk == 1600

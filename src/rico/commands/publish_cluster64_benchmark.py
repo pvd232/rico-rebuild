@@ -20,11 +20,19 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from viper import execution
 from viper.artifacts import ArtifactPointer, StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, stage, variant
+from viper.authoring import (
+    StageInputDraft,
+    experiment,
+    plan,
+    replicate,
+    run_artifact,
+    stage,
+    variant,
+)
 from viper.authoring import input as viper_input
 from viper.benchmark import RunArtifactDraft, at_least, benchmark
 from viper.execution._source import RunFetcher
@@ -62,12 +70,12 @@ from rico.plans.ctrl19_holdout import ctrl19_holdout_plan
 from rico.stages.benchmark_inputs import publish_scoring_truth
 
 
-def _environment(root: Path, device: Literal["cpu", "cuda"]) -> LocalEnvSpec:
+def _environment(root: Path, device: Literal["cpu", "cuda", "mps"]) -> LocalEnvSpec:
     source = read_source(root)
     compute = (
-        CPUComputeSpec()
-        if device == "cpu"
-        else CUDAComputeSpec(model="NVIDIA L4", count=1)
+        CUDAComputeSpec(model="NVIDIA L4", count=1)
+        if device == "cuda"
+        else CPUComputeSpec()
     )
     return LocalEnvSpec(
         compute=compute,
@@ -146,7 +154,7 @@ def _stored_artifact_input(
     run_resolved: Path,
     stage_id: str,
     input_name: str,
-) -> RunArtifactDraft:
+) -> RunArtifactDraft | StageInputDraft:
     run_path = run_resolved if run_resolved.is_absolute() else root / run_resolved
     stage_spec = run_path.parent / "stages" / stage_id / "spec.yaml"
     stage = _load_yaml_mapping(stage_spec)
@@ -156,6 +164,26 @@ def _stored_artifact_input(
     selected = inputs.get(input_name)
     if not isinstance(selected, dict):
         raise ValueError(f"stage spec is missing {input_name} input: {stage_spec}")
+    if selected.get("kind") == "external":
+        source = selected.get("source")
+        if not isinstance(source, dict) or source.get("kind") != "local":
+            raise ValueError(f"{input_name} input is not a local external input")
+        path = source.get("path")
+        if not isinstance(path, str):
+            raise ValueError(f"{input_name} local external input is missing a path")
+        data_role = selected.get("data_role")
+        if not isinstance(data_role, str):
+            raise ValueError(f"{input_name} local external input is missing data_role")
+        if data_role not in {"training", "validation", "eval", "benchmark"}:
+            raise ValueError(f"{input_name} local external input has invalid data_role")
+        return viper_input(
+            input_name,
+            path=path,
+            data_role=cast(
+                Literal["training", "validation", "eval", "benchmark"],
+                data_role,
+            ),
+        )
     stored = StoredInputRef.model_validate(selected)
     if stored.kind != "stored":
         raise ValueError(f"{input_name} input is not a stored artifact pointer")
@@ -184,6 +212,9 @@ def execute_official_cluster64_benchmark(
     ctrl_clusters: int,
     ctrl_cluster_whitening: bool,
     threshold: float,
+    fit_only_encoder: bool = False,
+    encoder_topk: int | None = None,
+    benchmark_id: str = "cluster64_hopfield",
 ) -> dict[str, Any]:
     """Run and publish one official VIPER benchmark result."""
     root = root.resolve()
@@ -192,10 +223,27 @@ def execute_official_cluster64_benchmark(
     )
     source = read_source(root)
     env = _environment(root, device)
+    ctrl_device: Literal["cpu", "cuda"] = "cuda" if device == "cuda" else "cpu"
     baseline = _load_yaml_mapping(baseline_path)
     variant_id = _variant_from_baseline(baseline)
     base_variant = CLUSTER64_VARIANTS[variant_id]
     descriptor_dimensions = int(ctrl_clusters + 64 + 64)
+    training_update: dict[str, Any] = {}
+    if fit_only_encoder:
+        training_update.update(
+            {
+                "train_splits": ("fit",),
+                "prediction_memory_splits": ("fit",),
+                "monitor_split": "fit",
+            }
+        )
+    if encoder_topk is not None:
+        training_update.update(
+            {
+                "target_topk": encoder_topk,
+                "prediction_topk": encoder_topk,
+            }
+        )
     variant_spec = Cluster64VariantSpec(
         desc=base_variant.desc.model_copy(
             update={
@@ -203,6 +251,7 @@ def execute_official_cluster64_benchmark(
                 "dimensions": descriptor_dimensions,
             }
         ),
+        train=base_variant.train.model_copy(update=training_update),
         infer=base_variant.infer,
     )
     family64 = load_baseline_family64(root, baseline_path)
@@ -223,7 +272,7 @@ def execute_official_cluster64_benchmark(
             source=source,
             env=env,
             config=Ctrl19HoldoutConfig(
-                device=device,
+                device=ctrl_device,
                 clusters=ctrl_clusters,
                 cluster_whitening=ctrl_cluster_whitening,
             ),
@@ -274,7 +323,7 @@ def execute_official_cluster64_benchmark(
         variant_specs={variant_id: variant_spec},
     )
     selected_benchmark = benchmark(
-        benchmark_id="cluster64_hopfield",
+        benchmark_id=benchmark_id,
         eval_id="cluster64_hopfield",
         test=benchmark_test,
         splits={"scoring_truth": scoring_truth},
@@ -296,7 +345,7 @@ def execute_official_cluster64_benchmark(
     benchmark_result = execution.benchmark(
         root,
         candidate.path,
-        root / "benchmarks/cluster64_hopfield.spec.yaml",
+        root / "benchmarks" / f"{benchmark_id}.spec.yaml",
     )
     return {
         "candidate_run": str(candidate.path.relative_to(root)),
@@ -308,6 +357,7 @@ def execute_official_cluster64_benchmark(
             else str(ctrl19_source_run)
         ),
         "threshold": threshold,
+        "benchmark_id": benchmark_id,
     }
 
 
@@ -326,7 +376,7 @@ def _parser() -> argparse.ArgumentParser:
         "--ctrl-experiment-id",
         default="k562_control_state_holdout_official_k064_whitened",
     )
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
     parser.add_argument("--ctrl-clusters", type=int, default=64)
     parser.add_argument(
         "--ctrl-cluster-whitening",
@@ -334,6 +384,9 @@ def _parser() -> argparse.ArgumentParser:
         default=True,
     )
     parser.add_argument("--threshold", type=float, default=0.576)
+    parser.add_argument("--fit-only-encoder", action="store_true")
+    parser.add_argument("--encoder-topk", type=int)
+    parser.add_argument("--benchmark-id", default="cluster64_hopfield")
     return parser
 
 
@@ -349,6 +402,9 @@ def main() -> None:
         ctrl_clusters=args.ctrl_clusters,
         ctrl_cluster_whitening=args.ctrl_cluster_whitening,
         threshold=args.threshold,
+        fit_only_encoder=args.fit_only_encoder,
+        encoder_topk=args.encoder_topk,
+        benchmark_id=args.benchmark_id,
     )
     print(json.dumps(result, indent=2, sort_keys=True))
 

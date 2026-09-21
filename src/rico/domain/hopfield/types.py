@@ -145,8 +145,9 @@ class HopfieldTrainingConfig(TrainConfig):
         le=0.043,
         description="Temperature applied to coefficient-similarity retrieval targets.",
     )
-    target_topk: Literal[1920] = Field(
+    target_topk: int = Field(
         default=1920,
+        gt=0,
         description="Maximum coefficient neighbors retained in each training target.",
     )
     bank_posterior_weight: float = Field(
@@ -183,15 +184,15 @@ class HopfieldTrainingConfig(TrainConfig):
         default=10,
         description="Epoch interval between retained tune coefficient-correlation scores.",
     )
-    train_splits: tuple[Literal["fit"], Literal["tune"]] = Field(
+    train_splits: tuple[Literal["fit", "tune"], ...] = Field(
         default=("fit", "tune"),
         description="Ordered response-bearing splits used for training.",
     )
-    prediction_memory_splits: tuple[Literal["fit"], Literal["tune"]] = Field(
+    prediction_memory_splits: tuple[Literal["fit", "tune"], ...] = Field(
         default=("fit", "tune"),
         description="Ordered memory splits used by checkpoint-selection predictions.",
     )
-    monitor_split: Literal["tune"] = Field(
+    monitor_split: Literal["fit", "tune"] = Field(
         default="tune",
         description="Response-bearing split used to select the accepted checkpoint.",
     )
@@ -199,8 +200,9 @@ class HopfieldTrainingConfig(TrainConfig):
         default="coeff_rowcorr",
         description="Tune statistic used to rank scored checkpoints.",
     )
-    prediction_topk: Literal[1920] = Field(
+    prediction_topk: int = Field(
         default=1920,
+        gt=0,
         description="Maximum fit-and-tune neighbors used by monitor predictions.",
     )
     early_stop_patience: Literal[0] = Field(
