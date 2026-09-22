@@ -160,6 +160,7 @@ def _apply_residual_correction(
     prediction: torch.Tensor,
     memory_features: torch.Tensor,
     memory_values: torch.Tensor,
+    memory_coefficients: torch.Tensor,
     memory_query_embedding: torch.Tensor,
     memory_embedding: torch.Tensor,
     arrays: HopfieldArrays,
@@ -181,11 +182,6 @@ def _apply_residual_correction(
             device=device,
         )
         raw_fit = dense_weights @ memory_values
-        memory_coefficients = torch.as_tensor(
-            arrays.coefficient["fit"],
-            device=device,
-            dtype=memory_values.dtype,
-        )
         coefficient_fit = dense_weights @ memory_coefficients
         composite = _apply_dual_space_projection(
             raw_hop=raw_fit,
@@ -276,6 +272,7 @@ def predict_raw_gene_readout(
     with torch.no_grad():
         memory_embedding = model.encode_key(memory_features)
         memory_query_embedding = model.encode_query(memory_features)
+        adapted_memory_coefficients = model.adapt_values(memory_coefficients)
 
     predictions: dict[str, np.ndarray] = {}
     coefficient_predictions: dict[str, np.ndarray] = {}
@@ -309,9 +306,7 @@ def predict_raw_gene_readout(
                     )
 
             raw_hop = dense_weights @ memory_values
-            coefficient_prediction = dense_weights @ model.adapt_values(
-                memory_coefficients
-            )
+            coefficient_prediction = dense_weights @ adapted_memory_coefficients
 
             prediction = _apply_dual_space_projection(
                 raw_hop=raw_hop,
@@ -345,6 +340,7 @@ def predict_raw_gene_readout(
                 prediction=prediction,
                 memory_features=memory_features,
                 memory_values=memory_values,
+                memory_coefficients=adapted_memory_coefficients,
                 memory_query_embedding=memory_query_embedding,
                 memory_embedding=memory_embedding,
                 arrays=arrays,
