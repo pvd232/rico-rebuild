@@ -42,8 +42,10 @@ class Ctrl19HoldoutMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     schema_version: Literal[1] = 1
-    method: Literal["fit_k64_distribution_mlp"] = "fit_k64_distribution_mlp"
+    method: Literal["fit_only_k64_distribution_mlp"] = "fit_only_k64_distribution_mlp"
     query_source: Literal["family64"] = "family64"
+    cluster_target_surface: Literal["fit_only_control_cells"] = "fit_only_control_cells"
+    tune_cluster_assignment: Literal["fixed_fit_centroids"] = "fixed_fit_centroids"
     clusters: int = Field(gt=1)
     control_dimensions: int = Field(gt=0)
     query_dimensions: int = Field(gt=0)
@@ -168,11 +170,13 @@ def _cluster_targets(
     tune: np.ndarray,
     config: Ctrl19HoldoutConfig,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
-    combined = np.concatenate((fit, tune), axis=0).astype(np.float64)
-    mean = combined.mean(axis=0, keepdims=True)
-    centered = combined - mean
+    fit64 = fit.astype(np.float64)
+    tune64 = tune.astype(np.float64)
+    mean = fit64.mean(axis=0, keepdims=True)
+    fit_centered = fit64 - mean
+    tune_centered = tune64 - mean
     if config.cluster_whitening:
-        covariance = centered.T @ centered / float(combined.shape[0] - 1)
+        covariance = fit_centered.T @ fit_centered / float(fit64.shape[0] - 1)
         regularized = covariance + config.whitening_ridge * np.eye(
             covariance.shape[0], dtype=np.float64
         )
@@ -183,21 +187,23 @@ def _cluster_targets(
         transform = eigenvectors @ np.diag(
             1.0 / np.sqrt(np.maximum(eigenvalues, 1.0e-12))
         )
-        clustered = centered @ transform
     else:
-        transform = np.eye(centered.shape[1], dtype=np.float64)
-        clustered = centered
+        transform = np.eye(fit_centered.shape[1], dtype=np.float64)
+    fit_clustered = fit_centered @ transform
+    tune_clustered = tune_centered @ transform
     clustering = KMeans(
         n_clusters=config.clusters,
         n_init=cast(Any, 20),
         max_iter=300,
         random_state=config.seed,
         algorithm="lloyd",
-    ).fit(clustered)
+    ).fit(fit_clustered)
     raw_labels = clustering.labels_
     if raw_labels is None:
         raise RuntimeError("KMeans did not produce control-state labels")
-    labels = raw_labels.astype(np.int64)
+    fit_labels = raw_labels.astype(np.int64)
+    tune_labels = np.asarray(clustering.predict(tune_clustered), dtype=np.int64)
+    labels = np.concatenate((fit_labels, tune_labels), axis=0)
     targets = np.full(
         (labels.size, config.clusters),
         config.target_smoothing / config.clusters,
@@ -206,9 +212,9 @@ def _cluster_targets(
     targets[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
     decoder = np.stack(
         [
-            combined[labels == cluster].mean(axis=0)
-            if np.any(labels == cluster)
-            else combined.mean(axis=0)
+            fit64[fit_labels == cluster].mean(axis=0)
+            if np.any(fit_labels == cluster)
+            else fit64.mean(axis=0)
             for cluster in range(config.clusters)
         ],
         axis=0,
@@ -219,8 +225,8 @@ def _cluster_targets(
         "whiten_transform": transform.astype(np.float32),
         "kmeans_centers": clustering.cluster_centers_.astype(np.float32),
         "cluster_decoder": decoder,
-        "cluster_labels_fit": labels[:fit_stop],
-        "cluster_labels_tune": labels[fit_stop:],
+        "cluster_labels_fit": fit_labels,
+        "cluster_labels_tune": tune_labels,
     }
     return targets[:fit_stop], targets[fit_stop:], decoder, fitted
 
