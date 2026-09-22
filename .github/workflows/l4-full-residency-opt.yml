@@ -70,4 +70,4 @@ jobs:
           set -euxo pipefail
           ROOT=/home/machina/rico-l4-full-residency
           cd "$ROOT"
-          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_cluster64_hopfield             --root "$ROOT"             --device cuda             --experiment-id k562_cluster64_hopfield_l4_full_residency             --benchmark-id cluster64_hopfield_l4_full_residency             --threshold 0.0             --variants cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600             2>&1 | tee /home/machina/rico_l4_full_residency_latest.log
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_cluster64_hopfield             --root "$ROOT"             --device cuda             --experiment-id rico_rotation_free_cuda_v1_hopfield             --benchmark-id rico_rotation_free_cuda_v1_benchmark             --threshold 0.0             --variants cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600             2>&1 | tee /home/machina/rico_l4_full_residency_latest.log
