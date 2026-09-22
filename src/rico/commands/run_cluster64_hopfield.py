@@ -13,7 +13,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, plan, replicate, run_artifact, variant
 from viper.authoring import input as viper_input
 from viper.authoring import stage as viper_stage
-from viper.benchmark import RunArtifactDraft
+from viper.benchmark import RunArtifactDraft, at_least, benchmark
 from viper.cloud import ViperCloud
 from viper.execution.results import RunResult
 from viper.outputs import StageOutputs, output
@@ -33,6 +33,7 @@ from rico.experiments.cluster64_hopfield import (
     Cluster64VariantSpec,
     declare_cluster64_hopfield_experiment,
 )
+from rico.experiments.hopfield import HOLD_PEARSON_DELTA
 from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
 from rico.plans.priors.multiplex_diffusion import (
@@ -207,6 +208,8 @@ def execute_cluster64_pipeline(
     encoder_topk: int | None = None,
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
+    benchmark_id: str = "cluster64_hopfield",
+    threshold: float = 0.0,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
     source = read_source(root)
@@ -361,6 +364,14 @@ def execute_cluster64_pipeline(
         experiment_id=experiment_id,
         variant_specs=variant_specs,
     )
+    selected_benchmark = benchmark(
+        benchmark_id=benchmark_id,
+        eval_id="cluster64_hopfield",
+        test=benchmark_test,
+        splits={"scoring_truth": scoring_truth},
+        metrics=(HOLD_PEARSON_DELTA,),
+        criteria=(at_least(HOLD_PEARSON_DELTA, threshold),),
+    )
 
     variant_scores: dict[str, float] = {}
     variant_reports: dict[str, Any] = {}
@@ -371,6 +382,7 @@ def execute_cluster64_pipeline(
         hopfield_plan = plan(
             experiment=hopfield_experiment,
             variant=var_id,
+            benchmark=selected_benchmark,
             source=source,
             env=environment,
         )
@@ -418,6 +430,8 @@ def main() -> None:
     parser.add_argument("--encoder-topk", type=int)
     parser.add_argument("--response-targets", type=Path)
     parser.add_argument("--response-targets-metadata", type=Path)
+    parser.add_argument("--benchmark-id", default="cluster64_hopfield")
+    parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
         "--experiment-id",
         default="k562_cluster64_hopfield_v6",
@@ -440,6 +454,8 @@ def main() -> None:
         encoder_topk=args.encoder_topk,
         response_targets_path=args.response_targets,
         response_targets_metadata_path=args.response_targets_metadata,
+        benchmark_id=args.benchmark_id,
+        threshold=args.threshold,
     )
     print(json.dumps(results, indent=2))
 
