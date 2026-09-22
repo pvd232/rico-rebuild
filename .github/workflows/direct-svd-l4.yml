@@ -67,6 +67,19 @@ jobs:
           test -f "$PAPER_ROOT/inputs/regenerated/gene_catalog.json"
 
           echo "paper workspace inputs: OK"
+
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          path = Path("/home/machina/rico-paper-direct-svd/viper.toml")
+          text = path.read_text(encoding="utf-8")
+          text = text.replace(
+              'destination = "viper://pvd232/rico-rebuild"',
+              'destination = "local"',
+          )
+          path.write_text(text, encoding="utf-8")
+          PY
+
+          grep -A2 '^\[storage\]' "$PAPER_ROOT/viper.toml"
           git -C "$PAPER_ROOT" rev-parse HEAD
 
       - name: Execute direct-SVD paper pipeline
