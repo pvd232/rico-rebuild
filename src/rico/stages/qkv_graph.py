@@ -467,20 +467,6 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
             "response_gene_ids": arrays.genes.astype(str),
         },
     )
-    save_resume_state(
-        context.outputs["resume_state"],
-        ResumeState(
-            optimizer_state=optimizer.state_dict(),
-            main_process_rng=capture_main_process_rng(
-                context.numpy_generators,
-                capture_legacy_global=True,
-            ),
-            dataloader=DataLoaderResumeState(
-                configuration=DataLoaderConfiguration(workers=0),
-                state_dict={"epoch": context.config.epochs},
-            ),
-        ),
-    )
     _write_json(
         context.outputs["training_record"],
         {
