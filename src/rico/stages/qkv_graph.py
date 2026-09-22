@@ -31,7 +31,7 @@ from rico.domain.qkv_graph import (
     build_retrieval_target,
     qkv_training_loss,
 )
-from rico.domain.unrotated import load_cluster64_hopfield_arrays
+from rico.domain.cluster64 import load_cluster64_hopfield_arrays
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 
 
