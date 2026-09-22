@@ -112,6 +112,13 @@ class HopfieldTrainingConfig(TrainConfig):
         default="cpu",
         description="Torch device used for encoder training.",
     )
+    fast_cuda: bool = Field(
+        default=False,
+        description=(
+            "Enable TF32 and nondeterministic high-throughput CUDA kernels for "
+            "experimental search. Keep false for canonical reproducibility runs."
+        ),
+    )
     epochs: int = Field(
         default=89,
         gt=0,
@@ -234,6 +241,12 @@ class HopfieldInferenceConfig(BuildConfig):
     device: Literal["cpu", "cuda", "mps"] = Field(
         default="cpu",
         description="Torch device used for checkpoint-only inference.",
+    )
+    fast_cuda: bool = Field(
+        default=False,
+        description=(
+            "Enable TF32 high-throughput CUDA matmul during experimental inference."
+        ),
     )
     memory_split: Literal["fit"] = Field(
         default="fit",
