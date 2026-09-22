@@ -77,6 +77,56 @@ class Cluster64VariantSpec:
 
 CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
     # ---------------------------------------------------------------------------
+    # Paper candidate: direct FIT-only SVD response geometry, fixed 90 epochs.
+    # ---------------------------------------------------------------------------
+    "paper_direct_svd_fit_only": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_only",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+        train=HopfieldTrainingConfig(
+            epochs=90,
+            patience=None,
+            target_topk=1600,
+            train_splits=("fit",),
+            prediction_memory_splits=("fit",),
+            monitor_split="tune",
+            prediction_topk=1600,
+            checkpoint_selection="final",
+        ),
+        infer=HopfieldInferenceConfig(
+            topk=1600,
+            adaptive_uncertainty_enabled=True,
+            adaptive_tau_min=0.050,
+            adaptive_tau_max=0.400,
+            adaptive_theta=0.70,
+            adaptive_kappa=25.0,
+            dual_space_enabled=True,
+            dual_space_base_weight=0.25,
+            dual_space_ood_weight=0.40,
+            dual_space_thresh=0.50,
+            prior_fusion_enabled=True,
+            prior_ridge_lambda=50.0,
+            prior_feature_start=64,
+            prior_feature_end=128,
+            prior_prediction_space="coefficient",
+            prior_blend_thresh=0.45,
+            prior_blend_weight=0.30,
+            residual_correction_enabled=True,
+            residual_correction_mode="full_composite_loo",
+            residual_ridge_lambda=25000.0,
+            residual_weight=0.15,
+            snr_weighting_enabled=True,
+            snr_alpha=0.25,
+            snr_power=0.40,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
     # Reported SOTA lockdown candidate (K=960, tau=[0.050, 0.400], residual ridge=25k)
     # ---------------------------------------------------------------------------
     "cluster64_reported_sota_lockdown": Cluster64VariantSpec(
