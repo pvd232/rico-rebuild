@@ -110,7 +110,7 @@ def declare_graph_svd_impute_experiment(
         stage_id="build_graph_svd_imputed_descriptors",
         config=GraphSVDImputeBuildConfig(device="cuda"),
         inputs={
-            "model": hopfield_training.outputs["model"],
+            "model": selection.outputs["model"],
             "cluster64_descriptors": sources.cluster64_descriptors,
             "family64": sources.family64,
             "gene_catalog": sources.gene_catalog,
@@ -230,7 +230,7 @@ def declare_graph_svd_impute_experiment(
         stage_id="evaluate_hopfield",
         config=HopfieldEvaluationConfig(),
         inputs={
-            "model": selection.outputs["model"],
+            "model": hopfield_training.outputs["model"],
             "test": sources.benchmark_test,
             "response_targets_metadata": sources.response_targets_metadata,
             "scoring_truth": sources.scoring_truth,
