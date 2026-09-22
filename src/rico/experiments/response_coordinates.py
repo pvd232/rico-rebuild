@@ -1,4 +1,4 @@
-"""Declare the canonical K562 response-coordinate build."""
+"""Declare the canonical K562 direct response-SVD build."""
 
 from viper.authoring import (
     ExperimentDraft,
@@ -19,22 +19,16 @@ from rico.stages.response_coordinates import response_coordinates
 def response_coordinate_stage(
     *,
     matched_control_residuals: StageInputDraft,
-    matched_control_residual_cells: StageInputDraft,
     matched_control_residuals_metadata: StageInputDraft,
-    response_program_bank: StageInputDraft,
-    response_program_bank_metadata: StageInputDraft,
 ) -> StageDraft:
-    """Connect validated residual and response-program artifacts to one fit."""
+    """Fit the canonical direct response basis from matched-control residuals."""
     return stage(
         response_coordinates,
         stage_id="build_response_coordinates",
         config=ResponseCoordinateConfig(),
         inputs={
             "matched_control_residuals": matched_control_residuals,
-            "matched_control_residual_cells": matched_control_residual_cells,
             "matched_control_residuals_metadata": matched_control_residuals_metadata,
-            "response_program_bank": response_program_bank,
-            "response_program_bank_metadata": response_program_bank_metadata,
         },
         outputs=StageOutputs.model_validate(
             {
@@ -57,18 +51,12 @@ def response_coordinate_stage(
 def declare_response_coordinate_experiment(
     *,
     matched_control_residuals: StageInputDraft,
-    matched_control_residual_cells: StageInputDraft,
     matched_control_residuals_metadata: StageInputDraft,
-    response_program_bank: StageInputDraft,
-    response_program_bank_metadata: StageInputDraft,
 ) -> ExperimentDraft:
-    """Declare one canonical response-coordinate experiment."""
+    """Declare one FIT-only direct response-SVD experiment."""
     coordinates = response_coordinate_stage(
         matched_control_residuals=matched_control_residuals,
-        matched_control_residual_cells=matched_control_residual_cells,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
-        response_program_bank=response_program_bank,
-        response_program_bank_metadata=response_program_bank_metadata,
     )
     return experiment(
         experiment_id="k562_response_coordinates",
