@@ -71,7 +71,7 @@ def declare_qkv_graph_experiment(
 
     evaluation = stage(
         evaluate_hopfield,
-        stage_id="evaluate_qkv",
+        stage_id="evaluate_hopfield",
         config=HopfieldEvaluationConfig(),
         inputs={
             "model": training.outputs["model"],
