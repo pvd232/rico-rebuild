@@ -924,6 +924,7 @@ def _grouped_ridge_predictions_cuda_dual(
     inverse_penalty = penalty.reciprocal()
     weighted_x = centered_x * inverse_penalty.unsqueeze(0)
     kernel = weighted_x @ centered_x.T
+    kernel = 0.5 * (kernel + kernel.T)
     kernel.diagonal().add_(1.0)
 
     # The row-space system is symmetric positive definite because Lambda > 0.
