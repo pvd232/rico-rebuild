@@ -15,6 +15,20 @@ from rico.domain.hopfield.types import (
 )
 
 
+def _configured_prior_slice(
+    arrays: HopfieldArrays, config: HopfieldInferenceConfig
+) -> slice:
+    """Return the descriptor block configured as the response prior."""
+    return slice(
+        config.prior_feature_start
+        if config.prior_feature_start is not None
+        else arrays.feature_dim - FAMILY64_WIDTH,
+        config.prior_feature_end
+        if config.prior_feature_end is not None
+        else arrays.feature_dim,
+    )
+
+
 def _compute_attention_weights(
     query: torch.Tensor,
     memory_embedding: torch.Tensor,
@@ -97,14 +111,7 @@ def _apply_prior_fusion(
     if not (config.prior_fusion_enabled and arrays.feature_dim >= 128):
         return prediction
 
-    prior_slice = slice(
-        config.prior_feature_start
-        if config.prior_feature_start is not None
-        else arrays.feature_dim - FAMILY64_WIDTH,
-        config.prior_feature_end
-        if config.prior_feature_end is not None
-        else arrays.feature_dim,
-    )
+    prior_slice = _configured_prior_slice(arrays, config)
     prior_fit = memory_features[:, prior_slice]
     prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
     i_mat = torch.eye(prior_fit.shape[1], device=device)
@@ -196,14 +203,7 @@ def _apply_residual_correction(
             split="fit",
             device=device,
         )
-        prior_slice = slice(
-            config.prior_feature_start
-            if config.prior_feature_start is not None
-            else arrays.feature_dim - FAMILY64_WIDTH,
-            config.prior_feature_end
-            if config.prior_feature_end is not None
-            else arrays.feature_dim,
-        )
+        prior_slice = _configured_prior_slice(arrays, config)
         prior_features = memory_features[:, prior_slice]
         prior_coefficients = _ridge_leave_one_out_prediction(
             prior_features,
@@ -231,12 +231,16 @@ def _apply_residual_correction(
         sims_fit[rows_fit, rows_fit] = -1.0e9
         w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
         residuals_fit = memory_values - (w_fit @ memory_values)
-    i_feat = torch.eye(memory_features.shape[1], device=device)
+    correction_slice = _configured_prior_slice(arrays, config)
+    correction_fit = memory_features[:, correction_slice]
+    i_feat = torch.eye(correction_fit.shape[1], device=device)
     w_res = torch.linalg.solve(
-        memory_features.T @ memory_features + config.residual_ridge_lambda * i_feat,
-        memory_features.T @ residuals_fit,
+        correction_fit.T @ correction_fit + config.residual_ridge_lambda * i_feat,
+        correction_fit.T @ residuals_fit,
     )
-    query_feat = torch.as_tensor(arrays.feature[split], device=device)
+    query_feat = torch.as_tensor(
+        arrays.feature[split][:, correction_slice], device=device
+    )
     res_pred = query_feat @ w_res
     return prediction + config.residual_weight * res_pred
 

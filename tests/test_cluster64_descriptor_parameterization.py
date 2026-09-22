@@ -8,7 +8,10 @@ import numpy as np
 import torch
 
 from rico.domain.hopfield import HopfieldArrays, HopfieldInferenceConfig
-from rico.domain.hopfield.inference import _apply_prior_fusion
+from rico.domain.hopfield.inference import (
+    _apply_prior_fusion,
+    _apply_residual_correction,
+)
 from rico.domain.unrotated import build_cluster64_descriptors
 
 
@@ -186,3 +189,81 @@ def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -
 
     assert float(fused[0, 0]) > 1.9
     assert abs(float(fused[0, 1])) < 1.0e-4
+
+
+def test_residual_correction_uses_configured_response_prior_slice() -> None:
+    feature = {
+        "fit": np.asarray(
+            [
+                [0.0, 1.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0],
+                [10.0, 0.0, 0.0, 1.0],
+            ],
+            dtype=np.float32,
+        ),
+        "tune": np.zeros((1, 4), dtype=np.float32),
+        "hold": np.asarray([[99.0, 1.0, 0.0, 0.0]], dtype=np.float32),
+    }
+    arrays = HopfieldArrays(
+        feature=feature,
+        coefficient={
+            "fit": np.zeros((3, 2), dtype=np.float32),
+            "tune": np.zeros((1, 2), dtype=np.float32),
+            "hold": np.zeros((1, 2), dtype=np.float32),
+        },
+        matched_delta={},
+        gene_shift={"hold": np.zeros((1, 2), dtype=np.float32)},
+        perturbations={},
+        genes=np.asarray(["g0", "g1"]),
+        response_decoder=np.zeros((2, 2), dtype=np.float32),
+        bundle_digest="0" * 64,
+        response_target_bundle_id="bundle",
+        source_digests={},
+    )
+    config = HopfieldInferenceConfig(
+        prior_feature_start=1,
+        prior_feature_end=3,
+        residual_correction_enabled=True,
+        residual_correction_mode="attention_residual",
+        residual_ridge_lambda=1.0e-6,
+        residual_weight=1.0,
+    )
+
+    corrected = _apply_residual_correction(
+        prediction=torch.zeros((1, 2), dtype=torch.float32),
+        memory_features=torch.as_tensor(feature["fit"]),
+        memory_values=torch.tensor(
+            [[2.0, 0.0], [0.0, 3.0], [7.0, 7.0]], dtype=torch.float32
+        ),
+        memory_embedding=torch.eye(3, dtype=torch.float32),
+        arrays=arrays,
+        config=config,
+        split="hold",
+        device=torch.device("cpu"),
+    )
+
+    memory_values = torch.tensor(
+        [[2.0, 0.0], [0.0, 3.0], [7.0, 7.0]], dtype=torch.float32
+    )
+    loo_weights = torch.tensor(
+        [[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0]],
+        dtype=torch.float32,
+    )
+    residuals_fit = memory_values - loo_weights @ memory_values
+    sliced_fit = torch.as_tensor(feature["fit"][:, 1:3])
+    sliced_hold = torch.as_tensor(feature["hold"][:, 1:3])
+    sliced_eye = torch.eye(2)
+    expected = sliced_hold @ torch.linalg.solve(
+        sliced_fit.T @ sliced_fit + 1.0e-6 * sliced_eye,
+        sliced_fit.T @ residuals_fit,
+    )
+    full_fit = torch.as_tensor(feature["fit"])
+    full_hold = torch.as_tensor(feature["hold"])
+    full_eye = torch.eye(4)
+    full_descriptor_result = full_hold @ torch.linalg.solve(
+        full_fit.T @ full_fit + 1.0e-6 * full_eye,
+        full_fit.T @ residuals_fit,
+    )
+
+    assert torch.allclose(corrected, expected, atol=1.0e-5, rtol=0.0)
+    assert not torch.allclose(corrected, full_descriptor_result, atol=1.0e-3, rtol=0.0)
