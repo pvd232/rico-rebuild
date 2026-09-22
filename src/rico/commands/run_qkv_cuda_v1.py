@@ -108,7 +108,7 @@ def execute(root: Path) -> dict[str, object]:
     )
     scoring_truth = require_canonical_input(
         root,
-        "global_control_scoring_truth",
+        "scoring_truth",
         Paths.GLOBAL_CONTROL_SCORING_TRUTH,
         "benchmark",
     )
