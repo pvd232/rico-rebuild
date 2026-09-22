@@ -56,6 +56,8 @@ jobs:
           echo "Using response bundle: $BUNDLE"
           echo "Using response metadata: $META"
 
+          rm -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          rm -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
           ln "$BUNDLE" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
           ln "$META" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
           test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
