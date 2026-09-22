@@ -30,15 +30,11 @@ def response_target_base_stage(
     control_state_metadata: StageInputDraft,
     matched_control_residuals: StageInputDraft,
     matched_control_residuals_metadata: StageInputDraft,
-    response_program_bank: StageInputDraft,
-    response_program_bank_metadata: StageInputDraft,
     response_coordinates: StageInputDraft,
     response_coordinates_metadata: StageInputDraft,
-    response_block_definitions: StageInputDraft,
-    response_block_definitions_metadata: StageInputDraft,
     perturbation_splits: StageInputDraft,
 ) -> StageDraft:
-    """Build fit/tune targets and isolated global-control scoring truth."""
+    """Build direct-SVD fit/tune targets and isolated global-control scoring truth."""
     return stage(
         response_target_base,
         stage_id="build_response_target_base",
@@ -53,12 +49,8 @@ def response_target_base_stage(
             "control_state_metadata": control_state_metadata,
             "matched_control_residuals": matched_control_residuals,
             "matched_control_residuals_metadata": matched_control_residuals_metadata,
-            "response_program_bank": response_program_bank,
-            "response_program_bank_metadata": response_program_bank_metadata,
             "response_coordinates": response_coordinates,
             "response_coordinates_metadata": response_coordinates_metadata,
-            "response_block_definitions": response_block_definitions,
-            "response_block_definitions_metadata": response_block_definitions_metadata,
             "perturbation_splits": perturbation_splits,
         },
         outputs=StageOutputs.model_validate(
@@ -130,12 +122,8 @@ def declare_response_target_base_experiment(
     control_state_metadata: StageInputDraft,
     matched_control_residuals: StageInputDraft,
     matched_control_residuals_metadata: StageInputDraft,
-    response_program_bank: StageInputDraft,
-    response_program_bank_metadata: StageInputDraft,
     response_coordinates: StageInputDraft,
     response_coordinates_metadata: StageInputDraft,
-    response_block_definitions: StageInputDraft,
-    response_block_definitions_metadata: StageInputDraft,
     perturbation_splits: StageInputDraft,
 ) -> ExperimentDraft:
     """Declare the no-hold response-target base build."""
@@ -149,12 +137,8 @@ def declare_response_target_base_experiment(
         control_state_metadata=control_state_metadata,
         matched_control_residuals=matched_control_residuals,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
-        response_program_bank=response_program_bank,
-        response_program_bank_metadata=response_program_bank_metadata,
         response_coordinates=response_coordinates,
         response_coordinates_metadata=response_coordinates_metadata,
-        response_block_definitions=response_block_definitions,
-        response_block_definitions_metadata=response_block_definitions_metadata,
         perturbation_splits=perturbation_splits,
     )
     return experiment(
