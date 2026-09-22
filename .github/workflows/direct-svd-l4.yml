@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Validate direct-SVD paper branch
+  validate-and-run:
+    name: Validate and run direct-SVD paper model
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Checkout branch
@@ -31,17 +31,13 @@ jobs:
           /home/machina/rico/.venv/bin/python --version
           /home/machina/rico/.venv/bin/python -c "import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NO CUDA')"
 
-      - name: Compile RICO
+      - name: Compile and import changed modules
         shell: bash
         run: |
           set -euxo pipefail
           /home/machina/rico/.venv/bin/python -m compileall -q src/rico
-
-      - name: Import changed modules
-        shell: bash
-        run: |
-          set -euxo pipefail
           PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          import rico.commands.run_direct_svd_paper
           import rico.domain.response_coordinates
           import rico.domain.response_targets
           import rico.domain.unrotated
@@ -61,3 +57,28 @@ jobs:
             tests/test_cluster64_descriptor_parameterization.py \
             tests/test_control_programs.py \
             tests/test_atlas_pipeline.py
+
+      - name: Prepare persistent paper workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PAPER_ROOT=/home/machina/rico-paper-direct-svd
+          rm -rf "$PAPER_ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$PAPER_ROOT"
+          rm -rf "$PAPER_ROOT/inputs"
+          ln -s /home/machina/rico/inputs "$PAPER_ROOT/inputs"
+          test -f "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
+          test -f "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
+          git -C "$PAPER_ROOT" status --short
+          git -C "$PAPER_ROOT" rev-parse HEAD
+
+      - name: Execute direct-SVD paper pipeline
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PAPER_ROOT=/home/machina/rico-paper-direct-svd
+          cd "$PAPER_ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python \
+            -m rico.commands.run_direct_svd_paper \
+            --root "$PAPER_ROOT" \
+            2>&1 | tee /home/machina/direct_svd_paper_latest.log
