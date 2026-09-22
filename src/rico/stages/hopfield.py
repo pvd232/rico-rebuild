@@ -117,6 +117,12 @@ def construct_hopfield(
         arrays.feature_dim,
         context.config.hidden_dim,
         context.config.latent_dim,
+        architecture=context.config.architecture,
+        transformer_token_dim=context.config.transformer_token_dim,
+        transformer_heads=context.config.transformer_heads,
+        transformer_layers=context.config.transformer_layers,
+        value_rank=context.config.value_rank,
+        value_residual_scale=context.config.value_residual_scale,
     )
     context.outputs["initialized_encoder"].parent.mkdir(parents=True, exist_ok=True)
     torch.save(
@@ -155,7 +161,13 @@ def construct_hopfield(
                 "feature_dim": arrays.feature_dim,
                 "hidden_dim": context.config.hidden_dim,
                 "latent_dim": context.config.latent_dim,
-                "activation": "SiLU",
+                "architecture": context.config.architecture,
+                "transformer_token_dim": context.config.transformer_token_dim,
+                "transformer_heads": context.config.transformer_heads,
+                "transformer_layers": context.config.transformer_layers,
+                "value_rank": context.config.value_rank,
+                "value_residual_scale": context.config.value_residual_scale,
+                "activation": "SiLU_or_GELU_transformer",
                 "normalization": "LayerNorm_then_output_L2",
             },
             "seed": context.config.seed,

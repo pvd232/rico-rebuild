@@ -93,6 +93,36 @@ class HopfieldConstructionConfig(BuildConfig):
         gt=0,
         description="Width of the normalized retrieval embedding.",
     )
+    architecture: Literal["shared_mlp", "block_transformer_qkv"] = Field(
+        default="shared_mlp",
+        description="Shared MLP retrieval encoder or asymmetric block-transformer Q/K encoder.",
+    )
+    transformer_token_dim: int = Field(
+        default=128,
+        gt=0,
+        description="Token width used by block-transformer query and key encoders.",
+    )
+    transformer_heads: int = Field(
+        default=4,
+        gt=0,
+        description="Attention heads per block-transformer layer.",
+    )
+    transformer_layers: int = Field(
+        default=2,
+        gt=0,
+        description="Transformer layers in each independent query/key tower.",
+    )
+    value_rank: int = Field(
+        default=64,
+        gt=0,
+        description="Bottleneck width of the residual direct-SVD value adapter.",
+    )
+    value_residual_scale: float = Field(
+        default=0.25,
+        ge=0.0,
+        le=1.0,
+        description="Maximum residual scale applied by the learned coefficient value adapter.",
+    )
     family64_scale: float = Field(
         default=FAMILY64_SCALE,
         ge=1.3,
@@ -232,6 +262,12 @@ class HopfieldTrainingConfig(TrainConfig):
         ge=0.0,
         le=1.0,
         description="Weight assigned to differentiable Pearson delta gene loss.",
+    )
+    gene_value_basis_weight: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Training-time blend from raw retrieved values to decoded learned direct-SVD values.",
     )
 
 

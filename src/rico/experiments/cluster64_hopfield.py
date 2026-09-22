@@ -71,6 +71,9 @@ class Cluster64HopfieldSources:
 @dataclass(frozen=True, slots=True)
 class Cluster64VariantSpec:
     desc: Cluster64DescriptorConfig
+    construct: HopfieldConstructionConfig = field(
+        default_factory=HopfieldConstructionConfig
+    )
     train: HopfieldTrainingConfig = field(default_factory=HopfieldTrainingConfig)
     infer: HopfieldInferenceConfig = HopfieldInferenceConfig()
 
@@ -151,6 +154,69 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             checkpoint_selection="final",
             gene_value_weight=0.10,
             gene_pearson_weight=0.50,
+        ),
+        infer=HopfieldInferenceConfig(
+            topk=1600,
+            adaptive_uncertainty_enabled=True,
+            adaptive_tau_min=0.050,
+            adaptive_tau_max=0.400,
+            adaptive_theta=0.70,
+            adaptive_kappa=25.0,
+            dual_space_enabled=True,
+            dual_space_base_weight=0.25,
+            dual_space_ood_weight=0.40,
+            dual_space_thresh=0.50,
+            prior_fusion_enabled=True,
+            prior_ridge_lambda=50.0,
+            prior_feature_start=64,
+            prior_feature_end=128,
+            prior_prediction_space="coefficient",
+            prior_blend_thresh=0.45,
+            prior_blend_weight=0.30,
+            residual_correction_enabled=True,
+            residual_correction_mode="full_composite_loo",
+            residual_ridge_lambda=25000.0,
+            residual_weight=0.15,
+            snr_weighting_enabled=True,
+            snr_alpha=0.25,
+            snr_power=0.40,
+        ),
+    ),
+    # ---------------------------------------------------------------------------
+    # Direct-SVD transformer Q/K + learned low-rank value adapter.
+    # Upstream descriptors, targets, FIT-only training, and inference corrections
+    # remain otherwise identical to the paper candidate.
+    # ---------------------------------------------------------------------------
+    "paper_direct_svd_fit_only_qkv_transformer": Cluster64VariantSpec(
+        desc=Cluster64DescriptorConfig(
+            method="knn_retrieval",
+            retrieval_pool="fit_only",
+            knn_k=16,
+            knn_temperature=0.18,
+            cluster64_scale=1.5,
+            svd64_scale=0.4,
+            family64_scale=1.4,
+        ),
+        construct=HopfieldConstructionConfig(
+            architecture="block_transformer_qkv",
+            transformer_token_dim=128,
+            transformer_heads=4,
+            transformer_layers=2,
+            value_rank=64,
+            value_residual_scale=0.25,
+        ),
+        train=HopfieldTrainingConfig(
+            epochs=90,
+            patience=None,
+            target_topk=1600,
+            train_splits=("fit",),
+            prediction_memory_splits=("fit",),
+            monitor_split="tune",
+            prediction_topk=1600,
+            checkpoint_selection="final",
+            gene_value_weight=0.10,
+            gene_pearson_weight=0.50,
+            gene_value_basis_weight=0.50,
         ),
         infer=HopfieldInferenceConfig(
             topk=1600,
@@ -479,7 +545,7 @@ def _build_cluster64_variant(
     construction = stage(
         construct_hopfield,
         stage_id="construct_hopfield",
-        config=HopfieldConstructionConfig(),
+        config=spec.construct,
         inputs=model_inputs,
         outputs=HopfieldConstructionOutputs[OutputDraft](
             initialized_encoder=output(

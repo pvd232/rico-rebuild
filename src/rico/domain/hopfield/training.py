@@ -175,13 +175,15 @@ def _predict_monitor_coefficients(
 ) -> np.ndarray:
     """Predict only the monitor split from resident training memory."""
     with torch.no_grad():
-        memory_embedding = model(memory_features)
+        memory_embedding = model.encode_key(memory_features)
         if monitor_offset is None:
-            query = model(monitor_features)
+            query = model.encode_query(monitor_features)
         else:
-            query = memory_embedding[
-                monitor_offset : monitor_offset + monitor_features.shape[0]
-            ]
+            query = model.encode_query(
+                memory_features[
+                    monitor_offset : monitor_offset + monitor_features.shape[0]
+                ]
+            )
         similarity = query @ memory_embedding.T
         if monitor_offset is not None:
             rows = torch.arange(query.shape[0], device=query.device)
@@ -196,7 +198,7 @@ def _predict_monitor_coefficients(
         )
         weights = torch.zeros_like(similarity)
         weights.scatter_(1, selected.indices, selected_weights)
-        prediction = weights @ memory_coefficients
+        prediction = weights @ model.adapt_values(memory_coefficients)
     return prediction.detach().cpu().numpy().astype(np.float32)
 
 
@@ -274,6 +276,11 @@ def train_hopfield_encoder(
         config.bank_posterior_topk,
         config.bank_posterior_temperature,
     ).detach()
+    decoder = torch.as_tensor(
+        arrays.response_decoder,
+        device=device,
+        dtype=matched_values.dtype,
+    )
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config.learning_rate,
@@ -291,12 +298,19 @@ def train_hopfield_encoder(
 
     for epoch in range(1, config.epochs + 1):
         model.train()
-        embedding = model(features)
-        logits = embedding @ embedding.T / config.similarity_temperature
+        query_embedding = model.encode_query(features)
+        key_embedding = model.encode_key(features)
+        logits = query_embedding @ key_embedding.T / config.similarity_temperature
         logits.fill_diagonal_(-1.0e9)
         weights = torch.softmax(logits, dim=1)
-        predicted_coefficients = weights @ coefficients
-        predicted_matched = weights @ matched_values
+        adapted_coefficients = model.adapt_values(coefficients)
+        predicted_coefficients = weights @ adapted_coefficients
+        raw_predicted_matched = weights @ matched_values
+        basis_predicted_matched = predicted_coefficients @ decoder.T
+        predicted_matched = (
+            (1.0 - config.gene_value_basis_weight) * raw_predicted_matched
+            + config.gene_value_basis_weight * basis_predicted_matched
+        )
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )

@@ -55,6 +55,7 @@ def _apply_dual_space_projection(
     raw_hop: torch.Tensor,
     coefficient_prediction: torch.Tensor,
     query: torch.Tensor,
+    memory_query_embedding: torch.Tensor,
     memory_embedding: torch.Tensor,
     arrays: HopfieldArrays,
     config: HopfieldInferenceConfig,
@@ -172,7 +173,7 @@ def _apply_residual_correction(
 
     if config.residual_correction_mode == "full_composite_loo":
         _, dense_weights, _ = _compute_attention_weights(
-            query=memory_embedding,
+            query=memory_query_embedding,
             memory_embedding=memory_embedding,
             config=config,
             is_fit_split=True,
@@ -226,7 +227,7 @@ def _apply_residual_correction(
         )
         residuals_fit = memory_values - ((1.0 - gate) * composite + gate * prior_fit)
     else:
-        sims_fit = memory_embedding @ memory_embedding.T
+        sims_fit = memory_query_embedding @ memory_embedding.T
         rows_fit = torch.arange(memory_features.shape[0], device=device)
         sims_fit[rows_fit, rows_fit] = -1.0e9
         w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
@@ -273,7 +274,8 @@ def predict_raw_gene_readout(
     memory_coefficients = torch.as_tensor(arrays.coefficient["fit"], device=device)
 
     with torch.no_grad():
-        memory_embedding = model(memory_features)
+        memory_embedding = model.encode_key(memory_features)
+        memory_query_embedding = model.encode_query(memory_features)
 
     predictions: dict[str, np.ndarray] = {}
     coefficient_predictions: dict[str, np.ndarray] = {}
@@ -281,7 +283,9 @@ def predict_raw_gene_readout(
 
     for split in SPLITS:
         with torch.no_grad():
-            query = model(torch.as_tensor(arrays.feature[split], device=device))
+            query = model.encode_query(
+                torch.as_tensor(arrays.feature[split], device=device)
+            )
             weights = torch.empty((0, 0), device=device)
             dense_weights = torch.empty((0, 0), device=device)
 
@@ -305,7 +309,9 @@ def predict_raw_gene_readout(
                     )
 
             raw_hop = dense_weights @ memory_values
-            coefficient_prediction = dense_weights @ memory_coefficients
+            coefficient_prediction = dense_weights @ model.adapt_values(
+                memory_coefficients
+            )
 
             prediction = _apply_dual_space_projection(
                 raw_hop=raw_hop,
@@ -328,6 +334,7 @@ def predict_raw_gene_readout(
                 query=query,
                 memory_features=memory_features,
                 memory_values=memory_values,
+                memory_query_embedding=memory_query_embedding,
                 memory_embedding=memory_embedding,
                 arrays=arrays,
                 config=config,
