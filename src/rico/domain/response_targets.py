@@ -14,7 +14,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rico.config import ResponseTargetBundleConfig
 from rico.data.fast_h5ad import FastH5ADLoader
-from rico.domain.archive.response_blocks import ResponseBlockMetadata
 from rico.domain.atlas import read_slim_atlas_metadata
 from rico.domain.control_programs import (
     ControlProgramBankMetadata,
@@ -28,7 +27,6 @@ from rico.domain.control_state import (
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
 from rico.domain.response_coordinates import ResponseCoordinateMetadata
-from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import (
@@ -181,7 +179,6 @@ class _CoordinateTargets:
     fit: np.ndarray
     tune: np.ndarray
     decoder: np.ndarray
-    block_decoder: np.ndarray
     metadata: ResponseCoordinateMetadata
 
 
@@ -260,179 +257,6 @@ def _require_string_axis_digest(
     values = tuple(np.asarray(archive[name]).astype(str).tolist())
     if ordered_strings_sha256(values) != expected_sha256:
         raise ValueError(f"{label} {name} order changed")
-
-
-def _validate_archive_identity(
-    path: Path,
-    *,
-    label: str,
-    expected_keys: set[str],
-    array_digests: tuple[tuple[str, str], ...],
-    string_axis_digests: tuple[tuple[str, str], ...],
-) -> None:
-    """Validate one archive's schema, numeric arrays, and ordered string axes."""
-    with np.load(path, allow_pickle=False) as archive:
-        _require_archive_schema(archive, expected_keys, label=label)
-        for name, digest in array_digests:
-            _require_array_digest(archive, name, digest, label=label)
-        for name, digest in string_axis_digests:
-            _require_string_axis_digest(archive, name, digest, label=label)
-
-
-def _validate_bound_sources(
-    *,
-    control_program_bank: Path,
-    control_metadata: ControlProgramBankMetadata,
-    control_state: Path,
-    state_metadata: ControlStateMetadata,
-    response_program_bank: Path,
-    response_metadata: ResponseProgramBankMetadata,
-    response_block_definitions: Path,
-    response_block_definitions_metadata: Path,
-    matched_metadata: MatchedControlResidualMetadata,
-    coordinate_metadata: ResponseCoordinateMetadata,
-    response_gene_ids_sha256: str,
-) -> ResponseBlockMetadata:
-    """Resolve each persisted intermediate to the metadata that produced it."""
-    _validate_archive_identity(
-        control_program_bank,
-        label="control-program bank",
-        expected_keys={
-            "programs",
-            "programs_all",
-            "cluster_assignments",
-            "run_coverage",
-            "reconstruction_coefficients",
-            "reconstruction_rmse",
-            "cell_ids",
-            "gene_ids",
-        },
-        array_digests=(
-            ("programs", control_metadata.programs_sha256),
-            ("programs_all", control_metadata.programs_all_sha256),
-            ("cluster_assignments", control_metadata.cluster_assignments_sha256),
-            (
-                "reconstruction_coefficients",
-                control_metadata.reconstruction_coefficients_sha256,
-            ),
-            ("reconstruction_rmse", control_metadata.reconstruction_rmse_sha256),
-        ),
-        string_axis_digests=(
-            ("cell_ids", control_metadata.control_cell_ids_sha256),
-            ("gene_ids", control_metadata.control_gene_ids_sha256),
-        ),
-    )
-    _validate_archive_identity(
-        control_state,
-        label="control-state",
-        expected_keys={
-            "coefficients",
-            "reconstruction_rmse",
-            "cell_ids",
-            "gene_ids",
-            "perturbation_labels",
-            "split_labels",
-        },
-        array_digests=(
-            ("coefficients", state_metadata.coefficients_sha256),
-            ("reconstruction_rmse", state_metadata.reconstruction_rmse_sha256),
-        ),
-        string_axis_digests=(
-            ("cell_ids", state_metadata.cell_ids_sha256),
-            ("gene_ids", state_metadata.gene_ids_sha256),
-            (
-                "perturbation_labels",
-                state_metadata.perturbation_labels_sha256,
-            ),
-            ("split_labels", state_metadata.split_labels_sha256),
-        ),
-    )
-    _validate_archive_identity(
-        response_program_bank,
-        label="response-program bank",
-        expected_keys={
-            "programs",
-            "coefficients",
-            "reconstruction_rmse",
-            "perturbation_labels",
-            "split_labels",
-            "response_gene_ids",
-        },
-        array_digests=(
-            ("programs", response_metadata.programs_sha256),
-            ("coefficients", response_metadata.coefficients_sha256),
-            (
-                "reconstruction_rmse",
-                response_metadata.reconstruction_rmse_sha256,
-            ),
-        ),
-        string_axis_digests=(
-            (
-                "perturbation_labels",
-                response_metadata.perturbation_labels_sha256,
-            ),
-            ("split_labels", response_metadata.split_labels_sha256),
-            ("response_gene_ids", response_metadata.response_gene_ids_sha256),
-        ),
-    )
-
-    block_metadata = ResponseBlockMetadata.model_validate_json(
-        response_block_definitions_metadata.read_text(encoding="utf-8")
-    )
-    _validate_archive_identity(
-        response_block_definitions,
-        label="response-block definitions",
-        expected_keys={
-            "program_ids",
-            "pole_ids",
-            "pole_program_indices",
-            "pole_signs",
-            "rotation",
-            "similarity_graph",
-            "hard_block_labels",
-            "semantic_block_map",
-        },
-        array_digests=(
-            ("rotation", block_metadata.rotation_sha256),
-            ("similarity_graph", block_metadata.similarity_graph_sha256),
-            ("hard_block_labels", block_metadata.hard_block_labels_sha256),
-            ("semantic_block_map", block_metadata.semantic_block_map_sha256),
-        ),
-        string_axis_digests=(
-            ("program_ids", block_metadata.program_ids_sha256),
-            ("pole_ids", block_metadata.pole_ids_sha256),
-        ),
-    )
-
-    if state_metadata.program_bank_sha256 != control_metadata.programs_sha256:
-        raise ValueError("control state and control-program bank identities differ")
-    if (
-        matched_metadata.control_state_coefficients_sha256
-        != state_metadata.coefficients_sha256
-    ):
-        raise ValueError("matched residuals and control state identities differ")
-    if response_metadata.source_residuals_sha256 != matched_metadata.residuals_sha256:
-        raise ValueError("response programs and matched residual identities differ")
-    if (
-        coordinate_metadata.source_cellwise_residuals_sha256
-        != matched_metadata.cellwise_residuals_sha256
-    ):
-        raise ValueError("response coordinates and cellwise residual identities differ")
-    if (
-        coordinate_metadata.source_response_programs_sha256
-        != response_metadata.programs_sha256
-    ):
-        raise ValueError("response coordinates and response-program identities differ")
-    if block_metadata.source_programs_sha256 != response_metadata.programs_sha256:
-        raise ValueError("response blocks and response-program identities differ")
-    if (
-        block_metadata.source_coefficients_sha256
-        != response_metadata.coefficients_sha256
-    ):
-        raise ValueError("response blocks and response-coefficient identities differ")
-    if block_metadata.response_gene_ids_sha256 != response_gene_ids_sha256:
-        raise ValueError("response blocks and response-panel gene axes differ")
-    return block_metadata
 
 
 def _profile(
@@ -672,7 +496,6 @@ def _load_coordinate_targets(
         fit=fit,
         tune=tune,
         decoder=decoder,
-        block_decoder=decoder,
         metadata=metadata,
     )
 
