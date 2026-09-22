@@ -93,7 +93,7 @@ class ResponseTargetBaseMetadata(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     base_id: str = Field(pattern=r"^[0-9a-f]{64}$")
     scoring_surface: Literal["global_control_log1p_cp10k_pearson_delta"] = (
         "global_control_log1p_cp10k_pearson_delta"
@@ -106,10 +106,9 @@ class ResponseTargetBaseMetadata(BaseModel):
     control_gene_count: int = Field(gt=0)
     response_gene_count: int = Field(gt=0)
     coordinate_count: int = Field(gt=0)
-    control_coefficient_projection: Literal["centered_response_decoder_ridge"] = (
-        "centered_response_decoder_ridge"
+    control_coefficient_projection: Literal["orthonormal_response_decoder_projection"] = (
+        "orthonormal_response_decoder_projection"
     )
-    control_coefficient_projection_ridge: float = Field(default=1.0e-3, gt=0.0)
     canonical_cell_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     control_gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     response_gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -569,21 +568,12 @@ def _load_matched_targets(
 def _project_matched_control_coefficients(
     matched: _MatchedTargets,
     decoder: np.ndarray,
-    *,
-    ridge: float,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Project matched-control means into the historical response coordinates."""
+    """Project matched-control means into the frozen orthonormal response basis."""
     basis = np.asarray(decoder, dtype=np.float32)
-    centered = np.asarray(
-        basis - basis.mean(axis=0, keepdims=True),
-        dtype=np.float32,
-    )
-    gram = centered.T @ centered
-    penalty = np.eye(int(gram.shape[0]), dtype=np.float32) * float(ridge)
-    projector = np.linalg.solve(gram + penalty, centered.T).astype(np.float32)
     return (
-        np.asarray(matched.control_fit @ projector.T, dtype=np.float32),
-        np.asarray(matched.control_tune @ projector.T, dtype=np.float32),
+        np.asarray(matched.control_fit @ basis, dtype=np.float32),
+        np.asarray(matched.control_tune @ basis, dtype=np.float32),
     )
 
 
@@ -607,7 +597,7 @@ def _load_coordinate_targets(
     metadata_path: Path,
     splits: PerturbationSplitOrder,
 ) -> _CoordinateTargets:
-    """Reduce cell coordinates to ordered perturbation coefficient targets."""
+    """Load the FIT-only direct-SVD basis and ordered FIT/TUNE projections."""
     metadata = ResponseCoordinateMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
@@ -615,22 +605,25 @@ def _load_coordinate_targets(
         _require_archive_schema(
             archive,
             {
-                "decoder",
-                "coefficients",
-                "eigenvalues",
-                "reconstruction_rmse",
-                "cell_ids",
-                "perturbation_labels",
-                "split_labels",
+                "response_decoder",
+                "coefficient_targets_fit",
+                "coefficient_targets_tune",
+                "singular_values",
+                "reconstruction_rmse_fit",
+                "reconstruction_rmse_tune",
+                "perts_fit",
+                "perts_tune",
                 "response_gene_ids",
             },
             label="response coordinates",
         )
         for name, digest in (
-            ("decoder", metadata.decoder_sha256),
-            ("coefficients", metadata.coefficients_sha256),
-            ("eigenvalues", metadata.eigenvalues_sha256),
-            ("reconstruction_rmse", metadata.reconstruction_rmse_sha256),
+            ("response_decoder", metadata.decoder_sha256),
+            ("coefficient_targets_fit", metadata.coefficient_fit_sha256),
+            ("coefficient_targets_tune", metadata.coefficient_tune_sha256),
+            ("singular_values", metadata.singular_values_sha256),
+            ("reconstruction_rmse_fit", metadata.fit_reconstruction_rmse_sha256),
+            ("reconstruction_rmse_tune", metadata.tune_reconstruction_rmse_sha256),
         ):
             _require_array_digest(
                 archive,
@@ -638,38 +631,46 @@ def _load_coordinate_targets(
                 digest,
                 label="response coordinates",
             )
-        for name, digest in (
-            ("cell_ids", metadata.cell_ids_sha256),
-            (
-                "perturbation_labels",
-                metadata.perturbation_labels_sha256,
-            ),
-            ("split_labels", metadata.split_labels_sha256),
-            ("response_gene_ids", metadata.response_gene_ids_sha256),
-        ):
-            _require_string_axis_digest(
-                archive,
-                name,
-                digest,
-                label="response coordinates",
-            )
-        coefficients = np.asarray(archive["coefficients"], dtype=np.float32, order="C")
-        decoder = np.asarray(archive["decoder"], dtype=np.float32, order="C")
-        labels = np.asarray(archive["perturbation_labels"]).astype(str)
-        split_labels = np.asarray(archive["split_labels"]).astype(str)
-    if set(split_labels.tolist()) != {"fit", "tune"}:
-        raise ValueError("response-coordinate targets contain a non-training split")
+
+        perts_fit = np.asarray(archive["perts_fit"]).astype(str)
+        perts_tune = np.asarray(archive["perts_tune"]).astype(str)
+        genes = np.asarray(archive["response_gene_ids"]).astype(str)
+        fit = np.asarray(
+            archive["coefficient_targets_fit"],
+            dtype=np.float32,
+            order="C",
+        )
+        tune = np.asarray(
+            archive["coefficient_targets_tune"],
+            dtype=np.float32,
+            order="C",
+        )
+        decoder = np.asarray(
+            archive["response_decoder"],
+            dtype=np.float32,
+            order="C",
+        )
+
+    if tuple(perts_fit.tolist()) != splits.fit:
+        raise ValueError("direct-SVD FIT perturbation order differs from canonical split")
+    if tuple(perts_tune.tolist()) != splits.tune:
+        raise ValueError("direct-SVD TUNE perturbation order differs from canonical split")
+    if ordered_strings_sha256(tuple(perts_fit.tolist())) != metadata.fit_perturbations_sha256:
+        raise ValueError("direct-SVD FIT perturbation digest changed")
+    if ordered_strings_sha256(tuple(perts_tune.tolist())) != metadata.tune_perturbations_sha256:
+        raise ValueError("direct-SVD TUNE perturbation digest changed")
+    if ordered_strings_sha256(tuple(genes.tolist())) != metadata.response_gene_ids_sha256:
+        raise ValueError("direct-SVD response-gene digest changed")
+    if fit.shape != (len(splits.fit), metadata.component_count):
+        raise ValueError("direct-SVD FIT coefficient dimensions differ from metadata")
+    if tune.shape != (len(splits.tune), metadata.component_count):
+        raise ValueError("direct-SVD TUNE coefficient dimensions differ from metadata")
+    if decoder.shape != (metadata.response_gene_count, metadata.component_count):
+        raise ValueError("direct-SVD decoder dimensions differ from metadata")
+
     return _CoordinateTargets(
-        fit=_mean_rows_by_perturbation(
-            coefficients[split_labels == "fit"],
-            labels[split_labels == "fit"],
-            splits.fit,
-        ),
-        tune=_mean_rows_by_perturbation(
-            coefficients[split_labels == "tune"],
-            labels[split_labels == "tune"],
-            splits.tune,
-        ),
+        fit=fit,
+        tune=tune,
         decoder=decoder,
         block_decoder=decoder,
         metadata=metadata,
@@ -935,12 +936,8 @@ def build_response_target_base(
     control_state_metadata: Path,
     matched_control_residuals: Path,
     matched_control_residuals_metadata: Path,
-    response_program_bank: Path,
-    response_program_bank_metadata: Path,
     response_coordinates: Path,
     response_coordinates_metadata: Path,
-    response_block_definitions: Path,
-    response_block_definitions_metadata: Path,
     perturbation_splits: Path,
     config: ResponseTargetBundleConfig,
     device: str = "cpu",
@@ -961,9 +958,6 @@ def build_response_target_base(
     state_metadata = ControlStateMetadata.model_validate_json(
         control_state_metadata.read_text(encoding="utf-8")
     )
-    response_metadata = ResponseProgramBankMetadata.model_validate_json(
-        response_program_bank_metadata.read_text(encoding="utf-8")
-    )
     matched = _load_matched_targets(
         matched_control_residuals,
         matched_control_residuals_metadata,
@@ -976,8 +970,6 @@ def build_response_target_base(
     )
     if matched.metadata.response_gene_ids_sha256 != response_panel.gene_ids_sha256:
         raise ValueError("matched targets and response panel use different gene axes")
-    if response_metadata.response_gene_ids_sha256 != response_panel.gene_ids_sha256:
-        raise ValueError("response programs and response panel use different gene axes")
     if coordinates.metadata.response_gene_ids_sha256 != response_panel.gene_ids_sha256:
         raise ValueError(
             "response coordinates and response panel use different gene axes"
@@ -996,35 +988,18 @@ def build_response_target_base(
     if (
         matched.metadata.fit_perturbation_count != len(splits.fit)
         or matched.metadata.tune_perturbation_count != len(splits.tune)
-        or response_metadata.fit_perturbation_count != len(splits.fit)
-        or response_metadata.tune_perturbation_count != len(splits.tune)
+        or coordinates.metadata.fit_count != len(splits.fit)
+        or coordinates.metadata.tune_count != len(splits.tune)
     ):
         raise ValueError("fit/tune producer counts differ from canonical splits")
     if control_metadata.realized_rank != state_metadata.component_count:
         raise ValueError(
             "control-program bank and projected control-state widths differ"
         )
-    block_metadata = _validate_bound_sources(
-        control_program_bank=control_program_bank,
-        control_metadata=control_metadata,
-        control_state=control_state,
-        state_metadata=state_metadata,
-        response_program_bank=response_program_bank,
-        response_metadata=response_metadata,
-        response_block_definitions=response_block_definitions,
-        response_block_definitions_metadata=response_block_definitions_metadata,
-        matched_metadata=matched.metadata,
-        coordinate_metadata=coordinates.metadata,
-        response_gene_ids_sha256=response_panel.gene_ids_sha256,
-    )
-    if block_metadata.component_count != coordinates.metadata.component_count:
-        raise ValueError("response blocks and response-coordinate dimensions differ")
-
     control_coefficients_fit, control_coefficients_tune = (
         _project_matched_control_coefficients(
             matched,
-            coordinates.block_decoder,
-            ridge=1.0e-3,
+            coordinates.decoder,
         )
     )
 
@@ -1082,12 +1057,8 @@ def build_response_target_base(
         "control_state_metadata": control_state_metadata,
         "matched_control_residuals": matched_control_residuals,
         "matched_control_residuals_metadata": matched_control_residuals_metadata,
-        "response_program_bank": response_program_bank,
-        "response_program_bank_metadata": response_program_bank_metadata,
         "response_coordinates": response_coordinates,
         "response_coordinates_metadata": response_coordinates_metadata,
-        "response_block_definitions": response_block_definitions,
-        "response_block_definitions_metadata": response_block_definitions_metadata,
         "perturbation_splits": perturbation_splits,
     }
     sources = tuple(_source_identity(name, path) for name, path in input_paths.items())
@@ -1114,27 +1085,14 @@ def build_response_target_base(
             precision_path=("transport", "precision"),
         ),
         _profile(
-            "build_response_program_bank",
-            response_program_bank_metadata,
-            method_path=("solver", "method"),
-            device_path=("solver", "device"),
-            precision_path=("solver", "precision"),
-        ),
-        _profile(
             "build_response_coordinates",
             response_coordinates_metadata,
             method_path=("diagnostics", "method"),
             device_path=("diagnostics", "device"),
             precision_path=("diagnostics", "precision"),
         ),
-        ExecutionProfileIdentity(
-            stage_id="build_response_block_definitions",
-            metadata_sha256=sha256_file(response_block_definitions_metadata),
-            method=block_metadata.parity_profile,
-            device=block_metadata.parameters.rotation_device,
-            precision=block_metadata.parameters.rotation_precision,
-        ),
     )
+
     metadata = ResponseTargetBaseMetadata(
         base_id=_bundle_id(training_digests, scoring_digests, sources),
         fit_perturbation_count=len(splits.fit),
