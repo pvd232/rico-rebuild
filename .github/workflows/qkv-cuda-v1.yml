@@ -76,5 +76,7 @@ jobs:
           echo "=== relationship diagnostics ==="
           grep -R -n -E 'plan\.relationships|relationship|failure|failed|error' \
             "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" 2>/dev/null || true
+          echo "=== compiled run/stage specs ==="
+          find "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" -name 'spec.yaml' -type f -print -exec cat {} \; 2>/dev/null || true
           echo "=== resolved records ==="
           find "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" -name 'resolved.yaml' -type f -print -exec cat {} \; 2>/dev/null || true
