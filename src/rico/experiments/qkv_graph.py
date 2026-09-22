@@ -16,6 +16,7 @@ from viper.metrics import max
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
+from rico.artifact_loaders.resume_state import load as load_resume_state
 from rico.domain.hopfield.types import HopfieldEvaluationConfig
 from rico.experiments.hopfield import (
     HOLD_PEARSON_DELTA,
@@ -67,6 +68,11 @@ def declare_qkv_graph_experiment(
                 "training_record": output(
                     path="qkv/training/training.json",
                     loader=load_path,
+                    data_role="training",
+                ),
+                "resume_state": output(
+                    path="qkv/training/resume_state.pt",
+                    loader=load_resume_state,
                     data_role="training",
                 ),
             }
