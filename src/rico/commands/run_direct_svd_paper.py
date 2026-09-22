@@ -380,7 +380,6 @@ def execute_direct_svd_paper(
         response_targets=response_targets,
         response_targets_metadata=response_targets_metadata,
         scoring_truth=scoring_truth,
-        benchmark_test=scoring_truth,
     )
     hopfield_experiment = declare_cluster64_hopfield_experiment(
         hopfield_sources,
