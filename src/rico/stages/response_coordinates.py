@@ -1,4 +1,4 @@
-"""Expose response-coordinate fitting as a VIPER Build stage."""
+"""Expose direct response-SVD fitting as a VIPER Build stage."""
 
 from viper.stages import StageContext, build
 
@@ -11,13 +11,10 @@ from rico.domain.response_coordinates import (
 
 @build(config=ResponseCoordinateConfig)
 def response_coordinates(context: StageContext[ResponseCoordinateConfig]) -> None:
-    """Fit and persist the ordered fit-plus-tune response coordinates."""
+    """Fit rank-k response coordinates on FIT residual means and project TUNE."""
     coordinates = build_response_coordinates(
         context.inputs["matched_control_residuals"],
-        context.inputs["matched_control_residual_cells"],
         context.inputs["matched_control_residuals_metadata"],
-        context.inputs["response_program_bank"],
-        context.inputs["response_program_bank_metadata"],
         context.config,
         device="cuda",
     )
