@@ -27,7 +27,6 @@ from rico.domain.control_state import (
 )
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
-from rico.domain.response_coordinates import ResponseCoordinateMetadata
 from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
@@ -38,6 +37,48 @@ from rico.hashing import (
     typed_array_sha256,
 )
 from rico.serialization import model_json_bytes
+
+
+class ResponseCoordinateDiagnostics(BaseModel):
+    """Persisted schema for legacy coordinate metadata consumed by frozen bundles."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    method: Literal["persisted_decoder_ridge"] = "persisted_decoder_ridge"
+    component_count: int = Field(gt=0)
+    encoding_ridge: float = Field(gt=0.0)
+    coefficient_sparsity: float = Field(ge=0.0, le=1.0)
+    mean_reconstruction_rmse: float = Field(ge=0.0)
+    maximum_reconstruction_rmse: float = Field(ge=0.0)
+    device: str = Field(min_length=1)
+    precision: Literal["float32"] = "float32"
+    input_transfer_count: int = Field(gt=0)
+    input_transfer_bytes: int = Field(gt=0)
+    peak_device_memory_bytes: int = Field(ge=0)
+    elapsed_seconds: float = Field(gt=0.0)
+
+
+class ResponseCoordinateMetadata(BaseModel):
+    """Schema retained only to validate already-produced response bundles."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = 1
+    fitted_splits: tuple[Literal["fit", "tune"], ...] = ("fit", "tune")
+    cell_count: int = Field(gt=0)
+    response_gene_count: int = Field(gt=0)
+    component_count: int = Field(gt=0)
+    cell_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    perturbation_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    split_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    response_gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_cellwise_residuals_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_response_programs_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decoder_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    coefficients_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    eigenvalues_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    diagnostics: ResponseCoordinateDiagnostics
 
 
 class SourceArtifactIdentity(BaseModel):
