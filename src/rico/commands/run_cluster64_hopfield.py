@@ -62,6 +62,9 @@ from rico.stages.benchmark_inputs import publish_scoring_truth
 DEFAULT_VARIANTS: tuple[str, ...] = (
     "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
 )
+DEFAULT_EXPERIMENT_ID = (
+    "k562_cluster64_hopfield_rotation_free_direct_whiten_fit_only_mps_k1600"
+)
 DEFAULT_RESPONSE_TARGETS = Path(
     "experiments/rotation_free_response_targets/response_target_bundle.npz"
 )
@@ -113,7 +116,9 @@ def _resolved_run_path(root: Path, selected: Path) -> Path:
     return path
 
 
-def _reuse_run_reference(root: Path, selected: Path) -> tuple[str, Any, dict[str, Any]]:
+def _reuse_run_reference(
+    root: Path, selected: Path
+) -> tuple[str, ResolvedRunRef, dict[str, Any]]:
     """Resolve one completed Viper run and return its ID, reference, and cloud ref."""
     path = _resolved_run_path(root, selected)
     reference = execution.resolve_run_reference(root, path)
@@ -278,13 +283,14 @@ def execute_cluster64_pipeline(  # noqa: C901
     root: Path,
     device_type: str = "mps",
     variant_keys: tuple[str, ...] | None = None,
-    experiment_id: str = "k562_cluster64_hopfield_rotation_free_fit_only_mps_k1600",
+    experiment_id: str = DEFAULT_EXPERIMENT_ID,
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
     coefficient_run: Path | None = None,
     response_base_run: Path | None = None,
     multiplex_run: Path | None = None,
     ctrl19_run: Path | None = None,
+    response_bundle_run: Path | None = None,
     benchmark_id: str = "cluster64_hopfield",
     threshold: float = 0.0,
 ) -> dict[str, Any]:
@@ -559,24 +565,34 @@ def execute_cluster64_pipeline(  # noqa: C901
     print("\n=======================================================")
     print("STEP 6: Rebuilding response bundle from fresh ctrl19...")
     print("=======================================================")
-    response_bundle_experiment = declare_response_target_bundle_experiment(
-        response_target_base=response_target_base,
-        response_target_base_metadata=response_target_base_metadata,
-        ctrl19_holdout=ctrl19_holdout,
-        ctrl19_holdout_metadata=ctrl19_holdout_metadata,
-    )
-    response_bundle_result = execution.run(
-        plan(experiment=response_bundle_experiment, source=source, env=environment),
-        repository_root=root,
-    )
-    if response_bundle_result.status != "succeeded":
-        raise RuntimeError(
-            f"response target bundle rebuild failed: {response_bundle_result.status}"
+    if response_bundle_run is None:
+        response_bundle_experiment = declare_response_target_bundle_experiment(
+            response_target_base=response_target_base,
+            response_target_base_metadata=response_target_base_metadata,
+            ctrl19_holdout=ctrl19_holdout,
+            ctrl19_holdout_metadata=ctrl19_holdout_metadata,
         )
-    response_bundle_run_id = response_bundle_result.path.parent.name
-    response_bundle_cloud_ref = _cloud_backed_reference(root, response_bundle_result)
+        response_bundle_result = execution.run(
+            plan(experiment=response_bundle_experiment, source=source, env=environment),
+            repository_root=root,
+        )
+        if response_bundle_result.status != "succeeded":
+            raise RuntimeError(
+                "response target bundle rebuild failed: "
+                f"{response_bundle_result.status}"
+            )
+        response_bundle_run_id = response_bundle_result.path.parent.name
+        response_bundle_reference = response_bundle_result.reference
+        response_bundle_cloud_ref = _cloud_backed_reference(
+            root, response_bundle_result
+        )
+    else:
+        response_bundle_run_id, response_bundle_reference, response_bundle_cloud_ref = (
+            _reuse_run_reference(root, response_bundle_run)
+        )
+        print(f"Reusing response-bundle run: {response_bundle_run_id}")
     rebuilt_response_targets = run_artifact(
-        response_bundle_result.reference,
+        response_bundle_reference,
         StageArtifactRef(
             stage_id="build_response_target_bundle",
             artifact_name="response_target_bundle",
@@ -585,7 +601,7 @@ def execute_cluster64_pipeline(  # noqa: C901
         data_role="training",
     )
     rebuilt_response_targets_metadata = run_artifact(
-        response_bundle_result.reference,
+        response_bundle_reference,
         StageArtifactRef(
             stage_id="build_response_target_bundle",
             artifact_name="response_target_bundle_metadata",
@@ -694,11 +710,12 @@ def main() -> None:
     parser.add_argument("--response-base-run", type=Path)
     parser.add_argument("--multiplex-run", type=Path)
     parser.add_argument("--ctrl19-run", type=Path)
+    parser.add_argument("--response-bundle-run", type=Path)
     parser.add_argument("--benchmark-id", default="cluster64_hopfield")
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
         "--experiment-id",
-        default="k562_cluster64_hopfield_rotation_free_fit_only_mps_k1600",
+        default=DEFAULT_EXPERIMENT_ID,
         help="Experiment directory to author.",
     )
     parser.add_argument(
@@ -723,6 +740,7 @@ def main() -> None:
         response_base_run=args.response_base_run,
         multiplex_run=args.multiplex_run,
         ctrl19_run=args.ctrl19_run,
+        response_bundle_run=args.response_bundle_run,
         benchmark_id=args.benchmark_id,
         threshold=args.threshold,
     )
