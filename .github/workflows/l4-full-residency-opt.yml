@@ -46,7 +46,18 @@ jobs:
           rm -rf "$ROOT/inputs"
           cp -al /home/machina/rico/inputs "$ROOT/inputs"
           mkdir -p "$ROOT/experiments/rotation_free_response_targets"
-          ln /home/machina/rico/experiments/rotation_free_response_targets/response_target_bundle.npz              "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+
+          BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
+          BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
+          META=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.json -print | sort | tail -n 1)
+
+          test -n "$BUNDLE"
+          test -n "$META"
+          echo "Using response bundle: $BUNDLE"
+          echo "Using response metadata: $META"
+
+          ln "$BUNDLE" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          ln "$META" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
           test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
           test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
           grep -q 'destination = "viper://pvd232/rico-rebuild"' "$ROOT/viper.toml"
