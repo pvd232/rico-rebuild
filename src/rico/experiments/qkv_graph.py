@@ -92,6 +92,7 @@ def declare_qkv_graph_experiment(
         config=HopfieldEvaluationConfig(),
         inputs={
             "model": training.outputs["model"],
+            "test": sources.scoring_truth,
             "response_targets_metadata": sources.response_targets_metadata,
             "scoring_truth": sources.scoring_truth,
             "candidate_predictions": training.outputs["predictions"],
