@@ -17,7 +17,11 @@ from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.domain.hopfield.types import HopfieldEvaluationConfig
-from rico.experiments.hopfield import (\n    HOLD_PEARSON_DELTA,\n    TUNE_CORRELATION,\n    HopfieldEvaluationOutputs,\n)
+from rico.experiments.hopfield import (
+    HOLD_PEARSON_DELTA,
+    TUNE_CORRELATION,
+    HopfieldEvaluationOutputs,
+)
 from rico.stages.hopfield import evaluate_hopfield
 from rico.stages.qkv_graph import QKVTrainConfig, train_qkv_graph
 
