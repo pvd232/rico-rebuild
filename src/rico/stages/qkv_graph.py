@@ -304,6 +304,11 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
                     coefficients["tune"],
                 ).detach().cpu()
             )
+        context.metrics["tune_coefficient_correlation"].record(
+            tune_score,
+            epoch=epoch,
+            step=epoch,
+        )
         history.append(
             {
                 "epoch": float(epoch),
