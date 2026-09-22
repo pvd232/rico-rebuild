@@ -243,7 +243,12 @@ def train_hopfield(context: StageContext[HopfieldTrainingConfig]) -> None:
         "history": history,
         "checkpoint_decisions": {
             "selected_epoch": selected_epoch,
-            "criterion": "maximum tune coefficient rowwise mean correlation",
+            "criterion": (
+                "fixed final epoch"
+                if context.config.checkpoint_selection == "final"
+                else "maximum tune coefficient rowwise mean correlation"
+            ),
+            "monitor_metric": context.config.monitor_metric,
             "hold_response_access": False,
         },
         "runtime_seconds": time.perf_counter() - started,
