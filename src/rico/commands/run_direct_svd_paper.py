@@ -110,6 +110,15 @@ def execute_direct_svd_paper(
     """Regenerate all response-dependent artifacts and score the paper model."""
     root = root.resolve()
     source, environment = _environment(root)
+    trusted_sources = frozenset(
+        {
+            str(source.repository).rstrip("/"),
+            "https://github.com/pvd232/rico-rebuild",
+            "https://github.com/pvd232/rico-rebuild.git",
+            "git@github.com:pvd232/rico-rebuild",
+            "git@github.com:pvd232/rico-rebuild.git",
+        }
+    )
 
     foundation_root = foundation_root.resolve()
     atlas_run = _foundation_run(foundation_root, "atlas")
@@ -184,6 +193,7 @@ def execute_direct_svd_paper(
     reconstruction_result = execution.run(
         plan(experiment=reconstruction, source=source, env=environment),
         repository_root=root,
+        trusted_source_repositories=trusted_sources,
     )
     if reconstruction_result.status != "succeeded":
         raise RuntimeError(
@@ -258,6 +268,7 @@ def execute_direct_svd_paper(
             env=environment,
         ),
         repository_root=root,
+        trusted_source_repositories=trusted_sources,
     )
     if multiplex_result.status != "succeeded":
         raise RuntimeError(f"family64 rebuild failed: {multiplex_result.status}")
@@ -280,6 +291,7 @@ def execute_direct_svd_paper(
     ctrl_result = execution.run(
         plan(experiment=ctrl_experiment, source=source, env=environment),
         repository_root=root,
+        trusted_source_repositories=trusted_sources,
     )
     if ctrl_result.status != "succeeded":
         raise RuntimeError(f"ctrl19 holdout rebuild failed: {ctrl_result.status}")
@@ -311,6 +323,7 @@ def execute_direct_svd_paper(
             env=environment,
         ),
         repository_root=root,
+        trusted_source_repositories=trusted_sources,
     )
     if target_result.status != "succeeded":
         raise RuntimeError(f"response target bundle failed: {target_result.status}")
@@ -351,6 +364,7 @@ def execute_direct_svd_paper(
             env=environment,
         ),
         repository_root=root,
+        trusted_source_repositories=trusted_sources,
     )
     if hopfield_result.status != "succeeded":
         raise RuntimeError(f"paper Hopfield run failed: {hopfield_result.status}")
