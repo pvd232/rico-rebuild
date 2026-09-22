@@ -79,10 +79,9 @@ def require_hopfield_training_capacity(
 StateDict = dict[str, Any]
 
 
-def centered_l2(value: torch.Tensor) -> torch.Tensor:
-    """Return row-centered unit vectors used by the utility matrix."""
-    centered = value - value.mean(dim=1, keepdim=True)
-    return functional.normalize(centered, dim=1)
+def unit_l2(value: torch.Tensor) -> torch.Tensor:
+    """Return rowwise unit vectors for rotation-invariant cosine geometry."""
+    return functional.normalize(value, dim=1)
 
 
 def topk_distribution(
@@ -117,26 +116,26 @@ def rowwise_mean_correlation(
     return float(rows.mean().detach().cpu())
 
 
-def _whitened_pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
-    """Apply whitened-PCA reconstruction without leaving the device."""
+def _pca_bank(memory: torch.Tensor, rank: int) -> torch.Tensor:
+    """Denoise response coordinates by ordinary mean-centered truncated PCA."""
     original_device = memory.device
     value = memory.to("cpu" if original_device.type == "mps" else original_device)
     value = value.to(torch.float64)
     mean = value.mean(dim=0, keepdim=True)
-    standard_deviation = value.std(dim=0, correction=0, keepdim=True).clamp_min(1.0e-6)
-    whitened = (value - mean) / standard_deviation
-    left, singular, right = torch.linalg.svd(whitened, full_matrices=False)
+    centered = value - mean
+    left, singular, right = torch.linalg.svd(centered, full_matrices=False)
+
+    # Canonicalize component signs for deterministic persisted behavior.
     pivots = right.abs().argmax(dim=1)
     rows = torch.arange(right.shape[0], device=right.device)
     signs = torch.sign(right[rows, pivots])
     signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
     left = left * signs
     right = right * signs[:, None]
+
     kept = min(rank, right.shape[0])
-    reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + whitened.mean(
-        dim=0, keepdim=True
-    )
-    return (reconstruction * standard_deviation + mean).to(
+    reconstruction = (left[:, :kept] * singular[:kept]) @ right[:kept] + mean
+    return reconstruction.to(
         device=original_device,
         dtype=torch.float32,
     )
@@ -240,20 +239,20 @@ def train_hopfield_encoder(
             arrays.feature[config.monitor_split],
             device=device,
         )
-    utility = centered_l2(coefficients) @ centered_l2(coefficients).T
+    utility = unit_l2(coefficients) @ unit_l2(coefficients).T
     utility.fill_diagonal_(-1.0e9)
     target = topk_distribution(
         utility, config.target_topk, config.target_temperature
     ).detach()
-    bank = _whitened_pca_bank(coefficients, config.bank_rank)
+    bank = _pca_bank(coefficients, config.bank_rank)
     bank = _smooth_bank(
         bank,
         coefficients,
         neighbor_count=config.bank_neighbor_count,
         blend=config.bank_neighbor_blend,
     )
-    normalized_bank = centered_l2(bank)
-    bank_utility = centered_l2(coefficients) @ normalized_bank.T
+    normalized_bank = unit_l2(bank)
+    bank_utility = unit_l2(coefficients) @ normalized_bank.T
     bank_utility.fill_diagonal_(-1.0e9)
     bank_target = topk_distribution(
         bank_utility,
@@ -283,7 +282,7 @@ def train_hopfield_encoder(
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
-        predicted_bank_logits = centered_l2(predicted_coefficients) @ normalized_bank.T
+        predicted_bank_logits = unit_l2(predicted_coefficients) @ normalized_bank.T
         predicted_bank_logits.fill_diagonal_(-1.0e9)
         bank_loss = functional.kl_div(
             functional.log_softmax(
