@@ -43,7 +43,7 @@ from rico.stages.hopfield import (
     infer_hopfield,
     train_hopfield,
 )
-from rico.stages.unrotated import cluster64_descriptors
+from rico.stages.cluster64 import cluster64_descriptors
 
 Artifact = StageInputDraft
 
