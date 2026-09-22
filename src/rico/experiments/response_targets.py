@@ -277,6 +277,7 @@ def declare_response_target_bundle_experiment(
     response_target_base_metadata: StageInputDraft,
     ctrl19_holdout: StageInputDraft,
     ctrl19_holdout_metadata: StageInputDraft,
+    experiment_id: str = "k562_response_target_bundle_dynamic_control_state",
 ) -> ExperimentDraft:
     """Declare final response-target enrichment after S6 ctrl19 exists."""
     target = response_target_bundle_stage(
@@ -286,7 +287,7 @@ def declare_response_target_bundle_experiment(
         ctrl19_holdout_metadata=ctrl19_holdout_metadata,
     )
     return experiment(
-        experiment_id="k562_response_target_bundle_dynamic_control_state",
+        experiment_id=experiment_id,
         variants=(
             variant(
                 "canonical",

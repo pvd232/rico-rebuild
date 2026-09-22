@@ -62,10 +62,10 @@ from rico.stages.benchmark_inputs import publish_scoring_truth
 DEFAULT_VARIANTS: tuple[str, ...] = (
     "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
 )
-DEFAULT_EXPERIMENT_ID = (
-    "k562_cluster64_hopfield_rotation_free_direct_whiten_zscore_fit_only_mps_k1600"
+DEFAULT_EXPERIMENT_ID = "k562_cluster64_hopfield_rotation_free_direct_whiten_scratch_centered_zscore_fit_only_mps_k1600"
+DEFAULT_BENCHMARK_ID = (
+    "cluster64_hopfield_rotation_free_direct_whiten_scratch_centered_zscore_mps_k1600"
 )
-DEFAULT_BENCHMARK_ID = "cluster64_hopfield_rotation_free_direct_whiten_zscore_mps_k1600"
 DEFAULT_RESPONSE_TARGETS = Path(
     "experiments/rotation_free_response_targets/response_target_bundle.npz"
 )
@@ -483,7 +483,7 @@ def execute_cluster64_pipeline(  # noqa: C901
             multiplex_sources,
             family_config=family_config,
             experiment_id=(
-                "k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64"
+                "k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered"
             ),
         )
         multiplex_plan = plan(
@@ -528,7 +528,9 @@ def execute_cluster64_pipeline(  # noqa: C901
             ),
             family64=family64_artifact,
             config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
-            experiment_id="k562_control_state_holdout_unrotated_direct_whiten_svd64",
+            experiment_id=(
+                "k562_control_state_holdout_unrotated_direct_whiten_scratch_centered"
+            ),
         )
         ctrl19_result = execution.run(
             plan(experiment=ctrl19_experiment, source=source, env=environment),
@@ -572,6 +574,9 @@ def execute_cluster64_pipeline(  # noqa: C901
             response_target_base_metadata=response_target_base_metadata,
             ctrl19_holdout=ctrl19_holdout,
             ctrl19_holdout_metadata=ctrl19_holdout_metadata,
+            experiment_id=(
+                "k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered"
+            ),
         )
         response_bundle_result = execution.run(
             plan(experiment=response_bundle_experiment, source=source, env=environment),
