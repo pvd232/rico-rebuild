@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 import torch
 
+from rico.domain.graph_svd_impute import refine_hold_svd_with_ppi
 from rico.domain.hopfield import HopfieldArrays, HopfieldInferenceConfig
 from rico.domain.hopfield.inference import (
     _apply_prior_fusion,
@@ -144,6 +146,77 @@ def test_cluster_descriptor_svd_tail_ignores_response_rotation(
         rtol=0.0,
         atol=0.0,
     )
+
+
+def test_ppi_refinement_changes_only_hold_response_svd_block(tmp_path: Path) -> None:
+    catalog = tmp_path / "gene_catalog.json"
+    catalog.write_text(
+        json.dumps(
+            {
+                "genes": [
+                    {"hgnc_id": "HGNC:1", "symbol": "A", "biotype": "protein_coding"},
+                    {"hgnc_id": "HGNC:2", "symbol": "B", "biotype": "protein_coding"},
+                    {"hgnc_id": "HGNC:3", "symbol": "C", "biotype": "protein_coding"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    descriptors = tmp_path / "descriptors.npz"
+    feature_fit = np.asarray([[1.0, 2.0, 10.0, 10.0, 5.0, 6.0]], dtype=np.float32)
+    feature_tune = np.asarray([[3.0, 4.0, 20.0, 20.0, 7.0, 8.0]], dtype=np.float32)
+    feature_hold = np.asarray([[9.0, 9.0, 2.0, 2.0, 1.0, 1.0]], dtype=np.float32)
+    np.savez(
+        descriptors,
+        feature_fit=feature_fit,
+        feature_tune=feature_tune,
+        feature_hold_proxy=feature_hold,
+        perts_fit=np.asarray(["fit_a"]),
+        perts_tune=np.asarray(["tune_b"]),
+        perts_hold=np.asarray(["hold_c"]),
+    )
+    family64 = tmp_path / "family64.npz"
+    np.savez(
+        family64,
+        family64_fit=np.zeros((1, 2), dtype=np.float32),
+        family64_tune=np.zeros((1, 2), dtype=np.float32),
+        family64_hold_proxy=np.zeros((1, 2), dtype=np.float32),
+        hgnc_ids_fit=np.asarray(["HGNC:1"]),
+        hgnc_ids_tune=np.asarray(["HGNC:2"]),
+        hgnc_ids_hold_proxy=np.asarray(["HGNC:3"]),
+    )
+    ppi = tmp_path / "ppi.npz"
+    np.savez(
+        ppi,
+        E=np.asarray([[1.0, 0.0], [0.0, 1.0], [0.0, 1.0]], dtype=np.float32),
+        mask=np.ones(3, dtype=bool),
+        hgnc_ids=np.asarray(["HGNC:1", "HGNC:2", "HGNC:3"]),
+    )
+
+    result = refine_hold_svd_with_ppi(
+        cluster64_descriptors_path=descriptors,
+        family64_path=family64,
+        gene_catalog_path=catalog,
+        ppi_spectral_path=ppi,
+        response_svd_start=2,
+        response_svd_end=4,
+        neighbor_count=1,
+        alpha=0.5,
+        ppi_power=1.0,
+        steps=1,
+        expected_dimensions=6,
+    )
+
+    np.testing.assert_allclose(result.arrays["feature_fit"], feature_fit)
+    np.testing.assert_allclose(result.arrays["feature_tune"], feature_tune)
+    np.testing.assert_allclose(result.arrays["feature_hold_proxy"][:, :2], 9.0)
+    np.testing.assert_allclose(result.arrays["feature_hold_proxy"][:, 4:], 1.0)
+    np.testing.assert_allclose(result.arrays["feature_hold_proxy"][:, 2:4], 11.0)
+    assert (
+        result.metadata["method"]
+        == "ppi_only_hold_response_svd_descriptor_refinement_v1"
+    )
+    assert result.metadata["changed_column_start"] == 2
 
 
 def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -> None:

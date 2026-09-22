@@ -253,6 +253,17 @@ def execute_official_cluster64_benchmark(
                 "dimensions": descriptor_dimensions,
             }
         ),
+        svd_refine=(
+            None
+            if base_variant.svd_refine is None
+            else base_variant.svd_refine.model_copy(
+                update={
+                    "response_svd_start": ctrl_clusters,
+                    "response_svd_end": ctrl_clusters + 64,
+                    "expected_dimensions": descriptor_dimensions,
+                }
+            )
+        ),
         train=base_variant.train.model_copy(update=training_update),
         infer=base_variant.infer,
     )
@@ -305,6 +316,12 @@ def execute_official_cluster64_benchmark(
     sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19,
         family64=family64,
+        gene_catalog=require_canonical_input(
+            root, "gene_catalog", Paths.GENE_CATALOG, "training"
+        ),
+        ppi_spectral=require_canonical_input(
+            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+        ),
         response_targets=require_canonical_input(
             root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
         ),

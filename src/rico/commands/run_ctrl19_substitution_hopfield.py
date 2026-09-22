@@ -213,6 +213,12 @@ def execute_ctrl19_substitution(
     hopfield_sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19,
         family64=family64,
+        gene_catalog=require_canonical_input(
+            root, "gene_catalog", Paths.GENE_CATALOG, "training"
+        ),
+        ppi_spectral=require_canonical_input(
+            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+        ),
         response_targets=require_canonical_input(
             root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
         ),

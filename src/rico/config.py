@@ -574,3 +574,44 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
         gt=0.0,
         description="L2 regularization penalty for linear ridge estimation.",
     )
+
+
+class PpiSvdDescriptorRefinementConfig(ViperBuildConfig):
+    """Configure PPI-only smoothing of the hold response-SVD descriptor block."""
+
+    response_svd_start: int = Field(
+        default=64,
+        ge=0,
+        description="Inclusive start column for the response-SVD descriptor block.",
+    )
+    response_svd_end: int = Field(
+        default=128,
+        gt=0,
+        description="Exclusive end column for the response-SVD descriptor block.",
+    )
+    neighbor_count: int = Field(
+        default=8,
+        gt=0,
+        description="Number of PPI nearest neighbors used for each hold gene.",
+    )
+    alpha: float = Field(
+        default=0.28,
+        ge=0.0,
+        le=1.0,
+        description="Convex weight assigned to the PPI neighbor average.",
+    )
+    ppi_power: float = Field(
+        default=0.5,
+        gt=0.0,
+        description="Exponent applied to nonnegative PPI cosine weights.",
+    )
+    steps: int = Field(
+        default=1,
+        gt=0,
+        description="Number of smoothing updates applied to hold rows.",
+    )
+    expected_dimensions: int = Field(
+        default=192,
+        gt=0,
+        description="Expected descriptor width before and after refinement.",
+    )

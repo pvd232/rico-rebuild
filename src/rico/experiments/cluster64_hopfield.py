@@ -20,7 +20,7 @@ from viper.outputs import OutputDraft, StageOutputs, output
 from rico.artifact_loaders.path_bundle import load as load_bundle
 from rico.artifact_loaders.path_file import load as load_path
 from rico.artifact_loaders.resume_state import load as load_resume_state
-from rico.config import Cluster64DescriptorConfig
+from rico.config import Cluster64DescriptorConfig, PpiSvdDescriptorRefinementConfig
 from rico.domain.hopfield import (
     HopfieldConstructionConfig,
     HopfieldDiagnosticConfig,
@@ -43,7 +43,10 @@ from rico.stages.hopfield import (
     infer_hopfield,
     train_hopfield,
 )
-from rico.stages.unrotated import cluster64_descriptors
+from rico.stages.unrotated import (
+    cluster64_descriptors,
+    ppi_svd_refined_cluster64_descriptors,
+)
 
 Artifact = StageInputDraft
 
@@ -55,6 +58,8 @@ class Cluster64HopfieldSources:
     # Descriptor-build inputs
     ctrl19_holdout: Artifact  # cluster_probability_{fit,tune,hold}
     family64: Artifact  # multiplex family64 gene prior (64D)
+    gene_catalog: Artifact  # canonical HGNC row catalog
+    ppi_spectral: Artifact  # PPI-only prior matrix
     response_targets: Artifact  # response target bundle
     response_targets_metadata: Artifact
     scoring_truth: Artifact
@@ -71,6 +76,7 @@ class Cluster64HopfieldSources:
 @dataclass(frozen=True, slots=True)
 class Cluster64VariantSpec:
     desc: Cluster64DescriptorConfig
+    svd_refine: PpiSvdDescriptorRefinementConfig | None = None
     train: HopfieldTrainingConfig = field(default_factory=HopfieldTrainingConfig)
     infer: HopfieldInferenceConfig = HopfieldInferenceConfig()
 
@@ -86,6 +92,15 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             svd64_scale=0.8,
             family64_scale=1.4,
         ),
+        svd_refine=PpiSvdDescriptorRefinementConfig(
+            response_svd_start=64,
+            response_svd_end=128,
+            neighbor_count=8,
+            alpha=0.28,
+            ppi_power=0.5,
+            steps=1,
+            expected_dimensions=192,
+        ),
         train=HopfieldTrainingConfig(
             epochs=90,
             train_splits=("fit",),
@@ -97,7 +112,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             bank_posterior_weight=0.0,
         ),
         infer=HopfieldInferenceConfig(
-            topk=960,
+            topk=1200,
             adaptive_uncertainty_enabled=True,
             adaptive_tau_min=0.050,
             adaptive_tau_max=0.400,
@@ -119,7 +134,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             residual_ridge_lambda=25000.0,
             residual_weight=0.15,
             snr_weighting_enabled=True,
-            snr_alpha=0.25,
+            snr_alpha=0.40,
             snr_power=0.40,
         ),
     ),
@@ -413,8 +428,39 @@ def _build_cluster64_variant(
         ),
     )
 
+    descriptor_artifact = desc_stage.outputs["cluster64_descriptors"]
+    stages = [desc_stage]
+    if spec.svd_refine is not None:
+        refine_stage = stage(
+            ppi_svd_refined_cluster64_descriptors,
+            stage_id="refine_ppi_svd_descriptors",
+            config=spec.svd_refine,
+            inputs={
+                "cluster64_descriptors": descriptor_artifact,
+                "family64": sources.family64,
+                "gene_catalog": sources.gene_catalog,
+                "ppi_spectral": sources.ppi_spectral,
+            },
+            outputs=StageOutputs.model_validate(
+                {
+                    "refined_cluster64_descriptors": output(
+                        path="descriptors/ppi_refined_descriptor.npz",
+                        loader=load_path,
+                        data_role="training",
+                    ),
+                    "refined_cluster64_descriptors_metadata": output(
+                        path="descriptors/ppi_refined_descriptor.json",
+                        loader=load_path,
+                        data_role="training",
+                    ),
+                }
+            ),
+        )
+        stages.append(refine_stage)
+        descriptor_artifact = refine_stage.outputs["refined_cluster64_descriptors"]
+
     model_inputs = {
-        "unrotated_descriptors": desc_stage.outputs["cluster64_descriptors"],
+        "unrotated_descriptors": descriptor_artifact,
         "response_targets": sources.response_targets,
         "response_targets_metadata": sources.response_targets_metadata,
     }
@@ -572,7 +618,7 @@ def _build_cluster64_variant(
     return variant(
         variant_id,
         stages=(
-            desc_stage,
+            *stages,
             construction,
             training,
             inference,

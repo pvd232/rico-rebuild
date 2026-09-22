@@ -623,6 +623,12 @@ def execute_cluster64_pipeline(  # noqa: C901
     hopfield_sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19_holdout,
         family64=family64_artifact,
+        gene_catalog=require_canonical_input(
+            root, "gene_catalog", Paths.GENE_CATALOG, "training"
+        ),
+        ppi_spectral=require_canonical_input(
+            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+        ),
         response_targets=rebuilt_response_targets,
         response_targets_metadata=rebuilt_response_targets_metadata,
         scoring_truth=scoring_truth,

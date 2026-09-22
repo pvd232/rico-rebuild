@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from viper.stages import StageContext, build
 
-from rico.config import Cluster64DescriptorConfig, UnrotatedDescriptorConfig
+from rico.config import (
+    Cluster64DescriptorConfig,
+    PpiSvdDescriptorRefinementConfig,
+    UnrotatedDescriptorConfig,
+)
+from rico.domain.graph_svd_impute import (
+    refine_hold_svd_with_ppi,
+    write_refined_cluster64_descriptors,
+)
 from rico.domain.unrotated import (
     build_cluster64_descriptors,
     build_unrotated_descriptors,
@@ -55,5 +63,30 @@ def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> N
     write_cluster64_descriptors(
         context.outputs["cluster64_descriptors"],
         context.outputs["cluster64_descriptors_metadata"],
+        result,
+    )
+
+
+@build(config=PpiSvdDescriptorRefinementConfig)
+def ppi_svd_refined_cluster64_descriptors(
+    context: StageContext[PpiSvdDescriptorRefinementConfig],
+) -> None:
+    """Refine the hold response-SVD descriptor block with PPI-only smoothing."""
+    result = refine_hold_svd_with_ppi(
+        cluster64_descriptors_path=context.inputs["cluster64_descriptors"],
+        family64_path=context.inputs["family64"],
+        gene_catalog_path=context.inputs["gene_catalog"],
+        ppi_spectral_path=context.inputs["ppi_spectral"],
+        response_svd_start=context.config.response_svd_start,
+        response_svd_end=context.config.response_svd_end,
+        neighbor_count=context.config.neighbor_count,
+        alpha=context.config.alpha,
+        ppi_power=context.config.ppi_power,
+        steps=context.config.steps,
+        expected_dimensions=context.config.expected_dimensions,
+    )
+    write_refined_cluster64_descriptors(
+        context.outputs["refined_cluster64_descriptors"],
+        context.outputs["refined_cluster64_descriptors_metadata"],
         result,
     )
