@@ -483,9 +483,7 @@ def execute_cluster64_pipeline(  # noqa: C901
         multiplex_experiment = declare_multiplex_diffusion_experiment(
             multiplex_sources,
             family_config=family_config,
-            experiment_id=(
-                "k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64"
-            ),
+            experiment_id="rico_rotation_free_cuda_v1_multiplex_family64",
         )
         multiplex_plan = plan(
             experiment=multiplex_experiment,
