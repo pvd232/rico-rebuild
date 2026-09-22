@@ -28,14 +28,8 @@ def response_target_base(
         matched_control_residuals_metadata=context.inputs[
             "matched_control_residuals_metadata"
         ],
-        response_program_bank=context.inputs["response_program_bank"],
-        response_program_bank_metadata=context.inputs["response_program_bank_metadata"],
         response_coordinates=context.inputs["response_coordinates"],
         response_coordinates_metadata=context.inputs["response_coordinates_metadata"],
-        response_block_definitions=context.inputs["response_block_definitions"],
-        response_block_definitions_metadata=context.inputs[
-            "response_block_definitions_metadata"
-        ],
         perturbation_splits=context.inputs["perturbation_splits"],
         config=context.config,
         device="cuda",
