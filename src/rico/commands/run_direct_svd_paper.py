@@ -32,10 +32,12 @@ from rico.experiments.response_targets import (
 )
 from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
+from rico.plans.priors.graph_refine import declare_graph_refine_experiment
 from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
+from rico.priors.graph_refine import GraphRefineConfig
 
 PAPER_VARIANT = "paper_direct_svd_fit_only"
 PAPER_EXPERIMENT = "k562_cluster64_hopfield_direct_svd_fit_only"
@@ -281,7 +283,36 @@ def execute_direct_svd_paper(
         path="inputs/paper_direct_svd/family64.npz",
     )
 
-    print("\n[3/5] Rebuild FIT-trained ctrl19 holdout proxy")
+    print("\n[2b/6] Refine graph prior with FIT-only sparse relation attention")
+    graph_experiment = declare_graph_refine_experiment(
+        gene_catalog=require_canonical_input(
+            root, "gene_catalog", Paths.GENE_CATALOG, "training"
+        ),
+        family64=family64,
+        ppi_spectral=require_canonical_input(
+            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+        ),
+        joung_tfatlas=require_canonical_input(
+            root, "joung_tfatlas", Paths.PRIOR_JOUNG_TFATLAS, "training"
+        ),
+        coefficient_targets=response_coordinates,
+        config=GraphRefineConfig(device="cuda"),
+    )
+    graph_result = execution.run(
+        plan(experiment=graph_experiment, source=source, env=environment),
+        repository_root=root,
+        trusted_source_repositories=trusted_sources,
+    )
+    if graph_result.status != "succeeded":
+        raise RuntimeError(f"graph refinement failed: {graph_result.status}")
+    family64 = _artifact(
+        graph_result,
+        stage_id="graph_refine_family64",
+        artifact_name="prior",
+        path="inputs/paper_direct_svd/family64_graph_refined.npz",
+    )
+
+    print("\n[3/6] Rebuild FIT-trained ctrl19 holdout proxy")
     ctrl_experiment = declare_ctrl19_holdout_experiment(
         control_state=control_state,
         perturbation_splits=perturbation_splits,
@@ -310,7 +341,7 @@ def execute_direct_svd_paper(
         path="inputs/paper_direct_svd/ctrl19_holdout.json",
     )
 
-    print("\n[4/5] Finalize response target bundle")
+    print("\n[4/6] Finalize response target bundle")
     target_bundle_experiment = declare_response_target_bundle_experiment(
         response_target_base=response_target_base,
         response_target_base_metadata=response_target_base_metadata,
@@ -342,7 +373,7 @@ def execute_direct_svd_paper(
         path="inputs/paper_direct_svd/response_target_bundle.json",
     )
 
-    print("\n[5/5] Train fixed-90-epoch RICO and score HOLD")
+    print("\n[5/6] Train fixed-90-epoch RICO and score HOLD")
     hopfield_sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19,
         family64=family64,
@@ -382,6 +413,7 @@ def execute_direct_svd_paper(
         "report_source": report_source,
         "reconstruction_run": str(reconstruction_result.path),
         "family64_run": str(multiplex_result.path),
+        "graph_refine_run": str(graph_result.path),
         "ctrl19_run": str(ctrl_result.path),
         "target_bundle_run": str(target_result.path),
         "hopfield_run": str(hopfield_result.path),
