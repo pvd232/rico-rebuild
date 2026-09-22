@@ -529,7 +529,7 @@ def execute_cluster64_pipeline(  # noqa: C901
             ),
             family64=family64_artifact,
             config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
-            experiment_id="k562_control_state_holdout_unrotated_direct_whiten_svd64_l4_full_residency",
+            experiment_id="rico_rotation_free_cuda_v1_ctrl19",
         )
         ctrl19_result = execution.run(
             plan(experiment=ctrl19_experiment, source=source, env=environment),
