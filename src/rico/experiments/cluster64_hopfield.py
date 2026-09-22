@@ -415,7 +415,7 @@ def _build_cluster64_variant(
     )
 
     model_inputs = {
-        "unrotated_descriptors": desc_stage.outputs["cluster64_descriptors"],
+        "cluster64_descriptors": desc_stage.outputs["cluster64_descriptors"],
         "response_targets": sources.response_targets,
         "response_targets_metadata": sources.response_targets_metadata,
     }
