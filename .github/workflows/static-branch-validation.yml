@@ -1,0 +1,21 @@
+name: QKV Transformer Static
+
+on:
+  push:
+    branches:
+      - paper/direct-svd-qkv-transformer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paper/direct-svd-qkv-transformer
+      - name: Compile Python
+        run: |
+          python3 -m compileall -q src/rico
