@@ -9,6 +9,7 @@ from typing import Any
 
 import torch
 from viper import execution
+from viper.execution import resolve_run_reference
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
 from viper.benchmark import RunArtifactDraft
@@ -38,6 +39,25 @@ from rico.plans.priors.multiplex_diffusion import (
 
 PAPER_VARIANT = "paper_direct_svd_fit_only"
 PAPER_EXPERIMENT = "k562_cluster64_hopfield_direct_svd_fit_only"
+
+FOUNDATION_RUNS = {
+    "atlas": (
+        "experiments/k562_atlas_slim_materialization/runs/canonical/"
+        "01M2V09AYNNNSA244ENZHKSMP8/resolved.yaml"
+    ),
+    "panels": (
+        "experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/"
+        "01M2TYYMVY4HSXDTP8DBV1XAK1/resolved.yaml"
+    ),
+    "splits": (
+        "experiments/k562_perturbation_split_source/runs/canonical/"
+        "01M2TYYAW133YRDEYQQCAR21PS/resolved.yaml"
+    ),
+    "control_programs": (
+        "experiments/k562_response_reconstruction_from_verified_sources/"
+        "runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/resolved.yaml"
+    ),
+}
 
 
 def _environment(root: Path) -> tuple[Any, LocalEnvSpec]:
@@ -77,31 +97,79 @@ def _artifact(
     )
 
 
-def execute_direct_svd_paper(root: Path) -> dict[str, Any]:
+def _foundation_run(root: Path, key: str) -> Any:
+    """Resolve one accepted upstream run from the original RICO workspace."""
+    return resolve_run_reference(root, root / FOUNDATION_RUNS[key])
+
+
+def execute_direct_svd_paper(
+    root: Path,
+    *,
+    foundation_root: Path = Path("/home/machina/rico"),
+) -> dict[str, Any]:
     """Regenerate all response-dependent artifacts and score the paper model."""
     root = root.resolve()
     source, environment = _environment(root)
 
-    slim_atlas = require_canonical_input(
-        root, "slim_atlas", Paths.ATLAS_SLIM_LOG1P, "training"
+    foundation_root = foundation_root.resolve()
+    atlas_run = _foundation_run(foundation_root, "atlas")
+    panel_run = _foundation_run(foundation_root, "panels")
+    split_run = _foundation_run(foundation_root, "splits")
+    control_program_run = _foundation_run(foundation_root, "control_programs")
+
+    slim_atlas = run_artifact(
+        atlas_run,
+        StageArtifactRef(
+            stage_id="build_slim_atlas",
+            artifact_name="slim_atlas",
+        ),
+        path="inputs/atlas/K562_essential_slim_log1p.h5ad",
+        data_role="training",
     )
-    control_panel = require_canonical_input(
-        root, "control_program_panel", Paths.CONTROL_GENE_PANEL, "training"
+    control_panel = run_artifact(
+        panel_run,
+        StageArtifactRef(
+            stage_id="build_gene_panels",
+            artifact_name="control_program_panel",
+        ),
+        path="inputs/panels/control_program_gene_panel.json",
+        data_role="training",
     )
-    response_panel = require_canonical_input(
-        root, "response_program_panel", Paths.RESPONSE_GENE_PANEL, "training"
+    response_panel = run_artifact(
+        panel_run,
+        StageArtifactRef(
+            stage_id="build_gene_panels",
+            artifact_name="response_program_panel",
+        ),
+        path="inputs/panels/response_program_gene_panel.json",
+        data_role="training",
     )
-    perturbation_splits = require_canonical_input(
-        root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
+    perturbation_splits = run_artifact(
+        split_run,
+        StageArtifactRef(
+            stage_id="download_perturbation_splits",
+            artifact_name="perturbation_splits",
+        ),
+        path="inputs/splits/perturbation_splits.json",
+        data_role="training",
     )
-    control_program_bank = require_canonical_input(
-        root, "control_program_bank", Paths.CONTROL_PROGRAM_BANK_NPZ, "training"
+    control_program_bank = run_artifact(
+        control_program_run,
+        StageArtifactRef(
+            stage_id="build_control_program_bank",
+            artifact_name="control_program_bank",
+        ),
+        path="inputs/programs/control_program_bank.npz",
+        data_role="training",
     )
-    control_program_bank_metadata = require_canonical_input(
-        root,
-        "control_program_bank_metadata",
-        Paths.CONTROL_PROGRAM_BANK_JSON,
-        "training",
+    control_program_bank_metadata = run_artifact(
+        control_program_run,
+        StageArtifactRef(
+            stage_id="build_control_program_bank",
+            artifact_name="control_program_bank_metadata",
+        ),
+        path="inputs/programs/control_program_bank.json",
+        data_role="training",
     )
 
     print("\n[1/5] OT matched residuals -> FIT-only direct SVD")
@@ -310,8 +378,16 @@ def main() -> None:
         description="Run the paper-facing direct-SVD RICO pipeline on CUDA."
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--foundation-root",
+        type=Path,
+        default=Path("/home/machina/rico"),
+    )
     arguments = parser.parse_args()
-    result = execute_direct_svd_paper(arguments.root)
+    result = execute_direct_svd_paper(
+        arguments.root,
+        foundation_root=arguments.foundation_root,
+    )
     print("\nDIRECT_SVD_PAPER_RESULT")
     print(json.dumps(result, indent=2, sort_keys=True))
 
