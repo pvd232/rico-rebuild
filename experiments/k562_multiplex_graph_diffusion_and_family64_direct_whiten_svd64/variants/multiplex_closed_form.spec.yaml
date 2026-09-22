@@ -1,0 +1,42 @@
+schema_version: 2
+experiment_id: k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64
+variant_id: multiplex_closed_form
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_multiplex_graph_diffusion
+  config:
+    schema_version: 2
+    alpha: 0.15
+    n_iters: 30
+    ripple_l: 4
+    ripple_gamma: 0.5
+    multiplex_beta: 0.5
+    svd_dim: 256
+- kind: build
+  stage_id: build_multiplex_family64
+  config:
+    schema_version: 2
+    target_mode: direct_whiten_svd64
+    dimensions: 64
+    source_names:
+    - gene_family
+    - protein_domains
+    - subcellular
+    - corum
+    - pathway_hallmark
+    - ppi_spectral
+    - grn_ppr_src
+    - grn_ppr_snk
+    - grn_ripple
+    penalties:
+      gene_family: 1.0
+      protein_domains: 1.0
+      subcellular: 1.0
+      corum: 1.0
+      pathway_hallmark: 1.0
+      ppi_spectral: 0.25
+      grn_ppr_src: 1.0
+      grn_ppr_snk: 1.0
+      grn_ripple: 1.0
+    ridge_scale: 100000.0

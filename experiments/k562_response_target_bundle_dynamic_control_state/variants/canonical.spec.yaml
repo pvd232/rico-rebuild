@@ -1,0 +1,19 @@
+schema_version: 2
+experiment_id: k562_response_target_bundle_dynamic_control_state
+variant_id: canonical
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_response_target_bundle
+  config:
+    schema_version: 2
+    control_label: non-targeting
+    ridge_penalties:
+    - 0.1
+    - 1.0
+    - 10.0
+    - 100.0
+    - 1000.0
+    - 10000.0
+    - 100000.0
+    identity_tolerance: 1.0e-05
