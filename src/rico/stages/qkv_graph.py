@@ -1,4 +1,4 @@
-"""Train asymmetric Q/K retrieval on frozen direct-SVD descriptors."""
+"""Train and infer asymmetric Q/K retrieval on frozen direct-SVD descriptors."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as functional
 from pydantic import Field
-from viper.config import TrainConfig
+from viper.config import BuildConfig, TrainConfig
 from viper.randomness import capture_main_process_rng
 from viper.resume import (
     DataLoaderConfiguration,
@@ -19,8 +19,9 @@ from viper.resume import (
     ResumeState,
     save_resume_state,
 )
-from viper.stages import StageContext, train
+from viper.stages import StageContext, build, train
 
+from rico.domain.cluster64 import load_cluster64_hopfield_arrays
 from rico.domain.hopfield.inference import (
     _apply_dual_space_projection,
     _apply_prior_fusion,
@@ -38,7 +39,6 @@ from rico.domain.qkv_graph import (
     build_retrieval_target,
     qkv_training_loss,
 )
-from rico.domain.cluster64 import load_cluster64_hopfield_arrays
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 
 
@@ -68,6 +68,13 @@ class QKVTrainConfig(TrainConfig):
     coefficient_weight: float = Field(default=1.0, ge=0.0)
 
 
+class QKVInferenceConfig(BuildConfig):
+    """Configure checkpoint-only QKV inference."""
+
+    device: Literal["cpu", "cuda"] = "cuda"
+    fast_cuda: bool = False
+
+
 def _graph_config(config: QKVTrainConfig) -> QKVGraphConfig:
     return QKVGraphConfig(
         d_model=config.d_model,
@@ -85,11 +92,14 @@ def _graph_config(config: QKVTrainConfig) -> QKVGraphConfig:
     )
 
 
-def _postprocess_config(config: QKVTrainConfig) -> HopfieldInferenceConfig:
+def _postprocess_config(
+    train_config: QKVTrainConfig,
+    infer_config: QKVInferenceConfig,
+) -> HopfieldInferenceConfig:
     """Keep the successful direct-SVD readout/postprocessing policy fixed."""
     return HopfieldInferenceConfig(
-        device=config.device,
-        fast_cuda=config.fast_cuda,
+        device=infer_config.device,
+        fast_cuda=infer_config.fast_cuda,
         topk=960,
         adaptive_uncertainty_enabled=True,
         adaptive_tau_min=0.050,
@@ -200,7 +210,7 @@ def _write_json(path: Path, payload: dict[str, object]) -> None:
 
 @train(config=QKVTrainConfig)
 def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
-    """Train Q/K encoders and emit HOLD predictions from frozen upstream artifacts."""
+    """Train and select Q/K encoders using FIT responses and TUNE monitoring."""
     started = time.perf_counter()
     device = torch.device(context.config.device)
     if device.type == "cuda" and not torch.cuda.is_available():
@@ -229,33 +239,20 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         arrays.feature["hold"],
         config=graph,
     )
-
     rich_fit = torch.as_tensor(
-        arrays.feature["fit"],
-        device=device,
-        dtype=torch.float32,
+        arrays.feature["fit"], device=device, dtype=torch.float32
     )
-    query = {
-        split: torch.as_tensor(proxy[split], device=device, dtype=torch.float32)
-        for split in ("fit", "tune", "hold")
-    }
-    coefficients = {
-        split: torch.as_tensor(
-            arrays.coefficient[split],
-            device=device,
-            dtype=torch.float32,
-        )
-        for split in ("fit", "tune")
-    }
-    memory_values = torch.as_tensor(
-        arrays.matched_delta["fit"],
-        device=device,
-        dtype=torch.float32,
+    query_fit = torch.as_tensor(
+        proxy["fit"], device=device, dtype=torch.float32
     )
-    decoder = torch.as_tensor(
-        arrays.response_decoder,
-        device=device,
-        dtype=torch.float32,
+    query_tune = torch.as_tensor(
+        proxy["tune"], device=device, dtype=torch.float32
+    )
+    coefficients_fit = torch.as_tensor(
+        arrays.coefficient["fit"], device=device, dtype=torch.float32
+    )
+    coefficients_tune = torch.as_tensor(
+        arrays.coefficient["tune"], device=device, dtype=torch.float32
     )
 
     model = AsymmetricQKVRetriever(graph).to(device)
@@ -265,7 +262,7 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         weight_decay=context.config.weight_decay,
         fused=device.type == "cuda",
     )
-    target = build_retrieval_target(coefficients["fit"], graph)
+    target = build_retrieval_target(coefficients_fit, graph)
 
     best_score = float("-inf")
     best_epoch = 0
@@ -276,17 +273,16 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         model.train()
         loss, parts = qkv_training_loss(
             model,
-            query_features=query["fit"],
+            query_features=query_fit,
             key_features=rich_fit,
-            coefficients=coefficients["fit"],
+            coefficients=coefficients_fit,
             config=graph,
             target=target,
         )
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
-            model.parameters(),
-            context.config.gradient_clip,
+            model.parameters(), context.config.gradient_clip
         )
         optimizer.step()
 
@@ -300,15 +296,15 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         model.eval()
         with torch.no_grad():
             _, _, tune_weights, _ = model.retrieval(
-                query["tune"],
+                query_tune,
                 rich_fit,
                 mask_self=False,
             )
-            tune_prediction = tune_weights @ coefficients["fit"]
+            tune_prediction = tune_weights @ coefficients_fit
             tune_score = float(
                 _mean_row_correlation(
                     tune_prediction,
-                    coefficients["tune"],
+                    coefficients_tune,
                 ).detach().cpu()
             )
         context.metrics["tune_coefficient_correlation"].record(
@@ -338,9 +334,112 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
     if best_state is None:
         raise RuntimeError("QKV training did not produce a checkpoint")
     model.load_state_dict(best_state)
+
+    context.outputs["model"].parent.mkdir(parents=True, exist_ok=True)
+    torch.save(
+        {
+            "schema_version": 1,
+            "seed": context.config.seed,
+            "selected_epoch": best_epoch,
+            "configuration": context.config.model_dump(mode="json"),
+            "state_dict": {
+                name: value.detach().cpu()
+                for name, value in model.state_dict().items()
+            },
+        },
+        context.outputs["model"],
+    )
+    save_resume_state(
+        context.outputs["resume_state"],
+        ResumeState(
+            optimizer_state=optimizer.state_dict(),
+            main_process_rng=capture_main_process_rng(
+                context.numpy_generators,
+                capture_legacy_global=True,
+            ),
+            dataloader=DataLoaderResumeState(
+                configuration=DataLoaderConfiguration(workers=0),
+                state_dict={"epoch": context.config.epochs},
+            ),
+        ),
+    )
+    _write_json(
+        context.outputs["training_record"],
+        {
+            "schema_version": 1,
+            "selected_epoch": best_epoch,
+            "selected_tune_coefficient_row_correlation": best_score,
+            "history": history,
+            "runtime_seconds": time.perf_counter() - started,
+            "peak_gpu_memory_bytes": (
+                int(torch.cuda.max_memory_allocated(device))
+                if device.type == "cuda"
+                else 0
+            ),
+            "frozen_upstream": True,
+            "hold_prediction_access": False,
+        },
+    )
+
+
+@build(config=QKVInferenceConfig)
+def infer_qkv_graph(context: StageContext[QKVInferenceConfig]) -> None:
+    """Infer all splits from a selected QKV checkpoint without refitting."""
+    device = torch.device(context.config.device)
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("QKV CUDA inference requested but CUDA is unavailable")
+
+    checkpoint = torch.load(
+        context.inputs["model"],
+        map_location=device,
+        weights_only=True,
+    )
+    train_config = QKVTrainConfig.model_validate(checkpoint["configuration"])
+    configure_reproducible_torch(
+        int(checkpoint["seed"]),
+        device,
+        fast_cuda=context.config.fast_cuda,
+    )
+    if device.type == "cuda" and not context.config.fast_cuda:
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(False)
+        torch.backends.cuda.enable_math_sdp(True)
+        torch.cuda.reset_peak_memory_stats(device)
+
+    arrays = load_cluster64_hopfield_arrays(
+        cluster64_descriptors_path=context.inputs["cluster64_descriptors"],
+        response_targets_path=context.inputs["response_targets"],
+        response_targets_metadata_path=context.inputs["response_targets_metadata"],
+    )
+    graph = _graph_config(train_config)
+    proxy = build_proxy_query_descriptors(
+        arrays.feature["fit"],
+        arrays.feature["tune"],
+        arrays.feature["hold"],
+        config=graph,
+    )
+    rich_fit = torch.as_tensor(
+        arrays.feature["fit"], device=device, dtype=torch.float32
+    )
+    query = {
+        split: torch.as_tensor(proxy[split], device=device, dtype=torch.float32)
+        for split in ("fit", "tune", "hold")
+    }
+    memory_coefficients = torch.as_tensor(
+        arrays.coefficient["fit"], device=device, dtype=torch.float32
+    )
+    memory_values = torch.as_tensor(
+        arrays.matched_delta["fit"], device=device, dtype=torch.float32
+    )
+    decoder = torch.as_tensor(
+        arrays.response_decoder, device=device, dtype=torch.float32
+    )
+
+    model = AsymmetricQKVRetriever(graph).to(device)
+    model.load_state_dict(checkpoint["state_dict"])
     model.eval()
 
-    post = _postprocess_config(context.config)
+    post = _postprocess_config(train_config, context.config)
     prior_state = _prepare_prior_fusion(
         rich_fit,
         memory_values,
@@ -349,25 +448,25 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         device,
         decoder,
     )
-    residual_weights = _fit_asymmetric_residual(
-        model=model,
-        fit_query_features=query["fit"],
-        fit_key_features=rich_fit,
-        memory_values=memory_values,
-        memory_coefficients=coefficients["fit"],
-        decoder=decoder,
-        arrays=arrays,
-        post=post,
-        device=device,
-    )
-    snr_weights = _snr_weights(memory_values, post)
-
-    predictions: dict[str, np.ndarray] = {}
-    coefficient_predictions: dict[str, np.ndarray] = {}
-    attention_summary: dict[str, dict[str, float]] = {}
-
     with torch.no_grad():
+        residual_weights = _fit_asymmetric_residual(
+            model=model,
+            fit_query_features=query["fit"],
+            fit_key_features=rich_fit,
+            memory_values=memory_values,
+            memory_coefficients=memory_coefficients,
+            decoder=decoder,
+            arrays=arrays,
+            post=post,
+            device=device,
+        )
+        snr_weights = _snr_weights(memory_values, post)
         key_embedding = model.key_encoder(rich_fit)
+
+        predictions: dict[str, np.ndarray] = {}
+        coefficient_predictions: dict[str, np.ndarray] = {}
+        attention_summary: dict[str, dict[str, float]] = {}
+
         for split in ("fit", "tune", "hold"):
             query_embedding = model.query_encoder(query[split])
             weights, max_similarity = model.attention_from_embeddings(
@@ -376,7 +475,7 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
                 mask_self=(split == "fit"),
             )
             raw_prediction = weights @ memory_values
-            coefficient_prediction = weights @ coefficients["fit"]
+            coefficient_prediction = weights @ memory_coefficients
             prediction = _apply_dual_space_projection(
                 raw_hop=raw_prediction,
                 coefficient_prediction=coefficient_prediction,
@@ -424,34 +523,6 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
                 "max_similarity_mean": float(max_similarity.mean().cpu()),
             }
 
-    context.outputs["model"].parent.mkdir(parents=True, exist_ok=True)
-    torch.save(
-        {
-            "schema_version": 1,
-            "seed": context.config.seed,
-            "selected_epoch": best_epoch,
-            "configuration": context.config.model_dump(mode="json"),
-            "state_dict": {
-                name: value.detach().cpu()
-                for name, value in model.state_dict().items()
-            },
-        },
-        context.outputs["model"],
-    )
-    save_resume_state(
-        context.outputs["resume_state"],
-        ResumeState(
-            optimizer_state=optimizer.state_dict(),
-            main_process_rng=capture_main_process_rng(
-                context.numpy_generators,
-                capture_legacy_global=True,
-            ),
-            dataloader=DataLoaderResumeState(
-                configuration=DataLoaderConfiguration(workers=0),
-                state_dict={"epoch": context.config.epochs},
-            ),
-        ),
-    )
     write_npz_compressed_atomic(
         context.outputs["predictions"],
         {
@@ -468,19 +539,17 @@ def train_qkv_graph(context: StageContext[QKVTrainConfig]) -> None:
         },
     )
     _write_json(
-        context.outputs["training_record"],
+        context.outputs["inference_record"],
         {
             "schema_version": 1,
-            "selected_epoch": best_epoch,
-            "selected_tune_coefficient_row_correlation": best_score,
-            "history": history,
-            "runtime_seconds": time.perf_counter() - started,
+            "selected_epoch": int(checkpoint["selected_epoch"]),
+            "attention": attention_summary,
+            "frozen_upstream": True,
+            "recomputed_direct_svd": False,
             "peak_gpu_memory_bytes": (
                 int(torch.cuda.max_memory_allocated(device))
                 if device.type == "cuda"
                 else 0
             ),
-            "attention": attention_summary,
-            "frozen_upstream": True,
         },
     )

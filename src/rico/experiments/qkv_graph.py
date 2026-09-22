@@ -24,7 +24,12 @@ from rico.experiments.hopfield import (
     HopfieldEvaluationOutputs,
 )
 from rico.stages.hopfield import evaluate_hopfield
-from rico.stages.qkv_graph import QKVTrainConfig, train_qkv_graph
+from rico.stages.qkv_graph import (
+    QKVInferenceConfig,
+    QKVTrainConfig,
+    infer_qkv_graph,
+    train_qkv_graph,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,11 +71,6 @@ def declare_qkv_graph_experiment(
                     loader=load_resume_state,
                     data_role="training",
                 ),
-                "predictions": output(
-                    path="qkv/inference/predictions.npz",
-                    loader=load_path,
-                    data_role="eval",
-                ),
                 "training_record": output(
                     path="qkv/training/training.json",
                     loader=load_path,
@@ -82,6 +82,35 @@ def declare_qkv_graph_experiment(
         objective=max(TUNE_CORRELATION),
     )
 
+    inference = stage(
+        infer_qkv_graph,
+        stage_id="infer_qkv_graph",
+        config=QKVInferenceConfig(
+            device=config.device,
+            fast_cuda=config.fast_cuda,
+        ),
+        inputs={
+            "cluster64_descriptors": sources.cluster64_descriptors,
+            "response_targets": sources.response_targets,
+            "response_targets_metadata": sources.response_targets_metadata,
+            "model": training.outputs["model"],
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "predictions": output(
+                    path="qkv/inference/predictions.npz",
+                    loader=load_path,
+                    data_role="eval",
+                ),
+                "inference_record": output(
+                    path="qkv/inference/inference.json",
+                    loader=load_path,
+                    data_role="eval",
+                ),
+            }
+        ),
+    )
+
     evaluation = stage(
         evaluate_hopfield,
         stage_id="evaluate_hopfield",
@@ -91,7 +120,7 @@ def declare_qkv_graph_experiment(
             "test": sources.benchmark_test,
             "response_targets_metadata": sources.response_targets_metadata,
             "scoring_truth": sources.scoring_truth,
-            "candidate_predictions": training.outputs["predictions"],
+            "candidate_predictions": inference.outputs["predictions"],
         },
         outputs=HopfieldEvaluationOutputs.model_validate(
             {
@@ -118,7 +147,7 @@ def declare_qkv_graph_experiment(
         variants=(
             variant(
                 "asymmetric_qk_frozen_values",
-                stages=(training, evaluation),
+                stages=(training, inference, evaluation),
                 estimator=training.outputs["model"],
             ),
         ),
