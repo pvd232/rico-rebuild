@@ -535,11 +535,12 @@ def _build_cluster64_variant(
     # 6. Evaluate Hopfield
     evaluation_inputs: dict = {
         "model": training.outputs["model"],
-        "test": sources.benchmark_test or sources.scoring_truth,
         "response_targets_metadata": sources.response_targets_metadata,
         "scoring_truth": sources.scoring_truth,
         "candidate_predictions": inference.outputs["predictions"],
     }
+    if sources.benchmark_test is not None:
+        evaluation_inputs["test"] = sources.benchmark_test
     if sources.original_phase1_predictions is not None:
         evaluation_inputs["original_phase1_predictions"] = (
             sources.original_phase1_predictions
