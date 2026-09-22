@@ -1,0 +1,30 @@
+name: QKV Graph L4
+
+on:
+  push:
+    branches:
+      - paper/qkv-graph-experiments
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate asymmetric QKV graph prototype
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: paper/qkv-graph-experiments
+          fetch-depth: 1
+
+      - name: Validate QKV graph module
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          /home/machina/rico/.venv/bin/python -m compileall -q src/rico
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_qkv_graph.py
