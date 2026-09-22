@@ -60,6 +60,7 @@ def _apply_dual_space_projection(
     config: HopfieldInferenceConfig,
     split: str,
     device: torch.device,
+    decoder: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Project latent basis predictions back to gene space if decoder is available."""
     if not (
@@ -69,7 +70,8 @@ def _apply_dual_space_projection(
     ):
         return raw_hop
 
-    decoder = torch.as_tensor(arrays.response_decoder, device=device)
+    if decoder is None:
+        decoder = torch.as_tensor(arrays.response_decoder, device=device)
     basis_pred = coefficient_prediction @ decoder.T
     sims_all = query @ memory_embedding.T
     if split == "fit":
@@ -82,21 +84,17 @@ def _apply_dual_space_projection(
     return (1.0 - mu) * raw_hop + mu * basis_pred
 
 
-def _apply_prior_fusion(
-    prediction: torch.Tensor,
-    query: torch.Tensor,
+def _prepare_prior_fusion(
     memory_features: torch.Tensor,
     memory_values: torch.Tensor,
-    memory_embedding: torch.Tensor,
     arrays: HopfieldArrays,
     config: HopfieldInferenceConfig,
-    split: str,
     device: torch.device,
-) -> torch.Tensor:
-    """Apply confidence-gated biological multiplex graph diffusion prior fusion."""
+    decoder: torch.Tensor | None,
+) -> tuple[slice, torch.Tensor, torch.Tensor | None, torch.Tensor] | None:
+    """Fit split-invariant prior state once and retain it on the inference device."""
     if not (config.prior_fusion_enabled and arrays.feature_dim >= 128):
-        return prediction
-
+        return None
     prior_slice = slice(
         config.prior_feature_start
         if config.prior_feature_start is not None
@@ -106,35 +104,49 @@ def _apply_prior_fusion(
         else arrays.feature_dim,
     )
     prior_fit = memory_features[:, prior_slice]
-    prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
-    i_mat = torch.eye(prior_fit.shape[1], device=device)
     prior_target = (
         torch.as_tensor(arrays.coefficient["fit"], device=device, dtype=prior_fit.dtype)
         if config.prior_prediction_space == "coefficient"
         else memory_values
     )
+    eye = torch.eye(prior_fit.shape[1], device=device, dtype=prior_fit.dtype)
     w_ridge = torch.linalg.solve(
-        prior_fit.T @ prior_fit + config.prior_ridge_lambda * i_mat,
+        prior_fit.T @ prior_fit + config.prior_ridge_lambda * eye,
         prior_fit.T @ prior_target,
     )
+    normalized_prior_fit = functional.normalize(prior_fit, p=2, dim=1)
+    return prior_slice, w_ridge, decoder, normalized_prior_fit
+
+
+def _apply_prior_fusion(
+    prediction: torch.Tensor,
+    query_features: torch.Tensor,
+    arrays: HopfieldArrays,
+    config: HopfieldInferenceConfig,
+    split: str,
+    prior_state: tuple[slice, torch.Tensor, torch.Tensor | None, torch.Tensor] | None,
+) -> torch.Tensor:
+    """Apply confidence-gated prior fusion using one cached FIT ridge solution."""
+    if prior_state is None:
+        return prediction
+    prior_slice, w_ridge, decoder, normalized_prior_fit = prior_state
+    prior_query = query_features[:, prior_slice]
     prior_pred = prior_query @ w_ridge
     if config.prior_prediction_space == "coefficient":
-        decoder = torch.as_tensor(
-            arrays.response_decoder,
-            device=device,
-            dtype=prior_pred.dtype,
-        )
+        if decoder is None:
+            raise ValueError("coefficient prior fusion requires a response decoder")
         prior_pred = prior_pred @ decoder.T
     if split == "hold":
         prior_pred = prior_pred + torch.as_tensor(
-            arrays.gene_shift["hold"], device=device
+            arrays.gene_shift["hold"],
+            device=prediction.device,
+            dtype=prediction.dtype,
         )
     prior_similarity = (
-        functional.normalize(prior_query, p=2, dim=1)
-        @ functional.normalize(prior_fit, p=2, dim=1).T
+        functional.normalize(prior_query, p=2, dim=1) @ normalized_prior_fit.T
     )
     if split == "fit":
-        rows = torch.arange(prior_similarity.shape[0], device=device)
+        rows = torch.arange(prior_similarity.shape[0], device=prediction.device)
         prior_similarity[rows, rows] = -1.0e9
     max_sim_query = prior_similarity.max(dim=1, keepdim=True).values
     blend_gate = config.prior_blend_weight * torch.sigmoid(
@@ -156,19 +168,19 @@ def _ridge_leave_one_out_prediction(
     return target - (target - fitted) / torch.clamp(1.0 - leverage, min=1.0e-6)
 
 
-def _apply_residual_correction(
-    prediction: torch.Tensor,
+def _fit_residual_correction(
     memory_features: torch.Tensor,
     memory_values: torch.Tensor,
+    memory_coefficients: torch.Tensor,
     memory_embedding: torch.Tensor,
     arrays: HopfieldArrays,
     config: HopfieldInferenceConfig,
-    split: str,
     device: torch.device,
-) -> torch.Tensor:
-    """Apply linear residual field correction on continuous Hopfield approximation errors."""
+    decoder: torch.Tensor | None,
+) -> torch.Tensor | None:
+    """Fit the split-invariant residual field once on resident FIT tensors."""
     if not config.residual_correction_enabled:
-        return prediction
+        return None
 
     if config.residual_correction_mode == "full_composite_loo":
         _, dense_weights, _ = _compute_attention_weights(
@@ -180,11 +192,6 @@ def _apply_residual_correction(
             device=device,
         )
         raw_fit = dense_weights @ memory_values
-        memory_coefficients = torch.as_tensor(
-            arrays.coefficient["fit"],
-            device=device,
-            dtype=memory_values.dtype,
-        )
         coefficient_fit = dense_weights @ memory_coefficients
         composite = _apply_dual_space_projection(
             raw_hop=raw_fit,
@@ -195,6 +202,7 @@ def _apply_residual_correction(
             config=config,
             split="fit",
             device=device,
+            decoder=decoder,
         )
         prior_slice = slice(
             config.prior_feature_start
@@ -210,11 +218,8 @@ def _apply_residual_correction(
             memory_coefficients,
             config.prior_ridge_lambda,
         )
-        decoder = torch.as_tensor(
-            arrays.response_decoder,
-            device=device,
-            dtype=memory_values.dtype,
-        )
+        if decoder is None:
+            raise ValueError("full composite residual correction requires a decoder")
         prior_fit = prior_coefficients @ decoder.T
         normalized = functional.normalize(prior_features, p=2, dim=1)
         prior_similarity = normalized @ normalized.T
@@ -231,29 +236,46 @@ def _apply_residual_correction(
         sims_fit[rows_fit, rows_fit] = -1.0e9
         w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
         residuals_fit = memory_values - (w_fit @ memory_values)
-    i_feat = torch.eye(memory_features.shape[1], device=device)
-    w_res = torch.linalg.solve(
-        memory_features.T @ memory_features + config.residual_ridge_lambda * i_feat,
+
+    eye = torch.eye(
+        memory_features.shape[1], device=device, dtype=memory_features.dtype
+    )
+    return torch.linalg.solve(
+        memory_features.T @ memory_features + config.residual_ridge_lambda * eye,
         memory_features.T @ residuals_fit,
     )
-    query_feat = torch.as_tensor(arrays.feature[split], device=device)
-    res_pred = query_feat @ w_res
-    return prediction + config.residual_weight * res_pred
+
+
+def _apply_residual_correction(
+    prediction: torch.Tensor,
+    query_features: torch.Tensor,
+    residual_weights: torch.Tensor | None,
+    config: HopfieldInferenceConfig,
+) -> torch.Tensor:
+    """Apply a cached FIT residual field to one split."""
+    if residual_weights is None:
+        return prediction
+    return prediction + config.residual_weight * (query_features @ residual_weights)
+
+
+def _snr_weights(
+    memory_values: torch.Tensor,
+    config: HopfieldInferenceConfig,
+) -> torch.Tensor | None:
+    """Compute split-invariant gene SNR weights once."""
+    if not config.snr_weighting_enabled:
+        return None
+    gene_var = memory_values.var(dim=0, keepdim=True)
+    med_var = gene_var.median()
+    return (gene_var / (gene_var + config.snr_alpha * med_var)) ** config.snr_power
 
 
 def _apply_snr_weighting(
     prediction: torch.Tensor,
-    memory_values: torch.Tensor,
-    config: HopfieldInferenceConfig,
+    snr_weights: torch.Tensor | None,
 ) -> torch.Tensor:
-    """Apply soft SNR variance weighting to downweight hyper-variable/noisy gene readouts."""
-    if not config.snr_weighting_enabled:
-        return prediction
-
-    gene_var = memory_values.var(dim=0, keepdim=True)
-    med_var = gene_var.median()
-    w_snr = (gene_var / (gene_var + config.snr_alpha * med_var)) ** config.snr_power
-    return prediction * w_snr
+    """Apply precomputed soft SNR variance weights."""
+    return prediction if snr_weights is None else prediction * snr_weights
 
 
 def predict_raw_gene_readout(
@@ -267,13 +289,45 @@ def predict_raw_gene_readout(
     dict[str, np.ndarray],
     dict[str, dict[str, float]],
 ]:
-    """Apply continuous Hopfield associative retrieval with dual-space decoding."""
-    memory_features = torch.as_tensor(arrays.feature["fit"], device=device)
+    """Apply continuous Hopfield retrieval with one resident FIT inference state."""
+    split_features = {
+        split: torch.as_tensor(arrays.feature[split], device=device)
+        for split in SPLITS
+    }
+    memory_features = split_features["fit"]
     memory_values = torch.as_tensor(arrays.matched_delta["fit"], device=device)
     memory_coefficients = torch.as_tensor(arrays.coefficient["fit"], device=device)
+    decoder = (
+        torch.as_tensor(
+            arrays.response_decoder,
+            device=device,
+            dtype=memory_values.dtype,
+        )
+        if arrays.response_decoder is not None
+        else None
+    )
 
     with torch.no_grad():
         memory_embedding = model(memory_features)
+        prior_state = _prepare_prior_fusion(
+            memory_features,
+            memory_values,
+            arrays,
+            config,
+            device,
+            decoder,
+        )
+        residual_weights = _fit_residual_correction(
+            memory_features,
+            memory_values,
+            memory_coefficients,
+            memory_embedding,
+            arrays,
+            config,
+            device,
+            decoder,
+        )
+        snr_weights = _snr_weights(memory_values, config)
 
     predictions: dict[str, np.ndarray] = {}
     coefficient_predictions: dict[str, np.ndarray] = {}
@@ -281,7 +335,8 @@ def predict_raw_gene_readout(
 
     for split in SPLITS:
         with torch.no_grad():
-            query = model(torch.as_tensor(arrays.feature[split], device=device))
+            query_features = split_features[split]
+            query = model(query_features)
             weights = torch.empty((0, 0), device=device)
             dense_weights = torch.empty((0, 0), device=device)
 
@@ -294,7 +349,6 @@ def predict_raw_gene_readout(
                     num_fit_rows=arrays.feature[split].shape[0],
                     device=device,
                 )
-
                 if step < config.iterative_steps - 1:
                     retrieved_query = dense_weights @ memory_embedding
                     query = functional.normalize(
@@ -306,7 +360,6 @@ def predict_raw_gene_readout(
 
             raw_hop = dense_weights @ memory_values
             coefficient_prediction = dense_weights @ memory_coefficients
-
             prediction = _apply_dual_space_projection(
                 raw_hop=raw_hop,
                 coefficient_prediction=coefficient_prediction,
@@ -316,41 +369,29 @@ def predict_raw_gene_readout(
                 config=config,
                 split=split,
                 device=device,
+                decoder=decoder,
             )
-
             if split == "hold":
                 prediction = prediction + torch.as_tensor(
-                    arrays.gene_shift["hold"], device=device
+                    arrays.gene_shift["hold"],
+                    device=device,
+                    dtype=prediction.dtype,
                 )
-
             prediction = _apply_prior_fusion(
                 prediction=prediction,
-                query=query,
-                memory_features=memory_features,
-                memory_values=memory_values,
-                memory_embedding=memory_embedding,
+                query_features=query_features,
                 arrays=arrays,
                 config=config,
                 split=split,
-                device=device,
+                prior_state=prior_state,
             )
-
             prediction = _apply_residual_correction(
-                prediction=prediction,
-                memory_features=memory_features,
-                memory_values=memory_values,
-                memory_embedding=memory_embedding,
-                arrays=arrays,
-                config=config,
-                split=split,
-                device=device,
+                prediction,
+                query_features,
+                residual_weights,
+                config,
             )
-
-            prediction = _apply_snr_weighting(
-                prediction=prediction,
-                memory_values=memory_values,
-                config=config,
-            )
+            prediction = _apply_snr_weighting(prediction, snr_weights)
 
             entropy = -(weights * torch.log(torch.clamp(weights, min=1.0e-8))).sum(
                 dim=1
