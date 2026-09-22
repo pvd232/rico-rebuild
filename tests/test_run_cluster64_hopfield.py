@@ -142,12 +142,16 @@ def test_direct_whiten_variant_uses_ppi_svd_refinement_and_single_inference_path
     assert spec.svd_refine is not None
     assert spec.svd_refine.response_svd_start == 64
     assert spec.svd_refine.response_svd_end == 128
-    assert spec.svd_refine.neighbor_count == 8
-    assert spec.svd_refine.alpha == 0.28
-    assert spec.svd_refine.ppi_power == 0.5
+    assert spec.svd_refine.neighbor_count == 4
+    assert spec.svd_refine.alpha == 0.36
+    assert spec.svd_refine.ppi_power == 0.4
     assert spec.svd_refine.steps == 1
     assert spec.infer.topk == 1200
-    assert spec.infer.snr_alpha == 0.40
+    assert spec.infer.prior_fusion_enabled
+    assert spec.infer.prior_prediction_space == "coefficient"
+    assert spec.infer.dual_space_enabled
+    assert not spec.infer.residual_correction_enabled
+    assert not spec.infer.snr_weighting_enabled
 
 
 def test_response_bundle_extraction_inputs_match_viper_stage_keys() -> None:
