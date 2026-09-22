@@ -336,10 +336,13 @@ class ResponseProgramBankConfig(ViperBuildConfig):
 
 
 class ResponseCoordinateConfig(ViperBuildConfig):
-    """Configure response-coordinate decoder fitting."""
+    """Configure the FIT-only direct-SVD response representation."""
 
-    component_count: int = Field(default=210, gt=0)
-    encoding_ridge: float = Field(default=1.0e-3, gt=0.0)
+    component_count: int = Field(
+        default=210,
+        gt=0,
+        description="Rank retained from the FIT matched-control residual matrix.",
+    )
 
 
 class ResponseBlockConfig(ViperBuildConfig):
