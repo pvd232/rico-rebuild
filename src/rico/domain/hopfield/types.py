@@ -168,7 +168,7 @@ class HopfieldTrainingConfig(TrainConfig):
     )
     bank_rank: Literal[160] = Field(
         default=160,
-        description="Whitened-PCA rank used to denoise the coefficient memory bank.",
+        description="Centered-PCA rank used to denoise the coefficient memory bank.",
     )
     bank_neighbor_count: Literal[4] = Field(
         default=4,
@@ -198,7 +198,14 @@ class HopfieldTrainingConfig(TrainConfig):
     )
     monitor_metric: Literal["coeff_rowcorr"] = Field(
         default="coeff_rowcorr",
-        description="Tune statistic used to rank scored checkpoints.",
+        description="Tune statistic recorded during training.",
+    )
+    checkpoint_selection: Literal["final", "monitor_max"] = Field(
+        default="final",
+        description=(
+            "Whether the accepted encoder is the fixed final epoch or the "
+            "maximum monitored coefficient-correlation checkpoint."
+        ),
     )
     prediction_topk: int = Field(
         default=1920,
