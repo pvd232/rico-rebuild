@@ -1,0 +1,60 @@
+name: L4 Full-Residency Optimization
+
+on:
+  push:
+    branches:
+      - paper/l4-full-residency-opt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paper/l4-full-residency-opt
+      - name: Compile optimized branch
+        run: python3 -m compileall -q src/rico tests
+
+  l4:
+    needs: static
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paper/l4-full-residency-opt
+          fetch-depth: 1
+
+      - name: Validate CUDA optimization path
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q             tests/test_family64.py -k cuda_dual_matches_cpu_primal
+
+      - name: Prepare optimized workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-l4-full-residency
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          rm -rf "$ROOT/inputs"
+          cp -al /home/machina/rico/inputs "$ROOT/inputs"
+          mkdir -p "$ROOT/experiments/rotation_free_response_targets"
+          ln /home/machina/rico/experiments/rotation_free_response_targets/response_target_bundle.npz              "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
+          grep -q 'destination = "viper://pvd232/rico-rebuild"' "$ROOT/viper.toml"
+
+      - name: Run optimized rotation-free model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-l4-full-residency
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_cluster64_hopfield             --root "$ROOT"             --device cuda             --experiment-id k562_cluster64_hopfield_l4_full_residency             --benchmark-id cluster64_hopfield_l4_full_residency             --threshold 0.0             --variants cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600             2>&1 | tee /home/machina/rico_l4_full_residency_latest.log
