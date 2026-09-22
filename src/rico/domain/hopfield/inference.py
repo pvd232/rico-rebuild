@@ -61,6 +61,7 @@ def _apply_dual_space_projection(
     split: str,
     device: torch.device,
     decoder: torch.Tensor | None = None,
+    max_similarity: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Project latent basis predictions back to gene space if decoder is available."""
     if not (
@@ -73,11 +74,14 @@ def _apply_dual_space_projection(
     if decoder is None:
         decoder = torch.as_tensor(arrays.response_decoder, device=device)
     basis_pred = coefficient_prediction @ decoder.T
-    sims_all = query @ memory_embedding.T
-    if split == "fit":
-        rows_m = torch.arange(arrays.feature[split].shape[0], device=device)
-        sims_all[rows_m, rows_m] = -1.0e9
-    max_sim_query = sims_all.max(dim=1, keepdim=True).values
+    if max_similarity is None:
+        sims_all = query @ memory_embedding.T
+        if split == "fit":
+            rows_m = torch.arange(arrays.feature[split].shape[0], device=device)
+            sims_all[rows_m, rows_m] = -1.0e9
+        max_sim_query = sims_all.max(dim=1, keepdim=True).values
+    else:
+        max_sim_query = max_similarity
     mu = config.dual_space_base_weight + config.dual_space_ood_weight * torch.sigmoid(
         1.0 * (config.dual_space_thresh - max_sim_query)
     )
@@ -183,7 +187,7 @@ def _fit_residual_correction(
         return None
 
     if config.residual_correction_mode == "full_composite_loo":
-        _, dense_weights, _ = _compute_attention_weights(
+        _, dense_weights, fit_similarities = _compute_attention_weights(
             query=memory_embedding,
             memory_embedding=memory_embedding,
             config=config,
@@ -203,6 +207,7 @@ def _fit_residual_correction(
             split="fit",
             device=device,
             decoder=decoder,
+            max_similarity=fit_similarities.max(dim=1, keepdim=True).values,
         )
         prior_slice = slice(
             config.prior_feature_start
@@ -339,9 +344,10 @@ def predict_raw_gene_readout(
             query = model(query_features)
             weights = torch.empty((0, 0), device=device)
             dense_weights = torch.empty((0, 0), device=device)
+            similarities = torch.empty((0, 0), device=device)
 
             for step in range(config.iterative_steps):
-                weights, dense_weights, _ = _compute_attention_weights(
+                weights, dense_weights, similarities = _compute_attention_weights(
                     query=query,
                     memory_embedding=memory_embedding,
                     config=config,
@@ -370,6 +376,7 @@ def predict_raw_gene_readout(
                 split=split,
                 device=device,
                 decoder=decoder,
+                max_similarity=similarities.max(dim=1, keepdim=True).values,
             )
             if split == "hold":
                 prediction = prediction + torch.as_tensor(
