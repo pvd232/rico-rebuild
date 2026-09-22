@@ -24,7 +24,7 @@ from rico.serialization import model_json_bytes
 
 
 class Ctrl19HoldoutConfig(EmbedConfig):
-    device: Literal["cpu", "cuda"] = "cpu"
+    device: Literal["cpu", "cuda", "mps"] = "cpu"
     clusters: int = Field(default=64, gt=1)
     hidden_width: int = Field(default=256, gt=0)
     hidden_depth: int = Field(default=2, ge=1)
@@ -321,7 +321,9 @@ def build_ctrl19_holdout(
 
     assert len(splits.fit) == ctrl_fit.shape[0] == features["fit"].shape[0]
     fit_pert_names = [label for label in splits.fit]
-    target_fit_by_pert = np.zeros((len(splits.fit), target_fit.shape[1]))
+    target_fit_by_pert = np.zeros(
+        (len(splits.fit), target_fit.shape[1]), dtype=np.float32
+    )
     assert target_fit_by_pert.shape == (len(splits.fit), config.clusters)
 
     for i, name in enumerate(fit_pert_names):
@@ -331,7 +333,9 @@ def build_ctrl19_holdout(
         target_fit_by_pert[i] = imputed_cluster_prop
 
     tune_pert_names = [label for label in splits.tune]
-    target_tune_by_pert = np.zeros((len(splits.tune), target_fit.shape[1]))
+    target_tune_by_pert = np.zeros(
+        (len(splits.tune), target_fit.shape[1]), dtype=np.float32
+    )
     assert target_tune_by_pert.shape == (len(splits.tune), config.clusters)
 
     for i, name in enumerate(tune_pert_names):

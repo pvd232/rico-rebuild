@@ -1,5 +1,10 @@
 """Expose the shared response-target bundle as one VIPER Build stage."""
 
+import json
+from pathlib import Path
+
+import numpy as np
+from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.config import ResponseTargetBundleConfig
@@ -9,6 +14,15 @@ from rico.domain.response_targets import (
     write_response_target_base,
     write_response_target_bundle,
 )
+from rico.files import write_npz_compressed_atomic
+
+
+class CoefficientTargetsFromResponseBundleConfig(BuildConfig):
+    """Configure extraction of legal fit/tune coefficient targets."""
+
+
+class ResponseTargetBaseFromBundleConfig(BuildConfig):
+    """Configure extraction of the no-hold response-target base from a bundle."""
 
 
 @build(config=ResponseTargetBundleConfig)
@@ -65,3 +79,89 @@ def response_target_bundle(
         context.outputs["response_target_bundle_metadata"],
         bundle,
     )
+
+
+@build(config=CoefficientTargetsFromResponseBundleConfig)
+def coefficient_targets_from_response_bundle(
+    context: StageContext[CoefficientTargetsFromResponseBundleConfig],
+) -> None:
+    """Publish only fit/tune response coefficients for family64 training."""
+    coefficient_targets = _extract_coefficient_targets_from_bundle(
+        context.inputs["response_target_bundle"]
+    )
+    write_npz_compressed_atomic(
+        context.outputs["coefficient_targets"], coefficient_targets
+    )
+
+
+def _extract_coefficient_targets_from_bundle(
+    response_target_bundle: Path,
+) -> dict[str, np.ndarray]:
+    """Load only the legal fit/tune coefficient arrays from a response bundle."""
+    required = (
+        "coefficient_targets_fit",
+        "coefficient_targets_tune",
+        "perts_fit",
+        "perts_tune",
+    )
+    with np.load(response_target_bundle, allow_pickle=False) as archive:
+        missing = tuple(key for key in required if key not in archive)
+        if missing:
+            raise ValueError(
+                f"response target bundle lacks coefficient keys: {missing}"
+            )
+        return {
+            "coefficient_targets_fit": np.asarray(
+                archive["coefficient_targets_fit"], dtype=np.float32
+            ),
+            "coefficient_targets_tune": np.asarray(
+                archive["coefficient_targets_tune"], dtype=np.float32
+            ),
+            "perts_fit": np.asarray(archive["perts_fit"]),
+            "perts_tune": np.asarray(archive["perts_tune"]),
+        }
+
+
+@build(config=ResponseTargetBaseFromBundleConfig)
+def response_target_base_from_bundle(
+    context: StageContext[ResponseTargetBaseFromBundleConfig],
+) -> None:
+    """Publish the unrotated no-hold response-target base from a bundle."""
+    arrays, metadata = _extract_response_target_base_from_bundle(
+        context.inputs["response_target_bundle"],
+        context.inputs["response_target_bundle_metadata"],
+    )
+    write_npz_compressed_atomic(context.outputs["response_target_base"], arrays)
+    context.outputs["response_target_base_metadata"].write_bytes(metadata)
+
+
+def _extract_response_target_base_from_bundle(
+    response_target_bundle: Path,
+    response_target_bundle_metadata: Path,
+) -> tuple[dict[str, np.ndarray], bytes]:
+    """Load base arrays and embedded base metadata from one response bundle."""
+    base_keys = (
+        "response_gene_ids",
+        "perts_fit",
+        "perts_tune",
+        "perts_hold",
+        "matched_delta_fit",
+        "matched_delta_tune",
+        "gene_shift_fit",
+        "gene_shift_tune",
+        "coefficient_targets_fit",
+        "coefficient_targets_tune",
+        "control_coefficients_fit",
+        "control_coefficients_tune",
+        "response_decoder",
+    )
+    with np.load(response_target_bundle, allow_pickle=False) as archive:
+        missing = tuple(key for key in base_keys if key not in archive)
+        if missing:
+            raise ValueError(f"response target bundle lacks base keys: {missing}")
+        arrays = {key: np.asarray(archive[key]) for key in base_keys}
+    metadata = json.loads(response_target_bundle_metadata.read_text(encoding="utf-8"))
+    base_metadata = metadata.get("base_metadata")
+    if not isinstance(base_metadata, dict):
+        raise ValueError("response target bundle metadata lacks base_metadata")
+    return arrays, json.dumps(base_metadata, sort_keys=True).encode("utf-8")

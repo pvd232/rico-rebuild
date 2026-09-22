@@ -23,6 +23,8 @@ class CanonicalWorkspacePaths:
     CONTROL_PROGRAM_BANK_JSON = Path("inputs/programs/control_program_bank.json")
 
     # Control State Holdout (Predictive 64D Cluster Posterior & 19D holdout)
+    CONTROL_STATE = Path("inputs/control_state/control_state.npz")
+    CONTROL_STATE_JSON = Path("inputs/control_state/control_state.json")
     CTRL19_HOLDOUT = Path("inputs/control_state/ctrl19_holdout.npz")
 
     # Regenerated Core & Response Targets
@@ -31,6 +33,10 @@ class CanonicalWorkspacePaths:
     RESPONSE40 = Path("inputs/regenerated/response40.npz")
     SPLIT_IDENTITY = Path("inputs/regenerated/split_identity.npz")
     COEFFICIENT_TARGETS = Path("inputs/regenerated/coefficient_targets.npz")
+    RESPONSE_TARGET_BASE = Path("inputs/response_target_dependencies/response_target_base.npz")
+    RESPONSE_TARGET_BASE_JSON = Path(
+        "inputs/response_target_dependencies/response_target_base.json"
+    )
     RESPONSE_TARGET_BUNDLE = Path("inputs/regenerated/response_target_bundle.npz")
     RESPONSE_TARGET_BUNDLE_JSON = Path("inputs/regenerated/response_target_bundle.json")
     RESPONSE_BLOCK_DEFINITIONS = Path(

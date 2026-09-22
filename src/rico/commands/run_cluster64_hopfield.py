@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from viper import execution
+from viper._cloud import ViperCloudDestination
 from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, plan, replicate, run_artifact, variant
 from viper.authoring import input as viper_input
@@ -17,7 +18,15 @@ from viper.benchmark import RunArtifactDraft, at_least, benchmark
 from viper.cloud import ViperCloud
 from viper.execution.results import RunResult
 from viper.outputs import StageOutputs, output
-from viper.references import GcsStageResultSnapshotRef, GitFileRef, GitSource
+from viper.references import (
+    GcsFileRef,
+    GcsStageResultSnapshotRef,
+    GitFileRef,
+    GitSource,
+    HuggingFaceFileRef,
+    LocalFileRef,
+    ViperCloudFileRef,
+)
 from viper.repository import read_source
 from viper.runtime import (
     CPUComputeSpec,
@@ -25,28 +34,65 @@ from viper.runtime import (
     LocalEnvSpec,
     observe_python_env,
 )
+from viper.storage import load_storage_settings
 
 from rico.artifact_loaders.path_file import load as load_path
+from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.cluster64_hopfield import (
-    CLUSTER64_VARIANTS,
     Cluster64HopfieldSources,
-    Cluster64VariantSpec,
     declare_cluster64_hopfield_experiment,
 )
+from rico.experiments.ctrl19_holdout import declare_ctrl19_holdout_experiment
 from rico.experiments.hopfield import HOLD_PEARSON_DELTA
+from rico.experiments.response_targets import (
+    declare_coefficient_targets_from_response_bundle_experiment,
+    declare_response_target_base_from_bundle_experiment,
+    declare_response_target_bundle_experiment,
+)
 from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
 from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
+from rico.priors.family64 import Family64Config
 from rico.stages.benchmark_inputs import publish_scoring_truth
 
-# Run all variants by default; pass --variants to select a subset
-DEFAULT_VARIANTS: tuple[str, ...] = tuple(CLUSTER64_VARIANTS.keys())
+DEFAULT_VARIANTS: tuple[str, ...] = (
+    "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
+)
+DEFAULT_RESPONSE_TARGETS = Path(
+    "experiments/rotation_free_response_targets/response_target_bundle.npz"
+)
+DEFAULT_RESPONSE_TARGETS_METADATA = Path(
+    "experiments/rotation_free_response_targets/response_target_bundle.json"
+)
 EVALUATION_REPORT_PATH = Path(
     "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
 )
+
+
+def _cloud_destination(root: Path) -> ViperCloudDestination:
+    """Return the configured Viper cloud destination for this workspace."""
+    destination = load_storage_settings(root).destination
+    if not isinstance(destination, ViperCloudDestination):
+        raise RuntimeError("cluster64 pipeline requires a Viper cloud destination")
+    return destination
+
+
+def _cloud_backed_reference(root: Path, result: RunResult) -> dict[str, Any]:
+    """Return a verified cloud-backed reference for one terminal Viper run."""
+    reference = result.reference
+    if isinstance(
+        reference.stored_at, (GcsFileRef, HuggingFaceFileRef, ViperCloudFileRef)
+    ):
+        return reference.model_dump(mode="json")
+    if not isinstance(reference.stored_at, LocalFileRef):
+        raise RuntimeError("cluster64 pipeline produced an unsupported run reference")
+    promoted = execution.promote_run_to_cloud(
+        root, result.path, _cloud_destination(root)
+    )
+    return promoted.model_dump(mode="json")
 
 
 def _run_directory(root: Path, result_path: Path) -> Path:
@@ -201,11 +247,9 @@ def _publish_scoring_truth(
 
 def execute_cluster64_pipeline(
     root: Path,
-    device_type: str = "cpu",
+    device_type: str = "mps",
     variant_keys: tuple[str, ...] | None = None,
-    experiment_id: str = "k562_cluster64_hopfield_v6",
-    fit_only_encoder: bool = False,
-    encoder_topk: int | None = None,
+    experiment_id: str = "k562_cluster64_hopfield_rotation_free_fit_only_mps_k1600",
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
     benchmark_id: str = "cluster64_hopfield",
@@ -228,8 +272,97 @@ def execute_cluster64_pipeline(
         python_env=observe_python_env(),
     )
 
+    if (response_targets_path is None) != (response_targets_metadata_path is None):
+        raise ValueError(
+            "response target bundle and metadata overrides must be supplied together"
+        )
+    response_targets_path = (
+        DEFAULT_RESPONSE_TARGETS
+        if response_targets_path is None
+        else response_targets_path
+    )
+    response_targets_metadata_path = (
+        DEFAULT_RESPONSE_TARGETS_METADATA
+        if response_targets_metadata_path is None
+        else response_targets_metadata_path
+    )
+    response_targets = viper_input(
+        "response_targets",
+        path=str(response_targets_path),
+        data_role="training",
+    )
+    response_targets_metadata = viper_input(
+        "response_targets_metadata",
+        path=str(response_targets_metadata_path),
+        data_role="training",
+    )
+
     print("\n=======================================================")
-    print("STEP 1: Executing VIPER Multiplex Graph Diffusion & Family64...")
+    print("STEP 1: Extracting fit/tune coefficients from response bundle...")
+    print("=======================================================")
+    coefficient_experiment = (
+        declare_coefficient_targets_from_response_bundle_experiment(
+            response_target_bundle=response_targets
+        )
+    )
+    coefficient_result = execution.run(
+        plan(experiment=coefficient_experiment, source=source, env=environment),
+        repository_root=root,
+    )
+    if coefficient_result.status != "succeeded":
+        raise RuntimeError(
+            f"coefficient target extraction failed: {coefficient_result.status}"
+        )
+    coefficient_target_run_id = coefficient_result.path.parent.name
+    coefficient_target_cloud_ref = _cloud_backed_reference(root, coefficient_result)
+    coefficient_targets = run_artifact(
+        coefficient_result.reference,
+        StageArtifactRef(
+            stage_id="extract_coefficient_targets",
+            artifact_name="coefficient_targets",
+        ),
+        path="inputs/responses/coefficient_targets.npz",
+        data_role="training",
+    )
+
+    print("\n=======================================================")
+    print("STEP 2: Extracting unrotated response-target base...")
+    print("=======================================================")
+    response_base_experiment = declare_response_target_base_from_bundle_experiment(
+        response_target_bundle=response_targets,
+        response_target_bundle_metadata=response_targets_metadata,
+    )
+    response_base_result = execution.run(
+        plan(experiment=response_base_experiment, source=source, env=environment),
+        repository_root=root,
+    )
+    if response_base_result.status != "succeeded":
+        raise RuntimeError(
+            f"response target base extraction failed: {response_base_result.status}"
+        )
+    response_base_run_id = response_base_result.path.parent.name
+    response_base_cloud_ref = _cloud_backed_reference(root, response_base_result)
+    response_target_base = run_artifact(
+        response_base_result.reference,
+        StageArtifactRef(
+            stage_id="extract_response_target_base",
+            artifact_name="response_target_base",
+        ),
+        path="inputs/responses/response_target_base.npz",
+        data_role="training",
+    )
+    response_target_base_metadata = run_artifact(
+        response_base_result.reference,
+        StageArtifactRef(
+            stage_id="extract_response_target_base",
+            artifact_name="response_target_base_metadata",
+        ),
+        path="inputs/responses/response_target_base.json",
+        data_role="training",
+    )
+
+    print("\n=======================================================")
+    print("STEP 3: Executing VIPER Multiplex Graph Diffusion & Family64...")
     print("=======================================================")
 
     multiplex_sources = MultiplexSourceArtifacts(
@@ -258,12 +391,40 @@ def execute_cluster64_pipeline(
         split_identity=require_canonical_input(
             root, "split_identity", Paths.SPLIT_IDENTITY, "training"
         ),
-        coefficient_targets=require_canonical_input(
-            root, "coefficient_targets", Paths.COEFFICIENT_TARGETS, "training"
-        ),
+        coefficient_targets=coefficient_targets,
     )
 
-    multiplex_experiment = declare_multiplex_diffusion_experiment(multiplex_sources)
+    family_config = Family64Config(
+        target_mode="direct_whiten_svd64",
+        dimensions=64,
+        source_names=(
+            "gene_family",
+            "protein_domains",
+            "subcellular",
+            "corum",
+            "pathway_hallmark",
+            "ppi_spectral",
+            "grn_ppr_src",
+            "grn_ppr_snk",
+            "grn_ripple",
+        ),
+        penalties={
+            "gene_family": 1.0,
+            "protein_domains": 1.0,
+            "subcellular": 1.0,
+            "corum": 1.0,
+            "pathway_hallmark": 1.0,
+            "ppi_spectral": 0.25,
+            "grn_ppr_src": 1.0,
+            "grn_ppr_snk": 1.0,
+            "grn_ripple": 1.0,
+        },
+        ridge_scale=100_000.0,
+    )
+
+    multiplex_experiment = declare_multiplex_diffusion_experiment(
+        multiplex_sources, family_config=family_config
+    )
     multiplex_plan = plan(
         experiment=multiplex_experiment,
         source=source,
@@ -271,98 +432,120 @@ def execute_cluster64_pipeline(
     )
     multiplex_result = execution.run(multiplex_plan, repository_root=root)
     multiplex_run_id = multiplex_result.path.parent.name
+    multiplex_cloud_ref = _cloud_backed_reference(root, multiplex_result)
     print("Multiplex Diffusion & Family64 completed.")
     print(f"  Run ID: {multiplex_run_id}")
     print(f"  Status: {multiplex_result.status}")
 
     print("\n=======================================================")
-    print("STEP 2: Executing 192D Cluster-Prob Hopfield Variants...")
+    print("STEP 4: Publishing benchmark scoring truth...")
     print("=======================================================")
     benchmark_test, scoring_truth = _publish_scoring_truth(root, source, environment)
 
-    if (response_targets_path is None) != (response_targets_metadata_path is None):
-        raise ValueError(
-            "response target bundle and metadata overrides must be supplied together"
-        )
-    response_targets = (
-        viper_input(
-            "response_targets",
-            path=str(response_targets_path),
-            data_role="training",
-        )
-        if response_targets_path is not None
-        else require_canonical_input(
-            root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
-        )
+    family64_artifact = run_artifact(
+        multiplex_result.reference,
+        StageArtifactRef(stage_id="build_multiplex_family64", artifact_name="prior"),
+        path="inputs/hopfield/family64.npz",
+        data_role="training",
     )
-    response_targets_metadata = (
-        viper_input(
-            "response_targets_metadata",
-            path=str(response_targets_metadata_path),
-            data_role="training",
-        )
-        if response_targets_metadata_path is not None
-        else require_canonical_input(
-            root,
-            "response_targets_metadata",
-            Paths.RESPONSE_TARGET_BUNDLE_JSON,
-            "training",
-        )
+    print("\n=======================================================")
+    print("STEP 5: Rebuilding ctrl19 holdout from coherent family64...")
+    print("=======================================================")
+    ctrl19_experiment = declare_ctrl19_holdout_experiment(
+        control_state=require_canonical_input(
+            root, "control_state", Paths.CONTROL_STATE, "training"
+        ),
+        perturbation_splits=require_canonical_input(
+            root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
+        ),
+        family64=family64_artifact,
+        config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
+        experiment_id="k562_control_state_holdout_unrotated_direct_whiten_svd64",
+    )
+    ctrl19_result = execution.run(
+        plan(experiment=ctrl19_experiment, source=source, env=environment),
+        repository_root=root,
+    )
+    if ctrl19_result.status != "succeeded":
+        raise RuntimeError(f"ctrl19 holdout rebuild failed: {ctrl19_result.status}")
+    ctrl19_run_id = ctrl19_result.path.parent.name
+    ctrl19_cloud_ref = _cloud_backed_reference(root, ctrl19_result)
+    ctrl19_holdout = run_artifact(
+        ctrl19_result.reference,
+        StageArtifactRef(
+            stage_id="predict_ctrl19_holdout",
+            artifact_name="ctrl19_holdout",
+        ),
+        path="inputs/control_state/ctrl19_holdout.npz",
+        data_role="training",
+    )
+    ctrl19_holdout_metadata = run_artifact(
+        ctrl19_result.reference,
+        StageArtifactRef(
+            stage_id="predict_ctrl19_holdout",
+            artifact_name="ctrl19_holdout_metadata",
+        ),
+        path="inputs/control_state/ctrl19_holdout.json",
+        data_role="training",
     )
 
+    print("\n=======================================================")
+    print("STEP 6: Rebuilding response bundle from fresh ctrl19...")
+    print("=======================================================")
+    response_bundle_experiment = declare_response_target_bundle_experiment(
+        response_target_base=response_target_base,
+        response_target_base_metadata=response_target_base_metadata,
+        ctrl19_holdout=ctrl19_holdout,
+        ctrl19_holdout_metadata=ctrl19_holdout_metadata,
+    )
+    response_bundle_result = execution.run(
+        plan(experiment=response_bundle_experiment, source=source, env=environment),
+        repository_root=root,
+    )
+    if response_bundle_result.status != "succeeded":
+        raise RuntimeError(
+            f"response target bundle rebuild failed: {response_bundle_result.status}"
+        )
+    response_bundle_run_id = response_bundle_result.path.parent.name
+    response_bundle_cloud_ref = _cloud_backed_reference(root, response_bundle_result)
+    rebuilt_response_targets = run_artifact(
+        response_bundle_result.reference,
+        StageArtifactRef(
+            stage_id="build_response_target_bundle",
+            artifact_name="response_target_bundle",
+        ),
+        path="inputs/hopfield/response_target_bundle.npz",
+        data_role="training",
+    )
+    rebuilt_response_targets_metadata = run_artifact(
+        response_bundle_result.reference,
+        StageArtifactRef(
+            stage_id="build_response_target_bundle",
+            artifact_name="response_target_bundle_metadata",
+        ),
+        path="inputs/hopfield/response_target_bundle.json",
+        data_role="training",
+    )
+
+    print("\n=======================================================")
+    print("STEP 7: Executing 192D Cluster-Prob Hopfield Variants...")
+    print("=======================================================")
+
     hopfield_sources = Cluster64HopfieldSources(
-        ctrl19_holdout=require_canonical_input(
-            root, "ctrl19_holdout", Paths.CTRL19_HOLDOUT, "training"
-        ),
-        family64=run_artifact(
-            multiplex_result.reference,
-            StageArtifactRef(
-                stage_id="build_multiplex_family64", artifact_name="prior"
-            ),
-            path="inputs/hopfield/family64.npz",
-            data_role="training",
-        ),
-        response_targets=response_targets,
-        response_targets_metadata=response_targets_metadata,
+        ctrl19_holdout=ctrl19_holdout,
+        family64=family64_artifact,
+        response_targets=rebuilt_response_targets,
+        response_targets_metadata=rebuilt_response_targets_metadata,
         scoring_truth=scoring_truth,
         benchmark_test=benchmark_test,
     )
 
     selected = variant_keys if variant_keys is not None else DEFAULT_VARIANTS
-    variant_specs = None
-    if fit_only_encoder or encoder_topk is not None:
-        variant_specs = {}
-        for variant_key in selected:
-            base = CLUSTER64_VARIANTS[variant_key]
-            training_update: dict[str, Any] = {}
-            if fit_only_encoder:
-                training_update.update(
-                    {
-                        "train_splits": ("fit",),
-                        "prediction_memory_splits": ("fit",),
-                        "monitor_split": "tune",
-                    }
-                )
-            if encoder_topk is not None:
-                training_update.update(
-                    {
-                        "target_topk": encoder_topk,
-                        "prediction_topk": encoder_topk,
-                    }
-                )
-            if fit_only_encoder and encoder_topk is not None:
-                training_update["epochs"] = 90
-            variant_specs[variant_key] = Cluster64VariantSpec(
-                desc=base.desc,
-                train=base.train.model_copy(update=training_update),
-                infer=base.infer,
-            )
     hopfield_experiment = declare_cluster64_hopfield_experiment(
         hopfield_sources,
         device=device_type,  # type: ignore[arg-type]
         variant_keys=selected,
         experiment_id=experiment_id,
-        variant_specs=variant_specs,
     )
     selected_benchmark = benchmark(
         benchmark_id=benchmark_id,
@@ -376,6 +559,7 @@ def execute_cluster64_pipeline(
     variant_scores: dict[str, float] = {}
     variant_reports: dict[str, Any] = {}
     hopfield_run_ids: dict[str, str] = {}
+    hopfield_cloud_refs: dict[str, dict[str, Any]] = {}
 
     for var_id in selected:
         print(f"\n--- Running Variant: {var_id} ---")
@@ -389,6 +573,7 @@ def execute_cluster64_pipeline(
         result = execution.run(hopfield_plan, repository_root=root)
         run_id = result.path.parent.name
         hopfield_run_ids[var_id] = run_id
+        hopfield_cloud_refs[var_id] = _cloud_backed_reference(root, result)
         print(f"  Run ID: {run_id}")
         print(f"  Status: {result.status}")
 
@@ -413,8 +598,18 @@ def execute_cluster64_pipeline(
     print("=======================================================\n")
 
     return {
+        "coefficient_target_run_id": coefficient_target_run_id,
+        "coefficient_target_cloud_ref": coefficient_target_cloud_ref,
+        "response_base_run_id": response_base_run_id,
+        "response_base_cloud_ref": response_base_cloud_ref,
         "multiplex_run_id": multiplex_run_id,
+        "multiplex_cloud_ref": multiplex_cloud_ref,
+        "ctrl19_run_id": ctrl19_run_id,
+        "ctrl19_cloud_ref": ctrl19_cloud_ref,
+        "response_bundle_run_id": response_bundle_run_id,
+        "response_bundle_cloud_ref": response_bundle_cloud_ref,
         "hopfield_run_ids": hopfield_run_ids,
+        "hopfield_cloud_refs": hopfield_cloud_refs,
         "variant_scores": variant_scores,
         "variant_reports": variant_reports,
     }
@@ -425,23 +620,24 @@ def main() -> None:
         description="Execute 192D Cluster-Prob Hopfield VIPER Pipeline"
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
-    parser.add_argument("--fit-only-encoder", action="store_true")
-    parser.add_argument("--encoder-topk", type=int)
+    parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="mps")
     parser.add_argument("--response-targets", type=Path)
     parser.add_argument("--response-targets-metadata", type=Path)
     parser.add_argument("--benchmark-id", default="cluster64_hopfield")
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
         "--experiment-id",
-        default="k562_cluster64_hopfield_v6",
-        help="Experiment directory to author, e.g. k562_cluster64_hopfield_v7",
+        default="k562_cluster64_hopfield_rotation_free_fit_only_mps_k1600",
+        help="Experiment directory to author.",
     )
     parser.add_argument(
         "--variants",
         nargs="+",
         default=None,
-        help="Subset of variant keys to run (default: all)",
+        help=(
+            "Subset of variant keys to run. Default is "
+            "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600."
+        ),
     )
     args = parser.parse_args()
 
@@ -450,8 +646,6 @@ def main() -> None:
         device_type=args.device,
         variant_keys=tuple(args.variants) if args.variants else None,
         experiment_id=args.experiment_id,
-        fit_only_encoder=args.fit_only_encoder,
-        encoder_topk=args.encoder_topk,
         response_targets_path=args.response_targets,
         response_targets_metadata_path=args.response_targets_metadata,
         benchmark_id=args.benchmark_id,

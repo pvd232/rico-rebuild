@@ -305,6 +305,115 @@ def test_family64_fits_only_fit_targets_and_preserves_frozen_splits(
         assemble_family64(catalog, blocks, split_identity, forbidden, config)
 
 
+def test_family64_direct_svd64_fits_raw_coefficient_svd_targets(
+    tmp_path: Path,
+) -> None:
+    """Fit family64 directly to raw fit+tune coefficient SVD coordinates."""
+    catalog = _catalog()
+    source_names = Family64Config(dimensions=64).source_names
+    blocks = {}
+    for source_index, name in enumerate(source_names):
+        blocks[name] = build_pathway_hallmark(
+            catalog,
+            "\n".join(f"{name}_{column}\tdesc\tG{column + 1}" for column in range(10)),
+            PathwayHallmarkConfig(expected_pathway_count=10),
+        )
+    split_identity = tmp_path / "core83.npz"
+    coefficients = tmp_path / "coefficients.npz"
+    fit_labels = np.asarray([f"G{index}" for index in range(1, 65)], dtype=object)
+    tune_labels = np.asarray(["G65", "G66", "G67"], dtype=object)
+    hold_labels = np.asarray(["G68", "G69", "G70"], dtype=object)
+    with split_identity.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+            perts_hold=hold_labels,
+        )
+    rng = np.random.default_rng(11)
+    with coefficients.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            coefficient_targets_fit=rng.normal(size=(64, 70)).astype(np.float32),
+            coefficient_targets_tune=rng.normal(size=(3, 70)).astype(np.float32),
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+        )
+
+    result = assemble_family64(
+        catalog,
+        blocks,
+        split_identity,
+        coefficients,
+        Family64Config(target_mode="direct_svd64", dimensions=64),
+    )
+
+    assert result.metadata.target_mode == "direct_svd64"
+    assert result.metadata.coefficient_width == 70
+    assert result.features["fit"].shape == (64, 64)
+    assert result.features["tune"].shape == (3, 64)
+    assert result.features["hold_proxy"].shape == (3, 64)
+    assert np.isfinite(result.metadata.tune_coefficient_row_correlation)
+
+
+def test_family64_direct_whiten_svd64_scales_target_coordinates(
+    tmp_path: Path,
+) -> None:
+    """Fit family64 directly to whitened fit+tune coefficient SVD coordinates."""
+    catalog = _catalog()
+    source_names = Family64Config(dimensions=64).source_names
+    blocks = {}
+    for name in source_names:
+        blocks[name] = build_pathway_hallmark(
+            catalog,
+            "\n".join(f"{name}_{column}\tdesc\tG{column + 1}" for column in range(10)),
+            PathwayHallmarkConfig(expected_pathway_count=10),
+        )
+    split_identity = tmp_path / "core83.npz"
+    coefficients = tmp_path / "coefficients.npz"
+    fit_labels = np.asarray([f"G{index}" for index in range(1, 65)], dtype=object)
+    tune_labels = np.asarray(["G65", "G66", "G67"], dtype=object)
+    hold_labels = np.asarray(["G68", "G69", "G70"], dtype=object)
+    with split_identity.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+            perts_hold=hold_labels,
+        )
+    rng = np.random.default_rng(13)
+    with coefficients.open("wb") as stream:
+        np.savez_compressed(
+            stream,
+            coefficient_targets_fit=rng.normal(size=(64, 70)).astype(np.float32),
+            coefficient_targets_tune=rng.normal(size=(3, 70)).astype(np.float32),
+            perts_fit=fit_labels,
+            perts_tune=tune_labels,
+        )
+
+    raw = assemble_family64(
+        catalog,
+        blocks,
+        split_identity,
+        coefficients,
+        Family64Config(target_mode="direct_svd64", dimensions=64),
+    )
+    whitened = assemble_family64(
+        catalog,
+        blocks,
+        split_identity,
+        coefficients,
+        Family64Config(target_mode="direct_whiten_svd64", dimensions=64),
+    )
+
+    assert whitened.metadata.target_mode == "direct_whiten_svd64"
+    assert whitened.metadata.coefficient_width == 70
+    assert whitened.features["fit"].shape == (64, 64)
+    assert whitened.features["tune"].shape == (3, 64)
+    assert not np.array_equal(whitened.features["fit"], raw.features["fit"])
+    assert np.isfinite(whitened.metadata.tune_coefficient_row_correlation)
+
+
 def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
     """Make the final assembler consume stage outputs instead of hidden local files."""
 

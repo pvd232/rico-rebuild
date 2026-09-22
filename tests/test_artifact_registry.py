@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,71 @@ def test_registry_names_control_state_by_semantic_role() -> None:
         artifact.sha256
         == "628257953c3d2b61948d2e7ccf5603b03da0f48d1536521e5f57dc20d9ca2dca"
     )
+
+
+def test_registry_names_response_coordinate_inputs_by_semantic_role() -> None:
+    artifacts = {
+        artifact_by_name(name).name: artifact_by_name(name)
+        for name in (
+            "matched_control_residuals",
+            "matched_control_residual_cells",
+            "matched_control_residuals_metadata",
+            "response_program_bank",
+            "response_program_bank_metadata",
+            "response_coordinates",
+            "response_coordinates_metadata",
+        )
+    }
+
+    assert all(
+        artifact.producer_experiment == "k562_response_reconstruction_from_control_bank"
+        for artifact in artifacts.values()
+    )
+    assert all(
+        artifact.producer_run_id == "01M2VMC3EJJR13BQ5588WJY86C"
+        for artifact in artifacts.values()
+    )
+    assert artifacts["matched_control_residuals"].producer_stage == (
+        "build_matched_control_residuals"
+    )
+    assert artifacts["response_program_bank"].producer_stage == (
+        "build_response_program_bank"
+    )
+    assert artifacts["response_coordinates"].producer_stage == (
+        "build_response_coordinates"
+    )
+    assert artifacts["matched_control_residual_cells"].sha256 == (
+        "649650f335b0fb107293281794c4fb3fcfd4a6e4f0599fe8d63d9fd9ea0a84de"
+    )
+    assert all(
+        artifact.remote_uri.startswith(
+            "gs://mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/"
+        )
+        for artifact in artifacts.values()
+    )
+
+
+def test_registry_covers_rotation_free_response_target_dependencies() -> None:
+    bundle_metadata = json.loads(
+        Path(
+            "experiments/rotation_free_response_targets/response_target_bundle.json"
+        ).read_text(encoding="utf-8")
+    )
+    declared = {
+        artifact["name"]: artifact
+        for artifact in (
+            bundle_metadata["base_metadata"]["source_artifacts"]
+            + bundle_metadata["source_artifacts"]
+        )
+    }
+
+    for name, declared_artifact in declared.items():
+        registered = artifact_by_name(name)
+        assert registered.sha256 == declared_artifact["sha256"]
+        assert registered.bytes == declared_artifact["bytes"]
+        assert registered.remote_uri.startswith(
+            "gs://mantra-mlfg-prod-uscentral1-8e7a/viper/"
+        )
 
 
 def test_status_finds_verified_candidate_in_artifact_bundle(tmp_path: Path) -> None:

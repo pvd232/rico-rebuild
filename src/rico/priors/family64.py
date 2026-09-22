@@ -107,6 +107,16 @@ class PathwayHallmarkConfig(PriorBuildConfig):
 class Family64Config(PriorBuildConfig):
     """Configure the retained grouped-ridge family64 transform."""
 
+    target_mode: Literal[
+        "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
+    ] = Field(
+        default="coefficient_then_svd",
+        description=(
+            "Response target fitted by grouped ridge: full coefficients followed by "
+            "prediction SVD, direct fit to raw coefficient SVD coordinates, or "
+            "direct fit to whitened coefficient SVD coordinates."
+        ),
+    )
     dimensions: int = Field(
         default=64,
         gt=0,
@@ -224,6 +234,12 @@ class Family64Metadata(BaseModel):
     ridge_scale: float = Field(
         gt=0.0,
         description="Global scale applied to the source-specific ridge penalties.",
+    )
+    target_mode: Literal[
+        "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
+    ] = Field(
+        default="coefficient_then_svd",
+        description="Grouped-ridge target construction used for family64 rows.",
     )
     split_hgnc_ids: dict[str, tuple[str, ...]] = Field(
         description="Canonical HGNC identities retained for fit, tune, and hold_proxy.",
@@ -718,19 +734,33 @@ def assemble_family64(
         raise ValueError("tune coefficient rows differ from the frozen split identity")
     raw, widths = _family64_source_matrices(expected_ids, blocks, split_ids)
     augmented = _standardize_family64_sources(raw)
-    predicted = _grouped_ridge_predictions(augmented, coefficients, widths, config)
-    features = _project_family64_features(predicted, config.dimensions)
+    if config.target_mode in {"direct_svd64", "direct_whiten_svd64"}:
+        ridge_targets = _direct_svd64_coefficient_targets(
+            coefficients,
+            config.dimensions,
+            whiten=config.target_mode == "direct_whiten_svd64",
+        )
+        predicted = _grouped_ridge_predictions(augmented, ridge_targets, widths, config)
+        features = predicted
+        tune_correlation = _mean_row_correlation(
+            predicted["tune"], ridge_targets["tune"]
+        )
+    else:
+        predicted = _grouped_ridge_predictions(augmented, coefficients, widths, config)
+        features = _project_family64_features(predicted, config.dimensions)
+        tune_correlation = _mean_row_correlation(
+            predicted["tune"], coefficients["tune"]
+        )
     metadata = Family64Metadata(
         source_names=config.source_names,
         source_widths=widths,
         penalties={name: config.penalties[name] for name in config.source_names},
         ridge_scale=config.ridge_scale,
+        target_mode=config.target_mode,
         split_hgnc_ids=split_ids,
         coefficient_width=coefficients["fit"].shape[1],
         dimensions=config.dimensions,
-        tune_coefficient_row_correlation=_mean_row_correlation(
-            predicted["tune"], coefficients["tune"]
-        ),
+        tune_coefficient_row_correlation=tune_correlation,
         matrix_sha256_by_split={
             split: array_bytes_sha256(values) for split, values in features.items()
         },
@@ -814,6 +844,42 @@ def _grouped_ridge_predictions(
     beta = np.linalg.solve(gram, fit_x.T @ coefficients["fit"])
     return {
         split: (values @ beta).astype(np.float32) for split, values in augmented.items()
+    }
+
+
+def _direct_svd64_coefficient_targets(
+    coefficients: dict[str, np.ndarray],
+    dimensions: int,
+    *,
+    whiten: bool = False,
+) -> dict[str, np.ndarray]:
+    """Project fit and tune response coefficients onto one centered SVD basis."""
+    combined = np.concatenate(
+        (coefficients["fit"], coefficients["tune"]), axis=0
+    ).astype(np.float64)
+    mean = combined.mean(axis=0, keepdims=True)
+    centered = combined - mean
+    _, singular_values, vt = np.linalg.svd(centered, full_matrices=False)
+    rank = min(dimensions, vt.shape[0])
+    if rank != dimensions:
+        raise ValueError(
+            "family64 direct SVD target requires "
+            f"{dimensions} response dimensions; got {rank}"
+        )
+    basis = vt[:rank].T.astype(np.float32)
+    fit_mean = mean.astype(np.float32)
+    scale = np.ones((1, rank), dtype=np.float32)
+    if whiten:
+        scale = np.maximum(
+            singular_values[:rank].astype(np.float32, copy=False).reshape(1, rank),
+            1.0e-6,
+        )
+    return {
+        split: np.asarray(
+            ((values.astype(np.float32) - fit_mean) @ basis) / scale,
+            dtype=np.float32,
+        )
+        for split, values in coefficients.items()
     }
 
 

@@ -2,9 +2,9 @@
 
 Top-level functions:
     `unrotate_response_target_bundle` reads an existing response-target NPZ and
-    metadata JSON, maps rotated coefficient targets and decoder columns back to
-    direct response-coordinate space, removes `response_rotation`, and writes a
-    deterministic replacement bundle.
+    metadata JSON, maps rotated coefficient targets, matched-control
+    coefficients, and decoder columns back to direct response-coordinate space,
+    removes `response_rotation`, and writes a deterministic replacement bundle.
     `main` parses CLI arguments and prints the conversion diagnostics.
 
 Example:
@@ -68,6 +68,8 @@ def unrotate_response_target_bundle(
     for name in (
         "coefficient_targets_fit",
         "coefficient_targets_tune",
+        "control_coefficients_fit",
+        "control_coefficients_tune",
         "response_decoder",
     ):
         if name not in arrays:
@@ -82,9 +84,15 @@ def unrotate_response_target_bundle(
 
     old_fit = np.asarray(arrays["coefficient_targets_fit"], dtype=np.float32)
     old_tune = np.asarray(arrays["coefficient_targets_tune"], dtype=np.float32)
+    old_control_fit = np.asarray(arrays["control_coefficients_fit"], dtype=np.float32)
+    old_control_tune = np.asarray(arrays["control_coefficients_tune"], dtype=np.float32)
     old_decoder = np.asarray(arrays["response_decoder"], dtype=np.float32)
     arrays["coefficient_targets_fit"] = (old_fit @ rotation).astype(np.float32)
     arrays["coefficient_targets_tune"] = (old_tune @ rotation).astype(np.float32)
+    arrays["control_coefficients_fit"] = (old_control_fit @ rotation).astype(np.float32)
+    arrays["control_coefficients_tune"] = (old_control_tune @ rotation).astype(
+        np.float32
+    )
     arrays["response_decoder"] = (old_decoder @ rotation).astype(np.float32)
 
     fit_reconstruction_max_abs_delta = _max_reconstruction_delta(
@@ -148,6 +156,8 @@ def unrotate_response_target_bundle(
         "removed_key": "response_rotation",
         "fit_reconstruction_max_abs_delta": fit_reconstruction_max_abs_delta,
         "tune_reconstruction_max_abs_delta": tune_reconstruction_max_abs_delta,
+        "control_fit_coefficients_rotated": True,
+        "control_tune_coefficients_rotated": True,
     }
 
 

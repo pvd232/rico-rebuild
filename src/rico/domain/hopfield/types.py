@@ -152,8 +152,8 @@ class HopfieldTrainingConfig(TrainConfig):
     )
     bank_posterior_weight: float = Field(
         default=0.8,
-        ge=0.8,
-        le=0.8,
+        ge=0.0,
+        le=1.0,
         description="Weight assigned to the denoised coefficient-bank posterior loss.",
     )
     bank_posterior_topk: Literal[1280] = Field(

@@ -14,7 +14,11 @@ from viper.outputs import StageOutputs, output
 from rico.artifact_loaders.path_file import load as load_path
 from rico.config import ResponseTargetBundleConfig
 from rico.stages.response_targets import (
+    CoefficientTargetsFromResponseBundleConfig,
+    ResponseTargetBaseFromBundleConfig,
+    coefficient_targets_from_response_bundle,
     response_target_base,
+    response_target_base_from_bundle,
     response_target_bundle,
 )
 
@@ -116,6 +120,103 @@ def response_target_bundle_stage(
                 ),
             }
         ),
+    )
+
+
+def coefficient_targets_from_response_bundle_stage(
+    *,
+    response_target_bundle: StageInputDraft,
+) -> StageDraft:
+    """Extract fit/tune coefficient targets without exposing hold response arrays."""
+    return stage(
+        coefficient_targets_from_response_bundle,
+        stage_id="extract_coefficient_targets",
+        config=CoefficientTargetsFromResponseBundleConfig(),
+        inputs={"response_target_bundle": response_target_bundle},
+        outputs=StageOutputs.model_validate(
+            {
+                "coefficient_targets": output(
+                    path="responses/coefficient_targets.npz",
+                    loader=load_path,
+                    data_role="training",
+                )
+            }
+        ),
+    )
+
+
+def declare_coefficient_targets_from_response_bundle_experiment(
+    *,
+    response_target_bundle: StageInputDraft,
+) -> ExperimentDraft:
+    """Declare coefficient-target extraction from one response target bundle."""
+    target = coefficient_targets_from_response_bundle_stage(
+        response_target_bundle=response_target_bundle
+    )
+    return experiment(
+        experiment_id="k562_response_coefficient_targets",
+        variants=(
+            variant(
+                "canonical",
+                stages=(target,),
+                estimator=target.outputs["coefficient_targets"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
+    )
+
+
+def response_target_base_from_bundle_stage(
+    *,
+    response_target_bundle: StageInputDraft,
+    response_target_bundle_metadata: StageInputDraft,
+) -> StageDraft:
+    """Extract the no-hold response-target base from an unrotated bundle."""
+    return stage(
+        response_target_base_from_bundle,
+        stage_id="extract_response_target_base",
+        config=ResponseTargetBaseFromBundleConfig(),
+        inputs={
+            "response_target_bundle": response_target_bundle,
+            "response_target_bundle_metadata": response_target_bundle_metadata,
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "response_target_base": output(
+                    path="responses/response_target_base.npz",
+                    loader=load_path,
+                    data_role="training",
+                ),
+                "response_target_base_metadata": output(
+                    path="responses/response_target_base.json",
+                    loader=load_path,
+                    data_role="training",
+                ),
+            }
+        ),
+    )
+
+
+def declare_response_target_base_from_bundle_experiment(
+    *,
+    response_target_bundle: StageInputDraft,
+    response_target_bundle_metadata: StageInputDraft,
+) -> ExperimentDraft:
+    """Declare no-hold base extraction from one unrotated response target bundle."""
+    target = response_target_base_from_bundle_stage(
+        response_target_bundle=response_target_bundle,
+        response_target_bundle_metadata=response_target_bundle_metadata,
+    )
+    return experiment(
+        experiment_id="k562_response_target_base_from_bundle",
+        variants=(
+            variant(
+                "canonical",
+                stages=(target,),
+                estimator=target.outputs["response_target_base"],
+            ),
+        ),
+        replicates=(replicate(seed=0),),
     )
 
 
