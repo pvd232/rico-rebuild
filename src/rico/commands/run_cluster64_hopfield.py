@@ -46,6 +46,9 @@ DEFAULT_VARIANTS: tuple[str, ...] = tuple(CLUSTER64_VARIANTS.keys())
 EVALUATION_REPORT_PATH = Path(
     "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
 )
+DIAGNOSTICS_REPORT_PATH = Path(
+    "artifacts/diagnose_hopfield/diagnostics/hopfield/diagnostics/diagnostics.json"
+)
 
 
 def _run_directory(root: Path, result_path: Path) -> Path:
@@ -126,6 +129,56 @@ def _load_pearson_delta_report(
         )
     return None
 
+
+
+def _load_hopfield_diagnostics(
+    root: Path, result: RunResult
+) -> tuple[dict[str, Any], str] | None:
+    """Load diagnostics from local files or the verified cloud stage snapshot."""
+    local = sorted(_run_directory(root, result.path).glob("**/diagnostics.json"))
+    if local:
+        path = local[0]
+        return json.loads(path.read_text(encoding="utf-8")), _repo_relative(root, path)
+
+    for stage in result.latest_attempt.resolved_stages:
+        if stage.stage_id != "diagnose_hopfield":
+            continue
+        snapshot = stage.snapshot
+        if snapshot.kind == "local":
+            stage_path = Path(stage.resolved_spec.path)
+            run_snapshot_root = stage_path.parents[2]
+            path = (
+                Path(snapshot.workspace)
+                / snapshot.store
+                / snapshot.commit
+                / run_snapshot_root
+                / DIAGNOSTICS_REPORT_PATH
+            )
+            if path.exists():
+                return json.loads(path.read_text(encoding="utf-8")), path.as_posix()
+            continue
+        if snapshot.kind != "gcs":
+            continue
+        stage_path = Path(stage.resolved_spec.path)
+        run_snapshot_root = stage_path.parents[2]
+        report_path_string = (run_snapshot_root / DIAGNOSTICS_REPORT_PATH).as_posix()
+        cloud = ViperCloud.for_snapshot(root, snapshot)
+        identities = {
+            identity.path: identity for identity in cloud.list_files(snapshot)
+        }
+        identity = identities.get(report_path_string)
+        if identity is None:
+            continue
+        raw = cloud.fetch(cloud.file_ref(snapshot, identity.path))
+        if (
+            len(raw) != identity.bytes
+            or hashlib.sha256(raw).hexdigest() != identity.sha256
+        ):
+            raise ValueError("remote diagnostics report identity changed")
+        return json.loads(raw.decode("utf-8")), _cloud_report_source(
+            snapshot, identity.path
+        )
+    return None
 
 def _repo_relative(root: Path, path: Path) -> str:
     """Return one path relative to the repository root when possible."""

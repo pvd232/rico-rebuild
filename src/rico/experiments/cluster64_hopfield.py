@@ -440,6 +440,7 @@ def _build_cluster64_variant(
     spec: Cluster64VariantSpec,
     sources: Cluster64HopfieldSources,
     device: Literal["cpu", "cuda", "mps"],
+    include_hold_evaluation: bool,
 ) -> VariantDraft:
     """Construct stages for one cluster-prob Hopfield variant."""
 
@@ -585,56 +586,60 @@ def _build_cluster64_variant(
         ),
     )
 
-    # 6. Evaluate Hopfield
-    evaluation_inputs: dict = {
-        "model": training.outputs["model"],
-        "test": sources.benchmark_test or sources.scoring_truth,
-        "response_targets_metadata": sources.response_targets_metadata,
-        "scoring_truth": sources.scoring_truth,
-        "candidate_predictions": inference.outputs["predictions"],
-    }
-    if sources.original_phase1_predictions is not None:
-        evaluation_inputs["original_phase1_predictions"] = (
-            sources.original_phase1_predictions
-        )
-    if sources.mil_stack_bridge_predictions is not None:
-        evaluation_inputs["mil_stack_bridge_predictions"] = (
-            sources.mil_stack_bridge_predictions
+    stages = [
+        desc_stage,
+        construction,
+        training,
+        inference,
+        diagnostics,
+    ]
+    if include_hold_evaluation:
+        # 6. Evaluate Hopfield
+        evaluation_inputs: dict = {
+            "model": training.outputs["model"],
+            "test": sources.benchmark_test or sources.scoring_truth,
+            "response_targets_metadata": sources.response_targets_metadata,
+            "scoring_truth": sources.scoring_truth,
+            "candidate_predictions": inference.outputs["predictions"],
+        }
+        if sources.original_phase1_predictions is not None:
+            evaluation_inputs["original_phase1_predictions"] = (
+                sources.original_phase1_predictions
+            )
+        if sources.mil_stack_bridge_predictions is not None:
+            evaluation_inputs["mil_stack_bridge_predictions"] = (
+                sources.mil_stack_bridge_predictions
+            )
+
+        evaluation = stage(
+            evaluate_hopfield,
+            stage_id="evaluate_hopfield",
+            config=HopfieldEvaluationConfig(),
+            inputs=evaluation_inputs,
+            outputs=HopfieldEvaluationOutputs[OutputDraft](
+                predictions=output(
+                    path="hopfield/evaluation/candidate_hold_predictions.npz",
+                    loader=load_path,
+                    data_role="benchmark",
+                ),
+                evaluation_report=output(
+                    path="hopfield/evaluation/pearson_delta.json",
+                    loader=load_path,
+                    data_role="benchmark",
+                ),
+            ),
+            metrics=(HOLD_PEARSON_DELTA,),
+            objective=max(HOLD_PEARSON_DELTA),
+            eval_id="cluster64_hopfield",
+            split_inputs=("scoring_truth",),
         )
 
-    evaluation = stage(
-        evaluate_hopfield,
-        stage_id="evaluate_hopfield",
-        config=HopfieldEvaluationConfig(),
-        inputs=evaluation_inputs,
-        outputs=HopfieldEvaluationOutputs[OutputDraft](
-            predictions=output(
-                path="hopfield/evaluation/candidate_hold_predictions.npz",
-                loader=load_path,
-                data_role="benchmark",
-            ),
-            evaluation_report=output(
-                path="hopfield/evaluation/pearson_delta.json",
-                loader=load_path,
-                data_role="benchmark",
-            ),
-        ),
-        metrics=(HOLD_PEARSON_DELTA,),
-        objective=max(HOLD_PEARSON_DELTA),
-        eval_id="cluster64_hopfield",
-        split_inputs=("scoring_truth",),
-    )
+
+        stages.append(evaluation)
 
     return variant(
         variant_id,
-        stages=(
-            desc_stage,
-            construction,
-            training,
-            inference,
-            diagnostics,
-            evaluation,
-        ),
+        stages=tuple(stages),
         estimator=training.outputs["model"],
     )
 
@@ -651,6 +656,7 @@ def declare_cluster64_hopfield_experiment(
     experiment_id: str = "k562_cluster64_hopfield_v6",
     variant_keys: tuple[str, ...] | None = None,
     variant_specs: dict[str, Cluster64VariantSpec] | None = None,
+    include_hold_evaluation: bool = True,
 ) -> ExperimentDraft:
     """Declare the cluster-prob Hopfield experiment across descriptor variants."""
     available = CLUSTER64_VARIANTS if variant_specs is None else variant_specs
@@ -665,6 +671,7 @@ def declare_cluster64_hopfield_experiment(
             spec=spec,
             sources=sources,
             device=device,
+            include_hold_evaluation=include_hold_evaluation,
         )
         for vid, spec in selected.items()
     ]

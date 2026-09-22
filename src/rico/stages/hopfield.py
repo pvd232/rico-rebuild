@@ -335,6 +335,15 @@ def diagnose_hopfield(
                     if split in {"fit", "tune"}
                     else None
                 ),
+                "global_pearson_delta": (
+                    pearson_delta(
+                        np.asarray(prediction[f"pred_{split}"], dtype=np.float32)
+                        + arrays.gene_shift[split],
+                        arrays.matched_delta[split] + arrays.gene_shift[split],
+                    )
+                    if split in {"fit", "tune"}
+                    else None
+                ),
                 "finite_fraction": float(
                     np.isfinite(prediction[f"pred_{split}"]).mean()
                 ),

@@ -17,7 +17,10 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.run_cluster64_hopfield import _load_pearson_delta_report
+from rico.commands.run_cluster64_hopfield import (
+    _load_hopfield_diagnostics,
+    _load_pearson_delta_report,
+)
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.cluster64_hopfield import (
     Cluster64HopfieldSources,
@@ -107,6 +110,7 @@ def execute_direct_svd_paper(
     *,
     foundation_root: Path = Path("/home/machina/rico"),
     variant: str = PAPER_VARIANT,
+    hold_evaluation: bool = True,
 ) -> dict[str, Any]:
     """Regenerate all response-dependent artifacts and score the paper model."""
     root = root.resolve()
@@ -355,6 +359,7 @@ def execute_direct_svd_paper(
         device="cuda",
         experiment_id=PAPER_EXPERIMENT,
         variant_keys=(variant,),
+        include_hold_evaluation=hold_evaluation,
     )
     hopfield_result = execution.run(
         plan(
@@ -369,15 +374,25 @@ def execute_direct_svd_paper(
     if hopfield_result.status != "succeeded":
         raise RuntimeError(f"paper Hopfield run failed: {hopfield_result.status}")
 
-    loaded_report = _load_pearson_delta_report(root, hopfield_result)
-    if loaded_report is None:
-        raise RuntimeError("paper Hopfield run produced no PearsonDelta report")
-    report, report_source = loaded_report
-    score = float(report["candidate"]["pearson_delta"])
+    if hold_evaluation:
+        loaded_report = _load_pearson_delta_report(root, hopfield_result)
+        if loaded_report is None:
+            raise RuntimeError("paper Hopfield run produced no PearsonDelta report")
+        report, report_source = loaded_report
+        result_metric = "hold_pearson_delta"
+        score = float(report["candidate"]["pearson_delta"])
+    else:
+        loaded_diagnostics = _load_hopfield_diagnostics(root, hopfield_result)
+        if loaded_diagnostics is None:
+            raise RuntimeError("tune-only Hopfield run produced no diagnostics report")
+        report, report_source = loaded_diagnostics
+        result_metric = "tune_global_pearson_delta"
+        score = float(report["response"]["tune"]["global_pearson_delta"])
 
     return {
         "variant": variant,
-        "pearson_delta": score,
+        "selection_metric": result_metric,
+        result_metric: score,
         "report_source": report_source,
         "reconstruction_run": str(reconstruction_result.path),
         "family64_run": str(multiplex_result.path),
@@ -402,11 +417,17 @@ def main() -> None:
         default=PAPER_VARIANT,
         help="Cluster64 Hopfield variant to run after rebuilding direct-SVD inputs.",
     )
+    parser.add_argument(
+        "--tune-only",
+        action="store_true",
+        help="Omit HOLD evaluation and report the global-control TUNE Pearson delta proxy.",
+    )
     arguments = parser.parse_args()
     result = execute_direct_svd_paper(
         arguments.root,
         foundation_root=arguments.foundation_root,
         variant=arguments.variant,
+        hold_evaluation=not arguments.tune_only,
     )
     print("\nDIRECT_SVD_PAPER_RESULT")
     print(json.dumps(result, indent=2, sort_keys=True))
