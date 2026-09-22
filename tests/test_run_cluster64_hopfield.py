@@ -143,8 +143,8 @@ def test_direct_whiten_variant_uses_ppi_svd_refinement_and_single_inference_path
     assert spec.svd_refine.response_svd_start == 64
     assert spec.svd_refine.response_svd_end == 128
     assert spec.svd_refine.neighbor_count == 4
-    assert spec.svd_refine.alpha == 0.36
-    assert spec.svd_refine.ppi_power == 0.4
+    assert spec.svd_refine.alpha == 0.38
+    assert spec.svd_refine.ppi_power == 0.35
     assert spec.svd_refine.steps == 1
     assert spec.infer.topk == 1200
     assert spec.infer.prior_fusion_enabled
