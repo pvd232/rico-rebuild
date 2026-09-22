@@ -267,6 +267,11 @@ def infer_hopfield(context: StageContext[HopfieldInferenceConfig]) -> None:
     arrays = _arrays(context)
     device = resolve_device(context.config.device)
     checkpoint, model = load_checkpoint(context.inputs["model"], device=device)
+    configure_reproducible_torch(
+        int(checkpoint["seed"]),
+        device,
+        fast_cuda=context.config.fast_cuda,
+    )
     if checkpoint.get("feature_dim") != arrays.feature_dim:
         raise HopfieldInputError(
             f"checkpoint feature dimension ({checkpoint.get('feature_dim')}) "
@@ -298,9 +303,11 @@ def infer_hopfield(context: StageContext[HopfieldInferenceConfig]) -> None:
             "bundle_digest": arrays.bundle_digest,
             "device": str(device),
             "memory_split": context.config.memory_split,
-            "requested_topk": PREDICTION_TOPK,
-            "effective_topk": min(PREDICTION_TOPK, int(arrays.feature["fit"].shape[0])),
-            "temperature": PREDICTION_TEMPERATURE,
+            "requested_topk": context.config.topk,
+            "effective_topk": min(
+                context.config.topk, int(arrays.feature["fit"].shape[0])
+            ),
+            "temperature": context.config.temperature,
             "splits": attention,
         },
     )
