@@ -19,7 +19,7 @@ from rico.domain.hopfield.model import (
     load_checkpoint,
 )
 from rico.domain.hopfield.training import (
-    centered_l2,
+    unit_l2,
     hopfield_training_workload_bytes,
     require_hopfield_training_capacity,
     resolve_device,
@@ -83,7 +83,7 @@ __all__ = (
     "_standardize",
     "_validate_response_contract",
     "_validate_response_metadata_axes",
-    "centered_l2",
+    "unit_l2",
     "checkpoint_payload",
     "configure_reproducible_torch",
     "initialized_parameter_digests",
