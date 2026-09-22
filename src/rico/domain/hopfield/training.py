@@ -270,6 +270,8 @@ def train_hopfield_encoder(
     best_score = float("-inf")
     best_epoch = 0
     best_state: dict[str, torch.Tensor] | None = None
+    final_state: dict[str, torch.Tensor] | None = None
+    final_epoch = 0
     epochs_no_improve = 0
 
     for epoch in range(1, config.epochs + 1):
@@ -296,6 +298,11 @@ def train_hopfield_encoder(
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
         optimizer.step()
+        final_state = {
+            name: value.detach().cpu().clone()
+            for name, value in model.state_dict().items()
+        }
+        final_epoch = epoch
         if (
             epoch != 1
             and epoch % config.monitor_interval != 0
@@ -353,12 +360,21 @@ def train_hopfield_encoder(
             epochs_no_improve += 1
             if config.patience is not None and epochs_no_improve >= config.patience:
                 break
-    if best_state is None:
-        raise HopfieldInputError("training did not emit a scored checkpoint")
+    if final_state is None:
+        raise HopfieldInputError("training did not execute any optimization epoch")
+    if config.checkpoint_selection == "final":
+        accepted_state = final_state
+        accepted_epoch = final_epoch
+    else:
+        if best_state is None:
+            raise HopfieldInputError("training did not emit a scored checkpoint")
+        accepted_state = best_state
+        accepted_epoch = best_epoch
+
     final_optimizer_state = optimizer.state_dict()
-    model.load_state_dict(best_state)
+    model.load_state_dict(accepted_state)
     model.eval()
-    return model, history, optimizer, best_epoch, final_optimizer_state
+    return model, history, optimizer, accepted_epoch, final_optimizer_state
 
 
 # Legacy alias
