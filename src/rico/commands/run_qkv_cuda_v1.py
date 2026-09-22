@@ -13,10 +13,11 @@ from viper.references import GitFileRef, GitSource, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.run_cluster64_hopfield import _load_pearson_delta_report
+from rico.commands.run_cluster64_hopfield import (
+    _load_pearson_delta_report,
+    _publish_scoring_truth,
+)
 from rico.experiments.qkv_graph import QKVGraphSources, declare_qkv_graph_experiment
-from rico.paths import CanonicalWorkspacePaths as Paths
-from rico.paths import require_canonical_input
 from rico.stages.qkv_graph import QKVTrainConfig
 
 
@@ -106,18 +107,12 @@ def execute(root: Path) -> dict[str, object]:
         path="inputs/frozen_cuda_v1/response_target_bundle.json",
         data_role="training",
     )
-    scoring_truth = require_canonical_input(
+    benchmark_test, scoring_truth = _publish_scoring_truth(
         root,
-        "scoring_truth",
-        Paths.GLOBAL_CONTROL_SCORING_TRUTH,
-        "benchmark",
+        source,
+        environment,
     )
-    benchmark_test = require_canonical_input(
-        root,
-        "test",
-        Paths.GLOBAL_CONTROL_SCORING_TRUTH,
-        "benchmark",
-    )
+
 
     experiment = declare_qkv_graph_experiment(
         QKVGraphSources(
