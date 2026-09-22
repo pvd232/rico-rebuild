@@ -476,6 +476,7 @@ def execute_cluster64_pipeline(  # noqa: C901
             "grn_ripple": 1.0,
         },
         ridge_scale=100_000.0,
+        compute_device="cuda" if device_type == "cuda" else "cpu",
     )
 
     if multiplex_run is None:
