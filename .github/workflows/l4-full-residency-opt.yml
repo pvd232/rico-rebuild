@@ -43,8 +43,10 @@ jobs:
           ROOT=/home/machina/rico-l4-full-residency
           rm -rf "$ROOT"
           cp -a "$GITHUB_WORKSPACE" "$ROOT"
-          rm -rf "$ROOT/inputs"
-          cp -al /home/machina/rico/inputs "$ROOT/inputs"
+          # Keep canonical inputs tracked by this commit (notably control_state)
+          # and overlay the L4's accepted local cache without replacing them.
+          mkdir -p "$ROOT/inputs"
+          cp -al /home/machina/rico/inputs/. "$ROOT/inputs/"
           mkdir -p "$ROOT/experiments/rotation_free_response_targets"
 
           BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
