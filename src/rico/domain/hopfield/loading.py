@@ -32,14 +32,14 @@ from rico.hashing import (
 def _standardize(
     arrays: dict[str, np.ndarray], scale: float = 1.0
 ) -> dict[str, np.ndarray]:
-    """Fit mean and std on fit+tune rows and apply to all declared splits."""
-    combined = np.concatenate([arrays[split] for split in TRAIN_SPLITS], axis=0)
-    mean = combined.mean(axis=0, keepdims=True)
-    std = combined.std(axis=0, keepdims=True)
+    """Fit descriptor scaling on FIT rows and apply it unchanged to every split."""
+    fit = np.asarray(arrays["fit"], dtype=np.float32)
+    mean = fit.mean(axis=0, keepdims=True)
+    std = fit.std(axis=0, keepdims=True)
     std = np.where(std > 1.0e-6, std, 1.0)
     return {
-        split: (scale * (arrays[split] - mean) / std).astype(np.float32)
-        for split in arrays
+        split: (scale * (values - mean) / std).astype(np.float32)
+        for split, values in arrays.items()
     }
 
 
