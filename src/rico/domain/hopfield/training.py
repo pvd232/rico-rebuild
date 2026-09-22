@@ -210,7 +210,7 @@ def train_hopfield_encoder(
     HopfieldEncoder, list[dict[str, float]], torch.optim.Optimizer, int, StateDict
 ]:
     """Train the Hopfield encoder on coefficient retrieval targets and retain scored checkpoints."""
-    configure_reproducible_torch(config.seed, device)
+    configure_reproducible_torch(config.seed, device, fast_cuda=config.fast_cuda)
     model.to(device)
     features = torch.as_tensor(
         np.concatenate(
