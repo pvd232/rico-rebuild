@@ -1,0 +1,21 @@
+name: Graph Refine Static
+
+on:
+  push:
+    branches:
+      - paper/direct-svd-graph-refine
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: paper/direct-svd-graph-refine
+      - name: Compile Python
+        run: |
+          python3 -m compileall -q src/rico
