@@ -423,7 +423,9 @@ def execute_cluster64_pipeline(
     )
 
     multiplex_experiment = declare_multiplex_diffusion_experiment(
-        multiplex_sources, family_config=family_config
+        multiplex_sources,
+        family_config=family_config,
+        experiment_id="k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64",
     )
     multiplex_plan = plan(
         experiment=multiplex_experiment,

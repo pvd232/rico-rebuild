@@ -46,6 +46,7 @@ def declare_multiplex_diffusion_experiment(
     sources: MultiplexSourceArtifacts,
     diffusion_config: MultiplexGraphConfig = MultiplexGraphConfig(),
     family_config: Family64Config | None = None,
+    experiment_id: str = "k562_multiplex_graph_diffusion_and_family64",
 ) -> ExperimentDraft:
     """Declare the coupled multiplex graph diffusion and response-informed family64 fusion."""
     if family_config is None:
@@ -150,7 +151,7 @@ def declare_multiplex_diffusion_experiment(
     )
 
     return experiment(
-        experiment_id="k562_multiplex_graph_diffusion_and_family64",
+        experiment_id=experiment_id,
         variants=(
             variant(
                 "multiplex_closed_form",
