@@ -13,12 +13,9 @@ from viper.http import EnvSecretRef, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
-from rico.config import ResponseProgramBankConfig
 from rico.experiments.control_programs import control_program_stages
 from rico.experiments.control_state import control_state_stages
-from rico.experiments.response_blocks import response_block_stage
 from rico.experiments.response_coordinates import response_coordinate_stage
-from rico.experiments.response_programs import response_program_stage
 from rico.experiments.response_targets import response_target_base_stage
 
 SPLIT_SOURCE_COMMIT = "86e0bc001e66ff9c4f1774ab2c3b35c9f22b6624"
@@ -102,7 +99,7 @@ def declare_response_reconstruction_experiment(
     control_program_bank: StageInputDraft | None = None,
     control_program_bank_metadata: StageInputDraft | None = None,
 ) -> ExperimentDraft:
-    """Connect response reconstruction through the no-hold target base."""
+    """Connect control-state matching directly to FIT-only SVD response targets."""
     if (control_program_bank is None) != (control_program_bank_metadata is None):
         raise ValueError("control-program bank inputs must be supplied together")
     if control_program_bank is None or control_program_bank_metadata is None:
@@ -126,32 +123,10 @@ def declare_response_reconstruction_experiment(
     )
     projection = control_state["build_control_state_projection"]
     matched = control_state["build_matched_control_residuals"]
-    response_bank = response_program_stage(
-        stage_id="build_response_program_bank",
-        config=ResponseProgramBankConfig(),
-        matched_control_residuals=matched.outputs["matched_control_residuals"],
-        matched_control_residuals_metadata=matched.outputs[
-            "matched_control_residuals_metadata"
-        ],
-        response_program_panel=response_program_panel,
-    )
     coordinates = response_coordinate_stage(
         matched_control_residuals=matched.outputs["matched_control_residuals"],
-        matched_control_residual_cells=matched.outputs[
-            "matched_control_residual_cells"
-        ],
         matched_control_residuals_metadata=matched.outputs[
             "matched_control_residuals_metadata"
-        ],
-        response_program_bank=response_bank.outputs["response_program_bank"],
-        response_program_bank_metadata=response_bank.outputs[
-            "response_program_bank_metadata"
-        ],
-    )
-    block_definitions = response_block_stage(
-        response_program_bank=response_bank.outputs["response_program_bank"],
-        response_program_bank_metadata=response_bank.outputs[
-            "response_program_bank_metadata"
         ],
     )
     target_base = response_target_base_stage(
@@ -166,28 +141,16 @@ def declare_response_reconstruction_experiment(
         matched_control_residuals_metadata=matched.outputs[
             "matched_control_residuals_metadata"
         ],
-        response_program_bank=response_bank.outputs["response_program_bank"],
-        response_program_bank_metadata=response_bank.outputs[
-            "response_program_bank_metadata"
-        ],
         response_coordinates=coordinates.outputs["response_coordinates"],
         response_coordinates_metadata=coordinates.outputs[
             "response_coordinates_metadata"
-        ],
-        response_block_definitions=block_definitions.outputs[
-            "response_block_definitions"
-        ],
-        response_block_definitions_metadata=block_definitions.outputs[
-            "response_block_definitions_metadata"
         ],
         perturbation_splits=perturbation_splits,
     )
     stages = {
         **programs,
         **control_state,
-        "build_response_program_bank": response_bank,
         "build_response_coordinates": coordinates,
-        "build_response_block_definitions": block_definitions,
         "build_response_target_base": target_base,
     }
     experiment_id = (
