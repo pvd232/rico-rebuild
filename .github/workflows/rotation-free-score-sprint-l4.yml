@@ -1,0 +1,49 @@
+name: Rotation-Free Score Sprint L4
+
+on:
+  push:
+    branches:
+      - paper/rotation-free-score-sprint
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score-sprint:
+    name: Score rotation-free direct-whiten variants
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 180
+    steps:
+      - name: Checkout score sprint
+        uses: actions/checkout@v4
+        with:
+          ref: paper/rotation-free-score-sprint
+          fetch-depth: 1
+
+      - name: Prepare scored workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-rotation-free-score-sprint
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+
+          rm -rf "$ROOT/inputs"
+          cp -al /home/machina/rico/inputs "$ROOT/inputs"
+
+          mkdir -p "$ROOT/experiments/rotation_free_response_targets"
+          ln /home/machina/rico/experiments/rotation_free_response_targets/response_target_bundle.npz              "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
+          grep -A2 '^\[storage\]' "$ROOT/viper.toml"
+          git -C "$ROOT" rev-parse HEAD
+
+      - name: Run scored rotation-free sweep
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-rotation-free-score-sprint
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_cluster64_hopfield             --root "$ROOT"             --device cuda             --experiment-id k562_cluster64_hopfield_rotation_free_score_sprint             --benchmark-id cluster64_hopfield_rotation_free_score_sprint             --threshold 0.0             --variants               cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600               cluster64_unrotated_direct_whiten_svd64_fit_only_k640               cluster64_unrotated_direct_whiten_svd64_fit_only_k1280               cluster64_unrotated_direct_whiten_svd64_fit_only_svd10             2>&1 | tee /home/machina/rotation_free_score_sprint_latest.log
