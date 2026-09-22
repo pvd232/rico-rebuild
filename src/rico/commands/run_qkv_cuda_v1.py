@@ -112,6 +112,12 @@ def execute(root: Path) -> dict[str, object]:
         Paths.GLOBAL_CONTROL_SCORING_TRUTH,
         "benchmark",
     )
+    benchmark_test = require_canonical_input(
+        root,
+        "test",
+        Paths.GLOBAL_CONTROL_SCORING_TRUTH,
+        "benchmark",
+    )
 
     experiment = declare_qkv_graph_experiment(
         QKVGraphSources(
@@ -119,6 +125,7 @@ def execute(root: Path) -> dict[str, object]:
             response_targets=response_targets,
             response_targets_metadata=response_metadata,
             scoring_truth=scoring_truth,
+            benchmark_test=benchmark_test,
         ),
         config=QKVTrainConfig(device="cuda"),
         experiment_id="rico_rotation_free_cuda_v1_qkv",

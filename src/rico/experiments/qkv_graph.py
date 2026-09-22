@@ -35,6 +35,7 @@ class QKVGraphSources:
     response_targets: StageInputDraft
     response_targets_metadata: StageInputDraft
     scoring_truth: StageInputDraft
+    benchmark_test: StageInputDraft
 
 
 def declare_qkv_graph_experiment(
@@ -87,7 +88,7 @@ def declare_qkv_graph_experiment(
         config=HopfieldEvaluationConfig(),
         inputs={
             "model": training.outputs["model"],
-            "test": sources.scoring_truth,
+            "test": sources.benchmark_test,
             "response_targets_metadata": sources.response_targets_metadata,
             "scoring_truth": sources.scoring_truth,
             "candidate_predictions": training.outputs["predictions"],
