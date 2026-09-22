@@ -122,18 +122,30 @@ def _read_npz(path: Path) -> dict[str, np.ndarray]:
 def _fit_coefficient_svd_tail(
     targets: dict[str, np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Fit the 64D SVD basis directly on stored control coefficients."""
-    coefficient_fit = np.asarray(targets["control_coefficients_fit"], dtype=np.float32)
-    coefficient_tune = np.asarray(
-        targets["control_coefficients_tune"], dtype=np.float32
+    """Use the leading 64 coordinates of the frozen direct-SVD response basis.
+
+    The response target bundle already stores matched-control means projected
+    into the rank-210 FIT-only SVD basis. Because that basis is ordered by FIT
+    singular value, no second SVD is required here.
+    """
+    coefficient_fit = np.asarray(
+        targets["control_coefficients_fit"],
+        dtype=np.float32,
     )
-    coefficient_train = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
+    coefficient_tune = np.asarray(
+        targets["control_coefficients_tune"],
+        dtype=np.float32,
+    )
+    if coefficient_fit.shape[1] < 64 or coefficient_tune.shape[1] != coefficient_fit.shape[1]:
+        raise ValueError("direct response-coordinate proxy requires at least 64 aligned dimensions")
 
-    _, _, vh = np.linalg.svd(coefficient_train, full_matrices=False)
-    basis_top64 = vh[:64].T.astype(np.float32)
-
-    proj_fit = coefficient_fit @ basis_top64
-    proj_tune = coefficient_tune @ basis_top64
+    basis_top64 = np.eye(
+        coefficient_fit.shape[1],
+        64,
+        dtype=np.float32,
+    )
+    proj_fit = coefficient_fit[:, :64].copy()
+    proj_tune = coefficient_tune[:, :64].copy()
     return proj_fit, proj_tune, basis_top64, coefficient_fit, coefficient_tune
 
 
@@ -295,7 +307,7 @@ def build_unrotated_descriptors(
     # 3. Extract 64D family prior
     raw_fam = _extract_family64(family)
 
-    # 4. Estimate holdout 64D coefficient-SVD response coordinates
+    # 4. Estimate holdout 64D response-basis proxy coordinates
     if method == "knn_retrieval":
         proj_hold = _estimate_hold_svd_knn(
             raw_fam=raw_fam,
@@ -445,7 +457,7 @@ def build_cluster64_descriptors(
         cluster_prob, expected_cluster_dimensions
     )
 
-    # 2. Fit coefficient-space SVD basis
+    # 2. Read the leading 64 coordinates of the frozen response basis
     (
         proj_fit,
         proj_tune,
@@ -489,7 +501,7 @@ def build_cluster64_descriptors(
         for split in ("fit", "tune", "hold")
     }
 
-    # 6. Standardize 64D SVD tail block with optional scale
+    # 6. Standardize 64D response-proxy block with optional scale
     raw_proj = {"fit": proj_fit, "tune": proj_tune, "hold": proj_hold}
     std_proj = _standardize(raw_proj, scale=float(svd64_scale))
 
