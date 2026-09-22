@@ -8,8 +8,8 @@ from rico.config import (
     ResponseCoordinateConfig,
     ResponseProgramBankConfig,
 )
+from rico.domain.archive.response40 import _components, _mapper, _signed_channels
 from rico.domain.control_programs import _root_mean_square_error
-from rico.domain.response40 import _components, _mapper, _signed_channels
 from rico.domain.response_coordinates import _CoordinateInputs, _fit_coordinates
 from rico.domain.response_programs import _fit_response_programs
 from rico.domain.transport_residuals import _sinkhorn_plan

@@ -119,25 +119,22 @@ def _read_npz(path: Path) -> dict[str, np.ndarray]:
         return {name: np.asarray(archive[name]).copy() for name in archive.files}
 
 
-def _fit_unrotated_svd(
+def _fit_coefficient_svd_tail(
     targets: dict[str, np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Recover unrotated response coefficients and fit 64D SVD basis."""
-    rotation = np.asarray(targets["response_rotation"], dtype=np.float32)
-    c_fit_unrot = (
-        np.asarray(targets["control_coefficients_fit"], dtype=np.float32) @ rotation
+    """Fit the 64D SVD basis directly on stored control coefficients."""
+    coefficient_fit = np.asarray(targets["control_coefficients_fit"], dtype=np.float32)
+    coefficient_tune = np.asarray(
+        targets["control_coefficients_tune"], dtype=np.float32
     )
-    c_tune_unrot = (
-        np.asarray(targets["control_coefficients_tune"], dtype=np.float32) @ rotation
-    )
-    c_train_unrot = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
+    coefficient_train = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
 
-    _, _, vh = np.linalg.svd(c_train_unrot, full_matrices=False)
-    v_top64 = vh[:64].T.astype(np.float32)
+    _, _, vh = np.linalg.svd(coefficient_train, full_matrices=False)
+    basis_top64 = vh[:64].T.astype(np.float32)
 
-    proj_fit = c_fit_unrot @ v_top64
-    proj_tune = c_tune_unrot @ v_top64
-    return proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot
+    proj_fit = coefficient_fit @ basis_top64
+    proj_tune = coefficient_tune @ basis_top64
+    return proj_fit, proj_tune, basis_top64, coefficient_fit, coefficient_tune
 
 
 def _extract_family64(family: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
@@ -201,9 +198,9 @@ def _estimate_hold_svd_knn(
 def _estimate_hold_svd_ridge(
     *,
     x_control: dict[str, np.ndarray],
-    c_fit_unrot: np.ndarray,
-    c_tune_unrot: np.ndarray,
-    v_top64: np.ndarray,
+    coefficient_fit: np.ndarray,
+    coefficient_tune: np.ndarray,
+    basis_top64: np.ndarray,
     ridge_penalty: float,
 ) -> np.ndarray:
     """Predict holdout SVD projections using tuned ridge regression from control features."""
@@ -226,10 +223,10 @@ def _estimate_hold_svd_ridge(
     for pen in candidates:
         reg = float(pen) * np.eye(gram_fit.shape[0], dtype=np.float32)
         reg[-1, -1] = 0.0
-        w_cand = np.linalg.solve(gram_fit + reg, x_fit_aug.T @ c_fit_unrot)
+        w_cand = np.linalg.solve(gram_fit + reg, x_fit_aug.T @ coefficient_fit)
         tune_pred = x_tune_aug @ w_cand
         x0 = tune_pred - tune_pred.mean(axis=1, keepdims=True)
-        y0 = c_tune_unrot - c_tune_unrot.mean(axis=1, keepdims=True)
+        y0 = coefficient_tune - coefficient_tune.mean(axis=1, keepdims=True)
         den = np.maximum(np.linalg.norm(x0, axis=1) * np.linalg.norm(y0, axis=1), 1e-12)
         score = float(np.mean(np.sum(x0 * y0, axis=1) / den))
         if score > best_score:
@@ -240,7 +237,7 @@ def _estimate_hold_svd_ridge(
     x_tr_aug = np.concatenate(
         [x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1
     )
-    y_tr = np.concatenate([c_fit_unrot, c_tune_unrot], axis=0)
+    y_tr = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
 
     gram_tr = x_tr_aug.T @ x_tr_aug
     reg_tr = float(best_penalty) * np.eye(gram_tr.shape[0], dtype=np.float32)
@@ -250,8 +247,8 @@ def _estimate_hold_svd_ridge(
     x_hold_aug = np.concatenate(
         [x_hold, np.ones((x_hold.shape[0], 1), dtype=np.float32)], axis=1
     )
-    c_hold_unrot = x_hold_aug @ ridge_w
-    return (c_hold_unrot @ v_top64).astype(np.float32)
+    coefficient_hold = x_hold_aug @ ridge_w
+    return (coefficient_hold @ basis_top64).astype(np.float32)
 
 
 # ---------------------------------------------------------------------------
@@ -276,10 +273,14 @@ def build_unrotated_descriptors(
     core83 = _read_npz(core83_path)
     family = _read_npz(family64_path)
 
-    # 1. Fit unrotated SVD basis
-    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(
-        targets
-    )
+    # 1. Fit coefficient-space SVD basis
+    (
+        proj_fit,
+        proj_tune,
+        basis_top64,
+        coefficient_fit,
+        coefficient_tune,
+    ) = _fit_coefficient_svd_tail(targets)
 
     # 2. Extract 19D ctrl19 features
     ctrl19_hold_key = (
@@ -294,7 +295,7 @@ def build_unrotated_descriptors(
     # 3. Extract 64D family prior
     raw_fam = _extract_family64(family)
 
-    # 4. Estimate holdout unrotated 64D SVD response coordinates
+    # 4. Estimate holdout 64D coefficient-SVD response coordinates
     if method == "knn_retrieval":
         proj_hold = _estimate_hold_svd_knn(
             raw_fam=raw_fam,
@@ -307,9 +308,9 @@ def build_unrotated_descriptors(
     else:
         proj_hold = _estimate_hold_svd_ridge(
             x_control=ctrl19,
-            c_fit_unrot=c_fit_unrot,
-            c_tune_unrot=c_tune_unrot,
-            v_top64=v_top64,
+            coefficient_fit=coefficient_fit,
+            coefficient_tune=coefficient_tune,
+            basis_top64=basis_top64,
             ridge_penalty=ridge_penalty,
         )
 
@@ -444,15 +445,19 @@ def build_cluster64_descriptors(
         cluster_prob, expected_cluster_dimensions
     )
 
-    # 2. Fit unrotated SVD basis
-    proj_fit, proj_tune, v_top64, c_fit_unrot, c_tune_unrot = _fit_unrotated_svd(
-        targets
-    )
+    # 2. Fit coefficient-space SVD basis
+    (
+        proj_fit,
+        proj_tune,
+        basis_top64,
+        coefficient_fit,
+        coefficient_tune,
+    ) = _fit_coefficient_svd_tail(targets)
 
     # 3. Extract 64D family prior
     raw_fam = _extract_family64(family)
 
-    # 4. Estimate holdout unrotated 64D SVD response coordinates
+    # 4. Estimate holdout 64D coefficient-SVD response coordinates
     if method == "knn_retrieval":
         proj_hold = _estimate_hold_svd_knn(
             raw_fam=raw_fam,
@@ -465,9 +470,9 @@ def build_cluster64_descriptors(
     else:
         proj_hold = _estimate_hold_svd_ridge(
             x_control=cluster_prob,
-            c_fit_unrot=c_fit_unrot,
-            c_tune_unrot=c_tune_unrot,
-            v_top64=v_top64,
+            coefficient_fit=coefficient_fit,
+            coefficient_tune=coefficient_tune,
+            basis_top64=basis_top64,
             ridge_penalty=ridge_penalty,
         )
 
@@ -507,7 +512,7 @@ def build_cluster64_descriptors(
         "perts_hold": np.asarray(targets["perts_hold"]).astype(str),
     }
 
-    descriptor_width = int(cluster_dimensions + 64 + 64)
+    descriptor_width = cluster_dimensions + 64 + 64
     if expected_dimensions is not None and descriptor_width != expected_dimensions:
         raise ValueError(
             f"cluster descriptor width is {descriptor_width}, expected {expected_dimensions}"
@@ -594,7 +599,6 @@ def _load_descriptor_hopfield_arrays(
         gene_shift,
         genes,
         response_decoder,
-        response_rotation,
     ) = _load_response_targets(response_targets_path, metadata)
 
     _validate_response_contract(
@@ -603,7 +607,6 @@ def _load_descriptor_hopfield_arrays(
         matched_delta=matched_delta,
         genes=genes,
         response_decoder=response_decoder,
-        response_rotation=response_rotation,
     )
     _validate_response_metadata_axes(
         target_axes=target_axes,
@@ -645,7 +648,6 @@ def _load_descriptor_hopfield_arrays(
         perturbations=target_axes,
         genes=genes,
         response_decoder=response_decoder,
-        response_rotation=response_rotation,
         bundle_digest=bundle_digest,
         response_target_bundle_id=metadata.bundle_id,
         source_digests=source_digests,

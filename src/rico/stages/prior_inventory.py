@@ -3,7 +3,7 @@
 from viper.stages import StageContext, diagnostic
 
 from rico.config import PriorInventoryConfig
-from rico.domain.prior_inventory import build_prior_inventory
+from rico.domain.archive.prior_inventory import build_prior_inventory
 from rico.files import write_bytes_atomic
 from rico.serialization import model_json_bytes
 

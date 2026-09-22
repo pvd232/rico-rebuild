@@ -3,7 +3,7 @@
 from viper.stages import StageContext, build
 
 from rico.config import ResponseBlockConfig
-from rico.domain.response_blocks import (
+from rico.domain.archive.response_blocks import (
     build_response_block_definitions,
     write_response_block_definitions,
 )

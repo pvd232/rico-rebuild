@@ -73,7 +73,6 @@ def _arrays(rows: int, feature_width: int, coefficient_width: int) -> HopfieldAr
         perturbations=perturbations,
         genes=np.asarray([f"gene_{index}" for index in range(5)]),
         response_decoder=np.zeros((coefficient_width, 5), dtype=np.float32),
-        response_rotation=np.eye(coefficient_width, dtype=np.float32),
         bundle_digest="0" * 64,
         response_target_bundle_id="bundle",
         source_digests={},

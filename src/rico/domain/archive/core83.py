@@ -11,9 +11,9 @@ from numpy.lib.npyio import NpzFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from rico.config import Core83Config
+from rico.domain.response_targets import ResponseTargetBaseMetadata
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
-from rico.domain.response_targets import ResponseTargetBaseMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, sha256_file, typed_array_sha256
 from rico.serialization import model_json_bytes

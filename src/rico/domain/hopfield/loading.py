@@ -69,7 +69,6 @@ def _validate_response_contract(
     matched_delta: dict[str, np.ndarray],
     genes: np.ndarray,
     response_decoder: np.ndarray,
-    response_rotation: np.ndarray,
 ) -> None:
     """Validate target dimensions against response definitions."""
     if genes.ndim != 1 or genes.shape[0] != RESPONSE_GENE_COUNT:
@@ -80,14 +79,6 @@ def _validate_response_contract(
         raise HopfieldInputError(
             f"response decoder shape is {response_decoder.shape}, "
             f"expected ({RESPONSE_GENE_COUNT}, {RESPONSE_COORDINATE_COUNT})"
-        )
-    if response_rotation.shape != (
-        RESPONSE_COORDINATE_COUNT,
-        RESPONSE_COORDINATE_COUNT,
-    ):
-        raise HopfieldInputError(
-            f"response rotation shape is {response_rotation.shape}, "
-            f"expected ({RESPONSE_COORDINATE_COUNT}, {RESPONSE_COORDINATE_COUNT})"
         )
     for split in TRAIN_SPLITS:
         count = target_axes[split].shape[0]
@@ -157,7 +148,6 @@ def _load_response_targets(
     dict[str, np.ndarray],
     np.ndarray,
     np.ndarray,
-    np.ndarray,
 ]:
     """Load target axes and arrays from the response bundle."""
     target_axes: dict[str, np.ndarray] = {}
@@ -179,7 +169,6 @@ def _load_response_targets(
         "control_coefficients_fit",
         "control_coefficients_tune",
         "response_decoder",
-        "response_rotation",
     }
     with np.load(path, allow_pickle=False) as targets:
         if set(targets.files) != expected_keys:
@@ -202,7 +191,6 @@ def _load_response_targets(
             coefficient[split] = _matrix(targets, f"coefficient_targets_{split}")
             matched_delta[split] = _matrix(targets, f"matched_delta_{split}")
         response_decoder = _matrix(targets, "response_decoder")
-        response_rotation = _matrix(targets, "response_rotation")
     return (
         target_axes,
         coefficient,
@@ -210,7 +198,6 @@ def _load_response_targets(
         gene_shift,
         genes,
         response_decoder,
-        response_rotation,
     )
 
 
@@ -239,7 +226,6 @@ def load_hopfield_arrays(
         gene_shift,
         genes,
         response_decoder,
-        response_rotation,
     ) = _load_response_targets(response_targets_path, metadata)
 
     core83_data = _read_npz(core83_path)
@@ -271,7 +257,6 @@ def load_hopfield_arrays(
         matched_delta=matched_delta,
         genes=genes,
         response_decoder=response_decoder,
-        response_rotation=response_rotation,
     )
     _validate_response_metadata_axes(
         target_axes=target_axes,
@@ -319,7 +304,6 @@ def load_hopfield_arrays(
         perturbations=target_axes,
         genes=genes,
         response_decoder=response_decoder,
-        response_rotation=response_rotation,
         bundle_digest=bundle_digest,
         response_target_bundle_id=metadata.bundle_id,
         source_digests=source_digests,

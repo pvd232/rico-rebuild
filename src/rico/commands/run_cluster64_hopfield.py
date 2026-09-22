@@ -10,10 +10,14 @@ from typing import Any
 
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import plan, run_artifact
+from viper.authoring import experiment, plan, replicate, run_artifact, variant
+from viper.authoring import input as viper_input
+from viper.authoring import stage as viper_stage
+from viper.benchmark import RunArtifactDraft
 from viper.cloud import ViperCloud
 from viper.execution.results import RunResult
-from viper.references import GcsStageResultSnapshotRef, GitFileRef
+from viper.outputs import StageOutputs, output
+from viper.references import GcsStageResultSnapshotRef, GitFileRef, GitSource
 from viper.repository import read_source
 from viper.runtime import (
     CPUComputeSpec,
@@ -22,6 +26,7 @@ from viper.runtime import (
     observe_python_env,
 )
 
+from rico.artifact_loaders.path_file import load as load_path
 from rico.experiments.cluster64_hopfield import (
     CLUSTER64_VARIANTS,
     Cluster64HopfieldSources,
@@ -34,6 +39,7 @@ from rico.plans.priors.multiplex_diffusion import (
     MultiplexSourceArtifacts,
     declare_multiplex_diffusion_experiment,
 )
+from rico.stages.benchmark_inputs import publish_scoring_truth
 
 # Run all variants by default; pass --variants to select a subset
 DEFAULT_VARIANTS: tuple[str, ...] = tuple(CLUSTER64_VARIANTS.keys())
@@ -130,6 +136,68 @@ def _repo_relative(root: Path, path: Path) -> str:
         return absolute.as_posix()
 
 
+def _publish_scoring_truth(
+    root: Path, source: GitSource, environment: LocalEnvSpec
+) -> tuple[RunArtifactDraft, RunArtifactDraft]:
+    """Publish scoring truth once so eval receives a stored benchmark input."""
+    scoring_truth_stage = viper_stage(
+        publish_scoring_truth,
+        stage_id="publish_scoring_truth",
+        inputs={
+            "scoring_truth": require_canonical_input(
+                root,
+                "scoring_truth",
+                Paths.GLOBAL_CONTROL_SCORING_TRUTH,
+                "benchmark",
+            )
+        },
+        outputs=StageOutputs.model_validate(
+            {
+                "scoring_truth": output(
+                    path="inputs/benchmarks/cluster64_hopfield/global_control_scoring_truth.npz",
+                    loader=load_path,
+                    data_role="benchmark",
+                )
+            }
+        ),
+    )
+    scoring_truth_experiment = experiment(
+        experiment_id="k562_cluster64_hopfield_benchmark_inputs",
+        variants=(
+            variant(
+                "canonical",
+                stages=(scoring_truth_stage,),
+                estimator=scoring_truth_stage.outputs["scoring_truth"],
+            ),
+        ),
+        replicates=(replicate(seed=123_457),),
+    )
+    result = execution.run(
+        plan(experiment=scoring_truth_experiment, source=source, env=environment),
+        repository_root=root,
+    )
+    if result.status != "succeeded":
+        raise RuntimeError(f"benchmark input publication failed: {result.status}")
+    artifact = StageArtifactRef(
+        stage_id="publish_scoring_truth",
+        artifact_name="scoring_truth",
+    )
+    return (
+        run_artifact(
+            result.reference,
+            artifact,
+            path="inputs/benchmarks/cluster64_hopfield/test/global_control_scoring_truth.npz",
+            data_role="benchmark",
+        ),
+        run_artifact(
+            result.reference,
+            artifact,
+            path="inputs/benchmarks/cluster64_hopfield/splits/scoring_truth.npz",
+            data_role="benchmark",
+        ),
+    )
+
+
 def execute_cluster64_pipeline(
     root: Path,
     device_type: str = "cpu",
@@ -137,6 +205,8 @@ def execute_cluster64_pipeline(
     experiment_id: str = "k562_cluster64_hopfield_v6",
     fit_only_encoder: bool = False,
     encoder_topk: int | None = None,
+    response_targets_path: Path | None = None,
+    response_targets_metadata_path: Path | None = None,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
     source = read_source(root)
@@ -205,6 +275,37 @@ def execute_cluster64_pipeline(
     print("\n=======================================================")
     print("STEP 2: Executing 192D Cluster-Prob Hopfield Variants...")
     print("=======================================================")
+    benchmark_test, scoring_truth = _publish_scoring_truth(root, source, environment)
+
+    if (response_targets_path is None) != (response_targets_metadata_path is None):
+        raise ValueError(
+            "response target bundle and metadata overrides must be supplied together"
+        )
+    response_targets = (
+        viper_input(
+            "response_targets",
+            path=str(response_targets_path),
+            data_role="training",
+        )
+        if response_targets_path is not None
+        else require_canonical_input(
+            root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
+        )
+    )
+    response_targets_metadata = (
+        viper_input(
+            "response_targets_metadata",
+            path=str(response_targets_metadata_path),
+            data_role="training",
+        )
+        if response_targets_metadata_path is not None
+        else require_canonical_input(
+            root,
+            "response_targets_metadata",
+            Paths.RESPONSE_TARGET_BUNDLE_JSON,
+            "training",
+        )
+    )
 
     hopfield_sources = Cluster64HopfieldSources(
         ctrl19_holdout=require_canonical_input(
@@ -218,18 +319,10 @@ def execute_cluster64_pipeline(
             path="inputs/hopfield/family64.npz",
             data_role="training",
         ),
-        response_targets=require_canonical_input(
-            root, "response_targets", Paths.RESPONSE_TARGET_BUNDLE, "training"
-        ),
-        response_targets_metadata=require_canonical_input(
-            root,
-            "response_targets_metadata",
-            Paths.RESPONSE_TARGET_BUNDLE_JSON,
-            "training",
-        ),
-        scoring_truth=require_canonical_input(
-            root, "scoring_truth", Paths.GLOBAL_CONTROL_SCORING_TRUTH, "benchmark"
-        ),
+        response_targets=response_targets,
+        response_targets_metadata=response_targets_metadata,
+        scoring_truth=scoring_truth,
+        benchmark_test=benchmark_test,
     )
 
     selected = variant_keys if variant_keys is not None else DEFAULT_VARIANTS
@@ -323,6 +416,8 @@ def main() -> None:
     parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="cpu")
     parser.add_argument("--fit-only-encoder", action="store_true")
     parser.add_argument("--encoder-topk", type=int)
+    parser.add_argument("--response-targets", type=Path)
+    parser.add_argument("--response-targets-metadata", type=Path)
     parser.add_argument(
         "--experiment-id",
         default="k562_cluster64_hopfield_v6",
@@ -343,6 +438,8 @@ def main() -> None:
         experiment_id=args.experiment_id,
         fit_only_encoder=args.fit_only_encoder,
         encoder_topk=args.encoder_topk,
+        response_targets_path=args.response_targets,
+        response_targets_metadata_path=args.response_targets_metadata,
     )
     print(json.dumps(results, indent=2))
 

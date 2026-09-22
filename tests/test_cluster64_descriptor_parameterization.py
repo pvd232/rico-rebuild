@@ -12,7 +12,13 @@ from rico.domain.hopfield.inference import _apply_prior_fusion
 from rico.domain.unrotated import build_cluster64_descriptors
 
 
-def _write_descriptor_inputs(tmp_path: Path, *, cluster_dimensions: int) -> tuple:
+def _write_descriptor_inputs(
+    tmp_path: Path,
+    *,
+    cluster_dimensions: int,
+    response_rotation: np.ndarray | None = None,
+) -> tuple:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     fit_count = 40
     tune_count = 30
     hold_count = 5
@@ -21,7 +27,11 @@ def _write_descriptor_inputs(tmp_path: Path, *, cluster_dimensions: int) -> tupl
     response_targets = tmp_path / "response_targets.npz"
     np.savez(
         response_targets,
-        response_rotation=np.eye(coefficient_width, dtype=np.float32),
+        response_rotation=(
+            np.eye(coefficient_width, dtype=np.float32)
+            if response_rotation is None
+            else response_rotation
+        ),
         control_coefficients_fit=np.arange(
             fit_count * coefficient_width, dtype=np.float32
         ).reshape(fit_count, coefficient_width),
@@ -84,6 +94,55 @@ def test_cluster_descriptor_width_follows_cluster_probability_width(
     assert build.metadata.dimensions == 160
 
 
+def test_cluster_descriptor_svd_tail_ignores_response_rotation(
+    tmp_path: Path,
+) -> None:
+    first_inputs = _write_descriptor_inputs(tmp_path / "first", cluster_dimensions=32)
+
+    rotated = np.flipud(np.eye(70, dtype=np.float32))
+    second_inputs = _write_descriptor_inputs(
+        tmp_path / "second",
+        cluster_dimensions=32,
+        response_rotation=rotated,
+    )
+
+    first_build = build_cluster64_descriptors(
+        response_targets_path=first_inputs[0],
+        ctrl19_holdout_path=first_inputs[1],
+        family64_path=first_inputs[2],
+        knn_k=4,
+        expected_cluster_dimensions=32,
+        expected_dimensions=160,
+    )
+    second_build = build_cluster64_descriptors(
+        response_targets_path=second_inputs[0],
+        ctrl19_holdout_path=second_inputs[1],
+        family64_path=second_inputs[2],
+        knn_k=4,
+        expected_cluster_dimensions=32,
+        expected_dimensions=160,
+    )
+
+    np.testing.assert_allclose(
+        first_build.arrays["feature_fit"],
+        second_build.arrays["feature_fit"],
+        rtol=0.0,
+        atol=0.0,
+    )
+    np.testing.assert_allclose(
+        first_build.arrays["feature_tune"],
+        second_build.arrays["feature_tune"],
+        rtol=0.0,
+        atol=0.0,
+    )
+    np.testing.assert_allclose(
+        first_build.arrays["feature_hold_proxy"],
+        second_build.arrays["feature_hold_proxy"],
+        rtol=0.0,
+        atol=0.0,
+    )
+
+
 def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -> None:
     feature = {
         "fit": np.zeros((3, 160), dtype=np.float32),
@@ -100,7 +159,6 @@ def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -
         perturbations={},
         genes=np.asarray(["g0", "g1"]),
         response_decoder=np.zeros((2, 2), dtype=np.float32),
-        response_rotation=np.eye(2, dtype=np.float32),
         bundle_digest="0" * 64,
         response_target_bundle_id="bundle",
         source_digests={},

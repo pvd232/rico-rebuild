@@ -3,7 +3,7 @@
 from viper.stages import StageContext, build
 
 from rico.config import Core83Config
-from rico.domain.core83 import build_core83, write_core83
+from rico.domain.archive.core83 import build_core83, write_core83
 
 
 @build(config=Core83Config)

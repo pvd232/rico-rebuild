@@ -412,7 +412,6 @@ class HopfieldArrays:
     perturbations: dict[str, np.ndarray]
     genes: np.ndarray
     response_decoder: np.ndarray
-    response_rotation: np.ndarray
     bundle_digest: str
     response_target_bundle_id: str
     source_digests: dict[str, str]

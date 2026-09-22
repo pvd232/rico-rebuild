@@ -89,7 +89,7 @@ def _mean_ctrl19_by_perturbation(
     path: Path,
     fit: tuple[str, ...],  # n_perts_fit
     tune: tuple[str, ...],  # n_perts_tune
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray]:
     with np.load(path, allow_pickle=False) as archive:
         coefficients = np.asarray(
             archive["coefficients"], dtype=np.float32
@@ -130,7 +130,7 @@ def _mean_ctrl19_by_perturbation(
         missing = [ordered_keys[index] for index in np.flatnonzero(counts == 0)]
         raise ValueError(f"control state lacks perturbations: {missing[:8]}")
     means = (sums / counts[:, None]).astype(np.float32)
-    return (means[: len(fit)], means[len(fit) :], groups)
+    return (means[: len(fit)], means[len(fit) :])
 
 
 def _load_family64(
@@ -294,7 +294,7 @@ def build_ctrl19_holdout(
     config: Ctrl19HoldoutConfig,
 ) -> Ctrl19HoldoutBuild:
     splits = read_perturbation_split_order(perturbation_splits)
-    ctrl_fit, ctrl_tune, groups = _mean_ctrl19_by_perturbation(
+    ctrl_fit, ctrl_tune = _mean_ctrl19_by_perturbation(
         control_state, splits.fit, splits.tune
     )  # n_perts_fit x 20D, n_perts_tune x 20D, 1 x n_cells
 

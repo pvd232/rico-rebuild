@@ -3,7 +3,7 @@
 from viper.stages import StageContext, build
 
 from rico.config import Response40Config
-from rico.domain.response40 import build_response40, write_response40
+from rico.domain.archive.response40 import build_response40, write_response40
 
 
 @build(config=Response40Config)

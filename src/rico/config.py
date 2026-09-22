@@ -336,7 +336,7 @@ class ResponseProgramBankConfig(ViperBuildConfig):
 
 
 class ResponseCoordinateConfig(ViperBuildConfig):
-    """Configure response-coordinate decoder fitting and rotation."""
+    """Configure response-coordinate decoder fitting."""
 
     component_count: int = Field(default=210, gt=0)
     encoding_ridge: float = Field(default=1.0e-3, gt=0.0)

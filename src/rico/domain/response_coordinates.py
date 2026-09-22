@@ -23,9 +23,7 @@ class ResponseCoordinateDiagnostics(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    method: Literal["persisted_decoder_ridge_rotation"] = (
-        "persisted_decoder_ridge_rotation"
-    )
+    method: Literal["persisted_decoder_ridge"] = "persisted_decoder_ridge"
     component_count: int = Field(gt=0)
     encoding_ridge: float = Field(gt=0.0)
     coefficient_sparsity: float = Field(ge=0.0, le=1.0)
@@ -56,10 +54,7 @@ class ResponseCoordinateMetadata(BaseModel):
     source_cellwise_residuals_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     source_response_programs_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     decoder_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    rotation_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    rotated_decoder_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     coefficients_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    rotated_coefficients_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     eigenvalues_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     diagnostics: ResponseCoordinateDiagnostics
@@ -70,10 +65,7 @@ class ResponseCoordinates:
     """Hold fitted decoders, cell coordinates, axes, and immutable metadata."""
 
     decoder: np.ndarray
-    rotation: np.ndarray
-    rotated_decoder: np.ndarray
     coefficients: np.ndarray
-    rotated_coefficients: np.ndarray
     eigenvalues: np.ndarray
     reconstruction_rmse: np.ndarray
     cell_ids: np.ndarray
@@ -102,10 +94,7 @@ class _CoordinateFit:
     """Hold every numerical result and diagnostic from coordinate fitting."""
 
     decoder: np.ndarray
-    rotation: np.ndarray
-    rotated_decoder: np.ndarray
     coefficients: np.ndarray
-    rotated_coefficients: np.ndarray
     eigenvalues: np.ndarray
     reconstruction_rmse: np.ndarray
     coefficient_sparsity: float
@@ -121,7 +110,7 @@ def _fit_coordinates(
     *,
     device: str,
 ) -> _CoordinateFit:
-    """Encode and rotate all cell residuals on one resident device surface."""
+    """Encode all cell residuals on one resident device surface."""
 
     execution_device = torch.device(device)
     if execution_device.type == "cuda":
@@ -147,14 +136,11 @@ def _fit_coordinates(
     )
     coefficients = residuals @ projection
     second_moment = coefficients.T @ coefficients / coefficients.shape[0]
-    eigenvalues, eigenvectors = torch.linalg.eigh(second_moment)
+    eigenvalues, _ = torch.linalg.eigh(second_moment)
     order = torch.argsort(eigenvalues, descending=True)
     eigenvalues = eigenvalues.index_select(0, order)
-    rotation = eigenvectors.index_select(1, order).T.contiguous()
-    rotated_coefficients = coefficients @ rotation.T
-    rotated_decoder = decoder @ rotation.T
     reconstruction_rmse = torch.sqrt(
-        (residuals - rotated_coefficients @ rotated_decoder.T).square().mean(dim=1)
+        (residuals - coefficients @ decoder.T).square().mean(dim=1)
     )
 
     peak_memory = 0
@@ -164,15 +150,8 @@ def _fit_coordinates(
 
     return _CoordinateFit(
         decoder=decoder.detach().cpu().numpy().astype(np.float32, copy=False),
-        rotation=rotation.detach().cpu().numpy().astype(np.float32, copy=False),
-        rotated_decoder=(
-            rotated_decoder.detach().cpu().numpy().astype(np.float32, copy=False)
-        ),
         coefficients=(
             coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
-        ),
-        rotated_coefficients=(
-            rotated_coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
         ),
         eigenvalues=(eigenvalues.detach().cpu().numpy().astype(np.float32, copy=False)),
         reconstruction_rmse=(
@@ -424,20 +403,14 @@ def build_response_coordinates(
         ),
         source_response_programs_sha256=(inputs.program_metadata.programs_sha256),
         decoder_sha256=typed_array_sha256(fit.decoder),
-        rotation_sha256=typed_array_sha256(fit.rotation),
-        rotated_decoder_sha256=typed_array_sha256(fit.rotated_decoder),
         coefficients_sha256=typed_array_sha256(fit.coefficients),
-        rotated_coefficients_sha256=typed_array_sha256(fit.rotated_coefficients),
         eigenvalues_sha256=typed_array_sha256(fit.eigenvalues),
         reconstruction_rmse_sha256=typed_array_sha256(fit.reconstruction_rmse),
         diagnostics=diagnostics,
     )
     return ResponseCoordinates(
         decoder=fit.decoder,
-        rotation=fit.rotation,
-        rotated_decoder=fit.rotated_decoder,
         coefficients=fit.coefficients,
-        rotated_coefficients=fit.rotated_coefficients,
         eigenvalues=fit.eigenvalues,
         reconstruction_rmse=fit.reconstruction_rmse,
         cell_ids=inputs.cell_ids,
@@ -458,10 +431,7 @@ def write_response_coordinates(
     write_deterministic_npz(
         destination,
         decoder=coordinates.decoder,
-        rotation=coordinates.rotation,
-        rotated_decoder=coordinates.rotated_decoder,
         coefficients=coordinates.coefficients,
-        rotated_coefficients=coordinates.rotated_coefficients,
         eigenvalues=coordinates.eigenvalues,
         reconstruction_rmse=coordinates.reconstruction_rmse,
         cell_ids=coordinates.cell_ids,

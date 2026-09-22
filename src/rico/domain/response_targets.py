@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rico.config import ResponseTargetBundleConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.archive.response_blocks import ResponseBlockMetadata
 from rico.domain.atlas import read_slim_atlas_metadata
 from rico.domain.control_programs import (
     ControlProgramBankMetadata,
@@ -26,7 +27,6 @@ from rico.domain.control_state import (
 )
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
-from rico.domain.response_blocks import ResponseBlockMetadata
 from rico.domain.response_coordinates import ResponseCoordinateMetadata
 from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.domain.transport_residuals import MatchedControlResidualMetadata
@@ -177,13 +177,12 @@ class _MatchedTargets:
 
 @dataclass(frozen=True)
 class _CoordinateTargets:
-    """Carry perturbation means in the rotated response-coordinate system."""
+    """Carry perturbation means in the direct response-coordinate system."""
 
     fit: np.ndarray
     tune: np.ndarray
     decoder: np.ndarray
     block_decoder: np.ndarray
-    rotation: np.ndarray
     metadata: ResponseCoordinateMetadata
 
 
@@ -608,7 +607,7 @@ def _load_coordinate_targets(
     metadata_path: Path,
     splits: PerturbationSplitOrder,
 ) -> _CoordinateTargets:
-    """Reduce rotated cell coordinates to ordered perturbation coefficient targets."""
+    """Reduce cell coordinates to ordered perturbation coefficient targets."""
     metadata = ResponseCoordinateMetadata.model_validate_json(
         metadata_path.read_text(encoding="utf-8")
     )
@@ -617,10 +616,7 @@ def _load_coordinate_targets(
             archive,
             {
                 "decoder",
-                "rotation",
-                "rotated_decoder",
                 "coefficients",
-                "rotated_coefficients",
                 "eigenvalues",
                 "reconstruction_rmse",
                 "cell_ids",
@@ -632,10 +628,7 @@ def _load_coordinate_targets(
         )
         for name, digest in (
             ("decoder", metadata.decoder_sha256),
-            ("rotation", metadata.rotation_sha256),
-            ("rotated_decoder", metadata.rotated_decoder_sha256),
             ("coefficients", metadata.coefficients_sha256),
-            ("rotated_coefficients", metadata.rotated_coefficients_sha256),
             ("eigenvalues", metadata.eigenvalues_sha256),
             ("reconstruction_rmse", metadata.reconstruction_rmse_sha256),
         ):
@@ -660,12 +653,8 @@ def _load_coordinate_targets(
                 digest,
                 label="response coordinates",
             )
-        coefficients = np.asarray(
-            archive["rotated_coefficients"], dtype=np.float32, order="C"
-        )
-        decoder = np.asarray(archive["rotated_decoder"], dtype=np.float32, order="C")
-        block_decoder = np.asarray(archive["decoder"], dtype=np.float32, order="C")
-        rotation = np.asarray(archive["rotation"], dtype=np.float32, order="C")
+        coefficients = np.asarray(archive["coefficients"], dtype=np.float32, order="C")
+        decoder = np.asarray(archive["decoder"], dtype=np.float32, order="C")
         labels = np.asarray(archive["perturbation_labels"]).astype(str)
         split_labels = np.asarray(archive["split_labels"]).astype(str)
     if set(split_labels.tolist()) != {"fit", "tune"}:
@@ -682,8 +671,7 @@ def _load_coordinate_targets(
             splits.tune,
         ),
         decoder=decoder,
-        block_decoder=block_decoder,
-        rotation=rotation,
+        block_decoder=decoder,
         metadata=metadata,
     )
 
@@ -1030,7 +1018,7 @@ def build_response_target_base(
         response_gene_ids_sha256=response_panel.gene_ids_sha256,
     )
     if block_metadata.component_count != coordinates.metadata.component_count:
-        raise ValueError("response blocks and rotated-coordinate dimensions differ")
+        raise ValueError("response blocks and response-coordinate dimensions differ")
 
     control_coefficients_fit, control_coefficients_tune = (
         _project_matched_control_coefficients(
@@ -1068,7 +1056,6 @@ def build_response_target_base(
         "control_coefficients_fit": control_coefficients_fit,
         "control_coefficients_tune": control_coefficients_tune,
         "response_decoder": coordinates.decoder,
-        "response_rotation": coordinates.rotation,
     }
     scoring_arrays = {
         "response_gene_ids": np.asarray(response_gene_ids, dtype=str),
@@ -1215,7 +1202,6 @@ def build_response_target_bundle(
         "control_coefficients_fit",
         "control_coefficients_tune",
         "response_decoder",
-        "response_rotation",
     }
     with np.load(response_target_base, allow_pickle=False) as archive:
         if set(archive.files) != expected_keys:
