@@ -1,0 +1,67 @@
+name: QKV CUDA v1 Frozen
+
+on:
+  push:
+    branches:
+      - paper/l4-full-residency-opt
+    paths:
+      - "src/rico/domain/qkv_graph.py"
+      - "src/rico/stages/qkv_graph.py"
+      - "src/rico/experiments/qkv_graph.py"
+      - "src/rico/commands/run_qkv_cuda_v1.py"
+      - "tests/test_qkv_graph.py"
+      - ".github/workflows/qkv-cuda-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile QKV path
+        run: |
+          python3 -m compileall -q             src/rico/domain/qkv_graph.py             src/rico/stages/qkv_graph.py             src/rico/experiments/qkv_graph.py             src/rico/commands/run_qkv_cuda_v1.py             tests/test_qkv_graph.py
+
+  l4:
+    needs: static
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Validate QKV module on L4
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_qkv_graph.py
+
+      - name: Prepare frozen QKV workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-qkv-cuda-v1
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          mkdir -p "$ROOT/inputs/regenerated"
+          SCORING=/home/machina/rico/inputs/regenerated/global_control_scoring_truth.npz
+          test -f "$SCORING"
+          rm -f "$ROOT/inputs/regenerated/global_control_scoring_truth.npz"
+          ln "$SCORING" "$ROOT/inputs/regenerated/global_control_scoring_truth.npz"
+          grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Run frozen-artifact QKV
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-qkv-cuda-v1
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_qkv_cuda_v1             --root "$ROOT"             2>&1 | tee /home/machina/rico_qkv_cuda_v1_latest.log
