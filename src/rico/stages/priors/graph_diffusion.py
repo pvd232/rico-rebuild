@@ -76,10 +76,10 @@ def build_multiplex_graph_diffusion(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # 1. Physical interaction adjacency from ppi_spectral
-    ppi_spectral_mat = ppi_spectral_build.matrix
-    ppi_adj = torch.from_numpy(ppi_spectral_mat @ ppi_spectral_mat.T).to(
-        device=device, dtype=torch.float32
+    ppi_spectral_tensor = torch.as_tensor(
+        ppi_spectral_build.matrix, device=device, dtype=torch.float32
     )
+    ppi_adj = ppi_spectral_tensor @ ppi_spectral_tensor.T
 
     # 2. Directed regulatory adjacency from Joung TF-atlas
     raw_grn_adj = torch.from_numpy(np.abs(joung_build.matrix)).to(
