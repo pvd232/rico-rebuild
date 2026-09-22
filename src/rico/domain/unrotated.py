@@ -488,11 +488,11 @@ def build_cluster64_descriptors(
             ridge_penalty=ridge_penalty,
         )
 
-    # 5. Standardize 64D cluster_prob block across fit+tune with optional scale
-    clust_train = np.concatenate([cluster_prob["fit"], cluster_prob["tune"]], axis=0)
-    clust_mean = clust_train.mean(axis=0, keepdims=True).astype(np.float32)
+    # 5. Standardize 64D cluster-probability block using FIT statistics only
+    clust_fit = cluster_prob["fit"]
+    clust_mean = clust_fit.mean(axis=0, keepdims=True).astype(np.float32)
     clust_std = np.maximum(
-        clust_train.std(axis=0, keepdims=True).astype(np.float32), 1e-6
+        clust_fit.std(axis=0, keepdims=True).astype(np.float32), 1e-6
     )
     std_clust = {
         split: (
