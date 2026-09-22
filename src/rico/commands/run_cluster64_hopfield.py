@@ -244,7 +244,7 @@ def execute_cluster64_pipeline(
                     {
                         "train_splits": ("fit",),
                         "prediction_memory_splits": ("fit",),
-                        "monitor_split": "fit",
+                        "monitor_split": "tune",
                     }
                 )
             if encoder_topk is not None:
@@ -254,6 +254,8 @@ def execute_cluster64_pipeline(
                         "prediction_topk": encoder_topk,
                     }
                 )
+            if fit_only_encoder and encoder_topk is not None:
+                training_update["epochs"] = 90
             variant_specs[variant_key] = Cluster64VariantSpec(
                 desc=base.desc,
                 train=base.train.model_copy(update=training_update),

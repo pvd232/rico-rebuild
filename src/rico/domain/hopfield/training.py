@@ -167,17 +167,23 @@ def _predict_monitor_coefficients(
     memory_features: torch.Tensor,
     memory_coefficients: torch.Tensor,
     *,
-    monitor_offset: int,
-    monitor_rows: int,
+    monitor_features: torch.Tensor,
+    monitor_offset: int | None,
     config: HopfieldTrainingConfig,
 ) -> np.ndarray:
     """Predict only the monitor split from resident training memory."""
     with torch.no_grad():
         memory_embedding = model(memory_features)
-        query = memory_embedding[monitor_offset : monitor_offset + monitor_rows]
+        if monitor_offset is None:
+            query = model(monitor_features)
+        else:
+            query = memory_embedding[
+                monitor_offset : monitor_offset + monitor_features.shape[0]
+            ]
         similarity = query @ memory_embedding.T
-        rows = torch.arange(query.shape[0], device=query.device)
-        similarity[rows, rows + monitor_offset] = -torch.inf
+        if monitor_offset is not None:
+            rows = torch.arange(query.shape[0], device=query.device)
+            similarity[rows, rows + monitor_offset] = -torch.inf
         selected = torch.topk(
             similarity,
             k=min(config.prediction_topk, similarity.shape[1]),
@@ -218,12 +224,22 @@ def train_hopfield_encoder(
         ),
         device=device,
     )
-    monitor_offset = sum(
-        arrays.feature[split].shape[0]
-        for split in config.train_splits
-        if split != config.monitor_split
-    )
-    monitor_rows = arrays.feature[config.monitor_split].shape[0]
+    if config.monitor_split in config.train_splits:
+        monitor_offset = sum(
+            arrays.feature[split].shape[0]
+            for split in config.train_splits
+            if split != config.monitor_split
+        )
+        monitor_features = features[
+            monitor_offset : monitor_offset
+            + arrays.feature[config.monitor_split].shape[0]
+        ]
+    else:
+        monitor_offset = None
+        monitor_features = torch.as_tensor(
+            arrays.feature[config.monitor_split],
+            device=device,
+        )
     utility = centered_l2(coefficients) @ centered_l2(coefficients).T
     utility.fill_diagonal_(-1.0e9)
     target = topk_distribution(
@@ -292,8 +308,8 @@ def train_hopfield_encoder(
             model,
             features,
             coefficients,
+            monitor_features=monitor_features,
             monitor_offset=monitor_offset,
-            monitor_rows=monitor_rows,
             config=config,
         )
         score = rowwise_mean_correlation(

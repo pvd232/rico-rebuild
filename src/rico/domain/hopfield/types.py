@@ -287,6 +287,20 @@ class HopfieldInferenceConfig(BuildConfig):
         default=False,
         description="Whether to blend retrieved predictions with closed-form prior ridge on OOD tail.",
     )
+    prior_feature_start: int | None = Field(
+        default=None,
+        ge=0,
+        description="Optional inclusive descriptor-column start for the prior ridge block.",
+    )
+    prior_feature_end: int | None = Field(
+        default=None,
+        gt=0,
+        description="Optional exclusive descriptor-column end for the prior ridge block.",
+    )
+    prior_prediction_space: Literal["gene", "coefficient"] = Field(
+        default="gene",
+        description="Whether prior ridge predicts gene deltas directly or response coefficients decoded to genes.",
+    )
     prior_ridge_lambda: float = Field(
         default=50000.0,
         gt=0.0,
@@ -325,6 +339,12 @@ class HopfieldInferenceConfig(BuildConfig):
     residual_correction_enabled: bool = Field(
         default=False,
         description="Whether to apply continuous Hopfield training residual field correction.",
+    )
+    residual_correction_mode: Literal["attention_residual", "full_composite_loo"] = (
+        Field(
+            default="attention_residual",
+            description="Residual target used by the linear residual field correction.",
+        )
     )
     residual_ridge_lambda: float = Field(
         default=15000.0,

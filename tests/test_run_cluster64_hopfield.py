@@ -88,7 +88,11 @@ def test_reported_sota_lockdown_variant_matches_stated_parameters() -> None:
     assert spec.infer.dual_space_base_weight == 0.25
     assert spec.infer.dual_space_ood_weight == 0.40
     assert spec.infer.prior_ridge_lambda == 50.0
+    assert spec.infer.prior_feature_start == 64
+    assert spec.infer.prior_feature_end == 128
+    assert spec.infer.prior_prediction_space == "coefficient"
     assert spec.infer.residual_ridge_lambda == 25000.0
+    assert spec.infer.residual_correction_mode == "full_composite_loo"
     assert spec.infer.residual_weight == 0.15
     assert spec.infer.snr_alpha == 0.25
     assert spec.infer.snr_power == 0.40
@@ -100,14 +104,16 @@ def test_fit_only_encoder_variant_overrides_training_surface() -> None:
         update={
             "train_splits": ("fit",),
             "prediction_memory_splits": ("fit",),
-            "monitor_split": "fit",
+            "monitor_split": "tune",
             "target_topk": 1600,
             "prediction_topk": 1600,
+            "epochs": 90,
         }
     )
 
     assert override.train_splits == ("fit",)
     assert override.prediction_memory_splits == ("fit",)
-    assert override.monitor_split == "fit"
+    assert override.monitor_split == "tune"
     assert override.target_topk == 1600
     assert override.prediction_topk == 1600
+    assert override.epochs == 90

@@ -234,7 +234,7 @@ def execute_official_cluster64_benchmark(
             {
                 "train_splits": ("fit",),
                 "prediction_memory_splits": ("fit",),
-                "monitor_split": "fit",
+                "monitor_split": "tune",
             }
         )
     if encoder_topk is not None:
@@ -244,6 +244,8 @@ def execute_official_cluster64_benchmark(
                 "prediction_topk": encoder_topk,
             }
         )
+    if fit_only_encoder and encoder_topk is not None:
+        training_update["epochs"] = 90
     variant_spec = Cluster64VariantSpec(
         desc=base_variant.desc.model_copy(
             update={

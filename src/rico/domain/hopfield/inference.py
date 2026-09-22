@@ -97,24 +97,63 @@ def _apply_prior_fusion(
     if not (config.prior_fusion_enabled and arrays.feature_dim >= 128):
         return prediction
 
-    prior_slice = slice(arrays.feature_dim - FAMILY64_WIDTH, arrays.feature_dim)
+    prior_slice = slice(
+        config.prior_feature_start
+        if config.prior_feature_start is not None
+        else arrays.feature_dim - FAMILY64_WIDTH,
+        config.prior_feature_end
+        if config.prior_feature_end is not None
+        else arrays.feature_dim,
+    )
     prior_fit = memory_features[:, prior_slice]
     prior_query = torch.as_tensor(arrays.feature[split][:, prior_slice], device=device)
     i_mat = torch.eye(prior_fit.shape[1], device=device)
+    prior_target = (
+        torch.as_tensor(arrays.coefficient["fit"], device=device, dtype=prior_fit.dtype)
+        if config.prior_prediction_space == "coefficient"
+        else memory_values
+    )
     w_ridge = torch.linalg.solve(
         prior_fit.T @ prior_fit + config.prior_ridge_lambda * i_mat,
-        prior_fit.T @ memory_values,
+        prior_fit.T @ prior_target,
     )
     prior_pred = prior_query @ w_ridge
+    if config.prior_prediction_space == "coefficient":
+        decoder = torch.as_tensor(
+            arrays.response_decoder,
+            device=device,
+            dtype=prior_pred.dtype,
+        )
+        prior_pred = prior_pred @ decoder.T
     if split == "hold":
         prior_pred = prior_pred + torch.as_tensor(
             arrays.gene_shift["hold"], device=device
         )
-    max_sim_query = (query @ memory_embedding.T).max(dim=1, keepdim=True).values
+    prior_similarity = (
+        functional.normalize(prior_query, p=2, dim=1)
+        @ functional.normalize(prior_fit, p=2, dim=1).T
+    )
+    if split == "fit":
+        rows = torch.arange(prior_similarity.shape[0], device=device)
+        prior_similarity[rows, rows] = -1.0e9
+    max_sim_query = prior_similarity.max(dim=1, keepdim=True).values
     blend_gate = config.prior_blend_weight * torch.sigmoid(
-        1.0 * (config.prior_blend_thresh - max_sim_query)
+        config.prior_blend_thresh - max_sim_query
     )
     return (1.0 - blend_gate) * prediction + blend_gate * prior_pred
+
+
+def _ridge_leave_one_out_prediction(
+    features: torch.Tensor,
+    target: torch.Tensor,
+    ridge: float,
+) -> torch.Tensor:
+    """Return linear ridge leave-one-out predictions for training rows."""
+    eye = torch.eye(features.shape[1], device=features.device, dtype=features.dtype)
+    smoother = torch.linalg.solve(features.T @ features + ridge * eye, features.T)
+    fitted = features @ (smoother @ target)
+    leverage = (features * smoother.T).sum(dim=1, keepdim=True)
+    return target - (target - fitted) / torch.clamp(1.0 - leverage, min=1.0e-6)
 
 
 def _apply_residual_correction(
@@ -131,11 +170,67 @@ def _apply_residual_correction(
     if not config.residual_correction_enabled:
         return prediction
 
-    sims_fit = memory_embedding @ memory_embedding.T
-    rows_fit = torch.arange(memory_features.shape[0], device=device)
-    sims_fit[rows_fit, rows_fit] = -1.0e9
-    w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
-    residuals_fit = memory_values - (w_fit @ memory_values)
+    if config.residual_correction_mode == "full_composite_loo":
+        _, dense_weights, _ = _compute_attention_weights(
+            query=memory_embedding,
+            memory_embedding=memory_embedding,
+            config=config,
+            is_fit_split=True,
+            num_fit_rows=memory_features.shape[0],
+            device=device,
+        )
+        raw_fit = dense_weights @ memory_values
+        memory_coefficients = torch.as_tensor(
+            arrays.coefficient["fit"],
+            device=device,
+            dtype=memory_values.dtype,
+        )
+        coefficient_fit = dense_weights @ memory_coefficients
+        composite = _apply_dual_space_projection(
+            raw_hop=raw_fit,
+            coefficient_prediction=coefficient_fit,
+            query=memory_embedding,
+            memory_embedding=memory_embedding,
+            arrays=arrays,
+            config=config,
+            split="fit",
+            device=device,
+        )
+        prior_slice = slice(
+            config.prior_feature_start
+            if config.prior_feature_start is not None
+            else arrays.feature_dim - FAMILY64_WIDTH,
+            config.prior_feature_end
+            if config.prior_feature_end is not None
+            else arrays.feature_dim,
+        )
+        prior_features = memory_features[:, prior_slice]
+        prior_coefficients = _ridge_leave_one_out_prediction(
+            prior_features,
+            memory_coefficients,
+            config.prior_ridge_lambda,
+        )
+        decoder = torch.as_tensor(
+            arrays.response_decoder,
+            device=device,
+            dtype=memory_values.dtype,
+        )
+        prior_fit = prior_coefficients @ decoder.T
+        normalized = functional.normalize(prior_features, p=2, dim=1)
+        prior_similarity = normalized @ normalized.T
+        rows = torch.arange(prior_similarity.shape[0], device=device)
+        prior_similarity[rows, rows] = -1.0e9
+        max_sim = prior_similarity.max(dim=1, keepdim=True).values
+        gate = config.prior_blend_weight * torch.sigmoid(
+            config.prior_blend_thresh - max_sim
+        )
+        residuals_fit = memory_values - ((1.0 - gate) * composite + gate * prior_fit)
+    else:
+        sims_fit = memory_embedding @ memory_embedding.T
+        rows_fit = torch.arange(memory_features.shape[0], device=device)
+        sims_fit[rows_fit, rows_fit] = -1.0e9
+        w_fit = torch.softmax(sims_fit / config.adaptive_tau_min, dim=1)
+        residuals_fit = memory_values - (w_fit @ memory_values)
     i_feat = torch.eye(memory_features.shape[1], device=device)
     w_res = torch.linalg.solve(
         memory_features.T @ memory_features + config.residual_ridge_lambda * i_feat,
