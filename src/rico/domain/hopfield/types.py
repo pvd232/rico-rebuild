@@ -145,6 +145,10 @@ class HopfieldTrainingConfig(TrainConfig):
         le=0.043,
         description="Temperature applied to coefficient-similarity retrieval targets.",
     )
+    coefficient_geometry: Literal["centered_l2", "zscore"] = Field(
+        default="centered_l2",
+        description="Coefficient representation used to build retrieval targets.",
+    )
     target_topk: int = Field(
         default=1920,
         gt=0,

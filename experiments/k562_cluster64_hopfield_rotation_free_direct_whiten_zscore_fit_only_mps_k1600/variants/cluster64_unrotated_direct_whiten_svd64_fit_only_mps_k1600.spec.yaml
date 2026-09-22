@@ -1,0 +1,107 @@
+schema_version: 2
+experiment_id: k562_cluster64_hopfield_rotation_free_direct_whiten_zscore_fit_only_mps_k1600
+variant_id: cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600
+levels: {}
+stage_configs:
+- kind: build
+  stage_id: build_cluster64_descriptors
+  config:
+    schema_version: 2
+    dimensions: 192
+    cluster_dimensions: 64
+    method: knn_retrieval
+    retrieval_pool: fit_and_tune
+    knn_k: 16
+    knn_temperature: 0.18
+    cluster64_scale: 2.3
+    svd64_scale: 0.8
+    family64_scale: 1.4
+    ridge_penalty: 1.0
+- kind: build
+  stage_id: construct_hopfield
+  config:
+    schema_version: 2
+    variant_id: mixed_src_snk_ripple_raw_pen1_base_lr2e4
+    seed: 123457
+    hidden_dim: 384
+    latent_dim: 128
+    family64_scale: 1.3
+- kind: train
+  stage_id: train_hopfield
+  config:
+    schema_version: 2
+    seed: 123457
+    device: mps
+    epochs: 90
+    patience: 15
+    learning_rate: 0.0002
+    weight_decay: 0.001
+    similarity_temperature: 0.041
+    target_temperature: 0.043
+    coefficient_geometry: zscore
+    target_topk: 1600
+    bank_posterior_weight: 0.0
+    bank_posterior_topk: 1280
+    bank_posterior_temperature: 0.03
+    bank_rank: 160
+    bank_neighbor_count: 4
+    bank_neighbor_blend: 0.5
+    monitor_interval: 10
+    train_splits:
+    - fit
+    prediction_memory_splits:
+    - fit
+    monitor_split: tune
+    monitor_metric: coeff_rowcorr
+    prediction_topk: 1600
+    early_stop_patience: 0
+    gene_value_weight: 0.0
+    gene_value_temperature: 0.055
+    gene_pearson_weight: 0.0
+- kind: build
+  stage_id: infer_hopfield
+  config:
+    schema_version: 2
+    device: mps
+    memory_split: fit
+    temperature: 0.055
+    topk: 960
+    iterative_steps: 1
+    step_blend: 0.5
+    adaptive_uncertainty_enabled: true
+    adaptive_tau_min: 0.05
+    adaptive_tau_max: 0.4
+    adaptive_theta: 0.7
+    adaptive_kappa: 25.0
+    prior_fusion_enabled: true
+    prior_feature_start: 64
+    prior_feature_end: 128
+    prior_prediction_space: coefficient
+    prior_ridge_lambda: 50.0
+    prior_blend_thresh: 0.45
+    prior_blend_weight: 0.3
+    dual_space_enabled: true
+    dual_space_base_weight: 0.25
+    dual_space_ood_weight: 0.4
+    dual_space_thresh: 0.5
+    residual_correction_enabled: true
+    residual_correction_mode: full_composite_loo
+    residual_ridge_lambda: 25000.0
+    residual_weight: 0.15
+    snr_weighting_enabled: true
+    snr_alpha: 0.25
+    snr_power: 0.4
+- kind: diagnostic
+  stage_id: diagnose_hopfield
+  config:
+    schema_version: 2
+    expected_splits:
+    - fit
+    - tune
+    - hold
+- kind: eval
+  stage_id: evaluate_hopfield
+  config:
+    schema_version: 2
+    scoring_surface: global_control_log1p_cp10k_pearson_delta
+    evaluator: auto

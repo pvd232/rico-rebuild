@@ -124,6 +124,14 @@ def test_fit_only_encoder_variant_overrides_training_surface() -> None:
     assert override.epochs == 90
 
 
+def test_direct_whiten_variant_uses_zscore_training_geometry() -> None:
+    spec = CLUSTER64_VARIANTS[
+        "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+    ]
+
+    assert spec.train.coefficient_geometry == "zscore"
+
+
 def test_response_bundle_extraction_inputs_match_viper_stage_keys() -> None:
     response_target_bundle = viper_input(
         "response_target_bundle",

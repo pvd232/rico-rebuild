@@ -91,6 +91,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             train_splits=("fit",),
             prediction_memory_splits=("fit",),
             monitor_split="tune",
+            coefficient_geometry="zscore",
             target_topk=1600,
             prediction_topk=1600,
             bank_posterior_weight=0.0,

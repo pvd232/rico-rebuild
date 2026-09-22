@@ -63,9 +63,9 @@ DEFAULT_VARIANTS: tuple[str, ...] = (
     "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
 )
 DEFAULT_EXPERIMENT_ID = (
-    "k562_cluster64_hopfield_rotation_free_direct_whiten_fit_only_mps_k1600"
+    "k562_cluster64_hopfield_rotation_free_direct_whiten_zscore_fit_only_mps_k1600"
 )
-DEFAULT_BENCHMARK_ID = "cluster64_hopfield_rotation_free_direct_whiten_mps_k1600"
+DEFAULT_BENCHMARK_ID = "cluster64_hopfield_rotation_free_direct_whiten_zscore_mps_k1600"
 DEFAULT_RESPONSE_TARGETS = Path(
     "experiments/rotation_free_response_targets/response_target_bundle.npz"
 )

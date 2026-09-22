@@ -1,0 +1,35 @@
+schema_version: 1
+benchmark_id: cluster64_hopfield_rotation_free_direct_whiten_zscore_mps_k1600
+eval_id: cluster64_hopfield
+test:
+  sha256: 120ad502b71520512f375e6a5afd5e1eb85fc0a1b7ff60c296b18607f1c16af1
+  bytes: 565
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 6f26938a1a8b4f4396e37b588d937be8cc9b788232db0f8bed7e75c46ed83491
+    path: .viper/pointers/a917176aefd06c2f11f1d36e87e1fba70c3cb3e34cc67de2c73ca09c137cba1e/publish_scoring_truth/scoring_truth.pointer.yaml
+  kind: artifact_pointer
+splits:
+  scoring_truth:
+    sha256: 120ad502b71520512f375e6a5afd5e1eb85fc0a1b7ff60c296b18607f1c16af1
+    bytes: 565
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 6f26938a1a8b4f4396e37b588d937be8cc9b788232db0f8bed7e75c46ed83491
+      path: .viper/pointers/a917176aefd06c2f11f1d36e87e1fba70c3cb3e34cc67de2c73ca09c137cba1e/publish_scoring_truth/scoring_truth.pointer.yaml
+    kind: artifact_pointer
+metric_ids:
+- hold_pearson_delta
+criteria:
+- metric_id: hold_pearson_delta
+  comparison: ge
+  threshold: 0.0
+execution_count: 2

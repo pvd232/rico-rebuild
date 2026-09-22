@@ -1,0 +1,54 @@
+schema_version: 2
+experiment_id: k562_cluster64_hopfield_rotation_free_direct_whiten_zscore_fit_only_mps_k1600
+factors: []
+variant_ids:
+- cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600
+replicates:
+- replicate_id: seed_123457
+  seed: 123457
+metrics:
+- schema_version: 1
+  metric_id: hold_pearson_delta
+  implementation:
+    path: src/rico/stages/hopfield.py
+    symbol: hold_pearson_delta
+    sha256: 58a29b7fd59b8c67c6b41a17c988fb4f95c94a697897d829a1bee9be1690bc06
+    bytes: 18859
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: evaluation_report
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 1
+  metric_id: tune_coefficient_correlation
+  implementation:
+    path: src/rico/stages/hopfield.py
+    symbol: tune_coefficient_correlation
+    sha256: 58a29b7fd59b8c67c6b41a17c988fb4f95c94a697897d829a1bee9be1690bc06
+    bytes: 18859
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null

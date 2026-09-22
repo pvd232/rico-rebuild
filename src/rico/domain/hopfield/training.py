@@ -85,6 +85,39 @@ def centered_l2(value: torch.Tensor) -> torch.Tensor:
     return functional.normalize(centered, dim=1)
 
 
+def _fit_coefficient_geometry(
+    coefficients: torch.Tensor, mode: str
+) -> dict[str, torch.Tensor | str]:
+    """Fit coefficient-geometry parameters on training coefficients."""
+    if mode == "centered_l2":
+        return {"mode": mode}
+    if mode == "zscore":
+        return {
+            "mode": mode,
+            "mean": coefficients.mean(dim=0, keepdim=True),
+            "std": coefficients.std(dim=0, correction=0, keepdim=True).clamp_min(
+                1.0e-6
+            ),
+        }
+    raise HopfieldInputError(f"unsupported coefficient geometry: {mode}")
+
+
+def _apply_coefficient_geometry(
+    coefficients: torch.Tensor, geometry: dict[str, torch.Tensor | str]
+) -> torch.Tensor:
+    """Apply a fitted coefficient geometry and return unit vectors."""
+    mode = geometry["mode"]
+    if mode == "centered_l2":
+        return centered_l2(coefficients)
+    if mode == "zscore":
+        mean = geometry["mean"]
+        std = geometry["std"]
+        if not isinstance(mean, torch.Tensor) or not isinstance(std, torch.Tensor):
+            raise HopfieldInputError("zscore coefficient geometry is missing tensors")
+        return functional.normalize((coefficients - mean) / std, dim=1)
+    raise HopfieldInputError(f"unsupported coefficient geometry: {mode}")
+
+
 def topk_distribution(
     utility: torch.Tensor, topk: int, temperature: float
 ) -> torch.Tensor:
@@ -240,7 +273,9 @@ def train_hopfield_encoder(
             arrays.feature[config.monitor_split],
             device=device,
         )
-    utility = centered_l2(coefficients) @ centered_l2(coefficients).T
+    geometry = _fit_coefficient_geometry(coefficients, config.coefficient_geometry)
+    target_key = _apply_coefficient_geometry(coefficients, geometry)
+    utility = target_key @ target_key.T
     utility.fill_diagonal_(-1.0e9)
     target = topk_distribution(
         utility, config.target_topk, config.target_temperature
@@ -252,8 +287,8 @@ def train_hopfield_encoder(
         neighbor_count=config.bank_neighbor_count,
         blend=config.bank_neighbor_blend,
     )
-    normalized_bank = centered_l2(bank)
-    bank_utility = centered_l2(coefficients) @ normalized_bank.T
+    normalized_bank = _apply_coefficient_geometry(bank, geometry)
+    bank_utility = target_key @ normalized_bank.T
     bank_utility.fill_diagonal_(-1.0e9)
     bank_target = topk_distribution(
         bank_utility,
@@ -283,7 +318,10 @@ def train_hopfield_encoder(
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
-        predicted_bank_logits = centered_l2(predicted_coefficients) @ normalized_bank.T
+        predicted_bank_logits = (
+            _apply_coefficient_geometry(predicted_coefficients, geometry)
+            @ normalized_bank.T
+        )
         predicted_bank_logits.fill_diagonal_(-1.0e9)
         bank_loss = functional.kl_div(
             functional.log_softmax(
