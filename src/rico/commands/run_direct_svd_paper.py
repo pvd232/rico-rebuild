@@ -106,6 +106,7 @@ def execute_direct_svd_paper(
     root: Path,
     *,
     foundation_root: Path = Path("/home/machina/rico"),
+    variant: str = PAPER_VARIANT,
 ) -> dict[str, Any]:
     """Regenerate all response-dependent artifacts and score the paper model."""
     root = root.resolve()
@@ -354,12 +355,12 @@ def execute_direct_svd_paper(
         hopfield_sources,
         device="cuda",
         experiment_id=PAPER_EXPERIMENT,
-        variant_keys=(PAPER_VARIANT,),
+        variant_keys=(variant,),
     )
     hopfield_result = execution.run(
         plan(
             experiment=hopfield_experiment,
-            variant=PAPER_VARIANT,
+            variant=variant,
             source=source,
             env=environment,
         ),
@@ -376,7 +377,7 @@ def execute_direct_svd_paper(
     score = float(report["candidate"]["pearson_delta"])
 
     return {
-        "variant": PAPER_VARIANT,
+        "variant": variant,
         "pearson_delta": score,
         "report_source": report_source,
         "reconstruction_run": str(reconstruction_result.path),
@@ -397,10 +398,16 @@ def main() -> None:
         type=Path,
         default=Path("/home/machina/rico"),
     )
+    parser.add_argument(
+        "--variant",
+        default=PAPER_VARIANT,
+        help="Cluster64 Hopfield variant to run after rebuilding direct-SVD inputs.",
+    )
     arguments = parser.parse_args()
     result = execute_direct_svd_paper(
         arguments.root,
         foundation_root=arguments.foundation_root,
+        variant=arguments.variant,
     )
     print("\nDIRECT_SVD_PAPER_RESULT")
     print(json.dumps(result, indent=2, sort_keys=True))

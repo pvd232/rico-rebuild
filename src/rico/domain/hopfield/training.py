@@ -45,7 +45,10 @@ def hopfield_training_workload_bytes(
     rows = sum(arrays.feature[split].shape[0] for split in config.train_splits)
     coefficient_width = arrays.coefficient[config.train_splits[0]].shape[1]
     input_bytes = sum(
-        arrays.feature[split].nbytes + arrays.coefficient[split].nbytes
+        arrays.feature[split].nbytes
+        + arrays.coefficient[split].nbytes
+        + arrays.matched_delta[split].nbytes
+        + arrays.gene_shift[split].nbytes
         for split in config.train_splits
     )
     float_bytes = np.dtype(np.float32).itemsize
@@ -223,6 +226,18 @@ def train_hopfield_encoder(
         ),
         device=device,
     )
+    matched_values = torch.as_tensor(
+        np.concatenate(
+            [arrays.matched_delta[split] for split in config.train_splits], axis=0
+        ),
+        device=device,
+    )
+    gene_shifts = torch.as_tensor(
+        np.concatenate(
+            [arrays.gene_shift[split] for split in config.train_splits], axis=0
+        ),
+        device=device,
+    )
     if config.monitor_split in config.train_splits:
         monitor_offset = sum(
             arrays.feature[split].shape[0]
@@ -281,6 +296,7 @@ def train_hopfield_encoder(
         logits.fill_diagonal_(-1.0e9)
         weights = torch.softmax(logits, dim=1)
         predicted_coefficients = weights @ coefficients
+        predicted_matched = weights @ matched_values
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
@@ -293,7 +309,23 @@ def train_hopfield_encoder(
             bank_target,
             reduction="batchmean",
         )
-        loss = kl_loss + config.bank_posterior_weight * bank_loss
+        gene_value_loss = functional.mse_loss(predicted_matched, matched_values)
+        predicted_global = predicted_matched + gene_shifts
+        target_global = matched_values + gene_shifts
+        predicted_centered = predicted_global - predicted_global.mean(
+            dim=1, keepdim=True
+        )
+        target_centered = target_global - target_global.mean(dim=1, keepdim=True)
+        pearson_rows = (predicted_centered * target_centered).sum(dim=1) / (
+            predicted_centered.norm(dim=1) * target_centered.norm(dim=1)
+        ).clamp_min(1.0e-8)
+        gene_pearson_loss = 1.0 - pearson_rows.mean()
+        loss = (
+            kl_loss
+            + config.bank_posterior_weight * bank_loss
+            + config.gene_value_weight * gene_value_loss
+            + config.gene_pearson_weight * gene_pearson_loss
+        )
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
@@ -329,6 +361,8 @@ def train_hopfield_encoder(
             "loss": float(loss.detach().cpu()),
             "kl_loss": float(kl_loss.detach().cpu()),
             "bank_posterior_loss": float(bank_loss.detach().cpu()),
+            "gene_value_loss": float(gene_value_loss.detach().cpu()),
+            "gene_pearson_loss": float(gene_pearson_loss.detach().cpu()),
             "monitor_coeff_rowwise_mean_correlation": observed_score,
         }
         history.append(row)
