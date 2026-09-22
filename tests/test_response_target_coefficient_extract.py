@@ -7,6 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
+from rico.domain.response_targets import (
+    SourceArtifactIdentity,
+    _array_digests,
+    _bundle_id,
+)
 from rico.stages.response_targets import (
     _extract_coefficient_targets_from_bundle,
     _extract_response_target_base_from_bundle,
@@ -66,7 +71,56 @@ def test_extract_response_target_base_uses_embedded_base_metadata(
             **base_arrays,
             gene_shift_hold=np.full((1, 2), 9.0, dtype=np.float32),
         )
-    base_metadata = {"schema_version": 1, "base_id": "base"}
+    source_artifacts = (
+        {
+            "name": "source",
+            "sha256": "a" * 64,
+            "bytes": 1,
+        },
+    )
+    source_models = tuple(
+        SourceArtifactIdentity.model_validate(source) for source in source_artifacts
+    )
+    scoring_array_sha256 = {"global_delta_hold": "b" * 64}
+    stale_training_digests = {
+        **_array_digests(base_arrays),
+        "gene_shift_hold": "c" * 64,
+    }
+    base_metadata = {
+        "schema_version": 1,
+        "base_id": _bundle_id(
+            stale_training_digests,
+            scoring_array_sha256,
+            source_models,
+        ),
+        "fit_perturbation_count": 1,
+        "tune_perturbation_count": 1,
+        "hold_perturbation_count": 1,
+        "canonical_cell_count": 1,
+        "control_gene_count": 2,
+        "response_gene_count": 2,
+        "coordinate_count": 3,
+        "canonical_cell_ids_sha256": "d" * 64,
+        "control_gene_ids_sha256": "e" * 64,
+        "response_gene_ids_sha256": "f" * 64,
+        "fit_perturbations_sha256": "1" * 64,
+        "tune_perturbations_sha256": "2" * 64,
+        "hold_perturbations_sha256": "3" * 64,
+        "training_array_sha256": stale_training_digests,
+        "scoring_array_sha256": scoring_array_sha256,
+        "source_artifacts": source_artifacts,
+        "execution_profiles": (
+            {
+                "stage_id": "stage",
+                "metadata_sha256": "4" * 64,
+                "method": "method",
+                "device": "cpu",
+                "precision": "float32",
+            },
+        ),
+        "fit_target_identity_maximum_absolute_error": 0.0,
+        "tune_target_identity_maximum_absolute_error": 0.0,
+    }
     metadata.write_text(
         json.dumps({"schema_version": 1, "base_metadata": base_metadata}),
         encoding="utf-8",
@@ -76,4 +130,12 @@ def test_extract_response_target_base_uses_embedded_base_metadata(
 
     assert set(arrays) == set(base_arrays)
     assert "gene_shift_hold" not in arrays
-    assert json.loads(raw_metadata) == base_metadata
+    extracted_metadata = json.loads(raw_metadata)
+    expected_training_digests = _array_digests(base_arrays)
+    assert extracted_metadata["training_array_sha256"] == expected_training_digests
+    assert "gene_shift_hold" not in extracted_metadata["training_array_sha256"]
+    assert extracted_metadata["base_id"] == _bundle_id(
+        expected_training_digests,
+        scoring_array_sha256,
+        source_models,
+    )

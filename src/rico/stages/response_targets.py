@@ -9,6 +9,9 @@ from viper.stages import StageContext, build
 
 from rico.config import ResponseTargetBundleConfig
 from rico.domain.response_targets import (
+    ResponseTargetBaseMetadata,
+    _array_digests,
+    _bundle_id,
     build_response_target_base,
     build_response_target_bundle,
     write_response_target_base,
@@ -161,7 +164,19 @@ def _extract_response_target_base_from_bundle(
             raise ValueError(f"response target bundle lacks base keys: {missing}")
         arrays = {key: np.asarray(archive[key]) for key in base_keys}
     metadata = json.loads(response_target_bundle_metadata.read_text(encoding="utf-8"))
-    base_metadata = metadata.get("base_metadata")
-    if not isinstance(base_metadata, dict):
+    base_metadata_payload = metadata.get("base_metadata")
+    if not isinstance(base_metadata_payload, dict):
         raise ValueError("response target bundle metadata lacks base_metadata")
-    return arrays, json.dumps(base_metadata, sort_keys=True).encode("utf-8")
+    base_metadata = ResponseTargetBaseMetadata.model_validate(base_metadata_payload)
+    training_digests = _array_digests(arrays)
+    base_metadata = base_metadata.model_copy(
+        update={
+            "base_id": _bundle_id(
+                training_digests,
+                base_metadata.scoring_array_sha256,
+                base_metadata.source_artifacts,
+            ),
+            "training_array_sha256": training_digests,
+        }
+    )
+    return arrays, base_metadata.model_dump_json().encode("utf-8")

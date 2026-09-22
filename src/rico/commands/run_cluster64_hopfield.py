@@ -25,6 +25,7 @@ from viper.references import (
     GitSource,
     HuggingFaceFileRef,
     LocalFileRef,
+    ResolvedRunRef,
     ViperCloudFileRef,
 )
 from viper.repository import read_source
@@ -83,16 +84,44 @@ def _cloud_destination(root: Path) -> ViperCloudDestination:
 def _cloud_backed_reference(root: Path, result: RunResult) -> dict[str, Any]:
     """Return a verified cloud-backed reference for one terminal Viper run."""
     reference = result.reference
+    return _cloud_backed_reference_from_ref(root, reference)
+
+
+def _cloud_backed_reference_from_ref(
+    root: Path, reference: ResolvedRunRef
+) -> dict[str, Any]:
+    """Return a verified cloud-backed reference from an immutable run reference."""
     if isinstance(
         reference.stored_at, (GcsFileRef, HuggingFaceFileRef, ViperCloudFileRef)
     ):
         return reference.model_dump(mode="json")
     if not isinstance(reference.stored_at, LocalFileRef):
         raise RuntimeError("cluster64 pipeline produced an unsupported run reference")
-    promoted = execution.promote_run_to_cloud(
-        root, result.path, _cloud_destination(root)
-    )
+    promoted = execution.promote_run_to_cloud(root, reference, _cloud_destination(root))
     return promoted.model_dump(mode="json")
+
+
+def _resolved_run_path(root: Path, selected: Path) -> Path:
+    """Resolve a terminal Viper run record from a file or run directory."""
+    path = selected if selected.is_absolute() else root / selected
+    if path.is_dir():
+        path = path / "resolved.yaml"
+    if path.name != "resolved.yaml":
+        raise ValueError(
+            f"reused run must point to resolved.yaml or its directory: {path}"
+        )
+    return path
+
+
+def _reuse_run_reference(root: Path, selected: Path) -> tuple[str, Any, dict[str, Any]]:
+    """Resolve one completed Viper run and return its ID, reference, and cloud ref."""
+    path = _resolved_run_path(root, selected)
+    reference = execution.resolve_run_reference(root, path)
+    return (
+        path.parent.name,
+        reference,
+        _cloud_backed_reference_from_ref(root, reference),
+    )
 
 
 def _run_directory(root: Path, result_path: Path) -> Path:
@@ -245,13 +274,17 @@ def _publish_scoring_truth(
     )
 
 
-def execute_cluster64_pipeline(
+def execute_cluster64_pipeline(  # noqa: C901
     root: Path,
     device_type: str = "mps",
     variant_keys: tuple[str, ...] | None = None,
     experiment_id: str = "k562_cluster64_hopfield_rotation_free_fit_only_mps_k1600",
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
+    coefficient_run: Path | None = None,
+    response_base_run: Path | None = None,
+    multiplex_run: Path | None = None,
+    ctrl19_run: Path | None = None,
     benchmark_id: str = "cluster64_hopfield",
     threshold: float = 0.0,
 ) -> dict[str, Any]:
@@ -300,23 +333,32 @@ def execute_cluster64_pipeline(
     print("\n=======================================================")
     print("STEP 1: Extracting fit/tune coefficients from response bundle...")
     print("=======================================================")
-    coefficient_experiment = (
-        declare_coefficient_targets_from_response_bundle_experiment(
-            response_target_bundle=response_targets
+    if coefficient_run is None:
+        coefficient_experiment = (
+            declare_coefficient_targets_from_response_bundle_experiment(
+                response_target_bundle=response_targets
+            )
         )
-    )
-    coefficient_result = execution.run(
-        plan(experiment=coefficient_experiment, source=source, env=environment),
-        repository_root=root,
-    )
-    if coefficient_result.status != "succeeded":
-        raise RuntimeError(
-            f"coefficient target extraction failed: {coefficient_result.status}"
+        coefficient_result = execution.run(
+            plan(experiment=coefficient_experiment, source=source, env=environment),
+            repository_root=root,
         )
-    coefficient_target_run_id = coefficient_result.path.parent.name
-    coefficient_target_cloud_ref = _cloud_backed_reference(root, coefficient_result)
+        if coefficient_result.status != "succeeded":
+            raise RuntimeError(
+                f"coefficient target extraction failed: {coefficient_result.status}"
+            )
+        coefficient_target_run_id = coefficient_result.path.parent.name
+        coefficient_target_reference = coefficient_result.reference
+        coefficient_target_cloud_ref = _cloud_backed_reference(root, coefficient_result)
+    else:
+        (
+            coefficient_target_run_id,
+            coefficient_target_reference,
+            coefficient_target_cloud_ref,
+        ) = _reuse_run_reference(root, coefficient_run)
+        print(f"Reusing coefficient-target run: {coefficient_target_run_id}")
     coefficient_targets = run_artifact(
-        coefficient_result.reference,
+        coefficient_target_reference,
         StageArtifactRef(
             stage_id="extract_coefficient_targets",
             artifact_name="coefficient_targets",
@@ -328,22 +370,29 @@ def execute_cluster64_pipeline(
     print("\n=======================================================")
     print("STEP 2: Extracting unrotated response-target base...")
     print("=======================================================")
-    response_base_experiment = declare_response_target_base_from_bundle_experiment(
-        response_target_bundle=response_targets,
-        response_target_bundle_metadata=response_targets_metadata,
-    )
-    response_base_result = execution.run(
-        plan(experiment=response_base_experiment, source=source, env=environment),
-        repository_root=root,
-    )
-    if response_base_result.status != "succeeded":
-        raise RuntimeError(
-            f"response target base extraction failed: {response_base_result.status}"
+    if response_base_run is None:
+        response_base_experiment = declare_response_target_base_from_bundle_experiment(
+            response_target_bundle=response_targets,
+            response_target_bundle_metadata=response_targets_metadata,
         )
-    response_base_run_id = response_base_result.path.parent.name
-    response_base_cloud_ref = _cloud_backed_reference(root, response_base_result)
+        response_base_result = execution.run(
+            plan(experiment=response_base_experiment, source=source, env=environment),
+            repository_root=root,
+        )
+        if response_base_result.status != "succeeded":
+            raise RuntimeError(
+                f"response target base extraction failed: {response_base_result.status}"
+            )
+        response_base_run_id = response_base_result.path.parent.name
+        response_base_reference = response_base_result.reference
+        response_base_cloud_ref = _cloud_backed_reference(root, response_base_result)
+    else:
+        response_base_run_id, response_base_reference, response_base_cloud_ref = (
+            _reuse_run_reference(root, response_base_run)
+        )
+        print(f"Reusing response-base run: {response_base_run_id}")
     response_target_base = run_artifact(
-        response_base_result.reference,
+        response_base_reference,
         StageArtifactRef(
             stage_id="extract_response_target_base",
             artifact_name="response_target_base",
@@ -352,7 +401,7 @@ def execute_cluster64_pipeline(
         data_role="training",
     )
     response_target_base_metadata = run_artifact(
-        response_base_result.reference,
+        response_base_reference,
         StageArtifactRef(
             stage_id="extract_response_target_base",
             artifact_name="response_target_base_metadata",
@@ -422,22 +471,31 @@ def execute_cluster64_pipeline(
         ridge_scale=100_000.0,
     )
 
-    multiplex_experiment = declare_multiplex_diffusion_experiment(
-        multiplex_sources,
-        family_config=family_config,
-        experiment_id="k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64",
-    )
-    multiplex_plan = plan(
-        experiment=multiplex_experiment,
-        source=source,
-        env=environment,
-    )
-    multiplex_result = execution.run(multiplex_plan, repository_root=root)
-    multiplex_run_id = multiplex_result.path.parent.name
-    multiplex_cloud_ref = _cloud_backed_reference(root, multiplex_result)
-    print("Multiplex Diffusion & Family64 completed.")
-    print(f"  Run ID: {multiplex_run_id}")
-    print(f"  Status: {multiplex_result.status}")
+    if multiplex_run is None:
+        multiplex_experiment = declare_multiplex_diffusion_experiment(
+            multiplex_sources,
+            family_config=family_config,
+            experiment_id=(
+                "k562_multiplex_graph_diffusion_and_family64_direct_whiten_svd64"
+            ),
+        )
+        multiplex_plan = plan(
+            experiment=multiplex_experiment,
+            source=source,
+            env=environment,
+        )
+        multiplex_result = execution.run(multiplex_plan, repository_root=root)
+        multiplex_run_id = multiplex_result.path.parent.name
+        multiplex_reference = multiplex_result.reference
+        multiplex_cloud_ref = _cloud_backed_reference(root, multiplex_result)
+        print("Multiplex Diffusion & Family64 completed.")
+        print(f"  Run ID: {multiplex_run_id}")
+        print(f"  Status: {multiplex_result.status}")
+    else:
+        multiplex_run_id, multiplex_reference, multiplex_cloud_ref = (
+            _reuse_run_reference(root, multiplex_run)
+        )
+        print(f"Reusing Multiplex Diffusion & Family64 run: {multiplex_run_id}")
 
     print("\n=======================================================")
     print("STEP 4: Publishing benchmark scoring truth...")
@@ -445,7 +503,7 @@ def execute_cluster64_pipeline(
     benchmark_test, scoring_truth = _publish_scoring_truth(root, source, environment)
 
     family64_artifact = run_artifact(
-        multiplex_result.reference,
+        multiplex_reference,
         StageArtifactRef(stage_id="build_multiplex_family64", artifact_name="prior"),
         path="inputs/hopfield/family64.npz",
         data_role="training",
@@ -453,27 +511,34 @@ def execute_cluster64_pipeline(
     print("\n=======================================================")
     print("STEP 5: Rebuilding ctrl19 holdout from coherent family64...")
     print("=======================================================")
-    ctrl19_experiment = declare_ctrl19_holdout_experiment(
-        control_state=require_canonical_input(
-            root, "control_state", Paths.CONTROL_STATE, "training"
-        ),
-        perturbation_splits=require_canonical_input(
-            root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
-        ),
-        family64=family64_artifact,
-        config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
-        experiment_id="k562_control_state_holdout_unrotated_direct_whiten_svd64",
-    )
-    ctrl19_result = execution.run(
-        plan(experiment=ctrl19_experiment, source=source, env=environment),
-        repository_root=root,
-    )
-    if ctrl19_result.status != "succeeded":
-        raise RuntimeError(f"ctrl19 holdout rebuild failed: {ctrl19_result.status}")
-    ctrl19_run_id = ctrl19_result.path.parent.name
-    ctrl19_cloud_ref = _cloud_backed_reference(root, ctrl19_result)
+    if ctrl19_run is None:
+        ctrl19_experiment = declare_ctrl19_holdout_experiment(
+            control_state=require_canonical_input(
+                root, "control_state", Paths.CONTROL_STATE, "training"
+            ),
+            perturbation_splits=require_canonical_input(
+                root, "perturbation_splits", Paths.PERTURBATION_SPLITS, "training"
+            ),
+            family64=family64_artifact,
+            config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
+            experiment_id="k562_control_state_holdout_unrotated_direct_whiten_svd64",
+        )
+        ctrl19_result = execution.run(
+            plan(experiment=ctrl19_experiment, source=source, env=environment),
+            repository_root=root,
+        )
+        if ctrl19_result.status != "succeeded":
+            raise RuntimeError(f"ctrl19 holdout rebuild failed: {ctrl19_result.status}")
+        ctrl19_run_id = ctrl19_result.path.parent.name
+        ctrl19_reference = ctrl19_result.reference
+        ctrl19_cloud_ref = _cloud_backed_reference(root, ctrl19_result)
+    else:
+        ctrl19_run_id, ctrl19_reference, ctrl19_cloud_ref = _reuse_run_reference(
+            root, ctrl19_run
+        )
+        print(f"Reusing ctrl19 holdout run: {ctrl19_run_id}")
     ctrl19_holdout = run_artifact(
-        ctrl19_result.reference,
+        ctrl19_reference,
         StageArtifactRef(
             stage_id="predict_ctrl19_holdout",
             artifact_name="ctrl19_holdout",
@@ -482,7 +547,7 @@ def execute_cluster64_pipeline(
         data_role="training",
     )
     ctrl19_holdout_metadata = run_artifact(
-        ctrl19_result.reference,
+        ctrl19_reference,
         StageArtifactRef(
             stage_id="predict_ctrl19_holdout",
             artifact_name="ctrl19_holdout_metadata",
@@ -625,6 +690,10 @@ def main() -> None:
     parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="mps")
     parser.add_argument("--response-targets", type=Path)
     parser.add_argument("--response-targets-metadata", type=Path)
+    parser.add_argument("--coefficient-run", type=Path)
+    parser.add_argument("--response-base-run", type=Path)
+    parser.add_argument("--multiplex-run", type=Path)
+    parser.add_argument("--ctrl19-run", type=Path)
     parser.add_argument("--benchmark-id", default="cluster64_hopfield")
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
@@ -650,6 +719,10 @@ def main() -> None:
         experiment_id=args.experiment_id,
         response_targets_path=args.response_targets,
         response_targets_metadata_path=args.response_targets_metadata,
+        coefficient_run=args.coefficient_run,
+        response_base_run=args.response_base_run,
+        multiplex_run=args.multiplex_run,
+        ctrl19_run=args.ctrl19_run,
         benchmark_id=args.benchmark_id,
         threshold=args.threshold,
     )
