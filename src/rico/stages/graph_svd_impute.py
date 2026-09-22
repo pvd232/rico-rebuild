@@ -134,7 +134,7 @@ def train_graph_svd_imputer(
     save_resume_state(
         context.outputs["resume_state"],
         ResumeState(
-            optimizer_state={},
+            optimizer_state={"state": {}, "param_groups": []},
             main_process_rng=capture_main_process_rng(
                 context.numpy_generators,
                 capture_legacy_global=True,
