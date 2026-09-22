@@ -68,7 +68,7 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> HopfieldArrays:
     """Load the explicit source artifacts shared by H7 model stages."""
     if "cluster64_descriptors" in context.inputs:
-        from rico.domain.unrotated import load_cluster64_hopfield_arrays
+        from rico.domain.cluster64 import load_cluster64_hopfield_arrays
 
         return load_cluster64_hopfield_arrays(
             cluster64_descriptors_path=context.inputs["cluster64_descriptors"],
