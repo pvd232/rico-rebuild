@@ -87,6 +87,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             family64_scale=1.4,
         ),
         train=HopfieldTrainingConfig(
+            fast_cuda=True,
             epochs=90,
             train_splits=("fit",),
             prediction_memory_splits=("fit",),
@@ -96,6 +97,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             bank_posterior_weight=0.0,
         ),
         infer=HopfieldInferenceConfig(
+            fast_cuda=True,
             topk=960,
             adaptive_uncertainty_enabled=True,
             adaptive_tau_min=0.050,
