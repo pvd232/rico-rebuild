@@ -15,6 +15,7 @@ from viper.authoring import (
 from viper.metrics import max, measure
 from viper.outputs import OutputDraft, StageOutputs, output
 
+from rico.artifact_loaders.path_bundle import load as load_bundle
 from rico.artifact_loaders.path_file import load as load_path
 from rico.artifact_loaders.resume_state import load as load_resume_state
 from rico.domain.hopfield import (
@@ -109,7 +110,7 @@ def declare_graph_svd_impute_experiment(
         stage_id="build_graph_svd_imputed_descriptors",
         config=GraphSVDImputeBuildConfig(device="cuda"),
         inputs={
-            "model": hopfield_training.outputs["model"],
+            "model": selection.outputs["model"],
             "cluster64_descriptors": sources.cluster64_descriptors,
             "family64": sources.family64,
             "gene_catalog": sources.gene_catalog,
@@ -183,7 +184,7 @@ def declare_graph_svd_impute_experiment(
             ),
             checkpoints=output(
                 path="hopfield/training/checkpoints",
-                loader=load_path,
+                loader=load_bundle,
                 data_role="training",
                 kind="bundle",
             ),
