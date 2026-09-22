@@ -1,4 +1,4 @@
-"""Domain logic for clean, rotation-free Hopfield query representations."""
+"""Domain logic for the frozen 192D cluster64 descriptor representation."""
 
 from __future__ import annotations
 
@@ -36,41 +36,6 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 # Metadata & Build Dataclasses
 # ---------------------------------------------------------------------------
-
-
-class UnrotatedDescriptorMetadata(BaseModel):
-    """Bind 147D rotation-free descriptor rows to exact axes and input digests."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    schema_version: Literal[1] = 1
-    method: Literal["direct_unrotated_svd_family64_v1"] = (
-        "direct_unrotated_svd_family64_v1"
-    )
-    hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_and_tune"
-    dimensions: Literal[147] = 147
-    control_dimensions: Literal[19] = 19
-    svd_dimensions: Literal[64] = 64
-    family_dimensions: Literal[64] = 64
-    fit_count: int = Field(gt=0)
-    tune_count: int = Field(gt=0)
-    hold_count: int = Field(gt=0)
-    fit_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    tune_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    hold_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    descriptor_sha256: dict[str, str]
-    family64_scale: float = Field(default=1.3, ge=0.1, le=5.0)
-    knn_k: int = Field(default=16, ge=1)
-    knn_temperature: float = Field(default=0.20, gt=0.0)
-
-
-@dataclass(frozen=True, slots=True)
-class UnrotatedDescriptorBuild:
-    """Carry split 147D feature rows and their metadata."""
-
-    arrays: dict[str, np.ndarray]
-    metadata: UnrotatedDescriptorMetadata
 
 
 class Cluster64DescriptorMetadata(BaseModel):
@@ -254,164 +219,8 @@ def _estimate_hold_svd_ridge(
 # ---------------------------------------------------------------------------
 # 147D Unrotated Query Construction
 # ---------------------------------------------------------------------------
-
-
-def build_unrotated_descriptors(
-    *,
-    response_targets_path: Path,
-    core83_path: Path,
-    family64_path: Path,
-    method: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval",
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_and_tune",
-    knn_k: int = 16,
-    knn_temperature: float = 0.20,
-    family64_scale: float = 1.3,
-    ridge_penalty: float = 1.0,
-) -> UnrotatedDescriptorBuild:
-    """Build the clean 147D rotation-free Hopfield query space."""
-    targets = _read_npz(response_targets_path)
-    core83 = _read_npz(core83_path)
-    family = _read_npz(family64_path)
-
-    # 1. Fit coefficient-space SVD basis
-    (
-        proj_fit,
-        proj_tune,
-        basis_top64,
-        coefficient_fit,
-        coefficient_tune,
-    ) = _fit_coefficient_svd_tail(targets)
-
-    # 2. Extract 19D ctrl19 features
-    ctrl19_hold_key = (
-        "core83_hold_proxy" if "core83_hold_proxy" in core83 else "core83_hold"
-    )
-    ctrl19 = {
-        "fit": np.asarray(core83["core83_fit"][:, :19], dtype=np.float32),
-        "tune": np.asarray(core83["core83_tune"][:, :19], dtype=np.float32),
-        "hold": np.asarray(core83[ctrl19_hold_key][:, :19], dtype=np.float32),
-    }
-
-    # 3. Extract 64D family prior
-    raw_fam = _extract_family64(family)
-
-    # 4. Estimate holdout 64D coefficient-SVD response coordinates
-    if method == "knn_retrieval":
-        proj_hold = _estimate_hold_svd_knn(
-            raw_fam=raw_fam,
-            proj_fit=proj_fit,
-            proj_tune=proj_tune,
-            retrieval_pool=retrieval_pool,
-            knn_k=knn_k,
-            knn_temperature=knn_temperature,
-        )
-    else:
-        proj_hold = _estimate_hold_svd_ridge(
-            x_control=ctrl19,
-            coefficient_fit=coefficient_fit,
-            coefficient_tune=coefficient_tune,
-            basis_top64=basis_top64,
-            ridge_penalty=ridge_penalty,
-        )
-
-    # 5. Build and standardize 83D unrotated core (19D ctrl19 + 64D SVD)
-    raw_core_unrot = {
-        "fit": np.concatenate([ctrl19["fit"], proj_fit], axis=1),
-        "tune": np.concatenate([ctrl19["tune"], proj_tune], axis=1),
-        "hold": np.concatenate([ctrl19["hold"], proj_hold], axis=1),
-    }
-    std_core = _standardize(raw_core_unrot)
-
-    # 6. Normalize family64 with scaling factor
-    std_fam = _standardize(raw_fam, scale=float(family64_scale))
-
-    # 7. Concatenate into clean 147D query space: [83D core | 64D family]
-    feature = {
-        "feature_fit": np.concatenate([std_core["fit"], std_fam["fit"]], axis=1).astype(
-            np.float32
-        ),
-        "feature_tune": np.concatenate(
-            [std_core["tune"], std_fam["tune"]], axis=1
-        ).astype(np.float32),
-        "feature_hold_proxy": np.concatenate(
-            [std_core["hold"], std_fam["hold"]], axis=1
-        ).astype(np.float32),
-        "perts_fit": np.asarray(targets["perts_fit"]).astype(str),
-        "perts_tune": np.asarray(targets["perts_tune"]).astype(str),
-        "perts_hold": np.asarray(targets["perts_hold"]).astype(str),
-    }
-
-    metadata = UnrotatedDescriptorMetadata(
-        fit_count=int(feature["feature_fit"].shape[0]),
-        tune_count=int(feature["feature_tune"].shape[0]),
-        hold_count=int(feature["feature_hold_proxy"].shape[0]),
-        fit_perturbations_sha256=ordered_strings_sha256(
-            tuple(feature["perts_fit"].tolist())
-        ),
-        tune_perturbations_sha256=ordered_strings_sha256(
-            tuple(feature["perts_tune"].tolist())
-        ),
-        hold_perturbations_sha256=ordered_strings_sha256(
-            tuple(feature["perts_hold"].tolist())
-        ),
-        descriptor_sha256={
-            "fit": typed_array_sha256(feature["feature_fit"]),
-            "tune": typed_array_sha256(feature["feature_tune"]),
-            "hold_proxy": typed_array_sha256(feature["feature_hold_proxy"]),
-        },
-        family64_scale=float(family64_scale),
-        hold_prediction_mode=method,
-        retrieval_pool=retrieval_pool,
-        knn_k=knn_k,
-        knn_temperature=float(knn_temperature),
-    )
-
-    return UnrotatedDescriptorBuild(arrays=feature, metadata=metadata)
-
-
-def write_unrotated_descriptors(
-    destination: Path,
-    metadata_destination: Path,
-    build: UnrotatedDescriptorBuild,
-) -> None:
-    """Persist 147D unrotated descriptors and metadata atomically."""
-    write_deterministic_npz(destination, **build.arrays)
-    write_bytes_atomic(metadata_destination, model_json_bytes(build.metadata))
-
-
+# 192D Cluster64 Query Construction
 # ---------------------------------------------------------------------------
-# 192D Cluster-Prob Query Construction
-# ---------------------------------------------------------------------------
-
-
-def _validate_cluster_probabilities(
-    cluster_prob: dict[str, np.ndarray],
-    expected_cluster_dimensions: int | None,
-) -> int:
-    """Return the shared cluster probability width after contract checks."""
-    cluster_dimensions: int | None = None
-    for split, arr in cluster_prob.items():
-        if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
-            raise ValueError(f"cluster_probability_{split} must be a non-empty matrix")
-        if cluster_dimensions is None:
-            cluster_dimensions = int(arr.shape[1])
-        elif arr.shape[1] != cluster_dimensions:
-            raise ValueError(
-                f"cluster_probability_{split} width is {arr.shape[1]}, "
-                f"expected {cluster_dimensions}"
-            )
-        if not np.isfinite(arr).all():
-            raise ValueError(f"cluster_probability_{split} contains non-finite values")
-    if cluster_dimensions is None:
-        raise ValueError("cluster_probability inputs are missing")
-    if expected_cluster_dimensions is not None and (
-        cluster_dimensions != expected_cluster_dimensions
-    ):
-        raise ValueError(
-            f"cluster_probability width is {cluster_dimensions}, "
-            f"expected {expected_cluster_dimensions}"
-        )
-    return cluster_dimensions
 
 
 def build_cluster64_descriptors(
@@ -651,22 +460,6 @@ def _load_descriptor_hopfield_arrays(
         bundle_digest=bundle_digest,
         response_target_bundle_id=metadata.bundle_id,
         source_digests=source_digests,
-    )
-
-
-def load_unrotated_hopfield_arrays(
-    *,
-    unrotated_descriptors_path: Path,
-    response_targets_path: Path,
-    response_targets_metadata_path: Path,
-) -> HopfieldArrays:
-    """Assemble 147D query rows and training targets from unrotated descriptors."""
-    return _load_descriptor_hopfield_arrays(
-        descriptors_path=unrotated_descriptors_path,
-        descriptor_source_key="unrotated_descriptors",
-        variant_id="unrotated_147d_hopfield",
-        response_targets_path=response_targets_path,
-        response_targets_metadata_path=response_targets_metadata_path,
     )
 
 
