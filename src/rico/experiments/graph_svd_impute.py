@@ -17,12 +17,18 @@ from viper.outputs import OutputDraft, StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.artifact_loaders.resume_state import load as load_resume_state
-from rico.domain.hopfield import HopfieldEvaluationConfig
+from rico.domain.hopfield import (
+    HopfieldConstructionConfig,
+    HopfieldEvaluationConfig,
+)
 from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
 from rico.experiments.hopfield import (
     HOLD_PEARSON_DELTA,
+    TUNE_CORRELATION,
+    HopfieldConstructionOutputs,
     HopfieldEvaluationOutputs,
     HopfieldInferenceOutputs,
+    HopfieldTrainingOutputs,
 )
 from rico.stages.graph_svd_impute import (
     GraphSVDImputeBuildConfig,
@@ -31,7 +37,12 @@ from rico.stages.graph_svd_impute import (
     graph_svd_tune_correlation,
     train_graph_svd_imputer,
 )
-from rico.stages.hopfield import evaluate_hopfield, infer_hopfield
+from rico.stages.hopfield import (
+    construct_hopfield,
+    evaluate_hopfield,
+    infer_hopfield,
+    train_hopfield,
+)
 
 
 GRAPH_SVD_TUNE = measure(graph_svd_tune_correlation)
@@ -43,7 +54,6 @@ class GraphSVDImputeSources:
     family64: StageInputDraft
     response_targets: StageInputDraft
     response_targets_metadata: StageInputDraft
-    frozen_hopfield_model: StageInputDraft
     gene_catalog: StageInputDraft
     ppi_spectral: StageInputDraft
     joung_tfatlas: StageInputDraft
@@ -99,7 +109,7 @@ def declare_graph_svd_impute_experiment(
         stage_id="build_graph_svd_imputed_descriptors",
         config=GraphSVDImputeBuildConfig(device="cuda"),
         inputs={
-            "model": selection.outputs["model"],
+            "model": hopfield_training.outputs["model"],
             "cluster64_descriptors": sources.cluster64_descriptors,
             "family64": sources.family64,
             "gene_catalog": sources.gene_catalog,
@@ -122,15 +132,83 @@ def declare_graph_svd_impute_experiment(
         ),
     )
 
+    model_inputs = {
+        "cluster64_descriptors": descriptors.outputs["cluster64_descriptors"],
+        "response_targets": sources.response_targets,
+        "response_targets_metadata": sources.response_targets_metadata,
+    }
+
+    construction = stage(
+        construct_hopfield,
+        stage_id="construct_hopfield",
+        config=HopfieldConstructionConfig(),
+        inputs=model_inputs,
+        outputs=HopfieldConstructionOutputs[OutputDraft](
+            initialized_encoder=output(
+                path="hopfield/construction/initialized_encoder.pt",
+                loader=load_path,
+                data_role="training",
+            ),
+            memory_layout=output(
+                path="hopfield/construction/memory_layout.npz",
+                loader=load_path,
+                data_role="training",
+            ),
+            construction_record=output(
+                path="hopfield/construction/construction.json",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+    )
+
+    hopfield_training = stage(
+        train_hopfield,
+        stage_id="train_hopfield",
+        config=baseline.train.model_copy(update={"device": "cuda"}),
+        inputs={
+            **model_inputs,
+            "initialized_encoder": construction.outputs["initialized_encoder"],
+        },
+        outputs=HopfieldTrainingOutputs[OutputDraft](
+            model=output(
+                path="hopfield/training/accepted_encoder.pt",
+                loader=load_path,
+                data_role="training",
+            ),
+            resume_state=output(
+                path="hopfield/training/resume_state.pt",
+                loader=load_resume_state,
+                data_role="training",
+            ),
+            checkpoints=output(
+                path="hopfield/training/checkpoints",
+                loader=load_path,
+                data_role="training",
+                kind="bundle",
+            ),
+            training_record=output(
+                path="hopfield/training/training.json",
+                loader=load_path,
+                data_role="training",
+            ),
+            training_log=output(
+                path="hopfield/training/training.jsonl",
+                loader=load_path,
+                data_role="training",
+            ),
+        ),
+        metrics=(TUNE_CORRELATION,),
+        objective=max(TUNE_CORRELATION),
+    )
+
     inference = stage(
         infer_hopfield,
         stage_id="infer_hopfield",
         config=baseline.infer.model_copy(update={"device": "cuda"}),
         inputs={
-            "cluster64_descriptors": descriptors.outputs["cluster64_descriptors"],
-            "response_targets": sources.response_targets,
-            "response_targets_metadata": sources.response_targets_metadata,
-            "model": sources.frozen_hopfield_model,
+            **model_inputs,
+            "model": hopfield_training.outputs["model"],
         },
         outputs=HopfieldInferenceOutputs[OutputDraft](
             predictions=output(
@@ -180,8 +258,15 @@ def declare_graph_svd_impute_experiment(
         variants=(
             variant(
                 "graph_svd_hold_impute",
-                stages=(selection, descriptors, inference, evaluation),
-                estimator=selection.outputs["model"],
+                stages=(
+                    selection,
+                    descriptors,
+                    construction,
+                    hopfield_training,
+                    inference,
+                    evaluation,
+                ),
+                estimator=hopfield_training.outputs["model"],
             ),
         ),
         replicates=(replicate(seed=123_457),),

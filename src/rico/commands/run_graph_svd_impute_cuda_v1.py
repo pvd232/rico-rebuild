@@ -162,7 +162,6 @@ def execute(root: Path) -> dict[str, object]:
             family64=family64,
             response_targets=response_targets,
             response_targets_metadata=response_metadata,
-            frozen_hopfield_model=frozen_model,
             gene_catalog=require_canonical_input(
                 root, "gene_catalog", Paths.GENE_CATALOG, "training"
             ),
@@ -209,7 +208,7 @@ def execute(root: Path) -> dict[str, object]:
         "frozen_response_run": "01M344VR2EWNEAZCD7HM9E88A3",
         "frozen_family64_run": "01M344GRWFYRET68KY8RQCFRZA",
         "recomputed_direct_svd": False,
-        "retrained_hopfield": False,
+        "retrained_hopfield": True,
     }
     print(json.dumps(payload, indent=2))
     return payload
