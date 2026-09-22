@@ -9,6 +9,7 @@ from pathlib import Path
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
+from viper.benchmark import at_least, benchmark
 from viper.references import GitFileRef, GitSource, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
@@ -17,6 +18,7 @@ from rico.commands.run_cluster64_hopfield import (
     _load_pearson_delta_report,
     _publish_scoring_truth,
 )
+from rico.experiments.hopfield import HOLD_PEARSON_DELTA
 from rico.experiments.qkv_graph import QKVGraphSources, declare_qkv_graph_experiment
 from rico.stages.qkv_graph import QKVTrainConfig
 
@@ -125,8 +127,21 @@ def execute(root: Path) -> dict[str, object]:
         config=QKVTrainConfig(device="cuda"),
         experiment_id="rico_rotation_free_cuda_v1_qkv",
     )
+    selected_benchmark = benchmark(
+        benchmark_id="rico_rotation_free_cuda_v1_qkv_benchmark",
+        eval_id="qkv_graph",
+        test=benchmark_test,
+        splits={"scoring_truth": scoring_truth},
+        metrics=(HOLD_PEARSON_DELTA,),
+        criteria=(at_least(HOLD_PEARSON_DELTA, 0.0),),
+    )
     result = execution.run(
-        plan(experiment=experiment, source=source, env=environment),
+        plan(
+            experiment=experiment,
+            benchmark=selected_benchmark,
+            source=source,
+            env=environment,
+        ),
         repository_root=root,
     )
     if result.status != "succeeded":
