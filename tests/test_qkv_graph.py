@@ -4,7 +4,7 @@ import numpy as np
 import torch
 
 from rico.domain.qkv_graph import (
-    AsymmetricQKVGraphModel,
+    AsymmetricQKVRetriever,
     QKVGraphConfig,
     build_proxy_query_descriptors,
     qkv_training_loss,
@@ -16,7 +16,7 @@ def _features(rows: int, seed: int) -> np.ndarray:
     return rng.normal(size=(rows, 192)).astype(np.float32)
 
 
-def test_proxy_query_descriptors_preserve_non_svd_blocks() -> None:
+def test_proxy_query_descriptors_preserve_deployable_blocks() -> None:
     fit = _features(12, 1)
     tune = _features(5, 2)
     hold = _features(4, 3)
@@ -35,7 +35,7 @@ def test_proxy_query_descriptors_preserve_non_svd_blocks() -> None:
     assert not np.array_equal(built["fit"][:, 64:128], fit[:, 64:128])
 
 
-def test_qkv_model_forward_shapes() -> None:
+def test_asymmetric_retriever_shapes_and_normalizes_attention() -> None:
     torch.manual_seed(0)
     config = QKVGraphConfig(
         d_model=32,
@@ -43,27 +43,19 @@ def test_qkv_model_forward_shapes() -> None:
         transformer_layers=1,
         feedforward_dim=64,
         latent_dim=24,
-        value_dim=20,
         topk=5,
         dropout=0.0,
     )
-    model = AsymmetricQKVGraphModel(coefficient_dim=16, config=config)
+    model = AsymmetricQKVRetriever(config)
     query = torch.randn(3, 192)
     key = torch.randn(10, 192)
-    coefficients = torch.randn(10, 16)
-    deltas = torch.randn(10, 30)
-    decoder = torch.randn(30, 16)
 
-    prediction, coefficient_prediction, weights = model(
-        query,
-        key,
-        coefficients,
-        deltas,
-        decoder,
-    )
-    assert prediction.shape == (3, 30)
-    assert coefficient_prediction.shape == (3, 16)
+    q, k, weights, max_similarity = model.retrieval(query, key)
+
+    assert q.shape == (3, 24)
+    assert k.shape == (10, 24)
     assert weights.shape == (3, 10)
+    assert max_similarity.shape == (3, 1)
     torch.testing.assert_close(weights.sum(dim=1), torch.ones(3))
 
 
@@ -75,24 +67,19 @@ def test_qkv_training_loss_is_finite() -> None:
         transformer_layers=1,
         feedforward_dim=64,
         latent_dim=24,
-        value_dim=20,
         topk=5,
         dropout=0.0,
     )
-    model = AsymmetricQKVGraphModel(coefficient_dim=16, config=config)
+    model = AsymmetricQKVRetriever(config)
     query = torch.randn(10, 192)
     key = torch.randn(10, 192)
     coefficients = torch.randn(10, 16)
-    deltas = torch.randn(10, 30)
-    decoder = torch.randn(30, 16)
 
     loss, parts = qkv_training_loss(
         model,
         query_features=query,
         key_features=key,
         coefficients=coefficients,
-        matched_deltas=deltas,
-        response_decoder=decoder,
         config=config,
     )
     assert torch.isfinite(loss)
