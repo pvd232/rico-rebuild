@@ -286,6 +286,32 @@ def _fit_distribution_mlp(
     return probabilities, weights, best_epoch, best_tune
 
 
+def _mean_cluster_targets_by_perturbation(
+    targets: np.ndarray,
+    cell_perturbations: np.ndarray,
+    perturbations: tuple[str, ...],
+) -> np.ndarray:
+    """Aggregate cell-level cluster targets in one indexed reduction."""
+    row_by_perturbation = {name: row for row, name in enumerate(perturbations)}
+    groups = np.fromiter(
+        (row_by_perturbation.get(str(name), -1) for name in cell_perturbations),
+        dtype=np.int64,
+        count=cell_perturbations.size,
+    )
+    if np.any(groups < 0):
+        missing = np.unique(cell_perturbations[groups < 0]).astype(str).tolist()
+        raise ValueError(f"cluster targets contain unexpected perturbations: {missing[:8]}")
+    sums = np.zeros((len(perturbations), targets.shape[1]), dtype=np.float32)
+    np.add.at(sums, groups, targets)
+    counts = np.bincount(groups, minlength=len(perturbations))
+    if np.any(counts == 0):
+        missing = [
+            perturbations[index] for index in np.flatnonzero(counts == 0).tolist()
+        ]
+        raise ValueError(f"cluster targets lack perturbations: {missing[:8]}")
+    return (sums / counts[:, None]).astype(np.float32)
+
+
 def build_ctrl19_holdout(
     *,
     control_state: Path,
@@ -320,31 +346,18 @@ def build_ctrl19_holdout(
     )
 
     assert len(splits.fit) == ctrl_fit.shape[0] == features["fit"].shape[0]
-    fit_pert_names = [label for label in splits.fit]
-    target_fit_by_pert = np.zeros(
-        (len(splits.fit), target_fit.shape[1]), dtype=np.float32
+    target_fit_by_pert = _mean_cluster_targets_by_perturbation(
+        target_fit,
+        fit_cell_pert_names,
+        splits.fit,
+    )
+    target_tune_by_pert = _mean_cluster_targets_by_perturbation(
+        target_tune,
+        tune_cell_pert_names,
+        splits.tune,
     )
     assert target_fit_by_pert.shape == (len(splits.fit), config.clusters)
-
-    for i, name in enumerate(fit_pert_names):
-        pert_cell_indices = np.where(fit_cell_pert_names == name)[0]
-        pert_cell_cnt = len(pert_cell_indices)
-        imputed_cluster_prop = target_fit[pert_cell_indices].sum(axis=0) / pert_cell_cnt
-        target_fit_by_pert[i] = imputed_cluster_prop
-
-    tune_pert_names = [label for label in splits.tune]
-    target_tune_by_pert = np.zeros(
-        (len(splits.tune), target_fit.shape[1]), dtype=np.float32
-    )
     assert target_tune_by_pert.shape == (len(splits.tune), config.clusters)
-
-    for i, name in enumerate(tune_pert_names):
-        pert_cell_indices = np.where(tune_cell_pert_names == name)[0]
-        pert_cell_cnt = len(pert_cell_indices)
-        imputed_cluster_prop = (
-            target_tune[pert_cell_indices].sum(axis=0) / pert_cell_cnt
-        )
-        target_tune_by_pert[i] = imputed_cluster_prop
 
     probabilities, weights, selected_epoch, selected_tune = _fit_distribution_mlp(
         features, target_fit_by_pert, target_tune_by_pert, config
