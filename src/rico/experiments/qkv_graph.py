@@ -60,6 +60,11 @@ def declare_qkv_graph_experiment(
                     loader=load_path,
                     data_role="training",
                 ),
+                "resume_state": output(
+                    path="qkv/training/resume_state.pt",
+                    loader=load_resume_state,
+                    data_role="training",
+                ),
                 "predictions": output(
                     path="qkv/inference/predictions.npz",
                     loader=load_path,
