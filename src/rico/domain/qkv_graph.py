@@ -176,6 +176,20 @@ def _row_correlation_loss(
     return 1.0 - correlation.mean()
 
 
+def build_retrieval_target(
+    coefficients: torch.Tensor,
+    config: QKVGraphConfig,
+) -> torch.Tensor:
+    """Build the fixed coefficient-similarity retrieval target once."""
+    utility = _centered_l2(coefficients) @ _centered_l2(coefficients).T
+    utility.fill_diagonal_(-torch.inf)
+    k_eff = min(config.topk, utility.shape[1] - 1)
+    selected = torch.topk(utility, k=k_eff, dim=1)
+    target_logits = torch.full_like(utility, -torch.inf)
+    target_logits.scatter_(1, selected.indices, selected.values)
+    return torch.softmax(target_logits / config.temperature, dim=1).detach()
+
+
 def qkv_training_loss(
     model: AsymmetricQKVRetriever,
     *,
@@ -183,6 +197,7 @@ def qkv_training_loss(
     key_features: torch.Tensor,
     coefficients: torch.Tensor,
     config: QKVGraphConfig,
+    target: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     """Align deployable FIT queries to rich response-memory keys."""
     _, _, weights, _ = model.retrieval(
@@ -190,14 +205,8 @@ def qkv_training_loss(
         key_features,
         mask_self=True,
     )
-
-    utility = _centered_l2(coefficients) @ _centered_l2(coefficients).T
-    utility.fill_diagonal_(-torch.inf)
-    k_eff = min(config.topk, utility.shape[1] - 1)
-    selected = torch.topk(utility, k=k_eff, dim=1)
-    target_logits = torch.full_like(utility, -torch.inf)
-    target_logits.scatter_(1, selected.indices, selected.values)
-    target = torch.softmax(target_logits / config.temperature, dim=1)
+    if target is None:
+        target = build_retrieval_target(coefficients, config)
     retrieval_kl = functional.kl_div(
         torch.log(weights.clamp_min(1.0e-12)),
         target,
