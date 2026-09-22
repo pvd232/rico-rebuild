@@ -74,7 +74,7 @@ jobs:
 
           echo "paper workspace inputs: OK"
 
-          grep -A2 '^\\[storage\\]' "$PAPER_ROOT/viper.toml"
+          grep -A2 '^\[storage\]' "$PAPER_ROOT/viper.toml"
           grep -q 'destination = "viper://pvd232/rico-rebuild"' "$PAPER_ROOT/viper.toml"
           git -C "$PAPER_ROOT" rev-parse HEAD
 
