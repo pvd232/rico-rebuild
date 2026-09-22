@@ -855,8 +855,12 @@ def _direct_svd64_coefficient_targets(
 ) -> dict[str, np.ndarray]:
     """Project fit and tune response coefficients onto one centered SVD basis."""
     combined = np.concatenate(
-        (coefficients["fit"], coefficients["tune"]), axis=0
-    ).astype(np.float64)
+        (
+            np.asarray(coefficients["fit"], dtype=np.float32),
+            np.asarray(coefficients["tune"], dtype=np.float32),
+        ),
+        axis=0,
+    )
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
     _, singular_values, vt = np.linalg.svd(centered, full_matrices=False)
@@ -867,7 +871,6 @@ def _direct_svd64_coefficient_targets(
             f"{dimensions} response dimensions; got {rank}"
         )
     basis = vt[:rank].T.astype(np.float32)
-    fit_mean = mean.astype(np.float32)
     scale = np.ones((1, rank), dtype=np.float32)
     if whiten:
         scale = np.maximum(
@@ -876,7 +879,7 @@ def _direct_svd64_coefficient_targets(
         )
     return {
         split: np.asarray(
-            ((values.astype(np.float32) - fit_mean) @ basis) / scale,
+            ((np.asarray(values, dtype=np.float32) - mean) @ basis) / scale,
             dtype=np.float32,
         )
         for split, values in coefficients.items()

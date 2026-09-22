@@ -28,6 +28,7 @@ from rico.priors.family64 import (
     JoungAtlasConfig,
     PathwayHallmarkConfig,
     SubcellularConfig,
+    _direct_svd64_coefficient_targets,
     assemble_family64,
     build_gene_family,
     build_joung_tfatlas,
@@ -412,6 +413,32 @@ def test_family64_direct_whiten_svd64_scales_target_coordinates(
     assert whitened.features["tune"].shape == (3, 64)
     assert not np.array_equal(whitened.features["fit"], raw.features["fit"])
     assert np.isfinite(whitened.metadata.tune_coefficient_row_correlation)
+
+
+def test_direct_whiten_svd64_matches_scratch_float32_centering() -> None:
+    rng = np.random.default_rng(17)
+    coefficients = {
+        "fit": rng.normal(size=(68, 75)).astype(np.float32),
+        "tune": rng.normal(size=(7, 75)).astype(np.float32),
+        "hold_proxy": rng.normal(size=(5, 75)).astype(np.float32),
+    }
+    basis_rows = np.concatenate([coefficients["fit"], coefficients["tune"]], axis=0)
+    mean = basis_rows.mean(axis=0, keepdims=True)
+    centered = basis_rows - mean
+    _, singular, vt = np.linalg.svd(centered.astype(np.float64), full_matrices=False)
+    basis = vt[:64].T.astype(np.float32)
+    scale = np.maximum(singular[:64].astype(np.float32), 1.0e-6)
+
+    targets = _direct_svd64_coefficient_targets(coefficients, 64, whiten=True)
+
+    assert np.array_equal(
+        targets["fit"],
+        ((coefficients["fit"] - mean) @ basis / scale).astype(np.float32),
+    )
+    assert np.array_equal(
+        targets["tune"],
+        ((coefficients["tune"] - mean) @ basis / scale).astype(np.float32),
+    )
 
 
 def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
