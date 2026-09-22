@@ -65,3 +65,16 @@ jobs:
           ROOT=/home/machina/rico-qkv-cuda-v1
           cd "$ROOT"
           PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_qkv_cuda_v1             --root "$ROOT"             2>&1 | tee /home/machina/rico_qkv_cuda_v1_latest.log
+
+      - name: Dump QKV Viper failure evidence
+        if: failure()
+        shell: bash
+        run: |
+          ROOT=/home/machina/rico-qkv-cuda-v1
+          echo "=== QKV plan evidence ==="
+          find "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" -type f -maxdepth 8 -print 2>/dev/null | sort || true
+          echo "=== relationship diagnostics ==="
+          grep -R -n -E 'plan\.relationships|relationship|failure|failed|error' \
+            "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" 2>/dev/null || true
+          echo "=== resolved records ==="
+          find "$ROOT/experiments/rico_rotation_free_cuda_v1_qkv" -name 'resolved.yaml' -type f -print -exec cat {} \; 2>/dev/null || true
