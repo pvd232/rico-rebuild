@@ -10,10 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  locate-inputs:
-    name: Locate accepted RICO inputs on L4
+  paper-run:
+    name: Run direct-SVD paper model
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 30
+    timeout-minutes: 120
 
     steps:
       - name: Checkout branch
@@ -22,12 +22,60 @@ jobs:
           ref: paper/direct-svd-cleanup
           fetch-depth: 1
 
-      - name: Locate canonical inputs
+      - name: Validate branch
         shell: bash
         run: |
           set -euxo pipefail
-          for name in             K562_essential_slim_log1p.h5ad             control_program_gene_panel.json             response_program_gene_panel.json             perturbation_splits.json             control_program_bank.npz             control_program_bank.json             gene_catalog.json             split_identity.npz             gene_family.npz             protein_domains.npz             subcellular.npz             corum.npz             pathway_hallmark.npz             ppi_spectral.npz             joung_tfatlas.npz
-          do
-            echo "===== $name ====="
-            find /home/machina/rico -type f -name "$name" -print 2>/dev/null | head -20 || true
-          done
+          nvidia-smi
+          /home/machina/rico/.venv/bin/python -m compileall -q src/rico
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q \
+            tests/test_run_cluster64_hopfield.py \
+            tests/test_cluster64_descriptor_parameterization.py
+
+      - name: Prepare persistent paper workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PAPER_ROOT=/home/machina/rico-paper-direct-svd
+
+          rm -rf "$PAPER_ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$PAPER_ROOT"
+
+          rm -rf "$PAPER_ROOT/inputs"
+          mkdir -p             "$PAPER_ROOT/inputs/atlas"             "$PAPER_ROOT/inputs/panels"             "$PAPER_ROOT/inputs/splits"             "$PAPER_ROOT/inputs/programs"
+
+          ln -s             /home/machina/rico/experiments/k562_atlas_slim_materialization/runs/canonical/01M2V09AYNNNSA244ENZHKSMP8/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad             "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
+
+          ln -s             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/control_program_gene_panel.json"
+
+          ln -s             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/response_program_gene_panel.json"
+
+          ln -s             /home/machina/rico/experiments/k562_perturbation_split_source/runs/canonical/01M2TYYAW133YRDEYQQCAR21PS/artifacts/download_perturbation_splits/perturbation_splits/splits/perturbation_splits.json             "$PAPER_ROOT/inputs/splits/perturbation_splits.json"
+
+          ln -s             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank/programs/control_program_bank.npz             "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
+
+          ln -s             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank_metadata/programs/control_program_bank.json             "$PAPER_ROOT/inputs/programs/control_program_bank.json"
+
+          ln -s /home/machina/rico/inputs/regenerated "$PAPER_ROOT/inputs/regenerated"
+
+          test -f "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
+          test -f "$PAPER_ROOT/inputs/panels/control_program_gene_panel.json"
+          test -f "$PAPER_ROOT/inputs/panels/response_program_gene_panel.json"
+          test -f "$PAPER_ROOT/inputs/splits/perturbation_splits.json"
+          test -f "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
+          test -f "$PAPER_ROOT/inputs/programs/control_program_bank.json"
+          test -f "$PAPER_ROOT/inputs/regenerated/gene_catalog.json"
+
+          echo "paper workspace inputs: OK"
+          git -C "$PAPER_ROOT" rev-parse HEAD
+
+      - name: Execute direct-SVD paper pipeline
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PAPER_ROOT=/home/machina/rico-paper-direct-svd
+          cd "$PAPER_ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python \
+            -m rico.commands.run_direct_svd_paper \
+            --root "$PAPER_ROOT" \
+            2>&1 | tee /home/machina/direct_svd_paper_latest.log
