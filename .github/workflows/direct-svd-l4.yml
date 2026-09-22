@@ -44,19 +44,19 @@ jobs:
           rm -rf "$PAPER_ROOT/inputs"
           mkdir -p             "$PAPER_ROOT/inputs/atlas"             "$PAPER_ROOT/inputs/panels"             "$PAPER_ROOT/inputs/splits"             "$PAPER_ROOT/inputs/programs"
 
-          ln -s             /home/machina/rico/experiments/k562_atlas_slim_materialization/runs/canonical/01M2V09AYNNNSA244ENZHKSMP8/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad             "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
+          ln             /home/machina/rico/experiments/k562_atlas_slim_materialization/runs/canonical/01M2V09AYNNNSA244ENZHKSMP8/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad             "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
 
-          ln -s             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/control_program_gene_panel.json"
+          ln             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/control_program_gene_panel.json"
 
-          ln -s             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/response_program_gene_panel.json"
+          ln             /home/machina/rico/experiments/k562_gene_panel_build_from_verified_sources/runs/canonical/01M2TYYMVY4HSXDTP8DBV1XAK1/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json             "$PAPER_ROOT/inputs/panels/response_program_gene_panel.json"
 
-          ln -s             /home/machina/rico/experiments/k562_perturbation_split_source/runs/canonical/01M2TYYAW133YRDEYQQCAR21PS/artifacts/download_perturbation_splits/perturbation_splits/splits/perturbation_splits.json             "$PAPER_ROOT/inputs/splits/perturbation_splits.json"
+          ln             /home/machina/rico/experiments/k562_perturbation_split_source/runs/canonical/01M2TYYAW133YRDEYQQCAR21PS/artifacts/download_perturbation_splits/perturbation_splits/splits/perturbation_splits.json             "$PAPER_ROOT/inputs/splits/perturbation_splits.json"
 
-          ln -s             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank/programs/control_program_bank.npz             "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
+          ln             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank/programs/control_program_bank.npz             "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
 
-          ln -s             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank_metadata/programs/control_program_bank.json             "$PAPER_ROOT/inputs/programs/control_program_bank.json"
+          ln             /home/machina/rico/experiments/k562_response_reconstruction_from_verified_sources/runs/canonical/01M2V0V06GZ7NXV90YA6W0S9J8/artifacts/build_control_program_bank/control_program_bank_metadata/programs/control_program_bank.json             "$PAPER_ROOT/inputs/programs/control_program_bank.json"
 
-          ln -s /home/machina/rico/inputs/regenerated "$PAPER_ROOT/inputs/regenerated"
+          cp -al /home/machina/rico/inputs/regenerated "$PAPER_ROOT/inputs/regenerated"
 
           test -f "$PAPER_ROOT/inputs/atlas/K562_essential_slim_log1p.h5ad"
           test -f "$PAPER_ROOT/inputs/panels/control_program_gene_panel.json"
@@ -65,6 +65,12 @@ jobs:
           test -f "$PAPER_ROOT/inputs/programs/control_program_bank.npz"
           test -f "$PAPER_ROOT/inputs/programs/control_program_bank.json"
           test -f "$PAPER_ROOT/inputs/regenerated/gene_catalog.json"
+
+          if find "$PAPER_ROOT/inputs" -type l -print -quit | grep -q .; then
+            echo "paper workspace contains forbidden symlinks"
+            find "$PAPER_ROOT/inputs" -type l -print
+            exit 1
+          fi
 
           echo "paper workspace inputs: OK"
 
