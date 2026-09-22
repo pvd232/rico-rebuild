@@ -65,6 +65,7 @@ DEFAULT_VARIANTS: tuple[str, ...] = (
 DEFAULT_EXPERIMENT_ID = (
     "k562_cluster64_hopfield_rotation_free_direct_whiten_fit_only_mps_k1600"
 )
+DEFAULT_BENCHMARK_ID = "cluster64_hopfield_rotation_free_direct_whiten_mps_k1600"
 DEFAULT_RESPONSE_TARGETS = Path(
     "experiments/rotation_free_response_targets/response_target_bundle.npz"
 )
@@ -291,7 +292,7 @@ def execute_cluster64_pipeline(  # noqa: C901
     multiplex_run: Path | None = None,
     ctrl19_run: Path | None = None,
     response_bundle_run: Path | None = None,
-    benchmark_id: str = "cluster64_hopfield",
+    benchmark_id: str = DEFAULT_BENCHMARK_ID,
     threshold: float = 0.0,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
@@ -711,7 +712,7 @@ def main() -> None:
     parser.add_argument("--multiplex-run", type=Path)
     parser.add_argument("--ctrl19-run", type=Path)
     parser.add_argument("--response-bundle-run", type=Path)
-    parser.add_argument("--benchmark-id", default="cluster64_hopfield")
+    parser.add_argument("--benchmark-id", default=DEFAULT_BENCHMARK_ID)
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
         "--experiment-id",
