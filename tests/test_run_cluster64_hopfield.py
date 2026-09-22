@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+from viper.authoring import input as viper_input
 from viper.execution.results import RunResult
 
 from rico.commands.run_cluster64_hopfield import (
@@ -12,6 +13,10 @@ from rico.commands.run_cluster64_hopfield import (
     _find_pearson_delta_report,
 )
 from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+from rico.experiments.response_targets import (
+    declare_coefficient_targets_from_response_bundle_experiment,
+    declare_response_target_base_from_bundle_experiment,
+)
 
 RUN_ROOT = (
     "experiments/k562_cluster64_hopfield_v5/runs/cluster64_canonical_sota_v5"
@@ -117,3 +122,38 @@ def test_fit_only_encoder_variant_overrides_training_surface() -> None:
     assert override.target_topk == 1600
     assert override.prediction_topk == 1600
     assert override.epochs == 90
+
+
+def test_response_bundle_extraction_inputs_match_viper_stage_keys() -> None:
+    response_target_bundle = viper_input(
+        "response_target_bundle",
+        path="experiments/rotation_free_response_targets/response_target_bundle.npz",
+        data_role="training",
+    )
+    response_target_bundle_metadata = viper_input(
+        "response_target_bundle_metadata",
+        path="experiments/rotation_free_response_targets/response_target_bundle.json",
+        data_role="training",
+    )
+
+    coefficient_experiment = (
+        declare_coefficient_targets_from_response_bundle_experiment(
+            response_target_bundle=response_target_bundle
+        )
+    )
+    base_experiment = declare_response_target_base_from_bundle_experiment(
+        response_target_bundle=response_target_bundle,
+        response_target_bundle_metadata=response_target_bundle_metadata,
+    )
+
+    coefficient_stage = coefficient_experiment.variants["canonical"].stages[
+        "extract_coefficient_targets"
+    ]
+    base_stage = base_experiment.variants["canonical"].stages[
+        "extract_response_target_base"
+    ]
+    assert tuple(coefficient_stage.spec.inputs) == ("response_target_bundle",)
+    assert tuple(base_stage.spec.inputs) == (
+        "response_target_bundle",
+        "response_target_bundle_metadata",
+    )

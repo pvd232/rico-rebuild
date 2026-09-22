@@ -287,12 +287,12 @@ def execute_cluster64_pipeline(
         else response_targets_metadata_path
     )
     response_targets = viper_input(
-        "response_targets",
+        "response_target_bundle",
         path=str(response_targets_path),
         data_role="training",
     )
     response_targets_metadata = viper_input(
-        "response_targets_metadata",
+        "response_target_bundle_metadata",
         path=str(response_targets_metadata_path),
         data_role="training",
     )
