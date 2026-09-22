@@ -168,13 +168,19 @@ def _cluster_targets(
     tune: np.ndarray,
     config: Ctrl19HoldoutConfig,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
-    combined = np.concatenate((fit, tune), axis=0).astype(np.float64)
-    mean = combined.mean(axis=0, keepdims=True)
-    centered = combined - mean
+    """Fit the control-state clustering on FIT cells and assign TUNE out of sample."""
+    fit64 = np.asarray(fit, dtype=np.float64)
+    tune64 = np.asarray(tune, dtype=np.float64)
+    mean = fit64.mean(axis=0, keepdims=True)
+    fit_centered = fit64 - mean
+    tune_centered = tune64 - mean
+
     if config.cluster_whitening:
-        covariance = centered.T @ centered / float(combined.shape[0] - 1)
+        denominator = max(fit64.shape[0] - 1, 1)
+        covariance = fit_centered.T @ fit_centered / float(denominator)
         regularized = covariance + config.whitening_ridge * np.eye(
-            covariance.shape[0], dtype=np.float64
+            covariance.shape[0],
+            dtype=np.float64,
         )
         eigenvalues, eigenvectors = np.linalg.eigh(regularized)
         order = np.argsort(eigenvalues)[::-1]
@@ -183,46 +189,59 @@ def _cluster_targets(
         transform = eigenvectors @ np.diag(
             1.0 / np.sqrt(np.maximum(eigenvalues, 1.0e-12))
         )
-        clustered = centered @ transform
+        fit_clustered = fit_centered @ transform
+        tune_clustered = tune_centered @ transform
     else:
-        transform = np.eye(centered.shape[1], dtype=np.float64)
-        clustered = centered
+        transform = np.eye(fit_centered.shape[1], dtype=np.float64)
+        fit_clustered = fit_centered
+        tune_clustered = tune_centered
+
     clustering = KMeans(
         n_clusters=config.clusters,
         n_init=cast(Any, 20),
         max_iter=300,
         random_state=config.seed,
         algorithm="lloyd",
-    ).fit(clustered)
-    raw_labels = clustering.labels_
-    if raw_labels is None:
-        raise RuntimeError("KMeans did not produce control-state labels")
-    labels = raw_labels.astype(np.int64)
-    targets = np.full(
-        (labels.size, config.clusters),
-        config.target_smoothing / config.clusters,
-        dtype=np.float32,
-    )
-    targets[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
+    ).fit(fit_clustered)
+
+    fit_labels_raw = clustering.labels_
+    if fit_labels_raw is None:
+        raise RuntimeError("KMeans did not produce FIT control-state labels")
+    fit_labels = fit_labels_raw.astype(np.int64)
+    tune_labels = clustering.predict(tune_clustered).astype(np.int64)
+
+    def smoothed_targets(labels: np.ndarray) -> np.ndarray:
+        targets = np.full(
+            (labels.size, config.clusters),
+            config.target_smoothing / config.clusters,
+            dtype=np.float32,
+        )
+        targets[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
+        return targets
+
+    fit_targets = smoothed_targets(fit_labels)
+    tune_targets = smoothed_targets(tune_labels)
+
+    global_fit_mean = fit64.mean(axis=0)
     decoder = np.stack(
         [
-            combined[labels == cluster].mean(axis=0)
-            if np.any(labels == cluster)
-            else combined.mean(axis=0)
+            fit64[fit_labels == cluster].mean(axis=0)
+            if np.any(fit_labels == cluster)
+            else global_fit_mean
             for cluster in range(config.clusters)
         ],
         axis=0,
     ).astype(np.float32)
-    fit_stop = fit.shape[0]
+
     fitted = {
         "whiten_mean": mean.astype(np.float32),
         "whiten_transform": transform.astype(np.float32),
         "kmeans_centers": clustering.cluster_centers_.astype(np.float32),
         "cluster_decoder": decoder,
-        "cluster_labels_fit": labels[:fit_stop],
-        "cluster_labels_tune": labels[fit_stop:],
+        "cluster_labels_fit": fit_labels,
+        "cluster_labels_tune": tune_labels,
     }
-    return targets[:fit_stop], targets[fit_stop:], decoder, fitted
+    return fit_targets, tune_targets, decoder, fitted
 
 
 def _fit_distribution_mlp(
