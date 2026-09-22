@@ -1,4 +1,6 @@
-"""Fit and persist cell-level response coordinates from matched-control residuals."""
+"""Fit a direct low-rank response basis from matched-control residuals."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,7 +13,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rico.config import ResponseCoordinateConfig
 from rico.domain.control_programs import write_deterministic_npz
-from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
@@ -19,403 +20,262 @@ from rico.serialization import model_json_bytes
 
 
 class ResponseCoordinateDiagnostics(BaseModel):
-    """Record numerical and runtime diagnostics for one coordinate fit."""
+    """Record numerical diagnostics for the direct FIT-only SVD."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    method: Literal["persisted_decoder_ridge"] = "persisted_decoder_ridge"
+    method: Literal["fit_only_truncated_svd"] = "fit_only_truncated_svd"
     component_count: int = Field(gt=0)
-    encoding_ridge: float = Field(gt=0.0)
-    coefficient_sparsity: float = Field(ge=0.0, le=1.0)
-    mean_reconstruction_rmse: float = Field(ge=0.0)
-    maximum_reconstruction_rmse: float = Field(ge=0.0)
+    fit_rows: int = Field(gt=0)
+    tune_rows: int = Field(gt=0)
+    response_gene_count: int = Field(gt=0)
+    mean_fit_reconstruction_rmse: float = Field(ge=0.0)
+    maximum_fit_reconstruction_rmse: float = Field(ge=0.0)
+    mean_tune_reconstruction_rmse: float = Field(ge=0.0)
+    maximum_tune_reconstruction_rmse: float = Field(ge=0.0)
     device: str = Field(min_length=1)
     precision: Literal["float32"] = "float32"
-    input_transfer_count: int = Field(gt=0)
-    input_transfer_bytes: int = Field(gt=0)
     peak_device_memory_bytes: int = Field(ge=0)
     elapsed_seconds: float = Field(gt=0.0)
 
 
 class ResponseCoordinateMetadata(BaseModel):
-    """Bind a response-coordinate artifact to its ordered inputs and outputs."""
+    """Bind direct response coordinates to their matched-residual source."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal[1] = 1
-    fitted_splits: tuple[Literal["fit", "tune"], ...] = ("fit", "tune")
-    cell_count: int = Field(gt=0)
+    schema_version: Literal[2] = 2
+    fitted_splits: tuple[Literal["fit"], ...] = ("fit",)
+    projected_splits: tuple[Literal["fit", "tune"], ...] = ("fit", "tune")
+    fit_count: int = Field(gt=0)
+    tune_count: int = Field(gt=0)
     response_gene_count: int = Field(gt=0)
     component_count: int = Field(gt=0)
-    cell_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    perturbation_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    split_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    fit_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    tune_perturbations_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     response_gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    source_cellwise_residuals_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    source_response_programs_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_residuals_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     decoder_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    coefficients_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    eigenvalues_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    coefficient_fit_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    coefficient_tune_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    singular_values_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    fit_reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    tune_reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     diagnostics: ResponseCoordinateDiagnostics
 
 
 @dataclass(frozen=True)
 class ResponseCoordinates:
-    """Hold fitted decoders, cell coordinates, axes, and immutable metadata."""
+    """Carry the frozen direct response basis and projected split coordinates."""
 
     decoder: np.ndarray
-    coefficients: np.ndarray
-    eigenvalues: np.ndarray
-    reconstruction_rmse: np.ndarray
-    cell_ids: np.ndarray
-    perturbation_labels: np.ndarray
-    split_labels: np.ndarray
+    coefficient_fit: np.ndarray
+    coefficient_tune: np.ndarray
+    singular_values: np.ndarray
+    fit_reconstruction_rmse: np.ndarray
+    tune_reconstruction_rmse: np.ndarray
+    perts_fit: np.ndarray
+    perts_tune: np.ndarray
     response_gene_ids: np.ndarray
     metadata: ResponseCoordinateMetadata
 
 
 @dataclass(frozen=True)
-class _CoordinateInputs:
-    """Hold validated arrays and metadata consumed by coordinate fitting."""
-
-    cellwise_residuals: np.ndarray
-    cell_ids: np.ndarray
-    perturbation_labels: np.ndarray
-    split_labels: np.ndarray
+class _MatchedResiduals:
+    residual_fit: np.ndarray
+    residual_tune: np.ndarray
+    perts_fit: np.ndarray
+    perts_tune: np.ndarray
     response_gene_ids: np.ndarray
-    response_programs: np.ndarray
-    residual_metadata: MatchedControlResidualMetadata
-    program_metadata: ResponseProgramBankMetadata
+    metadata: MatchedControlResidualMetadata
 
 
-@dataclass(frozen=True)
-class _CoordinateFit:
-    """Hold every numerical result and diagnostic from coordinate fitting."""
-
-    decoder: np.ndarray
-    coefficients: np.ndarray
-    eigenvalues: np.ndarray
-    reconstruction_rmse: np.ndarray
-    coefficient_sparsity: float
-    input_transfer_count: int
-    input_transfer_bytes: int
-    peak_device_memory_bytes: int
-    elapsed_seconds: float
-
-
-def _fit_coordinates(
-    inputs: _CoordinateInputs,
-    config: ResponseCoordinateConfig,
-    *,
-    device: str,
-) -> _CoordinateFit:
-    """Encode all cell residuals on one resident device surface."""
-
-    execution_device = torch.device(device)
-    if execution_device.type == "cuda":
-        torch.cuda.synchronize(execution_device)
-        torch.cuda.reset_peak_memory_stats(execution_device)
-
-    started_at = perf_counter()
-    residuals = torch.as_tensor(
-        np.asarray(inputs.cellwise_residuals, dtype=np.float32, order="C"),
-        device=execution_device,
+def _load_matched_residuals(
+    path: Path,
+    metadata_path: Path,
+) -> _MatchedResiduals:
+    """Load and authenticate ordered fit/tune perturbation residual means."""
+    metadata = MatchedControlResidualMetadata.model_validate_json(
+        metadata_path.read_text(encoding="utf-8")
     )
-    decoder = torch.as_tensor(
-        inputs.response_programs,
-        dtype=torch.float32,
-        device=execution_device,
-    )
-    encoding_basis = decoder - decoder.mean(dim=0, keepdim=True)
-    gram = encoding_basis.T @ encoding_basis
-    identity = torch.eye(gram.shape[0], dtype=decoder.dtype, device=execution_device)
-    projection = encoding_basis @ torch.linalg.solve(
-        gram + config.encoding_ridge * identity,
-        identity,
-    )
-    coefficients = residuals @ projection
-    second_moment = coefficients.T @ coefficients / coefficients.shape[0]
-    eigenvalues, _ = torch.linalg.eigh(second_moment)
-    order = torch.argsort(eigenvalues, descending=True)
-    eigenvalues = eigenvalues.index_select(0, order)
-    reconstruction_rmse = torch.sqrt(
-        (residuals - coefficients @ decoder.T).square().mean(dim=1)
-    )
-
-    peak_memory = 0
-    if execution_device.type == "cuda":
-        torch.cuda.synchronize(execution_device)
-        peak_memory = torch.cuda.max_memory_allocated(execution_device)
-
-    return _CoordinateFit(
-        decoder=decoder.detach().cpu().numpy().astype(np.float32, copy=False),
-        coefficients=(
-            coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
-        ),
-        eigenvalues=(eigenvalues.detach().cpu().numpy().astype(np.float32, copy=False)),
-        reconstruction_rmse=(
-            reconstruction_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
-        ),
-        coefficient_sparsity=float((coefficients == 0.0).float().mean().item()),
-        input_transfer_count=2,
-        input_transfer_bytes=inputs.cellwise_residuals.nbytes
-        + inputs.response_programs.nbytes,
-        peak_device_memory_bytes=peak_memory,
-        elapsed_seconds=perf_counter() - started_at,
-    )
-
-
-@dataclass(frozen=True)
-class _ResidualCoordinateArchive:
-    """Hold coordinate axes loaded from the residual summary archive."""
-
-    cell_ids: np.ndarray
-    perturbation_labels: np.ndarray
-    split_labels: np.ndarray
-    response_gene_ids: np.ndarray
-
-
-@dataclass(frozen=True)
-class _ResponseProgramArchive:
-    """Hold response programs and their ordered gene axis."""
-
-    programs: np.ndarray
-    response_gene_ids: np.ndarray
-
-
-def _read_residual_coordinate_archive(path: Path) -> _ResidualCoordinateArchive:
-    """Load coordinate axes from the matched-control residual archive."""
     with np.load(path, allow_pickle=False) as archive:
-        return _ResidualCoordinateArchive(
-            cell_ids=np.asarray(archive["residual_cell_ids"]).astype(str),
-            perturbation_labels=np.asarray(
-                archive["residual_cell_perturbation_labels"]
-            ).astype(str),
-            split_labels=np.asarray(archive["residual_cell_split_labels"]).astype(str),
-            response_gene_ids=np.asarray(archive["response_gene_ids"]).astype(str),
-        )
+        required = {
+            "perturbation_labels",
+            "split_labels",
+            "response_gene_ids",
+            "treated_means",
+            "matched_control_means",
+            "residuals",
+            "transport_mass",
+            "transport_cost",
+            "row_marginal_error",
+            "column_marginal_error",
+            "residual_cell_ids",
+            "residual_cell_perturbation_labels",
+            "residual_cell_split_labels",
+        }
+        if set(archive.files) != required:
+            raise ValueError("matched-control residual archive has an unexpected schema")
 
+        perturbations = np.asarray(archive["perturbation_labels"]).astype(str)
+        split_labels = np.asarray(archive["split_labels"]).astype(str)
+        genes = np.asarray(archive["response_gene_ids"]).astype(str)
+        residuals = np.asarray(archive["residuals"], dtype=np.float32, order="C")
 
-def _read_response_program_archive(path: Path) -> _ResponseProgramArchive:
-    """Load the response-program matrix and its ordered gene axis."""
-    with np.load(path, allow_pickle=False) as archive:
-        return _ResponseProgramArchive(
-            programs=np.asarray(archive["programs"], dtype=np.float32, order="C"),
-            response_gene_ids=np.asarray(archive["response_gene_ids"]).astype(str),
-        )
-
-
-def _validate_coordinate_shapes(
-    residuals: np.ndarray,
-    archive: _ResidualCoordinateArchive,
-    programs: _ResponseProgramArchive,
-    metadata: MatchedControlResidualMetadata,
-    config: ResponseCoordinateConfig,
-) -> None:
-    """Reject arrays whose dimensions do not match their declared axes."""
-    expected_cell_shape = (metadata.residual_cell_count, metadata.response_gene_count)
-    if residuals.shape != expected_cell_shape:
-        raise ValueError("cellwise residual shape differs from metadata")
-    if archive.cell_ids.shape != (metadata.residual_cell_count,):
-        raise ValueError("residual cell axis differs from metadata")
-    if archive.perturbation_labels.shape != archive.cell_ids.shape:
-        raise ValueError("cell perturbation labels differ from the cell axis")
-    if archive.split_labels.shape != archive.cell_ids.shape:
-        raise ValueError("cell split labels differ from the cell axis")
-    if archive.response_gene_ids.shape != (metadata.response_gene_count,):
-        raise ValueError("response gene axis differs from metadata")
-    if programs.programs.shape != (
+    if residuals.shape != (
+        metadata.perturbation_count,
         metadata.response_gene_count,
-        config.component_count,
     ):
-        raise ValueError("response-program bank has the wrong shape")
-
-
-def _validate_coordinate_identity(
-    residuals: np.ndarray,
-    archive: _ResidualCoordinateArchive,
-    programs: _ResponseProgramArchive,
-    residual_metadata: MatchedControlResidualMetadata,
-    program_metadata: ResponseProgramBankMetadata,
-    config: ResponseCoordinateConfig,
-) -> None:
-    """Reject changed bytes, axes, splits, or component counts."""
-    if set(archive.split_labels.tolist()) != {"fit", "tune"}:
-        raise ValueError("response coordinates may use only fit and tune cells")
-    if not np.array_equal(archive.response_gene_ids, programs.response_gene_ids):
-        raise ValueError("response-program and residual gene axes differ")
-    if program_metadata.component_count != config.component_count:
-        raise ValueError("response-program rank differs from coordinate rank")
+        raise ValueError("matched-control residual dimensions differ from metadata")
+    if typed_array_sha256(residuals) != metadata.residuals_sha256:
+        raise ValueError("matched-control residual bytes changed")
     if (
-        residual_metadata.response_gene_ids_sha256
-        != program_metadata.response_gene_ids_sha256
+        ordered_strings_sha256(tuple(perturbations.tolist()))
+        != metadata.perturbation_labels_sha256
     ):
-        raise ValueError("response-program and residual gene digests differ")
-    _validate_residual_identity(residuals, archive, residual_metadata)
-    _validate_program_identity(programs, program_metadata)
-
-
-def _validate_residual_identity(
-    residuals: np.ndarray,
-    archive: _ResidualCoordinateArchive,
-    metadata: MatchedControlResidualMetadata,
-) -> None:
-    """Authenticate the cell surface and each ordered residual axis."""
-    if typed_array_sha256(residuals) != metadata.cellwise_residuals_sha256:
-        raise ValueError("cellwise residual bytes changed")
+        raise ValueError("matched-control perturbation order changed")
     if (
-        ordered_strings_sha256(tuple(archive.cell_ids.tolist()))
-        != metadata.residual_cell_ids_sha256
+        ordered_strings_sha256(tuple(split_labels.tolist()))
+        != metadata.split_labels_sha256
     ):
-        raise ValueError("residual cell order changed")
+        raise ValueError("matched-control split order changed")
     if (
-        ordered_strings_sha256(tuple(archive.perturbation_labels.tolist()))
-        != metadata.residual_cell_perturbation_labels_sha256
-    ):
-        raise ValueError("residual-cell perturbation order changed")
-    if (
-        ordered_strings_sha256(tuple(archive.split_labels.tolist()))
-        != metadata.residual_cell_split_labels_sha256
-    ):
-        raise ValueError("residual-cell split order changed")
-    if (
-        ordered_strings_sha256(tuple(archive.response_gene_ids.tolist()))
+        ordered_strings_sha256(tuple(genes.tolist()))
         != metadata.response_gene_ids_sha256
     ):
-        raise ValueError("residual response-gene order changed")
+        raise ValueError("matched-control response-gene order changed")
+    if set(split_labels.tolist()) != {"fit", "tune"}:
+        raise ValueError("direct response SVD accepts only fit and tune residual rows")
 
+    fit_mask = split_labels == "fit"
+    tune_mask = split_labels == "tune"
+    if int(fit_mask.sum()) != metadata.fit_perturbation_count:
+        raise ValueError("fit residual count differs from metadata")
+    if int(tune_mask.sum()) != metadata.tune_perturbation_count:
+        raise ValueError("tune residual count differs from metadata")
 
-def _validate_program_identity(
-    programs: _ResponseProgramArchive,
-    metadata: ResponseProgramBankMetadata,
-) -> None:
-    """Authenticate the response decoder and its ordered gene axis."""
-    if typed_array_sha256(programs.programs) != metadata.programs_sha256:
-        raise ValueError("response-program values changed")
-    if (
-        ordered_strings_sha256(tuple(programs.response_gene_ids.tolist()))
-        != metadata.response_gene_ids_sha256
-    ):
-        raise ValueError("response-program gene order changed")
-
-
-def _load_coordinate_inputs(
-    residual_archive_path: Path,
-    residual_cells_path: Path,
-    residual_metadata_path: Path,
-    response_program_bank_path: Path,
-    response_program_metadata_path: Path,
-    config: ResponseCoordinateConfig,
-) -> _CoordinateInputs:
-    """Load and validate every artifact consumed by coordinate fitting."""
-    residual_metadata = MatchedControlResidualMetadata.model_validate_json(
-        residual_metadata_path.read_text(encoding="utf-8")
-    )
-    program_metadata = ResponseProgramBankMetadata.model_validate_json(
-        response_program_metadata_path.read_text(encoding="utf-8")
-    )
-
-    residual_archive = _read_residual_coordinate_archive(residual_archive_path)
-    program_archive = _read_response_program_archive(response_program_bank_path)
-    cellwise_residuals = np.load(
-        residual_cells_path,
-        mmap_mode="r",
-        allow_pickle=False,
-    )
-
-    _validate_coordinate_shapes(
-        cellwise_residuals,
-        residual_archive,
-        program_archive,
-        residual_metadata,
-        config,
-    )
-    _validate_coordinate_identity(
-        cellwise_residuals,
-        residual_archive,
-        program_archive,
-        residual_metadata,
-        program_metadata,
-        config,
-    )
-
-    return _CoordinateInputs(
-        cellwise_residuals=cellwise_residuals,
-        cell_ids=residual_archive.cell_ids,
-        perturbation_labels=residual_archive.perturbation_labels,
-        split_labels=residual_archive.split_labels,
-        response_gene_ids=residual_archive.response_gene_ids,
-        response_programs=program_archive.programs,
-        residual_metadata=residual_metadata,
-        program_metadata=program_metadata,
+    return _MatchedResiduals(
+        residual_fit=np.asarray(residuals[fit_mask], dtype=np.float32, order="C"),
+        residual_tune=np.asarray(residuals[tune_mask], dtype=np.float32, order="C"),
+        perts_fit=perturbations[fit_mask],
+        perts_tune=perturbations[tune_mask],
+        response_gene_ids=genes,
+        metadata=metadata,
     )
 
 
 def build_response_coordinates(
     residual_archive_path: Path,
-    residual_cells_path: Path,
     residual_metadata_path: Path,
-    response_program_bank_path: Path,
-    response_program_metadata_path: Path,
     config: ResponseCoordinateConfig,
     *,
     device: str = "cuda",
 ) -> ResponseCoordinates:
-    """Build response coordinates and bind them to validated source artifacts."""
-
-    inputs = _load_coordinate_inputs(
+    """Fit rank-k SVD on FIT residual means and project TUNE into the frozen basis."""
+    inputs = _load_matched_residuals(
         residual_archive_path,
-        residual_cells_path,
         residual_metadata_path,
-        response_program_bank_path,
-        response_program_metadata_path,
-        config,
     )
-    fit = _fit_coordinates(inputs, config, device=device)
+    rank_limit = min(inputs.residual_fit.shape)
+    if config.component_count >= rank_limit:
+        raise ValueError(
+            f"response SVD rank {config.component_count} must be below FIT rank limit "
+            f"{rank_limit}"
+        )
+
+    execution_device = torch.device(device)
+    if execution_device.type == "cuda":
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA requested but unavailable")
+        torch.cuda.synchronize(execution_device)
+        torch.cuda.reset_peak_memory_stats(execution_device)
+
+    started = perf_counter()
+    fit = torch.as_tensor(
+        inputs.residual_fit,
+        device=execution_device,
+        dtype=torch.float32,
+    )
+    tune = torch.as_tensor(
+        inputs.residual_tune,
+        device=execution_device,
+        dtype=torch.float32,
+    )
+
+    _, singular_values, right_vectors = torch.linalg.svd(
+        fit,
+        full_matrices=False,
+    )
+    kept = int(config.component_count)
+    decoder = right_vectors[:kept].T.contiguous()
+    coefficient_fit = fit @ decoder
+    coefficient_tune = tune @ decoder
+
+    fit_reconstruction = coefficient_fit @ decoder.T
+    tune_reconstruction = coefficient_tune @ decoder.T
+    fit_rmse = torch.sqrt((fit - fit_reconstruction).square().mean(dim=1))
+    tune_rmse = torch.sqrt((tune - tune_reconstruction).square().mean(dim=1))
+
+    if execution_device.type == "cuda":
+        torch.cuda.synchronize(execution_device)
+        peak_memory = int(torch.cuda.max_memory_allocated(execution_device))
+    else:
+        peak_memory = 0
+
+    decoder_np = decoder.detach().cpu().numpy().astype(np.float32, copy=False)
+    fit_np = coefficient_fit.detach().cpu().numpy().astype(np.float32, copy=False)
+    tune_np = coefficient_tune.detach().cpu().numpy().astype(np.float32, copy=False)
+    singular_np = (
+        singular_values[:kept].detach().cpu().numpy().astype(np.float32, copy=False)
+    )
+    fit_rmse_np = fit_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
+    tune_rmse_np = tune_rmse.detach().cpu().numpy().astype(np.float32, copy=False)
 
     diagnostics = ResponseCoordinateDiagnostics(
-        component_count=config.component_count,
-        encoding_ridge=config.encoding_ridge,
-        coefficient_sparsity=fit.coefficient_sparsity,
-        mean_reconstruction_rmse=float(fit.reconstruction_rmse.mean()),
-        maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
-        device=device,
-        input_transfer_count=fit.input_transfer_count,
-        input_transfer_bytes=fit.input_transfer_bytes,
-        peak_device_memory_bytes=fit.peak_device_memory_bytes,
-        elapsed_seconds=fit.elapsed_seconds,
+        component_count=kept,
+        fit_rows=int(fit_np.shape[0]),
+        tune_rows=int(tune_np.shape[0]),
+        response_gene_count=int(decoder_np.shape[0]),
+        mean_fit_reconstruction_rmse=float(fit_rmse_np.mean()),
+        maximum_fit_reconstruction_rmse=float(fit_rmse_np.max()),
+        mean_tune_reconstruction_rmse=float(tune_rmse_np.mean()),
+        maximum_tune_reconstruction_rmse=float(tune_rmse_np.max()),
+        device=str(execution_device),
+        peak_device_memory_bytes=peak_memory,
+        elapsed_seconds=perf_counter() - started,
     )
     metadata = ResponseCoordinateMetadata(
-        cell_count=int(inputs.cell_ids.shape[0]),
-        response_gene_count=int(inputs.response_gene_ids.shape[0]),
-        component_count=config.component_count,
-        cell_ids_sha256=ordered_strings_sha256(tuple(inputs.cell_ids.tolist())),
-        perturbation_labels_sha256=ordered_strings_sha256(
-            tuple(inputs.perturbation_labels.tolist())
+        fit_count=int(fit_np.shape[0]),
+        tune_count=int(tune_np.shape[0]),
+        response_gene_count=int(decoder_np.shape[0]),
+        component_count=kept,
+        fit_perturbations_sha256=ordered_strings_sha256(
+            tuple(inputs.perts_fit.tolist())
         ),
-        split_labels_sha256=ordered_strings_sha256(tuple(inputs.split_labels.tolist())),
+        tune_perturbations_sha256=ordered_strings_sha256(
+            tuple(inputs.perts_tune.tolist())
+        ),
         response_gene_ids_sha256=ordered_strings_sha256(
             tuple(inputs.response_gene_ids.tolist())
         ),
-        source_cellwise_residuals_sha256=(
-            inputs.residual_metadata.cellwise_residuals_sha256
-        ),
-        source_response_programs_sha256=(inputs.program_metadata.programs_sha256),
-        decoder_sha256=typed_array_sha256(fit.decoder),
-        coefficients_sha256=typed_array_sha256(fit.coefficients),
-        eigenvalues_sha256=typed_array_sha256(fit.eigenvalues),
-        reconstruction_rmse_sha256=typed_array_sha256(fit.reconstruction_rmse),
+        source_residuals_sha256=inputs.metadata.residuals_sha256,
+        decoder_sha256=typed_array_sha256(decoder_np),
+        coefficient_fit_sha256=typed_array_sha256(fit_np),
+        coefficient_tune_sha256=typed_array_sha256(tune_np),
+        singular_values_sha256=typed_array_sha256(singular_np),
+        fit_reconstruction_rmse_sha256=typed_array_sha256(fit_rmse_np),
+        tune_reconstruction_rmse_sha256=typed_array_sha256(tune_rmse_np),
         diagnostics=diagnostics,
     )
     return ResponseCoordinates(
-        decoder=fit.decoder,
-        coefficients=fit.coefficients,
-        eigenvalues=fit.eigenvalues,
-        reconstruction_rmse=fit.reconstruction_rmse,
-        cell_ids=inputs.cell_ids,
-        perturbation_labels=inputs.perturbation_labels,
-        split_labels=inputs.split_labels,
+        decoder=decoder_np,
+        coefficient_fit=fit_np,
+        coefficient_tune=tune_np,
+        singular_values=singular_np,
+        fit_reconstruction_rmse=fit_rmse_np,
+        tune_reconstruction_rmse=tune_rmse_np,
+        perts_fit=inputs.perts_fit,
+        perts_tune=inputs.perts_tune,
         response_gene_ids=inputs.response_gene_ids,
         metadata=metadata,
     )
@@ -426,17 +286,17 @@ def write_response_coordinates(
     metadata_destination: Path,
     coordinates: ResponseCoordinates,
 ) -> None:
-    """Write response-coordinate arrays and metadata deterministically."""
-
+    """Persist the direct response basis and split coordinates deterministically."""
     write_deterministic_npz(
         destination,
-        decoder=coordinates.decoder,
-        coefficients=coordinates.coefficients,
-        eigenvalues=coordinates.eigenvalues,
-        reconstruction_rmse=coordinates.reconstruction_rmse,
-        cell_ids=coordinates.cell_ids,
-        perturbation_labels=coordinates.perturbation_labels,
-        split_labels=coordinates.split_labels,
+        response_decoder=coordinates.decoder,
+        coefficient_targets_fit=coordinates.coefficient_fit,
+        coefficient_targets_tune=coordinates.coefficient_tune,
+        singular_values=coordinates.singular_values,
+        reconstruction_rmse_fit=coordinates.fit_reconstruction_rmse,
+        reconstruction_rmse_tune=coordinates.tune_reconstruction_rmse,
+        perts_fit=coordinates.perts_fit,
+        perts_tune=coordinates.perts_tune,
         response_gene_ids=coordinates.response_gene_ids,
     )
     write_bytes_atomic(
