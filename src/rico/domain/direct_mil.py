@@ -1,4 +1,4 @@
-"""Direct MIL student, unified retrieval, memory transform, and training."""
+"""Direct MIL student replay on the current RICO coefficient and Family64 stack."""
 
 from __future__ import annotations
 
@@ -39,8 +39,7 @@ IDENTITY_MSE_WEIGHT = 1.0
 MEMORY_RIDGE = 1.0
 MEMORY_NEIGHBOR_COUNT = 4
 MEMORY_NEIGHBOR_BLEND = 0.30
-FAMILY_DIM = 144
-INTERACTION_DIM = 32
+FAMILY_DIM = 64
 NATIVE_FAMILY_SOURCES = (
     "gene_family",
     "protein_domains",
@@ -59,7 +58,7 @@ NATIVE_FAMILY_PENALTIES = {
     "ppi_spectral": 0.25,
     "joung_tfatlas": 1.0,
 }
-NATIVE_FAMILY_RIDGE_SCALE = 20_000.0
+NATIVE_FAMILY_RIDGE_SCALE = 10_000.0
 
 LEGACY_STEP02_HOLD_PEARSON_DELTA = 0.5924883417873266
 
@@ -69,7 +68,7 @@ class DirectMILInputError(ValueError):
 
 
 class DirectMILStudent(nn.Module):
-    """Replicate the selected one-slot 176D-to-128D MIL student."""
+    """Replay the selected one-slot MIL student on the live Family64 representation."""
 
     def __init__(
         self,
@@ -185,6 +184,32 @@ def rowwise_mean_correlation(
     return float(row_correlation(pred, truth).mean())
 
 
+def coefficient_teacher_embedding(
+    coefficient_fit: np.ndarray,
+    *,
+    dimensions: int = LATENT_DIM,
+) -> np.ndarray:
+    """Derive a deterministic live teacher identity from current FIT coefficients."""
+    values = np.asarray(coefficient_fit, dtype=np.float64)
+    if values.ndim != 2:
+        raise DirectMILInputError("coefficient teacher source must be a matrix")
+    centered = values - values.mean(axis=0, keepdims=True)
+    rank = min(centered.shape)
+    if dimensions > rank:
+        raise DirectMILInputError(
+            f"teacher dimensions {dimensions} exceed coefficient rank bound {rank}"
+        )
+    left, singular, _ = np.linalg.svd(centered, full_matrices=False)
+    embedding = left[:, :dimensions] * singular[:dimensions]
+    pivots = np.argmax(np.abs(embedding), axis=0)
+    signs = np.sign(embedding[pivots, np.arange(dimensions)])
+    signs = np.where(signs == 0.0, 1.0, signs)
+    embedding = embedding * signs[None, :]
+    embedding = embedding.astype(np.float32)
+    norms = np.maximum(np.linalg.norm(embedding, axis=1, keepdims=True), 1.0e-8)
+    return (embedding / norms).astype(np.float32)
+
+
 def ridge_whiten_teacher_smooth(
     coefficient_fit: np.ndarray,
     teacher_fit: np.ndarray,
@@ -227,14 +252,13 @@ def _strings(archive: Any, *keys: str) -> np.ndarray:
 
 def prepare_native_direct_mil_arrays(
     *,
-    proto_identity_path: Path,
     gene_catalog_path: Path,
     split_identity_path: Path,
     coefficient_targets_path: Path,
     hold_gene_shift_path: Path,
     prior_paths: dict[str, Path],
 ) -> DirectMILArrays:
-    """Build the 144D family plus 32D interaction query from RICO inputs."""
+    """Build the replay entirely from the current Family64 and coefficient geometry."""
     catalog = load_gene_catalog(gene_catalog_path)
     blocks = {
         name: load_prior_build(prior_paths[name], catalog=catalog)
@@ -264,42 +288,15 @@ def prepare_native_direct_mil_arrays(
         split: fit_standardize(family_raw["fit"], family_raw[split])
         for split in ("fit", "tune", "hold")
     }
-
-    ppi = blocks["ppi_spectral"]
-    if ppi.matrix.shape[1] < INTERACTION_DIM:
-        raise DirectMILInputError("PPI spectral prior is narrower than 32 columns")
-    row_by_id = {hgnc_id: row for row, hgnc_id in enumerate(ppi.hgnc_ids)}
-    interaction_raw: dict[str, np.ndarray] = {}
-    family_ids = {
-        "fit": family.hgnc_ids["fit"],
-        "tune": family.hgnc_ids["tune"],
-        "hold": family.hgnc_ids["hold_proxy"],
-    }
-    for split in ("fit", "tune", "hold"):
-        indices = np.asarray(
-            [row_by_id[hgnc_id] for hgnc_id in family_ids[split]],
-            dtype=np.int64,
-        )
-        interaction_raw[split] = np.asarray(
-            ppi.matrix[indices, :INTERACTION_DIM],
-            dtype=np.float32,
-        )
-    interaction_score = {
-        split: fit_standardize(interaction_raw["fit"], interaction_raw[split])
-        for split in ("fit", "tune", "hold")
-    }
     student_feature = {
-        split: np.concatenate(
-            [family_score[split], interaction_score[split]],
-            axis=1,
-        ).astype(np.float32)
+        split: np.asarray(family_score[split], dtype=np.float32).copy()
         for split in ("fit", "tune", "hold")
     }
-    if student_feature["fit"].shape[1] != FAMILY_DIM + INTERACTION_DIM:
-        raise DirectMILInputError("native Direct MIL student width differs from 176")
-
-    with np.load(proto_identity_path, allow_pickle=True) as archive:
-        teacher_fit = np.asarray(archive["teacher_z_fit"], dtype=np.float32)
+    if student_feature["fit"].shape[1] != FAMILY_DIM:
+        raise DirectMILInputError(
+            f"live Direct MIL student width differs from Family64: "
+            f"{student_feature['fit'].shape[1]}"
+        )
 
     with np.load(coefficient_targets_path, allow_pickle=False) as archive:
         coefficient_fit = np.asarray(
@@ -324,6 +321,11 @@ def prepare_native_direct_mil_arrays(
             "hold": _strings(archive, "perts_hold", "perts_hold_proxy"),
         }
 
+    teacher_fit = coefficient_teacher_embedding(
+        coefficient_fit,
+        dimensions=LATENT_DIM,
+    )
+
     with np.load(hold_gene_shift_path, allow_pickle=False) as archive:
         hold_gene_shift = np.asarray(
             archive[
@@ -343,13 +345,13 @@ def prepare_native_direct_mil_arrays(
     for split in ("fit", "tune", "hold"):
         if not np.array_equal(perturbations[split], coefficient_perts[split]):
             raise DirectMILInputError(
-                f"native family and coefficient perturbation order differs: {split}"
+                f"live Family64 and coefficient perturbation order differs: {split}"
             )
     if not np.array_equal(perturbations["hold"], hold_shift_perts):
-        raise DirectMILInputError("native family and HOLD shift perturbation order differs")
+        raise DirectMILInputError("live Family64 and HOLD shift perturbation order differs")
     if teacher_fit.shape != (coefficient_fit.shape[0], LATENT_DIM):
         raise DirectMILInputError(
-            f"teacher identity shape differs: {teacher_fit.shape}"
+            f"live coefficient teacher shape differs: {teacher_fit.shape}"
         )
     if coefficient_fit.shape[0] != DONOR_SUPPORT:
         raise DirectMILInputError(
@@ -684,7 +686,7 @@ def infer_direct_mil(
     *,
     device: torch.device,
 ) -> dict[str, np.ndarray]:
-    """Predict all splits with the selected v1953 inference scorer."""
+    """Predict all splits with the live Direct MIL retrieval scorer."""
     model.to(device)
     model.eval()
     output: dict[str, np.ndarray] = {}
@@ -715,9 +717,9 @@ def checkpoint_payload(
     """Build the selected Direct MIL checkpoint."""
     return {
         "schema_version": 1,
-        "input_dim": 176,
+        "input_dim": int(model.body[0].in_features),
         "hidden_dim": HIDDEN_DIM,
-        "latent_dim": LATENT_DIM,
+        "latent_dim": int(model.latent_dim),
         "seed": SEED,
         "best_epoch": int(best_epoch),
         "training_family_weight": float(training_family_weight),

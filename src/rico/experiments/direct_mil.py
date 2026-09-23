@@ -1,4 +1,4 @@
-"""Declare paired historical-loss and unified-loss Direct MIL experiments."""
+"""Declare paired Direct MIL controls on the current RICO live stack."""
 
 from __future__ import annotations
 
@@ -77,9 +77,8 @@ class DirectMILEvaluationOutputs(StageOutputs[OutputT], Generic[OutputT]):
 
 @dataclass(frozen=True, slots=True)
 class DirectMILSourceArtifacts:
-    """Bind exact v1952/v1953 files used by the reconstruction."""
+    """Bind the current coefficient, Family64-source, and evaluation artifacts."""
 
-    proto_identity: Artifact
     gene_catalog: Artifact
     split_identity: Artifact
     coefficient_targets: Artifact
@@ -97,7 +96,6 @@ class DirectMILSourceArtifacts:
     def model_inputs(self) -> dict[str, Artifact]:
         """Return files visible to descriptor preparation and training."""
         return {
-            "proto_identity": self.proto_identity,
             "gene_catalog": self.gene_catalog,
             "split_identity": self.split_identity,
             "coefficient_targets": self.coefficient_targets,
@@ -213,7 +211,7 @@ def _variant(
         ),
         metrics=(HOLD_PEARSON_DELTA,),
         objective=max(HOLD_PEARSON_DELTA),
-        eval_id="direct_mil_unified_retrieval",
+        eval_id="direct_mil_live_stack",
         split_inputs=("global_control_scoring_truth",),
     )
     return variant(
@@ -227,21 +225,21 @@ def declare_direct_mil_experiment(
     sources: DirectMILSourceArtifacts,
     *,
     device: Literal["cpu", "cuda"] = "cuda",
-    experiment_id: str = "k562_direct_mil_unified_retrieval_loss",
+    experiment_id: str = "k562_direct_mil_live_stack",
 ) -> ExperimentDraft:
-    """Compare the historical training scorer with the unified scorer."""
+    """Compare no-family and unified retrieval inside one fully live geometry."""
     return experiment(
         experiment_id=experiment_id,
         variants=(
             _variant(
                 sources,
-                variant_id="historical_training_loss",
+                variant_id="live_no_family_retrieval",
                 training_family_weight=0.0,
                 device=device,
             ),
             _variant(
                 sources,
-                variant_id="unified_training_loss",
+                variant_id="live_unified_retrieval",
                 training_family_weight=12.0,
                 device=device,
             ),

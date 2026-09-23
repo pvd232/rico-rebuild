@@ -1,4 +1,4 @@
-name: Direct MIL Unified Retrieval L4
+name: Direct MIL Live Stack L4
 
 on:
   push:
@@ -49,22 +49,22 @@ jobs:
           nvidia-smi
           PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_direct_mil.py
 
-      - name: Prepare RICO-native Direct MIL workspace
+      - name: Prepare live Direct MIL workspace
         shell: bash
         run: |
           set -euxo pipefail
-          ROOT=/home/machina/rico-direct-mil-unified
+          ROOT=/home/machina/rico-direct-mil-live
           rm -rf "$ROOT"
           cp -a "$GITHUB_WORKSPACE" "$ROOT"
           mkdir -p "$ROOT/inputs"
           cp -aln /home/machina/rico/inputs/. "$ROOT/inputs/"
-          mkdir -p "$ROOT/inputs/direct_mil_native"
+          mkdir -p "$ROOT/inputs/direct_mil_live"
 
           BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
           BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
           test -n "$BUNDLE"
           echo "Using response bundle: $BUNDLE"
-          BUNDLE="$BUNDLE" OUT="$ROOT/inputs/direct_mil_native/hold_gene_shift.npz" \
+          BUNDLE="$BUNDLE" OUT="$ROOT/inputs/direct_mil_live/hold_gene_shift.npz" \
             /home/machina/rico/.venv/bin/python - <<'PY'
           import os
           import numpy as np
@@ -92,104 +92,11 @@ jobs:
           done
           grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
 
-      - name: Restore exact seed-123460 teacher identities
+      - name: Run paired live Direct MIL replay
         shell: bash
         run: |
           set -euxo pipefail
-          ROOT=/home/machina/rico-direct-mil-unified
-          CACHE=/home/machina/direct-mil-teacher-cache
-          TARGET_SHA=5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
-          TARGET="$CACHE/mil_proto_identity_vectors.npz"
-          MEMBER="objects/sha256/5a/$TARGET_SHA"
-          mkdir -p "$CACHE"
-
-          if [ ! -f "$TARGET" ] || [ "$(sha256sum "$TARGET" | awk '{print $1}')" != "$TARGET_SHA" ]; then
-            rm -f "$TARGET"
-            CACHE="$CACHE" /home/machina/rico/.venv/bin/python - <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          from huggingface_hub import hf_hub_download
-
-          repo_id = "pvd232/k562-gwps-raw-v18"
-          release_revision = "51cb27990244f1f418e8b7cd11cd98672d18919a"
-          release_name = (
-              "mantra_reinstantiation/"
-              "mantra_reinstantiation_47928928e9de_20260728T164905Z/"
-              "release/mantra_reinstantiation.json"
-          )
-          cache = Path(os.environ["CACHE"])
-          release_path = Path(
-              hf_hub_download(
-                  repo_id=repo_id,
-                  repo_type="dataset",
-                  revision=release_revision,
-                  filename=release_name,
-                  local_dir=cache / "metadata",
-                  token=False,
-              )
-          )
-          release = json.loads(release_path.read_text())
-          index_path = Path(
-              hf_hub_download(
-                  repo_id=repo_id,
-                  repo_type="dataset",
-                  revision=str(release["control_revision"]),
-                  filename=f"{release['remote_prefix']}/control/ARCHIVE_INDEX.json",
-                  local_dir=cache / "metadata",
-                  token=False,
-              )
-          )
-          index = json.loads(index_path.read_text())
-          archive = next(
-              row for row in index["archives"]
-              if row["archive_id"] == "later_experiments"
-          )
-          part_paths = []
-          for row in sorted(archive["parts"], key=lambda item: int(item["part_number"])):
-              path = Path(
-                  hf_hub_download(
-                      repo_id=str(row["huggingface_repo_id"]),
-                      repo_type="dataset",
-                      revision=str(row["data_revision"]),
-                      filename=str(row["huggingface_path"]),
-                      local_dir=cache / "parts",
-                      token=False,
-                  )
-              )
-              digest = hashlib.sha256()
-              size = 0
-              with path.open("rb") as stream:
-                  for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-                      digest.update(block)
-                      size += len(block)
-              if size != int(row["size_bytes"]):
-                  raise RuntimeError(f"archive part size mismatch: {path}")
-              if digest.hexdigest() != str(row["sha256"]):
-                  raise RuntimeError(f"archive part SHA mismatch: {path}")
-              part_paths.append(str(path))
-          (cache / "later_experiments_parts.txt").write_text(
-              "\n".join(part_paths) + "\n",
-              encoding="utf-8",
-          )
-          PY
-
-            mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
-            test "${#PARTS[@]}" -eq 2
-            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$TARGET"
-          fi
-
-          test "$(sha256sum "$TARGET" | awk '{print $1}')" = "$TARGET_SHA"
-          cp "$TARGET" "$ROOT/inputs/direct_mil_native/mil_proto_identity_vectors.npz"
-          sha256sum "$ROOT/inputs/direct_mil_native/mil_proto_identity_vectors.npz"
-
-      - name: Run paired Direct MIL reconstruction
-        shell: bash
-        run: |
-          set -euxo pipefail
-          ROOT=/home/machina/rico-direct-mil-unified
+          ROOT=/home/machina/rico-direct-mil-live
           cd "$ROOT"
           PYTHONPATH=src /home/machina/rico/.venv/bin/python \
             -m rico.commands.run_direct_mil_unified \
@@ -201,8 +108,8 @@ jobs:
         if: always()
         shell: bash
         run: |
-          ROOT=/home/machina/rico-direct-mil-unified
-          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss" \
+          ROOT=/home/machina/rico-direct-mil-live
+          find "$ROOT/experiments/k562_direct_mil_live_stack" \
             -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
-          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss" \
+          find "$ROOT/experiments/k562_direct_mil_live_stack" \
             -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true

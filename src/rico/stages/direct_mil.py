@@ -44,11 +44,11 @@ from rico.hashing import sha256_file
 
 
 class DirectMILPrepareConfig(BuildConfig):
-    """Configure immutable source-file preparation."""
+    """Configure live-stack source preparation."""
 
 
 class DirectMILTrainingConfig(TrainConfig):
-    """Configure the historical or unified student objective."""
+    """Configure the live-stack student retrieval objective."""
 
     device: Literal["cpu", "cuda"] = "cuda"
     training_family_weight: float = Field(ge=0.0, le=12.0)
@@ -93,9 +93,8 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 @build(config=DirectMILPrepareConfig)
 def prepare_direct_mil(context: StageContext[DirectMILPrepareConfig]) -> None:
-    """Prepare model-visible arrays without reading response truth."""
+    """Prepare the current Family64/coefficient geometry without HOLD truth."""
     arrays = prepare_native_direct_mil_arrays(
-        proto_identity_path=context.inputs["proto_identity"],
         gene_catalog_path=context.inputs["gene_catalog"],
         split_identity_path=context.inputs["split_identity"],
         coefficient_targets_path=context.inputs["coefficient_targets"],
@@ -112,10 +111,10 @@ def prepare_direct_mil(context: StageContext[DirectMILPrepareConfig]) -> None:
             "schema_version": 1,
             "student_input_shape": list(arrays.student_feature["fit"].shape),
             "student_input_components": {
-                "family": 144,
-                "interaction_spectral": 32,
+                "family64": int(arrays.student_feature["fit"].shape[1]),
             },
             "teacher_fit_shape": list(arrays.teacher_fit.shape),
+            "teacher_identity_source": "current_fit_coefficients_centered_svd128",
             "family64_shape": list(arrays.family_score["fit"].shape),
             "coefficient_fit_shape": list(arrays.coefficient_fit.shape),
             "coefficient_memory_shape": list(arrays.coefficient_memory.shape),
@@ -204,7 +203,7 @@ def train_direct_mil(context: StageContext[DirectMILTrainingConfig]) -> None:
 def infer_direct_mil_stage(
     context: StageContext[DirectMILInferenceConfig],
 ) -> None:
-    """Run every split through the selected v1953 inference scorer."""
+    """Run every split through the live Direct MIL inference scorer."""
     device = torch.device(context.config.device)
     arrays = load_prepared_arrays(context.inputs["prepared_arrays"])
     checkpoint, model = load_checkpoint(context.inputs["model"], device)

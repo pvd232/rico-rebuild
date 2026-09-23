@@ -1,11 +1,7 @@
-"""Run the paired Direct MIL retrieval-loss reconstruction through VIPER.
+"""Run Direct MIL on the current RICO Family64 and coefficient stack through VIPER.
 
-The command binds exact v1952/v1953 files copied under
-inputs/direct_mil_legacy, declares both training-loss variants, and executes
-them on the selected device.
-
-Example:
-PYTHONPATH=src python -m rico.commands.run_direct_mil_unified --root /home/machina/rico-direct-mil-unified --device cuda
+The replay retains the selected MIL architecture and retrieval comparison while
+removing historical feature, teacher, coefficient, decoder, and truth artifacts.
 """
 
 from __future__ import annotations
@@ -35,7 +31,7 @@ from rico.experiments.direct_mil import (
     declare_direct_mil_experiment,
 )
 
-INPUT_ROOT = Path("inputs/direct_mil_native")
+INPUT_ROOT = Path("inputs/direct_mil_live")
 
 
 def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
@@ -62,11 +58,6 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
     )
 
     sources = DirectMILSourceArtifacts(
-        proto_identity=viper_input(
-            "proto_identity",
-            path=str(INPUT_ROOT / "mil_proto_identity_vectors.npz"),
-            data_role="training",
-        ),
         gene_catalog=viper_input(
             "gene_catalog",
             path="inputs/regenerated/gene_catalog.json",
@@ -127,15 +118,15 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
     )
     direct_mil_experiment = declare_direct_mil_experiment(sources, device=device)
     selected_benchmark = benchmark(
-        benchmark_id="direct_mil_unified_retrieval_v1",
-        eval_id="direct_mil_unified_retrieval",
+        benchmark_id="direct_mil_live_stack_v1",
+        eval_id="direct_mil_live_stack",
         test=benchmark_test,
         splits={"global_control_scoring_truth": scoring_truth},
         metrics=(HOLD_PEARSON_DELTA,),
         criteria=(at_least(HOLD_PEARSON_DELTA, -1.0),),
     )
     results = {}
-    for variant_id in ("historical_training_loss", "unified_training_loss"):
+    for variant_id in ("live_no_family_retrieval", "live_unified_retrieval"):
         result = execution.run(
             plan(
                 experiment=direct_mil_experiment,

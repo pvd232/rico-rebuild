@@ -9,6 +9,7 @@ from rico.domain.direct_mil import (
     DONOR_TEMPERATURE,
     DirectMILStudent,
     coefficient_readout,
+    coefficient_teacher_embedding,
     direct_mil_logits,
     fit_standardize,
     ridge_whiten_teacher_smooth,
@@ -91,3 +92,17 @@ def test_fit_self_donor_mask_removes_diagonal() -> None:
         self_donor_index=torch.arange(3),
     )
     assert torch.isneginf(torch.diagonal(logits)).all()
+
+
+def test_live_coefficient_teacher_embedding_is_deterministic_and_normalized() -> None:
+    rng = np.random.default_rng(17)
+    coefficients = rng.normal(size=(40, 18)).astype(np.float32)
+    first = coefficient_teacher_embedding(coefficients, dimensions=12)
+    second = coefficient_teacher_embedding(coefficients, dimensions=12)
+    np.testing.assert_array_equal(first, second)
+    np.testing.assert_allclose(
+        np.linalg.norm(first, axis=1),
+        np.ones(first.shape[0], dtype=np.float32),
+        atol=1.0e-5,
+    )
+    assert first.shape == (40, 12)
