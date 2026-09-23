@@ -4,6 +4,7 @@ from pathlib import Path
 
 from rico.commands.sota import (
     DEFAULT_MANIFEST,
+    collect_local_input_inventory,
     collect_prior_source_runs,
     load_sota_manifest,
     planned_sota_arguments,
@@ -104,3 +105,13 @@ def test_sota_manifest_records_prior_source_run_inventory() -> None:
         source_run.startswith("viper://")
         for source_run in manifest["prior_source_runs"].values()
     )
+
+
+def test_sota_manifest_records_local_prior_evidence_inputs() -> None:
+    manifest = load_sota_manifest(ROOT, DEFAULT_MANIFEST)
+
+    assert manifest["local_input_inventory"] == collect_local_input_inventory(ROOT)
+    assert {item["path"] for item in manifest["local_input_inventory"]} == {
+        "evidence/priors/source_catalog.json",
+        "evidence/priors/uniprot_feature_sources.json",
+    }

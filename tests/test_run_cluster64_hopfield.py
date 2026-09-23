@@ -15,6 +15,7 @@ from rico.commands.run_cluster64_hopfield import (
     _find_pearson_delta_report,
     _require_stored_multiplex_run,
     _reuse_run_reference,
+    _validate_multiplex_rebuild_plan,
 )
 from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
 from rico.experiments.response_targets import (
@@ -165,6 +166,26 @@ def test_cluster64_runner_requires_stored_multiplex_family64_run() -> None:
     selected = Path("experiments/family64/runs/canonical/01ABC/resolved.yaml")
 
     assert _require_stored_multiplex_run(selected) == selected
+
+
+def test_source_prior_rebuild_rejects_reused_multiplex_run() -> None:
+    with pytest.raises(ValueError, match="cannot also receive multiplex_run"):
+        _validate_multiplex_rebuild_plan(
+            rebuild_multiplex_from_source_priors=True,
+            multiplex_run="viper://pvd232/rico_rebuild@" + "a" * 64 + "/run",
+            ctrl19_run=None,
+            response_bundle_run=None,
+        )
+
+
+def test_source_prior_rebuild_rejects_downstream_reuse() -> None:
+    with pytest.raises(ValueError, match="cannot reuse ctrl19_run"):
+        _validate_multiplex_rebuild_plan(
+            rebuild_multiplex_from_source_priors=True,
+            multiplex_run=None,
+            ctrl19_run="viper://pvd232/rico_rebuild@" + "b" * 64 + "/run",
+            response_bundle_run=None,
+        )
 
 
 def test_cluster64_runner_reuses_viper_cloud_run_uri(

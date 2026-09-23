@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import cast
+from typing import Any, cast
 
 import anndata as ad
 import numpy as np
@@ -15,6 +15,7 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, StageDraftOutputRef, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
+from rico.commands.family64 import _execute
 from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.family64 import (
@@ -72,6 +73,30 @@ def _artifact(tmp_path: Path, name: str):
         path=f"inputs/{name}",
         data_role="training",
     )
+
+
+def test_execute_rejects_failed_viper_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stop prior-chain execution before a failed run can be used as input."""
+    experiment = SimpleNamespace(experiment_id="prior_stage")
+
+    def fake_plan(*args: object, **kwargs: object) -> object:
+        return ("plan", args, kwargs)
+
+    def fake_run(selected_plan: object, *, repository_root: Path) -> SimpleNamespace:
+        return SimpleNamespace(status="failed")
+
+    monkeypatch.setattr("rico.commands.family64.plan", fake_plan)
+    monkeypatch.setattr("rico.commands.family64.execution.run", fake_run)
+
+    with pytest.raises(RuntimeError, match="prior_stage failed: failed"):
+        _execute(
+            tmp_path,
+            cast(Any, experiment),
+            cast(Any, object()),
+            cast(Any, object()),
+        )
 
 
 def test_gene_family_uses_hgnc_identity_and_catalog_order() -> None:

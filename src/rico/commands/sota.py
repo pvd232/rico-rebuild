@@ -33,6 +33,10 @@ from rico.commands.run_cluster64_hopfield import (
 
 DEFAULT_MANIFEST = Path("benchmarks/sota.yaml")
 SOURCE_ROOT = Path("src/rico")
+LOCAL_INPUT_PATHS: tuple[Path, ...] = (
+    Path("evidence/priors/source_catalog.json"),
+    Path("evidence/priors/uniprot_feature_sources.json"),
+)
 
 
 def _resolved_manifest_path(root: Path, manifest: Path) -> Path:
@@ -201,6 +205,22 @@ def collect_prior_source_runs() -> dict[str, str]:
     return dict(sorted(PRIOR_SOURCE_RUNS.items()))
 
 
+def collect_local_input_inventory(root: Path) -> list[dict[str, Any]]:
+    """Return local evidence files read by the source-derived prior rebuild."""
+    inventory: list[dict[str, Any]] = []
+    for relative_path in LOCAL_INPUT_PATHS:
+        path = root / relative_path
+        raw = path.read_bytes()
+        inventory.append(
+            {
+                "path": relative_path.as_posix(),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "bytes": len(raw),
+            }
+        )
+    return inventory
+
+
 def validate_source_inventory(root: Path, manifest: Mapping[str, Any]) -> None:
     """Require the manifest source inventory to match the current import closure."""
     inventory = _section(manifest, "source_inventory")
@@ -213,6 +233,9 @@ def validate_source_inventory(root: Path, manifest: Mapping[str, Any]) -> None:
     prior_source_runs = manifest.get("prior_source_runs")
     if prior_source_runs != collect_prior_source_runs():
         raise ValueError("SOTA manifest prior_source_runs is out of sync")
+    local_input_inventory = manifest.get("local_input_inventory")
+    if local_input_inventory != collect_local_input_inventory(root):
+        raise ValueError("SOTA manifest local_input_inventory is out of sync")
 
 
 def planned_sota_arguments(

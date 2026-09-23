@@ -199,10 +199,14 @@ def _execute(
     source: GitSource,
     environment: LocalEnvSpec,
 ) -> RunResult:
-    return execution.run(
+    result = execution.run(
         plan(experiment=experiment, source=source, env=environment),
         repository_root=root,
     )
+    if result.status != "succeeded":
+        experiment_id = getattr(experiment, "experiment_id", "viper experiment")
+        raise RuntimeError(f"{experiment_id} failed: {result.status}")
+    return result
 
 
 def _source_identity(root: Path, source_id: str) -> SourceIdentity:

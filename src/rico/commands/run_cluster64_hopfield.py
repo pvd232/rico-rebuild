@@ -166,6 +166,27 @@ def _family64_device(device_type: str) -> str:
     return "cuda" if device_type == "cuda" else "cpu"
 
 
+def _validate_multiplex_rebuild_plan(
+    *,
+    rebuild_multiplex_from_source_priors: bool,
+    multiplex_run: RunSelection | None,
+    ctrl19_run: RunSelection | None,
+    response_bundle_run: RunSelection | None,
+) -> None:
+    """Reject mixed reuse plans that break source-prior lineage coherence."""
+    if not rebuild_multiplex_from_source_priors:
+        return
+    if multiplex_run is not None:
+        raise ValueError(
+            "source-prior multiplex rebuild cannot also receive multiplex_run"
+        )
+    if ctrl19_run is not None or response_bundle_run is not None:
+        raise ValueError(
+            "source-prior multiplex rebuild cannot reuse ctrl19_run or "
+            "response_bundle_run"
+        )
+
+
 def _run_directory(root: Path, result_path: Path) -> Path:
     """Return the local run directory containing one resolved run record."""
     return (
@@ -336,6 +357,12 @@ def execute_cluster64_pipeline(  # noqa: C901
     threshold: float = 0.0,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
+    _validate_multiplex_rebuild_plan(
+        rebuild_multiplex_from_source_priors=rebuild_multiplex_from_source_priors,
+        multiplex_run=multiplex_run,
+        ctrl19_run=ctrl19_run,
+        response_bundle_run=response_bundle_run,
+    )
     source = read_source(root)
     compute = (
         CUDAComputeSpec(model="NVIDIA L4", count=1)
