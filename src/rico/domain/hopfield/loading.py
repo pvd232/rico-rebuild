@@ -28,12 +28,19 @@ from rico.hashing import (
     typed_array_sha256,
 )
 
+from rico.types import RefitScope, refit_splits
 
 def _standardize(
-    arrays: dict[str, np.ndarray], scale: float = 1.0
+    arrays: dict[str, np.ndarray],
+    scale: float = 1.0,
+    *,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> dict[str, np.ndarray]:
-    """Fit mean and std on fit+tune rows and apply to all declared splits."""
-    combined = np.concatenate([arrays[split] for split in TRAIN_SPLITS], axis=0)
+    """Fit mean/std on the configured refit splits and apply them everywhere."""
+    combined = np.concatenate(
+        [arrays[split] for split in refit_splits(refit_scope)],
+        axis=0,
+    )
     mean = combined.mean(axis=0, keepdims=True)
     std = combined.std(axis=0, keepdims=True)
     std = np.where(std > 1.0e-6, std, 1.0)
