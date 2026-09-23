@@ -44,7 +44,7 @@ jobs:
           s=p.read_text()
           s=s.replace(
               "ctrl_result = execution.run(ctrl_plan, repository_root=root)",
-              "ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories=frozenset({source.repository}))",
+              "ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories=frozenset({str(source.repository)}))",
           )
           s=s.replace(
               "hopfield_result = execution.run(hopfield_plan, repository_root=root)",
