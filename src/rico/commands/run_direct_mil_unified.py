@@ -118,6 +118,11 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
             path="inputs/regenerated/global_control_scoring_truth.npz",
             data_role="benchmark",
         ),
+        benchmark_test=viper_input(
+            "test",
+            path="inputs/regenerated/global_control_scoring_truth.npz",
+            data_role="benchmark",
+        ),
     )
     direct_mil_experiment = declare_direct_mil_experiment(sources, device=device)
     results = {}
