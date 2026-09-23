@@ -1,0 +1,420 @@
+name: Resume HOLD 2000 and 2500 After GPU Cleanup
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/resume-score-2000-2500-clean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resume:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - name: Checkout workflow branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout frozen response producer
+        uses: actions/checkout@v4
+        with:
+          ref: f57c5bb98b7e3ded711fb9db8076d34709fce568
+          path: accepted-src
+          fetch-depth: 1
+
+      - name: Checkout exact 0.580 benchmark source
+        uses: actions/checkout@v4
+        with:
+          ref: 51a1c42e9a54513c953f41c37f73080c54c2d261
+          path: benchmark-src
+          fetch-depth: 1
+
+      - name: Verify clean GPU and preserved artifacts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          EXP=/home/machina/rico-controlstate-stopping-experiment
+          test -f "$EXP/states/2500/control_state.npz"
+          test -f "$EXP/states/2500/control_state.json"
+          test -f "$EXP/candidates/2000/response_target_base.npz"
+          test -f "$EXP/candidates/2000/response_target_base.json"
+          test -f "$EXP/candidates/2000/global_control_scoring_truth.npz"
+
+      - name: Rebuild response descendants for 2500 only
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/accepted-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.config import (
+              MatchedControlTransportConfig,
+              ResponseBlockConfig,
+              ResponseCoordinateConfig,
+              ResponseProgramBankConfig,
+              ResponseTargetBundleConfig,
+          )
+          from rico.domain.k562.control_programs import ControlProgramBankMetadata
+          from rico.domain.k562.control_state import PerturbationSplitOrder
+          from rico.domain.k562.gene_panels import ControlProgramPanel, ResponseProgramPanel
+          from rico.domain.k562.response_blocks import build_response_block_definitions, write_response_block_definitions
+          from rico.domain.k562.response_coordinates import build_response_coordinates, write_response_coordinates
+          from rico.domain.k562.response_programs import build_response_program_bank, write_response_program_bank
+          from rico.domain.k562.response_targets import build_response_target_base, write_response_target_base
+          from rico.domain.k562.transport_residuals import build_matched_control_residuals, write_matched_control_residuals
+          from rico.hashing import typed_array_sha256
+
+          PROD=Path("/home/machina/rico")
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          INPUT_ROOT=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
+          root=EXP/"candidates/2500"
+          root.mkdir(parents=True,exist_ok=True)
+
+          def parse_one(model):
+              matches=[]
+              for path in INPUT_ROOT.rglob("*.json"):
+                  try:
+                      value=model.model_validate_json(path.read_text())
+                  except Exception:
+                      continue
+                  matches.append((path,value))
+              if not matches:
+                  raise RuntimeError(f"no {model.__name__}")
+              matches.sort(key=lambda x:str(x[0]))
+              return matches[0]
+
+          control_panel_path,_=parse_one(ControlProgramPanel)
+          response_panel_path,_=parse_one(ResponseProgramPanel)
+          bank_meta_path,bank_meta=parse_one(ControlProgramBankMetadata)
+          splits_path,_=parse_one(PerturbationSplitOrder)
+          atlas_path=sorted(INPUT_ROOT.rglob("*.h5ad"))[0]
+
+          bank_path=None
+          for path in INPUT_ROOT.rglob("*.npz"):
+              try:
+                  with np.load(path,allow_pickle=False) as z:
+                      if "programs" not in z.files:
+                          continue
+                      programs=np.asarray(z["programs"],dtype=np.float32)
+                  if typed_array_sha256(programs)==bank_meta.programs_sha256:
+                      bank_path=path
+                      break
+              except Exception:
+                  pass
+          if bank_path is None:
+              raise RuntimeError("accepted control bank not found")
+
+          state=EXP/"states/2500/control_state.npz"
+          state_meta=EXP/"states/2500/control_state.json"
+          matched=root/"matched_control_residuals.npz"
+          matched_cells=root/"matched_control_residual_cells.npy"
+          matched_meta=root/"matched_control_residuals.json"
+          programs=root/"response_program_bank.npz"
+          programs_meta=root/"response_program_bank.json"
+          coords=root/"response_coordinates.npz"
+          coords_meta=root/"response_coordinates.json"
+          blocks=root/"response_blocks.npz"
+          blocks_meta=root/"response_blocks.json"
+          target_base=root/"response_target_base.npz"
+          scoring=root/"global_control_scoring_truth.npz"
+          target_meta=root/"response_target_base.json"
+
+          m=build_matched_control_residuals(
+              atlas_path,state,state_meta,response_panel_path,splits_path,
+              MatchedControlTransportConfig(),device="cuda"
+          )
+          write_matched_control_residuals(matched,matched_cells,matched_meta,m)
+          torch.cuda.empty_cache()
+
+          p=build_response_program_bank(
+              matched,matched_meta,response_panel_path,
+              ResponseProgramBankConfig(),device="cuda"
+          )
+          write_response_program_bank(programs,programs_meta,p)
+          torch.cuda.empty_cache()
+
+          c=build_response_coordinates(
+              matched,matched_cells,matched_meta,programs,programs_meta,
+              ResponseCoordinateConfig(),device="cuda"
+          )
+          write_response_coordinates(coords,coords_meta,c)
+          torch.cuda.empty_cache()
+
+          b=build_response_block_definitions(
+              programs,programs_meta,ResponseBlockConfig(),device="cuda"
+          )
+          write_response_block_definitions(blocks,blocks_meta,b)
+          torch.cuda.empty_cache()
+
+          t=build_response_target_base(
+              slim_atlas=atlas_path,
+              control_program_panel=control_panel_path,
+              response_program_panel=response_panel_path,
+              control_program_bank=bank_path,
+              control_program_bank_metadata=bank_meta_path,
+              control_state=state,
+              control_state_metadata=state_meta,
+              matched_control_residuals=matched,
+              matched_control_residuals_metadata=matched_meta,
+              response_program_bank=programs,
+              response_program_bank_metadata=programs_meta,
+              response_coordinates=coords,
+              response_coordinates_metadata=coords_meta,
+              response_block_definitions=blocks,
+              response_block_definitions_metadata=blocks_meta,
+              perturbation_splits=splits_path,
+              config=ResponseTargetBundleConfig(),
+              device="cuda",
+          )
+          write_response_target_base(target_base,scoring,target_meta,t)
+          print("REBUILT_RESPONSE_BASE 2500",json.dumps({
+              "program_rmse":float(p.metadata.solver.mean_reconstruction_rmse),
+              "coordinate_rmse":float(c.metadata.diagnostics.mean_reconstruction_rmse),
+              "base_id":t.metadata.base_id,
+          },sort_keys=True),flush=True)
+          PY
+
+      - name: Run exact direct 0.580 downstream stack and score HOLD
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/benchmark-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.control_programs import write_deterministic_npz
+          from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, build_ctrl19_holdout, write_ctrl19_holdout
+          from rico.domain.graph_svd_impute import refine_hold_svd_with_ppi, write_refined_cluster64_descriptors
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder, configure_reproducible_torch,
+              load_global_control_scoring_truth, predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.domain.response_targets import (
+              ResponseTargetBaseMetadata, _array_digests, _bundle_id,
+              build_response_target_bundle, write_response_target_bundle,
+          )
+          from rico.domain.unrotated import build_cluster64_descriptors, load_cluster64_hopfield_arrays, write_cluster64_descriptors
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import Family64Config, assemble_family64, load_prior_build
+
+          PROD=Path("/home/machina/rico")
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          CAND=EXP/"candidates"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          split_identity=PROD/"inputs/regenerated/split_identity.npz"
+          splits_path=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base/perturbation_splits/splits/perturbation_splits.json"
+          prior_paths={
+              "gene_family":PROD/"inputs/regenerated/priors/gene_family.npz",
+              "protein_domains":PROD/"inputs/regenerated/priors/protein_domains.npz",
+              "subcellular":PROD/"inputs/regenerated/priors/subcellular.npz",
+              "corum":PROD/"inputs/regenerated/priors/corum.npz",
+              "pathway_hallmark":PROD/"inputs/regenerated/priors/pathway_hallmark.npz",
+              "ppi_spectral":PROD/"inputs/regenerated/priors/ppi_spectral.npz",
+          }
+          graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
+          grn_paths={
+              "grn_ppr_src":graph_dir/"grn_ppr_src.npz",
+              "grn_ppr_snk":graph_dir/"grn_ppr_snk.npz",
+              "grn_ripple":graph_dir/"grn_ripple.npz",
+          }
+
+          catalog=load_gene_catalog(catalog_path)
+          blocks={name:load_prior_build(path,catalog=catalog) for name,path in prior_paths.items()}
+          for name,path in grn_paths.items():
+              blocks[name]=load_prior_build(path,catalog=catalog)
+          source_names=(
+              "gene_family","protein_domains","subcellular","corum","pathway_hallmark",
+              "ppi_spectral","grn_ppr_src","grn_ppr_snk","grn_ripple",
+          )
+          penalties={name:1.0 for name in source_names}
+          penalties["ppi_spectral"]=0.25
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          construction=HopfieldConstructionConfig()
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+
+          def record_score(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          def run_one(label):
+              root=CAND/label
+              with np.load(root/"response_target_base.npz",allow_pickle=False) as z:
+                  arrays={k:np.asarray(z[k]).copy() for k in z.files}
+              rotation=np.asarray(arrays.pop("response_rotation"),dtype=np.float32)
+              for key in (
+                  "coefficient_targets_fit","coefficient_targets_tune",
+                  "control_coefficients_fit","control_coefficients_tune",
+              ):
+                  arrays[key]=(np.asarray(arrays[key],dtype=np.float32)@rotation).astype(np.float32)
+              arrays["response_decoder"]=(np.asarray(arrays["response_decoder"],dtype=np.float32)@rotation).astype(np.float32)
+
+              meta=ResponseTargetBaseMetadata.model_validate_json((root/"response_target_base.json").read_text())
+              digests=_array_digests(arrays)
+              meta=meta.model_copy(update={
+                  "base_id":_bundle_id(digests,meta.scoring_array_sha256,meta.source_artifacts),
+                  "training_array_sha256":digests,
+              })
+              direct=root/"direct_response_target_base.npz"
+              direct_meta=root/"direct_response_target_base.json"
+              coeff=root/"direct_coefficient_targets.npz"
+              write_deterministic_npz(direct,**arrays)
+              direct_meta.write_text(meta.model_dump_json(indent=2))
+              np.savez_compressed(
+                  coeff,
+                  coefficient_targets_fit=arrays["coefficient_targets_fit"],
+                  coefficient_targets_tune=arrays["coefficient_targets_tune"],
+                  perts_fit=arrays["perts_fit"],perts_tune=arrays["perts_tune"],
+              )
+
+              family_result=assemble_family64(
+                  catalog,blocks,split_identity,coeff,
+                  Family64Config(
+                      target_mode="direct_whiten_svd64",dimensions=64,
+                      source_names=source_names,penalties=penalties,ridge_scale=100000.0,
+                  ),
+              )
+              family=root/"direct_family64.npz"
+              np.savez_compressed(
+                  family,
+                  family64_fit=family_result.features["fit"],
+                  family64_tune=family_result.features["tune"],
+                  family64_hold_proxy=family_result.features["hold_proxy"],
+                  perts_fit=np.asarray(family_result.labels["fit"]),
+                  perts_tune=np.asarray(family_result.labels["tune"]),
+                  perts_hold_proxy=np.asarray(family_result.labels["hold_proxy"]),
+                  hgnc_ids_fit=np.asarray(family_result.hgnc_ids["fit"]),
+                  hgnc_ids_tune=np.asarray(family_result.hgnc_ids["tune"]),
+                  hgnc_ids_hold_proxy=np.asarray(family_result.hgnc_ids["hold_proxy"]),
+              )
+
+              ctrl=build_ctrl19_holdout(
+                  control_state=EXP/"states"/label/"control_state.npz",
+                  perturbation_splits=splits_path,
+                  family64=family,
+                  config=Ctrl19HoldoutConfig(device="cuda",clusters=64,cluster_whitening=True),
+              )
+              ctrl_npz=root/"direct_ctrl19_holdout.npz"
+              ctrl_json=root/"direct_ctrl19_holdout.json"
+              write_ctrl19_holdout(ctrl_npz,ctrl_json,ctrl)
+              torch.cuda.empty_cache()
+
+              bundle=build_response_target_bundle(
+                  response_target_base=direct,response_target_base_metadata=direct_meta,
+                  ctrl19_holdout=ctrl_npz,ctrl19_holdout_metadata=ctrl_json,
+                  config=ResponseTargetBundleConfig(),
+              )
+              targets=root/"direct_response_target_bundle.npz"
+              targets_meta=root/"direct_response_target_bundle.json"
+              write_response_target_bundle(targets,targets_meta,bundle)
+
+              desc=build_cluster64_descriptors(
+                  response_targets_path=targets,ctrl19_holdout_path=ctrl_npz,family64_path=family,
+                  method=spec.desc.method,retrieval_pool=spec.desc.retrieval_pool,
+                  knn_k=spec.desc.knn_k,knn_temperature=spec.desc.knn_temperature,
+                  cluster64_scale=spec.desc.cluster64_scale,svd64_scale=spec.desc.svd64_scale,
+                  family64_scale=spec.desc.family64_scale,ridge_penalty=spec.desc.ridge_penalty,
+                  expected_cluster_dimensions=spec.desc.cluster_dimensions,
+                  expected_dimensions=spec.desc.dimensions,
+              )
+              desc_npz=root/"direct_cluster64.npz"
+              write_cluster64_descriptors(desc_npz,root/"direct_cluster64.json",desc)
+              descriptor_path=desc_npz
+              if spec.svd_refine is not None:
+                  refined=refine_hold_svd_with_ppi(
+                      cluster64_descriptors_path=desc_npz,family64_path=family,
+                      gene_catalog_path=catalog_path,ppi_spectral_path=prior_paths["ppi_spectral"],
+                      response_svd_start=spec.svd_refine.response_svd_start,
+                      response_svd_end=spec.svd_refine.response_svd_end,
+                      neighbor_count=spec.svd_refine.neighbor_count,alpha=spec.svd_refine.alpha,
+                      ppi_power=spec.svd_refine.ppi_power,steps=spec.svd_refine.steps,
+                      expected_dimensions=spec.svd_refine.expected_dimensions,
+                  )
+                  descriptor_path=root/"direct_cluster64_refined.npz"
+                  write_refined_cluster64_descriptors(
+                      descriptor_path,root/"direct_cluster64_refined.json",refined
+                  )
+
+              hop_arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=descriptor_path,
+                  response_targets_path=targets,response_targets_metadata_path=targets_meta,
+              )
+              truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+                  root/"global_control_scoring_truth.npz",targets_meta
+              )
+
+              configure_reproducible_torch(construction.seed,torch.device("cpu"))
+              model=HopfieldEncoder(hop_arrays.feature_dim,construction.hidden_dim,construction.latent_dim)
+              model,history,_,best_epoch,_=train_v1938_encoder(
+                  model,hop_arrays,train_cfg,device=torch.device("cuda"),
+                  record_score=record_score,checkpoint_directory=root/"hold_hopfield_checkpoints_clean",
+              )
+              selected=max(history,key=lambda row:row["monitor_coeff_rowwise_mean_correlation"])
+              configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+              preds,_,attention=predict_raw_gene_readout(
+                  model,hop_arrays,infer_cfg,device=torch.device("cuda")
+              )
+              score=float(pearson_delta(preds["hold"],truth))
+              out={
+                  "label":label,
+                  "pearson_delta":score,
+                  "bundle_id":bundle_id,
+                  "family_tune_coefficient_row_correlation":float(family_result.metadata.tune_coefficient_row_correlation),
+                  "ctrl_selected_tune_kl":float(ctrl.metadata.selected_tune_kl),
+                  "hold_shift_tune_rowcorr":float(bundle.metadata.hold_shift_ridge.selected_tune_row_correlation),
+                  "hopfield_tune_coefficient_row_correlation":float(selected["monitor_coeff_rowwise_mean_correlation"]),
+                  "hopfield_selected_epoch":int(best_epoch),
+                  "hold_attention_entropy_mean":float(attention["hold"]["entropy_mean"]),
+                  "hold_effective_support_mean":float(attention["hold"]["effective_support_mean"]),
+                  "hold_max_weight_mean":float(attention["hold"]["max_weight_mean"]),
+              }
+              (root/"hold_score_result_clean.json").write_text(json.dumps(out,indent=2,sort_keys=True))
+              print("HOLD_SCORE_RESULT",json.dumps(out,sort_keys=True),flush=True)
+              return out
+
+          results={}
+          for label in ("2000","2500"):
+              results[label]=run_one(label)
+              torch.cuda.empty_cache()
+
+          summary={
+              "benchmark_variant":"cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
+              "scores":results,
+              "delta_2500_minus_2000":float(results["2500"]["pearson_delta"]-results["2000"]["pearson_delta"]),
+              "delta_2000_minus_1500":float(results["2000"]["pearson_delta"]-0.5814273915869309),
+              "delta_2500_minus_1500":float(results["2500"]["pearson_delta"]-0.5814273915869309),
+          }
+          (EXP/"hold_scores_2000_2500_clean.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("HOLD_SCORE_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print HOLD scores
+        if: always()
+        shell: bash
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/hold_scores_2000_2500_clean.json 2>/dev/null || true
