@@ -108,6 +108,11 @@ jobs:
                       "inputs/regenerated/global_control_scoring_truth.npz",
                       "benchmark",
                   ),
+                  benchmark_test=local_input(
+                      "test",
+                      "inputs/regenerated/global_control_scoring_truth.npz",
+                      "benchmark",
+                  ),
               )
               experiment=declare_cluster64_hopfield_experiment(
                   sources,
