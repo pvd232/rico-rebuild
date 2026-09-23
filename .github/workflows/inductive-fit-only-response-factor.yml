@@ -1,0 +1,149 @@
+name: Inductive FIT-Only Response Factor Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inductive-fit-only-response-factor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Sweep FIT-only response-factor predictors and Hopfield blends
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"inductive_fit_only_response_factor"
+          OUT.mkdir(parents=True,exist_ok=True)
+          device=torch.device("cuda")
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          truth_hold,_,_,_=load_global_control_scoring_truth(
+              ROOT/"global_control_scoring_truth.npz",ROOT/"response_target_bundle.json"
+          )
+          with np.load(ROOT/"family64.npz",allow_pickle=False) as z:
+              fam={k:np.asarray(z[f"family64_{'hold_proxy' if k=='hold' else k}"],dtype=np.float32) for k in ("fit","tune","hold")}
+          with np.load(ROOT/"ctrl19_holdout.npz",allow_pickle=False) as z:
+              prob={k:np.asarray(z[f"cluster_probability_{k}"],dtype=np.float32) for k in ("fit","tune","hold")}
+              dec=np.asarray(z["cluster_decoder"],dtype=np.float32)
+          ctrl={k:prob[k]@dec for k in prob}
+
+          def std(d):
+              m=d["fit"].mean(0,keepdims=True);s=np.maximum(d["fit"].std(0,keepdims=True),1e-6)
+              return {k:((v-m)/s).astype(np.float32) for k,v in d.items()}
+          F=std(fam);P=std(prob);C=std(ctrl)
+          features={
+              "family":F,
+              "family_cluster":{k:np.concatenate([F[k],P[k]],1) for k in F},
+              "all":{k:np.concatenate([F[k],P[k],C[k]],1) for k in F},
+          }
+
+          Rf=arrays.matched_delta["fit"].astype(np.float32)
+          Rt=arrays.matched_delta["tune"].astype(np.float32)
+          # FIT-only response basis.
+          U,S,Vt=np.linalg.svd(Rf.astype(np.float64),full_matrices=False)
+
+          preds=[]
+          for rank in (16,32,64,96,128,192,256,384,512,768,1024):
+              rank=min(rank,Vt.shape[0])
+              V=Vt[:rank].astype(np.float32)
+              Zf=Rf@V.T
+              # ceiling
+              ceiling=Rt@V.T@V
+              print("FACTOR_CEILING",json.dumps({"rank":rank,"tune_pd":float(pearson_delta(ceiling,Rt))},sort_keys=True),flush=True)
+              for fs,X in features.items():
+                  Xa=np.concatenate([X["fit"],np.ones((X["fit"].shape[0],1),dtype=np.float32)],1)
+                  Xt=np.concatenate([X["tune"],np.ones((X["tune"].shape[0],1),dtype=np.float32)],1)
+                  Xh=np.concatenate([X["hold"],np.ones((X["hold"].shape[0],1),dtype=np.float32)],1)
+                  G=Xa.T@Xa;rhs=Xa.T@Zf
+                  for lam in (.01,.1,1,10,100,1e3,1e4,1e5):
+                      reg=lam*np.eye(G.shape[0],dtype=np.float32);reg[-1,-1]=0
+                      W=np.linalg.solve(G+reg,rhs)
+                      tg=(Xt@W)@V
+                      hg=(Xh@W)@V
+                      row={"rank":rank,"features":fs,"lambda":lam,"tune_pd":float(pearson_delta(tg,Rt))}
+                      preds.append((row,tg.astype(np.float32),hg.astype(np.float32)))
+                      print("FACTOR_ROW",json.dumps(row,sort_keys=True),flush=True)
+
+          # Legal baseline Hopfield selected on TUNE matched PD.
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          con=HopfieldConstructionConfig()
+          configure_reproducible_torch(con.seed,torch.device("cpu"))
+          m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          def rec(v,*,epoch=None,step=None):return SimpleNamespace(value=float(v))
+          m,h,_,_,_=train_v1938_encoder(m,arrays,cfg,device=device,record_score=rec,checkpoint_directory=OUT/"ckpt")
+          hops=[]
+          for cp in sorted((OUT/"ckpt").glob("epoch-*.pt")):
+              p=torch.load(cp,map_location="cpu",weights_only=False)
+              mm=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim);mm.load_state_dict(p["state_dict"]);mm.to(device).eval()
+              for topk in (800,1200,1600):
+                  icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                  configure_reproducible_torch(cfg.seed,device)
+                  pr,_,_=predict_raw_gene_readout(mm,arrays,icfg,device=device)
+                  hops.append(({"epoch":int(p["epoch"]),"topk":topk,"tune_pd":float(pearson_delta(pr["tune"],Rt))},pr["tune"],pr["hold"]))
+              del mm
+          hop=max(hops,key=lambda x:x[0]["tune_pd"])
+
+          blends=[]
+          for row,tg,hg in sorted(preds,key=lambda x:x[0]["tune_pd"],reverse=True)[:30]:
+              for w in np.linspace(0,1,21):
+                  bt=w*hop[1]+(1-w)*tg
+                  bh=w*hop[2]+(1-w)*hg
+                  blends.append({
+                      "factor":row,"hop_weight":float(w),
+                      "tune_pd":float(pearson_delta(bt,Rt)),
+                      "hold_pd":float(pearson_delta(bh,truth_hold)),
+                  })
+          legal=max(blends,key=lambda r:r["tune_pd"]);diag=max(blends,key=lambda r:r["hold_pd"])
+          summary={
+              "best_factor":max((x[0] for x in preds),key=lambda r:r["tune_pd"]),
+              "hop":hop[0],
+              "legal_best_blend":legal,
+              "diagnostic_best_blend":diag,
+              "above_058_diagnostic":[r for r in blends if r["hold_pd"]>=.58],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("FACTOR_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/inductive_fit_only_response_factor/summary.json 2>/dev/null || true
