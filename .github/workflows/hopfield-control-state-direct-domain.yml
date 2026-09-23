@@ -106,86 +106,37 @@ jobs:
           prod=Path("/home/machina/rico")
           family=root/"inputs/regenerated/family64_noninteraction.npz"
 
-          expected_target_keys={
-              "response_gene_ids","perts_fit","perts_tune","perts_hold",
-              "matched_delta_fit","matched_delta_tune",
-              "gene_shift_fit","gene_shift_tune","gene_shift_hold",
-              "coefficient_targets_fit","coefficient_targets_tune",
-              "control_coefficients_fit","control_coefficients_tune",
-              "response_decoder",
-          }
-
-          def valid_target_pair(npz_path:Path):
-              try:
-                  with np.load(npz_path,allow_pickle=False) as z:
-                      if set(z.files) != expected_target_keys:
-                          return None
-                  json_candidates=[
-                      npz_path.with_suffix(".json"),
-                      npz_path.parent/"response_target_bundle.json",
-                      npz_path.parent/"response_target_bundle_metadata.json",
-                  ]
-                  meta_path=next((p for p in json_candidates if p.exists()),None)
-                  if meta_path is None:
-                      return None
-                  meta=ResponseTargetBundleMetadata.model_validate_json(
-                      meta_path.read_text()
-                  )
-                  with np.load(npz_path,allow_pickle=False) as z:
-                      for name in z.files:
-                          if meta.training_array_sha256.get(name) != typed_array_sha256(np.asarray(z[name])):
-                              return None
-                  return meta_path
-              except Exception:
-                  return None
-
-          target_files=[
-              prod/"inputs/regenerated/coefficient_targets.npz",
-              prod/"inputs/regenerated/split_identity.npz",
-          ]
-          target_files.extend(prod.rglob("response_target_bundle.npz"))
-
-          metadata_files=list(prod.rglob("response_target_bundle.json"))
-          metadata_files.extend(prod.rglob("response_target_bundle_metadata.json"))
-
-          target_candidates=[]
-          for path in target_files:
+          raw_targets=prod/"inputs/regenerated/response_target_bundle.npz"
+          targets_meta=prod/"inputs/regenerated/response_target_bundle.json"
+          scoring=prod/"inputs/regenerated/global_control_scoring_truth.npz"
+          for path in (raw_targets,targets_meta,scoring):
               if not path.exists():
-                  continue
-              try:
-                  with np.load(path,allow_pickle=False) as z:
-                      if set(z.files) != expected_target_keys:
-                          continue
-                      digests={name:typed_array_sha256(np.asarray(z[name])) for name in z.files}
-              except Exception:
-                  continue
-              for meta_path in metadata_files:
-                  try:
-                      meta=ResponseTargetBundleMetadata.model_validate_json(meta_path.read_text())
-                  except Exception:
-                      continue
-                  if all(meta.training_array_sha256.get(name)==digest for name,digest in digests.items()):
-                      target_candidates.append((path,meta_path))
-                      break
+                  raise RuntimeError(f"missing accepted Hopfield input: {path}")
 
-          if not target_candidates:
-              raise RuntimeError("no exact-schema response training bundle matches metadata on L4")
-          target_candidates.sort(key=lambda pair:(pair[0].stat().st_mtime,str(pair[0])),reverse=True)
-          targets,targets_meta=target_candidates[0]
-          print("USING_RESPONSE_TARGETS",targets)
+          # Current persisted bundle includes response_rotation, while the
+          # Hopfield loader still enforces the pre-rotation exact key set.
+          # Create an ablation-only compatibility view by dropping ONLY that
+          # extra key. All consumed arrays retain their exact bytes.
+          targets=root/"ablation/response_target_bundle_loader_view.npz"
+          with np.load(raw_targets,allow_pickle=False) as z:
+              arrays={name:np.asarray(z[name]) for name in z.files if name!="response_rotation"}
+          np.savez_compressed(targets,**arrays)
+
+          # Verify every array the Hopfield loader will consume against the
+          # accepted metadata, and verify scoring truth against the same bundle.
+          metadata=ResponseTargetBundleMetadata.model_validate_json(
+              targets_meta.read_text()
+          )
+          for name,value in arrays.items():
+              expected=metadata.training_array_sha256.get(name)
+              observed=typed_array_sha256(np.asarray(value))
+              if expected != observed:
+                  raise RuntimeError(f"training array digest mismatch: {name}")
+          load_global_control_scoring_truth(scoring,targets_meta)
+
+          print("USING_RESPONSE_TARGETS_RAW",raw_targets)
+          print("USING_RESPONSE_TARGETS_VIEW",targets)
           print("USING_RESPONSE_TARGETS_METADATA",targets_meta)
-
-          # Locate a scoring truth that validates against the selected metadata.
-          scoring=None
-          for path in sorted(prod.rglob("global_control_scoring_truth.npz"),key=lambda p:(p.stat().st_mtime,str(p)),reverse=True):
-              try:
-                  load_global_control_scoring_truth(path,targets_meta)
-                  scoring=path
-                  break
-              except Exception:
-                  pass
-          if scoring is None:
-              raise RuntimeError("no scoring truth validates against selected response bundle")
           print("USING_SCORING_TRUTH",scoring)
 
           spec=CLUSTER64_VARIANTS["cluster64_reported_sota_lockdown"]
