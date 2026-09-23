@@ -5,12 +5,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+import pytest
 from viper.authoring import input as viper_input
 from viper.execution.results import RunResult
 
 from rico.commands.run_cluster64_hopfield import (
     EVALUATION_REPORT_PATH,
     _find_pearson_delta_report,
+    _require_stored_multiplex_run,
 )
 from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
 from rico.experiments.response_targets import (
@@ -152,6 +154,15 @@ def test_direct_whiten_variant_uses_ppi_svd_refinement_and_single_inference_path
     assert spec.infer.dual_space_enabled
     assert not spec.infer.residual_correction_enabled
     assert not spec.infer.snr_weighting_enabled
+
+
+def test_cluster64_runner_requires_stored_multiplex_family64_run() -> None:
+    with pytest.raises(ValueError, match="requires --multiplex-run"):
+        _require_stored_multiplex_run(None)
+
+    selected = Path("experiments/family64/runs/canonical/01ABC/resolved.yaml")
+
+    assert _require_stored_multiplex_run(selected) == selected
 
 
 def test_response_bundle_extraction_inputs_match_viper_stage_keys() -> None:

@@ -49,8 +49,10 @@ from rico.priors.uniprot import load_uniprot_response_pins
 
 DEFAULT_RUNS = {
     "slim_atlas": (
+        "viper://machina/rico@"
+        "5a362115e9f32fcfb49114486100f9af5672bc1b1c1c8eeeb5b77fc81984c395/"
         "experiments/k562_atlas_slim_materialization/runs/canonical/"
-        "01M2S128B07TT9J7HM6V0F6H5B/resolved.yaml"
+        "01M2V09AYNNNSA244ENZHKSMP8/resolved.yaml"
     ),
     "hgnc": (
         "experiments/prior_source_hgnc/runs/canonical/"

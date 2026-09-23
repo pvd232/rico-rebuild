@@ -52,11 +52,6 @@ from rico.experiments.response_targets import (
 )
 from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.paths import require_canonical_input
-from rico.plans.priors.multiplex_diffusion import (
-    MultiplexSourceArtifacts,
-    declare_multiplex_diffusion_experiment,
-)
-from rico.priors.family64 import Family64Config
 from rico.stages.benchmark_inputs import publish_scoring_truth
 
 DEFAULT_VARIANTS: tuple[str, ...] = (
@@ -128,6 +123,17 @@ def _reuse_run_reference(
         reference,
         _cloud_backed_reference_from_ref(root, reference),
     )
+
+
+def _require_stored_multiplex_run(selected: Path | None) -> Path:
+    """Require a stored family64 producer run before benchmark execution."""
+    if selected is None:
+        raise ValueError(
+            "cluster64 benchmark requires --multiplex-run from "
+            "rico.commands.family64 --multiplex so family64 priors are stored "
+            "Viper artifacts, not inputs/regenerated local files"
+        )
+    return selected
 
 
 def _run_directory(root: Path, result_path: Path) -> Path:
@@ -355,25 +361,15 @@ def execute_cluster64_pipeline(  # noqa: C901
                 f"coefficient target extraction failed: {coefficient_result.status}"
             )
         coefficient_target_run_id = coefficient_result.path.parent.name
-        coefficient_target_reference = coefficient_result.reference
+        _coefficient_target_reference = coefficient_result.reference
         coefficient_target_cloud_ref = _cloud_backed_reference(root, coefficient_result)
     else:
         (
             coefficient_target_run_id,
-            coefficient_target_reference,
+            _coefficient_target_reference,
             coefficient_target_cloud_ref,
         ) = _reuse_run_reference(root, coefficient_run)
         print(f"Reusing coefficient-target run: {coefficient_target_run_id}")
-    coefficient_targets = run_artifact(
-        coefficient_target_reference,
-        StageArtifactRef(
-            stage_id="extract_coefficient_targets",
-            artifact_name="coefficient_targets",
-        ),
-        path="inputs/responses/coefficient_targets.npz",
-        data_role="training",
-    )
-
     print("\n=======================================================")
     print("STEP 2: Extracting unrotated response-target base...")
     print("=======================================================")
@@ -418,91 +414,14 @@ def execute_cluster64_pipeline(  # noqa: C901
     )
 
     print("\n=======================================================")
-    print("STEP 3: Executing VIPER Multiplex Graph Diffusion & Family64...")
+    print("STEP 3: Loading stored VIPER Multiplex Graph Diffusion & Family64...")
     print("=======================================================")
 
-    multiplex_sources = MultiplexSourceArtifacts(
-        gene_catalog=require_canonical_input(
-            root, "gene_catalog", Paths.GENE_CATALOG, "training"
-        ),
-        gene_family=require_canonical_input(
-            root, "gene_family", Paths.PRIOR_GENE_FAMILY, "training"
-        ),
-        protein_domains=require_canonical_input(
-            root, "protein_domains", Paths.PRIOR_PROTEIN_DOMAINS, "training"
-        ),
-        subcellular=require_canonical_input(
-            root, "subcellular", Paths.PRIOR_SUBCELLULAR, "training"
-        ),
-        corum=require_canonical_input(root, "corum", Paths.PRIOR_CORUM, "training"),
-        pathway_hallmark=require_canonical_input(
-            root, "pathway_hallmark", Paths.PRIOR_PATHWAY_HALLMARK, "training"
-        ),
-        ppi_spectral=require_canonical_input(
-            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
-        ),
-        joung_tfatlas=require_canonical_input(
-            root, "joung_tfatlas", Paths.PRIOR_JOUNG_TFATLAS, "training"
-        ),
-        split_identity=require_canonical_input(
-            root, "split_identity", Paths.SPLIT_IDENTITY, "training"
-        ),
-        coefficient_targets=coefficient_targets,
+    multiplex_run = _require_stored_multiplex_run(multiplex_run)
+    multiplex_run_id, multiplex_reference, multiplex_cloud_ref = _reuse_run_reference(
+        root, multiplex_run
     )
-
-    family_config = Family64Config(
-        target_mode="direct_whiten_svd64",
-        dimensions=64,
-        source_names=(
-            "gene_family",
-            "protein_domains",
-            "subcellular",
-            "corum",
-            "pathway_hallmark",
-            "ppi_spectral",
-            "grn_ppr_src",
-            "grn_ppr_snk",
-            "grn_ripple",
-        ),
-        penalties={
-            "gene_family": 1.0,
-            "protein_domains": 1.0,
-            "subcellular": 1.0,
-            "corum": 1.0,
-            "pathway_hallmark": 1.0,
-            "ppi_spectral": 0.25,
-            "grn_ppr_src": 1.0,
-            "grn_ppr_snk": 1.0,
-            "grn_ripple": 1.0,
-        },
-        ridge_scale=100_000.0,
-    )
-
-    if multiplex_run is None:
-        multiplex_experiment = declare_multiplex_diffusion_experiment(
-            multiplex_sources,
-            family_config=family_config,
-            experiment_id=(
-                "k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered"
-            ),
-        )
-        multiplex_plan = plan(
-            experiment=multiplex_experiment,
-            source=source,
-            env=environment,
-        )
-        multiplex_result = execution.run(multiplex_plan, repository_root=root)
-        multiplex_run_id = multiplex_result.path.parent.name
-        multiplex_reference = multiplex_result.reference
-        multiplex_cloud_ref = _cloud_backed_reference(root, multiplex_result)
-        print("Multiplex Diffusion & Family64 completed.")
-        print(f"  Run ID: {multiplex_run_id}")
-        print(f"  Status: {multiplex_result.status}")
-    else:
-        multiplex_run_id, multiplex_reference, multiplex_cloud_ref = (
-            _reuse_run_reference(root, multiplex_run)
-        )
-        print(f"Reusing Multiplex Diffusion & Family64 run: {multiplex_run_id}")
+    print(f"Reusing Multiplex Diffusion & Family64 run: {multiplex_run_id}")
 
     print("\n=======================================================")
     print("STEP 4: Publishing benchmark scoring truth...")
