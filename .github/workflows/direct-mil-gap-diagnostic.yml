@@ -102,4 +102,14 @@ jobs:
                           score=pearson_delta(np.asarray(arr,dtype=np.float32),truth)
                           matched.append((key,float(score)))
                   print("RICO_HOLD_SCORES",name,matched)
+
+          with np.load("/home/machina/direct-mil-gap/step02.npz",allow_pickle=False) as z:
+              legacy_coeff=np.asarray(z["coeff_pred_hold_proxy"],dtype=np.float32)
+          with np.load("/home/machina/rico/inputs/regenerated/coefficient_targets.npz",allow_pickle=False) as z:
+              decoder=np.asarray(z["response_decoder"],dtype=np.float32)
+          with np.load("/home/machina/rico/inputs/regenerated/response_target_bundle.npz",allow_pickle=False) as z:
+              shift=np.asarray(z["gene_shift_hold"],dtype=np.float32)
+          rico_decoded=legacy_coeff @ decoder.T + shift
+          print("STEP02_EXACT_COEFF_RICO_DECODE_SHAPES",legacy_coeff.shape,decoder.shape,shift.shape,rico_decoded.shape)
+          print("STEP02_EXACT_COEFF_RICO_HOLD_SCORE",pearson_delta(rico_decoded,truth))
           PY
