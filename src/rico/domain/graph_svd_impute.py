@@ -14,6 +14,7 @@ from rico.domain.graph_refine import (
     split_indices,
 )
 from rico.identifiers import GeneCatalog
+from rico.types import RefitScope
 
 
 RELATION_WEIGHTS: dict[str, tuple[float, float, float]] = {
@@ -253,17 +254,31 @@ def apply_graph_policy_to_hold(
     feature: dict[str, np.ndarray],
     catalog: GeneCatalog,
     split_ids: dict[str, np.ndarray],
+    raw_family: dict[str, np.ndarray],
     neighbors: torch.Tensor,
     edge_features: torch.Tensor,
     policy: dict[str, object],
     device: torch.device,
+    refit_scope: RefitScope = "fit_and_tune",
+    knn_k: int = 16,
+    knn_temperature: float = 0.18,
 ) -> np.ndarray:
-    """Clamp FIT+TUNE direct-SVD labels and refine the existing HOLD proxy."""
-    split_values = {
-        "fit": feature["fit"][:, 64:128],
-        "tune": feature["tune"][:, 64:128],
-        "hold": feature["hold"][:, 64:128],
-    }
+    """Apply one TUNE-selected graph policy under the configured refit scope."""
+    if refit_scope == "fit_only":
+        split_values = fit_only_proxy_initialization(
+            feature=feature,
+            raw_family=raw_family,
+            k=knn_k,
+            temperature=knn_temperature,
+        )
+        known_splits = ("fit",)
+    else:
+        split_values = {
+            "fit": feature["fit"][:, 64:128],
+            "tune": feature["tune"][:, 64:128],
+            "hold": feature["hold"][:, 64:128],
+        }
+        known_splits = ("fit", "tune")
     initial, indices = full_graph_state(
         catalog=catalog,
         split_ids=split_ids,
@@ -271,8 +286,8 @@ def apply_graph_policy_to_hold(
         device=device,
     )
     known = torch.zeros(len(catalog.genes), device=device, dtype=torch.bool)
-    known[indices["fit"]] = True
-    known[indices["tune"]] = True
+    for split in known_splits:
+        known[indices[split]] = True
     weights = relation_weights(edge_features, str(policy["relation"]))
     propagated = propagate(
         initial,
