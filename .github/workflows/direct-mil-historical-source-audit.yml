@@ -14,7 +14,7 @@ permissions:
 jobs:
   audit:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,24 +25,28 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          CACHE=/home/machina/direct-mil-teacher-cache
-          test -f "$CACHE/later_experiments_parts.txt"
           OUT=/home/machina/direct-mil-historical-source-audit
           rm -rf "$OUT"
-          mkdir -p "$OUT/meta" "$OUT/extracted"
+          mkdir -p "$OUT/meta" "$OUT/extracted" "$OUT/parts"
 
-          /home/machina/rico/.venv/bin/python - <<'PY'
-          import json, subprocess
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os, shlex, subprocess
           from pathlib import Path
           from huggingface_hub import hf_hub_download
 
-          out=Path("/home/machina/direct-mil-historical-source-audit")
+          out=Path(os.environ["OUT"])
           repo_id="pvd232/k562-gwps-raw-v18"
           release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
           release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
           rel=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=out/"meta",token=False))
           release=json.loads(rel.read_text())
-          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=out/"meta",token=False))
+          control_revision=str(release["control_revision"])
+          prefix=str(release["remote_prefix"])
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=control_revision,filename=f"{prefix}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=out/"meta",token=False))
+          index_path=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=control_revision,filename=f"{prefix}/control/ARCHIVE_INDEX.json",local_dir=out/"meta",token=False))
+          archive_index=json.loads(index_path.read_text())
+          archives={row["archive_id"]:row for row in archive_index["archives"]}
+
           exact={
             "step02_report":"experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/diagnostics/STEP02_RESULT_REPORT.json",
             "source_runner":"experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/scripts/run_student_prior_response_gcn_direct_coeff_mil_probe.py",
@@ -62,31 +66,46 @@ jobs:
               for k,v in suffixes.items():
                   if p.endswith(v): found[k]=row
           if proc.wait()!=0: raise RuntimeError("manifest scan failed")
-          print("FOUND_ROWS",json.dumps(found,indent=2,sort_keys=True))
           required=set(exact)|set(suffixes)
           if set(found)!=required: raise RuntimeError(f"missing {required-set(found)}")
+          print("FOUND_ROWS",json.dumps(found,indent=2,sort_keys=True))
           (out/"rows.json").write_text(json.dumps(found,indent=2,sort_keys=True))
-          (out/"members.txt").write_text("\n".join(f"objects/sha256/{r['content_object_sha256'][:2]}/{r['content_object_sha256']}" for r in found.values())+"\n")
-          PY
 
-          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
-          mapfile -t MEMBERS < "$OUT/members.txt"
-          cat "${PARTS[@]}" | zstd -d -c | tar -xf - -C "$OUT/extracted" "${MEMBERS[@]}"
+          needed_archives=sorted({str(row["object_archive_id"]) for row in found.values()})
+          parts_by_archive={}
+          for archive_id in needed_archives:
+              archive=archives[archive_id]
+              part_paths=[]
+              for part in sorted(archive["parts"], key=lambda x:int(x["part_number"])):
+                  p=Path(hf_hub_download(
+                      repo_id=str(part["huggingface_repo_id"]),
+                      repo_type="dataset",
+                      revision=str(part["data_revision"]),
+                      filename=str(part["huggingface_path"]),
+                      local_dir=out/"parts"/archive_id,
+                      token=False,
+                  ))
+                  part_paths.append(p)
+              parts_by_archive[archive_id]=part_paths
 
-          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
-          import json, os
-          from pathlib import Path
+          for archive_id in needed_archives:
+              rows=[row for row in found.values() if str(row["object_archive_id"])==archive_id]
+              members=[f"objects/sha256/{row['content_object_sha256'][:2]}/{row['content_object_sha256']}" for row in rows]
+              cat=" ".join(shlex.quote(str(p)) for p in parts_by_archive[archive_id])
+              mem=" ".join(shlex.quote(m) for m in members)
+              cmd=f"cat {cat} | zstd -d -c | tar -xf - -C {shlex.quote(str(out/'extracted'))} {mem}"
+              subprocess.run(["bash","-lc",cmd],check=True)
+
           import numpy as np
-          out=Path(os.environ["OUT"]); rows=json.loads((out/"rows.json").read_text())
           def obj(name):
-              sha=rows[name]["content_object_sha256"]
+              sha=found[name]["content_object_sha256"]
               return out/"extracted"/"objects"/"sha256"/sha[:2]/sha
+
           print("=== STEP02 REPORT ===")
           print(obj("step02_report").read_text(errors="replace"))
           for name in ("source_runner","historical_scorer"):
               print(f"=== {name.upper()} ===")
-              txt=obj(name).read_text(errors="replace")
-              print(txt)
+              print(obj(name).read_text(errors="replace"))
           for name in ("historical_student_features","historical_family64"):
               p=obj(name)
               print("=== NPZ",name,p.stat().st_size,"===")
