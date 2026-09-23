@@ -297,20 +297,48 @@ def _build_live_cell_bags(
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     """Recreate historical matched-response-coeff + control-program cell bags."""
     with np.load(response_coordinates_path, allow_pickle=False) as z:
-        required = {"coefficients", "decoder", "cell_ids", "perturbation_labels", "split_labels"}
+        required = {
+            "coefficients",
+            "decoder",
+            "cell_ids",
+            "perturbation_labels",
+            "split_labels",
+        }
         if not required.issubset(set(z.files)):
             raise DirectMILExactError("response-coordinate archive lacks teacher inputs")
-        response_coeff = np.asarray(z["coefficients"], dtype=np.float32)
-        response_decoder = np.asarray(z["decoder"], dtype=np.float32)
+        plain_decoder = np.asarray(z["decoder"], dtype=np.float32)
+        if (
+            "rotated_decoder" in z.files
+            and "rotated_coefficients" in z.files
+            and np.asarray(z["rotated_decoder"]).shape == decoder.shape
+            and np.array_equal(
+                np.asarray(z["rotated_decoder"], dtype=np.float32),
+                decoder,
+            )
+        ):
+            response_coeff = np.asarray(
+                z["rotated_coefficients"], dtype=np.float32
+            )
+            response_decoder = np.asarray(
+                z["rotated_decoder"], dtype=np.float32
+            )
+        elif (
+            plain_decoder.shape == decoder.shape
+            and np.array_equal(plain_decoder, decoder)
+        ):
+            response_coeff = np.asarray(z["coefficients"], dtype=np.float32)
+            response_decoder = plain_decoder
+        else:
+            raise DirectMILExactError(
+                "neither response-coordinate decoder surface matches coefficient targets"
+            )
         response_cells = np.asarray(z["cell_ids"]).astype(str)
         response_labels = np.asarray(z["perturbation_labels"]).astype(str)
         response_splits = np.asarray(z["split_labels"]).astype(str)
     if response_coeff.shape[1] != COEFF_DIM:
         raise DirectMILExactError("response-coordinate width differs from 210")
-    if response_decoder.shape != decoder.shape or not np.allclose(
-        response_decoder, decoder, rtol=0.0, atol=1.0e-6
-    ):
-        raise DirectMILExactError("response-coordinate decoder differs from coefficient decoder")
+    if not np.array_equal(response_decoder, decoder):
+        raise DirectMILExactError("selected response-coordinate decoder differs from coefficient decoder")
 
     with np.load(control_state_path, allow_pickle=False) as z:
         required = {"coefficients", "cell_ids", "perturbation_labels", "split_labels"}
