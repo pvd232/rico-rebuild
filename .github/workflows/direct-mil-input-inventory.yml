@@ -52,6 +52,33 @@ jobs:
             fi
           done
 
+      - name: Search Viper stores and host caches
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for NAME in \
+            mil_proto_identity_vectors.npz \
+            STEP02_MODEL_WEIGHTS.npz \
+            STEP03_RIDGE_WEIGHTS.npz \
+            STEP03_GENE_PREDICTIONS.npz \
+            fit_tune_response_coefficients.npz \
+            fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz \
+            hold_global_control_log1p_cp10k_gene_deltas.npz \
+            ot_matched_control_program_gene_shift.npz; do
+            echo "===== FIND $NAME ====="
+            find /home/machina -type f -name "$NAME" -print 2>/dev/null | head -100 || true
+          done
+
+          echo "===== FIND SHA student_features ====="
+          find /home/machina/rico -type f -name '*.npz' -size -2M -size +1M -print0 2>/dev/null \
+            | xargs -0 -r sha256sum \
+            | grep '^1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5 ' || true
+
+          echo "===== FIND SHA proto_identity ====="
+          find /home/machina/rico -type f -name '*.npz' -size -5M -size +3M -print0 2>/dev/null \
+            | xargs -0 -r sha256sum \
+            | grep '^5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b ' || true
+
       - name: Inspect Direct MIL NPZ contracts
         shell: bash
         run: |
