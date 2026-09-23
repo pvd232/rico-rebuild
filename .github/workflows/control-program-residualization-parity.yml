@@ -56,7 +56,7 @@ jobs:
           panel_candidates=[]
           for base in (root/"inputs", root/"experiments"):
               if base.exists():
-                  panel_candidates.extend(base.rglob("*control_program_panel*.json"))
+                  panel_candidates.extend(base.rglob("control_program_gene_panel.json"))
           good=[]
           for p in sorted(set(panel_candidates), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True):
               try:
