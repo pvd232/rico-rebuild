@@ -15,6 +15,7 @@ from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope, refit_splits
 
 
 class ResponseBlockParameters(BaseModel):
@@ -103,8 +104,10 @@ class ResponseBlockMetadata(BaseModel):
     )
     perturbation_count: int = Field(
         gt=0,
-        description="Fit and tune perturbations whose coefficients define the graph.",
+        description="Source perturbations represented by the response-program bank.",
     )
+    refit_scope: RefitScope = "fit_and_tune"
+    refit_row_count: int | None = Field(default=None, gt=0)
     program_ids_sha256: str = Field(
         pattern=r"^[0-9a-f]{64}$",
         description="Digest of the ordered 210-program axis.",
@@ -393,7 +396,14 @@ def build_response_block_definitions(
     _validate_inputs(archive, metadata, config)
 
     rotation = _fit_varimax(archive.programs, config, device=device)
-    signed_poles = _signed_poles(archive.coefficients, rotation)
+    allowed = set(refit_splits(config.refit_scope))
+    refit_mask = np.asarray(
+        [str(split) in allowed for split in archive.split_labels],
+        dtype=bool,
+    )
+    if not np.any(refit_mask):
+        raise ValueError("response-block refit scope selected no coefficient rows")
+    signed_poles = _signed_poles(archive.coefficients[refit_mask], rotation)
     similarity_graph = _similarity_graph(signed_poles, config)
     hard_block_labels = _cluster_graph(similarity_graph, config)
     semantic_block_map = _semantic_map(hard_block_labels, config.block_count)
@@ -419,6 +429,8 @@ def build_response_block_definitions(
         signed_pole_count=config.component_count * 2,
         block_count=config.block_count,
         perturbation_count=metadata.perturbation_count,
+        refit_scope=config.refit_scope,
+        refit_row_count=int(refit_mask.sum()),
         program_ids_sha256=ordered_strings_sha256(tuple(program_ids.tolist())),
         pole_ids_sha256=ordered_strings_sha256(tuple(pole_ids.tolist())),
         perturbation_labels_sha256=metadata.perturbation_labels_sha256,
