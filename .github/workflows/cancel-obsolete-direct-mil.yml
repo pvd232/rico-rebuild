@@ -16,9 +16,11 @@ jobs:
   cancel:
     runs-on: ubuntu-latest
     steps:
-      - name: Cancel obsolete queued Direct MIL replay
+      - name: Cancel obsolete queued Direct MIL diagnostics
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          gh api -X POST "repos/$REPO/actions/runs/35835703253/force-cancel" ||           gh api -X POST "repos/$REPO/actions/runs/35835703253/cancel" || true
+          for RUN in 35835703253 35836442566; do
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/force-cancel" ||             gh api -X POST "repos/$REPO/actions/runs/$RUN/cancel" || true
+          done
