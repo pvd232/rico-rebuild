@@ -67,7 +67,18 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
     text_sources = {
         "intact": "uniprot:A\tuniprot:B\tA\tB\tA\tB\t-\t-\t-\ttaxid:9606\ttaxid:9606\n",
         "huri": "ENSG00000000001\tENSG00000000003\n",
-        "apid": "h\th\th\th\th\th\th\th\th\nh\nh:A\tx\tA\t9606\th:B\tx\tB\t9606\tx\n",
+        "apid": (
+            "#ID Interactor A\tID Interactor B\tAlt IDs Interactor A\t"
+            "Alt IDs Interactor B\tAliases Interactor A\tAliases Interactor B\t"
+            "Interaction Detection Method\tPublication 1st Author\t"
+            "Publication Identifiers\tTaxid Interactor A\tTaxid Interactor B\t"
+            "Interaction Types\tSource Database\tInteraction Identifiers\tConfidence\n"
+            "uniprotkb:P00001\tuniprotkb:P00002\t-\t-\t"
+            "uniprotkb:A(gene_name)\tuniprotkb:B(gene_name)\t"
+            'psi-mi:"MI:0401"(biochemical)\tAuthor et al.(2026)\tpubmed:1\t'
+            "taxid:9606(Homo sapiens)\ttaxid:9606(Homo sapiens)\t-\t"
+            'psi-mi:"MI:0468"(hprd)\thprd:1\t-\n'
+        ),
         "complex_portal": "header\nCPX\tA|B|C\t\t9606\t\n",
     }
     for name, content in text_sources.items():

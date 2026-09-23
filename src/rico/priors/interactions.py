@@ -300,24 +300,60 @@ def _append_tabular_row(
                 1.0,
             )
         return
-    if context.source_id in {"apid", "comppi_interactions"}:
-        if len(row) < 9 or row[3] != "9606" or row[7] != "9606":
-            return
-        weight = 1.0 if context.source_id == "apid" else max(0.0, float(row[8]))
-        _append(
-            edges,
-            context.source_index,
-            record,
-            _resolve((row[0], row[2]), context.symbols),
-            _resolve((row[4], row[6]), context.symbols),
-            weight,
-        )
+    if context.source_id == "apid":
+        _append_apid_row(edges, context, record, row)
+        return
+    if context.source_id == "comppi_interactions":
+        _append_comppi_interaction_row(edges, context, record, row)
         return
     if context.source_id == "complex_portal" and record != 1 and len(row) >= 5:
         if row[3] == "9606":
             _append_complex_portal_edges(
                 edges, context.source_index, record, row, context.symbols
             )
+
+
+def _append_apid_row(
+    edges: list[Edge],
+    context: _ParserContext,
+    record: int,
+    row: list[str],
+) -> None:
+    """Normalize one APID MITAB row."""
+    if len(row) < 11 or not _is_human_taxon(row[9]) or not _is_human_taxon(row[10]):
+        return
+    _append(
+        edges,
+        context.source_index,
+        record,
+        _resolve((row[4], row[2], row[0]), context.symbols),
+        _resolve((row[5], row[3], row[1]), context.symbols),
+        1.0,
+    )
+
+
+def _append_comppi_interaction_row(
+    edges: list[Edge],
+    context: _ParserContext,
+    record: int,
+    row: list[str],
+) -> None:
+    """Normalize one ComPPI interaction row."""
+    if len(row) < 9 or row[3] != "9606" or row[7] != "9606":
+        return
+    _append(
+        edges,
+        context.source_index,
+        record,
+        _resolve((row[0], row[2]), context.symbols),
+        _resolve((row[4], row[6]), context.symbols),
+        max(0.0, float(row[8])),
+    )
+
+
+def _is_human_taxon(value: str) -> bool:
+    """Return whether a MITAB taxon field identifies Homo sapiens."""
+    return value in {"9606", "taxid:9606"} or value.startswith("taxid:9606(")
 
 
 def _append_complex_portal_edges(
