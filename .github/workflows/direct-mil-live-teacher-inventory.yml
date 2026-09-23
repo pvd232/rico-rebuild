@@ -38,10 +38,11 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
           from pathlib import Path
           import json
+          import os
           import numpy as np
 
           candidates=[
-              Path("$GITHUB_WORKSPACE/inputs/control_state/control_state.npz"),
+              Path(os.environ["GITHUB_WORKSPACE"])/"inputs/control_state/control_state.npz",
               Path("/home/machina/rico/inputs/control_state/control_state.npz"),
           ]
           for p in candidates:
