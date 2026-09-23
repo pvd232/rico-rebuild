@@ -48,7 +48,7 @@ class Cluster64DescriptorMetadata(BaseModel):
     method: Literal["cluster64_svd_family64_v1"] = "cluster64_svd_family64_v1"
     refit_scope: RefitScope = "fit_and_tune"
     hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_only"
+    retrieval_pool: RefitScope = "fit_only"
     dimensions: int = Field(ge=129)
     cluster_dimensions: int = Field(ge=1)
     svd_dimensions: Literal[64] = 64
@@ -127,7 +127,7 @@ def _estimate_hold_svd_knn(
     raw_fam: dict[str, np.ndarray],
     proj_fit: np.ndarray,
     proj_tune: np.ndarray,
-    retrieval_pool: Literal["fit_only", "fit_and_tune"],
+    retrieval_pool: RefitScope,
     knn_k: int,
     knn_temperature: float,
 ) -> np.ndarray:
@@ -242,7 +242,7 @@ def build_cluster64_descriptors(
     ctrl19_holdout_path: Path,
     family64_path: Path,
     method: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval",
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_only",
+    retrieval_pool: RefitScope = "fit_only",
     knn_k: int = 16,
     knn_temperature: float = 0.20,
     cluster64_scale: float = 1.0,
