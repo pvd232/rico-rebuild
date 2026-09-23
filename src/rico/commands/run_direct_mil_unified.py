@@ -27,6 +27,7 @@ from viper.runtime import (
     observe_python_env,
 )
 
+from rico.commands.run_cluster64_hopfield import _publish_scoring_truth
 from rico.experiments.direct_mil import (
     DirectMILSourceArtifacts,
     declare_direct_mil_experiment,
@@ -52,6 +53,12 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
         ),
         python_env=observe_python_env(),
     )
+    benchmark_test, scoring_truth = _publish_scoring_truth(
+        root,
+        source,
+        environment,
+    )
+
     sources = DirectMILSourceArtifacts(
         proto_identity=viper_input(
             "proto_identity",
@@ -113,16 +120,8 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
             path="inputs/regenerated/priors/joung_tfatlas.npz",
             data_role="training",
         ),
-        global_control_scoring_truth=viper_input(
-            "global_control_scoring_truth",
-            path="inputs/regenerated/global_control_scoring_truth.npz",
-            data_role="benchmark",
-        ),
-        benchmark_test=viper_input(
-            "test",
-            path="inputs/regenerated/global_control_scoring_truth.npz",
-            data_role="benchmark",
-        ),
+        global_control_scoring_truth=scoring_truth,
+        benchmark_test=benchmark_test,
     )
     direct_mil_experiment = declare_direct_mil_experiment(sources, device=device)
     results = {}
