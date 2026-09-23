@@ -478,6 +478,7 @@ def _load_descriptor_hopfield_arrays(
         matched_delta=matched_delta,
         genes=genes,
         response_decoder=response_decoder,
+        coordinate_count=metadata.base_metadata.coordinate_count,
     )
     _validate_response_metadata_axes(
         target_axes=target_axes,
