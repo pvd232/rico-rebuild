@@ -210,6 +210,8 @@ def _variant(
         ),
         metrics=(HOLD_PEARSON_DELTA,),
         objective=max(HOLD_PEARSON_DELTA),
+        eval_id="direct_mil_unified_retrieval",
+        split_inputs=("global_control_scoring_truth",),
     )
     return variant(
         variant_id,
