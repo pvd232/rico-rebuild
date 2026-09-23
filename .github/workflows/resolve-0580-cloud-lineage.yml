@@ -1,0 +1,66 @@
+name: Resolve Exact 0.580 Cloud Lineage
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/resolve-0580-cloud-lineage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Resolve exact promoted runs through Viper cloud
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd /home/machina/rico
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          from viper import execution
+
+          root=Path("/home/machina/rico")
+          ids=[
+              "01M342B45VQG4ST2Z4B99F5239",
+              "01M34Z9Q3G6FXR9N79D0FXC5T8",
+              "01M3505RBVD06KBSXXWYFAG6SK",
+              "01M350EMYD91KJJWN5KW54PMVX",
+          ]
+
+          # Search local resolved refs first, then Viper cloud-backed pointers.
+          for run_id in ids:
+              print("===== RUN",run_id,"=====")
+              local=list(root.glob(f"experiments/**/{run_id}/resolved.yaml"))
+              if local:
+                  path=local[0]
+                  print("LOCAL",path)
+                  ref=execution.resolve_run_reference(root,path)
+                  print("REFERENCE",ref.model_dump_json(indent=2))
+                  continue
+
+              # Viper stores cloud-backed run refs in pointer manifests. Search
+              # the pointer store rather than recursively listing GCS.
+              matches=[]
+              for path in root.glob(".viper/pointers/**/*.yaml"):
+                  try:
+                      text=path.read_text()
+                  except Exception:
+                      continue
+                  if run_id in text:
+                      matches.append(path)
+              print("POINTER_MATCHES",[str(p) for p in matches[:20]])
+              for p in matches[:5]:
+                  print("---",p)
+                  print(p.read_text()[:20000])
+          PY
