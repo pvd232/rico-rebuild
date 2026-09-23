@@ -32,7 +32,7 @@ from rico.experiments.direct_mil import (
     declare_direct_mil_experiment,
 )
 
-INPUT_ROOT = Path("inputs/direct_mil_legacy")
+INPUT_ROOT = Path("inputs/direct_mil_native")
 
 
 def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
@@ -58,19 +58,19 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
             path=str(INPUT_ROOT / "mil_proto_identity_vectors.npz"),
             data_role="training",
         ),
-        student_features=viper_input(
-            "student_features",
-            path=str(INPUT_ROOT / "student_features.npz"),
+        gene_catalog=viper_input(
+            "gene_catalog",
+            path="inputs/regenerated/gene_catalog.json",
             data_role="training",
         ),
-        family64=viper_input(
-            "family64",
-            path=str(INPUT_ROOT / "family64.npz"),
+        split_identity=viper_input(
+            "split_identity",
+            path="inputs/regenerated/split_identity.npz",
             data_role="training",
         ),
         coefficient_targets=viper_input(
             "coefficient_targets",
-            path=str(INPUT_ROOT / "coefficient_targets.npz"),
+            path="inputs/regenerated/coefficient_targets.npz",
             data_role="training",
         ),
         hold_gene_shift=viper_input(
@@ -78,14 +78,44 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
             path=str(INPUT_ROOT / "hold_gene_shift.npz"),
             data_role="training",
         ),
-        fit_tune_gene_deltas=viper_input(
-            "fit_tune_gene_deltas",
-            path=str(INPUT_ROOT / "fit_tune_gene_deltas.npz"),
-            data_role="benchmark",
+        gene_family=viper_input(
+            "gene_family",
+            path="inputs/regenerated/priors/gene_family.npz",
+            data_role="training",
         ),
-        hold_gene_deltas=viper_input(
-            "hold_gene_deltas",
-            path=str(INPUT_ROOT / "hold_gene_deltas.npz"),
+        protein_domains=viper_input(
+            "protein_domains",
+            path="inputs/regenerated/priors/protein_domains.npz",
+            data_role="training",
+        ),
+        subcellular=viper_input(
+            "subcellular",
+            path="inputs/regenerated/priors/subcellular.npz",
+            data_role="training",
+        ),
+        corum=viper_input(
+            "corum",
+            path="inputs/regenerated/priors/corum.npz",
+            data_role="training",
+        ),
+        pathway_hallmark=viper_input(
+            "pathway_hallmark",
+            path="inputs/regenerated/priors/pathway_hallmark.npz",
+            data_role="training",
+        ),
+        ppi_spectral=viper_input(
+            "ppi_spectral",
+            path="inputs/regenerated/priors/ppi_spectral.npz",
+            data_role="training",
+        ),
+        joung_tfatlas=viper_input(
+            "joung_tfatlas",
+            path="inputs/regenerated/priors/joung_tfatlas.npz",
+            data_role="training",
+        ),
+        global_control_scoring_truth=viper_input(
+            "global_control_scoring_truth",
+            path="inputs/regenerated/global_control_scoring_truth.npz",
             data_role="benchmark",
         ),
     )
