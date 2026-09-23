@@ -68,6 +68,24 @@ jobs:
                       print(json.dumps(payload,sort_keys=True)[:30000])
           PY
 
+      - name: Audit control-bank and transport convergence
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+
+          root=Path("/home/machina/rico/experiments")
+          bank_meta=sorted(root.rglob("control_program_bank.json"), key=lambda p:p.stat().st_mtime, reverse=True)
+          matched_meta=sorted(root.rglob("matched_control_residuals.json"), key=lambda p:p.stat().st_mtime, reverse=True)
+          for label,paths in (("CONTROL_BANK",bank_meta[:5]),("MATCHED_CONTROL",matched_meta[:5])):
+              for p in paths:
+                  print(label,p)
+                  payload=json.loads(p.read_text())
+                  print(json.dumps(payload,sort_keys=True)[:40000])
+          PY
+
       - name: Inspect candidate schemas and axes
         shell: bash
         run: |
