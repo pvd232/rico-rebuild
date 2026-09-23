@@ -62,11 +62,10 @@ jobs:
           import torch
           from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
 
-          from rico.config import Ctrl19HoldoutConfig
+          from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, _cluster_targets
           from rico.data.fast_h5ad import FastH5ADLoader
           from rico.domain.control_programs import write_deterministic_npz
           from rico.domain.control_state import ControlStateMetadata
-          from rico.domain.ctrl19_holdout import _cluster_targets
           from rico.hashing import typed_array_sha256
           from rico.solvers.nnls import _projected_gradient_step, prepare_dense_nnls
 
