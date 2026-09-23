@@ -34,7 +34,8 @@ jobs:
           import numpy as np
           import torch
 
-          from rico.domain.cluster64 import build_cluster64_descriptors, load_cluster64_hopfield_arrays
+          from rico.domain.cluster64 import build_cluster64_descriptors
+          from rico.domain.hopfield import HopfieldArrays
           from rico.domain.graph_refine import family64_full_matrix, graph_candidates
           from rico.domain.graph_svd_impute import (
               apply_graph_policy_to_hold, build_imputed_descriptors,
@@ -42,7 +43,7 @@ jobs:
           )
           from rico.domain.hopfield import (
               HopfieldConstructionConfig, HopfieldEncoder,
-              configure_reproducible_torch, load_global_control_scoring_truth,
+              configure_reproducible_torch,
               predict_raw_gene_readout, train_v1938_encoder,
           )
           from rico.eval.metrics import pearson_delta
@@ -94,7 +95,41 @@ jobs:
           train_cfg=spec.train.model_copy(update={"device":"cuda"})
           infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
           con=HopfieldConstructionConfig()
-          truth,_,_,_=load_global_control_scoring_truth(scoring,targets_meta)
+          with np.load(scoring,allow_pickle=False) as z:
+              truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          def load_arrays(desc_path):
+              with np.load(desc_path,allow_pickle=False) as d, np.load(targets,allow_pickle=False) as t:
+                  feature={
+                      "fit":np.asarray(d["feature_fit"],dtype=np.float32),
+                      "tune":np.asarray(d["feature_tune"],dtype=np.float32),
+                      "hold":np.asarray(d["feature_hold_proxy"],dtype=np.float32),
+                  }
+                  coeff={
+                      "fit":np.asarray(t["coefficient_targets_fit"],dtype=np.float32),
+                      "tune":np.asarray(t["coefficient_targets_tune"],dtype=np.float32),
+                  }
+                  matched={
+                      "fit":np.asarray(t["matched_delta_fit"],dtype=np.float32),
+                      "tune":np.asarray(t["matched_delta_tune"],dtype=np.float32),
+                  }
+                  shift={
+                      "fit":np.asarray(t["gene_shift_fit"],dtype=np.float32),
+                      "tune":np.asarray(t["gene_shift_tune"],dtype=np.float32),
+                      "hold":np.asarray(t["gene_shift_hold"],dtype=np.float32),
+                  }
+                  perts={
+                      "fit":np.asarray(t["perts_fit"]).astype(str),
+                      "tune":np.asarray(t["perts_tune"]).astype(str),
+                      "hold":np.asarray(t["perts_hold"]).astype(str),
+                  }
+                  genes=np.asarray(t["response_gene_ids"]).astype(str)
+                  decoder=np.asarray(t["response_decoder"],dtype=np.float32)
+              return HopfieldArrays(
+                  feature=feature,coefficient=coeff,matched_delta=matched,gene_shift=shift,
+                  perturbations=perts,genes=genes,response_decoder=decoder,
+                  bundle_digest="0"*64,response_target_bundle_id="legacy-1500",source_digests={},
+              )
 
           def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
           rows=[]
@@ -118,10 +153,7 @@ jobs:
                   )
                   final_path=OUT/f"final_{refit_scope}_{retrieval_pool}_{graph_scope}.npz"
                   np.savez_compressed(final_path,**build_imputed_descriptors(raw_path,hold_svd))
-                  arrays=load_cluster64_hopfield_arrays(
-                      cluster64_descriptors_path=final_path,response_targets_path=targets,
-                      response_targets_metadata_path=targets_meta,
-                  )
+                  arrays=load_arrays(final_path)
                   configure_reproducible_torch(con.seed,torch.device("cpu"))
                   model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
                   ckpt=OUT/f"ckpt_{refit_scope}_{retrieval_pool}_{graph_scope}"
@@ -145,10 +177,7 @@ jobs:
                   torch.cuda.empty_cache()
 
           # Historical descriptor file sanity baseline under current training code.
-          arrays=load_cluster64_hopfield_arrays(
-              cluster64_descriptors_path=OLD/"direct_cluster64_refined.npz",
-              response_targets_path=targets,response_targets_metadata_path=targets_meta,
-          )
+          arrays=load_arrays(OLD/"direct_cluster64_refined.npz")
           configure_reproducible_torch(con.seed,torch.device("cpu"))
           model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
           model,hist,_,best_epoch,_=train_v1938_encoder(
