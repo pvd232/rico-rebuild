@@ -18,6 +18,7 @@ from typing import Literal
 from viper import execution
 from viper.authoring import input as viper_input
 from viper.authoring import plan
+from viper.benchmark import at_least, benchmark
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import (
@@ -29,6 +30,7 @@ from viper.runtime import (
 
 from rico.commands.run_cluster64_hopfield import _publish_scoring_truth
 from rico.experiments.direct_mil import (
+    HOLD_PEARSON_DELTA,
     DirectMILSourceArtifacts,
     declare_direct_mil_experiment,
 )
@@ -124,12 +126,21 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
         benchmark_test=benchmark_test,
     )
     direct_mil_experiment = declare_direct_mil_experiment(sources, device=device)
+    selected_benchmark = benchmark(
+        benchmark_id="direct_mil_unified_retrieval_v1",
+        eval_id="direct_mil_unified_retrieval",
+        test=benchmark_test,
+        splits={"global_control_scoring_truth": scoring_truth},
+        metrics=(HOLD_PEARSON_DELTA,),
+        criteria=(at_least(HOLD_PEARSON_DELTA, -1.0),),
+    )
     results = {}
     for variant_id in ("historical_training_loss", "unified_training_loss"):
         result = execution.run(
             plan(
                 experiment=direct_mil_experiment,
                 variant=variant_id,
+                benchmark=selected_benchmark,
                 source=source,
                 env=environment,
             ),
