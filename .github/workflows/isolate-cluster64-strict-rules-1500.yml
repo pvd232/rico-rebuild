@@ -1,0 +1,167 @@
+name: Isolate Cluster64 Strict Rules at 1500
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/isolate-cluster64-strict-rules-1500.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  isolate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Sweep Cluster64 refit/retrieval/graph scope on frozen old upstream
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import build_cluster64_descriptors, load_cluster64_hopfield_arrays
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.graph_svd_impute import (
+              apply_graph_policy_to_hold, build_imputed_descriptors,
+              frozen_descriptor_blocks, tune_graph_policy,
+          )
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          OUT=EXP/"cluster64_strict_rule_isolation"
+          OUT.mkdir(parents=True,exist_ok=True)
+          PROD=Path("/home/machina/rico")
+
+          targets=OLD/"direct_response_target_bundle.npz"
+          targets_meta=OLD/"direct_response_target_bundle.json"
+          family=OLD/"direct_family64.npz"
+          ctrl=OLD/"direct_ctrl19_holdout.npz"
+          scoring=OLD/"global_control_scoring_truth.npz"
+
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          joung_path=PROD/"inputs/regenerated/priors/joung_tfatlas.npz"
+
+          # One TUNE-selected graph policy, then vary only whether TUNE is allowed
+          # to be a known state at HOLD application.
+          raw_base=build_cluster64_descriptors(
+              response_targets_path=targets,ctrl19_holdout_path=ctrl,family64_path=family,
+              method="knn_retrieval",retrieval_pool="fit_and_tune",knn_k=16,knn_temperature=0.18,
+              cluster64_scale=2.3,svd64_scale=0.8,family64_scale=1.4,
+              refit_scope="fit_and_tune",expected_cluster_dimensions=64,expected_dimensions=192,
+          )
+          base_npz=OUT/"policy_base.npz"
+          np.savez_compressed(base_npz,**raw_base.arrays)
+          feature,labels=frozen_descriptor_blocks(base_npz)
+          catalog,neighbors,edges=graph_candidates(
+              gene_catalog=catalog_path,ppi_spectral=ppi_path,joung_tfatlas=joung_path,
+              neighbor_count=64,device=torch.device("cuda"),
+          )
+          _,raw_family,flabels,fids=family64_full_matrix(family,catalog)
+          policy,history=tune_graph_policy(
+              feature=feature,catalog=catalog,split_ids=fids,raw_family=raw_family,
+              neighbors=neighbors,edge_features=edges,
+              relation_candidates=("ppi","grn_forward","grn_reverse","grn_symmetric","ppi_grn_half","all_equal"),
+              step_candidates=(1,2,4,8),alpha_candidates=(0.0,0.25,0.5,0.75,1.0),
+              knn_k=16,knn_temperature=0.18,device=torch.device("cuda"),
+          )
+          print("ISOLATION_POLICY",json.dumps(policy,sort_keys=True),flush=True)
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+          con=HopfieldConstructionConfig()
+          truth,_,_,_=load_global_control_scoring_truth(scoring,targets_meta)
+
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+          rows=[]
+          for refit_scope in ("fit_and_tune","fit_only"):
+            for retrieval_pool in ("fit_and_tune","fit_only"):
+              raw=build_cluster64_descriptors(
+                  response_targets_path=targets,ctrl19_holdout_path=ctrl,family64_path=family,
+                  method="knn_retrieval",retrieval_pool=retrieval_pool,knn_k=16,knn_temperature=0.18,
+                  cluster64_scale=2.3,svd64_scale=0.8,family64_scale=1.4,
+                  refit_scope=refit_scope,expected_cluster_dimensions=64,expected_dimensions=192,
+              )
+              raw_path=OUT/f"raw_{refit_scope}_{retrieval_pool}.npz"
+              np.savez_compressed(raw_path,**raw.arrays)
+              f,lab=frozen_descriptor_blocks(raw_path)
+              for graph_scope in ("fit_and_tune","fit_only"):
+                  hold_svd=apply_graph_policy_to_hold(
+                      feature=f,catalog=catalog,split_ids=fids,raw_family=raw_family,
+                      neighbors=neighbors,edge_features=edges,policy=policy,
+                      device=torch.device("cuda"),refit_scope=graph_scope,
+                      knn_k=16,knn_temperature=0.18,
+                  )
+                  final_path=OUT/f"final_{refit_scope}_{retrieval_pool}_{graph_scope}.npz"
+                  np.savez_compressed(final_path,**build_imputed_descriptors(raw_path,hold_svd))
+                  arrays=load_cluster64_hopfield_arrays(
+                      cluster64_descriptors_path=final_path,response_targets_path=targets,
+                      response_targets_metadata_path=targets_meta,
+                  )
+                  configure_reproducible_torch(con.seed,torch.device("cpu"))
+                  model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  ckpt=OUT/f"ckpt_{refit_scope}_{retrieval_pool}_{graph_scope}"
+                  model,hist,_,best_epoch,_=train_v1938_encoder(
+                      model,arrays,train_cfg,device=torch.device("cuda"),
+                      record_score=rec,checkpoint_directory=ckpt,
+                  )
+                  configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+                  preds,_,_=predict_raw_gene_readout(model,arrays,infer_cfg,device=torch.device("cuda"))
+                  row={
+                      "refit_scope":refit_scope,
+                      "retrieval_pool":retrieval_pool,
+                      "graph_scope":graph_scope,
+                      "selected_epoch":int(best_epoch),
+                      "selected_tune":max(r["monitor_coeff_rowwise_mean_correlation"] for r in hist),
+                      "hold_pearson_delta":float(pearson_delta(preds["hold"],truth)),
+                  }
+                  rows.append(row)
+                  print("CLUSTER64_ISOLATION_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del model
+                  torch.cuda.empty_cache()
+
+          # Historical descriptor file sanity baseline under current training code.
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=OLD/"direct_cluster64_refined.npz",
+              response_targets_path=targets,response_targets_metadata_path=targets_meta,
+          )
+          configure_reproducible_torch(con.seed,torch.device("cpu"))
+          model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          model,hist,_,best_epoch,_=train_v1938_encoder(
+              model,arrays,train_cfg,device=torch.device("cuda"),
+              record_score=rec,checkpoint_directory=OUT/"legacy_ckpt",
+          )
+          configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+          preds,_,_=predict_raw_gene_readout(model,arrays,infer_cfg,device=torch.device("cuda"))
+          legacy={
+              "selected_epoch":int(best_epoch),
+              "selected_tune":max(r["monitor_coeff_rowwise_mean_correlation"] for r in hist),
+              "hold_pearson_delta":float(pearson_delta(preds["hold"],truth)),
+          }
+          summary={"legacy":legacy,"rows":rows,"best":max(rows,key=lambda r:r["hold_pearson_delta"])}
+          print("CLUSTER64_ISOLATION_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
