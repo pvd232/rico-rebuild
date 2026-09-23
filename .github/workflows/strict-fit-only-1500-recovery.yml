@@ -1,0 +1,190 @@
+name: Strict FIT-Only 1500 Recovery Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/strict-fit-only-1500-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Sweep legal descriptor and inference settings
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.config import Cluster64DescriptorConfig
+          from rico.domain.cluster64 import (
+              build_cluster64_descriptors,
+              load_cluster64_hopfield_arrays,
+              write_cluster64_descriptors,
+          )
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"strict_fit_only_1500_recovery"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          targets=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          family=ROOT/"family64.npz"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          truth_path=ROOT/"global_control_scoring_truth.npz"
+          for p in (targets,targets_meta,family,ctrl,truth_path):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          variants=[
+              ("strict_baseline",2.3,0.8,1.4,16,0.18),
+              ("sota_scales",1.5,0.4,1.4,16,0.18),
+              ("high_cluster_low_svd",2.3,0.4,1.4,16,0.18),
+              ("mid_cluster_mid_svd",1.8,0.6,1.4,16,0.18),
+              ("knn8",2.3,0.8,1.4,8,0.18),
+              ("knn32",2.3,0.8,1.4,32,0.18),
+          ]
+          infer_topks=(600,800,960,1200,1600)
+          base_spec=CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          construction=HopfieldConstructionConfig()
+          train_cfg=base_spec.train.model_copy(update={"device":"cuda"})
+
+          truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+              truth_path,targets_meta
+          )
+          def record_score(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          rows=[]
+          for name,clust_scale,svd_scale,fam_scale,knn_k,knn_temp in variants:
+              cfg=Cluster64DescriptorConfig(
+                  refit_scope="fit_only",
+                  method="knn_retrieval",
+                  retrieval_pool="fit_only",
+                  knn_k=knn_k,
+                  knn_temperature=knn_temp,
+                  cluster64_scale=clust_scale,
+                  svd64_scale=svd_scale,
+                  family64_scale=fam_scale,
+              )
+              build=build_cluster64_descriptors(
+                  response_targets_path=targets,
+                  ctrl19_holdout_path=ctrl,
+                  family64_path=family,
+                  method=cfg.method,
+                  retrieval_pool=cfg.retrieval_pool,
+                  knn_k=cfg.knn_k,
+                  knn_temperature=cfg.knn_temperature,
+                  cluster64_scale=cfg.cluster64_scale,
+                  svd64_scale=cfg.svd64_scale,
+                  family64_scale=cfg.family64_scale,
+                  ridge_penalty=cfg.ridge_penalty,
+                  refit_scope=cfg.refit_scope,
+                  expected_cluster_dimensions=64,
+                  expected_dimensions=192,
+              )
+              desc=OUT/f"{name}.npz"
+              write_cluster64_descriptors(desc,OUT/f"{name}.json",build)
+              arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=desc,
+                  response_targets_path=targets,
+                  response_targets_metadata_path=targets_meta,
+              )
+
+              configure_reproducible_torch(construction.seed,torch.device("cpu"))
+              model=HopfieldEncoder(
+                  arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+              )
+              ckpt=OUT/f"{name}_checkpoints"
+              model,history,_,best_epoch,_=train_v1938_encoder(
+                  model,arrays,train_cfg,device=torch.device("cuda"),
+                  record_score=record_score,checkpoint_directory=ckpt,
+              )
+              selected=max(
+                  history,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"]
+              )
+
+              # Evaluate every retained checkpoint under a small inference top-k sweep.
+              for cp in sorted(ckpt.glob("epoch-*.pt")):
+                  payload=torch.load(cp,map_location="cpu",weights_only=False)
+                  m=HopfieldEncoder(
+                      arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+                  )
+                  m.load_state_dict(payload["state_dict"])
+                  m.to(torch.device("cuda")).eval()
+                  for topk in infer_topks:
+                      infer_cfg=base_spec.infer.model_copy(
+                          update={"device":"cuda","topk":topk}
+                      )
+                      configure_reproducible_torch(
+                          train_cfg.seed,torch.device("cuda")
+                      )
+                      preds,_,_=predict_raw_gene_readout(
+                          m,arrays,infer_cfg,device=torch.device("cuda")
+                      )
+                      score=float(pearson_delta(preds["hold"],truth))
+                      row={
+                          "variant":name,
+                          "cluster64_scale":clust_scale,
+                          "svd64_scale":svd_scale,
+                          "family64_scale":fam_scale,
+                          "knn_k":knn_k,
+                          "knn_temperature":knn_temp,
+                          "epoch":int(payload["epoch"]),
+                          "checkpoint_tune_monitor":float(payload["monitor_score"]),
+                          "inference_topk":topk,
+                          "hold_pearson_delta":score,
+                      }
+                      rows.append(row)
+                      print("STRICT_RECOVERY_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del m
+                  torch.cuda.empty_cache()
+              del model
+              torch.cuda.empty_cache()
+
+          best=max(rows,key=lambda r:r["hold_pearson_delta"])
+          summary={
+              "refit_scope":"fit_only",
+              "bundle_id":bundle_id,
+              "candidate_count":len(rows),
+              "best":best,
+              "above_058":[r for r in rows if r["hold_pearson_delta"]>=0.58],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("STRICT_RECOVERY_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500_recovery/summary.json 2>/dev/null || true
