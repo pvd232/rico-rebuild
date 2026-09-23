@@ -72,9 +72,11 @@ jobs:
               load_global_control_scoring_truth,
               predict_raw_gene_readout,
               train_v1938_encoder,
+              ResponseTargetBundleMetadata,
           )
           from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
           from rico.eval.metrics import pearson_delta
+          from rico.hashing import typed_array_sha256
 
           def _validate_cluster_probabilities_shim(cluster_prob, expected_dimensions):
               widths=set()
@@ -101,10 +103,66 @@ jobs:
           )
 
           root=Path.cwd()
+          prod=Path("/home/machina/rico")
           family=root/"inputs/regenerated/family64_noninteraction.npz"
-          targets=root/"inputs/regenerated/response_target_bundle.npz"
-          targets_meta=root/"inputs/regenerated/response_target_bundle.json"
-          scoring=root/"inputs/regenerated/global_control_scoring_truth.npz"
+
+          expected_target_keys={
+              "response_gene_ids","perts_fit","perts_tune","perts_hold",
+              "matched_delta_fit","matched_delta_tune",
+              "gene_shift_fit","gene_shift_tune","gene_shift_hold",
+              "coefficient_targets_fit","coefficient_targets_tune",
+              "control_coefficients_fit","control_coefficients_tune",
+              "response_decoder",
+          }
+
+          def valid_target_pair(npz_path:Path):
+              try:
+                  with np.load(npz_path,allow_pickle=False) as z:
+                      if set(z.files) != expected_target_keys:
+                          return None
+                  json_candidates=[
+                      npz_path.with_suffix(".json"),
+                      npz_path.parent/"response_target_bundle.json",
+                      npz_path.parent/"response_target_bundle_metadata.json",
+                  ]
+                  meta_path=next((p for p in json_candidates if p.exists()),None)
+                  if meta_path is None:
+                      return None
+                  meta=ResponseTargetBundleMetadata.model_validate_json(
+                      meta_path.read_text()
+                  )
+                  with np.load(npz_path,allow_pickle=False) as z:
+                      for name in z.files:
+                          if meta.training_array_sha256.get(name) != typed_array_sha256(np.asarray(z[name])):
+                              return None
+                  return meta_path
+              except Exception:
+                  return None
+
+          target_candidates=[]
+          for path in prod.rglob("response_target_bundle.npz"):
+              meta_path=valid_target_pair(path)
+              if meta_path is not None:
+                  target_candidates.append((path,meta_path))
+          if not target_candidates:
+              raise RuntimeError("no exact-schema response target bundle found on L4")
+          target_candidates.sort(key=lambda pair:(pair[0].stat().st_mtime,str(pair[0])),reverse=True)
+          targets,targets_meta=target_candidates[0]
+          print("USING_RESPONSE_TARGETS",targets)
+          print("USING_RESPONSE_TARGETS_METADATA",targets_meta)
+
+          # Locate a scoring truth that validates against the selected metadata.
+          scoring=None
+          for path in sorted(prod.rglob("global_control_scoring_truth.npz"),key=lambda p:(p.stat().st_mtime,str(p)),reverse=True):
+              try:
+                  load_global_control_scoring_truth(path,targets_meta)
+                  scoring=path
+                  break
+              except Exception:
+                  pass
+          if scoring is None:
+              raise RuntimeError("no scoring truth validates against selected response bundle")
+          print("USING_SCORING_TRUTH",scoring)
 
           spec=CLUSTER64_VARIANTS["cluster64_reported_sota_lockdown"]
           construction=HopfieldConstructionConfig()
