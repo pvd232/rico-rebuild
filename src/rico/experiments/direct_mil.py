@@ -80,21 +80,34 @@ class DirectMILSourceArtifacts:
     """Bind exact v1952/v1953 files used by the reconstruction."""
 
     proto_identity: Artifact
-    student_features: Artifact
-    family64: Artifact
+    gene_catalog: Artifact
+    split_identity: Artifact
     coefficient_targets: Artifact
     hold_gene_shift: Artifact
-    fit_tune_gene_deltas: Artifact
-    hold_gene_deltas: Artifact
+    gene_family: Artifact
+    protein_domains: Artifact
+    subcellular: Artifact
+    corum: Artifact
+    pathway_hallmark: Artifact
+    ppi_spectral: Artifact
+    joung_tfatlas: Artifact
+    global_control_scoring_truth: Artifact
 
     def model_inputs(self) -> dict[str, Artifact]:
-        """Return only files visible before benchmark evaluation."""
+        """Return files visible to descriptor preparation and training."""
         return {
             "proto_identity": self.proto_identity,
-            "student_features": self.student_features,
-            "family64": self.family64,
+            "gene_catalog": self.gene_catalog,
+            "split_identity": self.split_identity,
             "coefficient_targets": self.coefficient_targets,
             "hold_gene_shift": self.hold_gene_shift,
+            "gene_family": self.gene_family,
+            "protein_domains": self.protein_domains,
+            "subcellular": self.subcellular,
+            "corum": self.corum,
+            "pathway_hallmark": self.pathway_hallmark,
+            "ppi_spectral": self.ppi_spectral,
+            "joung_tfatlas": self.joung_tfatlas,
         }
 
 
@@ -180,8 +193,8 @@ def _variant(
         inputs={
             "prepared_arrays": preparation.outputs["prepared_arrays"],
             "predictions": inference.outputs["predictions"],
-            "fit_tune_gene_deltas": sources.fit_tune_gene_deltas,
-            "hold_gene_deltas": sources.hold_gene_deltas,
+            "coefficient_targets": sources.coefficient_targets,
+            "global_control_scoring_truth": sources.global_control_scoring_truth,
         },
         outputs=DirectMILEvaluationOutputs[OutputDraft](
             gene_predictions=output(
