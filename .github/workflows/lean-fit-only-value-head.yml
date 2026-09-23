@@ -59,6 +59,11 @@ jobs:
                   "tune":np.asarray(z["feature_tune"],dtype=np.float32),
                   "hold":np.asarray(z["feature_hold_proxy"],dtype=np.float32),
               }
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              ctrl_tune=np.asarray(z["ctrl19_tune"],dtype=np.float32)
+              ctrl_hold=np.asarray(z["ctrl19_hold"],dtype=np.float32)
+
           # Do not use the response-SVD proxy (cols 64:128) in the query.
           ctrl_raw={"fit":ctrl_fit,"tune":ctrl_tune,"hold":ctrl_hold}
           ctrl_mean=ctrl_fit.mean(axis=0,keepdims=True)
@@ -83,10 +88,6 @@ jobs:
               matched_tune=np.asarray(z["matched_delta_tune"],dtype=np.float32)
               shift_fit=np.asarray(z["gene_shift_fit"],dtype=np.float32)
               shift_hold=np.asarray(z["gene_shift_hold"],dtype=np.float32)
-          with np.load(ctrl_path,allow_pickle=False) as z:
-              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
-              ctrl_tune=np.asarray(z["ctrl19_tune"],dtype=np.float32)
-              ctrl_hold=np.asarray(z["ctrl19_hold"],dtype=np.float32)
           with np.load(scoring_path,allow_pickle=False) as z:
               truth_tune=np.asarray(z["global_delta_tune"],dtype=np.float32)
               truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
