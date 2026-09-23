@@ -15,7 +15,12 @@ from viper.execution import resolve_run_reference
 from viper.execution.results import RunResult
 from viper.references import GitFileRef, GitSource, ResolvedRunRef
 from viper.repository import read_source
-from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.runtime import (
+    CPUComputeSpec,
+    CUDAComputeSpec,
+    LocalEnvSpec,
+    observe_python_env,
+)
 
 from rico.plans.identifiers import declare_gene_catalog_build_experiment
 from rico.plans.priors.family64 import (
@@ -27,7 +32,12 @@ from rico.plans.priors.interactions import (
     InteractionSourceArtifacts,
     declare_interaction_family_experiment,
 )
+from rico.plans.priors.multiplex_diffusion import (
+    MultiplexSourceArtifacts,
+    declare_multiplex_diffusion_experiment,
+)
 from rico.plans.priors.protein_domains import declare_protein_domain_experiment
+from rico.priors.family64 import Family64Config
 from rico.priors.interactions import (
     CompressionConfig,
     CorumConfig,
@@ -132,12 +142,17 @@ def slim_atlas_artifact(
     )
 
 
-def _environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
-    if not torch.cuda.is_available():
-        raise RuntimeError("family64 final execution requires the final CUDA host")
+def _environment(root: Path, device: str) -> tuple[GitSource, LocalEnvSpec]:
+    if device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA execution requested but torch cannot see CUDA")
     source = read_source(root)
+    compute = (
+        CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1)
+        if device == "cuda"
+        else CPUComputeSpec()
+    )
     return source, LocalEnvSpec(
-        compute=CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1),
+        compute=compute,
         lockfile=GitFileRef(
             repository=source.repository,
             commit=source.commit,
@@ -180,11 +195,15 @@ def execute_family64_foundation(
     response_run: str | ResolvedRunRef,
     response_stage: str,
     response_artifact: str,
+    coefficient_run: str | ResolvedRunRef,
+    coefficient_stage: str,
+    coefficient_artifact: str,
+    device: str = "cpu",
     gene_catalog_run: str | ResolvedRunRef | None = None,
     protein_domains_run: str | ResolvedRunRef | None = None,
     interaction_family_run: str | ResolvedRunRef | None = None,
 ) -> dict[str, ResolvedRunRef]:
-    source, environment = _environment(root)
+    source, environment = _environment(root, device)
     hgnc = _artifact(
         root,
         DEFAULT_RUNS["hgnc"],
@@ -330,13 +349,13 @@ def execute_family64_foundation(
         response_run,
         response_stage,
         response_artifact,
-        "inputs/responses/split_identity.npz",
+        "inputs/responses/response_target_base_for_split_identity.npz",
     )
     coefficient_targets = _artifact(
         root,
-        response_run,
-        response_stage,
-        response_artifact,
+        coefficient_run,
+        coefficient_stage,
+        coefficient_artifact,
         "inputs/responses/coefficient_targets.npz",
     )
     family_result = _execute(
@@ -405,25 +424,190 @@ def execute_family64_foundation(
     }
 
 
+def execute_stored_multiplex_family64(
+    root: Path,
+    *,
+    response_run: str | ResolvedRunRef,
+    response_stage: str,
+    response_artifact: str,
+    coefficient_run: str | ResolvedRunRef,
+    coefficient_stage: str,
+    coefficient_artifact: str,
+    device: str = "cpu",
+) -> dict[str, ResolvedRunRef]:
+    """Build multiplex family64 from stored source-derived prior artifacts."""
+    source, environment = _environment(root, device)
+    foundation = execute_family64_foundation(
+        root,
+        slim_atlas_artifact(root),
+        response_run=response_run,
+        response_stage=response_stage,
+        response_artifact=response_artifact,
+        coefficient_run=coefficient_run,
+        coefficient_stage=coefficient_stage,
+        coefficient_artifact=coefficient_artifact,
+        device=device,
+    )
+    gene_catalog = _artifact(
+        root,
+        foundation["gene_catalog"],
+        "build_k562_gene_catalog",
+        "gene_catalog",
+        "inputs/identifiers/gene_catalog.json",
+    )
+    family = foundation["family64"]
+    interaction = foundation["interaction_family"]
+    protein = foundation["protein_domains"]
+    multiplex = _execute(
+        root,
+        declare_multiplex_diffusion_experiment(
+            MultiplexSourceArtifacts(
+                gene_catalog=gene_catalog,
+                gene_family=_artifact(
+                    root,
+                    family,
+                    "build_gene_family",
+                    "prior",
+                    "inputs/priors/gene_family.npz",
+                ),
+                protein_domains=_artifact(
+                    root,
+                    protein,
+                    "build_protein_domains",
+                    "protein_domains",
+                    "inputs/priors/protein_domains.npz",
+                ),
+                subcellular=_artifact(
+                    root,
+                    family,
+                    "build_subcellular",
+                    "prior",
+                    "inputs/priors/subcellular.npz",
+                ),
+                corum=_artifact(
+                    root,
+                    interaction,
+                    "compress_corum",
+                    "corum",
+                    "inputs/priors/corum.npz",
+                ),
+                pathway_hallmark=_artifact(
+                    root,
+                    family,
+                    "build_pathway_hallmark",
+                    "prior",
+                    "inputs/priors/pathway_hallmark.npz",
+                ),
+                ppi_spectral=_artifact(
+                    root,
+                    interaction,
+                    "compress_ppi_spectral",
+                    "ppi_spectral",
+                    "inputs/priors/ppi_spectral.npz",
+                ),
+                joung_tfatlas=_artifact(
+                    root,
+                    family,
+                    "build_joung_tfatlas",
+                    "prior",
+                    "inputs/priors/joung_tfatlas.npz",
+                ),
+                split_identity=_artifact(
+                    root,
+                    response_run,
+                    response_stage,
+                    response_artifact,
+                    "inputs/responses/response_target_base_for_split_identity.npz",
+                ),
+                coefficient_targets=_artifact(
+                    root,
+                    coefficient_run,
+                    coefficient_stage,
+                    coefficient_artifact,
+                    "inputs/responses/coefficient_targets.npz",
+                ),
+            ),
+            family_config=Family64Config(
+                target_mode="direct_whiten_svd64",
+                dimensions=64,
+                source_names=(
+                    "gene_family",
+                    "protein_domains",
+                    "subcellular",
+                    "corum",
+                    "pathway_hallmark",
+                    "ppi_spectral",
+                    "grn_ppr_src",
+                    "grn_ppr_snk",
+                    "grn_ripple",
+                ),
+                penalties={
+                    "gene_family": 1.0,
+                    "protein_domains": 1.0,
+                    "subcellular": 1.0,
+                    "corum": 1.0,
+                    "pathway_hallmark": 1.0,
+                    "ppi_spectral": 0.25,
+                    "grn_ppr_src": 1.0,
+                    "grn_ppr_snk": 1.0,
+                    "grn_ripple": 1.0,
+                },
+                ridge_scale=100_000.0,
+            ),
+            experiment_id=(
+                "k562_multiplex_graph_diffusion_and_family64_stored_source_derived"
+            ),
+        ),
+        source,
+        environment,
+    )
+    return {**foundation, "stored_multiplex_family64": multiplex.reference}
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--response-run", required=True)
     parser.add_argument("--response-stage", default="build_response_target_base")
     parser.add_argument("--response-artifact", default="response_target_base")
+    parser.add_argument("--coefficient-run", required=True)
+    parser.add_argument("--coefficient-stage", default="extract_coefficient_targets")
+    parser.add_argument("--coefficient-artifact", default="coefficient_targets")
+    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument(
+        "--multiplex",
+        action="store_true",
+        help="Also build the stored-artifact multiplex family64 run.",
+    )
     return parser
 
 
 def main() -> None:
     arguments = _parser().parse_args()
     root = arguments.root.resolve()
-    results = execute_family64_foundation(
-        root,
-        slim_atlas_artifact(root),
-        response_run=arguments.response_run,
-        response_stage=arguments.response_stage,
-        response_artifact=arguments.response_artifact,
-    )
+    if arguments.multiplex:
+        results = execute_stored_multiplex_family64(
+            root,
+            response_run=arguments.response_run,
+            response_stage=arguments.response_stage,
+            response_artifact=arguments.response_artifact,
+            coefficient_run=arguments.coefficient_run,
+            coefficient_stage=arguments.coefficient_stage,
+            coefficient_artifact=arguments.coefficient_artifact,
+            device=arguments.device,
+        )
+    else:
+        results = execute_family64_foundation(
+            root,
+            slim_atlas_artifact(root),
+            response_run=arguments.response_run,
+            response_stage=arguments.response_stage,
+            response_artifact=arguments.response_artifact,
+            coefficient_run=arguments.coefficient_run,
+            coefficient_stage=arguments.coefficient_stage,
+            coefficient_artifact=arguments.coefficient_artifact,
+            device=arguments.device,
+        )
     print(
         json.dumps(
             {
