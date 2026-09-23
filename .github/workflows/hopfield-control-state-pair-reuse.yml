@@ -48,7 +48,7 @@ jobs:
           )
           s=s.replace(
               "hopfield_result = execution.run(hopfield_plan, repository_root=root)",
-              "hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories=frozenset({source.repository}))",
+              "hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories=frozenset({str(source.repository)}))",
           )
           p.write_text(s)
           PY
