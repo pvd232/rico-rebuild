@@ -1,0 +1,484 @@
+name: Strict FIT-Only 1500 Rank1400
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/strict-fit-only-1500-fullstack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Rebuild strict FIT-only descendants and score
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+
+          from rico.config import (
+              Cluster64DescriptorConfig,
+              ResponseBlockConfig,
+              ResponseCoordinateConfig,
+              ResponseProgramBankConfig,
+              ResponseTargetBundleConfig,
+          )
+          from rico.domain.archive.response_blocks import (
+              build_response_block_definitions,
+              write_response_block_definitions,
+          )
+          from rico.domain.cluster64 import (
+              build_cluster64_descriptors,
+              load_cluster64_hopfield_arrays,
+              write_cluster64_descriptors,
+          )
+          from rico.domain.control_programs import ControlProgramBankMetadata
+          from rico.domain.control_state import PerturbationSplitOrder
+          from rico.domain.ctrl19_holdout import (
+              Ctrl19HoldoutConfig,
+              build_ctrl19_holdout,
+              write_ctrl19_holdout,
+          )
+          from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.graph_svd_impute import (
+              apply_graph_policy_to_hold,
+              build_imputed_descriptors,
+              frozen_descriptor_blocks,
+              tune_graph_policy,
+          )
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.domain.response_coordinates import (
+              build_response_coordinates,
+              write_response_coordinates,
+          )
+          from rico.domain.response_programs import (
+              build_response_program_bank,
+              write_response_program_bank,
+          )
+          from rico.domain.response_targets import (
+              build_response_target_base,
+              build_response_target_bundle,
+              write_response_target_base,
+              write_response_target_bundle,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.hashing import typed_array_sha256
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import (
+              Family64Config,
+              assemble_family64,
+              load_prior_build,
+          )
+
+          PROD=Path("/home/machina/rico")
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          ROOT=EXP/"strict_fit_only_1500_rank1400"
+          ROOT.mkdir(parents=True,exist_ok=True)
+          INPUT_ROOT=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
+
+          def parse_one(model):
+              matches=[]
+              for path in INPUT_ROOT.rglob("*.json"):
+                  try:
+                      value=model.model_validate_json(path.read_text())
+                  except Exception:
+                      continue
+                  matches.append((path,value))
+              if not matches:
+                  raise RuntimeError(f"no {model.__name__}")
+              matches.sort(key=lambda x:str(x[0]))
+              return matches[0]
+
+          control_panel_path,_=parse_one(ControlProgramPanel)
+          response_panel_path,_=parse_one(ResponseProgramPanel)
+          bank_meta_path,bank_meta=parse_one(ControlProgramBankMetadata)
+          splits_path,_=parse_one(PerturbationSplitOrder)
+          atlas_path=sorted(INPUT_ROOT.rglob("*.h5ad"))[0]
+
+          bank_path=None
+          for path in INPUT_ROOT.rglob("*.npz"):
+              try:
+                  with np.load(path,allow_pickle=False) as z:
+                      if "programs" not in z.files:
+                          continue
+                      programs=np.asarray(z["programs"],dtype=np.float32)
+                  if typed_array_sha256(programs)==bank_meta.programs_sha256:
+                      bank_path=path
+                      break
+              except Exception:
+                  pass
+          if bank_path is None:
+              raise RuntimeError("accepted control bank not found")
+
+          state=EXP/"states/1500/control_state.npz"
+          state_meta=EXP/"states/1500/control_state.json"
+          matched=OLD/"matched_control_residuals.npz"
+          matched_cells=OLD/"matched_control_residual_cells.npy"
+          matched_meta=OLD/"matched_control_residuals.json"
+          for p in (state,state_meta,matched,matched_cells,matched_meta):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          programs=ROOT/"response_program_bank.npz"
+          programs_meta=ROOT/"response_program_bank.json"
+          coords=ROOT/"response_coordinates.npz"
+          coords_meta=ROOT/"response_coordinates.json"
+          blocks=ROOT/"response_blocks.npz"
+          blocks_meta=ROOT/"response_blocks.json"
+          base=ROOT/"response_target_base.npz"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          base_meta=ROOT/"response_target_base.json"
+
+          program_cfg=ResponseProgramBankConfig(refit_scope="fit_only", component_count=1400, coefficient_threshold=0.0)
+          p=build_response_program_bank(
+              matched,matched_meta,response_panel_path,program_cfg,device="cuda"
+          )
+          write_response_program_bank(programs,programs_meta,p)
+          torch.cuda.empty_cache()
+          print("STRICT_RESPONSE_PROGRAMS",json.dumps({
+              "refit_scope":p.metadata.refit_scope,
+              "refit_row_count":p.metadata.refit_row_count,
+              "rmse":p.metadata.solver.mean_reconstruction_rmse,
+          },sort_keys=True),flush=True)
+
+          c=build_response_coordinates(
+              matched,matched_cells,matched_meta,programs,programs_meta,
+              ResponseCoordinateConfig(component_count=1400),device="cuda"
+          )
+          write_response_coordinates(coords,coords_meta,c)
+          torch.cuda.empty_cache()
+
+          b=build_response_block_definitions(
+              programs,programs_meta,
+              ResponseBlockConfig(refit_scope="fit_only", component_count=1400),
+              device="cuda",
+          )
+          write_response_block_definitions(blocks,blocks_meta,b)
+          torch.cuda.empty_cache()
+
+          target_cfg=ResponseTargetBundleConfig(refit_scope="fit_only")
+          t=build_response_target_base(
+              slim_atlas=atlas_path,
+              control_program_panel=control_panel_path,
+              response_program_panel=response_panel_path,
+              control_program_bank=bank_path,
+              control_program_bank_metadata=bank_meta_path,
+              control_state=state,
+              control_state_metadata=state_meta,
+              matched_control_residuals=matched,
+              matched_control_residuals_metadata=matched_meta,
+              response_program_bank=programs,
+              response_program_bank_metadata=programs_meta,
+              response_coordinates=coords,
+              response_coordinates_metadata=coords_meta,
+              response_block_definitions=blocks,
+              response_block_definitions_metadata=blocks_meta,
+              perturbation_splits=splits_path,
+              config=target_cfg,
+              device="cuda",
+          )
+          write_response_target_base(base,scoring,base_meta,t)
+          torch.cuda.empty_cache()
+
+          # FIT-only response-informed Family64
+          with np.load(base,allow_pickle=False) as z:
+              coeff_path=ROOT/"coefficient_targets.npz"
+              np.savez_compressed(
+                  coeff_path,
+                  coefficient_targets_fit=np.asarray(z["coefficient_targets_fit"]),
+                  coefficient_targets_tune=np.asarray(z["coefficient_targets_tune"]),
+                  perts_fit=np.asarray(z["perts_fit"]),
+                  perts_tune=np.asarray(z["perts_tune"]),
+              )
+
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          split_identity=PROD/"inputs/regenerated/split_identity.npz"
+          prior_paths={
+              "gene_family":PROD/"inputs/regenerated/priors/gene_family.npz",
+              "protein_domains":PROD/"inputs/regenerated/priors/protein_domains.npz",
+              "subcellular":PROD/"inputs/regenerated/priors/subcellular.npz",
+              "corum":PROD/"inputs/regenerated/priors/corum.npz",
+              "pathway_hallmark":PROD/"inputs/regenerated/priors/pathway_hallmark.npz",
+              "ppi_spectral":PROD/"inputs/regenerated/priors/ppi_spectral.npz",
+              "joung_tfatlas":PROD/"inputs/regenerated/priors/joung_tfatlas.npz",
+          }
+          graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
+          grn_paths={
+              "grn_ppr_src":graph_dir/"grn_ppr_src.npz",
+              "grn_ppr_snk":graph_dir/"grn_ppr_snk.npz",
+              "grn_ripple":graph_dir/"grn_ripple.npz",
+          }
+          catalog=load_gene_catalog(catalog_path)
+          blocks_prior={
+              name:load_prior_build(path,catalog=catalog)
+              for name,path in prior_paths.items()
+              if name!="joung_tfatlas"
+          }
+          for name,path in grn_paths.items():
+              blocks_prior[name]=load_prior_build(path,catalog=catalog)
+          source_names=(
+              "gene_family","protein_domains","subcellular","corum",
+              "pathway_hallmark","ppi_spectral","grn_ppr_src","grn_ppr_snk","grn_ripple",
+          )
+          penalties={name:1.0 for name in source_names}
+          penalties["ppi_spectral"]=0.25
+          family_result=assemble_family64(
+              catalog,blocks_prior,split_identity,coeff_path,
+              Family64Config(
+                  refit_scope="fit_only",
+                  target_mode="direct_whiten_svd64",
+                  dimensions=64,
+                  source_names=source_names,
+                  penalties=penalties,
+                  ridge_scale=100000.0,
+              ),
+          )
+          family=ROOT/"family64.npz"
+          np.savez_compressed(
+              family,
+              family64_fit=family_result.features["fit"],
+              family64_tune=family_result.features["tune"],
+              family64_hold_proxy=family_result.features["hold_proxy"],
+              perts_fit=np.asarray(family_result.labels["fit"]),
+              perts_tune=np.asarray(family_result.labels["tune"]),
+              perts_hold_proxy=np.asarray(family_result.labels["hold_proxy"]),
+              hgnc_ids_fit=np.asarray(family_result.hgnc_ids["fit"]),
+              hgnc_ids_tune=np.asarray(family_result.hgnc_ids["tune"]),
+              hgnc_ids_hold_proxy=np.asarray(family_result.hgnc_ids["hold_proxy"]),
+          )
+
+          ctrl=build_ctrl19_holdout(
+              control_state=state,
+              perturbation_splits=splits_path,
+              family64=family,
+              config=Ctrl19HoldoutConfig(
+                  refit_scope="fit_only",
+                  device="cuda",
+                  clusters=64,
+                  cluster_whitening=True,
+              ),
+          )
+          ctrl_npz=ROOT/"ctrl19_holdout.npz"
+          ctrl_json=ROOT/"ctrl19_holdout.json"
+          write_ctrl19_holdout(ctrl_npz,ctrl_json,ctrl)
+          torch.cuda.empty_cache()
+
+          bundle=build_response_target_bundle(
+              response_target_base=base,
+              response_target_base_metadata=base_meta,
+              ctrl19_holdout=ctrl_npz,
+              ctrl19_holdout_metadata=ctrl_json,
+              config=target_cfg,
+          )
+          targets=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          write_response_target_bundle(targets,targets_meta,bundle)
+
+          desc_cfg=Cluster64DescriptorConfig(
+              refit_scope="fit_only",
+              method="knn_retrieval",
+              retrieval_pool="fit_only",
+              knn_k=16,
+              knn_temperature=0.18,
+              cluster64_scale=2.3,
+              svd64_scale=0.8,
+              family64_scale=1.4,
+          )
+          desc=build_cluster64_descriptors(
+              response_targets_path=targets,
+              ctrl19_holdout_path=ctrl_npz,
+              family64_path=family,
+              method=desc_cfg.method,
+              retrieval_pool=desc_cfg.retrieval_pool,
+              knn_k=desc_cfg.knn_k,
+              knn_temperature=desc_cfg.knn_temperature,
+              cluster64_scale=desc_cfg.cluster64_scale,
+              svd64_scale=desc_cfg.svd64_scale,
+              family64_scale=desc_cfg.family64_scale,
+              ridge_penalty=desc_cfg.ridge_penalty,
+              refit_scope=desc_cfg.refit_scope,
+              expected_cluster_dimensions=64,
+              expected_dimensions=192,
+          )
+          desc_npz=ROOT/"cluster64.npz"
+          desc_json=ROOT/"cluster64.json"
+          write_cluster64_descriptors(desc_npz,desc_json,desc)
+
+          # Legal graph-SVD refinement: TUNE selects the policy while only FIT SVD labels
+          # are treated as observed; HOLD application remains FIT-only.
+          feature,descriptor_labels=frozen_descriptor_blocks(desc_npz)
+          graph_catalog,neighbors,edge_features=graph_candidates(
+              gene_catalog=catalog_path,
+              ppi_spectral=prior_paths["ppi_spectral"],
+              joung_tfatlas=prior_paths["joung_tfatlas"],
+              neighbor_count=64,
+              device=torch.device("cuda"),
+          )
+          _,raw_family,family_labels,family_ids=family64_full_matrix(family,graph_catalog)
+          for split in ("fit","tune","hold"):
+              if not np.array_equal(descriptor_labels[split],family_labels[split]):
+                  raise RuntimeError(f"descriptor/family labels differ for {split}")
+          policy,history=tune_graph_policy(
+              feature=feature,
+              catalog=graph_catalog,
+              split_ids=family_ids,
+              raw_family=raw_family,
+              neighbors=neighbors,
+              edge_features=edge_features,
+              relation_candidates=(
+                  "ppi","grn_forward","grn_reverse","grn_symmetric",
+                  "ppi_grn_half","all_equal",
+              ),
+              step_candidates=(1,2,4,8),
+              alpha_candidates=(0.0,0.25,0.5,0.75,1.0),
+              knn_k=16,
+              knn_temperature=0.18,
+              device=torch.device("cuda"),
+          )
+          hold_svd=apply_graph_policy_to_hold(
+              feature=feature,
+              catalog=graph_catalog,
+              split_ids=family_ids,
+              raw_family=raw_family,
+              neighbors=neighbors,
+              edge_features=edge_features,
+              policy=policy,
+              device=torch.device("cuda"),
+              refit_scope="fit_only",
+              knn_k=16,
+              knn_temperature=0.18,
+          )
+          refined_arrays=build_imputed_descriptors(desc_npz,hold_svd)
+          refined=ROOT/"cluster64_graph_svd.npz"
+          np.savez_compressed(refined,**refined_arrays)
+          (ROOT/"graph_svd_policy.json").write_text(
+              json.dumps({"policy":policy,"history":history},indent=2,sort_keys=True)
+          )
+          torch.cuda.empty_cache()
+
+          # Current canonical encoder configuration, FIT-only training/TUNE monitor.
+          spec=CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=refined,
+              response_targets_path=targets,
+              response_targets_metadata_path=targets_meta,
+          )
+          truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+              scoring,targets_meta
+          )
+
+          def record_score(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          construction=HopfieldConstructionConfig()
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          configure_reproducible_torch(construction.seed,torch.device("cpu"))
+          model=HopfieldEncoder(
+              arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+          )
+          ckpt_dir=ROOT/"hopfield_checkpoints"
+          model,history_train,_,best_epoch,_=train_v1938_encoder(
+              model,arrays,train_cfg,device=torch.device("cuda"),
+              record_score=record_score,checkpoint_directory=ckpt_dir,
+          )
+          selected=max(
+              history_train,
+              key=lambda row:row["monitor_coeff_rowwise_mean_correlation"],
+          )
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+          configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+          preds,_,attention=predict_raw_gene_readout(
+              model,arrays,infer_cfg,device=torch.device("cuda")
+          )
+          selected_hold=float(pearson_delta(preds["hold"],truth))
+
+          # Diagnostic HOLD trajectory on emitted checkpoints.
+          checkpoint_rows=[]
+          for path in sorted(ckpt_dir.glob("epoch-*.pt")):
+              payload=torch.load(path,map_location="cpu",weights_only=False)
+              m=HopfieldEncoder(
+                  arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+              )
+              m.load_state_dict(payload["state_dict"])
+              m.to(torch.device("cuda")).eval()
+              configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+              pp,_,_=predict_raw_gene_readout(
+                  m,arrays,infer_cfg,device=torch.device("cuda")
+              )
+              checkpoint_rows.append({
+                  "epoch":int(payload["epoch"]),
+                  "tune_monitor":float(payload["monitor_score"]),
+                  "hold_pearson_delta":float(pearson_delta(pp["hold"],truth)),
+              })
+              del m
+              torch.cuda.empty_cache()
+
+          result={
+              "refit_scope":"fit_only",
+              "control_state_iterations":1500,
+              "response_coordinate_count":1400,
+              "response_coefficient_threshold":0.0,
+              "response_program_refit_scope":p.metadata.refit_scope,
+              "response_block_refit_scope":b.metadata.refit_scope,
+              "family64_refit_scope":family_result.metadata.refit_scope,
+              "ctrl19_refit_scope":ctrl.metadata.refit_scope,
+              "hold_shift_refit_scope":bundle.metadata.hold_shift_ridge.refit_scope,
+              "cluster64_refit_scope":desc.metadata.refit_scope,
+              "cluster64_retrieval_pool":desc.metadata.retrieval_pool,
+              "graph_policy":policy,
+              "selected_epoch":int(best_epoch),
+              "selected_tune_coeff_rowcorr":float(
+                  selected["monitor_coeff_rowwise_mean_correlation"]
+              ),
+              "selected_hold_pearson_delta":selected_hold,
+              "best_diagnostic_hold_checkpoint":max(
+                  checkpoint_rows,key=lambda x:x["hold_pearson_delta"]
+              ),
+              "checkpoint_rows":checkpoint_rows,
+              "bundle_id":bundle_id,
+              "hold_attention_entropy_mean":float(attention["hold"]["entropy_mean"]),
+          }
+          (ROOT/"strict_fit_only_result.json").write_text(
+              json.dumps(result,indent=2,sort_keys=True)
+          )
+          print("STRICT_FIT_ONLY_RESULT",json.dumps(result,sort_keys=True),flush=True)
+          PY
+
+      - name: Print result
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500_rank1400/strict_fit_only_result.json 2>/dev/null || true
