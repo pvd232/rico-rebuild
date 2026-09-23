@@ -79,6 +79,97 @@ jobs:
             | xargs -0 -r sha256sum \
             | grep '^5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b ' || true
 
+      - name: Resolve Direct MIL objects from signed MANTRA archive metadata
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id = "pvd232/k562-gwps-raw-v18"
+          release_revision = "51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name = "mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache = Path("/home/machina/direct-mil-archive-metadata")
+          cache.mkdir(parents=True, exist_ok=True)
+          release_path = Path(hf_hub_download(
+              repo_id=repo_id,
+              repo_type="dataset",
+              revision=release_revision,
+              filename=release_name,
+              local_dir=cache,
+              token=False,
+          ))
+          release = json.loads(release_path.read_text())
+          print("PROJECT_RELEASE", json.dumps(release, sort_keys=True))
+          control_revision = str(release["control_revision"])
+          remote_prefix = str(release["remote_prefix"])
+
+          def download_control(name: str) -> Path:
+              return Path(hf_hub_download(
+                  repo_id=repo_id,
+                  repo_type="dataset",
+                  revision=control_revision,
+                  filename=f"{remote_prefix}/control/{name}",
+                  local_dir=cache,
+                  token=False,
+              ))
+
+          fs = download_control("FILESYSTEM_MANIFEST.jsonl.zst")
+          objects = download_control("CONTENT_OBJECT_INDEX.jsonl.zst")
+          index = download_control("ARCHIVE_INDEX.json")
+          print("ARCHIVE_INDEX", index)
+
+          requested = {
+              "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/coefficient_targets/fit_tune_response_coefficients.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/control_state/ot_matched_control_program_gene_shift.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/gene_delta_labels/fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/gene_delta_labels/hold_global_control_log1p_cp10k_gene_deltas.npz",
+          }
+
+          def zstd_lines(path: Path):
+              proc = subprocess.Popen(["zstdcat", str(path)], stdout=subprocess.PIPE, text=True)
+              assert proc.stdout is not None
+              for line in proc.stdout:
+                  if line.strip():
+                      yield json.loads(line)
+              code = proc.wait()
+              if code != 0:
+                  raise RuntimeError(f"zstdcat failed: {path}")
+
+          rows = {}
+          digests = set()
+          archives = set()
+          for row in zstd_lines(fs):
+              path = str(row.get("path", ""))
+              if path in requested:
+                  rows[path] = row
+                  digests.add(str(row["content_object_sha256"]))
+                  archives.add(str(row["object_archive_id"]))
+                  print("PATH_ROW", json.dumps(row, sort_keys=True))
+          missing = requested - set(rows)
+          if missing:
+              raise RuntimeError(f"archive manifest lacks requested paths: {sorted(missing)}")
+
+          for row in zstd_lines(objects):
+              digest = str(row.get("sha256", ""))
+              if digest in digests:
+                  print("OBJECT_ROW", json.dumps(row, sort_keys=True))
+
+          archive_index = json.loads(index.read_text())
+          for archive in archive_index["archives"]:
+              if archive["archive_id"] in archives:
+                  print("ARCHIVE_ROW", json.dumps(archive, sort_keys=True))
+          for part in archive_index["parts"]:
+              if part["archive_id"] in archives:
+                  print("PART_ROW", json.dumps(part, sort_keys=True))
+          PY
+
       - name: Inspect Direct MIL NPZ contracts
         shell: bash
         run: |
