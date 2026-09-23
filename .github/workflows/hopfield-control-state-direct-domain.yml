@@ -139,13 +139,37 @@ jobs:
               except Exception:
                   return None
 
+          target_files=[
+              prod/"inputs/regenerated/coefficient_targets.npz",
+              prod/"inputs/regenerated/split_identity.npz",
+          ]
+          target_files.extend(prod.rglob("response_target_bundle.npz"))
+
+          metadata_files=list(prod.rglob("response_target_bundle.json"))
+          metadata_files.extend(prod.rglob("response_target_bundle_metadata.json"))
+
           target_candidates=[]
-          for path in prod.rglob("response_target_bundle.npz"):
-              meta_path=valid_target_pair(path)
-              if meta_path is not None:
-                  target_candidates.append((path,meta_path))
+          for path in target_files:
+              if not path.exists():
+                  continue
+              try:
+                  with np.load(path,allow_pickle=False) as z:
+                      if set(z.files) != expected_target_keys:
+                          continue
+                      digests={name:typed_array_sha256(np.asarray(z[name])) for name in z.files}
+              except Exception:
+                  continue
+              for meta_path in metadata_files:
+                  try:
+                      meta=ResponseTargetBundleMetadata.model_validate_json(meta_path.read_text())
+                  except Exception:
+                      continue
+                  if all(meta.training_array_sha256.get(name)==digest for name,digest in digests.items()):
+                      target_candidates.append((path,meta_path))
+                      break
+
           if not target_candidates:
-              raise RuntimeError("no exact-schema response target bundle found on L4")
+              raise RuntimeError("no exact-schema response training bundle matches metadata on L4")
           target_candidates.sort(key=lambda pair:(pair[0].stat().st_mtime,str(pair[0])),reverse=True)
           targets,targets_meta=target_candidates[0]
           print("USING_RESPONSE_TARGETS",targets)
