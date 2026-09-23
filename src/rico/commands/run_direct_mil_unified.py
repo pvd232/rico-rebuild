@@ -119,27 +119,28 @@ def execute(root: Path, *, device: Literal["cpu", "cuda"]) -> None:
             data_role="benchmark",
         ),
     )
-    result = execution.run(
-        plan(
-            experiment=declare_direct_mil_experiment(sources, device=device),
-            source=source,
-            env=environment,
-        ),
-        repository_root=root,
-    )
-    print(
-        json.dumps(
-            {
-                "status": result.status,
-                "result_path": str(result.path),
-                "reference": result.reference.model_dump(mode="json"),
-            },
-            indent=2,
-            sort_keys=True,
+    direct_mil_experiment = declare_direct_mil_experiment(sources, device=device)
+    results = {}
+    for variant_id in ("historical_training_loss", "unified_training_loss"):
+        result = execution.run(
+            plan(
+                experiment=direct_mil_experiment,
+                variant=variant_id,
+                source=source,
+                env=environment,
+            ),
+            repository_root=root,
         )
-    )
-    if result.status != "succeeded":
-        raise RuntimeError(f"Direct MIL experiment failed: {result.status}")
+        results[variant_id] = {
+            "status": result.status,
+            "result_path": str(result.path),
+            "reference": result.reference.model_dump(mode="json"),
+        }
+        if result.status != "succeeded":
+            raise RuntimeError(
+                f"Direct MIL variant {variant_id} failed: {result.status}"
+            )
+    print(json.dumps(results, indent=2, sort_keys=True))
 
 
 def parse_args() -> argparse.Namespace:
