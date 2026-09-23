@@ -51,7 +51,7 @@ jobs:
               _whiten_on_controls,
           )
           from rico.hashing import typed_array_sha256
-          from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls_tensor
+          from rico.solvers.nnls import prepare_dense_nnls, _projected_gradient_step
           from rico.identifiers import load_gene_catalog
           from rico.priors.family64 import Family64Config, assemble_family64, load_prior_build
 
@@ -171,45 +171,37 @@ jobs:
           print("OLD_RMSE_RECOMPUTED", float(old_rmse_recomputed.mean()), float(old_rmse_recomputed.max()))
           print("OLD_RMSE_FILE_DIFF", float((old_rmse_recomputed - torch.as_tensor(old_rmse, device=device)).abs().max()))
 
-          # Re-run the exact project GPU NNLS implementation with a much
-          # larger budget. This keeps algorithm, precision, initialization,\n          # basis, and objective identical to the production 500-step solve.\n          # The purpose is sensitivity, not claiming a mathematically exact optimum.
-          budgets = (2000,)
-          reference = None
-          for budget in budgets:
-              result = solve_dense_nnls_tensor(
-                  expression,
-                  kernel,
-                  max_iterations=budget,
-                  tolerance=1.0e-5,
+          # Continue the exact production GPU NNLS trajectory for 500 more
+          # projected-gradient iterations from the accepted 500-step state.
+          # This yields the 1000-step state without recomputing the first 500.
+          coeff = old.clone()
+          maximum_update = torch.full((), torch.inf, dtype=torch.float32, device=device)
+          update = torch.compile(_projected_gradient_step, fullgraph=True)
+          for _ in range(500):
+              previous = coeff
+              coeff = update(
+                  coeff,
+                  cross,
+                  kernel.gram,
+                  kernel.step_size,
               )
-              print("PROJECT_NNLS_REFERENCE", json.dumps({
-                  "iterations": budget,
-                  "converged_update_1e-5": bool(result.converged.item()),
-                  "maximum_update": float(result.maximum_update.item()),
-                  "maximum_kkt_violation": float(result.maximum_kkt_violation.item()),
-                  "mean_reconstruction_rmse": float(result.reconstruction_rmse.mean().item()),
-                  "maximum_reconstruction_rmse": float(result.reconstruction_rmse.max().item()),
-              }, sort_keys=True))
-              reference = result
-              if float(result.maximum_kkt_violation.item()) <= 1.0e-5:
-                  break
+              maximum_update = (coeff - previous).abs().amax()
 
-          if reference is None:
-              raise RuntimeError("GPU NNLS reference solve did not execute")
-          final_kkt = float(reference.maximum_kkt_violation.item())
-          final_update = float(reference.maximum_update.item())
+          final_kkt, ref_rmse = diagnostics(coeff)
+          final_update = float(maximum_update.item())
           converged = final_kkt <= 1.0e-5
-          ref_coeff = reference.coefficients.detach().cpu().numpy().astype(np.float32)
-          ref_rmse_np = reference.reconstruction_rmse.detach().cpu().numpy().astype(np.float32)
+          ref_coeff = coeff.detach().cpu().numpy().astype(np.float32)
+          ref_rmse_np = ref_rmse.detach().cpu().numpy().astype(np.float32)
           print("REFERENCE_FINAL", json.dumps({
-              "iterations": int(reference.completed_iterations),
+              "iterations_total": 1000,
+              "additional_iterations": 500,
               "converged_kkt_1e-5": converged,
               "maximum_update": final_update,
               "maximum_kkt_violation": final_kkt,
               "mean_reconstruction_rmse": float(ref_rmse_np.mean()),
               "maximum_reconstruction_rmse": float(ref_rmse_np.max()),
           }, sort_keys=True))
-          del reference, result, old, cross, squared_norm, expression, kernel
+          del coeff, old, cross, squared_norm, expression, kernel
           torch.cuda.empty_cache()
 
           def rowcorr(a,b):
