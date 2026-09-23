@@ -21,6 +21,8 @@ MULTIPLEX_RUN_ID = "01M342B45VQG4ST2Z4B99F5239"
 CTRL19_RUN_ID = "01M34Z9Q3G6FXR9N79D0FXC5T8"
 RESPONSE_BUNDLE_RUN_ID = "01M3505RBVD06KBSXXWYFAG6SK"
 HOPFIELD_RUN_ID = "01M350EMYD91KJJWN5KW54PMVX"
+GENE_CATALOG_RUN_ID = "01M365WFP4CFV7M6BYM2JZWWGQ"
+PROTEIN_DOMAINS_RUN_ID = "01M3672R11HC6WQNRGN6XQG0MT"
 
 
 def test_sota_manifest_names_promoted_benchmark_and_run() -> None:
@@ -72,6 +74,18 @@ def test_sota_plan_can_reuse_all_promoted_intermediates() -> None:
     assert not planned["rebuild_multiplex_from_source_priors"]
 
 
+def test_sota_plan_can_reuse_source_prior_intermediates() -> None:
+    planned = planned_sota_arguments(ROOT, reuse_source_prior_intermediates=True)
+
+    assert planned["rebuild_multiplex_from_source_priors"]
+    assert planned["multiplex_run"] is None
+    assert isinstance(planned["gene_catalog_run"], str)
+    assert isinstance(planned["protein_domains_run"], str)
+    assert planned["interaction_family_run"] is None
+    assert GENE_CATALOG_RUN_ID in planned["gene_catalog_run"]
+    assert PROTEIN_DOMAINS_RUN_ID in planned["protein_domains_run"]
+
+
 def test_sota_manifest_source_inventory_matches_import_closure() -> None:
     manifest = load_sota_manifest(ROOT, DEFAULT_MANIFEST)
 
@@ -105,6 +119,15 @@ def test_sota_manifest_records_prior_source_run_inventory() -> None:
         source_run.startswith("viper://")
         for source_run in manifest["prior_source_runs"].values()
     )
+
+
+def test_sota_manifest_records_resolved_source_prior_intermediates() -> None:
+    manifest = load_sota_manifest(ROOT, DEFAULT_MANIFEST)
+    intermediates = manifest["source_prior_intermediate_runs"]
+
+    assert GENE_CATALOG_RUN_ID in intermediates["gene_catalog_run"]
+    assert PROTEIN_DOMAINS_RUN_ID in intermediates["protein_domains_run"]
+    assert intermediates["interaction_family_run"] is None
 
 
 def test_sota_manifest_records_local_prior_evidence_inputs() -> None:

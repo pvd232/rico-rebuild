@@ -40,6 +40,7 @@ class MultiplexSourceArtifacts:
     joung_tfatlas: Artifact
     split_identity: Artifact
     coefficient_targets: Artifact
+    curated_grn_edges: Artifact | None = None
 
 
 def declare_multiplex_diffusion_experiment(
@@ -87,6 +88,7 @@ def declare_multiplex_diffusion_experiment(
             "gene_family": sources.gene_family,
             "ppi_spectral": sources.ppi_spectral,
             "joung_tfatlas": sources.joung_tfatlas,
+            **_optional_input("curated_grn_edges", sources.curated_grn_edges),
         },
         outputs=StageOutputs[OutputDraft](
             ppr_src=output(
@@ -201,6 +203,7 @@ def declare_multiplex_mlp_diffusion_experiment(
             "gene_family": sources.gene_family,
             "ppi_spectral": sources.ppi_spectral,
             "joung_tfatlas": sources.joung_tfatlas,
+            **_optional_input("curated_grn_edges", sources.curated_grn_edges),
         },
         outputs=StageOutputs[OutputDraft](
             ppr_src=output(
@@ -270,3 +273,8 @@ def declare_multiplex_mlp_diffusion_experiment(
         ),
         replicates=(replicate(seed=0),),
     )
+
+
+def _optional_input(name: str, artifact: Artifact | None) -> dict[str, Artifact]:
+    """Bind one optional source artifact when the variant declares it."""
+    return {} if artifact is None else {name: artifact}

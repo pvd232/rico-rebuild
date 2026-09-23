@@ -24,6 +24,9 @@ command:
     --reuse-promoted-multiplex --device mps
   reuse_promoted_intermediates_invocation: python -m rico.commands.sota --root /Users/machina/Developer/ChatGPT/mantra-rebuild
     --reuse-promoted-intermediates --device mps
+  reuse_source_prior_intermediates_invocation: python -m rico.commands.sota --root
+    /Users/machina/Developer/ChatGPT/mantra-rebuild --reuse-source-prior-intermediates
+    --device mps
 command_defaults:
   device: mps
   execution_threshold: 0.0
@@ -33,6 +36,10 @@ run_inputs:
   promoted_multiplex_run: viper://pvd232/rico_rebuild@70ad04b37226b62330a3806cbbfd30e66b3448d1f3a4768c66b530f20329597c/experiments/k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered/runs/multiplex_closed_form/01M342B45VQG4ST2Z4B99F5239/resolved.yaml
   ctrl19_run: viper://pvd232/rico_rebuild@e3410b0370546f19ab600cbad5fca102955e554eef4fbd2f23b3eee69b118e4a/experiments/k562_control_state_holdout_unrotated_direct_whiten_scratch_centered/runs/canonical/01M34Z9Q3G6FXR9N79D0FXC5T8/resolved.yaml
   response_bundle_run: viper://pvd232/rico_rebuild@03f856e58c0dd525ce3cace1e62240315b52a7f768f429e1707f1db7e9a795ec/experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml
+source_prior_intermediate_runs:
+  gene_catalog_run: viper://pvd232/rico_rebuild@70baccbe9032e3f494c6b70d78b940e6e4a24d5965b20fb4554aa303069cb696/experiments/k562_gene_catalog_build/runs/canonical/01M365WFP4CFV7M6BYM2JZWWGQ/resolved.yaml
+  protein_domains_run: viper://pvd232/rico_rebuild@6ca5ae7d492656dbf6f54e8b14a29647732bd99baa974024b6f8944600ffa318/experiments/protein_domains/runs/canonical/01M3672R11HC6WQNRGN6XQG0MT/resolved.yaml
+  interaction_family_run: null
 artifact_inventory:
 - name: promoted_benchmark_spec
   kind: benchmark_spec
@@ -579,14 +586,14 @@ source_inventory:
     sha256: f9e3eff600c846bf9be7821ab568ec715a08e259bae8ee2650e9e52e7445ba30
     bytes: 393
   - path: src/rico/commands/family64.py
-    sha256: 482ec8bee1cc6b5faafdb08006b2d41f192909f92018cc6509d8583acbb2e623
-    bytes: 23438
+    sha256: 6317adda6e263bec08b37a33c62d192e3e572c8a8f99c0d38c1ea4ad07966b18
+    bytes: 25013
   - path: src/rico/commands/run_cluster64_hopfield.py
     sha256: b51123784ec6309afc5d92030afdba426d4387a110ad604c173d36ada5ef506e
     bytes: 30913
   - path: src/rico/commands/sota.py
-    sha256: 967ee32caaba36f37057edf4fcf1b9ca49bbbc56a65e4c7317c10b2a61ad3a1e
-    bytes: 14641
+    sha256: 4c83a312ed60414c6ad977c8db48dd90f759fcc289d0c7f619fa6407697b97ad
+    bytes: 16208
   - path: src/rico/config.py
     sha256: 77056ef9e48b99441652991cc1682d9f4a34a2a83bed4e6dadd2fb6fd7ef1ba7
     bytes: 20360
@@ -693,8 +700,8 @@ source_inventory:
     sha256: 00c0a9e6c3bac4204f5c41d8bb93b6098c0aba6f399732625154ba0676d40c5e
     bytes: 3120
   - path: src/rico/plans/priors/multiplex_diffusion.py
-    sha256: 81b6431088c8e6b31e23df0365a2b59221a7b9c4b2158e52d4015d4ebbf0cea3
-    bytes: 8946
+    sha256: a2e0400f1fc4e705e848f288edbfbef326e55a2386b8829ae5dd866f785f7158
+    bytes: 9364
   - path: src/rico/plans/priors/protein_domains.py
     sha256: d7eec699adaf964428af04ad98e4b54d2ec8965137d1363118c1e9d4ca8f6e6f
     bytes: 2016
@@ -744,8 +751,8 @@ source_inventory:
     sha256: 3b74ed9f5befc4d0c02ee2ba529d50981a346f296e8690d113ee544bacaf8992
     bytes: 7876
   - path: src/rico/stages/priors/graph_diffusion.py
-    sha256: c27912a7011448294ddf90057034a4ca61f7a6ce6c48003f0acd7742374a513f
-    bytes: 5658
+    sha256: 19b7efeefdf6f0fc7e02c90b2fea80e4b3cfe69c84503e0d113a973f6c905a60
+    bytes: 8255
   - path: src/rico/stages/priors/interactions.py
     sha256: be5963cbe84bd6edbfaac75f95157838ff306b95aec0d272b8e9df7292e4c1dc
     bytes: 4391

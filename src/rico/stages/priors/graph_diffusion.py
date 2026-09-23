@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import torch
@@ -12,7 +14,7 @@ from viper.stages import StageContext, build
 
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
 from rico.hashing import array_bytes_sha256
-from rico.identifiers import load_gene_catalog
+from rico.identifiers import GeneCatalog, load_gene_catalog
 from rico.priors.family64 import load_prior_build
 from rico.priors.graph_diffusion import (
     build_multiplex_adjacency,
@@ -21,6 +23,8 @@ from rico.priors.graph_diffusion import (
     compute_homology_restart_matrix,
     randomized_svd_projection,
 )
+
+GrnSource = Literal["joung", "curated", "union"]
 
 
 class MultiplexGraphConfig(BuildConfig):
@@ -59,6 +63,13 @@ class MultiplexGraphConfig(BuildConfig):
         gt=0,
         description="Number of singular value coordinates retained per operator.",
     )
+    grn_source: GrnSource = Field(
+        default="joung",
+        description=(
+            "Directed GRN adjacency source: Joung TF atlas, curated provider edges, "
+            "or the union of both."
+        ),
+    )
 
 
 @build(config=MultiplexGraphConfig)
@@ -81,10 +92,15 @@ def build_multiplex_graph_diffusion(
         device=device, dtype=torch.float32
     )
 
-    # 2. Directed regulatory adjacency from Joung TF-atlas
-    raw_grn_adj = torch.from_numpy(np.abs(joung_build.matrix)).to(
-        device=device, dtype=torch.float32
-    )
+    # 2. Directed regulatory adjacency from the configured GRN source.
+    raw_grn_adj = torch.from_numpy(
+        _selected_grn_adjacency(
+            catalog=catalog,
+            joung_matrix=joung_build.matrix,
+            curated_edges_path=context.inputs.get("curated_grn_edges"),
+            grn_source=context.config.grn_source,
+        )
+    ).to(device=device, dtype=torch.float32)
 
     # Detect orphan nodes
     orphan_src = raw_grn_adj.sum(dim=1) == 0
@@ -160,6 +176,7 @@ def build_multiplex_graph_diffusion(
         "ripple_gamma": context.config.ripple_gamma,
         "multiplex_beta": context.config.multiplex_beta,
         "svd_dim": context.config.svd_dim,
+        "grn_source": context.config.grn_source,
         "genes_count": len(catalog.genes),
         "ppr_src_sha256": array_bytes_sha256(ppr_src_emb),
         "ppr_snk_sha256": array_bytes_sha256(ppr_snk_emb),
@@ -169,3 +186,51 @@ def build_multiplex_graph_diffusion(
         context.outputs["metadata"],
         json.dumps(metadata, indent=2).encode("utf-8"),
     )
+
+
+def _selected_grn_adjacency(
+    *,
+    catalog: GeneCatalog,
+    joung_matrix: np.ndarray,
+    curated_edges_path: Path | None,
+    grn_source: GrnSource,
+) -> np.ndarray:
+    """Return the directed GRN adjacency in canonical catalog row order."""
+    joung_adjacency = np.abs(joung_matrix).astype(np.float32)
+    if grn_source == "joung":
+        return joung_adjacency
+
+    if curated_edges_path is None:
+        raise ValueError("curated_grn_edges input is required for curated GRN modes")
+    curated_adjacency = _curated_edges_adjacency(catalog, curated_edges_path)
+    if grn_source == "curated":
+        return curated_adjacency
+    if grn_source == "union":
+        return np.maximum(joung_adjacency, curated_adjacency)
+    raise ValueError(f"unsupported grn_source: {grn_source}")
+
+
+def _curated_edges_adjacency(catalog: GeneCatalog, edges_path: Path) -> np.ndarray:
+    """Convert curated edge JSON into a directed adjacency matrix."""
+    payload = json.loads(edges_path.read_text(encoding="utf-8"))
+    edges = payload.get("edges")
+    if not isinstance(edges, list):
+        raise ValueError("curated GRN edge artifact must contain an edges list")
+
+    row_by_label: dict[str, int] = {}
+    for index, gene in enumerate(catalog.genes):
+        for label in (gene.symbol, *gene.aliases):
+            row_by_label[label.casefold()] = index
+
+    adjacency = np.zeros((len(catalog.genes), len(catalog.genes)), dtype=np.float32)
+    for edge in edges:
+        if not isinstance(edge, dict):
+            raise ValueError("curated GRN edge entries must be objects")
+        source_gene = str(edge.get("source_gene", "")).casefold()
+        target_gene = str(edge.get("target_gene", "")).casefold()
+        source_index = row_by_label.get(source_gene)
+        target_index = row_by_label.get(target_gene)
+        if source_index is None or target_index is None or source_index == target_index:
+            continue
+        adjacency[source_index, target_index] = 1.0
+    return adjacency

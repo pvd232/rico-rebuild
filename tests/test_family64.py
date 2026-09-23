@@ -23,6 +23,10 @@ from rico.plans.priors.family64 import (
     Family64SourceArtifacts,
     declare_noninteraction_family64_experiment,
 )
+from rico.plans.priors.multiplex_diffusion import (
+    MultiplexSourceArtifacts,
+    declare_multiplex_diffusion_experiment,
+)
 from rico.priors.family64 import (
     Family64Config,
     GeneFamilyConfig,
@@ -39,6 +43,7 @@ from rico.priors.family64 import (
     load_prior_build,
 )
 from rico.priors.uniprot import UniProtFeatureRow
+from rico.stages.priors.graph_diffusion import MultiplexGraphConfig
 
 
 def _catalog(count: int = 70) -> GeneCatalog:
@@ -500,6 +505,47 @@ def test_plan_binds_builder_outputs_as_future_inputs(tmp_path: Path) -> None:
     assert isinstance(assembler.spec.inputs["pathway_hallmark"], StageDraftOutputRef)
     assert "split_identity" in assembler.spec.inputs
     assert "coefficient_targets" in assembler.spec.inputs
+
+
+def test_multiplex_plan_binds_curated_grn_edges_when_declared(
+    tmp_path: Path,
+) -> None:
+    """Let the multiplex diffusion stage replace or union Joung with curated GRN."""
+
+    def artifact(name: str):
+        return _artifact(tmp_path, name)
+
+    experiment = declare_multiplex_diffusion_experiment(
+        MultiplexSourceArtifacts(
+            gene_catalog=artifact("gene_catalog"),
+            gene_family=artifact("gene_family"),
+            protein_domains=artifact("protein_domains"),
+            subcellular=artifact("subcellular"),
+            corum=artifact("corum"),
+            pathway_hallmark=artifact("pathway_hallmark"),
+            ppi_spectral=artifact("ppi_spectral"),
+            joung_tfatlas=artifact("joung_tfatlas"),
+            split_identity=artifact("split_identity"),
+            coefficient_targets=artifact("coefficient_targets"),
+            curated_grn_edges=artifact("curated_grn_edges"),
+        ),
+        diffusion_config=MultiplexGraphConfig(grn_source="union"),
+    )
+
+    diffusion = experiment.variants["multiplex_closed_form"].stages[
+        "build_multiplex_graph_diffusion"
+    ]
+
+    assert isinstance(diffusion.spec, BuildSpecDraft)
+    assert isinstance(diffusion.spec.config, MultiplexGraphConfig)
+    assert diffusion.spec.config.grn_source == "union"
+    assert set(diffusion.spec.inputs) == {
+        "gene_catalog",
+        "gene_family",
+        "ppi_spectral",
+        "joung_tfatlas",
+        "curated_grn_edges",
+    }
 
 
 def test_plan_labels_modern_repeat_inputs_separately_from_history(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from viper.artifacts import StageArtifactRef
 from viper.authoring import run_artifact
@@ -13,6 +14,7 @@ from viper.config import BuildConfig
 from viper.references import LocalFileRef, ResolvedRunRef
 from viper.stages import StageContext
 
+from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.grn import declare_grn_build_experiment
 from rico.priors.grn import (
     RegulatoryEvidence,
@@ -20,6 +22,7 @@ from rico.priors.grn import (
     parse_dorothea,
     select_fusion_donor_faithful_mixed,
 )
+from rico.stages.priors.graph_diffusion import _selected_grn_adjacency
 from rico.stages.priors.grn import fusion_donor_faithful_mixed
 
 
@@ -74,6 +77,102 @@ def _run_artifact(tmp_path: Path, name: str) -> RunArtifactDraft:
         ),
         path=f"inputs/priors/{name}",
         data_role="training",
+    )
+
+
+def _catalog() -> GeneCatalog:
+    """Return one focused gene catalog for GRN adjacency tests."""
+    return GeneCatalog(
+        genes=(
+            GeneIdentity(
+                hgnc_id="HGNC:1",
+                symbol="TF1",
+                ensembl_gene_id="ENSG00000000001",
+                entrez_gene_id="1",
+                biotype="gene with protein product",
+            ),
+            GeneIdentity(
+                hgnc_id="HGNC:2",
+                symbol="TARGET",
+                ensembl_gene_id="ENSG00000000002",
+                entrez_gene_id="2",
+                biotype="gene with protein product",
+                aliases=("TARGET_ALIAS",),
+            ),
+            GeneIdentity(
+                hgnc_id="HGNC:3",
+                symbol="OTHER",
+                ensembl_gene_id="ENSG00000000003",
+                entrez_gene_id="3",
+                biotype="gene with protein product",
+            ),
+        )
+    )
+
+
+def test_selected_grn_adjacency_supports_curated_and_union_modes(
+    tmp_path: Path,
+) -> None:
+    """Convert curated GRN edges without deleting retained Joung edges."""
+    curated_edges = tmp_path / "unsigned_edges.json"
+    curated_edges.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "variant": "fusion_donor_faithful_mixed",
+                "edges": [
+                    {
+                        "source_gene": "TF1",
+                        "target_gene": "TARGET_ALIAS",
+                        "providers": ["collectri"],
+                    },
+                    {
+                        "source_gene": "MISSING",
+                        "target_gene": "TARGET",
+                        "providers": ["collectri"],
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    joung_matrix = np.zeros((3, 3), dtype=np.float32)
+    joung_matrix[2, 1] = -1.0
+
+    curated = _selected_grn_adjacency(
+        catalog=_catalog(),
+        joung_matrix=joung_matrix,
+        curated_edges_path=curated_edges,
+        grn_source="curated",
+    )
+    union = _selected_grn_adjacency(
+        catalog=_catalog(),
+        joung_matrix=joung_matrix,
+        curated_edges_path=curated_edges,
+        grn_source="union",
+    )
+
+    assert np.array_equal(
+        curated,
+        np.asarray(
+            [
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0],
+            ],
+            dtype=np.float32,
+        ),
+    )
+    assert np.array_equal(
+        union,
+        np.asarray(
+            [
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+            ],
+            dtype=np.float32,
+        ),
     )
 
 

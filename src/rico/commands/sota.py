@@ -238,6 +238,20 @@ def validate_source_inventory(root: Path, manifest: Mapping[str, Any]) -> None:
         raise ValueError("SOTA manifest local_input_inventory is out of sync")
 
 
+def _source_prior_intermediate_run(
+    root: Path,
+    manifest: Mapping[str, Any],
+    key: str,
+) -> RunSelection | None:
+    """Resolve one reusable source-derived prior intermediate run."""
+    section = manifest.get("source_prior_intermediate_runs")
+    if section is None:
+        return None
+    if not isinstance(section, Mapping):
+        raise ValueError("source_prior_intermediate_runs must be a mapping")
+    return _optional_run_reference(root, section, key, None)
+
+
 def planned_sota_arguments(
     root: Path,
     *,
@@ -248,6 +262,7 @@ def planned_sota_arguments(
     response_bundle_run: RunSelection | None = None,
     reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
+    reuse_source_prior_intermediates: bool = False,
 ) -> dict[str, Any]:
     """Return the exact ``execute_cluster64_pipeline`` arguments for SOTA."""
     manifest = load_sota_manifest(root, manifest_path)
@@ -277,6 +292,9 @@ def planned_sota_arguments(
 
     selected_ctrl19_run = ctrl19_run
     selected_response_bundle_run = response_bundle_run
+    selected_gene_catalog_run = None
+    selected_protein_domains_run = None
+    selected_interaction_family_run = None
     if reuse_promoted_intermediates:
         selected_ctrl19_run = _optional_run_reference(
             root, run_inputs, "ctrl19_run", None
@@ -286,6 +304,16 @@ def planned_sota_arguments(
             run_inputs,
             "response_bundle_run",
             None,
+        )
+    if reuse_source_prior_intermediates:
+        selected_gene_catalog_run = _source_prior_intermediate_run(
+            root, manifest, "gene_catalog_run"
+        )
+        selected_protein_domains_run = _source_prior_intermediate_run(
+            root, manifest, "protein_domains_run"
+        )
+        selected_interaction_family_run = _source_prior_intermediate_run(
+            root, manifest, "interaction_family_run"
         )
 
     return {
@@ -297,6 +325,9 @@ def planned_sota_arguments(
         "ctrl19_run": selected_ctrl19_run,
         "response_bundle_run": selected_response_bundle_run,
         "rebuild_multiplex_from_source_priors": rebuild_multiplex_from_source_priors,
+        "gene_catalog_run": selected_gene_catalog_run,
+        "protein_domains_run": selected_protein_domains_run,
+        "interaction_family_run": selected_interaction_family_run,
         "benchmark_id": _text(promoted, "benchmark_id"),
         "threshold": _number(command_defaults, "execution_threshold"),
     }
@@ -312,6 +343,7 @@ def execute_sota(
     response_bundle_run: RunSelection | None = None,
     reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
+    reuse_source_prior_intermediates: bool = False,
 ) -> dict[str, Any]:
     """Run the manifest-selected promoted SOTA pipeline."""
     arguments = planned_sota_arguments(
@@ -323,6 +355,7 @@ def execute_sota(
         response_bundle_run=response_bundle_run,
         reuse_promoted_multiplex=reuse_promoted_multiplex,
         reuse_promoted_intermediates=reuse_promoted_intermediates,
+        reuse_source_prior_intermediates=reuse_source_prior_intermediates,
     )
     return execute_cluster64_pipeline(**arguments)
 
@@ -354,6 +387,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--response-bundle-run")
     parser.add_argument("--reuse-promoted-multiplex", action="store_true")
     parser.add_argument("--reuse-promoted-intermediates", action="store_true")
+    parser.add_argument("--reuse-source-prior-intermediates", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--print-source-inventory", action="store_true")
     parser.add_argument("--validate-manifest", action="store_true")
@@ -381,6 +415,7 @@ def main() -> None:
         response_bundle_run=arguments.response_bundle_run,
         reuse_promoted_multiplex=arguments.reuse_promoted_multiplex,
         reuse_promoted_intermediates=arguments.reuse_promoted_intermediates,
+        reuse_source_prior_intermediates=(arguments.reuse_source_prior_intermediates),
     )
     if arguments.dry_run:
         print(json.dumps(_jsonable_arguments(planned), indent=2, sort_keys=True))

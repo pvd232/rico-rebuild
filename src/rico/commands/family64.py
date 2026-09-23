@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import cast
 
 import torch
 from viper import execution
@@ -46,6 +47,7 @@ from rico.priors.interactions import (
 )
 from rico.priors.sources import load_prior_source_catalog
 from rico.priors.uniprot import load_uniprot_response_pins
+from rico.stages.priors.graph_diffusion import GrnSource, MultiplexGraphConfig
 
 RunInput = str | Path | ResolvedRunRef
 
@@ -472,8 +474,14 @@ def execute_stored_multiplex_family64(
     gene_catalog_run: RunInput | None = None,
     protein_domains_run: RunInput | None = None,
     interaction_family_run: RunInput | None = None,
+    grn_source: GrnSource = "joung",
+    curated_grn_run: RunInput | None = None,
+    curated_grn_stage: str = "build_fusion_donor_faithful_mixed_grn",
+    curated_grn_artifact: str = "unsigned_edges",
 ) -> dict[str, ResolvedRunRef]:
     """Build multiplex family64 from stored source-derived prior artifacts."""
+    if grn_source in {"curated", "union"} and curated_grn_run is None:
+        raise ValueError("curated_grn_run is required for curated GRN modes")
     source, environment = _environment(root, device)
     foundation = execute_family64_foundation(
         root,
@@ -499,6 +507,17 @@ def execute_stored_multiplex_family64(
     family = foundation["family64"]
     interaction = foundation["interaction_family"]
     protein = foundation["protein_domains"]
+    curated_grn_edges = (
+        None
+        if curated_grn_run is None
+        else _artifact(
+            root,
+            curated_grn_run,
+            curated_grn_stage,
+            curated_grn_artifact,
+            "inputs/priors/curated_grn_edges.json",
+        )
+    )
     multiplex = _execute(
         root,
         declare_multiplex_diffusion_experiment(
@@ -567,7 +586,9 @@ def execute_stored_multiplex_family64(
                     coefficient_artifact,
                     "inputs/responses/coefficient_targets.npz",
                 ),
+                curated_grn_edges=curated_grn_edges,
             ),
+            diffusion_config=MultiplexGraphConfig(grn_source=grn_source),
             family_config=Family64Config(
                 target_mode="direct_whiten_svd64",
                 dimensions=64,
@@ -596,7 +617,8 @@ def execute_stored_multiplex_family64(
                 ridge_scale=100_000.0,
             ),
             experiment_id=(
-                "k562_multiplex_graph_diffusion_and_family64_stored_source_derived"
+                "k562_multiplex_graph_diffusion_and_family64_"
+                f"stored_source_derived_{grn_source}"
             ),
         ),
         source,
@@ -618,6 +640,18 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--gene-catalog-run")
     parser.add_argument("--protein-domains-run")
     parser.add_argument("--interaction-family-run")
+    parser.add_argument(
+        "--grn-source",
+        choices=("joung", "curated", "union"),
+        default="joung",
+        help="Directed GRN source used by the multiplex diffusion stage.",
+    )
+    parser.add_argument("--curated-grn-run")
+    parser.add_argument(
+        "--curated-grn-stage",
+        default="build_fusion_donor_faithful_mixed_grn",
+    )
+    parser.add_argument("--curated-grn-artifact", default="unsigned_edges")
     parser.add_argument(
         "--multiplex",
         action="store_true",
@@ -642,6 +676,10 @@ def main() -> None:
             gene_catalog_run=arguments.gene_catalog_run,
             protein_domains_run=arguments.protein_domains_run,
             interaction_family_run=arguments.interaction_family_run,
+            grn_source=cast(GrnSource, arguments.grn_source),
+            curated_grn_run=arguments.curated_grn_run,
+            curated_grn_stage=arguments.curated_grn_stage,
+            curated_grn_artifact=arguments.curated_grn_artifact,
         )
     else:
         results = execute_family64_foundation(
