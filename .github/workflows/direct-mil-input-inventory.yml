@@ -170,6 +170,48 @@ jobs:
                   print("PART_ROW", json.dumps(part, sort_keys=True))
           PY
 
+      - name: Inspect RICO-native Direct MIL inputs
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+
+          root = Path("/home/machina/rico")
+          paths = [
+              root / "inputs/regenerated/gene_catalog.json",
+              root / "inputs/regenerated/split_identity.npz",
+              root / "inputs/regenerated/coefficient_targets.npz",
+              root / "inputs/regenerated/global_control_scoring_truth.npz",
+              root / "inputs/regenerated/priors/gene_family.npz",
+              root / "inputs/regenerated/priors/protein_domains.npz",
+              root / "inputs/regenerated/priors/subcellular.npz",
+              root / "inputs/regenerated/priors/corum.npz",
+              root / "inputs/regenerated/priors/pathway_hallmark.npz",
+              root / "inputs/regenerated/priors/ppi_spectral.npz",
+              root / "inputs/regenerated/priors/joung_tfatlas.npz",
+          ]
+          for path in paths:
+              print("RICO_INPUT", path, "exists=", path.exists(), "bytes=", path.stat().st_size if path.exists() else None)
+              if path.suffix == ".npz" and path.exists():
+                  with np.load(path, allow_pickle=False) as z:
+                      for key in z.files:
+                          value = z[key]
+                          print(f"  {key}: shape={value.shape} dtype={value.dtype}")
+
+          bundles = sorted((root / "experiments").glob("**/response_target_bundle.npz"))
+          for path in bundles[-20:]:
+              print("RESPONSE_BUNDLE", path, path.stat().st_size)
+              with np.load(path, allow_pickle=False) as z:
+                  print("  KEYS", z.files)
+                  for key in z.files:
+                      value=z[key]
+                      if value.ndim <= 2:
+                          print(f"  {key}: shape={value.shape} dtype={value.dtype}")
+          PY
+
       - name: Inspect Direct MIL NPZ contracts
         shell: bash
         run: |
