@@ -1,0 +1,108 @@
+name: Direct MIL v1952 Proto Source Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-v1952-proto-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Inventory and extract v1952 proto derivation evidence
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          META=/home/machina/direct-mil-v1952-audit
+          rm -rf "$META"; mkdir -p "$META"
+
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache=Path("/home/machina/direct-mil-v1952-audit/meta")
+          release_path=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=cache,token=False))
+          release=json.loads(release_path.read_text())
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=cache,token=False))
+          prefix="experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/"
+          proc=subprocess.Popen(["zstdcat",str(fs)],stdout=subprocess.PIPE,text=True)
+          assert proc.stdout is not None
+          rows=[]
+          for line in proc.stdout:
+              row=json.loads(line)
+              p=str(row.get("path",""))
+              if p.startswith(prefix):
+                  low=p.lower()
+                  if any(tok in low for tok in ("report","config","diagnostic","metadata","manifest","json","weight","proto","checkpoint")):
+                      if row.get("entry_type")=="file" and row.get("content_object_sha256"):
+                          rows.append(row)
+          if proc.wait()!=0: raise RuntimeError("manifest scan failed")
+          print("V1952_CANDIDATE_COUNT",len(rows))
+          for row in rows[:500]:
+              print("V1952_PATH",row["path"],row["content_object_sha256"],row.get("size_bytes"))
+          Path("/home/machina/direct-mil-v1952-audit/rows.json").write_text(json.dumps(rows,indent=2,sort_keys=True))
+          PY
+
+          META="$META" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          meta=Path(os.environ["META"])
+          rows=json.loads((meta/"rows.json").read_text())
+          # Select textual evidence most likely to specify proto/student training.
+          selected=[]
+          for row in rows:
+              p=row["path"].lower()
+              size=int(row.get("size_bytes") or 0)
+              if size<=200000 and any(tok in p for tok in ("report","config","diagnostic","metadata","manifest")):
+                  selected.append(row)
+          selected=selected[:120]
+          (meta/"selected.json").write_text(json.dumps(selected,indent=2))
+          for row in selected:
+              print("SELECT",row["path"],row["content_object_sha256"],row.get("size_bytes"))
+          PY
+
+          mapfile -t SELECT_LINES < <(/home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          rows=json.load(open("/home/machina/direct-mil-v1952-audit/selected.json"))
+          for r in rows:
+              print(r["content_object_sha256"])
+          PY
+          )
+          for SHA in "${SELECT_LINES[@]}"; do
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$META/$SHA" || true
+          done
+
+          META="$META" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          meta=Path(os.environ["META"])
+          rows=json.loads((meta/"selected.json").read_text())
+          for row in rows:
+              p=meta/row["content_object_sha256"]
+              if not p.exists(): continue
+              data=p.read_bytes()
+              try:
+                  text=data.decode("utf-8")
+              except Exception:
+                  continue
+              print("\n===== V1952_TEXT",row["path"],"=====")
+              print(text[:50000])
+          PY
