@@ -16,6 +16,7 @@ from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope, refit_splits
 
 
 class ResponseProgramSolverDiagnostics(BaseModel):
@@ -61,6 +62,8 @@ class ResponseProgramBankMetadata(BaseModel):
     tune_perturbation_count: int = Field(gt=0)
     response_gene_count: int = Field(gt=0)
     component_count: int = Field(gt=0)
+    refit_scope: RefitScope = "fit_and_tune"
+    refit_row_count: int = Field(gt=0)
     immediate_early_gene_count: int = Field(ge=0)
     perturbation_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     split_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -345,6 +348,36 @@ def _fit_response_programs(
     )
 
 
+def _project_frozen_programs(
+    residuals: np.ndarray,
+    programs: np.ndarray,
+    *,
+    ridge: float,
+    device: str,
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Project rows through a frozen response dictionary without refitting it."""
+
+    execution_device = torch.device(device)
+    values = torch.as_tensor(residuals, dtype=torch.float32, device=execution_device)
+    decoder = torch.as_tensor(programs, dtype=torch.float32, device=execution_device)
+    gram = decoder.T @ decoder
+    identity = torch.eye(gram.shape[0], dtype=decoder.dtype, device=execution_device)
+    projection = decoder @ torch.linalg.solve(gram + ridge * identity, identity)
+    coefficients = values @ projection
+    reconstruction_rmse = torch.sqrt(
+        (values - coefficients @ decoder.T).square().mean(dim=1)
+    )
+    peak_memory = 0
+    if execution_device.type == "cuda":
+        torch.cuda.synchronize(execution_device)
+        peak_memory = torch.cuda.max_memory_allocated(execution_device)
+    return (
+        coefficients.detach().cpu().numpy().astype(np.float32, copy=False),
+        reconstruction_rmse.detach().cpu().numpy().astype(np.float32, copy=False),
+        peak_memory,
+    )
+
+
 def _maximum_program_redundancy(programs: np.ndarray) -> float:
     """Return the largest absolute cosine similarity between two programs."""
 
@@ -381,11 +414,42 @@ def build_response_program_bank(
         panel_path,
         config,
     )
+    allowed = set(refit_splits(config.refit_scope))
+    refit_mask = np.asarray(
+        [str(split) in allowed for split in surface.split_labels],
+        dtype=bool,
+    )
+    if not np.any(refit_mask):
+        raise ValueError("response-program refit scope selected no rows")
     fit = _fit_response_programs(
-        surface.residuals,
+        surface.residuals[refit_mask],
         config,
         device=device,
     )
+    if bool(np.all(refit_mask)):
+        coefficients = fit.coefficients
+        reconstruction_rmse = fit.reconstruction_rmse
+        projection_peak_memory = 0
+    else:
+        coefficients, reconstruction_rmse, projection_peak_memory = (
+            _project_frozen_programs(
+                surface.residuals,
+                fit.programs,
+                ridge=config.dictionary_ridge,
+                device=device,
+            )
+        )
+        coefficients[refit_mask] = fit.coefficients
+        reconstruction_rmse = np.sqrt(
+            np.mean(
+                (
+                    surface.residuals
+                    - coefficients @ np.asarray(fit.programs, dtype=np.float32).T
+                )
+                ** 2,
+                axis=1,
+            )
+        ).astype(np.float32)
 
     support = np.count_nonzero(
         np.abs(fit.programs) > 1.0e-8,
@@ -396,18 +460,18 @@ def build_response_program_bank(
         coefficient_threshold=config.coefficient_threshold,
         dictionary_ridge=config.dictionary_ridge,
         program_sparsity=float(np.mean(np.abs(fit.programs) <= 1.0e-8)),
-        coefficient_sparsity=float(np.mean(np.abs(fit.coefficients) <= 1.0e-8)),
+        coefficient_sparsity=float(np.mean(np.abs(coefficients) <= 1.0e-8)),
         minimum_program_support=int(support.min()),
         maximum_program_redundancy=_maximum_program_redundancy(fit.programs),
         minimum_relative_singular_gap=_minimum_relative_singular_gap(
             fit.singular_values
         ),
-        mean_reconstruction_rmse=float(fit.reconstruction_rmse.mean()),
-        maximum_reconstruction_rmse=float(fit.reconstruction_rmse.max()),
+        mean_reconstruction_rmse=float(reconstruction_rmse.mean()),
+        maximum_reconstruction_rmse=float(reconstruction_rmse.max()),
         device=device,
         input_transfer_count=fit.input_transfer_count,
         input_transfer_bytes=fit.input_transfer_bytes,
-        peak_device_memory_bytes=fit.peak_device_memory_bytes,
+        peak_device_memory_bytes=max(fit.peak_device_memory_bytes, projection_peak_memory),
         elapsed_seconds=fit.elapsed_seconds,
     )
     metadata = ResponseProgramBankMetadata(
@@ -416,20 +480,22 @@ def build_response_program_bank(
         tune_perturbation_count=surface.metadata.tune_perturbation_count,
         response_gene_count=surface.metadata.response_gene_count,
         component_count=config.component_count,
+        refit_scope=config.refit_scope,
+        refit_row_count=int(refit_mask.sum()),
         immediate_early_gene_count=len(panel.core_immediate_early_genes_present),
         perturbation_labels_sha256=(surface.metadata.perturbation_labels_sha256),
         split_labels_sha256=surface.metadata.split_labels_sha256,
         response_gene_ids_sha256=surface.metadata.response_gene_ids_sha256,
         source_residuals_sha256=surface.metadata.residuals_sha256,
         programs_sha256=typed_array_sha256(fit.programs),
-        coefficients_sha256=typed_array_sha256(fit.coefficients),
-        reconstruction_rmse_sha256=typed_array_sha256(fit.reconstruction_rmse),
+        coefficients_sha256=typed_array_sha256(coefficients),
+        reconstruction_rmse_sha256=typed_array_sha256(reconstruction_rmse),
         solver=diagnostics,
     )
     return ResponseProgramBank(
         programs=fit.programs,
-        coefficients=fit.coefficients,
-        reconstruction_rmse=fit.reconstruction_rmse,
+        coefficients=coefficients,
+        reconstruction_rmse=reconstruction_rmse,
         perturbation_labels=surface.perturbation_labels,
         split_labels=surface.split_labels,
         response_gene_ids=surface.response_gene_ids,
