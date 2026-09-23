@@ -4,6 +4,7 @@ from pathlib import Path
 
 from rico.commands.sota import (
     DEFAULT_MANIFEST,
+    collect_prior_source_runs,
     load_sota_manifest,
     planned_sota_arguments,
     validate_source_inventory,
@@ -32,16 +33,26 @@ def test_sota_manifest_names_promoted_benchmark_and_run() -> None:
     assert promoted["rounded_pearson_delta"] == 0.58
 
 
-def test_sota_plan_rebuilds_downstream_from_cloud_family64_by_default() -> None:
+def test_sota_plan_rebuilds_source_prior_family64_by_default() -> None:
     planned = planned_sota_arguments(ROOT)
 
     assert planned["device_type"] == "mps"
     assert planned["variant_keys"] == (VARIANT_ID,)
     assert planned["experiment_id"] == EXPERIMENT_ID
     assert planned["benchmark_id"] == BENCHMARK_ID
+    assert planned["multiplex_run"] is None
+    assert planned["rebuild_multiplex_from_source_priors"]
+    assert planned["ctrl19_run"] is None
+    assert planned["response_bundle_run"] is None
+
+
+def test_sota_plan_can_reuse_promoted_multiplex_only() -> None:
+    planned = planned_sota_arguments(ROOT, reuse_promoted_multiplex=True)
+
     assert isinstance(planned["multiplex_run"], str)
     assert planned["multiplex_run"].startswith("viper://")
     assert MULTIPLEX_RUN_ID in planned["multiplex_run"]
+    assert not planned["rebuild_multiplex_from_source_priors"]
     assert planned["ctrl19_run"] is None
     assert planned["response_bundle_run"] is None
 
@@ -49,12 +60,15 @@ def test_sota_plan_rebuilds_downstream_from_cloud_family64_by_default() -> None:
 def test_sota_plan_can_reuse_all_promoted_intermediates() -> None:
     planned = planned_sota_arguments(ROOT, reuse_promoted_intermediates=True)
 
+    assert isinstance(planned["multiplex_run"], str)
     assert isinstance(planned["ctrl19_run"], str)
     assert isinstance(planned["response_bundle_run"], str)
+    assert MULTIPLEX_RUN_ID in planned["multiplex_run"]
     assert planned["ctrl19_run"].startswith("viper://")
     assert planned["response_bundle_run"].startswith("viper://")
     assert CTRL19_RUN_ID in planned["ctrl19_run"]
     assert RESPONSE_BUNDLE_RUN_ID in planned["response_bundle_run"]
+    assert not planned["rebuild_multiplex_from_source_priors"]
 
 
 def test_sota_manifest_source_inventory_matches_import_closure() -> None:
@@ -79,4 +93,14 @@ def test_sota_manifest_records_primary_artifacts_and_cloud_pointers() -> None:
     assert (
         artifacts["build_cluster64_descriptors.response_targets"]["stored_at"]["kind"]
         == "gcs"
+    )
+
+
+def test_sota_manifest_records_prior_source_run_inventory() -> None:
+    manifest = load_sota_manifest(ROOT, DEFAULT_MANIFEST)
+
+    assert manifest["prior_source_runs"] == collect_prior_source_runs()
+    assert all(
+        source_run.startswith("viper://")
+        for source_run in manifest["prior_source_runs"].values()
     )

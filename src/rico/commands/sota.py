@@ -25,6 +25,7 @@ from typing import Any
 
 import yaml
 
+from rico.commands.family64 import DEFAULT_RUNS as PRIOR_SOURCE_RUNS
 from rico.commands.run_cluster64_hopfield import (
     RunSelection,
     execute_cluster64_pipeline,
@@ -195,6 +196,11 @@ def collect_source_inventory(root: Path) -> list[dict[str, Any]]:
     return inventory
 
 
+def collect_prior_source_runs() -> dict[str, str]:
+    """Return the prior source runs used by the source-derived family64 rebuild."""
+    return dict(sorted(PRIOR_SOURCE_RUNS.items()))
+
+
 def validate_source_inventory(root: Path, manifest: Mapping[str, Any]) -> None:
     """Require the manifest source inventory to match the current import closure."""
     inventory = _section(manifest, "source_inventory")
@@ -204,6 +210,9 @@ def validate_source_inventory(root: Path, manifest: Mapping[str, Any]) -> None:
     expected = collect_source_inventory(root)
     if files != expected:
         raise ValueError("SOTA manifest source inventory is out of sync")
+    prior_source_runs = manifest.get("prior_source_runs")
+    if prior_source_runs != collect_prior_source_runs():
+        raise ValueError("SOTA manifest prior_source_runs is out of sync")
 
 
 def planned_sota_arguments(
@@ -214,6 +223,7 @@ def planned_sota_arguments(
     multiplex_run: RunSelection | None = None,
     ctrl19_run: RunSelection | None = None,
     response_bundle_run: RunSelection | None = None,
+    reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
 ) -> dict[str, Any]:
     """Return the exact ``execute_cluster64_pipeline`` arguments for SOTA."""
@@ -222,6 +232,25 @@ def planned_sota_arguments(
     run_inputs = _section(manifest, "run_inputs")
     command_defaults = _section(manifest, "command_defaults")
     selected_device = device or _text(command_defaults, "device")
+
+    selected_multiplex_run = multiplex_run
+    rebuild_multiplex_from_source_priors = True
+    if reuse_promoted_multiplex or reuse_promoted_intermediates:
+        selected_multiplex_run = _required_run_reference(
+            root,
+            run_inputs,
+            "promoted_multiplex_run",
+            None,
+        )
+        rebuild_multiplex_from_source_priors = False
+    if multiplex_run is not None:
+        selected_multiplex_run = _required_run_reference(
+            root,
+            run_inputs,
+            "promoted_multiplex_run",
+            multiplex_run,
+        )
+        rebuild_multiplex_from_source_priors = False
 
     selected_ctrl19_run = ctrl19_run
     selected_response_bundle_run = response_bundle_run
@@ -241,14 +270,10 @@ def planned_sota_arguments(
         "device_type": selected_device,
         "variant_keys": (_text(promoted, "variant_id"),),
         "experiment_id": _text(promoted, "experiment_id"),
-        "multiplex_run": _required_run_reference(
-            root,
-            run_inputs,
-            "multiplex_run",
-            multiplex_run,
-        ),
+        "multiplex_run": selected_multiplex_run,
         "ctrl19_run": selected_ctrl19_run,
         "response_bundle_run": selected_response_bundle_run,
+        "rebuild_multiplex_from_source_priors": rebuild_multiplex_from_source_priors,
         "benchmark_id": _text(promoted, "benchmark_id"),
         "threshold": _number(command_defaults, "execution_threshold"),
     }
@@ -262,6 +287,7 @@ def execute_sota(
     multiplex_run: RunSelection | None = None,
     ctrl19_run: RunSelection | None = None,
     response_bundle_run: RunSelection | None = None,
+    reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
 ) -> dict[str, Any]:
     """Run the manifest-selected promoted SOTA pipeline."""
@@ -272,6 +298,7 @@ def execute_sota(
         multiplex_run=multiplex_run,
         ctrl19_run=ctrl19_run,
         response_bundle_run=response_bundle_run,
+        reuse_promoted_multiplex=reuse_promoted_multiplex,
         reuse_promoted_intermediates=reuse_promoted_intermediates,
     )
     return execute_cluster64_pipeline(**arguments)
@@ -302,6 +329,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--multiplex-run")
     parser.add_argument("--ctrl19-run")
     parser.add_argument("--response-bundle-run")
+    parser.add_argument("--reuse-promoted-multiplex", action="store_true")
     parser.add_argument("--reuse-promoted-intermediates", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--print-source-inventory", action="store_true")
@@ -328,6 +356,7 @@ def main() -> None:
         multiplex_run=arguments.multiplex_run,
         ctrl19_run=arguments.ctrl19_run,
         response_bundle_run=arguments.response_bundle_run,
+        reuse_promoted_multiplex=arguments.reuse_promoted_multiplex,
         reuse_promoted_intermediates=arguments.reuse_promoted_intermediates,
     )
     if arguments.dry_run:

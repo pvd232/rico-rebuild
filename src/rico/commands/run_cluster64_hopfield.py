@@ -38,6 +38,7 @@ from viper.runtime import (
 from viper.storage import load_storage_settings
 
 from rico.artifact_loaders.path_file import load as load_path
+from rico.commands.family64 import execute_stored_multiplex_family64
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.experiments.cluster64_hopfield import (
     Cluster64HopfieldSources,
@@ -122,6 +123,14 @@ def _run_id_from_reference_text(selected: str) -> str:
     return reference_path.name
 
 
+def _run_id_from_reference(reference: ResolvedRunRef) -> str:
+    """Return the Viper run ID encoded in a resolved run reference path."""
+    stored_path = getattr(reference.stored_at, "path", None)
+    if stored_path is None:
+        raise ValueError("resolved run reference does not include a run path")
+    return _run_id_from_reference_text(str(stored_path))
+
+
 def _reuse_run_reference(
     root: Path, selected: RunSelection
 ) -> tuple[str, ResolvedRunRef, dict[str, Any]]:
@@ -150,6 +159,11 @@ def _require_stored_multiplex_run(selected: RunSelection | None) -> RunSelection
             "Viper artifacts, not inputs/regenerated local files"
         )
     return selected
+
+
+def _family64_device(device_type: str) -> str:
+    """Use CUDA for prior builders only when the full pipeline requested CUDA."""
+    return "cuda" if device_type == "cuda" else "cpu"
 
 
 def _run_directory(root: Path, result_path: Path) -> Path:
@@ -314,6 +328,10 @@ def execute_cluster64_pipeline(  # noqa: C901
     multiplex_run: RunSelection | None = None,
     ctrl19_run: RunSelection | None = None,
     response_bundle_run: RunSelection | None = None,
+    rebuild_multiplex_from_source_priors: bool = False,
+    gene_catalog_run: RunSelection | None = None,
+    protein_domains_run: RunSelection | None = None,
+    interaction_family_run: RunSelection | None = None,
     benchmark_id: str = DEFAULT_BENCHMARK_ID,
     threshold: float = 0.0,
 ) -> dict[str, Any]:
@@ -433,11 +451,32 @@ def execute_cluster64_pipeline(  # noqa: C901
     print("STEP 3: Loading stored VIPER Multiplex Graph Diffusion & Family64...")
     print("=======================================================")
 
-    multiplex_run = _require_stored_multiplex_run(multiplex_run)
-    multiplex_run_id, multiplex_reference, multiplex_cloud_ref = _reuse_run_reference(
-        root, multiplex_run
-    )
-    print(f"Reusing Multiplex Diffusion & Family64 run: {multiplex_run_id}")
+    if multiplex_run is None and rebuild_multiplex_from_source_priors:
+        multiplex_results = execute_stored_multiplex_family64(
+            root,
+            response_run=response_base_reference,
+            response_stage="extract_response_target_base",
+            response_artifact="response_target_base",
+            coefficient_run=_coefficient_target_reference,
+            coefficient_stage="extract_coefficient_targets",
+            coefficient_artifact="coefficient_targets",
+            device=_family64_device(device_type),
+            gene_catalog_run=gene_catalog_run,
+            protein_domains_run=protein_domains_run,
+            interaction_family_run=interaction_family_run,
+        )
+        multiplex_reference = multiplex_results["stored_multiplex_family64"]
+        multiplex_run_id = _run_id_from_reference(multiplex_reference)
+        multiplex_cloud_ref = _cloud_backed_reference_from_ref(
+            root, multiplex_reference
+        )
+        print(f"Built Multiplex Diffusion & Family64 run: {multiplex_run_id}")
+    else:
+        multiplex_run = _require_stored_multiplex_run(multiplex_run)
+        multiplex_run_id, multiplex_reference, multiplex_cloud_ref = (
+            _reuse_run_reference(root, multiplex_run)
+        )
+        print(f"Reusing Multiplex Diffusion & Family64 run: {multiplex_run_id}")
 
     print("\n=======================================================")
     print("STEP 4: Publishing benchmark scoring truth...")
@@ -658,6 +697,10 @@ def main() -> None:
     parser.add_argument("--multiplex-run")
     parser.add_argument("--ctrl19-run")
     parser.add_argument("--response-bundle-run")
+    parser.add_argument("--rebuild-multiplex-from-source-priors", action="store_true")
+    parser.add_argument("--gene-catalog-run")
+    parser.add_argument("--protein-domains-run")
+    parser.add_argument("--interaction-family-run")
     parser.add_argument("--benchmark-id", default=DEFAULT_BENCHMARK_ID)
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
@@ -688,6 +731,12 @@ def main() -> None:
         multiplex_run=args.multiplex_run,
         ctrl19_run=args.ctrl19_run,
         response_bundle_run=args.response_bundle_run,
+        rebuild_multiplex_from_source_priors=(
+            args.rebuild_multiplex_from_source_priors
+        ),
+        gene_catalog_run=args.gene_catalog_run,
+        protein_domains_run=args.protein_domains_run,
+        interaction_family_run=args.interaction_family_run,
         benchmark_id=args.benchmark_id,
         threshold=args.threshold,
     )

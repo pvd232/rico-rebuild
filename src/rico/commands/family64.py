@@ -47,6 +47,8 @@ from rico.priors.interactions import (
 from rico.priors.sources import load_prior_source_catalog
 from rico.priors.uniprot import load_uniprot_response_pins
 
+RunInput = str | Path | ResolvedRunRef
+
 DEFAULT_RUNS = {
     "slim_atlas": (
         "viper://machina/rico@"
@@ -55,73 +57,100 @@ DEFAULT_RUNS = {
         "01M2V09AYNNNSA244ENZHKSMP8/resolved.yaml"
     ),
     "hgnc": (
+        "viper://machina/rico@"
+        "aa4eb19554311bb93a84a58ef66e813d2793113863b0cdb9d4c62aa2f9591027/"
         "experiments/prior_source_hgnc/runs/canonical/"
         "01M2QJC3072HRE6DD5SJ114D1G/resolved.yaml"
     ),
     "uniprot": (
+        "viper://machina/rico@"
+        "e11a01700f6df5253d515c2efdfb397e93312f398c1838e9ec1d5dc7f37c5c3c/"
         "experiments/prior_source_uniprot_features/runs/canonical/"
         "01M2QYQG16DQ46JCC53ZXA5KK4/resolved.yaml"
     ),
     "jensen_compartments": (
+        "viper://machina/rico@"
+        "236e044fd8b9ecda27bef8a83725dbc6d10d3e27ab2615435c5985cf05c41469/"
         "experiments/prior_source_jensen_compartments/runs/canonical/"
         "01M2QJCG1GNVV5DN2BWBY6TT0R/resolved.yaml"
     ),
     "joung_tfatlas": (
+        "viper://machina/rico@"
+        "5a7e5cdb218599284b4baf89d61259c757074092e2a15af66d2a2f7450fd4605/"
         "experiments/prior_source_joung_tfatlas/runs/canonical/"
         "01M2QHTB9K0E9JGBWYH96MKX9A/resolved.yaml"
     ),
     "msigdb_hallmark": (
+        "viper://machina/rico@"
+        "c4109defab7f71c9557daf51cbaade6ca6f782012c7d0a1a0009854f5867c831/"
         "experiments/prior_source_msigdb_hallmark/runs/canonical/"
         "01M2QJDGF5JA5X9582W8PP1H0Y/resolved.yaml"
     ),
     "apid": (
+        "viper://machina/rico@"
+        "27705ae7e548fce25d82f63762061da8c414cbdec73270e814bd3438516f7835/"
         "experiments/prior_source_apid/runs/canonical/"
         "01M2QM27K1F4BE0E1MY75PNTCH/resolved.yaml"
     ),
     "biogrid": (
+        "viper://machina/rico@"
+        "2016302f6556fa899fd9506a958be8eb595ec4529a89c0d513ef692380b7b5b0/"
         "experiments/prior_source_biogrid/runs/canonical/"
         "01M2QJGGRB0P301H2Z1NJPD2B8/resolved.yaml"
     ),
     "complex_portal": (
+        "viper://machina/rico@"
+        "6af04b2e47dac9988b7438d5972178d32b17a3163c068970589879dd1975e5e5/"
         "experiments/prior_source_complex_portal/runs/canonical/"
         "01M2QJDR31A03W6867RZQ51H6C/resolved.yaml"
     ),
     "comppi_interactions": (
+        "viper://machina/rico@"
+        "1f34eb934725f95d973ec8abc5d164f08c1967da1e045f556e570704988664b3/"
         "experiments/prior_source_comppi_interactions/runs/canonical/"
         "01M2QM45AMH156XV9AREW5N5G4/resolved.yaml"
     ),
     "comppi_localizations": (
+        "viper://machina/rico@"
+        "788104524733a989a84a6171e8f7a4d3cb6ffe71932cfb8c0ccf745b73429f9e/"
         "experiments/prior_source_comppi_localizations/runs/canonical/"
         "01M2QM5CZC5AV7W89FDKT45QK2/resolved.yaml"
     ),
     "huri": (
+        "viper://machina/rico@"
+        "b4a1815b206c73193900cade651d79d3c1085ee360c9d4f953c3af5b3400c6d7/"
         "experiments/prior_source_huri/runs/canonical/"
         "01M2QJH8MDJWMGTY9EQQBCK6WW/resolved.yaml"
     ),
     "intact": (
+        "viper://machina/rico@"
+        "a00ae65ccfab076bc62c53a595c0631248c2ef76068713f79b491c3ddb4ec96c/"
         "experiments/prior_source_intact/runs/canonical/"
         "01M2QJJ1V801GAXAAG4BXYXXJN/resolved.yaml"
     ),
     "corum": (
+        "viper://machina/rico@"
+        "248eb3ecce3ad8234bec40a550d16e198d18adda15ede347bb16c0de508f97a9/"
         "experiments/prior_source_corum/runs/canonical/"
         "01M2QFXWGFTCMYEV7S55B4B08M/resolved.yaml"
     ),
 }
 
 
-def _run_reference(root: Path, value: str) -> ResolvedRunRef:
-    source = value if value.startswith("viper://") else root / value
+def _run_reference(root: Path, value: str | Path) -> ResolvedRunRef:
+    value_text = str(value)
+    source = value_text if value_text.startswith("viper://") else root / value_text
     return resolve_run_reference(root, source)
 
 
 def _artifact(
     root: Path,
-    run: str | ResolvedRunRef,
+    run: RunInput,
     stage_id: str,
     artifact_name: str,
     path: str,
 ) -> RunArtifactDraft:
-    reference = _run_reference(root, run) if isinstance(run, str) else run
+    reference = run if isinstance(run, ResolvedRunRef) else _run_reference(root, run)
     return run_artifact(
         reference,
         StageArtifactRef(stage_id=stage_id, artifact_name=artifact_name),
@@ -132,7 +161,7 @@ def _artifact(
 
 def slim_atlas_artifact(
     root: Path,
-    run: str | ResolvedRunRef = DEFAULT_RUNS["slim_atlas"],
+    run: RunInput = DEFAULT_RUNS["slim_atlas"],
 ) -> RunArtifactDraft:
     """Build a RunArtifactDraft for the slim atlas from any resolved run reference."""
     return _artifact(
@@ -194,16 +223,16 @@ def execute_family64_foundation(
     root: Path,
     slim: RunArtifactDraft,
     *,
-    response_run: str | ResolvedRunRef,
+    response_run: RunInput,
     response_stage: str,
     response_artifact: str,
-    coefficient_run: str | ResolvedRunRef,
+    coefficient_run: RunInput,
     coefficient_stage: str,
     coefficient_artifact: str,
     device: str = "cpu",
-    gene_catalog_run: str | ResolvedRunRef | None = None,
-    protein_domains_run: str | ResolvedRunRef | None = None,
-    interaction_family_run: str | ResolvedRunRef | None = None,
+    gene_catalog_run: RunInput | None = None,
+    protein_domains_run: RunInput | None = None,
+    interaction_family_run: RunInput | None = None,
 ) -> dict[str, ResolvedRunRef]:
     source, environment = _environment(root, device)
     hgnc = _artifact(
@@ -216,7 +245,7 @@ def execute_family64_foundation(
     if gene_catalog_run is not None:
         gene_catalog_reference = (
             _run_reference(root, gene_catalog_run)
-            if isinstance(gene_catalog_run, str)
+            if not isinstance(gene_catalog_run, ResolvedRunRef)
             else gene_catalog_run
         )
     else:
@@ -268,7 +297,7 @@ def execute_family64_foundation(
     if protein_domains_run is not None:
         protein_reference = (
             _run_reference(root, protein_domains_run)
-            if isinstance(protein_domains_run, str)
+            if not isinstance(protein_domains_run, ResolvedRunRef)
             else protein_domains_run
         )
     else:
@@ -288,7 +317,7 @@ def execute_family64_foundation(
     if interaction_family_run is not None:
         interaction_reference = (
             _run_reference(root, interaction_family_run)
-            if isinstance(interaction_family_run, str)
+            if not isinstance(interaction_family_run, ResolvedRunRef)
             else interaction_family_run
         )
     else:
@@ -429,16 +458,16 @@ def execute_family64_foundation(
 def execute_stored_multiplex_family64(
     root: Path,
     *,
-    response_run: str | ResolvedRunRef,
+    response_run: RunInput,
     response_stage: str,
     response_artifact: str,
-    coefficient_run: str | ResolvedRunRef,
+    coefficient_run: RunInput,
     coefficient_stage: str,
     coefficient_artifact: str,
     device: str = "cpu",
-    gene_catalog_run: str | ResolvedRunRef | None = None,
-    protein_domains_run: str | ResolvedRunRef | None = None,
-    interaction_family_run: str | ResolvedRunRef | None = None,
+    gene_catalog_run: RunInput | None = None,
+    protein_domains_run: RunInput | None = None,
+    interaction_family_run: RunInput | None = None,
 ) -> dict[str, ResolvedRunRef]:
     """Build multiplex family64 from stored source-derived prior artifacts."""
     source, environment = _environment(root, device)
