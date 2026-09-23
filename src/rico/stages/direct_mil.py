@@ -284,7 +284,7 @@ def evaluate_direct_mil(
         },
     )
     write_npz_compressed_atomic(
-        context.outputs["gene_predictions"],
+        context.outputs["predictions"],
         {
             "gene_fit": gene_fit.astype(np.float32),
             "gene_tune": gene_tune.astype(np.float32),
