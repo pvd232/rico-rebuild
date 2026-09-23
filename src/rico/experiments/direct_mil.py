@@ -92,6 +92,7 @@ class DirectMILSourceArtifacts:
     ppi_spectral: Artifact
     joung_tfatlas: Artifact
     global_control_scoring_truth: Artifact
+    benchmark_test: Artifact
 
     def model_inputs(self) -> dict[str, Artifact]:
         """Return files visible to descriptor preparation and training."""
@@ -192,7 +193,7 @@ def _variant(
         config=DirectMILEvaluationConfig(),
         inputs={
             "model": training.outputs["model"],
-            "test": sources.global_control_scoring_truth,
+            "test": sources.benchmark_test,
             "prepared_arrays": preparation.outputs["prepared_arrays"],
             "predictions": inference.outputs["predictions"],
             "coefficient_targets": sources.coefficient_targets,
