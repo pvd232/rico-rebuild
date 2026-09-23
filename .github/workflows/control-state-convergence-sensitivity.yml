@@ -51,6 +51,7 @@ jobs:
               _whiten_on_controls,
           )
           from rico.hashing import typed_array_sha256
+          from rico.solvers.nnls import prepare_dense_nnls, solve_dense_nnls_tensor
           from rico.identifiers import load_gene_catalog
           from rico.priors.family64 import Family64Config, assemble_family64, load_prior_build
 
@@ -146,86 +147,70 @@ jobs:
               expression_np = np.asarray(selected.values, dtype=np.float32, order="C")
 
           device = torch.device("cuda")
-          basis = torch.as_tensor(basis_np, device=device, dtype=torch.float32)
+          kernel = prepare_dense_nnls(basis_np, device="cuda")
           expression = torch.as_tensor(expression_np, device=device, dtype=torch.float32)
           old = torch.as_tensor(old_coeff, device=device, dtype=torch.float32)
-          gram = basis.T @ basis
-          cross = expression @ basis
+          cross = expression @ kernel.basis
           squared_norm = expression.square().sum(dim=1)
-          del expression
-          torch.cuda.empty_cache()
 
           def diagnostics(coeff):
-              grad = coeff @ gram - cross
+              grad = coeff @ kernel.gram - cross
               kkt = torch.where(
                   coeff > 0.0,
                   grad,
                   torch.minimum(grad, torch.zeros_like(grad)),
               )
-              recon_norm = ((coeff @ gram) * coeff).sum(dim=1)
+              recon_norm = ((coeff @ kernel.gram) * coeff).sum(dim=1)
               cross_term = (coeff * cross).sum(dim=1)
               sqerr = torch.clamp_min(squared_norm - 2.0 * cross_term + recon_norm, 0.0)
               rmse = torch.sqrt(sqerr / float(basis_np.shape[0]))
-              return grad, float(kkt.abs().amax().item()), rmse
+              return float(kkt.abs().amax().item()), rmse
 
-          old_grad, old_kkt, old_rmse_recomputed = diagnostics(old)
+          old_kkt, old_rmse_recomputed = diagnostics(old)
           print("OLD_RECOMPUTED_KKT", old_kkt)
           print("OLD_RMSE_RECOMPUTED", float(old_rmse_recomputed.mean()), float(old_rmse_recomputed.max()))
           print("OLD_RMSE_FILE_DIFF", float((old_rmse_recomputed - torch.as_tensor(old_rmse, device=device)).abs().max()))
 
-          # High-accuracy reference NNLS: accelerated projected gradient
-          # (FISTA), warm-started at the accepted 500-step solution. The
-          # objective is identical to the production projected-gradient NNLS,
-          # but acceleration avoids thousands of full coordinate sweeps.
-          coeff = old.clone()
-          y = coeff.clone()
-          step_size = torch.reciprocal(torch.linalg.matrix_norm(gram, ord=2))
-          momentum_t = 1.0
-          max_iterations = 5000
-          checkpoints = {1,2,5,10,20,50,100,200,400,800,1200,1600,2000,3000,4000,5000}
-          converged = False
-          final_update = float("inf")
-          final_kkt = old_kkt
-          iterations = 0
-          for iteration in range(1, max_iterations + 1):
-              previous = coeff
-              grad_y = y @ gram - cross
-              coeff = torch.clamp_min(y - step_size * grad_y, 0.0)
-              max_update = (coeff - previous).abs().amax()
-              next_t = 0.5 * (1.0 + (1.0 + 4.0 * momentum_t * momentum_t) ** 0.5)
-              y = coeff + ((momentum_t - 1.0) / next_t) * (coeff - previous)
-              momentum_t = next_t
-              iterations = iteration
-              if iteration in checkpoints or iteration == max_iterations:
-                  grad_check = coeff @ gram - cross
-                  kkt = torch.where(
-                      coeff > 0.0,
-                      grad_check,
-                      torch.minimum(grad_check, torch.zeros_like(grad_check)),
-                  ).abs().amax()
-                  final_update = float(max_update.item())
-                  final_kkt = float(kkt.item())
-                  print("REFERENCE_ITERATION", iteration, "max_update", final_update, "max_kkt", final_kkt)
-                  if final_kkt <= 1.0e-5 and final_update <= 1.0e-5:
-                      converged = True
-                      break
+          # Re-run the exact project GPU NNLS implementation with a much
+          # larger budget. This keeps algorithm, precision, initialization,
+          # basis, and objective identical to the production 500-step solve.
+          budgets = (5000, 20000)
+          reference = None
+          for budget in budgets:
+              result = solve_dense_nnls_tensor(
+                  expression,
+                  kernel,
+                  max_iterations=budget,
+                  tolerance=1.0e-5,
+              )
+              print("PROJECT_NNLS_REFERENCE", json.dumps({
+                  "iterations": budget,
+                  "converged_update_1e-5": bool(result.converged.item()),
+                  "maximum_update": float(result.maximum_update.item()),
+                  "maximum_kkt_violation": float(result.maximum_kkt_violation.item()),
+                  "mean_reconstruction_rmse": float(result.reconstruction_rmse.mean().item()),
+                  "maximum_reconstruction_rmse": float(result.reconstruction_rmse.max().item()),
+              }, sort_keys=True))
+              reference = result
+              if float(result.maximum_kkt_violation.item()) <= 1.0e-5:
+                  break
 
-          ref_grad, ref_kkt, ref_rmse = diagnostics(coeff)
-          final_kkt = ref_kkt
-          if final_kkt <= 1.0e-5:
-              converged = True
+          if reference is None:
+              raise RuntimeError("GPU NNLS reference solve did not execute")
+          final_kkt = float(reference.maximum_kkt_violation.item())
+          final_update = float(reference.maximum_update.item())
+          converged = final_kkt <= 1.0e-5
+          ref_coeff = reference.coefficients.detach().cpu().numpy().astype(np.float32)
+          ref_rmse_np = reference.reconstruction_rmse.detach().cpu().numpy().astype(np.float32)
           print("REFERENCE_FINAL", json.dumps({
-              "iterations": iterations,
+              "iterations": int(reference.completed_iterations),
               "converged_kkt_1e-5": converged,
-              "maximum_update_last_checkpoint": final_update,
+              "maximum_update": final_update,
               "maximum_kkt_violation": final_kkt,
-              "mean_reconstruction_rmse": float(ref_rmse.mean()),
-              "maximum_reconstruction_rmse": float(ref_rmse.max()),
+              "mean_reconstruction_rmse": float(ref_rmse_np.mean()),
+              "maximum_reconstruction_rmse": float(ref_rmse_np.max()),
           }, sort_keys=True))
-
-          ref_coeff = coeff.detach().cpu().numpy().astype(np.float32)
-          ref_rmse_np = ref_rmse.detach().cpu().numpy().astype(np.float32)
-          del coeff, y, old, old_grad, ref_grad, cross, gram, squared_norm, basis
+          del reference, result, old, cross, squared_norm, expression, kernel
           torch.cuda.empty_cache()
 
           def rowcorr(a,b):
