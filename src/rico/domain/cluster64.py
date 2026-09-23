@@ -229,6 +229,41 @@ def _estimate_hold_svd_ridge(
     return (coefficient_hold @ basis_top64).astype(np.float32)
 
 
+def _validate_cluster_probabilities(
+    cluster_prob: dict[str, np.ndarray],
+    expected_cluster_dimensions: int | None,
+) -> int:
+    """Return the shared cluster probability width after contract checks."""
+    cluster_dimensions: int | None = None
+    for split, values in cluster_prob.items():
+        if values.ndim != 2 or values.shape[0] == 0 or values.shape[1] == 0:
+            raise ValueError(
+                f"cluster_probability_{split} must be a non-empty matrix"
+            )
+        if cluster_dimensions is None:
+            cluster_dimensions = int(values.shape[1])
+        elif values.shape[1] != cluster_dimensions:
+            raise ValueError(
+                f"cluster_probability_{split} width is {values.shape[1]}, "
+                f"expected {cluster_dimensions}"
+            )
+        if not np.isfinite(values).all():
+            raise ValueError(
+                f"cluster_probability_{split} contains non-finite values"
+            )
+    if cluster_dimensions is None:
+        raise ValueError("cluster_probability inputs are missing")
+    if (
+        expected_cluster_dimensions is not None
+        and cluster_dimensions != expected_cluster_dimensions
+    ):
+        raise ValueError(
+            f"cluster_probability width is {cluster_dimensions}, "
+            f"expected {expected_cluster_dimensions}"
+        )
+    return cluster_dimensions
+
+
 # ---------------------------------------------------------------------------
 # 147D Unrotated Query Construction
 # ---------------------------------------------------------------------------
