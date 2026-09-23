@@ -209,6 +209,7 @@ def _variant(
             ),
         ),
         metrics=(HOLD_PEARSON_DELTA,),
+        objective=max(HOLD_PEARSON_DELTA),
     )
     return variant(
         variant_id,
