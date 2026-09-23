@@ -1,0 +1,24 @@
+name: Cancel Obsolete Direct MIL Runs
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/cancel-obsolete-direct-mil.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel obsolete queued Direct MIL replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X POST "repos/$REPO/actions/runs/35835703253/force-cancel" ||           gh api -X POST "repos/$REPO/actions/runs/35835703253/cancel" || true
