@@ -73,8 +73,11 @@ class Family64BaselineArtifacts:
 def declare_noninteraction_family64_experiment(
     sources: Family64SourceArtifacts,
     baselines: Family64BaselineArtifacts = Family64BaselineArtifacts(),
+    *,
+    config: Family64Config | None = None,
 ) -> ExperimentDraft:
     """Declare four source builders and their FutureInputRef-bound 64D fusion."""
+    selected = Family64Config() if config is None else config
     gene_family_stage = stage(
         gene_family,
         stage_id="build_gene_family",
@@ -131,7 +134,7 @@ def declare_noninteraction_family64_experiment(
     family_stage = stage(
         family64_noninteraction,
         stage_id="assemble_family64_noninteraction",
-        config=Family64Config(),
+        config=selected,
         inputs={
             "gene_catalog": sources.gene_catalog,
             "gene_family": gene_family_stage.outputs["prior"],
