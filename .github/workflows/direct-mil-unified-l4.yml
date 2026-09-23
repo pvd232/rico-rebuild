@@ -25,12 +25,17 @@ jobs:
           ref: ${{ github.sha }}
       - name: Compile Direct MIL path
         run: |
-          python3 -m compileall -q             src/rico/domain/direct_mil.py             src/rico/stages/direct_mil.py             src/rico/experiments/direct_mil.py             src/rico/commands/run_direct_mil_unified.py             tests/test_direct_mil.py
+          python3 -m compileall -q \
+            src/rico/domain/direct_mil.py \
+            src/rico/stages/direct_mil.py \
+            src/rico/experiments/direct_mil.py \
+            src/rico/commands/run_direct_mil_unified.py \
+            tests/test_direct_mil.py
 
   l4:
     needs: static
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,54 +49,183 @@ jobs:
           nvidia-smi
           PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_direct_mil.py
 
-      - name: Prepare exact Direct MIL source files
+      - name: Prepare RICO-native Direct MIL workspace
         shell: bash
         run: |
           set -euxo pipefail
           ROOT=/home/machina/rico-direct-mil-unified
           rm -rf "$ROOT"
           cp -a "$GITHUB_WORKSPACE" "$ROOT"
-          mkdir -p "$ROOT/inputs/direct_mil_legacy"
+          mkdir -p "$ROOT/inputs"
+          cp -aln /home/machina/rico/inputs/. "$ROOT/inputs/"
+          mkdir -p "$ROOT/inputs/direct_mil_native"
 
-          resolve_source() {
-            REL="$1"
-            for BASE in /home/machina/MANTRA /home/machina/Developer/ChatGPT/mantra; do
-              if [ -f "$BASE/$REL" ]; then
-                printf '%s\n' "$BASE/$REL"
-                return 0
-              fi
-            done
-            return 1
-          }
+          BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
+          BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
+          test -n "$BUNDLE"
+          echo "Using response bundle: $BUNDLE"
+          BUNDLE="$BUNDLE" OUT="$ROOT/inputs/direct_mil_native/hold_gene_shift.npz" \
+            /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          import numpy as np
+          with np.load(os.environ["BUNDLE"], allow_pickle=False) as z:
+              np.savez_compressed(
+                  os.environ["OUT"],
+                  gene_shift_hold=np.asarray(z["gene_shift_hold"], dtype=np.float32),
+                  perts_hold=np.asarray(z["perts_hold"]),
+              )
+          PY
 
-          copy_exact() {
-            REL="$1"
-            DEST="$2"
-            EXPECTED="$3"
-            SOURCE="$(resolve_source "$REL")"
-            echo "SOURCE $SOURCE"
-            OBSERVED="$(sha256sum "$SOURCE" | awk '{print $1}')"
-            test "$OBSERVED" = "$EXPECTED"
-            cp "$SOURCE" "$ROOT/inputs/direct_mil_legacy/$DEST"
-          }
-
-          PREFIX=experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs
-
-          copy_exact             experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz             mil_proto_identity_vectors.npz             5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
-
-          copy_exact             experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz             student_features.npz             1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5
-
-          copy_exact             "$PREFIX/family64/features.npz"             family64.npz             ea240504e699af234ff04ca7f833fe4425f4ed35048bcaae4cf3fed1d22f1fa8
-
-          copy_exact             "$PREFIX/coefficient_targets/fit_tune_response_coefficients.npz"             coefficient_targets.npz             e80d7c5aa1d7ae5d09d41a2bb04c1f9aeb4225387fd8634bd7d1dd092c652db6
-
-          copy_exact             "$PREFIX/control_state/ot_matched_control_program_gene_shift.npz"             hold_gene_shift.npz             c6ea6627d845ad55cab739e73c65dd08fe1ec7d88a9ea3da40307b0bca0fe42d
-
-          copy_exact             "$PREFIX/gene_delta_labels/fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz"             fit_tune_gene_deltas.npz             4df4d1fd20e26f43a19c2108d6432a8597aecaee99838af09eed91f178cde5b3
-
-          copy_exact             "$PREFIX/gene_delta_labels/hold_global_control_log1p_cp10k_gene_deltas.npz"             hold_gene_deltas.npz             30ab233c4563a27afbb8680ca44ead200db1066da1cb6a64c0f7496e8adf1585
-
+          for INPUT in \
+            inputs/regenerated/gene_catalog.json \
+            inputs/regenerated/split_identity.npz \
+            inputs/regenerated/coefficient_targets.npz \
+            inputs/regenerated/global_control_scoring_truth.npz \
+            inputs/regenerated/priors/gene_family.npz \
+            inputs/regenerated/priors/protein_domains.npz \
+            inputs/regenerated/priors/subcellular.npz \
+            inputs/regenerated/priors/corum.npz \
+            inputs/regenerated/priors/pathway_hallmark.npz \
+            inputs/regenerated/priors/ppi_spectral.npz \
+            inputs/regenerated/priors/joung_tfatlas.npz; do
+            test -f "$ROOT/$INPUT"
+          done
           grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Restore exact seed-123460 teacher identities
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-unified
+          CACHE=/home/machina/direct-mil-teacher-cache
+          TARGET_SHA=5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
+          TARGET="$CACHE/mil_proto_identity_vectors.npz"
+          mkdir -p "$CACHE"
+
+          if [ ! -f "$TARGET" ] || [ "$(sha256sum "$TARGET" | awk '{print $1}')" != "$TARGET_SHA" ]; then
+            rm -f "$TARGET"
+            CACHE="$CACHE" TARGET="$TARGET" TARGET_SHA="$TARGET_SHA" \
+              HF_HUB_DISABLE_XET=1 /home/machina/rico/.venv/bin/python - <<'PY'
+          import hashlib
+          import io
+          import json
+          import os
+          import tarfile
+          from pathlib import Path
+
+          import zstandard
+          from huggingface_hub import hf_hub_download
+
+          repo_id = "pvd232/k562-gwps-raw-v18"
+          release_revision = "51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name = (
+              "mantra_reinstantiation/"
+              "mantra_reinstantiation_47928928e9de_20260728T164905Z/"
+              "release/mantra_reinstantiation.json"
+          )
+          cache = Path(os.environ["CACHE"])
+          target = Path(os.environ["TARGET"])
+          target_sha = os.environ["TARGET_SHA"]
+          target_member = f"objects/sha256/{target_sha[:2]}/{target_sha}"
+
+          release_path = Path(
+              hf_hub_download(
+                  repo_id=repo_id,
+                  repo_type="dataset",
+                  revision=release_revision,
+                  filename=release_name,
+                  local_dir=cache / "metadata",
+                  token=False,
+              )
+          )
+          release = json.loads(release_path.read_text())
+          index_path = Path(
+              hf_hub_download(
+                  repo_id=repo_id,
+                  repo_type="dataset",
+                  revision=str(release["control_revision"]),
+                  filename=(
+                      f"{release['remote_prefix']}/control/ARCHIVE_INDEX.json"
+                  ),
+                  local_dir=cache / "metadata",
+                  token=False,
+              )
+          )
+          index = json.loads(index_path.read_text())
+          archive = next(
+              row
+              for row in index["archives"]
+              if row["archive_id"] == "later_experiments"
+          )
+          parts = sorted(archive["parts"], key=lambda row: int(row["part_number"]))
+
+          class PartReader(io.RawIOBase):
+              def __init__(self):
+                  self.index = 0
+                  self.handle = None
+              def readable(self):
+                  return True
+              def _next(self):
+                  if self.index >= len(parts):
+                      return False
+                  row = parts[self.index]
+                  self.index += 1
+                  path = Path(
+                      hf_hub_download(
+                          repo_id=str(row["huggingface_repo_id"]),
+                          repo_type="dataset",
+                          revision=str(row["data_revision"]),
+                          filename=str(row["huggingface_path"]),
+                          local_dir=cache / "parts",
+                          token=False,
+                      )
+                  )
+                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                  if digest != str(row["sha256"]):
+                      raise RuntimeError(f"archive part SHA mismatch: {path}")
+                  self.handle = path.open("rb")
+                  return True
+              def readinto(self, buffer):
+                  while True:
+                      if self.handle is None and not self._next():
+                          return 0
+                      data = self.handle.read(len(buffer))
+                      if data:
+                          buffer[:len(data)] = data
+                          return len(data)
+                      self.handle.close()
+                      self.handle = None
+
+          found = False
+          raw = PartReader()
+          buffered = io.BufferedReader(raw, buffer_size=1024 * 1024)
+          decompressor = zstandard.ZstdDecompressor()
+          with decompressor.stream_reader(buffered) as stream:
+              with tarfile.open(fileobj=stream, mode="r|") as archive_stream:
+                  for member in archive_stream:
+                      if member.name != target_member:
+                          continue
+                      source = archive_stream.extractfile(member)
+                      if source is None:
+                          raise RuntimeError("cannot extract teacher object")
+                      digest = hashlib.sha256()
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with target.open("wb") as out:
+                          for block in iter(lambda: source.read(1024 * 1024), b""):
+                              digest.update(block)
+                              out.write(block)
+                      if digest.hexdigest() != target_sha:
+                          raise RuntimeError("teacher object SHA mismatch")
+                      found = True
+                      break
+          if not found:
+              raise RuntimeError("teacher object was not found in later_experiments")
+          PY
+          fi
+
+          test "$(sha256sum "$TARGET" | awk '{print $1}')" = "$TARGET_SHA"
+          cp "$TARGET" "$ROOT/inputs/direct_mil_native/mil_proto_identity_vectors.npz"
+          sha256sum "$ROOT/inputs/direct_mil_native/mil_proto_identity_vectors.npz"
 
       - name: Run paired Direct MIL reconstruction
         shell: bash
@@ -99,12 +233,18 @@ jobs:
           set -euxo pipefail
           ROOT=/home/machina/rico-direct-mil-unified
           cd "$ROOT"
-          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_direct_mil_unified             --root "$ROOT"             --device cuda             2>&1 | tee /home/machina/rico_direct_mil_unified_latest.log
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python \
+            -m rico.commands.run_direct_mil_unified \
+            --root "$ROOT" \
+            --device cuda \
+            2>&1 | tee /home/machina/rico_direct_mil_unified_latest.log
 
       - name: Print Direct MIL results
         if: always()
         shell: bash
         run: |
           ROOT=/home/machina/rico-direct-mil-unified
-          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss"             -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
-          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss"             -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss" \
+            -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss" \
+            -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true
