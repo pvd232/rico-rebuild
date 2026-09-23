@@ -77,16 +77,22 @@ jobs:
               scanned += 1
               try:
                   with np.load(path,allow_pickle=False) as z:
-                      if "decoder" not in z.files:
+                      surfaces=[]
+                      if "decoder" in z.files:
+                          surfaces.append(("decoder",np.asarray(z["decoder"],dtype=np.float32)))
+                      if "rotated_decoder" in z.files:
+                          surfaces.append(("rotated_decoder",np.asarray(z["rotated_decoder"],dtype=np.float32)))
+                  matched_surface=None
+                  for surface_name,candidate in surfaces:
+                      if candidate.shape != target.shape:
                           continue
-                      candidate=np.asarray(z["decoder"],dtype=np.float32)
-                  if candidate.shape != target.shape:
-                      continue
-                  max_abs=float(np.max(np.abs(candidate-target)))
-                  same=bool(np.array_equal(candidate,target))
-                  close=bool(np.allclose(candidate,target,rtol=0.0,atol=1e-7))
-                  print("DECODER_CANDIDATE",path,"exact",same,"close",close,"max_abs",max_abs)
-                  if not close:
+                      max_abs=float(np.max(np.abs(candidate-target)))
+                      same=bool(np.array_equal(candidate,target))
+                      print("DECODER_CANDIDATE",path,surface_name,"exact",same,"max_abs",max_abs)
+                      if same:
+                          matched_surface=surface_name
+                          break
+                  if matched_surface is None:
                       continue
                   run=path
                   while run.name != "artifacts" and run.parent != run:
@@ -146,13 +152,19 @@ jobs:
           response=root/"inputs/regenerated/response40.npz"
 
           with np.load(coord,allow_pickle=False) as z:
+              print("RESPONSE_COORD_KEYS",z.files)
               print("RESPONSE_COORD",z["coefficients"].shape,z["cell_ids"].shape,z["decoder"].shape)
-              coord_decoder=np.asarray(z["decoder"],dtype=np.float32)
+              plain=np.asarray(z["decoder"],dtype=np.float32)
+              rotated=np.asarray(z["rotated_decoder"],dtype=np.float32) if "rotated_decoder" in z.files else None
           with np.load(state,allow_pickle=False) as z:
               print("CONTROL_STATE",z["coefficients"].shape,z["cell_ids"].shape)
           with np.load(coeff,allow_pickle=False) as z:
               print("COEFFICIENT_TARGETS",z["coefficient_targets_fit"].shape,z["coefficient_targets_tune"].shape,z["response_decoder"].shape)
-              assert np.allclose(coord_decoder,np.asarray(z["response_decoder"],dtype=np.float32),rtol=0,atol=1e-6)
+              target_decoder=np.asarray(z["response_decoder"],dtype=np.float32)
+              assert (
+                  np.array_equal(plain,target_decoder)
+                  or (rotated is not None and np.array_equal(rotated,target_decoder))
+              )
           with np.load(family,allow_pickle=False) as z:
               print("FAMILY64",z["family64_fit"].shape,z["family64_tune"].shape,z["family64_hold_proxy"].shape)
           with np.load(core,allow_pickle=False) as z:
