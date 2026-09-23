@@ -36,8 +36,8 @@ jobs:
           # nothing in /home/machina/rico/inputs can be modified.
           rm -f "$ROOT/inputs/control_state/control_state.npz"
           rm -f "$ROOT/inputs/control_state/control_state.json"
-          cp /home/machina/rico/inputs/control_state/control_state.npz             "$ROOT/inputs/control_state/control_state.npz"
-          cp /home/machina/rico/inputs/control_state/control_state.json             "$ROOT/inputs/control_state/control_state.json"
+          cp "$GITHUB_WORKSPACE/inputs/control_state/control_state.npz" "$ROOT/inputs/control_state/control_state.npz"
+          cp "$GITHUB_WORKSPACE/inputs/control_state/control_state.json" "$ROOT/inputs/control_state/control_state.json"
           cp "$ROOT/inputs/control_state/control_state.npz"             "$ROOT/ablation/control_state_500.npz"
           cp "$ROOT/inputs/control_state/control_state.json"             "$ROOT/ablation/control_state_500.json"
 
