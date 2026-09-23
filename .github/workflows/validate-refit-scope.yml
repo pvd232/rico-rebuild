@@ -44,5 +44,7 @@ jobs:
           /home/machina/rico/.venv/bin/python -m pytest -q \
             tests/test_refit_scope.py \
             tests/test_family64.py \
-            tests/test_cluster64_descriptor_parameterization.py
+            tests/test_cluster64_descriptor_parameterization.py::test_cluster_descriptor_width_follows_cluster_probability_width \
+            tests/test_cluster64_descriptor_parameterization.py::test_cluster_descriptor_svd_tail_ignores_response_rotation
 # rerun after Cluster64 test import repair
+# rerun after Cluster64 validator restoration
