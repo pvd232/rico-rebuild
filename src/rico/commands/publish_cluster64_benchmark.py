@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from viper import execution
+from viper._source import RunFetcher
 from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import (
     StageInputDraft,
@@ -35,7 +36,6 @@ from viper.authoring import (
 )
 from viper.authoring import input as viper_input
 from viper.benchmark import RunArtifactDraft, at_least, benchmark
-from viper.execution._source import RunFetcher
 from viper.inputs import StoredInputRef
 from viper.outputs import StageOutputs, output
 from viper.references import GitFileRef, GitSource, ResolvedArtifactPointerRef

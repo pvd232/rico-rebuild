@@ -25,6 +25,7 @@ from rico.priors.graph_diffusion import (
 )
 
 GrnSource = Literal["joung", "curated", "union"]
+GraphDevice = Literal["auto", "cpu", "cuda", "mps"]
 
 
 class MultiplexGraphConfig(BuildConfig):
@@ -70,6 +71,10 @@ class MultiplexGraphConfig(BuildConfig):
             "or the union of both."
         ),
     )
+    device: GraphDevice = Field(
+        default="auto",
+        description="Torch device for graph diffusion linear algebra.",
+    )
 
 
 @build(config=MultiplexGraphConfig)
@@ -84,7 +89,7 @@ def build_multiplex_graph_diffusion(
     )
     joung_build = load_prior_build(context.inputs["joung_tfatlas"], catalog=catalog)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = _resolve_graph_device(context.config.device)
 
     # 1. Physical interaction adjacency from ppi_spectral
     ppi_spectral_mat = ppi_spectral_build.matrix
@@ -208,6 +213,17 @@ def _selected_grn_adjacency(
     if grn_source == "union":
         return np.maximum(joung_adjacency, curated_adjacency)
     raise ValueError(f"unsupported grn_source: {grn_source}")
+
+
+def _resolve_graph_device(device: GraphDevice) -> torch.device:
+    """Return the requested graph-diffusion torch device."""
+    if device == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if device == "cuda" and not torch.cuda.is_available():
+        raise ValueError("cuda graph diffusion requested but CUDA is unavailable")
+    if device == "mps" and not torch.backends.mps.is_available():
+        raise ValueError("mps graph diffusion requested but MPS is unavailable")
+    return torch.device(device)
 
 
 def _curated_edges_adjacency(catalog: GeneCatalog, edges_path: Path) -> np.ndarray:

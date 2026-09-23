@@ -257,9 +257,12 @@ def planned_sota_arguments(
     *,
     manifest_path: Path = DEFAULT_MANIFEST,
     device: str | None = None,
+    coefficient_run: RunSelection | None = None,
+    response_base_run: RunSelection | None = None,
     multiplex_run: RunSelection | None = None,
     ctrl19_run: RunSelection | None = None,
     response_bundle_run: RunSelection | None = None,
+    benchmark_spec: Path | None = None,
     reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
     reuse_source_prior_intermediates: bool = False,
@@ -321,6 +324,8 @@ def planned_sota_arguments(
         "device_type": selected_device,
         "variant_keys": (_text(promoted, "variant_id"),),
         "experiment_id": _text(promoted, "experiment_id"),
+        "coefficient_run": coefficient_run,
+        "response_base_run": response_base_run,
         "multiplex_run": selected_multiplex_run,
         "ctrl19_run": selected_ctrl19_run,
         "response_bundle_run": selected_response_bundle_run,
@@ -329,7 +334,12 @@ def planned_sota_arguments(
         "protein_domains_run": selected_protein_domains_run,
         "interaction_family_run": selected_interaction_family_run,
         "benchmark_id": _text(promoted, "benchmark_id"),
-        "threshold": _number(command_defaults, "execution_threshold"),
+        "benchmark_spec": (
+            benchmark_spec
+            if benchmark_spec is not None
+            else root / _text(promoted, "benchmark_spec")
+        ),
+        "threshold": _number(command_defaults, "reported_threshold"),
     }
 
 
@@ -338,9 +348,12 @@ def execute_sota(
     *,
     manifest_path: Path = DEFAULT_MANIFEST,
     device: str | None = None,
+    coefficient_run: RunSelection | None = None,
+    response_base_run: RunSelection | None = None,
     multiplex_run: RunSelection | None = None,
     ctrl19_run: RunSelection | None = None,
     response_bundle_run: RunSelection | None = None,
+    benchmark_spec: Path | None = None,
     reuse_promoted_multiplex: bool = False,
     reuse_promoted_intermediates: bool = False,
     reuse_source_prior_intermediates: bool = False,
@@ -350,9 +363,12 @@ def execute_sota(
         root,
         manifest_path=manifest_path,
         device=device,
+        coefficient_run=coefficient_run,
+        response_base_run=response_base_run,
         multiplex_run=multiplex_run,
         ctrl19_run=ctrl19_run,
         response_bundle_run=response_bundle_run,
+        benchmark_spec=benchmark_spec,
         reuse_promoted_multiplex=reuse_promoted_multiplex,
         reuse_promoted_intermediates=reuse_promoted_intermediates,
         reuse_source_prior_intermediates=reuse_source_prior_intermediates,
@@ -382,9 +398,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--device", choices=("cpu", "cuda", "mps"))
+    parser.add_argument("--coefficient-run")
+    parser.add_argument("--response-base-run")
     parser.add_argument("--multiplex-run")
     parser.add_argument("--ctrl19-run")
     parser.add_argument("--response-bundle-run")
+    parser.add_argument("--benchmark-spec", type=Path)
     parser.add_argument("--reuse-promoted-multiplex", action="store_true")
     parser.add_argument("--reuse-promoted-intermediates", action="store_true")
     parser.add_argument("--reuse-source-prior-intermediates", action="store_true")
@@ -410,9 +429,12 @@ def main() -> None:
         root,
         manifest_path=arguments.manifest,
         device=arguments.device,
+        coefficient_run=arguments.coefficient_run,
+        response_base_run=arguments.response_base_run,
         multiplex_run=arguments.multiplex_run,
         ctrl19_run=arguments.ctrl19_run,
         response_bundle_run=arguments.response_bundle_run,
+        benchmark_spec=arguments.benchmark_spec,
         reuse_promoted_multiplex=arguments.reuse_promoted_multiplex,
         reuse_promoted_intermediates=arguments.reuse_promoted_intermediates,
         reuse_source_prior_intermediates=(arguments.reuse_source_prior_intermediates),

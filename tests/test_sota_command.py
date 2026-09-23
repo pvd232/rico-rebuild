@@ -43,10 +43,29 @@ def test_sota_plan_rebuilds_source_prior_family64_by_default() -> None:
     assert planned["variant_keys"] == (VARIANT_ID,)
     assert planned["experiment_id"] == EXPERIMENT_ID
     assert planned["benchmark_id"] == BENCHMARK_ID
+    assert (
+        planned["benchmark_spec"]
+        == ROOT
+        / "benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml"
+    )
     assert planned["multiplex_run"] is None
     assert planned["rebuild_multiplex_from_source_priors"]
+    assert planned["coefficient_run"] is None
+    assert planned["response_base_run"] is None
     assert planned["ctrl19_run"] is None
     assert planned["response_bundle_run"] is None
+    assert planned["threshold"] == 0.58
+
+
+def test_sota_plan_can_resume_response_preparation_runs() -> None:
+    planned = planned_sota_arguments(
+        ROOT,
+        coefficient_run="experiments/coefficient/resolved.yaml",
+        response_base_run="experiments/response_base/resolved.yaml",
+    )
+
+    assert planned["coefficient_run"] == "experiments/coefficient/resolved.yaml"
+    assert planned["response_base_run"] == "experiments/response_base/resolved.yaml"
 
 
 def test_sota_plan_can_reuse_promoted_multiplex_only() -> None:

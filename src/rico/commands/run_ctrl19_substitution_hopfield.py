@@ -26,11 +26,11 @@ from typing import Any, Literal
 
 import yaml
 from viper import execution
+from viper._source import RunFetcher
 from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import input as viper_input
 from viper.authoring import plan, run_artifact
 from viper.benchmark import RunArtifactDraft
-from viper.execution._source import RunFetcher
 from viper.inputs import StoredInputRef
 from viper.references import GitFileRef, ResolvedArtifactPointerRef
 from viper.repository import read_source

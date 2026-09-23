@@ -8,13 +8,15 @@ import json
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import yaml
 from viper import execution
 from viper._cloud import ViperCloudDestination
-from viper.artifacts import StageArtifactRef
+from viper._source import RunFetcher
+from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import experiment, plan, replicate, run_artifact, variant
 from viper.authoring import input as viper_input
 from viper.authoring import stage as viper_stage
-from viper.benchmark import RunArtifactDraft, at_least, benchmark
+from viper.benchmark import BenchmarkSpec, RunArtifactDraft, at_least, benchmark
 from viper.cloud import ViperCloud
 from viper.execution.results import RunResult
 from viper.outputs import StageOutputs, output
@@ -25,6 +27,7 @@ from viper.references import (
     GitSource,
     HuggingFaceFileRef,
     LocalFileRef,
+    ResolvedArtifactPointerRef,
     ResolvedRunRef,
     ViperCloudFileRef,
 )
@@ -35,7 +38,8 @@ from viper.runtime import (
     LocalEnvSpec,
     observe_python_env,
 )
-from viper.storage import load_storage_settings
+from viper.serialization import parse_yaml_bytes
+from viper.storage import LocalArtifactStore, load_storage_settings
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.commands.family64 import execute_stored_multiplex_family64
@@ -72,6 +76,7 @@ EVALUATION_REPORT_PATH = Path(
     "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
 )
 RunSelection = str | Path
+BenchmarkSpecSelection = str | Path
 
 
 def _cloud_destination(root: Path) -> ViperCloudDestination:
@@ -150,6 +155,49 @@ def _reuse_run_reference(
     )
 
 
+def _run_artifact_from_pointer(
+    root: Path,
+    pointer: ResolvedArtifactPointerRef,
+    *,
+    path: str,
+) -> RunArtifactDraft:
+    """Resolve one stored artifact pointer as a benchmark run artifact."""
+    raw = RunFetcher(root, LocalArtifactStore(root), "").read_verified(pointer)
+    artifact_pointer = ArtifactPointer.model_validate(parse_yaml_bytes(raw))
+    return run_artifact(
+        artifact_pointer.run,
+        artifact_pointer.artifact,
+        path=path,
+        data_role="benchmark",
+    )
+
+
+def _reuse_benchmark_inputs(
+    root: Path, selected: BenchmarkSpecSelection
+) -> tuple[RunArtifactDraft, RunArtifactDraft]:
+    """Return fixed benchmark inputs from a committed benchmark specification."""
+    path = Path(selected)
+    spec_path = path if path.is_absolute() else root / path
+    spec = BenchmarkSpec.model_validate(
+        yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    )
+    scoring_truth = spec.splits.get("scoring_truth")
+    if scoring_truth is None:
+        raise ValueError(f"benchmark spec is missing scoring_truth split: {spec_path}")
+    return (
+        _run_artifact_from_pointer(
+            root,
+            spec.test,
+            path="inputs/benchmarks/cluster64_hopfield/test/global_control_scoring_truth.npz",
+        ),
+        _run_artifact_from_pointer(
+            root,
+            scoring_truth,
+            path="inputs/benchmarks/cluster64_hopfield/splits/scoring_truth.npz",
+        ),
+    )
+
+
 def _require_stored_multiplex_run(selected: RunSelection | None) -> RunSelection:
     """Require a stored family64 producer run before benchmark execution."""
     if selected is None:
@@ -162,8 +210,8 @@ def _require_stored_multiplex_run(selected: RunSelection | None) -> RunSelection
 
 
 def _family64_device(device_type: str) -> str:
-    """Use CUDA for prior builders only when the full pipeline requested CUDA."""
-    return "cuda" if device_type == "cuda" else "cpu"
+    """Use the requested accelerator for source-prior graph builders."""
+    return device_type if device_type in {"cuda", "mps"} else "cpu"
 
 
 def _validate_multiplex_rebuild_plan(
@@ -354,6 +402,7 @@ def execute_cluster64_pipeline(  # noqa: C901
     protein_domains_run: RunSelection | None = None,
     interaction_family_run: RunSelection | None = None,
     benchmark_id: str = DEFAULT_BENCHMARK_ID,
+    benchmark_spec: BenchmarkSpecSelection | None = None,
     threshold: float = 0.0,
 ) -> dict[str, Any]:
     """Execute Multiplex Graph Diffusion + 192D cluster-prob Hopfield pipeline."""
@@ -508,7 +557,13 @@ def execute_cluster64_pipeline(  # noqa: C901
     print("\n=======================================================")
     print("STEP 4: Publishing benchmark scoring truth...")
     print("=======================================================")
-    benchmark_test, scoring_truth = _publish_scoring_truth(root, source, environment)
+    if benchmark_spec is None:
+        benchmark_test, scoring_truth = _publish_scoring_truth(
+            root, source, environment
+        )
+    else:
+        benchmark_test, scoring_truth = _reuse_benchmark_inputs(root, benchmark_spec)
+        print(f"Reusing benchmark scoring truth from: {benchmark_spec}")
 
     family64_artifact = run_artifact(
         multiplex_reference,
@@ -729,6 +784,7 @@ def main() -> None:
     parser.add_argument("--protein-domains-run")
     parser.add_argument("--interaction-family-run")
     parser.add_argument("--benchmark-id", default=DEFAULT_BENCHMARK_ID)
+    parser.add_argument("--benchmark-spec", type=Path)
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(
         "--experiment-id",
@@ -765,6 +821,7 @@ def main() -> None:
         protein_domains_run=args.protein_domains_run,
         interaction_family_run=args.interaction_family_run,
         benchmark_id=args.benchmark_id,
+        benchmark_spec=args.benchmark_spec,
         threshold=args.threshold,
     )
     print(json.dumps(results, indent=2))

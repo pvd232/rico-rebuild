@@ -47,7 +47,11 @@ from rico.priors.interactions import (
 )
 from rico.priors.sources import load_prior_source_catalog
 from rico.priors.uniprot import load_uniprot_response_pins
-from rico.stages.priors.graph_diffusion import GrnSource, MultiplexGraphConfig
+from rico.stages.priors.graph_diffusion import (
+    GraphDevice,
+    GrnSource,
+    MultiplexGraphConfig,
+)
 
 RunInput = str | Path | ResolvedRunRef
 
@@ -178,6 +182,8 @@ def slim_atlas_artifact(
 def _environment(root: Path, device: str) -> tuple[GitSource, LocalEnvSpec]:
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA execution requested but torch cannot see CUDA")
+    if device == "mps" and not torch.backends.mps.is_available():
+        raise RuntimeError("MPS execution requested but torch cannot see MPS")
     source = read_source(root)
     compute = (
         CUDAComputeSpec(model=torch.cuda.get_device_name(0), count=1)
@@ -588,7 +594,10 @@ def execute_stored_multiplex_family64(
                 ),
                 curated_grn_edges=curated_grn_edges,
             ),
-            diffusion_config=MultiplexGraphConfig(grn_source=grn_source),
+            diffusion_config=MultiplexGraphConfig(
+                grn_source=grn_source,
+                device=cast(GraphDevice, device),
+            ),
             family_config=Family64Config(
                 target_mode="direct_whiten_svd64",
                 dimensions=64,
@@ -636,7 +645,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--coefficient-run", required=True)
     parser.add_argument("--coefficient-stage", default="extract_coefficient_targets")
     parser.add_argument("--coefficient-artifact", default="coefficient_targets")
-    parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--device", choices=("cpu", "cuda", "mps"), default="cpu")
     parser.add_argument("--gene-catalog-run")
     parser.add_argument("--protein-domains-run")
     parser.add_argument("--interaction-family-run")

@@ -12,6 +12,7 @@ from viper.references import GcsFileRef, ResolvedRunRef
 
 from rico.commands.run_cluster64_hopfield import (
     EVALUATION_REPORT_PATH,
+    _family64_device,
     _find_pearson_delta_report,
     _require_stored_multiplex_run,
     _reuse_run_reference,
@@ -127,6 +128,13 @@ def test_fit_only_encoder_variant_overrides_training_surface() -> None:
     assert override.target_topk == 1600
     assert override.prediction_topk == 1600
     assert override.epochs == 90
+
+
+def test_family64_rebuild_uses_requested_accelerator() -> None:
+    """Preserve MPS when source-prior family64 is rebuilt for an MPS run."""
+    assert _family64_device("mps") == "mps"
+    assert _family64_device("cuda") == "cuda"
+    assert _family64_device("cpu") == "cpu"
 
 
 def test_direct_whiten_variant_uses_zscore_training_geometry() -> None:

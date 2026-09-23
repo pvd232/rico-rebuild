@@ -22,7 +22,10 @@ from rico.priors.grn import (
     parse_dorothea,
     select_fusion_donor_faithful_mixed,
 )
-from rico.stages.priors.graph_diffusion import _selected_grn_adjacency
+from rico.stages.priors.graph_diffusion import (
+    MultiplexGraphConfig,
+    _selected_grn_adjacency,
+)
 from rico.stages.priors.grn import fusion_donor_faithful_mixed
 
 
@@ -174,6 +177,14 @@ def test_selected_grn_adjacency_supports_curated_and_union_modes(
             dtype=np.float32,
         ),
     )
+
+
+def test_multiplex_graph_config_accepts_mps_device() -> None:
+    """Allow local Apple GPU execution for graph diffusion ablations."""
+    config = MultiplexGraphConfig(grn_source="union", device="mps")
+
+    assert config.grn_source == "union"
+    assert config.device == "mps"
 
 
 def test_parse_dorothea_merges_levels_and_orders_edges() -> None:
