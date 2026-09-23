@@ -28,6 +28,7 @@ from rico.domain.graph_svd_impute import (
 )
 from rico.domain.hopfield.model import configure_reproducible_torch
 from rico.files import write_bytes_atomic, write_npz_compressed_atomic
+from rico.types import RefitScope
 
 
 class GraphSVDImputeTrainConfig(TrainConfig):
@@ -53,6 +54,7 @@ class GraphSVDImputeTrainConfig(TrainConfig):
 class GraphSVDImputeBuildConfig(BuildConfig):
     """Configure checkpoint-only HOLD descriptor materialization."""
 
+    refit_scope: RefitScope = "fit_and_tune"
     device: Literal["cpu", "cuda"] = "cuda"
 
 
@@ -201,6 +203,9 @@ def build_graph_svd_imputed_descriptors(
         edge_features=edge_features,
         policy=checkpoint["policy"],
         device=device,
+        refit_scope=context.config.refit_scope,
+        knn_k=config.knn_k,
+        knn_temperature=config.knn_temperature,
     )
     arrays = build_imputed_descriptors(
         context.inputs["cluster64_descriptors"],
