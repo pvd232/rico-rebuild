@@ -63,7 +63,7 @@ class ResponseProgramBankMetadata(BaseModel):
     response_gene_count: int = Field(gt=0)
     component_count: int = Field(gt=0)
     refit_scope: RefitScope = "fit_and_tune"
-    refit_row_count: int = Field(gt=0)
+    refit_row_count: int | None = Field(default=None, gt=0)
     immediate_early_gene_count: int = Field(ge=0)
     perturbation_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     split_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
