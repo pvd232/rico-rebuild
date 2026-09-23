@@ -192,6 +192,7 @@ def _variant(
         config=DirectMILEvaluationConfig(),
         inputs={
             "model": training.outputs["model"],
+            "test": sources.global_control_scoring_truth,
             "prepared_arrays": preparation.outputs["prepared_arrays"],
             "predictions": inference.outputs["predictions"],
             "coefficient_targets": sources.coefficient_targets,
