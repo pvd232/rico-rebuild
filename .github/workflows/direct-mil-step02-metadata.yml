@@ -1,0 +1,51 @@
+name: Direct MIL Exact Step02 Metadata
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-step02-metadata.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Print exact archived Step02 metadata
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-step02-meta
+          rm -rf "$OUT"; mkdir -p "$OUT"
+          WEIGHT_SHA=8290145991446afd9f45c3f3be1ad7fe95518dfe6f75e1e950b86a2b84c323ab
+          REPORT_SHA=5ff9ed2854c160422c3e0b94909f73fc73b36b1d30d10fce692d3b2179c6a00e
+          for SHA in "$WEIGHT_SHA" "$REPORT_SHA"; do
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$OUT/$SHA"
+          done
+          OUT="$OUT" WEIGHT_SHA="$WEIGHT_SHA" REPORT_SHA="$REPORT_SHA" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          out=Path(os.environ["OUT"])
+          wp=out/os.environ["WEIGHT_SHA"]
+          rp=out/os.environ["REPORT_SHA"]
+          with np.load(wp,allow_pickle=True) as z:
+              raw=np.asarray(z["metadata.json"]).item()
+              if isinstance(raw,bytes): raw=raw.decode("utf-8")
+              print("STEP02_WEIGHT_METADATA")
+              print(raw)
+          print("STEP02_RESULT_REPORT")
+          print(rp.read_text(errors="replace"))
+          PY
