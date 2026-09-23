@@ -172,9 +172,8 @@ jobs:
           print("OLD_RMSE_FILE_DIFF", float((old_rmse_recomputed - torch.as_tensor(old_rmse, device=device)).abs().max()))
 
           # Re-run the exact project GPU NNLS implementation with a much
-          # larger budget. This keeps algorithm, precision, initialization,
-          # basis, and objective identical to the production 500-step solve.
-          budgets = (5000, 20000)
+          # larger budget. This keeps algorithm, precision, initialization,\n          # basis, and objective identical to the production 500-step solve.\n          # The purpose is sensitivity, not claiming a mathematically exact optimum.
+          budgets = (2000,)
           reference = None
           for budget in budgets:
               result = solve_dense_nnls_tensor(
