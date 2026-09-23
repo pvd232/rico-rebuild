@@ -41,12 +41,13 @@ def response_target_base_stage(
     response_block_definitions: StageInputDraft,
     response_block_definitions_metadata: StageInputDraft,
     perturbation_splits: StageInputDraft,
+    config: ResponseTargetBundleConfig | None = None,
 ) -> StageDraft:
     """Build fit/tune targets and isolated global-control scoring truth."""
     return stage(
         response_target_base,
         stage_id="build_response_target_base",
-        config=ResponseTargetBundleConfig(),
+        config=ResponseTargetBundleConfig() if config is None else config,
         inputs={
             "slim_atlas": slim_atlas,
             "control_program_panel": control_program_panel,
@@ -94,12 +95,13 @@ def response_target_bundle_stage(
     response_target_base_metadata: StageInputDraft,
     ctrl19_holdout: StageInputDraft,
     ctrl19_holdout_metadata: StageInputDraft,
+    config: ResponseTargetBundleConfig | None = None,
 ) -> StageDraft:
     """Add a hold shift predicted from S6 ctrl19 without hold responses."""
     return stage(
         response_target_bundle,
         stage_id="build_response_target_bundle",
-        config=ResponseTargetBundleConfig(),
+        config=ResponseTargetBundleConfig() if config is None else config,
         inputs={
             "response_target_base": response_target_base,
             "response_target_base_metadata": response_target_base_metadata,
@@ -238,6 +240,7 @@ def declare_response_target_base_experiment(
     response_block_definitions: StageInputDraft,
     response_block_definitions_metadata: StageInputDraft,
     perturbation_splits: StageInputDraft,
+    config: ResponseTargetBundleConfig | None = None,
 ) -> ExperimentDraft:
     """Declare the no-hold response-target base build."""
     target = response_target_base_stage(
@@ -257,6 +260,7 @@ def declare_response_target_base_experiment(
         response_block_definitions=response_block_definitions,
         response_block_definitions_metadata=response_block_definitions_metadata,
         perturbation_splits=perturbation_splits,
+        config=config,
     )
     return experiment(
         experiment_id="k562_response_target_base",
@@ -277,6 +281,7 @@ def declare_response_target_bundle_experiment(
     response_target_base_metadata: StageInputDraft,
     ctrl19_holdout: StageInputDraft,
     ctrl19_holdout_metadata: StageInputDraft,
+    config: ResponseTargetBundleConfig | None = None,
 ) -> ExperimentDraft:
     """Declare final response-target enrichment after S6 ctrl19 exists."""
     target = response_target_bundle_stage(
@@ -284,6 +289,7 @@ def declare_response_target_bundle_experiment(
         response_target_base_metadata=response_target_base_metadata,
         ctrl19_holdout=ctrl19_holdout,
         ctrl19_holdout_metadata=ctrl19_holdout_metadata,
+        config=config,
     )
     return experiment(
         experiment_id="k562_response_target_bundle_dynamic_control_state",
