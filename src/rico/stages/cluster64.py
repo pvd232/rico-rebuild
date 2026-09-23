@@ -26,6 +26,7 @@ def cluster64_descriptors(context: StageContext[Cluster64DescriptorConfig]) -> N
         svd64_scale=context.config.svd64_scale,
         family64_scale=context.config.family64_scale,
         ridge_penalty=context.config.ridge_penalty,
+        refit_scope=context.config.refit_scope,
         expected_cluster_dimensions=context.config.cluster_dimensions,
         expected_dimensions=context.config.dimensions,
     )
