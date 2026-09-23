@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 
 from viper.authoring import (
     ExperimentDraft,
@@ -12,7 +13,7 @@ from viper.authoring import (
     stage,
     variant,
 )
-from viper.metrics import max
+from viper.metrics import FloatComparator, MetricDependency, max
 from viper.outputs import OutputDraft, StageOutputs, TrainOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
@@ -30,8 +31,26 @@ from rico.stages.direct_mil_exact import (
 
 from viper.metrics import measure
 
+OutputT = TypeVar("OutputT")
+
 TUNE_CORRELATION = measure(direct_mil_exact_tune_coefficient_correlation)
-HOLD_PEARSON_DELTA = measure(direct_mil_exact_hold_pearson_delta)
+HOLD_PEARSON_DELTA = measure(
+    direct_mil_exact_hold_pearson_delta,
+    dependencies=(
+        MetricDependency(
+            source="artifact",
+            name="evaluation_report",
+            data_role="benchmark",
+        ),
+    ),
+    comparator=FloatComparator(mode="exact"),
+)
+
+
+class DirectMILExactTrainOutputs(TrainOutputs[OutputT], Generic[OutputT]):
+    """Name exact replay training artifacts."""
+
+    training_record: OutputT
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +86,7 @@ def declare_direct_mil_exact_experiment(
             "response_coordinates": sources.response_coordinates,
             "control_state": sources.control_state,
         },
-        outputs=TrainOutputs[OutputDraft](
+        outputs=DirectMILExactTrainOutputs[OutputDraft](
             model=output(
                 path="direct_mil_exact/training/checkpoint.pt",
                 loader=load_path,
