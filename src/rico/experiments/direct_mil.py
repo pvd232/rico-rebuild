@@ -191,6 +191,7 @@ def _variant(
         stage_id="evaluate_direct_mil",
         config=DirectMILEvaluationConfig(),
         inputs={
+            "model": training.outputs["model"],
             "prepared_arrays": preparation.outputs["prepared_arrays"],
             "predictions": inference.outputs["predictions"],
             "coefficient_targets": sources.coefficient_targets,
