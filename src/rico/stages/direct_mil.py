@@ -33,7 +33,8 @@ from rico.domain.direct_mil import (
     infer_direct_mil,
     load_checkpoint,
     load_prepared_arrays,
-    prepare_direct_mil_arrays,
+    NATIVE_FAMILY_SOURCES,
+    prepare_native_direct_mil_arrays,
     save_prepared_arrays,
     train_direct_mil_student,
 )
@@ -93,12 +94,16 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 @build(config=DirectMILPrepareConfig)
 def prepare_direct_mil(context: StageContext[DirectMILPrepareConfig]) -> None:
     """Prepare model-visible arrays without reading response truth."""
-    arrays = prepare_direct_mil_arrays(
+    arrays = prepare_native_direct_mil_arrays(
         proto_identity_path=context.inputs["proto_identity"],
-        student_features_path=context.inputs["student_features"],
-        family64_path=context.inputs["family64"],
+        gene_catalog_path=context.inputs["gene_catalog"],
+        split_identity_path=context.inputs["split_identity"],
         coefficient_targets_path=context.inputs["coefficient_targets"],
         hold_gene_shift_path=context.inputs["hold_gene_shift"],
+        prior_paths={
+            name: context.inputs[name]
+            for name in NATIVE_FAMILY_SOURCES
+        },
     )
     save_prepared_arrays(context.outputs["prepared_arrays"], arrays)
     _write_json(
@@ -106,6 +111,10 @@ def prepare_direct_mil(context: StageContext[DirectMILPrepareConfig]) -> None:
         {
             "schema_version": 1,
             "student_input_shape": list(arrays.student_feature["fit"].shape),
+            "student_input_components": {
+                "family": 144,
+                "interaction_spectral": 32,
+            },
             "teacher_fit_shape": list(arrays.teacher_fit.shape),
             "family64_shape": list(arrays.family_score["fit"].shape),
             "coefficient_fit_shape": list(arrays.coefficient_fit.shape),
@@ -233,13 +242,16 @@ def evaluate_direct_mil(
             split: np.asarray(archive[f"coefficient_{split}"], dtype=np.float32)
             for split in ("fit", "tune", "hold")
         }
-    with np.load(context.inputs["fit_tune_gene_deltas"], allow_pickle=True) as archive:
-        truth_fit = np.asarray(archive["delta_all_fit"], dtype=np.float32)
-        truth_tune = np.asarray(archive["delta_all_tune"], dtype=np.float32)
+    with np.load(context.inputs["coefficient_targets"], allow_pickle=False) as archive:
+        truth_fit = np.asarray(archive["matched_delta_fit"], dtype=np.float32)
+        truth_tune = np.asarray(archive["matched_delta_tune"], dtype=np.float32)
         perts_fit = np.asarray(archive["perts_fit"]).astype(str)
         perts_tune = np.asarray(archive["perts_tune"]).astype(str)
-    with np.load(context.inputs["hold_gene_deltas"], allow_pickle=True) as archive:
-        truth_hold = np.asarray(archive["delta_all_hold"], dtype=np.float32)
+    with np.load(
+        context.inputs["global_control_scoring_truth"],
+        allow_pickle=False,
+    ) as archive:
+        truth_hold = np.asarray(archive["global_delta_hold"], dtype=np.float32)
         perts_hold = np.asarray(archive["perts_hold"]).astype(str)
 
     if not np.array_equal(perts_fit, arrays.perturbations["fit"]):
