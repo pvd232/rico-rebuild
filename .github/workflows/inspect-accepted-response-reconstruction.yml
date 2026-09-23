@@ -34,6 +34,14 @@ jobs:
               grep -E '^(implementation:|  path:|  symbol:|config_type:|  sha256:|inputs:|outputs:|  [a-zA-Z0-9_]+:)' "$D/spec.yaml" | head -n 160 || true
             fi
           done
+          echo "=== RUN SPEC SOURCE ==="
+          grep -A30 -B5 -E '^source:|^env:' "$RUN/spec.yaml" || true
+          echo "=== RESPONSE COORD SPEC FULL ==="
+          cat "$RUN/stages/build_response_coordinates/spec.yaml"
+          echo "=== RESPONSE PROGRAM SPEC FULL ==="
+          cat "$RUN/stages/build_response_program_bank/spec.yaml"
+          echo "=== RESPONSE TARGET BASE SPEC FULL ==="
+          cat "$RUN/stages/build_response_target_base/spec.yaml"
           echo "=== RESPONSE COORD META ==="
           COORD=$(find "$RUN" -name response_coordinates.json -type f | head -n1)
           echo "$COORD"
