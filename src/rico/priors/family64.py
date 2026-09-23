@@ -20,6 +20,7 @@ from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import UniProtFeatureRow
+from rico.types import RefitScope, refit_splits
 
 
 class PriorBuildConfig(ViperBuildConfig):
@@ -108,6 +109,10 @@ class PathwayHallmarkConfig(PriorBuildConfig):
 class Family64Config(PriorBuildConfig):
     """Configure the retained grouped-ridge family64 transform."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit direct response SVD target geometry.",
+    )
     target_mode: Literal[
         "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
     ] = Field(
@@ -249,6 +254,7 @@ class Family64Metadata(BaseModel):
         default="coefficient_then_svd",
         description="Grouped-ridge target construction used for family64 rows.",
     )
+    refit_scope: RefitScope = "fit_and_tune"
     split_hgnc_ids: dict[str, tuple[str, ...]] = Field(
         description="Canonical HGNC identities retained for fit, tune, and hold_proxy.",
     )
@@ -747,6 +753,7 @@ def assemble_family64(
             coefficients,
             config.dimensions,
             whiten=config.target_mode == "direct_whiten_svd64",
+            refit_scope=config.refit_scope,
         )
         predicted = _grouped_ridge_predictions(augmented, ridge_targets, widths, config)
         features = predicted
@@ -765,6 +772,7 @@ def assemble_family64(
         penalties={name: config.penalties[name] for name in config.source_names},
         ridge_scale=config.ridge_scale,
         target_mode=config.target_mode,
+        refit_scope=config.refit_scope,
         split_hgnc_ids=split_ids,
         coefficient_width=coefficients["fit"].shape[1],
         dimensions=config.dimensions,
@@ -947,11 +955,16 @@ def _direct_svd64_coefficient_targets(
     dimensions: int,
     *,
     whiten: bool = False,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> dict[str, np.ndarray]:
-    """Project fit and tune response coefficients onto one centered SVD basis."""
+    """Project response coefficients onto one split-scoped centered SVD basis."""
     combined = np.concatenate(
-        (coefficients["fit"], coefficients["tune"]), axis=0
-    ).astype(np.float64)
+        tuple(
+            np.asarray(coefficients[split], dtype=np.float64)
+            for split in refit_splits(refit_scope)
+        ),
+        axis=0,
+    )
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
     _, singular_values, vt = np.linalg.svd(centered, full_matrices=False)
