@@ -1,0 +1,39 @@
+name: Locate Exact 0.580 Cloud Runs Targeted
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/locate-0580-cloud-targeted.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Locate exact run objects
+        shell: bash
+        run: |
+          set -u
+          BUCKET=mantra-mlfg-prod-uscentral1-8e7a
+          BASE="gs://$BUCKET/viper/pvd232/rico_rebuild"
+          for ID in             01M34Z9Q3G6FXR9N79D0FXC5T8             01M3505RBVD06KBSXXWYFAG6SK             01M350EMYD91KJJWN5KW54PMVX; do
+            echo "===== $ID ====="
+            if command -v gsutil >/dev/null 2>&1; then
+              gsutil ls -r "$BASE/*/experiments/**/$ID/**" 2>/dev/null | head -n 250 || true
+              gsutil ls -r "$BASE/*/benchmarks/**/$ID/**" 2>/dev/null | head -n 250 || true
+            fi
+          done
+          echo "===== BENCHMARK ID ====="
+          if command -v gsutil >/dev/null 2>&1; then
+            gsutil ls -r "$BASE/*/benchmarks/**cluster64_hopfield_fit_only_control_clusters_direct_whiten**" 2>/dev/null | head -n 250 || true
+          fi
