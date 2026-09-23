@@ -1,0 +1,146 @@
+name: Control Program Residualization Parity
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/control-program-residualization-parity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compare two- vs five-covariate cNMF
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+          import torch
+
+          from rico.config import ControlProgramBankConfig
+          from rico.data.fast_h5ad import FastH5ADLoader
+          from rico.domain.control_programs import (
+              _fit_control_programs_tensor,
+              configure_cuda_determinism,
+          )
+          from rico.domain.gene_panels import ControlProgramPanel
+
+          root=Path("/home/machina/rico")
+
+          # Resolve current accepted slim atlas and panel from visible local artifacts.
+          slim_candidates=[]
+          for base in (root/"inputs", root/"experiments"):
+              if base.exists():
+                  slim_candidates.extend(base.rglob("slim.h5ad"))
+                  slim_candidates.extend(base.rglob("*slim*.h5ad"))
+          slim_candidates=sorted(set(slim_candidates), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True)
+          if not slim_candidates:
+              raise RuntimeError("no slim H5AD found")
+          slim=slim_candidates[0]
+          print("SLIM",slim)
+
+          panel_candidates=[]
+          for base in (root/"inputs", root/"experiments"):
+              if base.exists():
+                  panel_candidates.extend(base.rglob("*control_program_panel*.json"))
+          good=[]
+          for p in sorted(set(panel_candidates), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True):
+              try:
+                  model=ControlProgramPanel.model_validate_json(p.read_text())
+                  good.append((p,model))
+              except Exception:
+                  pass
+          if not good:
+              raise RuntimeError("no valid ControlProgramPanel JSON found")
+          panel_path,panel=good[0]
+          print("PANEL",panel_path)
+          print("PANEL_CELLS",panel.fitted_cell_count,"PANEL_GENES",panel.selected_gene_count)
+
+          with FastH5ADLoader(slim) as atlas:
+              print("OBS_KEYS",sorted(atlas.obs_keys))
+              required={"gene","S_score","G2M_score","log_umi","mitopercent"}
+              missing=required.difference(atlas.obs_keys)
+              if missing:
+                  raise RuntimeError(f"slim atlas missing historical covariates: {sorted(missing)}")
+              labels=atlas.read_obs_column("gene").astype(str)
+              rows=np.flatnonzero(labels==panel.control_label).astype(np.int64)
+              if rows.size!=panel.fitted_cell_count:
+                  raise RuntimeError(f"control row count mismatch {rows.size} != {panel.fitted_cell_count}")
+              ids=atlas.obs_names[rows].astype(str)
+              genes=tuple(sorted(panel.selected_gene_ids))
+              selected=atlas.read_selected(row_idx=rows,gene_ids=genes)
+              if selected.missing_gene_ids:
+                  raise RuntimeError(f"missing genes {selected.missing_gene_ids[:8]}")
+              x=np.asarray(selected.values,dtype=np.float32,order="C")
+              # Reproduce historical IEG_CORE score from current panel declaration.
+              symbol_to_indices={}
+              symbols=atlas.read_var_column("gene_name").astype(str)
+              for i,s in enumerate(symbols):
+                  symbol_to_indices.setdefault(s,[]).append(i)
+              present=[s for s in panel.immediate_early_genes if len(symbol_to_indices.get(s,()))==1]
+              cols=np.asarray([symbol_to_indices[s][0] for s in present],dtype=np.int64)
+              ieg=atlas.read_X_rows_cols(row_idx=rows,col_idx=cols).astype(np.float32).mean(axis=1)
+              obs={
+                  "S_score":atlas.read_obs_column("S_score")[rows].astype(np.float32),
+                  "G2M_score":atlas.read_obs_column("G2M_score")[rows].astype(np.float32),
+                  "log_umi":atlas.read_obs_column("log_umi")[rows].astype(np.float32),
+                  "mitopercent":atlas.read_obs_column("mitopercent")[rows].astype(np.float32),
+                  "IEG_score":ieg,
+              }
+
+          def z(v):
+              a=np.asarray(v,dtype=np.float32).reshape(-1)
+              return ((a-a.mean())/(a.std()+1e-6)).astype(np.float32)
+
+          def residual(cov_names):
+              cov=np.stack([z(obs[name]) for name in cov_names],axis=1).astype(np.float32)
+              design=np.concatenate([cov,np.ones((cov.shape[0],1),dtype=np.float32)],axis=1)
+              beta=np.linalg.pinv(design.T@design).astype(np.float32)@(design.T@x)
+              r=np.nan_to_num(x-design@beta,nan=0.0,posinf=0.0,neginf=0.0).astype(np.float32)
+              shift=np.where(r.min(axis=0)<0.0,-r.min(axis=0),0.0).astype(np.float32)
+              return (r+shift).astype(np.float32), beta, shift
+
+          two=("mitopercent","IEG_score")
+          five=("S_score","G2M_score","log_umi","mitopercent","IEG_score")
+          matrices={}
+          for name,covs in (("CURRENT_TWO",two),("HISTORICAL_FIVE",five)):
+              r,beta,shift=residual(covs)
+              matrices[name]=r
+              print("RESID",name,"covariates",covs,"shape",r.shape,
+                    "mean",float(r.mean()),"std",float(r.std()),
+                    "shift_mean",float(shift.mean()),"shift_max",float(shift.max()))
+          diff=matrices["CURRENT_TWO"]-matrices["HISTORICAL_FIVE"]
+          print("RESID_DIFF_RMSE",float(np.sqrt(np.mean(diff*diff))),
+                "MAX",float(np.max(np.abs(diff))),
+                "CORR",float(np.corrcoef(matrices["CURRENT_TWO"].ravel(),matrices["HISTORICAL_FIVE"].ravel())[0,1]))
+
+          config=ControlProgramBankConfig()
+          print("CONFIG",config.model_dump())
+          device=torch.device("cuda")
+          for name in ("CURRENT_TWO","HISTORICAL_FIVE"):
+              configure_cuda_determinism(config.random_seed)
+              values=torch.from_numpy(matrices[name]).to(device=device,dtype=torch.float32)
+              fit=_fit_control_programs_tensor(values,config)
+              print("FIT",name,
+                    "realized_rank",fit.programs.shape[1],
+                    "coverage",fit.run_coverage.astype(float).tolist(),
+                    "coverage_mean",float(fit.run_coverage.mean()),
+                    "coverage_min",float(fit.run_coverage.min()),
+                    "completed_iterations",fit.completed_iterations)
+              del values
+              torch.cuda.empty_cache()
+          PY
