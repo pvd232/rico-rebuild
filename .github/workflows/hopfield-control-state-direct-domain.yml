@@ -1,0 +1,206 @@
+name: Hopfield Control-State Direct Domain Pair
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/hopfield-control-state-direct-domain.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paired:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Prepare paired ablation inputs
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SRC=/home/machina/rico-hopfield-ctrl500-vs-1000
+          ROOT="$GITHUB_WORKSPACE"
+          test -f "$SRC/ablation/ctrl19_500.npz"
+          test -f "$SRC/ablation/ctrl19_1000.npz"
+          test -f "$SRC/inputs/regenerated/family64_noninteraction.npz"
+          test -f "$SRC/inputs/regenerated/response_target_bundle.npz"
+          test -f "$SRC/inputs/regenerated/response_target_bundle.json"
+          test -f "$SRC/inputs/regenerated/global_control_scoring_truth.npz"
+
+          mkdir -p "$ROOT/ablation" "$ROOT/inputs/regenerated"
+          cp "$SRC/ablation/ctrl19_500.npz" "$ROOT/ablation/ctrl19_500.npz"
+          cp "$SRC/ablation/ctrl19_1000.npz" "$ROOT/ablation/ctrl19_1000.npz"
+          cp "$SRC/inputs/regenerated/family64_noninteraction.npz" "$ROOT/inputs/regenerated/family64_noninteraction.npz"
+          cp "$SRC/inputs/regenerated/response_target_bundle.npz" "$ROOT/inputs/regenerated/response_target_bundle.npz"
+          cp "$SRC/inputs/regenerated/response_target_bundle.json" "$ROOT/inputs/regenerated/response_target_bundle.json"
+          cp "$SRC/inputs/regenerated/global_control_scoring_truth.npz" "$ROOT/inputs/regenerated/global_control_scoring_truth.npz"
+
+      - name: Run direct paired Hopfield model
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+        run: |
+          set -euxo pipefail
+          cd "$GITHUB_WORKSPACE"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import (
+              build_cluster64_descriptors,
+              load_cluster64_hopfield_arrays,
+              write_cluster64_descriptors,
+          )
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.eval.metrics import pearson_delta
+
+          root=Path.cwd()
+          family=root/"inputs/regenerated/family64_noninteraction.npz"
+          targets=root/"inputs/regenerated/response_target_bundle.npz"
+          targets_meta=root/"inputs/regenerated/response_target_bundle.json"
+          scoring=root/"inputs/regenerated/global_control_scoring_truth.npz"
+
+          spec=CLUSTER64_VARIANTS["cluster64_reported_sota_lockdown"]
+          construction=HopfieldConstructionConfig()
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+
+          truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+              scoring,targets_meta
+          )
+
+          def record_score(value, *, epoch=None, step=None):
+              return SimpleNamespace(value=float(value))
+
+          def run_one(label:str):
+              ctrl=root/f"ablation/ctrl19_{label}.npz"
+              desc_path=root/f"ablation/cluster64_{label}.npz"
+              desc_meta=root/f"ablation/cluster64_{label}.json"
+
+              build=build_cluster64_descriptors(
+                  response_targets_path=targets,
+                  ctrl19_holdout_path=ctrl,
+                  family64_path=family,
+                  method=spec.desc.method,
+                  retrieval_pool=spec.desc.retrieval_pool,
+                  knn_k=spec.desc.knn_k,
+                  knn_temperature=spec.desc.knn_temperature,
+                  cluster64_scale=spec.desc.cluster64_scale,
+                  svd64_scale=spec.desc.svd64_scale,
+                  family64_scale=spec.desc.family64_scale,
+                  ridge_penalty=spec.desc.ridge_penalty,
+                  expected_cluster_dimensions=spec.desc.cluster_dimensions,
+                  expected_dimensions=spec.desc.dimensions,
+              )
+              write_cluster64_descriptors(desc_path,desc_meta,build)
+
+              arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=desc_path,
+                  response_targets_path=targets,
+                  response_targets_metadata_path=targets_meta,
+              )
+              if not np.array_equal(arrays.perturbations["hold"],truth_perts):
+                  raise RuntimeError("hold perturbation axis differs from scoring truth")
+              if not np.array_equal(arrays.genes,truth_genes):
+                  raise RuntimeError("gene axis differs from scoring truth")
+
+              cpu=torch.device("cpu")
+              configure_reproducible_torch(construction.seed,cpu)
+              model=HopfieldEncoder(
+                  arrays.feature_dim,
+                  construction.hidden_dim,
+                  construction.latent_dim,
+              )
+
+              checkpoint_dir=root/f"ablation/checkpoints_{label}"
+              model,history,optimizer,best_epoch,_=train_v1938_encoder(
+                  model,
+                  arrays,
+                  train_cfg,
+                  device=torch.device("cuda"),
+                  record_score=record_score,
+                  checkpoint_directory=checkpoint_dir,
+              )
+              configure_reproducible_torch(
+                  train_cfg.seed,
+                  torch.device("cuda"),
+                  fast_cuda=infer_cfg.fast_cuda,
+              )
+              predictions,coeff_predictions,attention=predict_raw_gene_readout(
+                  model,
+                  arrays,
+                  infer_cfg,
+                  device=torch.device("cuda"),
+              )
+              score=pearson_delta(predictions["hold"],truth)
+              selected=max(
+                  history,
+                  key=lambda row: row["monitor_coeff_rowwise_mean_correlation"],
+              )
+              return {
+                  "pearson_delta":float(score),
+                  "selected_epoch":int(best_epoch),
+                  "selected_tune_coeff_rowcorr":float(
+                      selected["monitor_coeff_rowwise_mean_correlation"]
+                  ),
+                  "descriptor_fit_sha256":build.metadata.descriptor_sha256["fit"],
+                  "descriptor_tune_sha256":build.metadata.descriptor_sha256["tune"],
+                  "descriptor_hold_sha256":build.metadata.descriptor_sha256["hold_proxy"],
+                  "hold_attention_entropy_mean":float(attention["hold"]["entropy_mean"]),
+                  "hold_effective_support_mean":float(
+                      attention["hold"]["effective_support_mean"]
+                  ),
+                  "hold_max_weight_mean":float(attention["hold"]["max_weight_mean"]),
+              }
+
+          r500=run_one("500")
+          print("HOPFIELD_500",json.dumps(r500,sort_keys=True),flush=True)
+          torch.cuda.empty_cache()
+          r1000=run_one("1000")
+          print("HOPFIELD_1000",json.dumps(r1000,sort_keys=True),flush=True)
+
+          summary={
+              "response_target_bundle_id":bundle_id,
+              "ctrl500":r500,
+              "ctrl1000":r1000,
+              "pearson_delta_500":r500["pearson_delta"],
+              "pearson_delta_1000":r1000["pearson_delta"],
+              "pearson_delta_change":float(
+                  r1000["pearson_delta"]-r500["pearson_delta"]
+              ),
+              "tune_coeff_rowcorr_change":float(
+                  r1000["selected_tune_coeff_rowcorr"]
+                  -r500["selected_tune_coeff_rowcorr"]
+              ),
+          }
+          Path("ablation/hopfield_direct_domain_pair.json").write_text(
+              json.dumps(summary,indent=2,sort_keys=True)
+          )
+          print("PAIRED_HOPFIELD_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print paired result
+        if: always()
+        shell: bash
+        run: cat "$GITHUB_WORKSPACE/ablation/hopfield_direct_domain_pair.json" 2>/dev/null || true
