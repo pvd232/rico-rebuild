@@ -1,0 +1,101 @@
+name: Direct MIL Historical Source Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-historical-source-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Extract exact Step02 report and historical scorer sources
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          test -f "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-historical-source-audit
+          rm -rf "$OUT"
+          mkdir -p "$OUT/meta" "$OUT/extracted"
+
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          out=Path("/home/machina/direct-mil-historical-source-audit")
+          repo_id="pvd232/k562-gwps-raw-v18"
+          release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          rel=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=out/"meta",token=False))
+          release=json.loads(rel.read_text())
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=out/"meta",token=False))
+          exact={
+            "step02_report":"experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/diagnostics/STEP02_RESULT_REPORT.json",
+            "source_runner":"experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/scripts/run_student_prior_response_gcn_direct_coeff_mil_probe.py",
+            "historical_scorer":"experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/teacher_feature_direct_coeff_mil_probe/scripts/score_direct_coeff_independent.py",
+          }
+          suffixes={
+            "historical_student_features":"student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+            "historical_family64":"reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+          }
+          found={}
+          proc=subprocess.Popen(["zstdcat",str(fs)],stdout=subprocess.PIPE,text=True)
+          assert proc.stdout
+          for line in proc.stdout:
+              row=json.loads(line); p=str(row.get("path",""))
+              for k,v in exact.items():
+                  if p==v: found[k]=row
+              for k,v in suffixes.items():
+                  if p.endswith(v): found[k]=row
+          if proc.wait()!=0: raise RuntimeError("manifest scan failed")
+          print("FOUND_ROWS",json.dumps(found,indent=2,sort_keys=True))
+          required=set(exact)|set(suffixes)
+          if set(found)!=required: raise RuntimeError(f"missing {required-set(found)}")
+          (out/"rows.json").write_text(json.dumps(found,indent=2,sort_keys=True))
+          (out/"members.txt").write_text("\n".join(f"objects/sha256/{r['content_object_sha256'][:2]}/{r['content_object_sha256']}" for r in found.values())+"\n")
+          PY
+
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          mapfile -t MEMBERS < "$OUT/members.txt"
+          cat "${PARTS[@]}" | zstd -d -c | tar -xf - -C "$OUT/extracted" "${MEMBERS[@]}"
+
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          out=Path(os.environ["OUT"]); rows=json.loads((out/"rows.json").read_text())
+          def obj(name):
+              sha=rows[name]["content_object_sha256"]
+              return out/"extracted"/"objects"/"sha256"/sha[:2]/sha
+          print("=== STEP02 REPORT ===")
+          print(obj("step02_report").read_text(errors="replace"))
+          for name in ("source_runner","historical_scorer"):
+              print(f"=== {name.upper()} ===")
+              txt=obj(name).read_text(errors="replace")
+              print(txt)
+          for name in ("historical_student_features","historical_family64"):
+              p=obj(name)
+              print("=== NPZ",name,p.stat().st_size,"===")
+              with np.load(p,allow_pickle=True) as z:
+                  print("KEYS",z.files)
+                  for k in z.files:
+                      a=np.asarray(z[k])
+                      if np.issubdtype(a.dtype,np.number):
+                          print("ARRAY",k,a.shape,a.dtype,"mean",float(a.mean()),"std",float(a.std()),"min",float(a.min()),"max",float(a.max()))
+                      else:
+                          print("ARRAY",k,a.shape,a.dtype)
+          PY
