@@ -28,6 +28,7 @@ from rico.hashing import (
     typed_array_sha256,
 )
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope, refit_splits
 
 if TYPE_CHECKING:
     from rico.domain.hopfield import HopfieldArrays
@@ -45,6 +46,7 @@ class Cluster64DescriptorMetadata(BaseModel):
 
     schema_version: Literal[1] = 1
     method: Literal["cluster64_svd_family64_v1"] = "cluster64_svd_family64_v1"
+    refit_scope: RefitScope = "fit_and_tune"
     hold_prediction_mode: Literal["linear_ridge", "knn_retrieval"] = "knn_retrieval"
     retrieval_pool: Literal["fit_only", "fit_and_tune"] = "fit_only"
     dimensions: int = Field(ge=129)
@@ -86,13 +88,19 @@ def _read_npz(path: Path) -> dict[str, np.ndarray]:
 
 def _fit_coefficient_svd_tail(
     targets: dict[str, np.ndarray],
+    *,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Fit the 64D SVD basis directly on stored control coefficients."""
+    """Fit the 64D SVD basis on the configured response-bearing splits."""
     coefficient_fit = np.asarray(targets["control_coefficients_fit"], dtype=np.float32)
     coefficient_tune = np.asarray(
         targets["control_coefficients_tune"], dtype=np.float32
     )
-    coefficient_train = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
+    coefficient_by_split = {"fit": coefficient_fit, "tune": coefficient_tune}
+    coefficient_train = np.concatenate(
+        [coefficient_by_split[split] for split in refit_splits(refit_scope)],
+        axis=0,
+    )
 
     _, _, vh = np.linalg.svd(coefficient_train, full_matrices=False)
     basis_top64 = vh[:64].T.astype(np.float32)
@@ -167,6 +175,7 @@ def _estimate_hold_svd_ridge(
     coefficient_tune: np.ndarray,
     basis_top64: np.ndarray,
     ridge_penalty: float,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> np.ndarray:
     """Predict holdout SVD projections using tuned ridge regression from control features."""
     x_fit = x_control["fit"]
@@ -198,11 +207,15 @@ def _estimate_hold_svd_ridge(
             best_score = score
             best_penalty = float(pen)
 
-    x_tr = np.concatenate([x_fit, x_tune], axis=0)
+    if refit_scope == "fit_only":
+        x_tr = x_fit
+        y_tr = coefficient_fit
+    else:
+        x_tr = np.concatenate([x_fit, x_tune], axis=0)
+        y_tr = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
     x_tr_aug = np.concatenate(
         [x_tr, np.ones((x_tr.shape[0], 1), dtype=np.float32)], axis=1
     )
-    y_tr = np.concatenate([coefficient_fit, coefficient_tune], axis=0)
 
     gram_tr = x_tr_aug.T @ x_tr_aug
     reg_tr = float(best_penalty) * np.eye(gram_tr.shape[0], dtype=np.float32)
@@ -236,6 +249,7 @@ def build_cluster64_descriptors(
     svd64_scale: float = 1.0,
     family64_scale: float = 1.3,
     ridge_penalty: float = 1.0,
+    refit_scope: RefitScope = "fit_and_tune",
     expected_cluster_dimensions: int | None = 64,
     expected_dimensions: int | None = 192,
 ) -> Cluster64DescriptorBuild:
@@ -261,7 +275,7 @@ def build_cluster64_descriptors(
         basis_top64,
         coefficient_fit,
         coefficient_tune,
-    ) = _fit_coefficient_svd_tail(targets)
+    ) = _fit_coefficient_svd_tail(targets, refit_scope=refit_scope)
 
     # 3. Extract 64D family prior
     raw_fam = _extract_family64(family)
@@ -283,10 +297,14 @@ def build_cluster64_descriptors(
             coefficient_tune=coefficient_tune,
             basis_top64=basis_top64,
             ridge_penalty=ridge_penalty,
+            refit_scope=refit_scope,
         )
 
-    # 5. Standardize 64D cluster_prob block across fit+tune with optional scale
-    clust_train = np.concatenate([cluster_prob["fit"], cluster_prob["tune"]], axis=0)
+    # 5. Standardize 64D cluster-prob block on configured refit rows.
+    clust_train = np.concatenate(
+        [cluster_prob[split] for split in refit_splits(refit_scope)],
+        axis=0,
+    )
     clust_mean = clust_train.mean(axis=0, keepdims=True).astype(np.float32)
     clust_std = np.maximum(
         clust_train.std(axis=0, keepdims=True).astype(np.float32), 1e-6
@@ -300,10 +318,18 @@ def build_cluster64_descriptors(
 
     # 6. Standardize 64D SVD tail block with optional scale
     raw_proj = {"fit": proj_fit, "tune": proj_tune, "hold": proj_hold}
-    std_proj = _standardize(raw_proj, scale=float(svd64_scale))
+    std_proj = _standardize(
+        raw_proj,
+        scale=float(svd64_scale),
+        refit_scope=refit_scope,
+    )
 
     # 7. Normalize 64D family64 with scaling factor
-    std_fam = _standardize(raw_fam, scale=float(family64_scale))
+    std_fam = _standardize(
+        raw_fam,
+        scale=float(family64_scale),
+        refit_scope=refit_scope,
+    )
 
     # 8. Concatenate into query space: [cluster_prob | SVD tail | family64]
     feature = {
@@ -340,6 +366,7 @@ def build_cluster64_descriptors(
         fit_count=int(feature["feature_fit"].shape[0]),
         tune_count=int(feature["feature_tune"].shape[0]),
         hold_count=int(feature["feature_hold_proxy"].shape[0]),
+        refit_scope=refit_scope,
         hold_prediction_mode=method,
         retrieval_pool=retrieval_pool,
         fit_perturbations_sha256=ordered_strings_sha256(
