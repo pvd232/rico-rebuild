@@ -203,15 +203,21 @@ jobs:
           else:
               print("REUSE_SHARED_MULTIPLEX_PRIORS",flush=True)
 
-          blocks={**base_blocks}
-          for name,path in grn_paths.items():
-              blocks[name]=load_prior_build(path,catalog=catalog)
-
           source_names=(
               "gene_family","protein_domains","subcellular","corum",
               "pathway_hallmark","ppi_spectral",
               "grn_ppr_src","grn_ppr_snk","grn_ripple",
           )
+          blocks={
+              name:base_blocks[name]
+              for name in (
+                  "gene_family","protein_domains","subcellular","corum",
+                  "pathway_hallmark","ppi_spectral",
+              )
+          }
+          for name,path in grn_paths.items():
+              blocks[name]=load_prior_build(path,catalog=catalog)
+
           penalties={
               "gene_family":1.0,
               "protein_domains":1.0,
