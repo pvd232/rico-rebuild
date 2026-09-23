@@ -1,0 +1,65 @@
+name: Cancel and Clean RICO L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/cancel-clean-rico-l4.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel active 2000/2500 run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          gh api -X POST "repos/$REPO/actions/runs/35909115923/force-cancel" ||           gh api -X POST "repos/$REPO/actions/runs/35909115923/cancel" || true
+
+  cleanup:
+    needs: cancel
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - name: Inspect and clear stale GPU compute processes
+        shell: bash
+        run: |
+          set -euxo pipefail
+          echo "=== BEFORE ==="
+          nvidia-smi
+          nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader || true
+
+          # The RICO L4 runner is dedicated to this workload. Any remaining
+          # compute process after the cancelled Actions job is stale.
+          mapfile -t PIDS < <(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null | tr -d ' ' | grep -E '^[0-9]+$' || true)
+          if [ "${#PIDS[@]}" -gt 0 ]; then
+            for PID in "${PIDS[@]}"; do
+              echo "GPU PID $PID"
+              ps -fp "$PID" || true
+              tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null || true
+              echo
+            done
+            kill -TERM "${PIDS[@]}" || true
+            sleep 5
+            mapfile -t REMAIN < <(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/null | tr -d ' ' | grep -E '^[0-9]+$' || true)
+            if [ "${#REMAIN[@]}" -gt 0 ]; then
+              kill -KILL "${REMAIN[@]}" || true
+              sleep 2
+            fi
+          fi
+
+          # Remove only the partial 2500 descendant directory. The completed
+          # 2000 response stack and the 2500 control-state checkpoint remain.
+          rm -rf /home/machina/rico-controlstate-stopping-experiment/candidates/2500
+
+          echo "=== AFTER ==="
+          nvidia-smi
+          nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader || true
