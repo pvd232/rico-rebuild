@@ -37,6 +37,7 @@ from rico.hashing import (
     typed_array_sha256,
 )
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope
 
 
 class ResponseCoordinateDiagnostics(BaseModel):
@@ -120,6 +121,7 @@ class HoldShiftRidgeDiagnostics(BaseModel):
     method: Literal["control_state_ridge_fit_tune_selected"] = (
         "control_state_ridge_fit_tune_selected"
     )
+    refit_scope: RefitScope = "fit_and_tune"
     fit_response_rows: int = Field(gt=0)
     tune_response_rows: int = Field(gt=0)
     hold_response_rows: Literal[0] = 0
@@ -929,13 +931,20 @@ def _predict_hold_shift(
             best_score = score
             best_penalty = penalty
 
+    if config.refit_scope == "fit_only":
+        refit_x = descriptors.fit
+        refit_y = fit_shift
+    else:
+        refit_x = np.concatenate((descriptors.fit, descriptors.tune), axis=0)
+        refit_y = np.concatenate((fit_shift, tune_shift), axis=0)
     hold = _ridge_predict(
-        np.concatenate((descriptors.fit, descriptors.tune), axis=0),
-        np.concatenate((fit_shift, tune_shift), axis=0),
+        refit_x,
+        refit_y,
         descriptors.hold,
         best_penalty,
     )
     return hold, HoldShiftRidgeDiagnostics(
+        refit_scope=config.refit_scope,
         fit_response_rows=fit_shift.shape[0],
         tune_response_rows=tune_shift.shape[0],
         control_state_component_count=descriptors.fit.shape[1],
