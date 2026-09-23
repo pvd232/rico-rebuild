@@ -74,6 +74,21 @@ jobs:
             | xargs -0 -r sha256sum \
             | grep '^1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5 ' || true
 
+          echo "===== RICO CANONICAL INPUTS ====="
+          for P in \
+            /home/machina/rico/inputs/regenerated/response_target_bundle.npz \
+            /home/machina/rico/inputs/regenerated/global_control_scoring_truth.npz \
+            /home/machina/rico/inputs/regenerated/family64.npz \
+            /home/machina/rico/experiments/rotation_free_response_targets/response_target_bundle.npz; do
+            if [ -f "$P" ]; then
+              echo "FOUND_RICO $P"
+              stat -c '%s bytes' "$P"
+              sha256sum "$P"
+            else
+              echo "MISSING_RICO $P"
+            fi
+          done
+
           echo "===== FIND SHA proto_identity ====="
           find /home/machina/rico -type f -name '*.npz' -size -5M -size +3M -print0 2>/dev/null \
             | xargs -0 -r sha256sum \
