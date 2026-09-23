@@ -14,20 +14,19 @@ permissions:
 jobs:
   parity:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
-      - name: Compare two- vs five-covariate cNMF
+      - name: Rebuild historical control matrix and cNMF
         shell: bash
         run: |
           set -euxo pipefail
           PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
           from pathlib import Path
-          import json
           import numpy as np
           import torch
 
@@ -41,106 +40,129 @@ jobs:
 
           root=Path("/home/machina/rico")
 
-          # Resolve current accepted slim atlas and panel from visible local artifacts.
-          slim_candidates=[]
-          for base in (root/"inputs", root/"experiments"):
-              if base.exists():
-                  slim_candidates.extend(base.rglob("slim.h5ad"))
-                  slim_candidates.extend(base.rglob("*slim*.h5ad"))
-          slim_candidates=sorted(set(slim_candidates), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True)
-          if not slim_candidates:
-              raise RuntimeError("no slim H5AD found")
-          slim=slim_candidates[0]
-          print("SLIM",slim)
+          def newest(paths):
+              vals=sorted(set(paths),key=lambda p:(p.stat().st_mtime,str(p)),reverse=True)
+              if not vals: raise RuntimeError("candidate set empty")
+              return vals[0]
 
-          panel_candidates=[]
-          for base in (root/"inputs", root/"experiments"):
+          slim=newest(list((root/"experiments").rglob("*slim*.h5ad")))
+          raw_candidates=[]
+          for base in (root/"inputs",root/"experiments"):
               if base.exists():
-                  panel_candidates.extend(base.rglob("control_program_gene_panel.json"))
+                  raw_candidates.extend(base.rglob("K562_essential_raw_singlecell_01.h5ad"))
+                  raw_candidates.extend(base.rglob("*essential*raw*.h5ad"))
+          raw=newest(raw_candidates)
+          panel_candidates=[]
+          for base in (root/"inputs",root/"experiments"):
+              if base.exists(): panel_candidates.extend(base.rglob("control_program_gene_panel.json"))
           good=[]
-          for p in sorted(set(panel_candidates), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True):
+          for p in sorted(set(panel_candidates),key=lambda p:(p.stat().st_mtime,str(p)),reverse=True):
               try:
-                  model=ControlProgramPanel.model_validate_json(p.read_text())
-                  good.append((p,model))
+                  good.append((p,ControlProgramPanel.model_validate_json(p.read_text())))
               except Exception:
                   pass
-          if not good:
-              raise RuntimeError("no valid ControlProgramPanel JSON found")
+          if not good: raise RuntimeError("no valid control panel")
           panel_path,panel=good[0]
-          print("PANEL",panel_path)
-          print("PANEL_CELLS",panel.fitted_cell_count,"PANEL_GENES",panel.selected_gene_count)
+          print("SLIM",slim)
+          print("RAW",raw)
+          print("CURRENT_PANEL",panel_path)
 
-          with FastH5ADLoader(slim) as atlas:
-              print("OBS_KEYS",sorted(atlas.obs_keys))
-              required={"gene","S_score","G2M_score","log_umi","mitopercent"}
-              missing=required.difference(atlas.obs_keys)
-              if missing:
-                  raise RuntimeError(f"slim atlas missing historical covariates: {sorted(missing)}")
-              labels=atlas.read_obs_column("gene").astype(str)
-              rows=np.flatnonzero(labels==panel.control_label).astype(np.int64)
-              if rows.size!=panel.fitted_cell_count:
-                  raise RuntimeError(f"control row count mismatch {rows.size} != {panel.fitted_cell_count}")
-              ids=atlas.obs_names[rows].astype(str)
-              genes=tuple(sorted(panel.selected_gene_ids))
-              selected=atlas.read_selected(row_idx=rows,gene_ids=genes)
+          with FastH5ADLoader(raw) as a:
+              print("RAW_OBS_KEYS",sorted(a.obs_keys))
+              print("RAW_VAR_KEYS",sorted(a.var_keys))
+              required_obs={"gene","S_score","G2M_score","log_umi","mitopercent","qc_pass_minimal"}
+              missing=required_obs.difference(a.obs_keys)
+              if missing: raise RuntimeError(f"raw missing required historical obs: {sorted(missing)}")
+              if "in_ctrl_hvg" not in a.var_keys:
+                  raise RuntimeError("raw atlas lacks historical in_ctrl_hvg flag")
+              raw_labels=a.read_obs_column("gene").astype(str)
+              qc=np.asarray(a.read_obs_column("qc_pass_minimal"),dtype=bool)
+              hist_raw_rows=np.flatnonzero((raw_labels=="non-targeting") & qc).astype(np.int64)
+              raw_ids=a.obs_names[hist_raw_rows].astype(str)
+              hist_mask=np.asarray(a.read_var_column("in_ctrl_hvg"),dtype=bool)
+              hist_genes=np.asarray(a.var_names,dtype=str)[hist_mask]
+              hist_genes=np.asarray(sorted(hist_genes.tolist()),dtype=str)
+              print("HIST_ROWS",hist_raw_rows.size,"HIST_GENES",hist_genes.size)
+              obs_by_id={str(a.obs_names[i]):i for i in hist_raw_rows}
+              raw_cov={}
+              for key in ("S_score","G2M_score","log_umi","mitopercent"):
+                  raw_cov[key]=np.asarray(a.read_obs_column(key)[hist_raw_rows],dtype=np.float32)
+
+          current_genes=np.asarray(panel.selected_gene_ids,dtype=str)
+          hset=set(hist_genes.tolist()); cset=set(current_genes.tolist())
+          print("GENE_PARITY",
+                "intersection",len(hset&cset),
+                "historical_only",len(hset-cset),
+                "current_only",len(cset-hset),
+                "same_set",hset==cset)
+          print("GENE_EXAMPLES_HIST_ONLY",sorted(hset-cset)[:20])
+          print("GENE_EXAMPLES_CURRENT_ONLY",sorted(cset-hset)[:20])
+
+          with FastH5ADLoader(slim) as a:
+              slim_labels=a.read_obs_column("gene").astype(str)
+              slim_rows=np.flatnonzero(slim_labels=="non-targeting").astype(np.int64)
+              slim_ids=a.obs_names[slim_rows].astype(str)
+              if set(slim_ids.tolist())!=set(raw_ids.tolist()):
+                  print("CELL_SET_DIFF",
+                        "slim",len(slim_ids),"raw_hist",len(raw_ids),
+                        "intersection",len(set(slim_ids.tolist())&set(raw_ids.tolist())))
+                  raise RuntimeError("slim control cell set differs from historical qc-minimal controls")
+              raw_position={cid:i for i,cid in enumerate(raw_ids.tolist())}
+              order=np.asarray([raw_position[cid] for cid in slim_ids.tolist()],dtype=np.int64)
+              selected=a.read_selected(row_idx=slim_rows,gene_ids=tuple(hist_genes.tolist()))
               if selected.missing_gene_ids:
-                  raise RuntimeError(f"missing genes {selected.missing_gene_ids[:8]}")
+                  raise RuntimeError(f"slim missing historical control genes: {selected.missing_gene_ids[:8]}")
               x=np.asarray(selected.values,dtype=np.float32,order="C")
-              # Reproduce historical IEG_CORE score from current panel declaration.
+              symbols=a.read_var_column("gene_name").astype(str)
               symbol_to_indices={}
-              symbols=atlas.read_var_column("gene_name").astype(str)
-              for i,s in enumerate(symbols):
-                  symbol_to_indices.setdefault(s,[]).append(i)
+              for i,s in enumerate(symbols): symbol_to_indices.setdefault(s,[]).append(i)
               present=[s for s in panel.immediate_early_genes if len(symbol_to_indices.get(s,()))==1]
               cols=np.asarray([symbol_to_indices[s][0] for s in present],dtype=np.int64)
-              ieg=atlas.read_X_rows_cols(row_idx=rows,col_idx=cols).astype(np.float32).mean(axis=1)
-              obs={
-                  "S_score":atlas.read_obs_column("S_score")[rows].astype(np.float32),
-                  "G2M_score":atlas.read_obs_column("G2M_score")[rows].astype(np.float32),
-                  "log_umi":atlas.read_obs_column("log_umi")[rows].astype(np.float32),
-                  "mitopercent":atlas.read_obs_column("mitopercent")[rows].astype(np.float32),
-                  "IEG_score":ieg,
-              }
+              ieg=a.read_X_rows_cols(row_idx=slim_rows,col_idx=cols).astype(np.float32).mean(axis=1)
+
+          cov={
+              "S_score":raw_cov["S_score"][order],
+              "G2M_score":raw_cov["G2M_score"][order],
+              "log_umi":raw_cov["log_umi"][order],
+              "mitopercent":raw_cov["mitopercent"][order],
+              "IEG_score":ieg,
+          }
 
           def z(v):
               a=np.asarray(v,dtype=np.float32).reshape(-1)
               return ((a-a.mean())/(a.std()+1e-6)).astype(np.float32)
+          def residual(names):
+              C=np.stack([z(cov[n]) for n in names],axis=1).astype(np.float32)
+              D=np.concatenate([C,np.ones((C.shape[0],1),dtype=np.float32)],axis=1)
+              beta=np.linalg.pinv(D.T@D).astype(np.float32)@(D.T@x)
+              r=np.nan_to_num(x-D@beta,nan=0.0,posinf=0.0,neginf=0.0).astype(np.float32)
+              shift=np.where(r.min(0)<0,-r.min(0),0).astype(np.float32)
+              return (r+shift).astype(np.float32)
 
-          def residual(cov_names):
-              cov=np.stack([z(obs[name]) for name in cov_names],axis=1).astype(np.float32)
-              design=np.concatenate([cov,np.ones((cov.shape[0],1),dtype=np.float32)],axis=1)
-              beta=np.linalg.pinv(design.T@design).astype(np.float32)@(design.T@x)
-              r=np.nan_to_num(x-design@beta,nan=0.0,posinf=0.0,neginf=0.0).astype(np.float32)
-              shift=np.where(r.min(axis=0)<0.0,-r.min(axis=0),0.0).astype(np.float32)
-              return (r+shift).astype(np.float32), beta, shift
-
-          two=("mitopercent","IEG_score")
-          five=("S_score","G2M_score","log_umi","mitopercent","IEG_score")
-          matrices={}
-          for name,covs in (("CURRENT_TWO",two),("HISTORICAL_FIVE",five)):
-              r,beta,shift=residual(covs)
-              matrices[name]=r
-              print("RESID",name,"covariates",covs,"shape",r.shape,
-                    "mean",float(r.mean()),"std",float(r.std()),
-                    "shift_mean",float(shift.mean()),"shift_max",float(shift.max()))
-          diff=matrices["CURRENT_TWO"]-matrices["HISTORICAL_FIVE"]
-          print("RESID_DIFF_RMSE",float(np.sqrt(np.mean(diff*diff))),
-                "MAX",float(np.max(np.abs(diff))),
-                "CORR",float(np.corrcoef(matrices["CURRENT_TWO"].ravel(),matrices["HISTORICAL_FIVE"].ravel())[0,1]))
+          matrices={
+              "CURRENT_TWO_ON_HIST_AXES":residual(("mitopercent","IEG_score")),
+              "HISTORICAL_FIVE":residual(("S_score","G2M_score","log_umi","mitopercent","IEG_score")),
+          }
+          for name,m in matrices.items():
+              print("RESID",name,m.shape,"mean",float(m.mean()),"std",float(m.std()),
+                    "min",float(m.min()),"max",float(m.max()))
+          d=matrices["CURRENT_TWO_ON_HIST_AXES"]-matrices["HISTORICAL_FIVE"]
+          print("RESID_DIFF","rmse",float(np.sqrt(np.mean(d*d))),
+                "max",float(np.max(np.abs(d))),
+                "corr",float(np.corrcoef(matrices["CURRENT_TWO_ON_HIST_AXES"].ravel(),matrices["HISTORICAL_FIVE"].ravel())[0,1]))
 
           config=ControlProgramBankConfig()
           print("CONFIG",config.model_dump())
-          device=torch.device("cuda")
-          for name in ("CURRENT_TWO","HISTORICAL_FIVE"):
+          for name in ("CURRENT_TWO_ON_HIST_AXES","HISTORICAL_FIVE"):
               configure_cuda_determinism(config.random_seed)
-              values=torch.from_numpy(matrices[name]).to(device=device,dtype=torch.float32)
-              fit=_fit_control_programs_tensor(values,config)
+              vals=torch.from_numpy(matrices[name]).to("cuda",dtype=torch.float32)
+              fit=_fit_control_programs_tensor(vals,config)
               print("FIT",name,
                     "realized_rank",fit.programs.shape[1],
                     "coverage",fit.run_coverage.astype(float).tolist(),
                     "coverage_mean",float(fit.run_coverage.mean()),
                     "coverage_min",float(fit.run_coverage.min()),
                     "completed_iterations",fit.completed_iterations)
-              del values
+              del vals
               torch.cuda.empty_cache()
           PY
