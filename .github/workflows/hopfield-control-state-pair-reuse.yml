@@ -38,6 +38,21 @@ jobs:
           set -euxo pipefail
           ROOT=/home/machina/rico-hopfield-ctrl500-vs-1000
           cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          p=Path("src/rico/commands/run_ctrl19_substitution_hopfield.py")
+          s=p.read_text()
+          s=s.replace(
+              "ctrl_result = execution.run(ctrl_plan, repository_root=root)",
+              "ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories=frozenset({source.repository}))",
+          )
+          s=s.replace(
+              "hopfield_result = execution.run(hopfield_plan, repository_root=root)",
+              "hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories=frozenset({source.repository}))",
+          )
+          p.write_text(s)
+          PY
+
           cat > ablation/baseline_via_v9.yaml <<'YAML'
           schema_version: 1
           pipeline_id: cluster64_hopfield
