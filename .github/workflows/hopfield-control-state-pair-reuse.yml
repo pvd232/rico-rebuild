@@ -44,26 +44,10 @@ jobs:
           from pathlib import Path
           p=Path("src/rico/experiments/cluster64_hopfield.py")
           s=p.read_text()
-          old='''    evaluation_inputs: dict = {
-        "model": training.outputs["model"],
-        "test": sources.benchmark_test or sources.scoring_truth,
-        "response_targets_metadata": sources.response_targets_metadata,
-        "scoring_truth": sources.scoring_truth,
-        "candidate_predictions": inference.outputs["predictions"],
-    }
-'''
-          new='''    evaluation_inputs: dict = {
-        "model": training.outputs["model"],
-        "response_targets_metadata": sources.response_targets_metadata,
-        "scoring_truth": sources.scoring_truth,
-        "candidate_predictions": inference.outputs["predictions"],
-    }
-    if sources.benchmark_test is not None:
-        evaluation_inputs["test"] = sources.benchmark_test
-'''
-          if old not in s:
-              raise RuntimeError("cluster64 evaluation input block not found")
-          p.write_text(s.replace(old,new))
+          needle='        "test": sources.benchmark_test or sources.scoring_truth,\n'
+          if needle not in s:
+              raise RuntimeError("redundant test alias not found")
+          p.write_text(s.replace(needle,""))
           PY
           PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
           from pathlib import Path
