@@ -61,24 +61,61 @@ jobs:
             test -f "$ROOT/$INPUT"
           done
 
-          SOURCE_RUN=""
-          RUN_ROOT=/home/machina/rico/experiments/k562_response_reconstruction_from_control_bank/runs/canonical
-          while IFS= read -r RUN; do
-            COORD=$(find "$RUN/artifacts/build_response_coordinates" -type f -name response_coordinates.npz -print -quit 2>/dev/null || true)
-            STATE=$(find "$RUN/artifacts/build_control_state_projection" -type f -name control_state.npz -print -quit 2>/dev/null || true)
-            if [ -n "$COORD" ] && [ -n "$STATE" ]; then
-              SOURCE_RUN="$RUN"
-              break
-            fi
-          done < <(find "$RUN_ROOT" -mindepth 1 -maxdepth 1 -type d -print | sort -r)
-          test -n "$SOURCE_RUN"
-          COORD=$(find "$SOURCE_RUN/artifacts/build_response_coordinates" -type f -name response_coordinates.npz -print -quit)
-          STATE=$(find "$SOURCE_RUN/artifacts/build_control_state_projection" -type f -name control_state.npz -print -quit)
-          echo "Using response/control run: $SOURCE_RUN"
-          echo "Using response coordinates: $COORD"
-          echo "Using control state: $STATE"
-          cp -al "$COORD" "$ROOT/inputs/direct_mil_exact/response_coordinates.npz"
-          cp -al "$STATE" "$ROOT/inputs/direct_mil_exact/control_state.npz"
+          ROOT="$ROOT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          import numpy as np
+
+          workspace=Path(os.environ["ROOT"])
+          target_path=workspace/"inputs/regenerated/coefficient_targets.npz"
+          with np.load(target_path,allow_pickle=False) as z:
+              target=np.asarray(z["response_decoder"],dtype=np.float32)
+
+          matches=[]
+          scanned=0
+          for path in Path("/home/machina/rico/experiments").rglob("response_coordinates.npz"):
+              scanned += 1
+              try:
+                  with np.load(path,allow_pickle=False) as z:
+                      if "decoder" not in z.files:
+                          continue
+                      candidate=np.asarray(z["decoder"],dtype=np.float32)
+                  if candidate.shape != target.shape:
+                      continue
+                  max_abs=float(np.max(np.abs(candidate-target)))
+                  same=bool(np.array_equal(candidate,target))
+                  close=bool(np.allclose(candidate,target,rtol=0.0,atol=1e-7))
+                  print("DECODER_CANDIDATE",path,"exact",same,"close",close,"max_abs",max_abs)
+                  if not close:
+                      continue
+                  run=path
+                  while run.name != "artifacts" and run.parent != run:
+                      run=run.parent
+                  if run.name != "artifacts":
+                      continue
+                  run_root=run.parent
+                  states=list((run_root/"artifacts"/"build_control_state_projection").rglob("control_state.npz"))
+                  if len(states) != 1:
+                      print("MATCH_WITHOUT_UNIQUE_CONTROL_STATE",run_root,len(states))
+                      continue
+                  matches.append((path.stat().st_mtime,path,states[0],run_root))
+              except Exception as exc:
+                  print("DECODER_SCAN_ERROR",path,repr(exc))
+          print("DECODER_SCAN_COUNT",scanned,"COHERENT_MATCHES",len(matches))
+          if not matches:
+              raise RuntimeError("no response-coordinate/control-state run matches current coefficient decoder")
+          matches.sort(key=lambda row:(row[0],str(row[1])),reverse=True)
+          _mtime,coord,state,run_root=matches[0]
+          print("SELECTED_COHERENT_RUN",run_root)
+          print("SELECTED_RESPONSE_COORDINATES",coord)
+          print("SELECTED_CONTROL_STATE",state)
+          target_dir=workspace/"inputs/direct_mil_exact"
+          for source,name in ((coord,"response_coordinates.npz"),(state,"control_state.npz")):
+              destination=target_dir/name
+              if destination.exists():
+                  destination.unlink()
+              os.link(source,destination)
+          PY
 
           BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
           BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
