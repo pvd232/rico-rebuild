@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from viper import execution
@@ -70,6 +70,7 @@ DEFAULT_RESPONSE_TARGETS_METADATA = Path(
 EVALUATION_REPORT_PATH = Path(
     "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
 )
+RunSelection = str | Path
 
 
 def _cloud_destination(root: Path) -> ViperCloudDestination:
@@ -112,20 +113,35 @@ def _resolved_run_path(root: Path, selected: Path) -> Path:
     return path
 
 
+def _run_id_from_reference_text(selected: str) -> str:
+    """Return the Viper run ID encoded in a path or cloud run reference."""
+    normalized = selected.rstrip("/")
+    reference_path = PurePosixPath(normalized)
+    if reference_path.name == "resolved.yaml":
+        return reference_path.parent.name
+    return reference_path.name
+
+
 def _reuse_run_reference(
-    root: Path, selected: Path
+    root: Path, selected: RunSelection
 ) -> tuple[str, ResolvedRunRef, dict[str, Any]]:
     """Resolve one completed Viper run and return its ID, reference, and cloud ref."""
-    path = _resolved_run_path(root, selected)
-    reference = execution.resolve_run_reference(root, path)
+    selected_text = str(selected)
+    if selected_text.startswith("viper://"):
+        reference = execution.resolve_run_reference(root, selected_text)
+        run_id = _run_id_from_reference_text(selected_text)
+    else:
+        path = _resolved_run_path(root, Path(selected_text))
+        reference = execution.resolve_run_reference(root, path)
+        run_id = path.parent.name
     return (
-        path.parent.name,
+        run_id,
         reference,
         _cloud_backed_reference_from_ref(root, reference),
     )
 
 
-def _require_stored_multiplex_run(selected: Path | None) -> Path:
+def _require_stored_multiplex_run(selected: RunSelection | None) -> RunSelection:
     """Require a stored family64 producer run before benchmark execution."""
     if selected is None:
         raise ValueError(
@@ -293,11 +309,11 @@ def execute_cluster64_pipeline(  # noqa: C901
     experiment_id: str = DEFAULT_EXPERIMENT_ID,
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
-    coefficient_run: Path | None = None,
-    response_base_run: Path | None = None,
-    multiplex_run: Path | None = None,
-    ctrl19_run: Path | None = None,
-    response_bundle_run: Path | None = None,
+    coefficient_run: RunSelection | None = None,
+    response_base_run: RunSelection | None = None,
+    multiplex_run: RunSelection | None = None,
+    ctrl19_run: RunSelection | None = None,
+    response_bundle_run: RunSelection | None = None,
     benchmark_id: str = DEFAULT_BENCHMARK_ID,
     threshold: float = 0.0,
 ) -> dict[str, Any]:
@@ -637,11 +653,11 @@ def main() -> None:
     parser.add_argument("--device", choices=["cpu", "cuda", "mps"], default="mps")
     parser.add_argument("--response-targets", type=Path)
     parser.add_argument("--response-targets-metadata", type=Path)
-    parser.add_argument("--coefficient-run", type=Path)
-    parser.add_argument("--response-base-run", type=Path)
-    parser.add_argument("--multiplex-run", type=Path)
-    parser.add_argument("--ctrl19-run", type=Path)
-    parser.add_argument("--response-bundle-run", type=Path)
+    parser.add_argument("--coefficient-run")
+    parser.add_argument("--response-base-run")
+    parser.add_argument("--multiplex-run")
+    parser.add_argument("--ctrl19-run")
+    parser.add_argument("--response-bundle-run")
     parser.add_argument("--benchmark-id", default=DEFAULT_BENCHMARK_ID)
     parser.add_argument("--threshold", type=float, default=0.0)
     parser.add_argument(

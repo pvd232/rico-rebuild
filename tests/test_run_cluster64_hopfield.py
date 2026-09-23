@@ -8,11 +8,13 @@ from typing import cast
 import pytest
 from viper.authoring import input as viper_input
 from viper.execution.results import RunResult
+from viper.references import GcsFileRef, ResolvedRunRef
 
 from rico.commands.run_cluster64_hopfield import (
     EVALUATION_REPORT_PATH,
     _find_pearson_delta_report,
     _require_stored_multiplex_run,
+    _reuse_run_reference,
 )
 from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
 from rico.experiments.response_targets import (
@@ -163,6 +165,44 @@ def test_cluster64_runner_requires_stored_multiplex_family64_run() -> None:
     selected = Path("experiments/family64/runs/canonical/01ABC/resolved.yaml")
 
     assert _require_stored_multiplex_run(selected) == selected
+
+
+def test_cluster64_runner_reuses_viper_cloud_run_uri(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    selected = (
+        "viper://pvd232/rico_rebuild@"
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"
+        "experiments/family64/runs/canonical/01ABC/resolved.yaml"
+    )
+    calls: list[object] = []
+    reference = ResolvedRunRef(
+        sha256="b" * 64,
+        bytes=7,
+        stored_at=GcsFileRef(
+            bucket="bucket",
+            owner="pvd232",
+            workspace="rico_rebuild",
+            revision="c" * 64,
+            path="experiments/family64/runs/canonical/01ABC/resolved.yaml",
+        ),
+    )
+
+    def resolve_run_reference(root: Path, source: object) -> ResolvedRunRef:
+        calls.append(source)
+        return reference
+
+    monkeypatch.setattr(
+        "rico.commands.run_cluster64_hopfield.execution.resolve_run_reference",
+        resolve_run_reference,
+    )
+
+    run_id, resolved, cloud_ref = _reuse_run_reference(tmp_path, selected)
+
+    assert calls == [selected]
+    assert run_id == "01ABC"
+    assert resolved == reference
+    assert cloud_ref["stored_at"]["kind"] == "gcs"
 
 
 def test_response_bundle_extraction_inputs_match_viper_stage_keys() -> None:

@@ -1,0 +1,701 @@
+schema_version: 1
+manifest_id: promoted_sota
+promoted_sota:
+  benchmark_id: cluster64_hopfield_fit_only_control_clusters_direct_whiten
+  benchmark_spec: benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml
+  experiment_id: k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered
+  experiment_spec: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/spec.yaml
+  variant_id: cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600
+  variant_spec: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/variants/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600.spec.yaml
+  promoted_run_id: 01M350EMYD91KJJWN5KW54PMVX
+  promoted_run: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/resolved.yaml
+  pearson_delta: 0.5796891155213239
+  rounded_pearson_delta: 0.58
+  promoted_run_uri: viper://pvd232/rico_rebuild@7f5eef22d98bc44a0cfc6043489a88576bf9635b64c20979d8f5c731cc1c9dd7/experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/resolved.yaml
+command:
+  module: rico.commands.sota
+  default_invocation: python -m rico.commands.sota --root /Users/machina/Developer/ChatGPT/mantra-rebuild
+    --device mps
+  dry_run_invocation: python -m rico.commands.sota --root /Users/machina/Developer/ChatGPT/mantra-rebuild
+    --dry-run
+  validation_invocation: python -m rico.commands.sota --root /Users/machina/Developer/ChatGPT/mantra-rebuild
+    --validate-manifest
+command_defaults:
+  device: mps
+  execution_threshold: 0.0
+  reported_threshold: 0.58
+run_inputs:
+  multiplex_run: viper://pvd232/rico_rebuild@70ad04b37226b62330a3806cbbfd30e66b3448d1f3a4768c66b530f20329597c/experiments/k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered/runs/multiplex_closed_form/01M342B45VQG4ST2Z4B99F5239/resolved.yaml
+  ctrl19_run: viper://pvd232/rico_rebuild@e3410b0370546f19ab600cbad5fca102955e554eef4fbd2f23b3eee69b118e4a/experiments/k562_control_state_holdout_unrotated_direct_whiten_scratch_centered/runs/canonical/01M34Z9Q3G6FXR9N79D0FXC5T8/resolved.yaml
+  response_bundle_run: viper://pvd232/rico_rebuild@03f856e58c0dd525ce3cace1e62240315b52a7f768f429e1707f1db7e9a795ec/experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml
+artifact_inventory:
+- name: promoted_benchmark_spec
+  kind: benchmark_spec
+  path: benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml
+- name: promoted_experiment_spec
+  kind: experiment_spec
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/spec.yaml
+- name: promoted_variant_spec
+  kind: variant_spec
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/variants/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600.spec.yaml
+- name: promoted_hopfield_run
+  kind: resolved_run
+  run_id: 01M350EMYD91KJJWN5KW54PMVX
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/resolved.yaml
+  viper_uri: viper://pvd232/rico_rebuild@7f5eef22d98bc44a0cfc6043489a88576bf9635b64c20979d8f5c731cc1c9dd7/experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/resolved.yaml
+- name: promoted_pearson_delta_report
+  kind: metric_report
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json
+  metric: PearsonDelta
+  pearson_delta: 0.5796891155213239
+  prediction_file_sha256: d2e9bce412ec2a358d49d3a0b8b6e259132d1b2ec8e31334a796bf824f45346a
+  prediction_sha256: c6ed0a4123d04607cd27c5dbc38e135fa62237c84b53ad63e3c7a88871877289
+  response_target_bundle_id: 7853ef8ef0972f6e0adf42b4c94b4648c4298891157e27bcaec5687316705cb2
+- name: multiplex_family64_run
+  kind: resolved_run
+  run_id: 01M342B45VQG4ST2Z4B99F5239
+  path: experiments/k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered/runs/multiplex_closed_form/01M342B45VQG4ST2Z4B99F5239/resolved.yaml
+  viper_uri: viper://pvd232/rico_rebuild@70ad04b37226b62330a3806cbbfd30e66b3448d1f3a4768c66b530f20329597c/experiments/k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered/runs/multiplex_closed_form/01M342B45VQG4ST2Z4B99F5239/resolved.yaml
+- name: ctrl19_holdout_run
+  kind: resolved_run
+  run_id: 01M34Z9Q3G6FXR9N79D0FXC5T8
+  path: experiments/k562_control_state_holdout_unrotated_direct_whiten_scratch_centered/runs/canonical/01M34Z9Q3G6FXR9N79D0FXC5T8/resolved.yaml
+  viper_uri: viper://pvd232/rico_rebuild@e3410b0370546f19ab600cbad5fca102955e554eef4fbd2f23b3eee69b118e4a/experiments/k562_control_state_holdout_unrotated_direct_whiten_scratch_centered/runs/canonical/01M34Z9Q3G6FXR9N79D0FXC5T8/resolved.yaml
+- name: response_bundle_run
+  kind: resolved_run
+  run_id: 01M3505RBVD06KBSXXWYFAG6SK
+  path: experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml
+  viper_uri: viper://pvd232/rico_rebuild@03f856e58c0dd525ce3cace1e62240315b52a7f768f429e1707f1db7e9a795ec/experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml
+- name: build_cluster64_descriptors.ctrl19_holdout
+  kind: stage_input
+  stage_id: build_cluster64_descriptors
+  input_name: ctrl19_holdout
+  path: inputs/control_state/ctrl19_holdout.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 2d1f75da93e408f6b93fbc9078f1830f09fb8aca31e2ff63089d78cb48750f11
+  pointer_bytes: 594
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: a04ba4ab03bc503b6c0f115b3deaadad1c10dbf2a1a4e04157acf3a9b84a9ea6
+    path: .viper/pointers/e4d42a6aa3fc63c2d47fed608f3082bdf057e921f4943a73fc3537234ba8d407/predict_ctrl19_holdout/ctrl19_holdout.pointer.yaml
+- name: build_cluster64_descriptors.family64
+  kind: stage_input
+  stage_id: build_cluster64_descriptors
+  input_name: family64
+  path: inputs/hopfield/family64.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 72f3add5d1a4ffb809d34719411a71e8e67ad2c4261eebb82cc659bb9b8bec9c
+  pointer_bytes: 606
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: d9836b17b4f259232ba8f298b804386ef0044235fd50cc6d35dc9a39e9d6e0ae
+    path: .viper/pointers/1cda2fe82d4919930e6dd6ceb031ca1657095be0c84f574d7f6c708a2df745d0/build_multiplex_family64/prior.pointer.yaml
+- name: build_cluster64_descriptors.response_targets
+  kind: stage_input
+  stage_id: build_cluster64_descriptors
+  input_name: response_targets
+  path: inputs/hopfield/response_target_bundle.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 5b8a6fec12daf0aabd68d6c2ac6693d9c83b99fc1a1bf0e5dae4dbc713a73c68
+  pointer_bytes: 621
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: f2abd625fdd4a4beeb2e9a00e0a550da5bcfc6d0980c441c64c385f3b2cacb16
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle.pointer.yaml
+- name: build_cluster64_descriptors.cluster64_descriptors
+  kind: stage_output
+  stage_id: build_cluster64_descriptors
+  output_name: cluster64_descriptors
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/build_cluster64_descriptors/cluster64_descriptors/descriptors/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600_cluster_descriptor.npz
+  relative_path: descriptors/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600_cluster_descriptor.npz
+  data_role: training
+  output_kind: file
+- name: build_cluster64_descriptors.cluster64_descriptors_metadata
+  kind: stage_output
+  stage_id: build_cluster64_descriptors
+  output_name: cluster64_descriptors_metadata
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/build_cluster64_descriptors/cluster64_descriptors_metadata/descriptors/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600_cluster_descriptor.json
+  relative_path: descriptors/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600_cluster_descriptor.json
+  data_role: training
+  output_kind: file
+- name: construct_hopfield.response_targets
+  kind: stage_input
+  stage_id: construct_hopfield
+  input_name: response_targets
+  path: inputs/hopfield/response_target_bundle.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 5b8a6fec12daf0aabd68d6c2ac6693d9c83b99fc1a1bf0e5dae4dbc713a73c68
+  pointer_bytes: 621
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: f2abd625fdd4a4beeb2e9a00e0a550da5bcfc6d0980c441c64c385f3b2cacb16
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle.pointer.yaml
+- name: construct_hopfield.response_targets_metadata
+  kind: stage_input
+  stage_id: construct_hopfield
+  input_name: response_targets_metadata
+  path: inputs/hopfield/response_target_bundle.json
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 1924805185475a0d1a71a0a5cac76a9883eebd23dfaa37e1bb8e5b03c9239138
+  pointer_bytes: 630
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7ac8ea3f4313b583c10a4775049d32d60e674b96841aa583be6c3e29cc3f2184
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+- name: construct_hopfield.unrotated_descriptors
+  kind: stage_input
+  stage_id: construct_hopfield
+  input_name: unrotated_descriptors
+  path: null
+  data_role: null
+  input_kind: future
+- name: construct_hopfield.construction_record
+  kind: stage_output
+  stage_id: construct_hopfield
+  output_name: construction_record
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/construct_hopfield/construction_record/hopfield/construction/construction.json
+  relative_path: hopfield/construction/construction.json
+  data_role: training
+  output_kind: file
+- name: construct_hopfield.initialized_encoder
+  kind: stage_output
+  stage_id: construct_hopfield
+  output_name: initialized_encoder
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/construct_hopfield/initialized_encoder/hopfield/construction/initialized_encoder.pt
+  relative_path: hopfield/construction/initialized_encoder.pt
+  data_role: training
+  output_kind: file
+- name: construct_hopfield.memory_layout
+  kind: stage_output
+  stage_id: construct_hopfield
+  output_name: memory_layout
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/construct_hopfield/memory_layout/hopfield/construction/memory_layout.npz
+  relative_path: hopfield/construction/memory_layout.npz
+  data_role: training
+  output_kind: file
+- name: diagnose_hopfield.attention
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: attention
+  path: null
+  data_role: null
+  input_kind: future
+- name: diagnose_hopfield.model
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: model
+  path: null
+  data_role: null
+  input_kind: future
+- name: diagnose_hopfield.predictions
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: predictions
+  path: null
+  data_role: null
+  input_kind: future
+- name: diagnose_hopfield.response_targets
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: response_targets
+  path: inputs/hopfield/response_target_bundle.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 5b8a6fec12daf0aabd68d6c2ac6693d9c83b99fc1a1bf0e5dae4dbc713a73c68
+  pointer_bytes: 621
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: f2abd625fdd4a4beeb2e9a00e0a550da5bcfc6d0980c441c64c385f3b2cacb16
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle.pointer.yaml
+- name: diagnose_hopfield.response_targets_metadata
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: response_targets_metadata
+  path: inputs/hopfield/response_target_bundle.json
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 1924805185475a0d1a71a0a5cac76a9883eebd23dfaa37e1bb8e5b03c9239138
+  pointer_bytes: 630
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7ac8ea3f4313b583c10a4775049d32d60e674b96841aa583be6c3e29cc3f2184
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+- name: diagnose_hopfield.training_record
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: training_record
+  path: null
+  data_role: null
+  input_kind: future
+- name: diagnose_hopfield.unrotated_descriptors
+  kind: stage_input
+  stage_id: diagnose_hopfield
+  input_name: unrotated_descriptors
+  path: null
+  data_role: null
+  input_kind: future
+- name: diagnose_hopfield.diagnostics
+  kind: stage_output
+  stage_id: diagnose_hopfield
+  output_name: diagnostics
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/diagnose_hopfield/diagnostics/hopfield/diagnostics/diagnostics.json
+  relative_path: hopfield/diagnostics/diagnostics.json
+  data_role: eval
+  output_kind: file
+- name: evaluate_hopfield.candidate_predictions
+  kind: stage_input
+  stage_id: evaluate_hopfield
+  input_name: candidate_predictions
+  path: null
+  data_role: null
+  input_kind: future
+- name: evaluate_hopfield.model
+  kind: stage_input
+  stage_id: evaluate_hopfield
+  input_name: model
+  path: null
+  data_role: null
+  input_kind: future
+- name: evaluate_hopfield.response_targets_metadata
+  kind: stage_input
+  stage_id: evaluate_hopfield
+  input_name: response_targets_metadata
+  path: inputs/hopfield/response_target_bundle.json
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 1924805185475a0d1a71a0a5cac76a9883eebd23dfaa37e1bb8e5b03c9239138
+  pointer_bytes: 630
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7ac8ea3f4313b583c10a4775049d32d60e674b96841aa583be6c3e29cc3f2184
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+- name: evaluate_hopfield.scoring_truth
+  kind: stage_input
+  stage_id: evaluate_hopfield
+  input_name: scoring_truth
+  path: inputs/benchmarks/cluster64_hopfield/splits/scoring_truth.npz
+  data_role: benchmark
+  input_kind: stored
+  pointer_sha256: 2590f3f825c868221de4628d7550be46b73627389caa5ccf527758876707ae63
+  pointer_bytes: 565
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 339ef686b56ae6e70d7db3dee47e5f64e54fca63be45c98dd3baa7f8c46643f8
+    path: .viper/pointers/beaad75d84dea510b53371bcb8dd6e3bb9914172767b176344ef2ae7e7b5bc96/publish_scoring_truth/scoring_truth.pointer.yaml
+- name: evaluate_hopfield.test
+  kind: stage_input
+  stage_id: evaluate_hopfield
+  input_name: test
+  path: inputs/benchmarks/cluster64_hopfield/test/global_control_scoring_truth.npz
+  data_role: benchmark
+  input_kind: stored
+  pointer_sha256: 2590f3f825c868221de4628d7550be46b73627389caa5ccf527758876707ae63
+  pointer_bytes: 565
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 339ef686b56ae6e70d7db3dee47e5f64e54fca63be45c98dd3baa7f8c46643f8
+    path: .viper/pointers/beaad75d84dea510b53371bcb8dd6e3bb9914172767b176344ef2ae7e7b5bc96/publish_scoring_truth/scoring_truth.pointer.yaml
+- name: evaluate_hopfield.evaluation_report
+  kind: stage_output
+  stage_id: evaluate_hopfield
+  output_name: evaluation_report
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json
+  relative_path: hopfield/evaluation/pearson_delta.json
+  data_role: benchmark
+  output_kind: file
+- name: evaluate_hopfield.predictions
+  kind: stage_output
+  stage_id: evaluate_hopfield
+  output_name: predictions
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/evaluate_hopfield/predictions/hopfield/evaluation/candidate_hold_predictions.npz
+  relative_path: hopfield/evaluation/candidate_hold_predictions.npz
+  data_role: benchmark
+  output_kind: file
+- name: infer_hopfield.model
+  kind: stage_input
+  stage_id: infer_hopfield
+  input_name: model
+  path: null
+  data_role: null
+  input_kind: future
+- name: infer_hopfield.response_targets
+  kind: stage_input
+  stage_id: infer_hopfield
+  input_name: response_targets
+  path: inputs/hopfield/response_target_bundle.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 5b8a6fec12daf0aabd68d6c2ac6693d9c83b99fc1a1bf0e5dae4dbc713a73c68
+  pointer_bytes: 621
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: f2abd625fdd4a4beeb2e9a00e0a550da5bcfc6d0980c441c64c385f3b2cacb16
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle.pointer.yaml
+- name: infer_hopfield.response_targets_metadata
+  kind: stage_input
+  stage_id: infer_hopfield
+  input_name: response_targets_metadata
+  path: inputs/hopfield/response_target_bundle.json
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 1924805185475a0d1a71a0a5cac76a9883eebd23dfaa37e1bb8e5b03c9239138
+  pointer_bytes: 630
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7ac8ea3f4313b583c10a4775049d32d60e674b96841aa583be6c3e29cc3f2184
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+- name: infer_hopfield.unrotated_descriptors
+  kind: stage_input
+  stage_id: infer_hopfield
+  input_name: unrotated_descriptors
+  path: null
+  data_role: null
+  input_kind: future
+- name: infer_hopfield.attention
+  kind: stage_output
+  stage_id: infer_hopfield
+  output_name: attention
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/infer_hopfield/attention/hopfield/inference/attention.json
+  relative_path: hopfield/inference/attention.json
+  data_role: eval
+  output_kind: file
+- name: infer_hopfield.predictions
+  kind: stage_output
+  stage_id: infer_hopfield
+  output_name: predictions
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/infer_hopfield/predictions/hopfield/inference/predictions.npz
+  relative_path: hopfield/inference/predictions.npz
+  data_role: eval
+  output_kind: file
+- name: refine_ppi_svd_descriptors.cluster64_descriptors
+  kind: stage_input
+  stage_id: refine_ppi_svd_descriptors
+  input_name: cluster64_descriptors
+  path: null
+  data_role: null
+  input_kind: future
+- name: refine_ppi_svd_descriptors.family64
+  kind: stage_input
+  stage_id: refine_ppi_svd_descriptors
+  input_name: family64
+  path: inputs/hopfield/family64.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 72f3add5d1a4ffb809d34719411a71e8e67ad2c4261eebb82cc659bb9b8bec9c
+  pointer_bytes: 606
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: d9836b17b4f259232ba8f298b804386ef0044235fd50cc6d35dc9a39e9d6e0ae
+    path: .viper/pointers/1cda2fe82d4919930e6dd6ceb031ca1657095be0c84f574d7f6c708a2df745d0/build_multiplex_family64/prior.pointer.yaml
+- name: refine_ppi_svd_descriptors.gene_catalog
+  kind: stage_input
+  stage_id: refine_ppi_svd_descriptors
+  input_name: gene_catalog
+  path: null
+  data_role: training
+  input_kind: external
+- name: refine_ppi_svd_descriptors.ppi_spectral
+  kind: stage_input
+  stage_id: refine_ppi_svd_descriptors
+  input_name: ppi_spectral
+  path: null
+  data_role: training
+  input_kind: external
+- name: refine_ppi_svd_descriptors.refined_cluster64_descriptors
+  kind: stage_output
+  stage_id: refine_ppi_svd_descriptors
+  output_name: refined_cluster64_descriptors
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/refine_ppi_svd_descriptors/refined_cluster64_descriptors/descriptors/ppi_refined_descriptor.npz
+  relative_path: descriptors/ppi_refined_descriptor.npz
+  data_role: training
+  output_kind: file
+- name: refine_ppi_svd_descriptors.refined_cluster64_descriptors_metadata
+  kind: stage_output
+  stage_id: refine_ppi_svd_descriptors
+  output_name: refined_cluster64_descriptors_metadata
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/refine_ppi_svd_descriptors/refined_cluster64_descriptors_metadata/descriptors/ppi_refined_descriptor.json
+  relative_path: descriptors/ppi_refined_descriptor.json
+  data_role: training
+  output_kind: file
+- name: train_hopfield.initialized_encoder
+  kind: stage_input
+  stage_id: train_hopfield
+  input_name: initialized_encoder
+  path: null
+  data_role: null
+  input_kind: future
+- name: train_hopfield.response_targets
+  kind: stage_input
+  stage_id: train_hopfield
+  input_name: response_targets
+  path: inputs/hopfield/response_target_bundle.npz
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 5b8a6fec12daf0aabd68d6c2ac6693d9c83b99fc1a1bf0e5dae4dbc713a73c68
+  pointer_bytes: 621
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: f2abd625fdd4a4beeb2e9a00e0a550da5bcfc6d0980c441c64c385f3b2cacb16
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle.pointer.yaml
+- name: train_hopfield.response_targets_metadata
+  kind: stage_input
+  stage_id: train_hopfield
+  input_name: response_targets_metadata
+  path: inputs/hopfield/response_target_bundle.json
+  data_role: training
+  input_kind: stored
+  pointer_sha256: 1924805185475a0d1a71a0a5cac76a9883eebd23dfaa37e1bb8e5b03c9239138
+  pointer_bytes: 630
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7ac8ea3f4313b583c10a4775049d32d60e674b96841aa583be6c3e29cc3f2184
+    path: .viper/pointers/bbd0478114147398d5c1c74b992d9ea90c11da72b6f28629c5eac6f2704ed2df/build_response_target_bundle/response_target_bundle_metadata.pointer.yaml
+- name: train_hopfield.unrotated_descriptors
+  kind: stage_input
+  stage_id: train_hopfield
+  input_name: unrotated_descriptors
+  path: null
+  data_role: null
+  input_kind: future
+- name: train_hopfield.checkpoints
+  kind: stage_output
+  stage_id: train_hopfield
+  output_name: checkpoints
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/train_hopfield/checkpoints/hopfield/training/checkpoints
+  relative_path: hopfield/training/checkpoints
+  data_role: training
+  output_kind: bundle
+- name: train_hopfield.model
+  kind: stage_output
+  stage_id: train_hopfield
+  output_name: model
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/train_hopfield/model/hopfield/training/accepted_encoder.pt
+  relative_path: hopfield/training/accepted_encoder.pt
+  data_role: training
+  output_kind: file
+- name: train_hopfield.resume_state
+  kind: stage_output
+  stage_id: train_hopfield
+  output_name: resume_state
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/train_hopfield/resume_state/hopfield/training/resume_state.pt
+  relative_path: hopfield/training/resume_state.pt
+  data_role: training
+  output_kind: file
+- name: train_hopfield.training_log
+  kind: stage_output
+  stage_id: train_hopfield
+  output_name: training_log
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/train_hopfield/training_log/hopfield/training/training.jsonl
+  relative_path: hopfield/training/training.jsonl
+  data_role: training
+  output_kind: file
+- name: train_hopfield.training_record
+  kind: stage_output
+  stage_id: train_hopfield
+  output_name: training_record
+  path: experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/artifacts/train_hopfield/training_record/hopfield/training/training.json
+  relative_path: hopfield/training/training.json
+  data_role: training
+  output_kind: file
+source_inventory:
+  files:
+  - path: src/rico/artifact_loaders/path_bundle.py
+    sha256: 29632b582b33a56d7519929bea3322ea26f1d85f0c69afd1bd4c0138fdffc863
+    bytes: 313
+  - path: src/rico/artifact_loaders/path_file.py
+    sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+    bytes: 317
+  - path: src/rico/artifact_loaders/resume_state.py
+    sha256: f9e3eff600c846bf9be7821ab568ec715a08e259bae8ee2650e9e52e7445ba30
+    bytes: 393
+  - path: src/rico/commands/run_cluster64_hopfield.py
+    sha256: 9a9af5134193617f66c7d97bca155f5a5084ddc34e12c84d8f07a4db45fa6120
+    bytes: 27517
+  - path: src/rico/commands/sota.py
+    sha256: 71f2c80161c5e89a5b971414b72ef8a2aedddfa7ff29b5150a71aa8861239d56
+    bytes: 12391
+  - path: src/rico/config.py
+    sha256: 77056ef9e48b99441652991cc1682d9f4a34a2a83bed4e6dadd2fb6fd7ef1ba7
+    bytes: 20360
+  - path: src/rico/cuda_capacity.py
+    sha256: bb2782425abc68da7892144c928bb23eea3e2b0b341b25819a3f154c57811dfe
+    bytes: 3548
+  - path: src/rico/data/fast_h5ad.py
+    sha256: 682d8957035fa8d627d95da3b947779f7446d22b50481146c7f92774452bdcf4
+    bytes: 18554
+  - path: src/rico/domain/archive/response_blocks.py
+    sha256: e2b0124ad92e4ce6947b53e9251cac85f1f2612c83dc5fb8dc74a4a50439cc24
+    bytes: 18964
+  - path: src/rico/domain/atlas.py
+    sha256: e4d4d4b6589596530f94024e4d90eab3766facf35a0b797139d03b8671ff6b67
+    bytes: 11256
+  - path: src/rico/domain/control_programs.py
+    sha256: 3cbc06ea4259172aa2063c60a1de12d8ca1da94c172e8a84ceb3853358021335
+    bytes: 43191
+  - path: src/rico/domain/control_state.py
+    sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+  - path: src/rico/domain/ctrl19_holdout.py
+    sha256: 5dbd0dc5699d06f5b43e3d2709e9d6f08b8e3758103ccb27b8f2a95d21de0683
+    bytes: 15334
+  - path: src/rico/domain/gene_panels.py
+    sha256: 493bd8a5cbc73836878c4ccd6a67cdaa46c39492342b9f5838e69246daff27a0
+    bytes: 27822
+  - path: src/rico/domain/graph_svd_impute.py
+    sha256: 6374dca019d88e1f0e53d2ded2876dc747c6815f50afad5de18f59ea0d858061
+    bytes: 10349
+  - path: src/rico/domain/hopfield/__init__.py
+    sha256: a999aec390af5665e76d9a4308faecf821e8491cae06c6dc5dc754997303ed1d
+    bytes: 2719
+  - path: src/rico/domain/hopfield/inference.py
+    sha256: 89a0770a8e2a298f820b663d5df04b2869f787288a98a1963db072a00cc0814e
+    bytes: 13764
+  - path: src/rico/domain/hopfield/loading.py
+    sha256: 69cc215fbbb9571c16ff9e5568cffd5e5df6ef47a620a423f6b1a17180631c71
+    bytes: 12531
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 34a5174e517ba83f08ef716bdc2c3ac20136efed884657ddc624c1b3f8e9d53c
+    bytes: 3960
+  - path: src/rico/domain/hopfield/training.py
+    sha256: 6d8003f2fce0e740d3d833e77957fb3cbc1a1f5b95eb972f2060897f8d58cf06
+    bytes: 14788
+  - path: src/rico/domain/hopfield/types.py
+    sha256: 1da77e3f62a77b229c19ae244f39b73fa7a6f1370e205946c30098368be5f264
+    bytes: 14702
+  - path: src/rico/domain/identifiers.py
+    sha256: ebc9837bb71c57c641ab1297ed010ae5ce699503a7272fb31b77455c633d81f9
+    bytes: 25664
+  - path: src/rico/domain/response_coordinates.py
+    sha256: b9afe8344350da34f83496c54153a520ddfae2e35386998fc3f5cacc7f03e102
+    bytes: 17113
+  - path: src/rico/domain/response_programs.py
+    sha256: fccf3d18eee68e0a79ff1fece20a052d7567d518b72a335cc036c14265e2f84c
+    bytes: 17402
+  - path: src/rico/domain/response_targets.py
+    sha256: d0cec03618eb205e04e52659bae5e7402ad8ff8c964329acc875b3c3ef8d581c
+    bytes: 49331
+  - path: src/rico/domain/transport_residuals.py
+    sha256: f49b59bec6a4674a47e4872e1531c873ca0bdc87eac016aeb4c4829bec3d81ab
+    bytes: 31859
+  - path: src/rico/domain/unrotated.py
+    sha256: f7dc8f126f0ed183efbad10790977d9410f2511eee80411a1c68d4ba421eae9e
+    bytes: 25386
+  - path: src/rico/eval/metrics.py
+    sha256: ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01
+    bytes: 3638
+  - path: src/rico/experiments/cluster64_hopfield.py
+    sha256: cd91a2c2aa6887d86c840412a04f294a7b4643e0206e1c9c62a0cdcd0c161c19
+    bytes: 23003
+  - path: src/rico/experiments/ctrl19_holdout.py
+    sha256: 6e149c27112384532c017cc7aad51f44c80611893330eb37f0aa58ef98019729
+    bytes: 1782
+  - path: src/rico/experiments/hopfield.py
+    sha256: 779aefffb736103bdb45d5669aa4113b3f61321c4f64a397e1c1af9591003fda
+    bytes: 8703
+  - path: src/rico/experiments/response_targets.py
+    sha256: 6aacd8ee35765e9c949a3244a496734b9e94720eff6812900775f2ed2fd99030
+    bytes: 11220
+  - path: src/rico/files.py
+    sha256: 3e2a3dc2f2a26cae24b36b7c360f9cbc5b3eab86a070aedc7a8f8e8ee67c0326
+    bytes: 1442
+  - path: src/rico/hashing.py
+    sha256: f982f7389fc84a5272ad5eb3e1316456bd0cdab3cbef7e05229316fafa9dbcef
+    bytes: 2014
+  - path: src/rico/identifiers.py
+    sha256: 8538f9a5209d9ef1057ae4c39a6b62d67b182d97db9c4bc8ad857e6d2d1289bd
+    bytes: 4490
+  - path: src/rico/paths.py
+    sha256: dbe7770b4f56310634cfd26a0aa0339770d68952016a8c81b12ec0d1a277d07a
+    bytes: 3610
+  - path: src/rico/priors/family64.py
+    sha256: 8db547394bfd064939d2fd372de5ad02178d8d3a30666caeb01486421c76fd02
+    bytes: 47077
+  - path: src/rico/priors/uniprot.py
+    sha256: 05498c6ca6b749c7fd49aae6101f43b09f77f6cce92e16e1fa876ceb204a108b
+    bytes: 13476
+  - path: src/rico/serialization.py
+    sha256: 53618d1d04e734019aad56535e590475377a2179a63d7102034c28edfad367e2
+    bytes: 1179
+  - path: src/rico/solvers/nnls.py
+    sha256: 49dbe894118453b6ed4a05a2d1d1f54d40eb97d2c358b73becc6a3e757a41662
+    bytes: 6381
+  - path: src/rico/stages/benchmark_inputs.py
+    sha256: a19f79b217d7dbdc15ecf248415b28dadaeef8ab575284cd891a884ec9ba8473
+    bytes: 534
+  - path: src/rico/stages/ctrl19_holdout.py
+    sha256: 6a152bb44790ec7423434d6fd49f2ce865d92c53fb78afb5837c88c32fd6e792
+    bytes: 718
+  - path: src/rico/stages/hopfield.py
+    sha256: 58a29b7fd59b8c67c6b41a17c988fb4f95c94a697897d829a1bee9be1690bc06
+    bytes: 18859
+  - path: src/rico/stages/response_targets.py
+    sha256: c0a51d752a87ecebd49c99a5be5053524f87c633d6a30493ec949dd342c0e944
+    bytes: 7227
+  - path: src/rico/stages/unrotated.py
+    sha256: 2d8ecf9971dfd33d2aa3e4312872af27968d8cf18827963fc344bd3f67c3643d
+    bytes: 3632

@@ -436,6 +436,9 @@ def execute_stored_multiplex_family64(
     coefficient_stage: str,
     coefficient_artifact: str,
     device: str = "cpu",
+    gene_catalog_run: str | ResolvedRunRef | None = None,
+    protein_domains_run: str | ResolvedRunRef | None = None,
+    interaction_family_run: str | ResolvedRunRef | None = None,
 ) -> dict[str, ResolvedRunRef]:
     """Build multiplex family64 from stored source-derived prior artifacts."""
     source, environment = _environment(root, device)
@@ -449,6 +452,9 @@ def execute_stored_multiplex_family64(
         coefficient_stage=coefficient_stage,
         coefficient_artifact=coefficient_artifact,
         device=device,
+        gene_catalog_run=gene_catalog_run,
+        protein_domains_run=protein_domains_run,
+        interaction_family_run=interaction_family_run,
     )
     gene_catalog = _artifact(
         root,
@@ -576,6 +582,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--coefficient-stage", default="extract_coefficient_targets")
     parser.add_argument("--coefficient-artifact", default="coefficient_targets")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--gene-catalog-run")
+    parser.add_argument("--protein-domains-run")
+    parser.add_argument("--interaction-family-run")
     parser.add_argument(
         "--multiplex",
         action="store_true",
@@ -597,6 +606,9 @@ def main() -> None:
             coefficient_stage=arguments.coefficient_stage,
             coefficient_artifact=arguments.coefficient_artifact,
             device=arguments.device,
+            gene_catalog_run=arguments.gene_catalog_run,
+            protein_domains_run=arguments.protein_domains_run,
+            interaction_family_run=arguments.interaction_family_run,
         )
     else:
         results = execute_family64_foundation(
@@ -609,6 +621,9 @@ def main() -> None:
             coefficient_stage=arguments.coefficient_stage,
             coefficient_artifact=arguments.coefficient_artifact,
             device=arguments.device,
+            gene_catalog_run=arguments.gene_catalog_run,
+            protein_domains_run=arguments.protein_domains_run,
+            interaction_family_run=arguments.interaction_family_run,
         )
     print(
         json.dumps(
