@@ -9,7 +9,7 @@ import torch
 
 from rico.domain.hopfield import HopfieldArrays, HopfieldInferenceConfig
 from rico.domain.hopfield.inference import _apply_prior_fusion
-from rico.domain.unrotated import build_cluster64_descriptors
+from rico.domain.cluster64 import build_cluster64_descriptors
 
 
 def _write_descriptor_inputs(
