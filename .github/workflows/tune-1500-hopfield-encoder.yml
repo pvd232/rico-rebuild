@@ -1,0 +1,254 @@
+name: Tune 1500-Step Hopfield Encoder
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/tune-1500-hopfield-encoder.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tune:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - name: Checkout workflow branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout exact 0.580 benchmark source
+        uses: actions/checkout@v4
+        with:
+          ref: 51a1c42e9a54513c953f41c37f73080c54c2d261
+          path: benchmark-src
+          fetch-depth: 1
+
+      - name: Sweep encoder on 1500-step stack and score selected HOLD
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/benchmark-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.domain.unrotated import load_cluster64_hopfield_arrays
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"candidates/1500"
+          TARGETS=ROOT/"direct_response_target_bundle.npz"
+          TARGETS_META=ROOT/"direct_response_target_bundle.json"
+          DESC=ROOT/"direct_cluster64_refined.npz"
+          TRUTH=ROOT/"global_control_scoring_truth.npz"
+          OUT=EXP/"tuning_1500"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          for p in (TARGETS,TARGETS_META,DESC,TRUTH):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=DESC,
+              response_targets_path=TARGETS,
+              response_targets_metadata_path=TARGETS_META,
+          )
+
+          spec=CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          base_train=spec.train.model_copy(update={
+              "device":"cuda",
+              "epochs":150,
+              "patience":None,
+          })
+
+          configs=[]
+          seen=set()
+
+          def add(name,hidden,latent,target_topk=1600,pred_topk=1600,geometry="zscore"):
+              key=(hidden,latent,target_topk,pred_topk,geometry)
+              if key in seen:
+                  return
+              seen.add(key)
+              configs.append({
+                  "name":name,
+                  "hidden_dim":hidden,
+                  "latent_dim":latent,
+                  "target_topk":target_topk,
+                  "prediction_topk":pred_topk,
+                  "coefficient_geometry":geometry,
+              })
+
+          # Architecture sweep around the benchmark 384x128 encoder.
+          for h in (256,384,512):
+              for l in (96,128,160):
+                  add(f"h{h}_l{l}_k1600",h,l)
+
+          # Retrieval-neighborhood sweep at the benchmark architecture.
+          for k in (600,800,1000,1200,1400,1600):
+              add(f"h384_l128_k{k}",384,128,k,k)
+
+          # One geometry ablation; all other settings remain benchmark-like.
+          add("h384_l128_k1600_centered_l2",384,128,1600,1600,"centered_l2")
+
+          def record_score(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          rows=[]
+          best=None
+          best_model_state=None
+          best_train_cfg=None
+          best_construction=None
+
+          for cfg in configs:
+              construction=HopfieldConstructionConfig(
+                  hidden_dim=cfg["hidden_dim"],
+                  latent_dim=cfg["latent_dim"],
+              )
+              train_cfg=base_train.model_copy(update={
+                  "target_topk":cfg["target_topk"],
+                  "prediction_topk":cfg["prediction_topk"],
+                  "coefficient_geometry":cfg["coefficient_geometry"],
+              })
+
+              configure_reproducible_torch(construction.seed,torch.device("cpu"))
+              model=HopfieldEncoder(
+                  arrays.feature_dim,
+                  construction.hidden_dim,
+                  construction.latent_dim,
+              )
+              ckpt=OUT/cfg["name"]
+              model,history,_,best_epoch,_=train_v1938_encoder(
+                  model,
+                  arrays,
+                  train_cfg,
+                  device=torch.device("cuda"),
+                  record_score=record_score,
+                  checkpoint_directory=ckpt,
+              )
+              selected=max(
+                  history,
+                  key=lambda row:row["monitor_coeff_rowwise_mean_correlation"],
+              )
+              score=float(selected["monitor_coeff_rowwise_mean_correlation"])
+              row={
+                  **cfg,
+                  "epochs":150,
+                  "selected_epoch":int(best_epoch),
+                  "tune_coefficient_row_correlation":score,
+              }
+              rows.append(row)
+              print("TUNE_SWEEP_RESULT",json.dumps(row,sort_keys=True),flush=True)
+
+              if best is None or score>best["tune_coefficient_row_correlation"]:
+                  best=row
+                  best_model_state={
+                      k:v.detach().cpu().clone()
+                      for k,v in model.state_dict().items()
+                  }
+                  best_train_cfg=train_cfg
+                  best_construction=construction
+              del model
+              torch.cuda.empty_cache()
+
+          if best is None or best_model_state is None:
+              raise RuntimeError("sweep produced no candidates")
+
+          # Reconstruct selected model exactly and score HOLD once.
+          selected_model=HopfieldEncoder(
+              arrays.feature_dim,
+              best_construction.hidden_dim,
+              best_construction.latent_dim,
+          )
+          selected_model.load_state_dict(best_model_state)
+          selected_model.to(torch.device("cuda"))
+
+          truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+              TRUTH,TARGETS_META
+          )
+          if not np.array_equal(arrays.perturbations["hold"],truth_perts):
+              raise RuntimeError("hold perturbation order differs")
+          if not np.array_equal(arrays.genes,truth_genes):
+              raise RuntimeError("gene order differs")
+
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+          configure_reproducible_torch(
+              best_train_cfg.seed,
+              torch.device("cuda"),
+          )
+          preds,_,attention=predict_raw_gene_readout(
+              selected_model,
+              arrays,
+              infer_cfg,
+              device=torch.device("cuda"),
+          )
+          hold_score=float(pearson_delta(preds["hold"],truth))
+          np.savez_compressed(
+              OUT/"selected_hold_predictions.npz",
+              predictions=np.asarray(preds["hold"],dtype=np.float32),
+              perturbations=np.asarray(truth_perts),
+              genes=np.asarray(truth_genes),
+          )
+
+          summary={
+              "control_state_iterations":1500,
+              "selection_surface":"TUNE coefficient row correlation",
+              "selection_used_hold":False,
+              "baseline_1500_hold_pearson_delta":0.5814273915869309,
+              "baseline_1500_tune_coefficient_row_correlation":0.6011832356452942,
+              "best":best,
+              "selected_hold_pearson_delta":hold_score,
+              "delta_hold_vs_untuned_1500":float(
+                  hold_score-0.5814273915869309
+              ),
+              "bundle_id":bundle_id,
+              "candidates":sorted(
+                  rows,
+                  key=lambda r:r["tune_coefficient_row_correlation"],
+                  reverse=True,
+              ),
+              "hold_attention_entropy_mean":float(
+                  attention["hold"]["entropy_mean"]
+              ),
+              "hold_effective_support_mean":float(
+                  attention["hold"]["effective_support_mean"]
+              ),
+              "hold_max_weight_mean":float(
+                  attention["hold"]["max_weight_mean"]
+              ),
+          }
+          (OUT/"summary.json").write_text(
+              json.dumps(summary,indent=2,sort_keys=True)
+          )
+          print("TUNE_SWEEP_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print sweep summary
+        if: always()
+        shell: bash
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/tuning_1500/summary.json 2>/dev/null || true
