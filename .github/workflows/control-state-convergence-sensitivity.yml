@@ -62,6 +62,7 @@ jobs:
           STATE_META = next(CURRENT_RUN.rglob("control_state.json"))
           COORD = next(CURRENT_RUN.rglob("response_coordinates.npz"))
           MATCHED = next(CURRENT_RUN.rglob("matched_control_residuals.npz"))
+          MATCHED_CELLS = next(CURRENT_RUN.rglob("matched_control_residual_cells.npy"))
           MATCHED_META = next(CURRENT_RUN.rglob("matched_control_residuals.json"))
           SPLITS = WORKSPACE / "inputs/splits/perturbation_splits.json"
           TARGETS = ROOT / "inputs/regenerated/coefficient_targets.npz"
@@ -306,6 +307,41 @@ jobs:
               "matched_control_rmse":float(np.sqrt(np.mean(matched_delta*matched_delta))),
               "sinkhorn_maximum_scaling_update":float(new_transport.maximum_scaling_update),
           },sort_keys=True))
+
+
+          old_cellwise=np.load(MATCHED_CELLS,allow_pickle=False).astype(np.float32)
+          new_cellwise=np.asarray(new_transport.cellwise_residuals,dtype=np.float32)
+          if old_cellwise.shape != new_cellwise.shape:
+              raise RuntimeError(f"cellwise residual shape changed {old_cellwise.shape} vs {new_cellwise.shape}")
+          cell_delta=new_cellwise-old_cellwise
+          cell_rc=rowcorr(old_cellwise,new_cellwise)
+          print("CELLWISE_RESIDUAL_CHANGE",json.dumps({
+              "rmse":float(np.sqrt(np.mean(cell_delta*cell_delta))),
+              "relative_frobenius":float(np.linalg.norm(cell_delta)/np.maximum(np.linalg.norm(new_cellwise),1e-12)),
+              "max_abs":float(np.max(np.abs(cell_delta))),
+              "mean_row_correlation":float(np.mean(cell_rc)),
+              "median_row_correlation":float(np.median(cell_rc)),
+              "p01_row_correlation":float(np.quantile(cell_rc,0.01)),
+              "p001_row_correlation":float(np.quantile(cell_rc,0.001)),
+          },sort_keys=True))
+
+          summary={
+              "accepted_control_state_kkt":old_kkt,
+              "reference_control_state_kkt":final_kkt,
+              "reference_converged_to_1e-5":converged,
+              "control_state_relative_frobenius":float(np.linalg.norm(delta)/np.maximum(np.linalg.norm(ref_coeff),1e-12)),
+              "whitened_state_relative_frobenius":float(np.linalg.norm(white_delta)/np.maximum(np.linalg.norm(new_white),1e-12)),
+              "transport_residual_relative_frobenius":float(np.linalg.norm(resid_delta)/np.maximum(np.linalg.norm(new_residual),1e-12)),
+              "transport_residual_mean_row_correlation":float(np.mean(resid_rc)),
+              "cellwise_residual_relative_frobenius":float(np.linalg.norm(cell_delta)/np.maximum(np.linalg.norm(new_cellwise),1e-12)),
+              "cellwise_residual_mean_row_correlation":float(np.mean(cell_rc)),
+              "cellwise_residual_p01_row_correlation":float(np.quantile(cell_rc,0.01)),
+          }
+          print("SENSITIVITY_SUMMARY",json.dumps(summary,sort_keys=True))
+          Path("/home/machina/control_state_convergence_sensitivity.json").write_text(
+              json.dumps(summary,indent=2,sort_keys=True)
+          )
+          raise SystemExit(0)
 
           # Hold the response-program decoder/rotation fixed and re-encode the
           # new perturbation-level residuals. This isolates control-state sensitivity.
