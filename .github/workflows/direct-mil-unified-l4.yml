@@ -100,20 +100,17 @@ jobs:
           CACHE=/home/machina/direct-mil-teacher-cache
           TARGET_SHA=5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
           TARGET="$CACHE/mil_proto_identity_vectors.npz"
+          MEMBER="objects/sha256/5a/$TARGET_SHA"
           mkdir -p "$CACHE"
 
           if [ ! -f "$TARGET" ] || [ "$(sha256sum "$TARGET" | awk '{print $1}')" != "$TARGET_SHA" ]; then
             rm -f "$TARGET"
-            CACHE="$CACHE" TARGET="$TARGET" TARGET_SHA="$TARGET_SHA" \
-              HF_HUB_DISABLE_XET=1 /home/machina/rico/.venv/bin/python - <<'PY'
+            CACHE="$CACHE" /home/machina/rico/.venv/bin/python - <<'PY'
           import hashlib
-          import io
           import json
           import os
-          import tarfile
           from pathlib import Path
 
-          import zstandard
           from huggingface_hub import hf_hub_download
 
           repo_id = "pvd232/k562-gwps-raw-v18"
@@ -124,10 +121,6 @@ jobs:
               "release/mantra_reinstantiation.json"
           )
           cache = Path(os.environ["CACHE"])
-          target = Path(os.environ["TARGET"])
-          target_sha = os.environ["TARGET_SHA"]
-          target_member = f"objects/sha256/{target_sha[:2]}/{target_sha}"
-
           release_path = Path(
               hf_hub_download(
                   repo_id=repo_id,
@@ -144,83 +137,48 @@ jobs:
                   repo_id=repo_id,
                   repo_type="dataset",
                   revision=str(release["control_revision"]),
-                  filename=(
-                      f"{release['remote_prefix']}/control/ARCHIVE_INDEX.json"
-                  ),
+                  filename=f"{release['remote_prefix']}/control/ARCHIVE_INDEX.json",
                   local_dir=cache / "metadata",
                   token=False,
               )
           )
           index = json.loads(index_path.read_text())
           archive = next(
-              row
-              for row in index["archives"]
+              row for row in index["archives"]
               if row["archive_id"] == "later_experiments"
           )
-          parts = sorted(archive["parts"], key=lambda row: int(row["part_number"]))
-
-          class PartReader(io.RawIOBase):
-              def __init__(self):
-                  self.index = 0
-                  self.handle = None
-              def readable(self):
-                  return True
-              def _next(self):
-                  if self.index >= len(parts):
-                      return False
-                  row = parts[self.index]
-                  self.index += 1
-                  path = Path(
-                      hf_hub_download(
-                          repo_id=str(row["huggingface_repo_id"]),
-                          repo_type="dataset",
-                          revision=str(row["data_revision"]),
-                          filename=str(row["huggingface_path"]),
-                          local_dir=cache / "parts",
-                          token=False,
-                      )
+          part_paths = []
+          for row in sorted(archive["parts"], key=lambda item: int(item["part_number"])):
+              path = Path(
+                  hf_hub_download(
+                      repo_id=str(row["huggingface_repo_id"]),
+                      repo_type="dataset",
+                      revision=str(row["data_revision"]),
+                      filename=str(row["huggingface_path"]),
+                      local_dir=cache / "parts",
+                      token=False,
                   )
-                  digest = hashlib.sha256(path.read_bytes()).hexdigest()
-                  if digest != str(row["sha256"]):
-                      raise RuntimeError(f"archive part SHA mismatch: {path}")
-                  self.handle = path.open("rb")
-                  return True
-              def readinto(self, buffer):
-                  while True:
-                      if self.handle is None and not self._next():
-                          return 0
-                      data = self.handle.read(len(buffer))
-                      if data:
-                          buffer[:len(data)] = data
-                          return len(data)
-                      self.handle.close()
-                      self.handle = None
-
-          found = False
-          raw = PartReader()
-          buffered = io.BufferedReader(raw, buffer_size=1024 * 1024)
-          decompressor = zstandard.ZstdDecompressor()
-          with decompressor.stream_reader(buffered) as stream:
-              with tarfile.open(fileobj=stream, mode="r|") as archive_stream:
-                  for member in archive_stream:
-                      if member.name != target_member:
-                          continue
-                      source = archive_stream.extractfile(member)
-                      if source is None:
-                          raise RuntimeError("cannot extract teacher object")
-                      digest = hashlib.sha256()
-                      target.parent.mkdir(parents=True, exist_ok=True)
-                      with target.open("wb") as out:
-                          for block in iter(lambda: source.read(1024 * 1024), b""):
-                              digest.update(block)
-                              out.write(block)
-                      if digest.hexdigest() != target_sha:
-                          raise RuntimeError("teacher object SHA mismatch")
-                      found = True
-                      break
-          if not found:
-              raise RuntimeError("teacher object was not found in later_experiments")
+              )
+              digest = hashlib.sha256()
+              size = 0
+              with path.open("rb") as stream:
+                  for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                      digest.update(block)
+                      size += len(block)
+              if size != int(row["size_bytes"]):
+                  raise RuntimeError(f"archive part size mismatch: {path}")
+              if digest.hexdigest() != str(row["sha256"]):
+                  raise RuntimeError(f"archive part SHA mismatch: {path}")
+              part_paths.append(str(path))
+          (cache / "later_experiments_parts.txt").write_text(
+              "\n".join(part_paths) + "\n",
+              encoding="utf-8",
+          )
           PY
+
+            mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+            test "${#PARTS[@]}" -eq 2
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$TARGET"
           fi
 
           test "$(sha256sum "$TARGET" | awk '{print $1}')" = "$TARGET_SHA"
