@@ -13,6 +13,12 @@ import torch.nn.functional as functional
 from torch import nn
 
 from rico.domain.hopfield.model import configure_reproducible_torch
+from rico.identifiers import load_gene_catalog
+from rico.priors.family64 import (
+    Family64Config,
+    assemble_family64,
+    load_prior_build,
+)
 
 SEED = 123_460
 MODEL_SEED_OFFSET = 23
@@ -33,6 +39,27 @@ IDENTITY_MSE_WEIGHT = 1.0
 MEMORY_RIDGE = 1.0
 MEMORY_NEIGHBOR_COUNT = 4
 MEMORY_NEIGHBOR_BLEND = 0.30
+FAMILY_DIM = 144
+INTERACTION_DIM = 32
+NATIVE_FAMILY_SOURCES = (
+    "gene_family",
+    "protein_domains",
+    "subcellular",
+    "corum",
+    "pathway_hallmark",
+    "ppi_spectral",
+    "joung_tfatlas",
+)
+NATIVE_FAMILY_PENALTIES = {
+    "gene_family": 1.0,
+    "protein_domains": 1.0,
+    "subcellular": 1.0,
+    "corum": 1.0,
+    "pathway_hallmark": 1.0,
+    "ppi_spectral": 0.25,
+    "joung_tfatlas": 1.0,
+}
+NATIVE_FAMILY_RIDGE_SCALE = 20_000.0
 
 LEGACY_STEP02_HOLD_PEARSON_DELTA = 0.5924883417873266
 
@@ -196,6 +223,153 @@ def _strings(archive: Any, *keys: str) -> np.ndarray:
         if key in archive.files:
             return np.asarray(archive[key]).astype(str)
     raise DirectMILInputError(f"none of the perturbation keys exist: {keys}")
+
+
+def prepare_native_direct_mil_arrays(
+    *,
+    proto_identity_path: Path,
+    gene_catalog_path: Path,
+    split_identity_path: Path,
+    coefficient_targets_path: Path,
+    hold_gene_shift_path: Path,
+    prior_paths: dict[str, Path],
+) -> DirectMILArrays:
+    """Build the 144D family plus 32D interaction query from RICO inputs."""
+    catalog = load_gene_catalog(gene_catalog_path)
+    blocks = {
+        name: load_prior_build(prior_paths[name], catalog=catalog)
+        for name in NATIVE_FAMILY_SOURCES
+    }
+    family = assemble_family64(
+        catalog,
+        blocks,
+        split_identity_path,
+        coefficient_targets_path,
+        Family64Config(
+            target_mode="coefficient_then_svd",
+            dimensions=FAMILY_DIM,
+            source_names=NATIVE_FAMILY_SOURCES,
+            penalties=NATIVE_FAMILY_PENALTIES,
+            ridge_scale=NATIVE_FAMILY_RIDGE_SCALE,
+            compute_device="cuda" if torch.cuda.is_available() else "cpu",
+        ),
+    )
+
+    family_raw = {
+        "fit": np.asarray(family.features["fit"], dtype=np.float32),
+        "tune": np.asarray(family.features["tune"], dtype=np.float32),
+        "hold": np.asarray(family.features["hold_proxy"], dtype=np.float32),
+    }
+    family_score = {
+        split: fit_standardize(family_raw["fit"], family_raw[split])
+        for split in ("fit", "tune", "hold")
+    }
+
+    ppi = blocks["ppi_spectral"]
+    if ppi.matrix.shape[1] < INTERACTION_DIM:
+        raise DirectMILInputError("PPI spectral prior is narrower than 32 columns")
+    row_by_id = {hgnc_id: row for row, hgnc_id in enumerate(ppi.hgnc_ids)}
+    interaction_raw: dict[str, np.ndarray] = {}
+    family_ids = {
+        "fit": family.hgnc_ids["fit"],
+        "tune": family.hgnc_ids["tune"],
+        "hold": family.hgnc_ids["hold_proxy"],
+    }
+    for split in ("fit", "tune", "hold"):
+        indices = np.asarray(
+            [row_by_id[hgnc_id] for hgnc_id in family_ids[split]],
+            dtype=np.int64,
+        )
+        interaction_raw[split] = np.asarray(
+            ppi.matrix[indices, :INTERACTION_DIM],
+            dtype=np.float32,
+        )
+    interaction_score = {
+        split: fit_standardize(interaction_raw["fit"], interaction_raw[split])
+        for split in ("fit", "tune", "hold")
+    }
+    student_feature = {
+        split: np.concatenate(
+            [family_score[split], interaction_score[split]],
+            axis=1,
+        ).astype(np.float32)
+        for split in ("fit", "tune", "hold")
+    }
+    if student_feature["fit"].shape[1] != FAMILY_DIM + INTERACTION_DIM:
+        raise DirectMILInputError("native Direct MIL student width differs from 176")
+
+    with np.load(proto_identity_path, allow_pickle=True) as archive:
+        teacher_fit = np.asarray(archive["teacher_z_fit"], dtype=np.float32)
+
+    with np.load(coefficient_targets_path, allow_pickle=False) as archive:
+        coefficient_fit = np.asarray(
+            archive[
+                "C_fit" if "C_fit" in archive.files else "coefficient_targets_fit"
+            ],
+            dtype=np.float32,
+        )
+        coefficient_tune = np.asarray(
+            archive[
+                "C_tune" if "C_tune" in archive.files else "coefficient_targets_tune"
+            ],
+            dtype=np.float32,
+        )
+        decoder = np.asarray(
+            archive["W" if "W" in archive.files else "response_decoder"],
+            dtype=np.float32,
+        )
+        coefficient_perts = {
+            "fit": _strings(archive, "perts_fit"),
+            "tune": _strings(archive, "perts_tune"),
+            "hold": _strings(archive, "perts_hold", "perts_hold_proxy"),
+        }
+
+    with np.load(hold_gene_shift_path, allow_pickle=False) as archive:
+        hold_gene_shift = np.asarray(
+            archive[
+                "gene_shift_hold"
+                if "gene_shift_hold" in archive.files
+                else "shift_gene_hold_proxy"
+            ],
+            dtype=np.float32,
+        )
+        hold_shift_perts = _strings(archive, "perts_hold", "perts_hold_proxy")
+
+    perturbations = {
+        "fit": np.asarray(family.labels["fit"]).astype(str),
+        "tune": np.asarray(family.labels["tune"]).astype(str),
+        "hold": np.asarray(family.labels["hold_proxy"]).astype(str),
+    }
+    for split in ("fit", "tune", "hold"):
+        if not np.array_equal(perturbations[split], coefficient_perts[split]):
+            raise DirectMILInputError(
+                f"native family and coefficient perturbation order differs: {split}"
+            )
+    if not np.array_equal(perturbations["hold"], hold_shift_perts):
+        raise DirectMILInputError("native family and HOLD shift perturbation order differs")
+    if teacher_fit.shape != (coefficient_fit.shape[0], LATENT_DIM):
+        raise DirectMILInputError(
+            f"teacher identity shape differs: {teacher_fit.shape}"
+        )
+    if coefficient_fit.shape[0] != DONOR_SUPPORT:
+        raise DirectMILInputError(
+            f"selected scorer requires {DONOR_SUPPORT} FIT donors, got {coefficient_fit.shape[0]}"
+        )
+
+    return DirectMILArrays(
+        student_feature=student_feature,
+        family_score=family_score,
+        teacher_fit=teacher_fit,
+        coefficient_fit=coefficient_fit,
+        coefficient_tune=coefficient_tune,
+        coefficient_memory=ridge_whiten_teacher_smooth(
+            coefficient_fit,
+            teacher_fit,
+        ),
+        decoder=decoder,
+        hold_gene_shift=hold_gene_shift,
+        perturbations=perturbations,
+    )
 
 
 def prepare_direct_mil_arrays(
