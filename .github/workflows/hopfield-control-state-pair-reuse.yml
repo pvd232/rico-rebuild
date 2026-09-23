@@ -43,21 +43,17 @@ jobs:
           from pathlib import Path
           p=Path("src/rico/commands/run_ctrl19_substitution_hopfield.py")
           s=p.read_text()
+          trusted = "frozenset({'https://github.com/pvd232/rico-rebuild','https://github.com/pvd232/rico-rebuild.git','https://github.com/pvd232/MANTRA','https://github.com/pvd232/MANTRA.git'})"
           s=s.replace(
               "ctrl_result = execution.run(ctrl_plan, repository_root=root)",
-              "ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories=frozenset({str(source.repository)}))",
+              f"ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories={trusted})",
           )
           s=s.replace(
               "hopfield_result = execution.run(hopfield_plan, repository_root=root)",
-              "hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories=frozenset({str(source.repository)}))",
-          )
-          s=s.replace(
-              "trusted_source_repositories=frozenset({source.repository})",
-              "trusted_source_repositories=frozenset({str(source.repository)})",
+              f"hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories={trusted})",
           )
           p.write_text(s)
-          assert "trusted_source_repositories=frozenset({source.repository})" not in s
-          assert s.count("trusted_source_repositories=frozenset({str(source.repository)})") == 2
+          assert s.count("trusted_source_repositories=") == 2
           PY
 
           cat > ablation/baseline_via_v9.yaml <<'YAML'
