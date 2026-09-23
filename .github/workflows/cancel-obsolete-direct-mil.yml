@@ -21,6 +21,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for RUN in 35835703253 35836442566 35839462760 35840535396 35840761982; do
+          for RUN in 35835703253 35836442566 35839462760 35840535396 35840761982 35841723892; do
             gh api -X POST "repos/$REPO/actions/runs/$RUN/force-cancel" ||             gh api -X POST "repos/$REPO/actions/runs/$RUN/cancel" || true
           done
