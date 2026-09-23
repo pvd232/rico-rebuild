@@ -1,0 +1,110 @@
+name: Direct MIL Unified Retrieval L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/domain/direct_mil.py"
+      - "src/rico/stages/direct_mil.py"
+      - "src/rico/experiments/direct_mil.py"
+      - "src/rico/commands/run_direct_mil_unified.py"
+      - "tests/test_direct_mil.py"
+      - ".github/workflows/direct-mil-unified-l4.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile Direct MIL path
+        run: |
+          python3 -m compileall -q             src/rico/domain/direct_mil.py             src/rico/stages/direct_mil.py             src/rico/experiments/direct_mil.py             src/rico/commands/run_direct_mil_unified.py             tests/test_direct_mil.py
+
+  l4:
+    needs: static
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Validate Direct MIL implementation
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_direct_mil.py
+
+      - name: Prepare exact Direct MIL source files
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-unified
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          mkdir -p "$ROOT/inputs/direct_mil_legacy"
+
+          resolve_source() {
+            REL="$1"
+            for BASE in /home/machina/MANTRA /home/machina/Developer/ChatGPT/mantra; do
+              if [ -f "$BASE/$REL" ]; then
+                printf '%s\n' "$BASE/$REL"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          copy_exact() {
+            REL="$1"
+            DEST="$2"
+            EXPECTED="$3"
+            SOURCE="$(resolve_source "$REL")"
+            echo "SOURCE $SOURCE"
+            OBSERVED="$(sha256sum "$SOURCE" | awk '{print $1}')"
+            test "$OBSERVED" = "$EXPECTED"
+            cp "$SOURCE" "$ROOT/inputs/direct_mil_legacy/$DEST"
+          }
+
+          PREFIX=experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs
+
+          copy_exact             experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz             mil_proto_identity_vectors.npz             5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
+
+          copy_exact             experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz             student_features.npz             1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5
+
+          copy_exact             "$PREFIX/family64/features.npz"             family64.npz             ea240504e699af234ff04ca7f833fe4425f4ed35048bcaae4cf3fed1d22f1fa8
+
+          copy_exact             "$PREFIX/coefficient_targets/fit_tune_response_coefficients.npz"             coefficient_targets.npz             e80d7c5aa1d7ae5d09d41a2bb04c1f9aeb4225387fd8634bd7d1dd092c652db6
+
+          copy_exact             "$PREFIX/control_state/ot_matched_control_program_gene_shift.npz"             hold_gene_shift.npz             c6ea6627d845ad55cab739e73c65dd08fe1ec7d88a9ea3da40307b0bca0fe42d
+
+          copy_exact             "$PREFIX/gene_delta_labels/fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz"             fit_tune_gene_deltas.npz             4df4d1fd20e26f43a19c2108d6432a8597aecaee99838af09eed91f178cde5b3
+
+          copy_exact             "$PREFIX/gene_delta_labels/hold_global_control_log1p_cp10k_gene_deltas.npz"             hold_gene_deltas.npz             30ab233c4563a27afbb8680ca44ead200db1066da1cb6a64c0f7496e8adf1585
+
+          grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Run paired Direct MIL reconstruction
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-unified
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_direct_mil_unified             --root "$ROOT"             --device cuda             2>&1 | tee /home/machina/rico_direct_mil_unified_latest.log
+
+      - name: Print Direct MIL results
+        if: always()
+        shell: bash
+        run: |
+          ROOT=/home/machina/rico-direct-mil-unified
+          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss"             -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_unified_retrieval_loss"             -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true
