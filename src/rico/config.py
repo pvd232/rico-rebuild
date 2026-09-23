@@ -351,6 +351,10 @@ class ResponseCoordinateConfig(ViperBuildConfig):
 class ResponseBlockConfig(ViperBuildConfig):
     """Configure the Phase 0 response-block definition reconstruction."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit usage-derived block geometry.",
+    )
     component_count: int = Field(
         default=210,
         gt=0,
