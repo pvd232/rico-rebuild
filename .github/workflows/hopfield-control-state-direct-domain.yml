@@ -59,6 +59,7 @@ jobs:
           import numpy as np
           import torch
 
+          import rico.domain.cluster64 as cluster64_domain
           from rico.domain.cluster64 import (
               build_cluster64_descriptors,
               load_cluster64_hopfield_arrays,
@@ -74,6 +75,30 @@ jobs:
           )
           from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
           from rico.eval.metrics import pearson_delta
+
+          def _validate_cluster_probabilities_shim(cluster_prob, expected_dimensions):
+              widths=set()
+              for split in ("fit","tune","hold"):
+                  array=np.asarray(cluster_prob[split],dtype=np.float32)
+                  if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
+                      raise ValueError(f"cluster probabilities {split} must be a nonempty matrix")
+                  if not np.isfinite(array).all() or (array < 0.0).any():
+                      raise ValueError(f"cluster probabilities {split} must be finite and nonnegative")
+                  if not np.allclose(array.sum(axis=1),1.0,rtol=1e-4,atol=1e-4):
+                      raise ValueError(f"cluster probabilities {split} rows must sum to one")
+                  widths.add(int(array.shape[1]))
+              if len(widths) != 1:
+                  raise ValueError("cluster probability split widths differ")
+              width=next(iter(widths))
+              if expected_dimensions is not None and width != expected_dimensions:
+                  raise ValueError(
+                      f"cluster probability width is {width}, expected {expected_dimensions}"
+                  )
+              return width
+
+          cluster64_domain._validate_cluster_probabilities = (
+              _validate_cluster_probabilities_shim
+          )
 
           root=Path.cwd()
           family=root/"inputs/regenerated/family64_noninteraction.npz"
