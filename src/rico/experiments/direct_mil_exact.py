@@ -145,7 +145,7 @@ def declare_direct_mil_exact_experiment(
         },
         outputs=StageOutputs.model_validate(
             {
-                "gene_predictions": output(
+                "predictions": output(
                     path="direct_mil_exact/evaluation/gene_predictions.npz",
                     loader=load_path,
                     data_role="benchmark",
