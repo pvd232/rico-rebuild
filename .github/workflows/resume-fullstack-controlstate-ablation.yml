@@ -212,11 +212,15 @@ jobs:
                   print("REUSE_FINAL_BUNDLE_"+label,final_npz,flush=True)
                   summary[label]={"reused":True}
                   continue
+              compat_meta=root/"ctrl19_holdout.accepted_compat.json"
+              payload=json.loads((root/"ctrl19_holdout.json").read_text())
+              payload.pop("cluster_whitening",None)
+              compat_meta.write_text(json.dumps(payload,indent=2,sort_keys=True))
               result=build_response_target_bundle(
                   response_target_base=root/"response_target_base.npz",
                   response_target_base_metadata=root/"response_target_base.json",
                   ctrl19_holdout=root/"ctrl19_holdout.npz",
-                  ctrl19_holdout_metadata=root/"ctrl19_holdout.json",
+                  ctrl19_holdout_metadata=compat_meta,
                   config=ResponseTargetBundleConfig(),
               )
               write_response_target_bundle(final_npz,final_json,result)
