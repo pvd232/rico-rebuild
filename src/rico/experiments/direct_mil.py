@@ -71,7 +71,7 @@ class DirectMILInferenceOutputs(StageOutputs[OutputT], Generic[OutputT]):
 class DirectMILEvaluationOutputs(StageOutputs[OutputT], Generic[OutputT]):
     """Name decoded predictions and evaluation report."""
 
-    gene_predictions: OutputT
+    predictions: OutputT
     evaluation_report: OutputT
 
 
@@ -200,7 +200,7 @@ def _variant(
             "global_control_scoring_truth": sources.global_control_scoring_truth,
         },
         outputs=DirectMILEvaluationOutputs[OutputDraft](
-            gene_predictions=output(
+            predictions=output(
                 path="direct_mil/evaluation/gene_predictions.npz",
                 loader=load_path,
                 data_role="benchmark",
