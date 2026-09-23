@@ -60,7 +60,7 @@ jobs:
           from viper.repository import read_source
           from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-          from rico.commands.run_cluster64_hopfield import _load_pearson_delta_report
+          from rico.commands.run_cluster64_hopfield import _load_pearson_delta_report, _publish_scoring_truth
           from rico.experiments.cluster64_hopfield import (
               Cluster64HopfieldSources,
               declare_cluster64_hopfield_experiment,
@@ -80,6 +80,10 @@ jobs:
 
           def local_input(name,path,role):
               return viper_input(name,path=path,data_role=role)
+
+          benchmark_test, stored_scoring_truth = _publish_scoring_truth(
+              root, source, env
+          )
 
           def run_one(label:str):
               sources=Cluster64HopfieldSources(
@@ -103,16 +107,8 @@ jobs:
                       "inputs/regenerated/response_target_bundle.json",
                       "training",
                   ),
-                  scoring_truth=local_input(
-                      "scoring_truth",
-                      "inputs/regenerated/global_control_scoring_truth.npz",
-                      "benchmark",
-                  ),
-                  benchmark_test=local_input(
-                      "test",
-                      "inputs/regenerated/global_control_scoring_truth.npz",
-                      "benchmark",
-                  ),
+                  scoring_truth=stored_scoring_truth,
+                  benchmark_test=benchmark_test,
               )
               experiment=declare_cluster64_hopfield_experiment(
                   sources,
