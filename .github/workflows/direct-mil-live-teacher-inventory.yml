@@ -31,6 +31,42 @@ jobs:
             find "$BASE" -type f \(               -iname '*response*coordinate*.npz' -o               -iname '*matched*control*.npz' -o               -iname '*control*state*.npz' -o               -iname '*core83*.npz' -o               -iname '*response40*.npz' -o               -iname '*family*64*.npz' -o               -iname '*response*target*base*.npz'             \) -print 2>/dev/null | sort | tail -n 300
           done
 
+      - name: Compare tracked and dynamic control geometry
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+
+          candidates=[
+              Path("$GITHUB_WORKSPACE/inputs/control_state/control_state.npz"),
+              Path("/home/machina/rico/inputs/control_state/control_state.npz"),
+          ]
+          for p in candidates:
+              if p.is_file():
+                  with np.load(p,allow_pickle=False) as z:
+                      print("TRACKED_CONTROL",p,z.files)
+                      for k in z.files:
+                          a=np.asarray(z[k])
+                          print("  ARRAY",k,a.shape,a.dtype)
+          roots=sorted(Path("/home/machina/rico/experiments/k562_response_reconstruction_from_control_bank/runs/canonical").glob("*"))
+          roots=[p for p in roots if p.is_dir()]
+          if roots:
+              run=roots[-1]
+              print("DYNAMIC_RUN",run)
+              for pat in (
+                  "artifacts/build_control_program_bank/**/control_program_bank.json",
+                  "artifacts/build_control_state_projection/**/control_state.json",
+                  "artifacts/build_response_coordinates/**/response_coordinates.json",
+              ):
+                  for p in run.glob(pat):
+                      print("META",p)
+                      payload=json.loads(p.read_text())
+                      print(json.dumps(payload,sort_keys=True)[:30000])
+          PY
+
       - name: Inspect candidate schemas and axes
         shell: bash
         run: |
