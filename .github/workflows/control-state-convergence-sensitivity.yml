@@ -173,38 +173,39 @@ jobs:
           print("OLD_RMSE_RECOMPUTED", float(old_rmse_recomputed.mean()), float(old_rmse_recomputed.max()))
           print("OLD_RMSE_FILE_DIFF", float((old_rmse_recomputed - torch.as_tensor(old_rmse, device=device)).abs().max()))
 
-          # High-accuracy reference NNLS: cyclic exact coordinate minimization,
-          # warm-started at the accepted 500-step projected-gradient solution.
+          # High-accuracy reference NNLS: accelerated projected gradient
+          # (FISTA), warm-started at the accepted 500-step solution. The
+          # objective is identical to the production projected-gradient NNLS,
+          # but acceleration avoids thousands of full coordinate sweeps.
           coeff = old.clone()
-          grad = old_grad.clone()
-          max_sweeps = 4000
-          checkpoints = {1,2,5,10,20,50,100,200,400,800,1200,1600,2000,3000,4000}
+          y = coeff.clone()
+          step_size = torch.reciprocal(torch.linalg.matrix_norm(gram, ord=2))
+          momentum_t = 1.0
+          max_iterations = 5000
+          checkpoints = {1,2,5,10,20,50,100,200,400,800,1200,1600,2000,3000,4000,5000}
           converged = False
           final_update = float("inf")
           final_kkt = old_kkt
-          sweeps = 0
-          for sweep in range(1, max_sweeps + 1):
-              max_update = torch.zeros((), device=device)
-              for j in range(coeff.shape[1]):
-                  previous = coeff[:, j].clone()
-                  updated = torch.clamp_min(
-                      previous - grad[:, j] / gram[j, j].clamp_min(1.0e-12),
-                      0.0,
-                  )
-                  delta = updated - previous
-                  coeff[:, j] = updated
-                  grad += delta[:, None] * gram[j][None, :]
-                  max_update = torch.maximum(max_update, delta.abs().amax())
-              sweeps = sweep
-              if sweep in checkpoints or sweep == max_sweeps:
+          iterations = 0
+          for iteration in range(1, max_iterations + 1):
+              previous = coeff
+              grad_y = y @ gram - cross
+              coeff = torch.clamp_min(y - step_size * grad_y, 0.0)
+              max_update = (coeff - previous).abs().amax()
+              next_t = 0.5 * (1.0 + (1.0 + 4.0 * momentum_t * momentum_t) ** 0.5)
+              y = coeff + ((momentum_t - 1.0) / next_t) * (coeff - previous)
+              momentum_t = next_t
+              iterations = iteration
+              if iteration in checkpoints or iteration == max_iterations:
+                  grad_check = coeff @ gram - cross
                   kkt = torch.where(
                       coeff > 0.0,
-                      grad,
-                      torch.minimum(grad, torch.zeros_like(grad)),
+                      grad_check,
+                      torch.minimum(grad_check, torch.zeros_like(grad_check)),
                   ).abs().amax()
                   final_update = float(max_update.item())
                   final_kkt = float(kkt.item())
-                  print("REFERENCE_SWEEP", sweep, "max_update", final_update, "max_kkt", final_kkt)
+                  print("REFERENCE_ITERATION", iteration, "max_update", final_update, "max_kkt", final_kkt)
                   if final_kkt <= 1.0e-5 and final_update <= 1.0e-5:
                       converged = True
                       break
@@ -214,9 +215,9 @@ jobs:
           if final_kkt <= 1.0e-5:
               converged = True
           print("REFERENCE_FINAL", json.dumps({
-              "sweeps": sweeps,
+              "iterations": iterations,
               "converged_kkt_1e-5": converged,
-              "maximum_update_last_sweep": final_update,
+              "maximum_update_last_checkpoint": final_update,
               "maximum_kkt_violation": final_kkt,
               "mean_reconstruction_rmse": float(ref_rmse.mean()),
               "maximum_reconstruction_rmse": float(ref_rmse.max()),
@@ -224,7 +225,7 @@ jobs:
 
           ref_coeff = coeff.detach().cpu().numpy().astype(np.float32)
           ref_rmse_np = ref_rmse.detach().cpu().numpy().astype(np.float32)
-          del coeff, grad, old, old_grad, ref_grad, cross, gram, squared_norm, basis
+          del coeff, y, old, old_grad, ref_grad, cross, gram, squared_norm, basis
           torch.cuda.empty_cache()
 
           def rowcorr(a,b):
