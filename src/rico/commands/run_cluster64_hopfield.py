@@ -13,7 +13,14 @@ from viper import execution
 from viper._cloud import ViperCloudDestination
 from viper._source import RunFetcher
 from viper.artifacts import ArtifactPointer, StageArtifactRef
-from viper.authoring import experiment, plan, replicate, run_artifact, variant
+from viper.authoring import (
+    StageInputDraft,
+    experiment,
+    plan,
+    replicate,
+    run_artifact,
+    variant,
+)
 from viper.authoring import input as viper_input
 from viper.authoring import stage as viper_stage
 from viper.benchmark import BenchmarkSpec, RunArtifactDraft, at_least, benchmark
@@ -207,6 +214,40 @@ def _require_stored_multiplex_run(selected: RunSelection | None) -> RunSelection
             "Viper artifacts, not inputs/regenerated local files"
         )
     return selected
+
+
+def _gene_catalog_input(root: Path, selected: RunSelection | None) -> StageInputDraft:
+    """Return the Hopfield gene catalog from a stored run or canonical file."""
+    if selected is not None:
+        _, reference, _ = _reuse_run_reference(root, selected)
+        return run_artifact(
+            reference,
+            StageArtifactRef(
+                stage_id="build_k562_gene_catalog",
+                artifact_name="gene_catalog",
+            ),
+            path="inputs/identifiers/gene_catalog.json",
+            data_role="training",
+        )
+    return require_canonical_input(root, "gene_catalog", Paths.GENE_CATALOG, "training")
+
+
+def _ppi_spectral_input(root: Path, selected: RunSelection | None) -> StageInputDraft:
+    """Return the Hopfield PPI spectral prior from a stored run or canonical file."""
+    if selected is not None:
+        _, reference, _ = _reuse_run_reference(root, selected)
+        return run_artifact(
+            reference,
+            StageArtifactRef(
+                stage_id="compress_ppi_spectral",
+                artifact_name="ppi_spectral",
+            ),
+            path=str(Paths.PRIOR_PPI_SPECTRAL),
+            data_role="training",
+        )
+    return require_canonical_input(
+        root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
+    )
 
 
 def _family64_device(device_type: str) -> str:
@@ -681,12 +722,8 @@ def execute_cluster64_pipeline(  # noqa: C901
     hopfield_sources = Cluster64HopfieldSources(
         ctrl19_holdout=ctrl19_holdout,
         family64=family64_artifact,
-        gene_catalog=require_canonical_input(
-            root, "gene_catalog", Paths.GENE_CATALOG, "training"
-        ),
-        ppi_spectral=require_canonical_input(
-            root, "ppi_spectral", Paths.PRIOR_PPI_SPECTRAL, "training"
-        ),
+        gene_catalog=_gene_catalog_input(root, gene_catalog_run),
+        ppi_spectral=_ppi_spectral_input(root, interaction_family_run),
         response_targets=rebuilt_response_targets,
         response_targets_metadata=rebuilt_response_targets_metadata,
         scoring_truth=scoring_truth,
