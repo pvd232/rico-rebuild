@@ -390,6 +390,8 @@ def execute_cluster64_pipeline(  # noqa: C901
     device_type: str = "mps",
     variant_keys: tuple[str, ...] | None = None,
     experiment_id: str = DEFAULT_EXPERIMENT_ID,
+    ctrl19_experiment_id: str | None = None,
+    response_bundle_experiment_id: str | None = None,
     response_targets_path: Path | None = None,
     response_targets_metadata_path: Path | None = None,
     coefficient_run: RunSelection | None = None,
@@ -426,6 +428,10 @@ def execute_cluster64_pipeline(  # noqa: C901
             path="pyproject.toml",
         ),
         python_env=observe_python_env(),
+    )
+    ctrl19_experiment_id = ctrl19_experiment_id or f"{experiment_id}_ctrl19_holdout"
+    response_bundle_experiment_id = (
+        response_bundle_experiment_id or f"{experiment_id}_response_target_bundle"
     )
 
     if (response_targets_path is None) != (response_targets_metadata_path is None):
@@ -584,9 +590,7 @@ def execute_cluster64_pipeline(  # noqa: C901
             ),
             family64=family64_artifact,
             config=Ctrl19HoldoutConfig(device=device_type),  # type: ignore[arg-type]
-            experiment_id=(
-                "k562_control_state_holdout_unrotated_direct_whiten_scratch_centered"
-            ),
+            experiment_id=ctrl19_experiment_id,
         )
         ctrl19_result = execution.run(
             plan(experiment=ctrl19_experiment, source=source, env=environment),
@@ -630,9 +634,7 @@ def execute_cluster64_pipeline(  # noqa: C901
             response_target_base_metadata=response_target_base_metadata,
             ctrl19_holdout=ctrl19_holdout,
             ctrl19_holdout_metadata=ctrl19_holdout_metadata,
-            experiment_id=(
-                "k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered"
-            ),
+            experiment_id=response_bundle_experiment_id,
         )
         response_bundle_result = execution.run(
             plan(experiment=response_bundle_experiment, source=source, env=environment),
@@ -792,6 +794,20 @@ def main() -> None:
         help="Experiment directory to author.",
     )
     parser.add_argument(
+        "--ctrl19-experiment-id",
+        help=(
+            "Experiment directory for the generated ctrl19 holdout. "
+            "Default: <experiment-id>_ctrl19_holdout."
+        ),
+    )
+    parser.add_argument(
+        "--response-bundle-experiment-id",
+        help=(
+            "Experiment directory for the generated response-target bundle. "
+            "Default: <experiment-id>_response_target_bundle."
+        ),
+    )
+    parser.add_argument(
         "--variants",
         nargs="+",
         default=None,
@@ -807,6 +823,8 @@ def main() -> None:
         device_type=args.device,
         variant_keys=tuple(args.variants) if args.variants else None,
         experiment_id=args.experiment_id,
+        ctrl19_experiment_id=args.ctrl19_experiment_id,
+        response_bundle_experiment_id=args.response_bundle_experiment_id,
         response_targets_path=args.response_targets,
         response_targets_metadata_path=args.response_targets_metadata,
         coefficient_run=args.coefficient_run,
