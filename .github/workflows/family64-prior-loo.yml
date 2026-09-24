@@ -1,0 +1,407 @@
+name: Family64 Prior Leave One Out
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/family64-prior-loo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ablate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Run Family64 paper ablations end to end
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.config import Cluster64DescriptorConfig, ResponseTargetBundleConfig
+          from rico.domain.cluster64 import (
+              build_cluster64_descriptors,
+              load_cluster64_hopfield_arrays,
+              write_cluster64_descriptors,
+          )
+          from rico.domain.control_state import PerturbationSplitOrder
+          from rico.domain.ctrl19_holdout import (
+              Ctrl19HoldoutConfig,
+              build_ctrl19_holdout,
+              write_ctrl19_holdout,
+          )
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.domain.response_targets import (
+              build_response_target_bundle,
+              write_response_target_bundle,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import Family64Config, assemble_family64, load_prior_build
+
+          SEED=123457
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"family64_prior_loo"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          base=ROOT/"response_target_base.npz"
+          base_meta=ROOT/"response_target_base.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          coeff_path=ROOT/"coefficient_targets.npz"
+          state=EXP/"states/1500/control_state.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          split_identity=PROD/"inputs/regenerated/split_identity.npz"
+          input_root=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
+
+          def parse_splits():
+              matches=[]
+              for path in input_root.rglob("*.json"):
+                  try:
+                      value=PerturbationSplitOrder.model_validate_json(path.read_text())
+                  except Exception:
+                      continue
+                  matches.append((path,value))
+              if not matches: raise RuntimeError("no perturbation splits")
+              matches.sort(key=lambda x:str(x[0]))
+              return matches[0][0]
+          splits_path=parse_splits()
+
+          prior_paths={
+              "gene_family":PROD/"inputs/regenerated/priors/gene_family.npz",
+              "protein_domains":PROD/"inputs/regenerated/priors/protein_domains.npz",
+              "subcellular":PROD/"inputs/regenerated/priors/subcellular.npz",
+              "corum":PROD/"inputs/regenerated/priors/corum.npz",
+              "pathway_hallmark":PROD/"inputs/regenerated/priors/pathway_hallmark.npz",
+              "ppi_spectral":PROD/"inputs/regenerated/priors/ppi_spectral.npz",
+          }
+          graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
+          grn_paths={
+              "grn_ppr_src":graph_dir/"grn_ppr_src.npz",
+              "grn_ppr_snk":graph_dir/"grn_ppr_snk.npz",
+              "grn_ripple":graph_dir/"grn_ripple.npz",
+          }
+          for p in (base,base_meta,scoring,coeff_path,state,catalog_path,split_identity,splits_path,*prior_paths.values(),*grn_paths.values()):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          catalog=load_gene_catalog(catalog_path)
+          blocks={name:load_prior_build(path,catalog=catalog) for name,path in prior_paths.items()}
+          for name,path in grn_paths.items():
+              blocks[name]=load_prior_build(path,catalog=catalog)
+
+          ALL=("gene_family","protein_domains","subcellular","corum","pathway_hallmark","ppi_spectral","grn_ppr_src","grn_ppr_snk","grn_ripple")
+          CURATED=("gene_family","protein_domains","subcellular","corum","pathway_hallmark")
+          GRAPH=("ppi_spectral","grn_ppr_src","grn_ppr_snk","grn_ripple")
+          GRN=("grn_ppr_src","grn_ppr_snk","grn_ripple")
+
+          variants={"baseline":dict(target_mode="direct_whiten_svd64",sources=ALL,ppi_pen=.25,ridge=100000.0)}
+          for dropped in ALL:
+              kept=tuple(x for x in ALL if x!=dropped)
+              variants[f"drop_{dropped}"]=dict(
+                  target_mode="direct_whiten_svd64",
+                  sources=kept,
+                  ppi_pen=.25 if "ppi_spectral" in kept else 1.0,
+                  ridge=100000.0,
+              )
+
+          # PPI graph for the same simple GNN, built once.
+          ppi=blocks["ppi_spectral"]
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          n=pnorm.shape[0];k=4;power=.35
+          ppi_idx=np.empty((n,k),dtype=np.int64);ppi_w=np.empty((n,k),dtype=np.float32)
+          allrows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              ppi_idx[st:en]=ii;ppi_w[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(ppi_idx,device=device)
+          tpw=torch.as_tensor(ppi_w,device=device)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+
+          class SimpleGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp,steps=2):
+                  state=seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      msg=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(msg-seed))
+                  return state
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          def train_gnn(feat,family_path):
+              with np.load(family_path,allow_pickle=False) as z:
+                  fam={s:np.asarray(z["family64_"+("hold_proxy" if s=="hold" else s)],dtype=np.float32) for s in ("fit","tune","hold")}
+                  hgnc={
+                      "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                      "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                      "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+                  }
+              idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+              fit_svd=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+              tune_true=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+
+              fm=fam["fit"].mean(0,keepdims=True)
+              fs=np.maximum(fam["fit"].std(0,keepdims=True),1e-6)
+              fz={s:((fam[s]-fm)/fs).astype(np.float32) for s in fam}
+              fN=fz["fit"]/np.maximum(np.linalg.norm(fz["fit"],axis=1,keepdims=True),1e-8)
+
+              def knn_seed(query,leave_self=False):
+                  q=query/np.maximum(np.linalg.norm(query,axis=1,keepdims=True),1e-8)
+                  sim=q@fN.T
+                  if leave_self: np.fill_diagonal(sim,-np.inf)
+                  kk=min(16,sim.shape[1]-(1 if leave_self else 0))
+                  ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+                  sv=np.take_along_axis(sim,ni,axis=1)
+                  lg=sv/.18;lg-=lg.max(1,keepdims=True)
+                  w=np.exp(lg);w/=w.sum(1,keepdims=True)
+                  return np.einsum("nk,nkd->nd",w,fit_svd[ni]).astype(np.float32)
+
+              fit_knn=knn_seed(fz["fit"],True)
+              tune_knn=knn_seed(fz["tune"])
+              hold_knn=knn_seed(fz["hold"])
+              base_np=np.zeros((n,64),dtype=np.float32)
+              base_np[idx["fit"]]=fit_svd
+              base_np[idx["tune"]]=tune_knn
+              base_np[idx["hold"]]=hold_knn
+              dep=torch.as_tensor(base_np,device=device)
+              split_fit=torch.as_tensor(idx["fit"],device=device)
+              true_fit=torch.as_tensor(fit_svd,device=device)
+              fit_knn_t=torch.as_tensor(fit_knn,device=device)
+
+              torch.manual_seed(SEED);np.random.seed(SEED)
+              m=SimpleGNN().to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-4)
+              rng=np.random.default_rng(SEED)
+              for _ in range(300):
+                  masked_np=rng.choice(len(idx["fit"]),size=max(64,len(idx["fit"])//5),replace=False)
+                  masked=torch.as_tensor(masked_np,device=device)
+                  seed=dep.clone()
+                  seed[split_fit[masked]]=fit_knn_t[masked]
+                  clamp=torch.zeros(n,dtype=torch.bool,device=device)
+                  clamp[split_fit]=True;clamp[split_fit[masked]]=False
+                  out=m(seed,clamp,steps=2)
+                  pred=out[split_fit[masked]];target=true_fit[masked]
+                  mse=F.mse_loss(pred,target)
+                  pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+                  corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+                  loss=mse+.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
+              m.eval()
+              with torch.no_grad():
+                  clamp=torch.zeros(n,dtype=torch.bool,device=device);clamp[split_fit]=True
+                  out=m(dep,clamp,steps=2)
+                  tune=out[torch.as_tensor(idx["tune"],device=device)].cpu().numpy().astype(np.float32)
+                  hold=out[torch.as_tensor(idx["hold"],device=device)].cpu().numpy().astype(np.float32)
+                  alpha=float(torch.sigmoid(m.alpha_logit).cpu())
+              return tune,hold,alpha,rowcorr(tune,tune_true)
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          train_cfg=spec.train.model_copy(update={"device":"cuda","epochs":150})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda","topk":600})
+          target_cfg=ResponseTargetBundleConfig(refit_scope="fit_only")
+          results={}
+
+          for name,v in variants.items():
+              print("FAMILY64_VARIANT_START",name,flush=True)
+              od=OUT/name;od.mkdir(parents=True,exist_ok=True)
+              penalties={src:1.0 for src in v["sources"]}
+              if "ppi_spectral" in penalties: penalties["ppi_spectral"]=v["ppi_pen"]
+
+              selected_blocks={src:blocks[src] for src in v["sources"]}
+              famres=assemble_family64(
+                  catalog,selected_blocks,split_identity,coeff_path,
+                  Family64Config(
+                      refit_scope="fit_only",
+                      target_mode=v["target_mode"],
+                      dimensions=64,
+                      source_names=v["sources"],
+                      penalties=penalties,
+                      ridge_scale=v["ridge"],
+                      compute_device="cuda",
+                  ),
+              )
+              family_path=od/"family64.npz"
+              np.savez_compressed(
+                  family_path,
+                  family64_fit=famres.features["fit"],
+                  family64_tune=famres.features["tune"],
+                  family64_hold_proxy=famres.features["hold_proxy"],
+                  perts_fit=np.asarray(famres.labels["fit"]),
+                  perts_tune=np.asarray(famres.labels["tune"]),
+                  perts_hold_proxy=np.asarray(famres.labels["hold_proxy"]),
+                  hgnc_ids_fit=np.asarray(famres.hgnc_ids["fit"]),
+                  hgnc_ids_tune=np.asarray(famres.hgnc_ids["tune"]),
+                  hgnc_ids_hold_proxy=np.asarray(famres.hgnc_ids["hold_proxy"]),
+              )
+
+              ctrl=build_ctrl19_holdout(
+                  control_state=state,
+                  perturbation_splits=splits_path,
+                  family64=family_path,
+                  config=Ctrl19HoldoutConfig(
+                      refit_scope="fit_only",device="cuda",clusters=64,cluster_whitening=True
+                  ),
+              )
+              ctrl_npz=od/"ctrl19_holdout.npz";ctrl_json=od/"ctrl19_holdout.json"
+              write_ctrl19_holdout(ctrl_npz,ctrl_json,ctrl)
+
+              bundle=build_response_target_bundle(
+                  response_target_base=base,
+                  response_target_base_metadata=base_meta,
+                  ctrl19_holdout=ctrl_npz,
+                  ctrl19_holdout_metadata=ctrl_json,
+                  config=target_cfg,
+              )
+              targets=od/"response_target_bundle.npz";targets_meta=od/"response_target_bundle.json"
+              write_response_target_bundle(targets,targets_meta,bundle)
+
+              descbuild=build_cluster64_descriptors(
+                  response_targets_path=targets,
+                  ctrl19_holdout_path=ctrl_npz,
+                  family64_path=family_path,
+                  method="knn_retrieval",
+                  retrieval_pool="fit_only",
+                  knn_k=16,
+                  knn_temperature=.18,
+                  cluster64_scale=2.3,
+                  svd64_scale=.8,
+                  family64_scale=1.4,
+                  refit_scope="fit_only",
+                  expected_cluster_dimensions=64,
+                  expected_dimensions=192,
+              )
+              desc=od/"cluster64.npz";desc_meta=od/"cluster64.json"
+              write_cluster64_descriptors(desc,desc_meta,descbuild)
+              feat,labels=frozen_descriptor_blocks(desc)
+
+              tune_gnn,hold_gnn,alpha,tune_gnn_corr=train_gnn(feat,family_path)
+              final_desc=od/"cluster64_gnn.npz"
+              np.savez_compressed(
+                  final_desc,
+                  feature_fit=np.asarray(feat["fit"],dtype=np.float32),
+                  feature_tune=np.concatenate([
+                      np.asarray(feat["tune"][:,:64],dtype=np.float32),
+                      tune_gnn,
+                      np.asarray(feat["tune"][:,128:192],dtype=np.float32),
+                  ],axis=1),
+                  feature_hold_proxy=np.concatenate([
+                      np.asarray(feat["hold"][:,:64],dtype=np.float32),
+                      hold_gnn,
+                      np.asarray(feat["hold"][:,128:192],dtype=np.float32),
+                  ],axis=1),
+                  perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+              )
+
+              arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=final_desc,
+                  response_targets_path=targets,
+                  response_targets_metadata_path=targets_meta,
+              )
+              truth,_,_,_=load_global_control_scoring_truth(scoring,targets_meta)
+              def rec(x,*,epoch=None,step=None): return SimpleNamespace(value=float(x))
+              configure_reproducible_torch(SEED,torch.device("cpu"))
+              model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+              ck=od/"checkpoints"
+              model,hist,_,_,_=train_v1938_encoder(
+                  model,arrays,train_cfg,device=device,record_score=rec,checkpoint_directory=ck
+              )
+              cp=ck/"epoch-150.pt"
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              mm=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+              mm.load_state_dict(payload["state_dict"]);mm.to(device).eval()
+              configure_reproducible_torch(SEED,device)
+              pred,_,_=predict_raw_gene_readout(mm,arrays,infer_cfg,device=device)
+              hold_pd=float(pearson_delta(pred["hold"],truth))
+              best_tune=max(hist,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"])
+              row={
+                  "hold_pd_epoch150":hold_pd,
+                  "delta_vs_reference":hold_pd-0.5785236425543068,
+                  "family_tune_coeff_rowcorr":float(famres.metadata.tune_coefficient_row_correlation),
+                  "ctrl_selected_tune_kl":float(ctrl.metadata.selected_tune_kl),
+                  "gnn_tune_response_rowcorr":float(tune_gnn_corr),
+                  "gnn_alpha":float(alpha),
+                  "best_tune_monitor_epoch":int(best_tune["epoch"]),
+                  "best_tune_monitor_coeff_rowcorr":float(best_tune["monitor_coeff_rowwise_mean_correlation"]),
+                  "sources":list(v["sources"]),
+                  "target_mode":v["target_mode"],
+                  "ppi_penalty":float(v["ppi_pen"]),
+                  "ridge_scale":float(v["ridge"]),
+              }
+              results[name]=row
+              print("FAMILY64_LOO_ROW",json.dumps({"name":name,**row},sort_keys=True),flush=True)
+              del model,mm
+              torch.cuda.empty_cache()
+
+          baseline=results["baseline"]["hold_pd_epoch150"]
+          for row in results.values():
+              row["delta_vs_rebuilt_baseline"]=row["hold_pd_epoch150"]-baseline
+
+          summary={
+              "reported_reference":0.5785236425543068,
+              "rebuilt_baseline":baseline,
+              "results":results,
+              "source_commit":"${{ github.sha }}",
+              "note":"Family64 leave-one-source-out panel. Every variant rebuilds Family64, predicted Control64, response target bundle, Response64 KNN seed, same simple GNN, and Hopfield encoder. All downstream scoring uses fixed epoch 150 and identical inference settings. HOLD remains developmental because it has been repeatedly inspected."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("FAMILY64_LOO_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/family64_paper_ablations/summary.json 2>/dev/null || true
