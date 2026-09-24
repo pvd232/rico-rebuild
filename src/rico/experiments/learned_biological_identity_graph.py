@@ -249,11 +249,7 @@ def main() -> None:
     scoring = exp / "strict_fit_only_1500" / "global_control_scoring_truth.npz"
     catalog_path = prod / "inputs/regenerated/gene_catalog.json"
     graph_dir = Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
-    edge_candidates = [
-        prod / ".viper/workspaces/01M2R0CPTFWHVPE9AMJ3ZQ4BBV/attempt-2/outputs/build_ppi_union/edges/interactions/ppi_union/edges.npz",
-        prod / ".viper/workspaces/01M2VYJ0XRZX3AST61RT9VY7ZX/attempt-1/outputs/build_ppi_union/edges/interactions/ppi_union/edges.npz",
-    ]
-    edge_path = next((p for p in edge_candidates if p.exists()), edge_candidates[0])
+    edge_path = prod / "experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX/artifacts/build_ppi_union/edges/interactions/ppi_union/edges.npz"
     prior_paths = {
         "gene_family": prod / "inputs/regenerated/priors/gene_family.npz",
         "ppi_spectral": prod / "inputs/regenerated/priors/ppi_spectral.npz",
