@@ -263,8 +263,9 @@ jobs:
               penalties={src:1.0 for src in v["sources"]}
               if "ppi_spectral" in penalties: penalties["ppi_spectral"]=v["ppi_pen"]
 
+              selected_blocks={src:blocks[src] for src in v["sources"]}
               famres=assemble_family64(
-                  catalog,blocks,split_identity,coeff_path,
+                  catalog,selected_blocks,split_identity,coeff_path,
                   Family64Config(
                       refit_scope="fit_only",
                       target_mode=v["target_mode"],
