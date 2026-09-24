@@ -57,6 +57,7 @@ def declare_interaction_family_experiment(
         config=configs.union,
         inputs={
             "gene_catalog": sources.gene_catalog,
+            "request_manifest": sources.request_manifest,
             **dict(sources.interaction_sources),
         },
         outputs=_outputs("interactions/ppi_union", ("ppi_union", "edges", "metadata")),

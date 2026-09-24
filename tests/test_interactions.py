@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from rico.domain.identifiers import ProteinGeneAccessions, UniProtFeatureRequestManifest
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.interactions import (
     CompressionConfig,
@@ -57,7 +58,19 @@ def _identity(name: str, path: Path) -> SourceIdentity:
     )
 
 
-def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
+def _request_manifest() -> UniProtFeatureRequestManifest:
+    return UniProtFeatureRequestManifest.model_construct(
+        gene_accessions=(
+            ProteinGeneAccessions(hgnc_id="HGNC:1", accessions=("P00001",)),
+            ProteinGeneAccessions(hgnc_id="HGNC:2", accessions=("P00002",)),
+            ProteinGeneAccessions(hgnc_id="HGNC:3", accessions=("P00003",)),
+        )
+    )
+
+
+def _sources(
+    tmp_path: Path,
+) -> tuple[dict[str, Path], UniProtFeatureRequestManifest, PpiUnionConfig]:
     paths: dict[str, Path] = {}
     biogrid = tmp_path / "biogrid.zip"
     data = "Experimental System Type\tOfficial Symbol Interactor A\tOfficial Symbol Interactor B\nphysical\tA\tB\n"
@@ -78,6 +91,10 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
             'psi-mi:"MI:0401"(biochemical)\tAuthor et al.(2026)\tpubmed:1\t'
             "taxid:9606(Homo sapiens)\ttaxid:9606(Homo sapiens)\t-\t"
             'psi-mi:"MI:0468"(hprd)\thprd:1\t-\n'
+            "uniprotkb:P00001\tuniprotkb:P00003\t-\t-\t-\t-\t"
+            'psi-mi:"MI:0401"(biochemical)\tAuthor et al.(2026)\tpubmed:2\t'
+            "taxid:9606(Homo sapiens)\ttaxid:9606(Homo sapiens)\t-\t"
+            'psi-mi:"MI:0468"(hprd)\thprd:2\t-\n'
         ),
         "complex_portal": "header\nCPX\tA|B|C\t\t9606\t\n",
     }
@@ -96,17 +113,21 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
         )
     paths["comppi_localizations"] = localization
     identities = tuple(_identity(name, path) for name, path in sorted(paths.items()))
-    return paths, PpiUnionConfig(sources=identities)
+    return paths, _request_manifest(), PpiUnionConfig(sources=identities)
 
 
 def test_rebuilds_interactions_from_complete_sources_repeatably(tmp_path: Path) -> None:
-    paths, config = _sources(tmp_path)
-    first = build_ppi_union(_catalog(), paths, config)
-    second = build_ppi_union(_catalog(), paths, config)
+    paths, request_manifest, config = _sources(tmp_path)
+    first = build_ppi_union(_catalog(), request_manifest, paths, config)
+    second = build_ppi_union(_catalog(), request_manifest, paths, config)
 
     assert np.array_equal(first.matrix, second.matrix)
     assert first.metadata["matrix_sha256"] == second.metadata["matrix_sha256"]
     assert {edge.source_index for edge in first.edges} == set(range(6))
+    assert any(
+        edge.source_index == 3 and edge.row_a == 0 and edge.row_b == 2
+        for edge in first.edges
+    )
     assert first.matrix.shape == (3, 36)
     assert tuple(first.hgnc_ids) == ("HGNC:1", "HGNC:2", "HGNC:3")
 
@@ -127,8 +148,8 @@ def test_rejects_historical_intact_prefix(tmp_path: Path) -> None:
 
 
 def test_ppi_spectral_preserves_axis_and_is_repeatable(tmp_path: Path) -> None:
-    paths, config = _sources(tmp_path)
-    union = build_ppi_union(_catalog(), paths, config)
+    paths, request_manifest, config = _sources(tmp_path)
+    union = build_ppi_union(_catalog(), request_manifest, paths, config)
     compression = CompressionConfig(output_dim=2)
 
     first = compress_ppi_spectral(union, compression)
@@ -154,8 +175,8 @@ def test_corum_binds_source_and_union_axis(tmp_path: Path) -> None:
         stream.write(payload.encode())
     identity = _identity("corum", source)
     catalog = _catalog()
-    paths, union_config = _sources(tmp_path)
-    union = build_ppi_union(catalog, paths, union_config)
+    paths, request_manifest, union_config = _sources(tmp_path)
+    union = build_ppi_union(catalog, request_manifest, paths, union_config)
 
     result = build_corum(
         catalog,

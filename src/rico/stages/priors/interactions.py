@@ -48,6 +48,9 @@ def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
     """Build the union directly from the pinned primitive source artifacts."""
     result = build_ppi_union(
         load_gene_catalog(context.inputs["gene_catalog"]),
+        UniProtFeatureRequestManifest.model_validate_json(
+            context.inputs["request_manifest"].read_bytes()
+        ),
         context.inputs,
         context.config,
     )

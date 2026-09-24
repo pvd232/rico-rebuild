@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sklearn.utils.extmath import randomized_svd
 from viper.config import BuildConfig
 
+from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes, sha256_file
 from rico.identifiers import GeneCatalog
 from rico.serialization import compact_canonical_json_bytes
@@ -99,6 +100,7 @@ class _ParserContext:
     source_index: int
     symbols: Mapping[str, int]
     ensembl: Mapping[str, int]
+    accessions: Mapping[str, int]
 
 
 @dataclass(frozen=True)
@@ -164,6 +166,19 @@ def _lookups(catalog: GeneCatalog) -> tuple[dict[str, int], dict[str, int]]:
     return symbols, ensembl
 
 
+def _accession_lookup(
+    catalog: GeneCatalog,
+    request_manifest: UniProtFeatureRequestManifest,
+) -> dict[str, int]:
+    row_by_hgnc = {gene.hgnc_id: row for row, gene in enumerate(catalog.genes)}
+    return {
+        accession: row_by_hgnc[assignment.hgnc_id]
+        for assignment in request_manifest.gene_accessions
+        if assignment.hgnc_id in row_by_hgnc
+        for accession in assignment.accessions
+    }
+
+
 def _tokens(value: object) -> Iterable[str]:
     for part in (
         str(value)
@@ -183,6 +198,25 @@ def _resolve(fields: Iterable[object], symbols: Mapping[str, int]) -> int | None
         for token in _tokens(field):
             if token in symbols:
                 return symbols[token]
+    return None
+
+
+def _resolve_accession(
+    fields: Iterable[object],
+    accessions: Mapping[str, int],
+) -> int | None:
+    for field in fields:
+        for token in _tokens(field):
+            accession = token.upper()
+            if accession in accessions:
+                return accessions[accession]
+    return None
+
+
+def _first_resolved(*values: int | None) -> int | None:
+    for value in values:
+        if value is not None:
+            return value
     return None
 
 
@@ -326,8 +360,14 @@ def _append_apid_row(
         edges,
         context.source_index,
         record,
-        _resolve((row[4], row[2], row[0]), context.symbols),
-        _resolve((row[5], row[3], row[1]), context.symbols),
+        _first_resolved(
+            _resolve((row[4], row[2]), context.symbols),
+            _resolve_accession((row[0],), context.accessions),
+        ),
+        _first_resolved(
+            _resolve((row[5], row[3]), context.symbols),
+            _resolve_accession((row[1],), context.accessions),
+        ),
         1.0,
     )
 
@@ -385,9 +425,13 @@ def _append_complex_portal_edges(
 
 
 def build_ppi_union(
-    catalog: GeneCatalog, paths: Mapping[str, Path], config: PpiUnionConfig
+    catalog: GeneCatalog,
+    request_manifest: UniProtFeatureRequestManifest,
+    paths: Mapping[str, Path],
+    config: PpiUnionConfig,
 ) -> UnionResult:
     symbols, ensembl = _lookups(catalog)
+    accessions = _accession_lookup(catalog, request_manifest)
     n = len(catalog.genes)
     matrices: list[np.ndarray] = []
     presences: list[np.ndarray] = []
@@ -400,7 +444,7 @@ def build_ppi_union(
         result = _build_interaction_source(
             paths[identity.input_name],
             identity,
-            _ParserContext(source_id, source_index, symbols, ensembl),
+            _ParserContext(source_id, source_index, symbols, ensembl, accessions),
             n,
         )
         matrices.append(result.adjacency)
