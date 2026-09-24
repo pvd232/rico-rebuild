@@ -1,0 +1,187 @@
+name: Sparse Bio Candidate Oracle
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/sparse-bio-candidate-oracle.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Measure candidate-graph oracle ceiling
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+          from scipy.optimize import nnls
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          POC=EXP/"sparse_biological_retrieval_poc"
+          out=POC/"oracle_summary.json"
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_gnn.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          feat_base,_=frozen_descriptor_blocks(ROOT/"cluster64.npz")
+          Rfit=np.asarray(feat_base["fit"][:,64:128],dtype=np.float64)
+          Rtune=np.asarray(feat_base["tune"][:,64:128],dtype=np.float64)
+          Cfit=np.asarray(arrays.coefficient["fit"],dtype=np.float64)
+          Ctune=np.asarray(arrays.coefficient["tune"],dtype=np.float64)
+          Dfit=np.asarray(arrays.matched_delta["fit"],dtype=np.float64)
+          Dtune=np.asarray(arrays.matched_delta["tune"],dtype=np.float64)
+
+          with np.load(POC/"candidate_graph.npz",allow_pickle=False) as z:
+              idx=np.asarray(z["tune_index"],dtype=np.int64)
+              mask=np.asarray(z["tune_mask"],dtype=bool)
+
+          with np.load(ROOT/"ctrl19_holdout.npz",allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              dec=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              pt=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+          pred_ctrl=(pt@dec).astype(np.float32)
+          fit_shift=np.asarray(arrays.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays.gene_shift["tune"],dtype=np.float32)
+          rows=[]
+          for lam in ResponseTargetBundleConfig().ridge_penalties:
+              p=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl,float(lam))
+              rows.append((float(lam),_row_correlation_mean(p,tune_shift_truth)))
+          lam=max(rows,key=lambda x:x[1])[0]
+          shift=np.asarray(_ridge_predict(ctrl_fit,fit_shift,pred_ctrl,lam),dtype=np.float64)
+
+          with np.load(EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz",allow_pickle=False) as z:
+              truth=np.asarray(z["global_delta_tune"],dtype=np.float64)
+
+          def norm(x):
+              return x/np.maximum(np.linalg.norm(x,axis=1,keepdims=True),1e-12)
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-12)))
+          def softmax(x):
+              x=x-x.max()
+              e=np.exp(x)
+              return e/e.sum()
+
+          cn=norm(Cfit);qcn=norm(Ctune)
+          rn=norm(Rfit);qrn=norm(Rtune)
+          csim=qcn@cn.T
+          rsim=qrn@rn.T
+
+          # Candidate recall of the true response/coefficient neighborhoods.
+          recalls={}
+          for k in (1,5,10,20,50):
+              vals_c=[];vals_r=[]
+              true_c=np.argpartition(-csim,kth=min(k-1,csim.shape[1]-1),axis=1)[:,:k]
+              true_r=np.argpartition(-rsim,kth=min(k-1,rsim.shape[1]-1),axis=1)[:,:k]
+              for i in range(len(idx)):
+                  cand=set(idx[i,mask[i]].tolist())
+                  vals_c.append(len(cand & set(true_c[i].tolist()))/k)
+                  vals_r.append(len(cand & set(true_r[i].tolist()))/k)
+              recalls[f"coeff_recall_at_{k}"]=float(np.mean(vals_c))
+              recalls[f"response_recall_at_{k}"]=float(np.mean(vals_r))
+
+          best_candidate_coeff=[];best_global_coeff=[]
+          best_candidate_resp=[];best_global_resp=[]
+          for i in range(len(idx)):
+              cand=idx[i,mask[i]]
+              best_candidate_coeff.append(float(csim[i,cand].max()))
+              best_global_coeff.append(float(csim[i].max()))
+              best_candidate_resp.append(float(rsim[i,cand].max()))
+              best_global_resp.append(float(rsim[i].max()))
+
+          predictions={}
+          diagnostics={}
+
+          # Oracle softmax by TRUE coefficient similarity.
+          for scope in ("candidate","global"):
+              for tau in (.005,.01,.02,.05,.1,.2):
+                  pred=np.zeros_like(Dtune)
+                  predc=np.zeros_like(Ctune)
+                  predr=np.zeros_like(Rtune)
+                  supports=[]
+                  for i in range(len(idx)):
+                      cand=idx[i,mask[i]] if scope=="candidate" else np.arange(len(Cfit))
+                      w=softmax(csim[i,cand]/tau)
+                      pred[i]=w@Dfit[cand]
+                      predc[i]=w@Cfit[cand]
+                      predr[i]=w@Rfit[cand]
+                      supports.append(float(np.exp(-(w*np.log(np.maximum(w,1e-12))).sum())))
+                  key=f"true_coeff_softmax_{scope}_tau{tau:g}"
+                  predictions[key]=rowcorr(pred+shift,truth)
+                  diagnostics[key]={
+                      "coeff_rowcorr":rowcorr(predc,Ctune),
+                      "response_rowcorr":rowcorr(predr,Rtune),
+                      "delta_rowcorr":rowcorr(pred,Dtune),
+                      "effective_support":float(np.mean(supports)),
+                  }
+
+          # Oracle convex NNLS: true target coefficient determines weights; apply same weights to delta/R.
+          pred=np.zeros_like(Dtune);predc=np.zeros_like(Ctune);predr=np.zeros_like(Rtune);supports=[]
+          for i in range(len(idx)):
+              cand=idx[i,mask[i]]
+              w,_=nnls(Cfit[cand].T,Ctune[i],maxiter=5000)
+              if w.sum() <= 1e-12:
+                  w=np.ones(len(cand))/len(cand)
+              else:
+                  w=w/w.sum()
+              pred[i]=w@Dfit[cand];predc[i]=w@Cfit[cand];predr[i]=w@Rfit[cand]
+              supports.append(float((w>1e-8).sum()))
+          predictions["coeff_nnls_candidate"]=rowcorr(pred+shift,truth)
+          diagnostics["coeff_nnls_candidate"]={
+              "coeff_rowcorr":rowcorr(predc,Ctune),
+              "response_rowcorr":rowcorr(predr,Rtune),
+              "delta_rowcorr":rowcorr(pred,Dtune),
+              "exact_support":float(np.mean(supports)),
+          }
+
+          # True-response softmax oracle inside same candidates.
+          for tau in (.005,.01,.02,.05,.1,.2):
+              pred=np.zeros_like(Dtune)
+              for i in range(len(idx)):
+                  cand=idx[i,mask[i]]
+                  w=softmax(rsim[i,cand]/tau)
+                  pred[i]=w@Dfit[cand]
+              predictions[f"true_response_softmax_candidate_tau{tau:g}"]=rowcorr(pred+shift,truth)
+
+          summary={
+              "recalls":recalls,
+              "candidate_count_mean":float(mask.sum(1).mean()),
+              "best_candidate_coeff_similarity_mean":float(np.mean(best_candidate_coeff)),
+              "best_global_coeff_similarity_mean":float(np.mean(best_global_coeff)),
+              "best_candidate_response_similarity_mean":float(np.mean(best_candidate_resp)),
+              "best_global_response_similarity_mean":float(np.mean(best_global_resp)),
+              "global_pd_oracles":predictions,
+              "diagnostics":diagnostics,
+              "shift_penalty":lam,
+          }
+          out.write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("SPARSE_BIO_ORACLE",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print oracle summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/sparse_biological_retrieval_poc/oracle_summary.json 2>/dev/null || true
