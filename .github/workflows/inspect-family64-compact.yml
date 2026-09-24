@@ -1,0 +1,33 @@
+name: Inspect Family64 Compact Progress
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inspect-family64-compact.yml"
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect compact outputs
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-controlstate-stopping-experiment/family64_compact_combinations
+          if [ ! -d "$ROOT" ]; then
+            echo "COMPACT_ROOT_MISSING"
+            exit 0
+          fi
+          find "$ROOT" -maxdepth 3 -type f | sort
+          echo "=== VARIANTS ==="
+          for d in "$ROOT"/*; do
+            [ -d "$d" ] || continue
+            echo "VARIANT $(basename "$d")"
+            [ -f "$d/hopfield/epoch-150.pt" ] && echo "HAS_E150 yes" || echo "HAS_E150 no"
+            [ -f "$d/descriptor_gnn.npz" ] && echo "HAS_DESCRIPTOR yes" || echo "HAS_DESCRIPTOR no"
+          done
+          [ -f "$ROOT/summary.json" ] && cat "$ROOT/summary.json" || true
