@@ -30,6 +30,7 @@ import torch.nn.functional as F
 
 from rico.config import ResponseTargetBundleConfig
 from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+from rico.domain.graph_svd_impute import frozen_descriptor_blocks
 from rico.domain.hopfield import HopfieldEncoder, configure_reproducible_torch
 from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
 from rico.identifiers import load_gene_catalog
@@ -131,7 +132,7 @@ class LearnedSystem(nn.Module):
         self.soft_bias = soft_bias
         if soft_bias:
             self.bias_logits = nn.Parameter(torch.zeros(len(SOURCE_NAMES)))
-            self.raw_bias_scale = nn.Parameter(torch.tensor(math.log(math.exp(0.10) - 1.0), dtype=torch.float32))
+            self.raw_bias_scale = nn.Parameter(torch.tensor(math.log(math.exp(0.01) - 1.0), dtype=torch.float32))
 
     def z_all(
         self,
@@ -275,11 +276,14 @@ def main() -> None:
             "tune": np.asarray(z["hgnc_ids_tune"]).astype(str),
             "hold": np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
         }
-        ridge_identity_np = {
-            "fit": np.asarray(z["family64_fit"], dtype=np.float32),
-            "tune": np.asarray(z["family64_tune"], dtype=np.float32),
-            "hold": np.asarray(z["family64_hold_proxy"], dtype=np.float32),
-        }
+
+    # Fair grouped-ridge comparator: use the exact production Family64 descriptor block
+    # after FIT-standardization and the accepted 1.4 scale, not the raw Family64 artifact.
+    frozen_feat, _ = frozen_descriptor_blocks(desc)
+    ridge_identity_np = {
+        split: np.asarray(frozen_feat[split][:, 128:192], dtype=np.float32)
+        for split in ("fit", "tune", "hold")
+    }
 
     # Canonical all-node order is the gene catalog / prior row order.
     all_ids = np.asarray([g.hgnc_id for g in catalog.genes])
@@ -426,7 +430,7 @@ def main() -> None:
     results = []
     states: dict[str, dict[str, torch.Tensor]] = {}
     for vidx, variant in enumerate(variants):
-        configure_reproducible_torch(SEED + vidx, device, fast_cuda=True)
+        configure_reproducible_torch(SEED, device, fast_cuda=True)
         if variant.kind == "ridge":
             system: nn.Module = RidgeIdentitySystem().to(device)
         else:
@@ -444,7 +448,7 @@ def main() -> None:
                 eb = system.bias(bias_t["fit"])
             else:
                 eb = torch.zeros((nfit, nfit), device=device)
-            logits = qry @ mem.T / 0.041 + eb
+            logits = (qry @ mem.T + eb) / 0.041
             rows = torch.arange(nfit, device=device)
             logits[rows, rows] = -1e9
             loss = F.kl_div(F.log_softmax(logits, dim=1), target, reduction="batchmean")
