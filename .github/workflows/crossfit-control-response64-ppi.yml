@@ -1,0 +1,263 @@
+name: Crossfit Control Response64 PPI
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/crossfit-control-response64-ppi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Crossfit control seed and retrain PPI refiner
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          EPOCHS_SEED=50
+          FOLDS=5
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          REPRO=EXP/"reproduce_0577363_historical_ppi_hold"
+          OUT=EXP/"crossfit_control_response64_ppi"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          encoder_ckpt=REPRO/"checkpoints_rep0"/"epoch-150.pt"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,encoder_ckpt):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          feat,_=frozen_descriptor_blocks(desc)
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          with np.load(family,allow_pickle=False) as z:
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          control={s:np.asarray(feat[s][:,:64],dtype=np.float32) for s in ("fit","tune","hold")}
+          response={s:np.asarray(feat[s][:,64:128],dtype=np.float32) for s in ("fit","tune")}
+
+          device=torch.device("cuda")
+
+          class SeedMLP(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.net=nn.Sequential(nn.Linear(64,128),nn.GELU(),nn.Linear(128,64))
+              def forward(self,x): return self.net(x)
+
+          def train_seed(train_idx,epochs,seed_offset):
+              torch.manual_seed(SEED+seed_offset);np.random.seed(SEED+seed_offset)
+              m=SeedMLP().to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-3)
+              x=torch.as_tensor(control["fit"][train_idx],device=device)
+              y=torch.as_tensor(response["fit"][train_idx],device=device)
+              for _ in range(epochs):
+                  p=m(x)
+                  pa=p-p.mean(1,keepdim=True);ya=y-y.mean(1,keepdim=True)
+                  corr=(pa*ya).sum(1)/(pa.norm(dim=1)*ya.norm(dim=1)).clamp_min(1e-8)
+                  loss=F.mse_loss(p,y)+.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
+              m.eval()
+              return m
+
+          # Deterministic 5-fold out-of-fold FIT seeds.
+          nfit=control["fit"].shape[0]
+          perm=np.random.default_rng(SEED).permutation(nfit)
+          fold_id=np.empty(nfit,dtype=np.int64)
+          for fold,rows in enumerate(np.array_split(perm,FOLDS)): fold_id[rows]=fold
+          oof=np.empty_like(response["fit"])
+          all_idx=np.arange(nfit)
+          for fold in range(FOLDS):
+              tr=all_idx[fold_id!=fold]
+              va=all_idx[fold_id==fold]
+              m=train_seed(tr,EPOCHS_SEED,fold+1)
+              with torch.no_grad():
+                  oof[va]=m(torch.as_tensor(control["fit"][va],device=device)).cpu().numpy().astype(np.float32)
+              del m;torch.cuda.empty_cache()
+
+          # Final deployment seed model on all FIT, with epoch count already TUNE-selected.
+          full=train_seed(all_idx,EPOCHS_SEED,100)
+          with torch.no_grad():
+              seed_tune=full(torch.as_tensor(control["tune"],device=device)).cpu().numpy().astype(np.float32)
+              seed_hold=full(torch.as_tensor(control["hold"],device=device)).cpu().numpy().astype(np.float32)
+          seed_path=OUT/"control64_seed.pt"
+          torch.save({"state_dict":full.state_dict(),"epochs":EPOCHS_SEED,"folds":FOLDS},seed_path)
+
+          # PPI graph identical to current winner.
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+          k=4;power=.35;n=pnorm.shape[0]
+          pi=np.empty((n,k),dtype=np.int64);pw=np.empty((n,k),dtype=np.float32)
+          rows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),rows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              pi[st:en]=ii;pw[st:en]=vv
+          tpi=torch.as_tensor(pi,device=device);tpw=torch.as_tensor(pw,device=device)
+          split_fit=torch.as_tensor(idx["fit"],device=device)
+          true_fit=torch.as_tensor(response["fit"],device=device)
+          oof_fit=torch.as_tensor(oof,device=device)
+
+          class PPIRefiner(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp,steps=2):
+                  state=seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      pm=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(pm-seed))
+                  return state
+
+          # Deployment base: observed FIT response, direct control-driven unseen seeds.
+          dep=np.zeros((n,64),dtype=np.float32)
+          dep[idx["fit"]]=response["fit"]
+          dep[idx["tune"]]=seed_tune
+          dep[idx["hold"]]=seed_hold
+          dep_t=torch.as_tensor(dep,device=device)
+
+          torch.manual_seed(SEED);np.random.seed(SEED)
+          ref=PPIRefiner().to(device)
+          opt=torch.optim.AdamW(ref.parameters(),lr=2e-3,weight_decay=1e-4)
+          rng=np.random.default_rng(SEED)
+          for ep in range(300):
+              masked_np=rng.choice(nfit,size=max(64,nfit//5),replace=False)
+              masked=torch.as_tensor(masked_np,device=device)
+              seed=dep_t.clone()
+              # Crucial: masked FIT nodes receive OOF control-driven seeds.
+              seed[split_fit[masked]]=oof_fit[masked]
+              clamp=torch.zeros(n,dtype=torch.bool,device=device)
+              clamp[split_fit]=True;clamp[split_fit[masked]]=False
+              out=ref(seed,clamp,steps=2)
+              pred=out[split_fit[masked]]
+              target=true_fit[masked]
+              mse=F.mse_loss(pred,target)
+              pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+              corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+              loss=mse+.05*(1-corr.mean())
+              opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(ref.parameters(),5.0);opt.step()
+
+          ref.eval()
+          with torch.no_grad():
+              clamp=torch.zeros(n,dtype=torch.bool,device=device);clamp[split_fit]=True
+              gout=ref(dep_t,clamp,steps=2)
+              tune_block=gout[torch.as_tensor(idx["tune"],device=device)].cpu().numpy().astype(np.float32)
+              hold_block=gout[torch.as_tensor(idx["hold"],device=device)].cpu().numpy().astype(np.float32)
+              alpha=float(torch.sigmoid(ref.alpha_logit).cpu())
+          ref_path=OUT/"control64_ppi_refiner.pt"
+          torch.save({"state_dict":ref.state_dict(),"alpha":alpha,"steps":2,"k":4,"power":.35},ref_path)
+
+          con=HopfieldConstructionConfig()
+          payload=torch.load(encoder_ckpt,map_location="cpu",weights_only=False)
+          enc=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          enc.load_state_dict(payload["state_dict"]);enc.to(device).eval()
+          cfg=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"].infer.model_copy(update={"device":"cuda","topk":600})
+          def score(block):
+              f={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+              f["hold"][:,64:128]=block
+              arr=replace(arrays0,feature=f)
+              configure_reproducible_torch(SEED,device)
+              pred,_,_=predict_raw_gene_readout(enc,arr,cfg,device=device)
+              return float(pearson_delta(pred["hold"],truth_hold))
+
+          s1=score(hold_block);s2=score(hold_block)
+          if s1!=s2: raise RuntimeError("replay mismatch")
+
+          summary={
+              "reference_knn_ppi":0.5785236425543068,
+              "control_seed_tune_rowcorr":rowcorr(seed_tune,response["tune"]),
+              "control_seed_tune_rmse":float(np.sqrt(np.mean((seed_tune-response["tune"])**2))),
+              "refined_tune_rowcorr":rowcorr(tune_block,response["tune"]),
+              "refined_tune_rmse":float(np.sqrt(np.mean((tune_block-response["tune"])**2))),
+              "oof_fit_seed_rowcorr":rowcorr(oof,response["fit"]),
+              "hold_pd":s1,
+              "hold_replay_pd":s2,
+              "delta_vs_knn_ppi":s1-0.5785236425543068,
+              "alpha":alpha,
+              "seed_sha256":sha256(seed_path),
+              "refiner_sha256":sha256(ref_path),
+              "encoder_sha256":sha256(encoder_ckpt),
+              "source_commit":"${{ github.sha }}",
+              "note":"Control64 seed is cross-fitted on FIT for PPI training; final seed predictor fits all FIT for deployment. PPI architecture and all downstream inference remain unchanged."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("CROSSFIT_CONTROL_RESPONSE64_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/crossfit_control_response64_ppi/summary.json 2>/dev/null || true
