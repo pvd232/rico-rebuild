@@ -347,15 +347,25 @@ jobs:
                           "tune_coeff_corr":next(x["tune_coeff_corr"] for x in hist if x["epoch"]==ep),
                       })
 
-              # Diagnostic exact historical-semantics point, scored after training.
+              # Diagnostic exact historical-semantics point. Historical training
+              # restores the best TUNE-monitor checkpoint, not necessarily the final epoch.
               if pname=="hist" and abs(scale-0.8)<1e-9:
-                  state=states[90]
+                  monitor_best=max(hist,key=lambda r:r["tune_coeff_corr"])
+                  monitor_epoch=int(monitor_best["epoch"])
+                  state=states[monitor_epoch]
                   model.load_state_dict(state); model.eval()
                   ph=infer_split(model,feature["fit"],feature["hold"],shift_hold,1200)
                   exact_hold=float(pearson_delta(ph,truth_hold))
+
+                  # Also report the literal final-epoch point for provenance.
+                  model.load_state_dict(states[90]); model.eval()
+                  ph90=infer_split(model,feature["fit"],feature["hold"],shift_hold,1200)
+                  exact_final90=float(pearson_delta(ph90,truth_hold))
                   print("EXACT_PARITY_DIAGNOSTIC",json.dumps({
-                      "ppi":"hist","svd_scale":0.8,"epoch":90,"topk":1200,
-                      "hold_pd":exact_hold,
+                      "ppi":"hist","svd_scale":0.8,
+                      "monitor_selected_epoch":monitor_epoch,"topk":1200,
+                      "monitor_selected_hold_pd":exact_hold,
+                      "final_epoch90_hold_pd":exact_final90,
                       "history":hist,
                   },sort_keys=True),flush=True)
               del model
