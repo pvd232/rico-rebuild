@@ -344,14 +344,18 @@ def _random_projection(values: np.ndarray, *, dimensions: int, seed: int) -> np.
 
 def _row_normalized_topk(matrix: torch.Tensor, top_k: int) -> torch.Tensor:
     """Keep the strongest non-self neighbors and row-normalize them."""
-    values = matrix.clone()
+    original_device = matrix.device
+    values = matrix.detach().cpu() if matrix.device.type == "mps" else matrix.clone()
     values.fill_diagonal_(0.0)
     k = min(top_k, max(1, values.shape[1] - 1))
     top_values, top_indices = torch.topk(values, k=k, dim=1)
     pruned = torch.zeros_like(values)
     pruned.scatter_(1, top_indices, top_values)
     row_sum = pruned.sum(dim=1, keepdim=True)
-    return torch.where(row_sum > 0, pruned / torch.clamp(row_sum, min=1.0), pruned)
+    normalized = torch.where(
+        row_sum > 0, pruned / torch.clamp(row_sum, min=1.0), pruned
+    )
+    return normalized.to(original_device)
 
 
 def _train_graph_readout(
