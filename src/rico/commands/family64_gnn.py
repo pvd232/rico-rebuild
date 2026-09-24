@@ -216,6 +216,17 @@ def _parse_source_names(value: str) -> tuple[str, ...]:
     return source_names
 
 
+def _parse_hidden_dims(value: str) -> tuple[int, ...]:
+    hidden_dims = tuple(
+        int(width.strip()) for width in value.split(",") if width.strip()
+    )
+    if not hidden_dims:
+        raise ValueError("--hidden-dims must contain at least one hidden width")
+    if any(width <= 0 for width in hidden_dims):
+        raise ValueError("--hidden-dims widths must be positive")
+    return hidden_dims
+
+
 def execute_stored_graph_family64(
     root: Path,
     *,
@@ -238,6 +249,15 @@ def execute_stored_graph_family64(
     patience: int = 12,
     experiment_id: str = "k562_graph_family64_joung",
     source_names: tuple[str, ...] = _DEFAULT_SOURCE_NAMES,
+    input_projection_dim: int = 256,
+    hidden_dims: tuple[int, ...] = (256,),
+    dropout: float = 0.05,
+    learning_rate: float = 1.0e-3,
+    weight_decay: float = 1.0e-4,
+    cosine_loss_weight: float = 0.25,
+    multiplex_beta: float = 0.5,
+    graph_top_k: int = 64,
+    seed: int = 123461,
 ) -> dict[str, ResolvedRunRef]:
     """Build the stored graph-convolutional family64 run."""
     if (
@@ -258,7 +278,16 @@ def execute_stored_graph_family64(
                 ),
                 config=Family64GNNConfig(
                     source_names=source_names,
+                    input_projection_dim=input_projection_dim,
+                    hidden_dims=hidden_dims,
+                    dropout=dropout,
+                    learning_rate=learning_rate,
+                    weight_decay=weight_decay,
+                    cosine_loss_weight=cosine_loss_weight,
+                    multiplex_beta=multiplex_beta,
+                    graph_top_k=graph_top_k,
                     grn_source=grn_source,
+                    seed=seed,
                     device=cast(GraphDevice, device),
                     max_epochs=max_epochs,
                     patience=patience,
@@ -375,7 +404,16 @@ def execute_stored_graph_family64(
             ),
             config=Family64GNNConfig(
                 source_names=source_names,
+                input_projection_dim=input_projection_dim,
+                hidden_dims=hidden_dims,
+                dropout=dropout,
+                learning_rate=learning_rate,
+                weight_decay=weight_decay,
+                cosine_loss_weight=cosine_loss_weight,
+                multiplex_beta=multiplex_beta,
+                graph_top_k=graph_top_k,
                 grn_source=grn_source,
+                seed=seed,
                 device=cast(GraphDevice, device),
                 max_epochs=max_epochs,
                 patience=patience,
@@ -412,6 +450,15 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--curated-grn-artifact", default="unsigned_edges")
     parser.add_argument("--max-epochs", type=int, default=80)
     parser.add_argument("--patience", type=int, default=12)
+    parser.add_argument("--input-projection-dim", type=int, default=256)
+    parser.add_argument("--hidden-dims", default="256")
+    parser.add_argument("--dropout", type=float, default=0.05)
+    parser.add_argument("--learning-rate", type=float, default=1.0e-3)
+    parser.add_argument("--weight-decay", type=float, default=1.0e-4)
+    parser.add_argument("--cosine-loss-weight", type=float, default=0.25)
+    parser.add_argument("--multiplex-beta", type=float, default=0.5)
+    parser.add_argument("--graph-top-k", type=int, default=64)
+    parser.add_argument("--seed", type=int, default=123461)
     parser.add_argument("--experiment-id", default="k562_graph_family64_joung")
     parser.add_argument(
         "--source-names",
@@ -449,6 +496,15 @@ def main() -> None:
         patience=arguments.patience,
         experiment_id=arguments.experiment_id,
         source_names=_parse_source_names(arguments.source_names),
+        input_projection_dim=arguments.input_projection_dim,
+        hidden_dims=_parse_hidden_dims(arguments.hidden_dims),
+        dropout=arguments.dropout,
+        learning_rate=arguments.learning_rate,
+        weight_decay=arguments.weight_decay,
+        cosine_loss_weight=arguments.cosine_loss_weight,
+        multiplex_beta=arguments.multiplex_beta,
+        graph_top_k=arguments.graph_top_k,
+        seed=arguments.seed,
     )
     print(
         json.dumps(
