@@ -163,10 +163,14 @@ def assemble_family64_gnn(
     curated_edges_path: Path | None = None,
 ) -> Family64GNNBuild:
     """Train one graph-convolutional encoder and emit the family64 split schema."""
-    if tuple(blocks) != config.source_names:
-        raise ValueError("family64 GNN blocks differ from the declared source order")
+    missing_sources = [name for name in config.source_names if name not in blocks]
+    if missing_sources:
+        raise ValueError(
+            "family64 GNN is missing declared source blocks: "
+            + ", ".join(missing_sources)
+        )
     if "ppi_spectral" not in blocks:
-        raise ValueError("family64 GNN requires ppi_spectral in source_names")
+        raise ValueError("family64 GNN requires ppi_spectral for graph construction")
 
     expected_ids = tuple(gene.hgnc_id for gene in catalog.genes)
     labels, split_ids = _load_split_identities(catalog, split_identity_path)
@@ -184,7 +188,8 @@ def assemble_family64_gnn(
         for split, ids in split_ids.items()
     }
 
-    full_features, widths = _full_source_matrix(expected_ids, blocks)
+    feature_blocks = {name: blocks[name] for name in config.source_names}
+    full_features, widths = _full_source_matrix(expected_ids, feature_blocks)
     standardized = _standardize_full_features(full_features, split_indices["fit"])
     device = _resolve_device(config.device)
     deterministic_enabled = torch.are_deterministic_algorithms_enabled()
@@ -460,7 +465,7 @@ def _select_grn_matrix(
 ) -> np.ndarray:
     """Return the selected directed GRN matrix in catalog row order."""
     if "joung_tfatlas" not in blocks:
-        raise ValueError("family64 GNN requires joung_tfatlas in source_names")
+        raise ValueError("family64 GNN requires joung_tfatlas for graph construction")
     joung = np.abs(blocks["joung_tfatlas"].matrix).astype(np.float32)
     if grn_source == "joung":
         return joung

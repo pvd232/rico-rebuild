@@ -16,9 +16,12 @@ from rico.stages.priors.family64 import _write_family64_build
 def family64_gnn(context: StageContext[Family64GNNConfig]) -> None:
     """Train a graph-convolutional family64 artifact without hold response truth."""
     catalog = load_gene_catalog(context.inputs["gene_catalog"])
+    block_names = tuple(
+        dict.fromkeys((*context.config.source_names, "ppi_spectral", "joung_tfatlas"))
+    )
     blocks = {
         name: load_prior_build(context.inputs[name], catalog=catalog)
-        for name in context.config.source_names
+        for name in block_names
     }
     result = assemble_family64_gnn(
         catalog,

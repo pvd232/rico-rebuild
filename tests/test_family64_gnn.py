@@ -92,11 +92,15 @@ def test_graph_family64_emits_frozen_split_schema(tmp_path: Path) -> None:
         "corum",
         "pathway_hallmark",
         "ppi_spectral",
-        "joung_tfatlas",
+        "grn_ppr_src",
+        "grn_ppr_snk",
+        "grn_ripple",
     )
     blocks = {
-        name: _prior(catalog, name, 12 if name == "joung_tfatlas" else 5)
-        for name in source_names
+        name: _prior(
+            catalog, name, len(catalog.genes) if name == "joung_tfatlas" else 5
+        )
+        for name in (*source_names, "joung_tfatlas")
     }
     split_identity = tmp_path / "split_identity.npz"
     coefficient_targets = tmp_path / "coefficients.npz"
@@ -160,9 +164,25 @@ def test_graph_family64_plan_preserves_multiplex_stage_contract(tmp_path: Path) 
             joung_tfatlas=artifact("joung_tfatlas"),
             split_identity=artifact("split_identity"),
             coefficient_targets=artifact("coefficient_targets"),
+            grn_ppr_src=artifact("grn_ppr_src"),
+            grn_ppr_snk=artifact("grn_ppr_snk"),
+            grn_ripple=artifact("grn_ripple"),
             curated_grn_edges=artifact("curated_grn_edges"),
         ),
-        config=Family64GNNConfig(grn_source="union"),
+        config=Family64GNNConfig(
+            grn_source="union",
+            source_names=(
+                "gene_family",
+                "protein_domains",
+                "subcellular",
+                "corum",
+                "pathway_hallmark",
+                "ppi_spectral",
+                "grn_ppr_src",
+                "grn_ppr_snk",
+                "grn_ripple",
+            ),
+        ),
     )
 
     stage = experiment.variants["graph_family64"].stages["build_multiplex_family64"]
@@ -180,6 +200,9 @@ def test_graph_family64_plan_preserves_multiplex_stage_contract(tmp_path: Path) 
         "joung_tfatlas",
         "split_identity",
         "coefficient_targets",
+        "grn_ppr_src",
+        "grn_ppr_snk",
+        "grn_ripple",
         "curated_grn_edges",
     }
 
@@ -210,10 +233,19 @@ def test_graph_family64_sources_can_reuse_multiplex_stage_inputs(
             "curated_grn_edges",
         )
     }
+    graph_outputs = {
+        "ppr_src": Path("family64") / "graph" / "ppr_src.npz",
+        "ppr_snk": Path("family64") / "graph" / "ppr_snk.npz",
+        "ripple": Path("family64") / "graph" / "ripple.npz",
+    }
     for path in input_paths.values():
         target = tmp_path / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("input\n", encoding="utf-8")
+    for path in graph_outputs.values():
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("output\n", encoding="utf-8")
     family_stage_dir.joinpath("spec.yaml").write_text(
         yaml.safe_dump(
             {
@@ -230,7 +262,7 @@ def test_graph_family64_sources_can_reuse_multiplex_stage_inputs(
                         "split_identity",
                         "coefficient_targets",
                     )
-                }
+                },
             }
         ),
         encoding="utf-8",
@@ -243,7 +275,10 @@ def test_graph_family64_sources_can_reuse_multiplex_stage_inputs(
                     "curated_grn_edges": _external_input_spec(
                         input_paths["curated_grn_edges"]
                     ),
-                }
+                },
+                "outputs": {
+                    name: {"path": str(path)} for name, path in graph_outputs.items()
+                },
             }
         ),
         encoding="utf-8",
@@ -255,6 +290,12 @@ def test_graph_family64_sources_can_reuse_multiplex_stage_inputs(
 
     assert cast(Any, sources.gene_catalog).path == str(input_paths["gene_catalog"])
     assert cast(Any, sources.joung_tfatlas).path == str(input_paths["joung_tfatlas"])
+    assert sources.grn_ppr_src is not None
+    assert sources.grn_ppr_snk is not None
+    assert sources.grn_ripple is not None
+    assert cast(Any, sources.grn_ppr_src).path == str(graph_outputs["ppr_src"])
+    assert cast(Any, sources.grn_ppr_snk).path == str(graph_outputs["ppr_snk"])
+    assert cast(Any, sources.grn_ripple).path == str(graph_outputs["ripple"])
     assert sources.curated_grn_edges is not None
     assert cast(Any, sources.curated_grn_edges).path == str(
         input_paths["curated_grn_edges"]

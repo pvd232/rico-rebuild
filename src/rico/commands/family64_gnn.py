@@ -51,6 +51,12 @@ _FAMILY64_REUSED_INPUTS = (
     "coefficient_targets",
 )
 _GRAPH_REUSED_INPUTS = ("joung_tfatlas", "curated_grn_edges")
+_GRAPH_REUSED_OUTPUTS = {
+    "grn_ppr_src": "ppr_src",
+    "grn_ppr_snk": "ppr_snk",
+    "grn_ripple": "ripple",
+}
+_DEFAULT_SOURCE_NAMES = Family64GNNConfig().source_names
 
 
 def _load_yaml_mapping(path: Path) -> dict[str, Any]:
@@ -96,6 +102,23 @@ def _external_local_input_path(root: Path, spec: dict[str, Any], name: str) -> P
     return path
 
 
+def _stage_output_path(root: Path, spec: dict[str, Any], name: str) -> Path:
+    outputs = spec.get("outputs")
+    if not isinstance(outputs, dict):
+        raise ValueError("stage spec is missing outputs")
+    raw_output = outputs.get(name)
+    if not isinstance(raw_output, dict):
+        raise ValueError(f"stage spec is missing output {name!r}")
+    raw_path = raw_output.get("path")
+    if not isinstance(raw_path, str):
+        raise ValueError(f"output {name!r} has no path")
+    path = Path(raw_path)
+    target = path if path.is_absolute() else root / path
+    if not target.exists():
+        raise FileNotFoundError(f"output {name!r} path does not exist: {target}")
+    return path
+
+
 def _graph_family64_sources_from_multiplex_run(
     root: Path,
     source_multiplex_run: str | Path,
@@ -118,6 +141,12 @@ def _graph_family64_sources_from_multiplex_run(
             name: _external_local_input_path(root, graph_spec, name)
             for name in _GRAPH_REUSED_INPUTS
             if name != "curated_grn_edges" or grn_source in {"curated", "union"}
+        }
+    )
+    paths.update(
+        {
+            input_name: _stage_output_path(root, graph_spec, output_name)
+            for input_name, output_name in _GRAPH_REUSED_OUTPUTS.items()
         }
     )
     curated_grn_edges = None
@@ -167,8 +196,24 @@ def _graph_family64_sources_from_multiplex_run(
             path=str(paths["coefficient_targets"]),
             data_role="training",
         ),
+        grn_ppr_src=viper_input(
+            "grn_ppr_src", path=str(paths["grn_ppr_src"]), data_role="training"
+        ),
+        grn_ppr_snk=viper_input(
+            "grn_ppr_snk", path=str(paths["grn_ppr_snk"]), data_role="training"
+        ),
+        grn_ripple=viper_input(
+            "grn_ripple", path=str(paths["grn_ripple"]), data_role="training"
+        ),
         curated_grn_edges=curated_grn_edges,
     )
+
+
+def _parse_source_names(value: str) -> tuple[str, ...]:
+    source_names = tuple(name.strip() for name in value.split(",") if name.strip())
+    if not source_names:
+        raise ValueError("--source-names must contain at least one source name")
+    return source_names
 
 
 def execute_stored_graph_family64(
@@ -192,6 +237,7 @@ def execute_stored_graph_family64(
     max_epochs: int = 80,
     patience: int = 12,
     experiment_id: str = "k562_graph_family64_joung",
+    source_names: tuple[str, ...] = _DEFAULT_SOURCE_NAMES,
 ) -> dict[str, ResolvedRunRef]:
     """Build the stored graph-convolutional family64 run."""
     if (
@@ -211,6 +257,7 @@ def execute_stored_graph_family64(
                     grn_source=grn_source,
                 ),
                 config=Family64GNNConfig(
+                    source_names=source_names,
                     grn_source=grn_source,
                     device=cast(GraphDevice, device),
                     max_epochs=max_epochs,
@@ -327,6 +374,7 @@ def execute_stored_graph_family64(
                 curated_grn_edges=curated_grn_edges,
             ),
             config=Family64GNNConfig(
+                source_names=source_names,
                 grn_source=grn_source,
                 device=cast(GraphDevice, device),
                 max_epochs=max_epochs,
@@ -365,6 +413,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-epochs", type=int, default=80)
     parser.add_argument("--patience", type=int, default=12)
     parser.add_argument("--experiment-id", default="k562_graph_family64_joung")
+    parser.add_argument(
+        "--source-names",
+        default=",".join(_DEFAULT_SOURCE_NAMES),
+        help="Comma-separated prior block names used as graph readout node features.",
+    )
     return parser
 
 
@@ -395,6 +448,7 @@ def main() -> None:
         max_epochs=arguments.max_epochs,
         patience=arguments.patience,
         experiment_id=arguments.experiment_id,
+        source_names=_parse_source_names(arguments.source_names),
     )
     print(
         json.dumps(

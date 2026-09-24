@@ -35,6 +35,9 @@ class GraphFamily64SourceArtifacts:
     joung_tfatlas: Artifact
     split_identity: Artifact
     coefficient_targets: Artifact
+    grn_ppr_src: Artifact | None = None
+    grn_ppr_snk: Artifact | None = None
+    grn_ripple: Artifact | None = None
     curated_grn_edges: Artifact | None = None
 
 
@@ -59,6 +62,9 @@ def declare_graph_family64_experiment(
             "joung_tfatlas": sources.joung_tfatlas,
             "split_identity": sources.split_identity,
             "coefficient_targets": sources.coefficient_targets,
+            **_optional_input("grn_ppr_src", sources.grn_ppr_src),
+            **_optional_input("grn_ppr_snk", sources.grn_ppr_snk),
+            **_optional_input("grn_ripple", sources.grn_ripple),
             **_optional_input("curated_grn_edges", sources.curated_grn_edges),
         },
         outputs=StageOutputs[OutputDraft](
