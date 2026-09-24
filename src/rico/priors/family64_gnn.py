@@ -187,38 +187,52 @@ def assemble_family64_gnn(
     full_features, widths = _full_source_matrix(expected_ids, blocks)
     standardized = _standardize_full_features(full_features, split_indices["fit"])
     device = _resolve_device(config.device)
-    graph_features = _graph_convolution_features(
-        catalog,
-        standardized,
-        blocks["ppi_spectral"].matrix,
-        _select_grn_matrix(
+    deterministic_enabled = torch.are_deterministic_algorithms_enabled()
+    deterministic_warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    use_mps_warn_only = (
+        device.type == "mps" and deterministic_enabled and not deterministic_warn_only
+    )
+    if use_mps_warn_only:
+        torch.use_deterministic_algorithms(True, warn_only=True)
+    try:
+        graph_features = _graph_convolution_features(
             catalog,
-            blocks,
-            config.grn_source,
-            curated_edges_path=curated_edges_path,
-        ),
-        config,
-        device,
-    )
-    targets = _direct_svd64_coefficient_targets(
-        {
-            "fit": coefficients["fit"],
-            "tune": coefficients["tune"],
-            "hold_proxy": np.zeros(
-                (len(split_ids["hold_proxy"]), coefficients["fit"].shape[1]),
-                dtype=np.float32,
+            standardized,
+            blocks["ppi_spectral"].matrix,
+            _select_grn_matrix(
+                catalog,
+                blocks,
+                config.grn_source,
+                curated_edges_path=curated_edges_path,
             ),
-        },
-        config.dimensions,
-        whiten=True,
-    )
-    predictions = _train_graph_readout(
-        graph_features,
-        split_indices,
-        targets,
-        config,
-        device,
-    )
+            config,
+            device,
+        )
+        targets = _direct_svd64_coefficient_targets(
+            {
+                "fit": coefficients["fit"],
+                "tune": coefficients["tune"],
+                "hold_proxy": np.zeros(
+                    (len(split_ids["hold_proxy"]), coefficients["fit"].shape[1]),
+                    dtype=np.float32,
+                ),
+            },
+            config.dimensions,
+            whiten=True,
+        )
+        predictions = _train_graph_readout(
+            graph_features,
+            split_indices,
+            targets,
+            config,
+            device,
+        )
+    finally:
+        if use_mps_warn_only:
+            torch.use_deterministic_algorithms(
+                deterministic_enabled,
+                warn_only=deterministic_warn_only,
+            )
     family64 = Family64Build(
         features=predictions,
         hgnc_ids=split_ids,
