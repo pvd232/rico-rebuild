@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+import yaml
 from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
+from rico.commands.family64_gnn import _graph_family64_sources_from_multiplex_run
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.plans.priors.family64_gnn import (
     GraphFamily64SourceArtifacts,
@@ -70,6 +72,14 @@ def _artifact(tmp_path: Path, name: str) -> Any:
         path=f"inputs/{name}",
         data_role="training",
     )
+
+
+def _external_input_spec(path: Path) -> dict[str, Any]:
+    return {
+        "kind": "external",
+        "source": {"kind": "local", "path": str(path)},
+        "data_role": "training",
+    }
 
 
 def test_graph_family64_emits_frozen_split_schema(tmp_path: Path) -> None:
@@ -172,3 +182,80 @@ def test_graph_family64_plan_preserves_multiplex_stage_contract(tmp_path: Path) 
         "coefficient_targets",
         "curated_grn_edges",
     }
+
+
+def test_graph_family64_sources_can_reuse_multiplex_stage_inputs(
+    tmp_path: Path,
+) -> None:
+    """Bind graph-family64 inputs from an existing multiplex run directory."""
+    run_dir = tmp_path / "experiments" / "multiplex" / "runs" / "canonical" / "run"
+    family_stage_dir = run_dir / "stages" / "build_multiplex_family64"
+    graph_stage_dir = run_dir / "stages" / "build_multiplex_graph_diffusion"
+    family_stage_dir.mkdir(parents=True)
+    graph_stage_dir.mkdir(parents=True)
+    (run_dir / "resolved.yaml").write_text("kind: run\n", encoding="utf-8")
+    input_paths = {
+        name: Path("inputs") / f"{name}.dat"
+        for name in (
+            "gene_catalog",
+            "gene_family",
+            "protein_domains",
+            "subcellular",
+            "corum",
+            "pathway_hallmark",
+            "ppi_spectral",
+            "split_identity",
+            "coefficient_targets",
+            "joung_tfatlas",
+            "curated_grn_edges",
+        )
+    }
+    for path in input_paths.values():
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("input\n", encoding="utf-8")
+    family_stage_dir.joinpath("spec.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "inputs": {
+                    name: _external_input_spec(input_paths[name])
+                    for name in (
+                        "gene_catalog",
+                        "gene_family",
+                        "protein_domains",
+                        "subcellular",
+                        "corum",
+                        "pathway_hallmark",
+                        "ppi_spectral",
+                        "split_identity",
+                        "coefficient_targets",
+                    )
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    graph_stage_dir.joinpath("spec.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "inputs": {
+                    "joung_tfatlas": _external_input_spec(input_paths["joung_tfatlas"]),
+                    "curated_grn_edges": _external_input_spec(
+                        input_paths["curated_grn_edges"]
+                    ),
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    sources = _graph_family64_sources_from_multiplex_run(
+        tmp_path, run_dir / "resolved.yaml", grn_source="union"
+    )
+
+    assert cast(Any, sources.gene_catalog).path == str(input_paths["gene_catalog"])
+    assert cast(Any, sources.joung_tfatlas).path == str(input_paths["joung_tfatlas"])
+    assert sources.curated_grn_edges is not None
+    assert cast(Any, sources.curated_grn_edges).path == str(
+        input_paths["curated_grn_edges"]
+    )

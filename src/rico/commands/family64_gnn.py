@@ -19,8 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
+import yaml
+from viper.authoring import input as viper_input
 from viper.references import ResolvedRunRef
 
 from rico.commands.family64 import (
@@ -37,6 +39,137 @@ from rico.plans.priors.family64_gnn import (
 )
 from rico.priors.family64_gnn import Family64GNNConfig, GraphDevice, GrnSource
 
+_FAMILY64_REUSED_INPUTS = (
+    "gene_catalog",
+    "gene_family",
+    "protein_domains",
+    "subcellular",
+    "corum",
+    "pathway_hallmark",
+    "ppi_spectral",
+    "split_identity",
+    "coefficient_targets",
+)
+_GRAPH_REUSED_INPUTS = ("joung_tfatlas", "curated_grn_edges")
+
+
+def _load_yaml_mapping(path: Path) -> dict[str, Any]:
+    value = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError(f"expected YAML mapping at {path}")
+    return value
+
+
+def _source_run_dir(root: Path, source_multiplex_run: str | Path) -> Path:
+    value = str(source_multiplex_run)
+    if value.startswith("viper://"):
+        raise ValueError("--source-multiplex-run must point at a local resolved.yaml")
+    path = Path(source_multiplex_run)
+    resolved = path if path.is_absolute() else root / path
+    run_dir = resolved if resolved.is_dir() else resolved.parent
+    if not (run_dir / "resolved.yaml").is_file():
+        raise FileNotFoundError(
+            f"source multiplex run is missing resolved.yaml: {run_dir}"
+        )
+    return run_dir
+
+
+def _external_local_input_path(root: Path, spec: dict[str, Any], name: str) -> Path:
+    inputs = spec.get("inputs")
+    if not isinstance(inputs, dict):
+        raise ValueError("stage spec is missing inputs")
+    raw_input = inputs.get(name)
+    if not isinstance(raw_input, dict):
+        raise ValueError(f"stage spec is missing input {name!r}")
+    if raw_input.get("kind") != "external":
+        raise ValueError(f"input {name!r} is not an external local input")
+    source = raw_input.get("source")
+    if not isinstance(source, dict) or source.get("kind") != "local":
+        raise ValueError(f"input {name!r} is not backed by a local path")
+    raw_path = source.get("path")
+    if not isinstance(raw_path, str):
+        raise ValueError(f"input {name!r} has no local path")
+    path = Path(raw_path)
+    target = path if path.is_absolute() else root / path
+    if not target.exists():
+        raise FileNotFoundError(f"input {name!r} path does not exist: {target}")
+    return path
+
+
+def _graph_family64_sources_from_multiplex_run(
+    root: Path,
+    source_multiplex_run: str | Path,
+    *,
+    grn_source: GrnSource,
+) -> GraphFamily64SourceArtifacts:
+    run_dir = _source_run_dir(root, source_multiplex_run)
+    family_spec = _load_yaml_mapping(
+        run_dir / "stages" / "build_multiplex_family64" / "spec.yaml"
+    )
+    graph_spec = _load_yaml_mapping(
+        run_dir / "stages" / "build_multiplex_graph_diffusion" / "spec.yaml"
+    )
+    paths = {
+        name: _external_local_input_path(root, family_spec, name)
+        for name in _FAMILY64_REUSED_INPUTS
+    }
+    paths.update(
+        {
+            name: _external_local_input_path(root, graph_spec, name)
+            for name in _GRAPH_REUSED_INPUTS
+            if name != "curated_grn_edges" or grn_source in {"curated", "union"}
+        }
+    )
+    curated_grn_edges = None
+    if grn_source in {"curated", "union"}:
+        curated_path = paths.get("curated_grn_edges")
+        if curated_path is None:
+            raise ValueError(
+                "source multiplex run must include curated_grn_edges for curated GRN modes"
+            )
+        curated_grn_edges = viper_input(
+            "curated_grn_edges",
+            path=str(curated_path),
+            data_role="training",
+        )
+    return GraphFamily64SourceArtifacts(
+        gene_catalog=viper_input(
+            "gene_catalog", path=str(paths["gene_catalog"]), data_role="training"
+        ),
+        gene_family=viper_input(
+            "gene_family", path=str(paths["gene_family"]), data_role="training"
+        ),
+        protein_domains=viper_input(
+            "protein_domains",
+            path=str(paths["protein_domains"]),
+            data_role="training",
+        ),
+        subcellular=viper_input(
+            "subcellular", path=str(paths["subcellular"]), data_role="training"
+        ),
+        corum=viper_input("corum", path=str(paths["corum"]), data_role="training"),
+        pathway_hallmark=viper_input(
+            "pathway_hallmark",
+            path=str(paths["pathway_hallmark"]),
+            data_role="training",
+        ),
+        ppi_spectral=viper_input(
+            "ppi_spectral", path=str(paths["ppi_spectral"]), data_role="training"
+        ),
+        joung_tfatlas=viper_input(
+            "joung_tfatlas", path=str(paths["joung_tfatlas"]), data_role="training"
+        ),
+        split_identity=viper_input(
+            "split_identity", path=str(paths["split_identity"]), data_role="training"
+        ),
+        coefficient_targets=viper_input(
+            "coefficient_targets",
+            path=str(paths["coefficient_targets"]),
+            data_role="training",
+        ),
+        curated_grn_edges=curated_grn_edges,
+    )
+
 
 def execute_stored_graph_family64(
     root: Path,
@@ -48,6 +181,7 @@ def execute_stored_graph_family64(
     coefficient_stage: str,
     coefficient_artifact: str,
     device: str = "cpu",
+    source_multiplex_run: str | Path | None = None,
     gene_catalog_run: RunInput | None = None,
     protein_domains_run: RunInput | None = None,
     interaction_family_run: RunInput | None = None,
@@ -60,9 +194,34 @@ def execute_stored_graph_family64(
     experiment_id: str = "k562_graph_family64_joung",
 ) -> dict[str, ResolvedRunRef]:
     """Build the stored graph-convolutional family64 run."""
-    if grn_source in {"curated", "union"} and curated_grn_run is None:
+    if (
+        source_multiplex_run is None
+        and grn_source in {"curated", "union"}
+        and curated_grn_run is None
+    ):
         raise ValueError("curated_grn_run is required for curated GRN modes")
     source, environment = _environment(root, device)
+    if source_multiplex_run is not None:
+        graph_family64 = _execute(
+            root,
+            declare_graph_family64_experiment(
+                _graph_family64_sources_from_multiplex_run(
+                    root,
+                    source_multiplex_run,
+                    grn_source=grn_source,
+                ),
+                config=Family64GNNConfig(
+                    grn_source=grn_source,
+                    device=cast(GraphDevice, device),
+                    max_epochs=max_epochs,
+                    patience=patience,
+                ),
+                experiment_id=experiment_id,
+            ),
+            source,
+            environment,
+        )
+        return {"graph_family64": graph_family64.reference}
     foundation = execute_family64_foundation(
         root,
         slim_atlas_artifact(root),
@@ -184,10 +343,11 @@ def execute_stored_graph_family64(
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--response-run", required=True)
+    parser.add_argument("--source-multiplex-run")
+    parser.add_argument("--response-run")
     parser.add_argument("--response-stage", default="build_response_target_base")
     parser.add_argument("--response-artifact", default="response_target_base")
-    parser.add_argument("--coefficient-run", required=True)
+    parser.add_argument("--coefficient-run")
     parser.add_argument("--coefficient-stage", default="extract_coefficient_targets")
     parser.add_argument("--coefficient-artifact", default="coefficient_targets")
     parser.add_argument("--device", choices=("cpu", "cuda", "mps"), default="cpu")
@@ -211,15 +371,20 @@ def _parser() -> argparse.ArgumentParser:
 def main() -> None:
     """Run the command-line graph-family64 producer."""
     arguments = _parser().parse_args()
+    if arguments.source_multiplex_run is None and arguments.response_run is None:
+        raise SystemExit("--response-run is required without --source-multiplex-run")
+    if arguments.source_multiplex_run is None and arguments.coefficient_run is None:
+        raise SystemExit("--coefficient-run is required without --source-multiplex-run")
     results = execute_stored_graph_family64(
         arguments.root.resolve(),
-        response_run=arguments.response_run,
+        response_run=arguments.response_run or "",
         response_stage=arguments.response_stage,
         response_artifact=arguments.response_artifact,
-        coefficient_run=arguments.coefficient_run,
+        coefficient_run=arguments.coefficient_run or "",
         coefficient_stage=arguments.coefficient_stage,
         coefficient_artifact=arguments.coefficient_artifact,
         device=arguments.device,
+        source_multiplex_run=arguments.source_multiplex_run,
         gene_catalog_run=arguments.gene_catalog_run,
         protein_domains_run=arguments.protein_domains_run,
         interaction_family_run=arguments.interaction_family_run,
