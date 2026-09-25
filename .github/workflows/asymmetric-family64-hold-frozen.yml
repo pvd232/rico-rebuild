@@ -1,0 +1,57 @@
+name: Frozen asymmetric Family64 HOLD evaluation
+on:
+  push:
+    branches: [paper/asymmetric-family64-oof]
+    paths: [.github/workflows/asymmetric-family64-hold-frozen.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-family64-hold-frozen
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_hold_frozen/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile frozen evaluator
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/asymmetric_family64_hold_frozen.py
+      - name: Freeze nine TUNE-selected checkpoints and inference settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_hold_frozen freeze --output "$RUN_DIR" | tee "$RUN_DIR/freeze.log"
+      - name: Replay TUNE and freeze all HOLD predictions before reading truth
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_hold_frozen predict --output "$RUN_DIR" | tee "$RUN_DIR/prediction.log"
+      - name: Report HOLD Pearson-delta with no selection or optimization
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_hold_frozen score --output "$RUN_DIR" | tee "$RUN_DIR/scoring.log"
+      - name: Independently reconstruct inputs and replay predictions and scores
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_hold_frozen verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Preserve frozen predictions and evaluation receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-family64-hold-frozen-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
