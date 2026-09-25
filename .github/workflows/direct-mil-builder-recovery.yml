@@ -1,0 +1,89 @@
+name: Direct MIL Builder Recovery
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-builder-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Recover exact historical builder contract from local MANTRA
+        shell: bash
+        run: |
+          set -euxo pipefail
+          M=/home/machina/MANTRA
+          test -d "$M"
+          ROOT="$M/experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z"
+          echo "MANTRA_HEAD=$(git -C "$M" rev-parse HEAD)"
+          find "$ROOT" -type f \(             -name 'family64_raw_interaction.build.json' -o             -name 'run_student_prior_response_gcn_direct_coeff_mil_probe.py' -o             -name 'features.npz'           \) | grep -E 'student_prior_response_gcn_direct_coeff_mil_probe|family64_raw_interaction' | sort | head -100
+
+          BUILD=$(find "$ROOT" -type f -name 'family64_raw_interaction.build.json' | head -1)
+          SCRIPT=$(find "$ROOT" -type f -name 'run_student_prior_response_gcn_direct_coeff_mil_probe.py' | head -1)
+          FEATURES=$(find "$ROOT" -type f -path '*family64_raw_interaction/inputs/student_features/features.npz' | head -1)
+
+          test -n "$BUILD"; test -f "$BUILD"
+          test -n "$SCRIPT"; test -f "$SCRIPT"
+          test -n "$FEATURES"; test -f "$FEATURES"
+
+          echo "BUILD=$BUILD"
+          echo "SCRIPT=$SCRIPT"
+          echo "FEATURES=$FEATURES"
+          sha256sum "$BUILD" "$SCRIPT" "$FEATURES"
+
+          echo "===== BUILD JSON ====="
+          cat "$BUILD"
+          echo "===== BUILDER/SOURCE HITS ====="
+          grep -nE 'family64_raw_interaction|student_features|interaction|PCA|SVD|family64|student_input|query|concat|concatenate|176|112|64|32' "$SCRIPT" | head -400
+
+          FEATURES="$FEATURES" BUILD="$BUILD" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os, numpy as np
+          from pathlib import Path
+          f=Path(os.environ["FEATURES"]); b=Path(os.environ["BUILD"])
+          payload=json.loads(b.read_text())
+          print("BUILD_KEYS", sorted(payload))
+          print("BUILD_JSON", json.dumps(payload, indent=2, sort_keys=True))
+          with np.load(f,allow_pickle=True) as z:
+              print("FEATURE_KEYS", z.files)
+              for k in z.files:
+                  a=np.asarray(z[k])
+                  print("FEATURE",k,a.shape,a.dtype)
+                  if np.issubdtype(a.dtype,np.number) and a.size:
+                      print("STATS",k,float(np.mean(a)),float(np.std(a)),float(np.min(a)),float(np.max(a)))
+          PY
+
+      - name: Recover exact build helpers and historical source files
+        shell: bash
+        run: |
+          set -euxo pipefail
+          M=/home/machina/MANTRA
+          ROOT="$M/experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z"
+          SCRIPT=$(find "$ROOT" -type f -name 'run_student_prior_response_gcn_direct_coeff_mil_probe.py' | head -1)
+          grep -nE '^def |^class |family64_raw_interaction|build_.*feature|student_features|interaction' "$SCRIPT" | head -600
+
+          # Print the exact source around the feature-builder dispatch and target variant.
+          /home/machina/rico/.venv/bin/python - "$SCRIPT" <<'PY'
+          import sys
+          from pathlib import Path
+          p=Path(sys.argv[1]); lines=p.read_text().splitlines()
+          needles=("family64_raw_interaction","student_features","build_student","interaction")
+          hit={i for i,l in enumerate(lines) if any(n in l for n in needles)}
+          keep=set()
+          for i in hit:
+              keep.update(range(max(0,i-40),min(len(lines),i+80)))
+          for i in sorted(keep):
+              print(f"{i+1:04d}: {lines[i]}")
+          PY
