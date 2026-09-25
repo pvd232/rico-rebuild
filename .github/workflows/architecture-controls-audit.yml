@@ -1,0 +1,73 @@
+name: Diagnose architecture sweep - unchanged identity control
+on:
+  push:
+    branches: [experiment/architecture-sweep-clean-v2-20260925]
+    paths: [.github/workflows/architecture-controls-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/original_campaign/src
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '1'
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      ROOT: /home/machina/rico-controlstate-stopping-experiment/architecture_controls_audit/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: c38724e05cc2cc8d528ee181d7a1925064e57c49
+          path: original_campaign
+      - name: Restore hash-identical data from verified Viper Cloud
+        run: |
+          /home/machina/rico/.venv/bin/python -u - <<'PYCODE'
+          import os, json, hashlib
+          from pathlib import Path
+          from viper.gcs import GcsProvider
+          from viper.references import GcsStageResultSnapshotRef
+          out=Path(os.environ['ROOT'])/'data';out.mkdir(parents=True,exist_ok=False)
+          ref=json.loads(Path('provenance/architecture_sweep_clean_v2/launch/data_cloud.ref.json').read_text())
+          snap=GcsStageResultSnapshotRef(**ref['snapshot']);provider=GcsProvider(out,snap.bucket)
+          for name in ('prepared.pt','prepared_receipt.json','scoring_source.json'):
+              item=next(x for x in ref['files'] if x['path'].endswith('/'+name))
+              raw=provider.fetch(provider.file_ref(snap,item['path']))
+              assert hashlib.sha256(raw).hexdigest()==item['sha256'], name
+              (out/name).write_bytes(raw); print('RESTORED',name,len(raw),flush=True)
+          score=json.loads((out/'scoring_source.json').read_text())
+          with Path(score['scoring_path']).open('rb') as f: actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==score['scoring_sha256'], 'Scorer differs on second runner'
+          (out/'cloud_source.ref.json').write_text(json.dumps(ref,indent=2))
+          PYCODE
+      - name: Run six already-registered fixed-identity controls and independent replays
+        run: |
+          for SEED in 123457 123458 123459; do
+            /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner shard --root "$ROOT" --group controls --level off --seed "$SEED"
+          done
+      - name: Summarize controls without selecting on HOLD
+        run: |
+          /home/machina/rico/.venv/bin/python -u - <<'PYCODE'
+          import os,json
+          from pathlib import Path
+          from rico.research.architecture_sweep.io import write,publish
+          root=Path(os.environ['ROOT']);records=[]
+          for f in sorted(root.glob('results/**/result.json')):
+              r=json.loads(f.read_text());records.append({'seed':r['seed'],'config':r['config'],'tune':r['tune'],'hold':r['hold'],'source':str(f)})
+          assert len(records)==6
+          result={'fits':6,'registered_in_original_campaign':True,'model_code_commit':'c38724e05cc2cc8d528ee181d7a1925064e57c49','run':os.environ['GITHUB_RUN_ID'],'records':records,'incumbent_modified':False,'ensemble':False}
+          out=root/'summary';out.mkdir(exist_ok=True);write(out/'results.json',result)
+          print(json.dumps(result,indent=2),flush=True)
+          publish(out,'experiments/architecture_controls_audit/'+os.environ['GITHUB_RUN_ID'])
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: architecture-controls-audit-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/results
+            ${{ env.ROOT }}/summary
+          retention-days: 90
