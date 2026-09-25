@@ -43,7 +43,8 @@ def configs(group='core',ag='off'):
 def code_refs():
     from rico.domain import regulatory_upgrade_model
     from rico.experiments import regulatory_upgrade_complexes
-    modules=(sys.modules[__name__],data_module,regulatory_upgrade_model,regulatory_upgrade_complexes,base,old)
+    from rico.experiments import regulatory_upgrade_alphagenome_exact
+    modules=(sys.modules[__name__],data_module,regulatory_upgrade_model,regulatory_upgrade_complexes,regulatory_upgrade_alphagenome_exact,base,old)
     return {str(Path(m.__file__)):base.sha(Path(m.__file__)) for m in modules}
 
 
@@ -229,10 +230,13 @@ def baseline(out,seed):
     del model,d;torch.cuda.empty_cache()
 
 
-def load_data(data_path,induced):
+def load_data(data_path,induced,alphagenome='off'):
     receipt=json.loads((data_path/'prepared_receipt.json').read_text())
     if base.sha(data_path/'prepared.pt')!=receipt['prepared_sha256']:raise ValueError('prepared input checksum changed')
     p=data_module.load_pack(data_path,need_induced=induced)
+    if alphagenome!='off':
+        from rico.experiments.regulatory_upgrade_alphagenome_exact import attach
+        p=attach(p,alphagenome,data_path)
     lookup=torch.full((len(p['ids']),),-1,dtype=torch.long,device='cuda')
     lookup[p['rows']['fit']]=torch.arange(len(p['rows']['fit']),device='cuda');p['fit_lookup']=lookup
     return p
@@ -243,7 +247,7 @@ def verify(data_path,folder):
     result=json.loads((folder/'result.json').read_text());freeze=json.loads((folder/'freeze.json').read_text())
     if base.sha(folder/'checkpoint.pt')!=freeze['checkpoint_sha256'] or base.sha(folder/'predictions.npz')!=freeze['prediction_sha256']:
         raise ValueError('frozen output checksum changed')
-    cfg=Config(**result['config']);p=transformed_pack(load_data(data_path,cfg.selector!='none'),cfg)
+    cfg=Config(**result['config']);p=transformed_pack(load_data(data_path,cfg.selector!='none',cfg.alphagenome),cfg)
     model=model_for(cfg,p);record=torch.load(folder/'checkpoint.pt',map_location='cpu',weights_only=False)
     model.load_state_dict(record['state_dict']);model.eval();errors={}
     with np.load(folder/'predictions.npz') as z:
@@ -268,8 +272,13 @@ def run(out,data_path,seed,group,ag):
         'data_snapshot':json.loads((data_path/'cloud_snapshot.ref.json').read_text())['snapshot'],
         'full_campaign_freeze_allowed':False,'run_id':os.environ.get('GITHUB_RUN_ID'),'commit':os.environ.get('GITHUB_SHA')}
     base.save_json(out/'resolved_sweep.json',resolved)
-    if ag!='off':raise RuntimeError('AlphaGenome-dependent arms require the locked gene-track matrix; unrelated tiled loci are not a substitute')
-    baseline(out,seed);p=load_data(data_path,group!='core');records=[]
+    if ag!='off':
+        from rico.experiments import regulatory_upgrade_alphagenome_exact as ag_source
+        bundle=Path(os.environ['RICO_ALPHAGENOME_BUNDLE']);ag_source.check(bundle,data_path)
+        resolved['alphagenome_bundle']=json.loads((bundle/'bundle.json').read_text())
+        resolved['alphagenome_snapshot']=json.loads((bundle/'cloud_snapshot.ref.json').read_text())['snapshot']
+        base.save_json(out/'resolved_sweep.json',resolved)
+    baseline(out,seed);p=load_data(data_path,group!='core',ag);records=[]
     for cfg in suite:
         folder=out/cfg.name;folder.mkdir(parents=True,exist_ok=True)
         if not (folder/'cloud_snapshot.ref.json').exists():base.save_json(folder/'source_context.ref.json',resolved)
@@ -291,7 +300,7 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--phase',choices=('prepare','train','verify'),default='train')
     ap.add_argument('--output',type=Path,required=True);ap.add_argument('--data',type=Path)
     ap.add_argument('--seed',type=int,choices=data_module.SEEDS,default=123457);ap.add_argument('--group',choices=('core','extensions'),default='core')
-    ap.add_argument('--alphagenome',choices=('off','tf','multimodal'),default='off');args=ap.parse_args()
+    ap.add_argument('--alphagenome',choices=('off','matched_off','tf','multimodal'),default='off');args=ap.parse_args()
     if args.phase=='prepare':prepare(args.output)
     elif args.phase=='verify':verify(args.data,args.output)
     else:run(args.output,args.data,args.seed,args.group,args.alphagenome)
