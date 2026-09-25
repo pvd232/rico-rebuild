@@ -1,0 +1,105 @@
+name: Original AlphaGenome restoration and full representation-head ablations
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-alphagenome-full-training.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regulatory-original-alphagenome-training
+  cancel-in-progress: false
+jobs:
+  restore-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install streaming archive reader
+        run: python -m pip install 'requests>=2.32,<3' 'zstandard>=0.23,<1' 'huggingface_hub>=0.34,<2'
+      - name: Restore exact original gene-track object from its pinned HF data revisions
+        run: |
+          set -euo pipefail
+          mkdir -p restored_alphagenome
+          python -u src/rico/experiments/restore_original_alphagenome.py --lock experiments/regulatory_final_sweep/alphagenome_source_lock.v2.json --output restored_alphagenome 2>&1 | tee restored_alphagenome/restoration.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-alphagenome-${{ github.run_id }}
+          path: |
+            restored_alphagenome/*.npz
+            restored_alphagenome/*.json
+            restored_alphagenome/*.log
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+  prepare-alpha:
+    needs: restore-original
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-alphagenome-${{ github.run_id }}
+          path: ${{ env.OUT }}/original
+      - name: Validate raw identity, track modalities and K562 request then FIT-only encode
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_alphagenome_data prepare --source "$OUT/original/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS_FULL2057.npz" --base /home/machina/rico-controlstate-stopping-experiment/regulatory_upgrade/36130951444/data --output "$OUT/data" 2>&1 | tee "$OUT/prepare.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-alphagenome-preparation-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/prepare.log
+            ${{ env.OUT }}/data/*.json
+            ${{ env.OUT }}/data/*.txt
+            ${{ env.OUT }}/data/*_track_axis.npz
+          retention-days: 90
+  train-alpha:
+    needs: prepare-alpha
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+        seed: [123457, 123458, 123459]
+        level: [tf, multimodal]
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '4'
+      ROOT: /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Train, TUNE-select, HOLD-score, independently replay and Viper-publish one AlphaGenome candidate
+        run: |
+          set -euo pipefail
+          OUT="$ROOT/results/${{ matrix.level }}/${{ matrix.index }}/${{ matrix.seed }}"
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_alphagenome_data train --data "$ROOT/data" --output "$OUT" --index ${{ matrix.index }} --seed ${{ matrix.seed }} --level ${{ matrix.level }} 2>&1 | tee "$OUT/execution.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alphagenome-model-${{ github.run_id }}-${{ matrix.level }}-${{ matrix.index }}-${{ matrix.seed }}
+          path: ${{ env.ROOT }}/results/${{ matrix.level }}/${{ matrix.index }}/${{ matrix.seed }}
+          retention-days: 90
