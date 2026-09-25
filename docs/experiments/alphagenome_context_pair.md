@@ -62,3 +62,9 @@ recorded check it was in preflight; no paired benchmark fit had completed.
 Sources, all feature hashes, checkpoint decisions, per-seed TUNE/HOLD scores,
 and verification receipts are exported. The approved production pointer cannot
 be overwritten by this research workflow.
+
+## Completed learning diagnosis
+
+Both the FIT/TUNE trajectory audit and isolated first-step-gradient ablation are
+complete. See [the measured diagnosis](ag_learning_audit.md), with cloud snapshots,
+per-seed response accuracy, donor KL, and gradient evidence.
