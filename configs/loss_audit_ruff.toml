@@ -1,0 +1,7 @@
+target-version = "py313"
+line-length = 100
+
+[lint]
+select = ["ANN", "D1", "E4", "E7", "E9", "F", "I"]
+# Legacy loader dictionaries cross an explicit boundary; tensor APIs remain typed.
+ignore = ["ANN401"]
