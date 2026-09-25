@@ -61,3 +61,26 @@ CUDA/test/replay results before this stage is called verified.
 The complete in-scope definitions were inspected after formatting. External
 preprocessing and the old graph's mathematical correctness are not reapproved
 by this review; their immutable hashes define this stage's comparison boundary.
+
+## Stage 1 gate closure / Stage 2 review
+
+Stage 1 at cee4576e8a877a94db5f163b41fefadb9116fc6a passed all eight new tests,
+Ruff, Pyright, 18 exact prediction replays, and cloud verification (81 files).
+Approve the instrumented coefficient-source experiment within its declared scope.
+
+Stage 2 adds teacher_geometry.py and geometry.py, extends run_one with explicit
+teacher references/condition identity, and extends the existing dispatch workflow.
+Each teacher remains detached. FIT alone determines the entropy-matched temperature;
+TUNE only receives that frozen transform. The new test changes every TUNE effect
+and requires unchanged FIT temperature/targets. A second test requires exact teacher
+parity for the coefficient reference. Fresh-model initializations and optimization
+are unchanged; actual Stage 1 selected-checkpoint parity is an execution gate.
+Stage 2 out directories fail if already present; publication follows full prediction
+replay. Historical Stage 1 outputs remain immutable. The geometry audit is a separate
+read-only CPU analysis, not a GPU training trial or independent statistical test.
+
+All changed definitions have docstrings. Teacher selection and coefficient-key source
+are separate recorded fields, avoiding another source/target semantic substitution.
+Review covered the complete new modules and changed study/workflow/test paths. The
+implementing assistant performed the review; no independent second reviewer is claimed.
+Stage 2 verdict: execution tests and replay pending. Its scientific result is unknown.

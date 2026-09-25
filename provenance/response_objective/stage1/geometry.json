@@ -1,0 +1,139 @@
+{
+  "parent_run": "36197607319",
+  "dataset_sha256": "1128535a2ae42ca43255afe7b5d16e85484de5686e9c64898cebadca40469f3e",
+  "decoder_gram_offdiagonal_fraction": 0.5832590460777283,
+  "decoder_gram_diagonal_range": [
+    1.0943644046783447,
+    8.241887092590332
+  ],
+  "simultaneous_sign_flip_decoded_max_abs": 0.0,
+  "coefficient_teacher_sign_flip_mean_row_TV": 0.020398475229740143,
+  "reconstruction": {
+    "fit": {
+      "PD": 0.6704708933830261,
+      "MSE": 0.0008883056580089033
+    },
+    "tune": {
+      "PD": 0.5907288193702698,
+      "MSE": 0.0017035393975675106
+    }
+  },
+  "perfect_teacher_readout": {
+    "fit": {
+      "matched": {
+        "PD": 0.4815823435783386,
+        "MSE": 0.0022666440345346928
+      },
+      "global": {
+        "PD": 0.465664803981781,
+        "MSE": 0.0023300140164792538
+      },
+      "entropy": 3.7105367183685303
+    },
+    "tune": {
+      "matched": {
+        "PD": 0.4708048105239868,
+        "MSE": 0.0024913731031119823
+      },
+      "global": {
+        "PD": 0.4554630219936371,
+        "MSE": 0.0025690607726573944
+      },
+      "entropy": 3.627218008041382
+    }
+  },
+  "paired_intervals": {
+    "observed_effect_svd64": {
+      "tune": {
+        "mean_difference": 0.0014169274375866448,
+        "conditional_bootstrap_95": [
+          0.0003827509260292467,
+          0.0024085668223483864
+        ],
+        "per_seed_difference": [
+          0.0014055480598895568,
+          0.0014927420327346624,
+          0.0013524922201357161
+        ],
+        "resampling_unit": "perturbation; paired across models and averaged over fixed seeds"
+      },
+      "hold": {
+        "mean_difference": -0.0008291851910310763,
+        "conditional_bootstrap_95": [
+          -0.0026541589328404696,
+          0.0007617448516235632
+        ],
+        "per_seed_difference": [
+          -0.0007844250645782561,
+          -0.0009477921508443011,
+          -0.0007553383576706714
+        ],
+        "resampling_unit": "perturbation; paired across models and averaged over fixed seeds"
+      }
+    },
+    "identity_only": {
+      "tune": {
+        "mean_difference": 0.0010244386935944186,
+        "conditional_bootstrap_95": [
+          8.492442668334813e-05,
+          0.001938116464669245
+        ],
+        "per_seed_difference": [
+          0.0015835403732987437,
+          0.00013839420153203102,
+          0.0013513815059524813
+        ],
+        "resampling_unit": "perturbation; paired across models and averaged over fixed seeds"
+      },
+      "hold": {
+        "mean_difference": -0.00016645725861153405,
+        "conditional_bootstrap_95": [
+          -0.0020944568890998026,
+          0.0015240964624401686
+        ],
+        "per_seed_difference": [
+          0.00014926678926138428,
+          -0.0004994525117432009,
+          -0.00014918605335278553
+        ],
+        "resampling_unit": "perturbation; paired across models and averaged over fixed seeds"
+      }
+    }
+  },
+  "aggregate": [
+    {
+      "canonical_hold_PD": 0.570389517239448,
+      "mean_hold_PD": 0.569780010955477,
+      "mean_tune_PD": 0.3382959570879445,
+      "selected_epochs": [
+        40,
+        30,
+        30
+      ],
+      "source": "observed_effect_svd64"
+    },
+    {
+      "canonical_hold_PD": 0.5713232090932877,
+      "mean_hold_PD": 0.5704427388878965,
+      "mean_tune_PD": 0.33790346834395235,
+      "selected_epochs": [
+        60,
+        40,
+        30
+      ],
+      "source": "identity_only"
+    },
+    {
+      "canonical_hold_PD": 0.5711739423040262,
+      "mean_hold_PD": 0.5706091961465081,
+      "mean_tune_PD": 0.33687902965035793,
+      "selected_epochs": [
+        50,
+        30,
+        30
+      ],
+      "source": "matched_control_svd64"
+    }
+  ],
+  "analysis_code_sha256": "561670a8a470028824df7c7ecc9b4c35f7ae98d8116d59e51ef3e0494c5249fb"
+}

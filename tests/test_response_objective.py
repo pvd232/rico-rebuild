@@ -185,3 +185,39 @@ def test_hold_cannot_be_a_training_split() -> None:
     """HOLD truth cannot enter the loss factory even with fabricated input fields."""
     with pytest.raises(ValueError, match="never HOLD"):
         loss_terms(torch.randn(3, 5), torch.ones(3, 5) / 5, fixture_data(), "hold", {})
+
+
+def test_teacher_temperature_ignores_tune_labels() -> None:
+    """TUNE changes cannot alter a FIT-derived teacher temperature or FIT targets."""
+    from rico.research.response_objective.teacher_geometry import teacher
+
+    data = fixture_data()
+    data["decoder"] = torch.randn(7, 4)
+    changed = copy.deepcopy(data)
+    changed["coefficient_tune"] = torch.randn(3, 4) * 100
+    changed["matched_tune"] = torch.randn(3, 7) * 100
+    for kind in ("decoded_effect_pearson", "measured_effect_pearson"):
+        reference, contract = teacher(data, kind, 0.8)
+        other, modified = teacher(changed, kind, 0.8)
+        assert contract["temperature"] == modified["temperature"]
+        assert abs(contract["actual_FIT_entropy"] - 0.8) < 1e-5
+        assert torch.equal(reference["fit"], other["fit"])
+        assert not torch.equal(reference["tune"], other["tune"])
+        assert not reference["fit"].requires_grad
+        assert torch.count_nonzero(reference["fit"].diag()) == 0
+
+
+def test_teacher_reference_preserves_original_coefficients() -> None:
+    """The Stage 2 baseline is exactly the same detached teacher as Stage 1."""
+    from rico.research.response_objective.teacher_geometry import teacher
+
+    data = fixture_data()
+    reference, contract = teacher(data, "coefficient_pearson", 0.8)
+    for split in ("fit", "tune"):
+        original = donor_reference(
+            data["coefficient_" + split], data["coefficient_fit"], split == "fit"
+        )
+        assert torch.equal(original, reference[split])
+    assert contract["temperature"] == 0.043
+    with pytest.raises(ValueError, match="Unregistered"):
+        teacher(data, "control_target", 0.8)

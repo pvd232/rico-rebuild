@@ -1,3 +1,11 @@
+## Response coefficients and objective study
+
+Start with the [research journal](docs/experiments/response_objective/JOURNAL.md),
+[registered protocol](docs/experiments/response_objective/PROTOCOL.md), and
+[equation-to-code map](docs/experiments/response_objective/THEORY.md).
+This study explicitly separates observed-effect coefficients from matched-control
+features; historical donor-key terminology must not be read as proof of their source.
+
 ## Active architecture research
 
 The separate 510-fit architecture campaign is described in [ARCHITECTURE_SWEEP.md](ARCHITECTURE_SWEEP.md). The recovered frozen model below remains unchanged.

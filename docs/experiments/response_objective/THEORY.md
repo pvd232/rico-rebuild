@@ -1,0 +1,92 @@
+# Equations and executable boundaries
+
+## Coefficient meaning
+
+Let M_i be a transport-matched control profile, V_i the observed treated-minus-M_i
+effect, B the saved 5000-by-210 decoder and B0 its gene-centered columns. The
+observed effect coordinates approximate V_i through B. The legacy control
+coordinates instead project M_i through B0. Calling both "response" erased the
+scientific distinction. A response-bearing donor key should begin with the effect;
+control coordinates can only be evaluated as a separately named contextual input.
+This defines meaning, not a theorem that an observed-effect key must score higher.
+
+For each 210-dimensional source A, the key is R_i = .2 (A_i P - mu) / sigma,
+where P is its FIT-only uncentered 64-component SVD projection; mu and sigma are
+FIT column moments. A new P requires a freshly trained encoder or an explicitly
+trained adapter. An old encoder and a new arbitrary basis cannot be interchanged.
+
+## Scalar losses, independent of donor key source
+
+q_i = E_phi([0,0,F_i]); k_j = E_phi([0,R_j,F_j]); S_ij = q_i^T k_j.
+P_ij = softmax_j(S_ij/.041), j != i for FIT. T is a detached response-derived
+teacher. C is always the observed-effect coordinate matrix for reconstruction.
+
+L_KL = (1/n) sum_ij T_ij log(T_ij/P_ij).
+L_C = ||P C_FIT - C_query||_F^2 / (n*210).
+L_M = ||P V_FIT - V_query||_F^2 / (n*5000).
+L_R = mean_i [1 - corr(P_i V_FIT + s_hat_i, Y_i)].
+L_D = mean_i [1 - corr(W_i(S;policy) V_FIT + s_hat_i, Y_i)].
+L_total = lambda_KL L_KL + lambda_C L_C + lambda_M L_M + lambda_R L_R + lambda_D L_D.
+
+The factory `objectives.loss_terms` implements these five terms. `LossWeights`
+provides machine-readable meanings. Stage 1 uses weights (1,0,0,0,0): four measured
+terms are inactive diagnostics. In the preceding graph-continuation experiment,
+L_ID = mean_FIT ||delta_identity||^2/1.4^2 was additionally active at weight .1.
+It is absent here because the shared identity is fixed, not because it was silently
+removed from a matched graph experiment. AdamW decay is not a scalar loss term.
+
+`study.forward_trace`: both shared-encoder paths and input sensitivities.
+`tracing.graph_record`: complete executed operator graph and all loss roots.
+`tracing.derivative_ledger`: raw/weighted derivatives for each term at every
+parameter and named activation. `study.observe`: same-state FIT/TUNE values.
+`study.run_one`: only FIT L_total calls backward/optimizer.step.
+
+For constant lambdas, grad L_total = sum_m lambda_m grad L_m. Norms of these
+vectors do NOT add: squared norm includes cross-terms, 2 lambda_a lambda_b g_a^T g_b.
+Thus negative gradient cosine means local opposition, not a unique causal blame
+assignment. The AdamW update also depends on accumulated moments and clipping;
+it cannot be allocated by pretending each raw gradient is an independent update.
+A separate TUNE autograd.grad computes diagnostic derivatives without accumulating
+optimizer gradients or changing weights. Observer-on/off parity is tested.
+
+## Coordinate geometry
+
+For row-coordinate error e and decoder B, decoded squared error is e (B^T B) e^T.
+Centering genes uses H = I - 11^T/d, so decoded Pearson uses the metric G = B^T H B:
+
+corr(c_i B^T, c_j B^T) = c_i G c_j^T / sqrt[(c_i G c_i^T)(c_j G c_j^T)].
+
+This is not Pearson across arbitrary coefficient coordinates. Under orthogonal
+basis changes C'=C Q and B'=B Q, decoded profiles and the G-metric stay unchanged;
+coordinate-wise mean centering generally does not commute with Q. The sign-flip
+counterexample is both unit tested and evaluated on the actual data.
+
+Raw donor values have residual error: V = C B^T + E. Therefore full prediction
+error includes (P C - C_query) B^T + (P E - E_query), and global scoring also
+includes the shift error. A decoder-Gram coefficient objective is exact for the
+reconstructed part, not automatically for the full observed expression target.
+This is why L_M and L_R are measured using actual donor values, not inferred from
+coefficient loss alone.
+
+## What the study can establish
+
+Training/validation curves and per-term gradient diagnostics are established tools;
+this protocol is our controlled use of them, not an established universal recipe.
+PyTorch autograd exposes the required graph/gradient interfaces. GradNorm studies
+loss-gradient magnitude as an optimization signal. Li et al. visualize local
+loss geometry; neither source implies an exhaustive global landscape can be
+obtained by logging a finite training trajectory.
+
+A negative stage means no practically supported improvement within its declared
+cohort, representation, optimizer and budget. A selected loss is an empirically
+supported local design, not a proof of global optimality. Repeated TUNE/HOLD
+inspection is developmental selection; confirmation needs additional independent
+splits or resampling before a generalization claim.
+
+Sources: PyTorch autograd and AdamW 2.14 documentation; Chen et al., GradNorm
+(ICML 2018); Li et al., Visualizing the Loss Landscape of Neural Nets (NeurIPS
+2018); Cawley and Talbot, JMLR 2010, model-selection overfitting. TxPert section
+4.1 provides a contrasting direct-expression MSE objective. The supplied graph
+specification sections 44–46 require declared prediction losses and end-to-end
+parameter gradients; its shared-identity addendum keeps the Hopfield adapter
+separate. These are distinct formulations, not interchangeable implementations.

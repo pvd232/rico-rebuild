@@ -295,7 +295,15 @@ def predict(
     )
 
 
-def run_one(out: Path, data: dict[str, Any], name: str, seed: int) -> dict[str, Any]:
+def run_one(
+    out: Path,
+    data: dict[str, Any],
+    name: str,
+    seed: int,
+    references: dict[str, Tensor] | None = None,
+    output_name: str | None = None,
+    loss_id: str = "response-loss-v0",
+) -> dict[str, Any]:
     """Train one paired fresh encoder and stream complete same-state diagnostic rows."""
     configure_reproducible_torch(seed, torch.device("cuda"), fast_cuda=False)
     model = HopfieldEncoder(192, 384, 128).cuda()
@@ -309,10 +317,13 @@ def run_one(out: Path, data: dict[str, Any], name: str, seed: int) -> dict[str, 
         )
         for split in ("fit", "tune")
     }
+    if references is not None:
+        refs = references
+    arm = name if output_name is None else output_name
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=0.0002, weight_decay=0.001, fused=True
     )
-    folder = out / name / str(seed)
+    folder = out / arm / str(seed)
     folder.mkdir(parents=True, exist_ok=False)
     fixed = data["policies"][str(seed)]
     best: dict[str, Any] = {"tune_PD": -float("inf")}
@@ -417,7 +428,7 @@ def run_one(out: Path, data: dict[str, Any], name: str, seed: int) -> dict[str, 
             "policy": best,
             "seed": seed,
             "key_source": name,
-            "loss_id": "response-loss-v0",
+            "loss_id": loss_id,
         },
         folder / "checkpoint.pt",
     )
@@ -431,6 +442,8 @@ def run_one(out: Path, data: dict[str, Any], name: str, seed: int) -> dict[str, 
     )
     row = {
         "source": name,
+        "arm": arm,
+        "loss_id": loss_id,
         "seed": seed,
         "policy": best,
         "seconds": time.monotonic() - start,
@@ -517,7 +530,7 @@ def verify(out: Path) -> None:
     summary = read(out / "summary.json")
     records = []
     for row in summary["rows"]:
-        folder = out / row["source"] / str(row["seed"])
+        folder = out / row.get("arm", row["source"]) / str(row["seed"])
         for name, field in (
             ("checkpoint.pt", "checkpoint_sha256"),
             ("predictions.npz", "predictions_sha256"),
@@ -546,6 +559,7 @@ def verify(out: Path) -> None:
         records.append(
             {
                 "source": row["source"],
+                "arm": row.get("arm", row["source"]),
                 "seed": row["seed"],
                 "epochs": len(epochs),
                 "prediction_replay_max_abs": 0.0,
@@ -562,7 +576,10 @@ def verify(out: Path) -> None:
     )
     ref = publish(
         out,
-        "experiments/response_objective/stage1/" + read(out / "spec.json")["run_id"],
+        "experiments/response_objective/"
+        + read(out / "spec.json").get("stage", "stage1")
+        + "/"
+        + read(out / "spec.json")["run_id"],
     )
     print("LOSS_STUDY_PINNED", json.dumps(ref["snapshot"]), flush=True)
 
