@@ -1,0 +1,68 @@
+name: GRN repair paired comparison with HOLD
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/grn-recovery-comparison.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grn-recovery-comparison
+  cancel-in-progress: false
+jobs:
+  comparison:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile isolated repair and experiment implementation
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/domain/grn_recovery.py src/rico/experiments/grn_recovery_comparison.py
+          df -h /home/machina
+      - name: Validate operators and build five identities from pinned cloud inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison prepare --output "$OUT" 2>&1 | tee "$OUT/prepare.log"
+      - name: Train all 15 paired models and freeze TUNE selections
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison train --output "$OUT" 2>&1 | tee "$OUT/train.log"
+      - name: Freeze every HOLD prediction before observed HOLD scoring
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison predict --output "$OUT" 2>&1 | tee "$OUT/predict.log"
+      - name: Report HOLD PD for every arm and seed
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison score --output "$OUT" 2>&1 | tee "$OUT/score.log"
+      - name: Independently rebuild source sink ripple identities and model predictions
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison verify --output "$OUT" 2>&1 | tee "$OUT/verify.log"
+          cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish scientific outputs and YAML provenance to immutable Viper snapshot
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_recovery_comparison publish --output "$OUT" 2>&1 | tee "$OUT/publication.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grn-recovery-comparison-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}
+            !${{ env.OUT }}/verification_workspace
+            !${{ env.OUT }}/**/__pycache__
+          if-no-files-found: error
+          retention-days: 90
