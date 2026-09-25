@@ -75,8 +75,10 @@ def prepare(args, verification=False):
     data = panel.prepare(args, args.out / (prefix + "assets"), normalizer_input=norms)
     # Verify all shared original inputs, including source, teacher and scorer.
     for path, actual in data["hashes"].items():
-        if path in expected:
-            require(actual == expected[path], "Original input/source changed: " + path)
+        if path == str(args.asset_metadata):
+            continue  # This run's intentionally restricted, raw-only declaration.
+        require(path in expected, "Required input/source absent from original manifest: " + path)
+        require(actual == expected[path], "Original input/source changed: " + path)
     require(not data["assets"]["adjacency"], "No graph is allowed in this qualification")
     require(set(data["assets"]["features"]) == set(metadata["arms"][ARM]["modalities"]), "Unexpected loaded feature block")
     data["hashes"][str(norms)] = panel.base.sha(norms)

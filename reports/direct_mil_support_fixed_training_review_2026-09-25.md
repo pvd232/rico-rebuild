@@ -68,3 +68,15 @@ Focused observer: the relocated/unpinned source example must raise; an absent sa
 This review excludes Control64 conditioning, heterogeneous graph construction, AdaPert selection/loss implementation, production promotion, and generalizing FIT-target masking to message-passing models. It does not claim the recovered inference gain will improve further with training. The necessary L4 run must establish actual retraining parity or explain any drift, report TUNE and HOLD, verify all three checkpoints in a fresh process, and persist the successful run through Viper. Runtime software versions and original input availability remain deployment context supplied by the dedicated runner.
 
 **Final verdict: Request changes for F1.** Freeze and commit this rejected pass before editing; rerun only the focused observer and affected mechanical checks in the next review cycle.
+
+## Pass 2 — repair review
+
+**Current verdict: Approve** for the bounded training qualification. No open findings. This supersedes the pass 1 verdict; all scientific/runtime exclusions above remain in force.
+
+Base: rejected review-cycle commit `3c72b85b0fcfd576979977e4dc17c86388a5e4ee`, preserved locally before repair and not independently pushed. Candidate trainer SHA256: `8a39480424cc13f3ef46fb39ab490f5c7a195e1e38e4002ec3580d0d9a98b996`. Workflow remains byte-identical at SHA256 `5c71b8cd06d3ce214ecaffe5e173cbccf34473b0430777437401491dd03cf777`.
+
+The only implementation change replaces the two-line conditional in `prepare` with an explicit exception for this run's generated restricted metadata, followed by required membership in the original manifest and checksum equality. The comment explains the exception. No definitions or signatures changed; ordinary branches preserve the intended invariant without adding indirection. The reviewer inspected the exact patch, reread all of `prepare` in context, and verified that reversing this patch reconstructs the rejected source's exact SHA256.
+
+The focused observer executed the repaired loop extracted from the candidate AST. Relocated unpinned source: rejected. Missing expected source entry: rejected. Matching original source: passed. New restricted metadata: passed. A changed hash at the original path was also rejected. Thus F1's counterexample is closed. Complete-file parsing/compilation and both frozen source hashes passed again. The numerical fixture and training functions themselves are unchanged.
+
+Approval is based on the source review and closed counterexample, not automation alone. It authorizes the already requested three-seed L4 qualification; it does not assert retraining parity, a new HOLD result, or production readiness before those runtime results exist. Commit and verify this exact repaired candidate plus the appended receipt as the next review-cycle boundary before publication.
