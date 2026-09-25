@@ -1,0 +1,36 @@
+name: Asymmetric Family64 OOF input audit
+on:
+  push:
+    branches: [paper/asymmetric-family64-oof]
+    paths: [.github/workflows/asymmetric-family64-oof-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - name: Inspect only metadata and named FIT/TUNE arrays
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, hashlib, zipfile
+          from pathlib import Path
+          import numpy as np
+          E=Path('/home/machina/rico-controlstate-stopping-experiment')
+          R=E/'family64_compact_retune/r1e5_p0125'
+          print('ROOT_FILES',json.dumps([p.name for p in R.iterdir() if p.is_file()]),flush=True)
+          for p in sorted(R.glob('family64*.json')):
+              print('FAMILY_METADATA',p.name,p.read_text(),flush=True)
+          for name in ['frozen_config.json','summary.json']:
+              p=E/'focused_rf_key_f_query'/name
+              if p.exists(): print('SOURCE_RECORD',name,p.read_text(),flush=True)
+          p=E/'focused_rf_key_f_query/frozen_encoder.pt'
+          print('SOURCE_CHECKPOINT',str(p),'exists',p.exists(),'sha256',hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None,flush=True)
+          for name, keys in [('family64.npz',['family64_fit','family64_tune']),('response_target_bundle.npz',['coefficient_targets_fit','coefficient_targets_tune','response_decoder']),('cluster64.npz',['feature_fit','feature_tune'])]:
+              with np.load(R/name,allow_pickle=False) as z:
+                  print('NAMED_ARRAYS',name,{k:list(z[k].shape) for k in keys},flush=True)
+          print('HOLD_RESPONSE_ARRAYS_DECODED',0,flush=True)
+          PY
