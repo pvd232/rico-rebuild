@@ -66,3 +66,26 @@ jobs:
           echo "=== hash likely reconstruction run ==="
           RUN="$ROOT/experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C"
           find "$RUN/artifacts/build_matched_control_residuals" "$RUN/artifacts/build_control_state_projection" -type f -maxdepth 8 -print -exec sha256sum {} \; 2>/dev/null || true
+
+
+          echo "=== strict teacher source schemas ==="
+          "$ROOT/.venv/bin/python" - <<'PY'
+          from pathlib import Path
+          import numpy as np
+          root=Path("/home/machina/rico/experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C/artifacts")
+          files={
+            "matched":root/"build_matched_control_residuals/matched_control_residuals/responses/matched_control_residuals.npz",
+            "cells":root/"build_matched_control_residuals/matched_control_residual_cells/responses/matched_control_residual_cells.npy",
+            "control":root/"build_control_state_projection/control_state/control_state/control_state.npz",
+          }
+          with np.load(files["matched"],allow_pickle=False) as z:
+              print("MATCHED_KEYS",z.files)
+              for k in z.files:
+                  a=np.asarray(z[k]); print("MATCHED",k,a.shape,a.dtype)
+          a=np.load(files["cells"],mmap_mode="r")
+          print("CELLS",a.shape,a.dtype)
+          with np.load(files["control"],allow_pickle=False) as z:
+              print("CONTROL_KEYS",z.files)
+              for k in z.files:
+                  a=np.asarray(z[k]); print("CONTROL",k,a.shape,a.dtype)
+          PY
