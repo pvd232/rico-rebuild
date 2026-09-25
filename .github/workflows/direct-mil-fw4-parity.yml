@@ -1,11 +1,11 @@
-name: Direct MIL FW4 Parity
+name: Direct MIL Single Embedding Parity
 
 on:
   push:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_fw4_parity_test.py"
+      - "src/rico/experiments/direct_mil_single_embedding_parity.py"
       - ".github/workflows/direct-mil-fw4-parity.yml"
   workflow_dispatch:
 
@@ -21,7 +21,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
-      - name: Run one FW4 parity arm
+      - name: Run exact single-embedding parity test
         shell: bash
         env:
           CUBLAS_WORKSPACE_CONFIG: ":4096:8"
@@ -30,4 +30,4 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_fw4_parity_test
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_single_embedding_parity
