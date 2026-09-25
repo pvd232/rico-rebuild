@@ -36,7 +36,7 @@ The old score was `a^T LeakyReLU(concat(W h_i, W m_ir))`. Because the activation
 
 Both the supplied TxPert GAT-Hybrid equation and the official hybrid wrapper have this cancellation. Reproducing it faithfully does not justify claiming a functioning direct query-conditioned gate. The repair mixes the vectors before applying the nonlinearity: `v^T LeakyReLU(W h_i + W m_ir)`. Sharing W preserves the old projection and avoids adding capacity. The old message-half score initializes v; every other initial parameter and the random-number state remain identical. The correction removes 128 dead parameters.
 
-A deterministic numerical check changed only the query while holding relation messages fixed: channel probabilities changed by 0.76159, with a nonzero query gradient of 0.083995. The dedicated three-seed experiment changes only this gate, reuses the old heterogeneous model as its control, and selects the repaired epoch using TUNE. Its outcome is recorded below when the run completes; correcting the algebra is not itself proof of a performance gain.
+A deterministic numerical check changed only the query while holding relation messages fixed: channel probabilities changed by 0.76159, with a nonzero query gradient of 0.083995. The dedicated three-seed experiment changes only this gate, reuses the old heterogeneous model as its control, and selects the repaired epoch using TUNE. The completed result below measures its performance effect separately from its mathematical correctness.
 
 **Measured graph behavior exposes another confound**
 
@@ -77,6 +77,29 @@ Official TxPert's shipped GAT uses four layers, two heads, a concatenated skip a
 AdaPert uses GenePT as a query for adaptive selection of structural context nodes, with selected-node aggregation and additional expression/DEG objectives. Static GenePT node features do not reproduce that mechanism. Both methods jointly learn their expression prediction systems; ours retains a frozen retrieval system. These adaptations need isolated controls before their results can support claims about the papers' mechanisms.
 
 Two qualifications prevent overstating the mismatch. Released TxPert configurations also restrict graphs to perturbation nodes, so the smaller node universe is a departure from the user's broader-context proposal, not inherently from released TxPert. Published scores also use different splits and evaluation details; the corrective benchmark must use our exact frozen scorer and split while faithfully identifying every remaining adaptation.
+
+
+**Completed gate-only correction**
+
+The three fresh seeds completed successfully on `mantra-rico-l4-regular-2` in [GitHub Actions run 36164784678](https://github.com/pvd232/rico-rebuild/actions/runs/36164784678), source commit `ce6f29075b921b26f9b9f8d90712d43faedcd871`.
+
+| Checkpoint | Original TUNE | Corrected TUNE | Original HOLD | Corrected HOLD | Paired HOLD gain |
+|---|---:|---:|---:|---:|---:|
+| 8 | 0.306752 | 0.306745 | 0.513194 | 0.513683 | +0.000489 |
+| 16 | 0.309331 | 0.310144 | 0.519629 | 0.521426 | +0.001797 |
+| 32, TUNE-selected | 0.309636 | **0.310354** | 0.522866 | **0.524156** | +0.001290 |
+
+At epoch 32, mean TUNE rises by 0.000717, but only one of three paired seeds improves. The correction therefore fails the predeclared eligibility rule requiring at least two TUNE seed wins. HOLD improves in two of three seeds, with descriptive crossed 95% interval **[-0.006007, 0.009240]**. The fixed canonical seed scores 0.530405 HOLD; the three-seed mean is the primary comparison.
+
+The trained gate now demonstrably responds to its query. Reversing query rows while holding messages fixed changes channel probabilities by up to 0.08155, mean 0.00891; the direct query gradient norm is 3.88405. Mean relation weights remain near 0.2. All 12 fresh-process prediction/identity replay errors are exactly zero.
+
+This repairs the intended direct-conditioning mechanism, but the small, uncertain gain does not explain the roughly 0.052 HOLD deficit of the original heterogeneous graph versus legacy. The large causal recovery belongs to the separate raw-prior support correction. Neither corrected experimental model replaces the archived legacy candidate.
+
+ViperCloud revision `fbb955692128a1ea89507ab0a82d48a2e1fd1920dd3400397b9c94131d931310` contains 65 verified files, 301,812,393 bytes, under `experiments/direct_mil_press_graph/36164784678/`. The complete result/selection/numerical-test/replay/cloud bundle is `direct_mil_relation_gate_repair_2026-09-25.json`.
+
+**Runner routing**
+
+The temporary queue was a routing collision on the named dedicated VM, not a shortage of GitHub-hosted GPU capacity. Both our workflow and `.github/workflows/hopfield-matched-txpert.yml` at commit `de28e4212194a8f59a81bb0f903ec899dd044837` explicitly requested `[self-hosted, linux, x64, rico-l4-regular-2]`. The other workflow occupied the same runner until our job could start. No other job was cancelled or modified; our experiment subsequently completed and published successfully.
 
 **Decision**
 
