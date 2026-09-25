@@ -1,0 +1,43 @@
+name: Recover clean asymmetric Hopfield without changing priors
+on:
+  push:
+    branches: [recovery/asymmetric-clean-calibration-20260925]
+    paths: [.github/workflows/recover-asymmetric-clean.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clean-asymmetric-recovery
+  cancel-in-progress: false
+jobs:
+  recovery:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/asymmetric_clean_recovery/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Validate source contracts and calibration runtime
+        run: |
+          /home/machina/rico/.venv/bin/python -m py_compile tools/recover_asymmetric_clean.py src/rico/domain/asymmetric_calibrated.py
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_asymmetric_hopfield.py tests/test_asymmetric_calibrated.py
+      - name: Replay baseline then run bounded three-seed calibration and score HOLD
+        run: /home/machina/rico/.venv/bin/python -u tools/recover_asymmetric_clean.py run --output "$OUT"
+      - name: Replay every prediction in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u tools/recover_asymmetric_clean.py verify --output "$OUT"
+      - name: Pin model inputs, policies, scores and verification in Viper Cloud
+        run: /home/machina/rico/.venv/bin/python -u tools/recover_asymmetric_clean.py publish --output "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asymmetric-clean-recovery-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
+          if-no-files-found: warn
