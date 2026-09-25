@@ -58,7 +58,7 @@ jobs:
           set -euxo pipefail
           OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery
           rm -rf "$OUT"
-          mkdir -p "$OUT/sources"
+          mkdir -p "$OUT/sources" "$OUT/source_resolution"
           PYTHONPATH="$GITHUB_WORKSPACE/graph-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
           from pathlib import Path
           import json, shutil, hashlib
