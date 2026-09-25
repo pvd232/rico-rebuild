@@ -1,0 +1,50 @@
+name: Reconstruction component ablation v05
+
+on:
+  push:
+    branches:
+      - paper/knn-ppi-joint-identity-v05
+    paths:
+      - .github/workflows/reconstruction-component-ablation-v05.yml
+      - src/rico/experiments/reconstruction_component_ablation_v05.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ablation:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/reconstruction_component_ablation_v05/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile isolated ablation module
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/reconstruction_component_ablation_v05.py
+      - name: Run paired three-seed reconstruction ablation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.reconstruction_component_ablation_v05 --output "$RUN_DIR" | tee "$RUN_DIR/execution.log"
+      - name: Verify hashes and replay frozen selected configurations in a fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.reconstruction_component_ablation_v05 --output "$RUN_DIR" --verify | tee "$RUN_DIR/verification.log"
+      - name: Upload checkpoints, component checks and verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reconstruction-component-ablation-v05-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
