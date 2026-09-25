@@ -445,7 +445,9 @@ def _distribution(
     if self_indices is not None:
         rows = torch.arange(logits.shape[0], device=logits.device)
         logits = logits.clone()
-        logits[rows, self_indices] = -torch.inf
+        # Use a large finite mask rather than -inf so zero-target KL terms
+        # cannot form 0 * inf -> NaN on the leave-one-out diagonal.
+        logits[rows, self_indices] = -1.0e9
 
     if support > 0 and support < logits.shape[1]:
         top = torch.topk(logits, k=support, dim=1)
