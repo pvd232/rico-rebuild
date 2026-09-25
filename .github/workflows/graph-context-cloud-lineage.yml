@@ -1,0 +1,87 @@
+name: Resolve live Viper Cloud prior lineage
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-cloud-lineage.yml]
+permissions:
+  contents: read
+jobs:
+  lineage:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_lineage/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory live scientific cloud objects and retrieve bounded provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/lineage.log"
+          import concurrent.futures, gzip, hashlib, json, os, shutil, tarfile
+          from collections import Counter
+          from pathlib import Path
+          from google.cloud import storage
+          out=Path(os.environ['OUT']); bucket_name='mantra-mlfg-prod-uscentral1-8e7a'
+          prefix='viper/machina/rico/'
+          client=storage.Client(); bucket=client.bucket(bucket_name)
+          tokens=('apid','gene_family','uniprot','hgnc','corum','ppi_spectral','ppi_union','grn','multiplex','joung')
+          rows=[]; total=0
+          with gzip.open(out/'cloud_object_index.jsonl.gz','wt') as f:
+            for blob in client.list_blobs(bucket_name,prefix=prefix,page_size=1000):
+              total+=1
+              row={'name':blob.name,'bytes':blob.size,'generation':str(blob.generation),'updated':str(blob.updated),'crc32c':blob.crc32c}
+              f.write(json.dumps(row)+'\n')
+              if any(t in blob.name.lower() for t in tokens): rows.append(row)
+              if total%10000==0: print('CLOUD_INDEX_PROGRESS',total,len(rows),flush=True)
+          (out/'matching_objects.json').write_text(json.dumps(rows,indent=2))
+          selected={}
+          for token in tokens:
+            candidates=[r for r in rows if token in r['name'].lower() and r['name'].endswith(('.json','.yaml','.yml')) and r['bytes']<=1500000 and '/src/' not in r['name']]
+            candidates.sort(key=lambda r:r['updated'],reverse=True)
+            # Preserve full object index; bounded metadata retrieval is explicit.
+            for r in candidates[:80 if token=='apid' else 30]: selected[r['name']]=r
+          meta=out/'cloud_metadata';meta.mkdir(exist_ok=True)
+          def retrieve(row):
+            name=row['name']; raw=bucket.blob(name,generation=int(row['generation'])).download_as_bytes(if_generation_match=int(row['generation']),timeout=90)
+            if len(raw)!=row['bytes']: raise ValueError('cloud size mismatch: '+name)
+            digest=hashlib.sha256(raw).hexdigest(); target=meta/(digest+Path(name).suffix)
+            target.write_bytes(raw)
+            return {**row,'sha256':digest,'saved':str(target.relative_to(out))}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            results=list(pool.map(retrieve,selected.values()))
+          (out/'retrieved_metadata.json').write_text(json.dumps(results,indent=2))
+          # Read scientific records only from explicitly relevant experiment roots.
+          local=[]
+          roots=[Path('/home/machina/rico-apid-baseline'),Path('/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared')]
+          locdir=out/'local_provenance';locdir.mkdir(exist_ok=True)
+          for root in roots:
+            if not root.exists():continue
+            for base,dirs,files in os.walk(root):
+              dirs[:]=[d for d in dirs if d not in ('.git','.venv','__pycache__','node_modules')]
+              for name in files:
+                p=Path(base)/name
+                if p.suffix not in ('.yaml','.yml','.json') or p.stat().st_size>1500000:continue
+                raw=p.read_bytes();digest=hashlib.sha256(raw).hexdigest();dst=locdir/(digest+p.suffix);dst.write_bytes(raw)
+                local.append({'path':str(p),'bytes':len(raw),'sha256':digest,'saved':str(dst.relative_to(out))})
+          (out/'local_provenance_index.json').write_text(json.dumps(local,indent=2))
+          # Repository source, not model data, for exact build-contract inspection.
+          with tarfile.open(out/'implementation.tar.gz','w:gz') as tar:
+            for root in ('src','.github/workflows','docs/experiments'):
+              p=Path(root)
+              if p.exists():tar.add(p,arcname=root,filter=lambda m:None if '__pycache__' in m.name else m)
+          summary={'cloud_objects_scanned':total,'matching_objects':len(rows),'metadata_downloaded':len(results),'local_provenance_files':len(local),'bucket':bucket_name,'prefix':prefix,'listing_complete':True,'hold_truth_read':False,'disk_free_bytes':shutil.disk_usage(out).free,'counts_by_token':{t:sum(t in r['name'].lower() for r in rows) for t in tokens}}
+          (out/'summary.json').write_text(json.dumps(summary,indent=2))
+          print('CLOUD_LINEAGE',json.dumps(summary),flush=True)
+          for r in rows:
+            if 'apid' in r['name'].lower() and (r['name'].endswith('.npz') or 'metadata' in r['name']):print('APID_CANDIDATE',json.dumps(r),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-cloud-lineage-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
