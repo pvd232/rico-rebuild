@@ -18,10 +18,10 @@ from rico.domain.direct_mil import (
     LATENT_DIM,
     DirectMILArrays,
     DirectMILInputError,
-    coefficient_teacher_embedding,
     fit_standardize,
     ridge_whiten_teacher_smooth,
 )
+from rico.domain.direct_mil_teacher_strict import train_strict_privileged_teacher
 
 
 FAMILY_DIM = 64
@@ -322,6 +322,9 @@ def prepare_strict_direct_mil_arrays(
     ripple_path: Path,
     response_bundle_path: Path,
     ctrl19_path: Path,
+    teacher_matched_summary_path: Path,
+    teacher_matched_cells_path: Path,
+    teacher_control_state_path: Path,
 ) -> StrictPrepareResult:
     """Build the 176-D strict student query and all FIT-only response geometry."""
 
@@ -424,6 +427,7 @@ def prepare_strict_direct_mil_arrays(
             "tune": _strings(z, "perts_tune"),
             "hold": _strings(z, "perts_hold"),
         }
+        response_gene_ids = np.asarray(z["response_gene_ids"]).astype(str)
     response_values = {"fit": matched_fit, "tune": matched_tune}
     response_coeff, response_mean, response_basis = _stable_pca(
         matched_fit, response_values, 210
@@ -466,11 +470,6 @@ def prepare_strict_direct_mil_arrays(
             f"{coefficient_fit.shape[0]}"
         )
 
-    teacher_fit = coefficient_teacher_embedding(
-        coefficient_fit, dimensions=LATENT_DIM
-    )
-    memory = ridge_whiten_teacher_smooth(coefficient_fit, teacher_fit)
-
     # Deployment-faithful control state: FIT observed, TUNE/HOLD predicted.
     with np.load(ctrl19_path, allow_pickle=False) as z:
         ctrl_fit = np.asarray(z["ctrl19_fit"], dtype=np.float32)
@@ -491,6 +490,32 @@ def prepare_strict_direct_mil_arrays(
             raise DirectMILInputError(
                 f"ctrl19/response perturbation order differs: {split}"
             )
+
+    teacher = train_strict_privileged_teacher(
+        matched_summary_path=teacher_matched_summary_path,
+        matched_cells_path=teacher_matched_cells_path,
+        control_state_path=teacher_control_state_path,
+        coefficient_fit=coefficient_fit,
+        coefficient_tune=coefficient_tune,
+        matched_fit=matched_fit,
+        matched_tune=matched_tune,
+        ctrl_fit=ctrl_fit,
+        ctrl_tune=pred_ctrl_tune,
+        family_fit=family["fit"],
+        family_tune=family["tune"],
+        response_mean=response_mean,
+        response_basis=response_basis,
+        fit_perts=response_perts["fit"],
+        tune_perts=response_perts["tune"],
+        response_gene_ids=response_gene_ids,
+        device=torch.device("cuda"),
+    )
+    teacher_fit = teacher.teacher_fit
+    if teacher_fit.shape != (DONOR_SUPPORT, LATENT_DIM):
+        raise DirectMILInputError(
+            f"strict teacher FIT shape differs: {teacher_fit.shape}"
+        )
+    memory = ridge_whiten_teacher_smooth(coefficient_fit, teacher_fit)
 
     best_penalty = SHIFT_RIDGE_PENALTIES[0]
     best_score = -np.inf
@@ -538,7 +563,8 @@ def prepare_strict_direct_mil_arrays(
             "family_interaction_basis_shape": list(family_interaction_basis.shape),
             "interaction_basis_shape": list(student_interaction_basis.shape),
             "response_geometry": "FIT-only centered PCA210(matched_delta_fit)",
-            "teacher_geometry": "FIT-only coefficient SVD128",
+            "teacher_geometry": "FIT-trained privileged treated-cell MIL teacher; TUNE checkpoint selection only",
+            "teacher": teacher.metadata,
             "donor_memory": "FIT-only ridge_whiten_rho1 + 4-neighbor teacher smoothing 0.30",
         },
     )
