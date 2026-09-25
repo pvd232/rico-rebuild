@@ -76,6 +76,15 @@ BENCHMARK_SPEC = Path(
     "benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml"
 )
 OUTPUT_ROOT = Path("experiments/k562_direct_mil_strict_176d_viper/standalone")
+TEACHER_SOURCE_ROOT = Path(
+    "/home/machina/rico/experiments/k562_response_reconstruction_from_control_bank/"
+    "runs/canonical/01M2VMC3EJJR13BQ5588WJY86C/artifacts"
+)
+TEACHER_SOURCE_SHA256 = {
+    "matched_summary": "3e87913dc82a4c1e4089cb3b6ae3bf30352b996b448bb8f8e8d8116846dcacb3",
+    "matched_cells": "649650f335b0fb107293281794c4fb3fcfd4a6e4f0599fe8d63d9fd9ea0a84de",
+    "control_state": "628257953c3d2b61948d2e7ccf5603b03da0f48d1536521e5f57dc20d9ca2dca",
+}
 
 HISTORICAL_STEP02 = 0.5924883417873266
 HISTORICAL_STEP03 = 0.6025499488874759
@@ -344,7 +353,28 @@ def execute(root: Path) -> None:
         "ctrl19": input_root / "ctrl19_holdout.npz",
         "scoring_truth": input_root / "global_control_scoring_truth.npz",
     }
+    teacher_source_paths = {
+        "matched_summary": TEACHER_SOURCE_ROOT
+        / "build_matched_control_residuals/matched_control_residuals/responses/matched_control_residuals.npz",
+        "matched_cells": TEACHER_SOURCE_ROOT
+        / "build_matched_control_residuals/matched_control_residual_cells/responses/matched_control_residual_cells.npy",
+        "control_state": TEACHER_SOURCE_ROOT
+        / "build_control_state_projection/control_state/control_state/control_state.npz",
+    }
+    for name, path in teacher_source_paths.items():
+        if not path.is_file():
+            raise FileNotFoundError(f"strict teacher source missing: {path}")
+        observed = _sha256_file(path)
+        expected = TEACHER_SOURCE_SHA256[name]
+        if observed != expected:
+            raise RuntimeError(
+                f"strict teacher source hash changed for {name}: {observed} != {expected}"
+            )
+
     hashes: dict[str, str] = {}
+    hashes.update(
+        {f"teacher_{name}": value for name, value in TEACHER_SOURCE_SHA256.items()}
+    )
     hashes["family_axes"] = _materialize_artifact(
         root,
         multiplex_ref,
@@ -439,6 +469,9 @@ def execute(root: Path) -> None:
         ripple_path=paths["ripple"],
         response_bundle_path=paths["response_bundle"],
         ctrl19_path=paths["ctrl19"],
+        teacher_matched_summary_path=teacher_source_paths["matched_summary"],
+        teacher_matched_cells_path=teacher_source_paths["matched_cells"],
+        teacher_control_state_path=teacher_source_paths["control_state"],
     )
     arrays = prepared.arrays
 
