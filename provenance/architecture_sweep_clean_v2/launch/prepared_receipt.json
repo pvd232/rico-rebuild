@@ -1,0 +1,172 @@
+{
+  "AlphaGenome_is_not_a_signed_GRN": true,
+  "HOLD_truth_opened": false,
+  "alpha_biosample": "EFO:0002067",
+  "alpha_modalities": [
+    "CHIP_TF",
+    "ATAC",
+    "CHIP_HISTONE",
+    "RNA_SEQ"
+  ],
+  "alpha_source_sha256": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+  "block_names": [
+    "gene_family",
+    "corum",
+    "joung_incoming",
+    "curated_incoming",
+    "curated_outgoing",
+    "role",
+    "clean_ppi",
+    "clean_grn"
+  ],
+  "block_shapes": [
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      3
+    ],
+    [
+      18455,
+      66
+    ],
+    [
+      18455,
+      66
+    ]
+  ],
+  "candidate_slots": 65,
+  "clean_alignment": {
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "mil_lock_sha256": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
+    },
+    "status": "exact_shared_MIL_inputs"
+  },
+  "clean_prior_blocks": {
+    "grn": {
+      "PCA_fit_only": true,
+      "covered": 2057,
+      "fit_covered": 1427,
+      "shape": [
+        18455,
+        66
+      ],
+      "source_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "transform_sha256": "eebbbe4cd868481aa381410bcabbff9b8d584159c07c91d0c354b8e9bfe9cdf2"
+    },
+    "ppi": {
+      "PCA_fit_only": true,
+      "covered": 2050,
+      "fit_covered": 1421,
+      "shape": [
+        18455,
+        66
+      ],
+      "source_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "transform_sha256": "5c86f1cf21e7da53d8b252f816f8b2f41549d1a1d2a173fc097434e5bab21093"
+    }
+  },
+  "context_nodes": 18455,
+  "control_state_steps": 1500,
+  "external_features_and_graphs_only": true,
+  "external_prepared_sha256": "c166a61caafba14a7ce8756675275e662b692b9a60c68846273787f2db738902",
+  "incumbent_cloud": {
+    "download_hash_verified": [
+      {
+        "path": "frozen.json",
+        "sha256": "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7"
+      },
+      {
+        "path": "checkpoints/response_x0.25/123457.pt",
+        "sha256": "70feb841db77a6cc8d65c0fe838f55a2e7d51c365c350d8b087e3bdb557920d0"
+      }
+    ],
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "c06f4305dd61f810f001de542b6d00b427b9c01745dc08d55e2a23e31a52445e",
+      "workspace": "rico_rebuild"
+    },
+    "source_modified": false,
+    "verified_cloud_files": 43
+  },
+  "incumbent_freeze": "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7",
+  "no_upstream_rebuild": true,
+  "old_benchmark_control_and_shift_replaced": true,
+  "prepared_sha256": "ba704df62ba7739a0ff74394b2dfedb3784b21fb35d93bb8ca0d0339f4cd7c47",
+  "preprocessing": "reused verified FIT-only PCA; new clean-prior blocks use FIT-only PCA",
+  "regulators": 994,
+  "relation_names": [
+    "ppi",
+    "reg_activation_forward",
+    "reg_activation_reverse",
+    "reg_repression_forward",
+    "reg_repression_reverse",
+    "reg_unknown_forward",
+    "reg_unknown_reverse",
+    "complex"
+  ],
+  "response_key_scale": 0.2,
+  "schema": "rico.clean.architecture-sweep.data.v2",
+  "selection_root_is_always_connected": true,
+  "signed_output_edges": 6273,
+  "source_commit": "c38724e05cc2cc8d528ee181d7a1925064e57c49"
+}

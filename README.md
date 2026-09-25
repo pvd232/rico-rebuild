@@ -1,3 +1,7 @@
+## Active architecture research
+
+The separate 510-fit architecture campaign is described in [ARCHITECTURE_SWEEP.md](ARCHITECTURE_SWEEP.md). The recovered frozen model below remains unchanged.
+
 ## Frozen clean asymmetric Hopfield — recovered 25 September 2026
 
 **HOLD PD: 0.5711695111 canonical / 0.5706092076 three-seed mean, with corrected PPI and repaired GRN.**
