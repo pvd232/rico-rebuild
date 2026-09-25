@@ -67,6 +67,7 @@ jobs:
           fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=cache,token=False))
           prefixes = (
               "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/",
               "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/",
               "experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/",
           )
@@ -110,8 +111,13 @@ jobs:
           while IFS=$'\t' read -r SHA PATHNAME; do
             MEMBER="objects/sha256/${SHA:0:2}/$SHA"
             DEST="$OUT/$SHA"
-            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$DEST"
-            echo "EXTRACTED $SHA $PATHNAME $(stat -c %s "$DEST")"
+            if cat "${PARTS[@]}" | zstd -d -c | tar -tf - 2>/dev/null | grep -qx "$MEMBER"; then
+              cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$DEST"
+              echo "EXTRACTED $SHA $PATHNAME $(stat -c %s "$DEST")"
+            else
+              rm -f "$DEST"
+              echo "SKIP_NOT_CACHED $SHA $PATHNAME"
+            fi
           done < "$OUT/select.tsv"
 
           OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
@@ -125,6 +131,8 @@ jobs:
           arrays={}
           for sha,path in mapping.items():
               p=out/sha
+              if not p.exists():
+                  continue
               if path.lower().endswith(".npz"):
                   print("\nNPZ",path,sha)
                   try:
