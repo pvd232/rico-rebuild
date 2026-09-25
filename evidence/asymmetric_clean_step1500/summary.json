@@ -1,0 +1,90 @@
+{
+  "alignment": {
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "mil_lock_sha256": "d1e687146e7d4461aa0a9bb69717b34d09fbe7628bafde1695256f5c67a77485",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
+    },
+    "status": "exact_shared_MIL_inputs"
+  },
+  "canonical_hold_pd": 0.5675221444103838,
+  "canonical_seed": 123457,
+  "freeze_sha256": "42ef3014905a4ab80c49ddb91e42c87bd4419f6c8fec990c121aab5a24d9e8c5",
+  "mean_hold_pd": 0.568097846208205,
+  "mean_tune_pd": 0.33706963857795413,
+  "models": [
+    {
+      "hold_pd": 0.5675221444103838,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 200,
+        "tune_pd": 0.3363857865333557
+      },
+      "seed": 123457,
+      "tune_pd": 0.3363857705889452
+    },
+    {
+      "hold_pd": 0.5689631385761226,
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 200,
+        "tune_pd": 0.33841198682785034
+      },
+      "seed": 123458,
+      "tune_pd": 0.33841198209587
+    },
+    {
+      "hold_pd": 0.5678082556381085,
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 300,
+        "tune_pd": 0.33641117811203003
+      },
+      "seed": 123459,
+      "tune_pd": 0.3364111630490471
+    }
+  ],
+  "qualification": "User-directed clean-stack freeze; TUNE-only checkpoint/policy selection; developmental HOLD",
+  "run_id": "36138438188",
+  "source_commit": "2679748451ea21df45246cf4c44e4f1c52b5edc2",
+  "status": "SCORED_FROZEN"
+}

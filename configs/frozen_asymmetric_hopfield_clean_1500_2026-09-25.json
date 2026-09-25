@@ -1,0 +1,112 @@
+{
+  "schema": "rico.frozen-asymmetric-hopfield.v1",
+  "status": "FROZEN",
+  "frozen_at": "2026-09-25",
+  "tag": "asymmetric-hopfield-clean-1500-20260925",
+  "source_run": 36138438188,
+  "source_commit": "2679748451ea21df45246cf4c44e4f1c52b5edc2",
+  "canonical_seed": 123457,
+  "canonical_checkpoint": "encoder_123457.pt",
+  "canonical_policy": {
+    "epoch": 30,
+    "regime": "adaptive_moderate",
+    "topk": 200,
+    "tune_pd": 0.3363857865333557
+  },
+  "canonical_tune_pd": 0.3363857705889452,
+  "canonical_hold_pd": 0.5675221444103838,
+  "three_seed_mean_hold_pd": 0.568097846208205,
+  "models": [
+    {
+      "hold_pd": 0.5675221444103838,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 200,
+        "tune_pd": 0.3363857865333557
+      },
+      "seed": 123457,
+      "tune_pd": 0.3363857705889452
+    },
+    {
+      "hold_pd": 0.5689631385761226,
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 200,
+        "tune_pd": 0.33841198682785034
+      },
+      "seed": 123458,
+      "tune_pd": 0.33841198209587
+    },
+    {
+      "hold_pd": 0.5678082556381085,
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 300,
+        "tune_pd": 0.33641117811203003
+      },
+      "seed": 123459,
+      "tune_pd": 0.3364111630490471
+    }
+  ],
+  "architecture": "one shared 192->384->384->128 encoder; Q=[0,0,F64], K=[0,observed FIT Response64,F64]",
+  "stack_alignment": {
+    "status": "VERIFIED",
+    "current_MIL_commit": "0660ef428a1aa2fe6de974e92dcfc9f3de8d1ad6",
+    "current_MIL_manifest_sha256": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "shared_artifacts_exact": {
+      "control_state": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+      "ctrl19": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+      "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+      "response_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    },
+    "same_inputs_as_executed_freeze": true,
+    "MIL_model_and_inference_unchanged": true
+  },
+  "prior_source_contract": {
+    "grn_arm": "ppi_joung",
+    "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+    "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+    "grn_source_run": 36109862564,
+    "output_scale": 1.4,
+    "ppi_penalty": 0.125,
+    "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+    "ridge_scale": 100000.0,
+    "source_names": [
+      "gene_family",
+      "ppi_spectral",
+      "grn_ppr_src",
+      "corum"
+    ],
+    "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+  },
+  "cloud": {
+    "all_cloud_files_verified": true,
+    "file_count": 37,
+    "model_prefix": "models/asymmetric_clean_step1500/36138438188/",
+    "native_viper_stage_execution": false,
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "519d73f7096c8bcaf164c3eaed4d89d107b390897edd532ae805489ba044f2d8",
+      "workspace": "rico_rebuild"
+    },
+    "status": "FROZEN_AND_PINNED"
+  },
+  "actions_artifact": {
+    "id": 10866370453,
+    "sha256": "c4901fb620c32307b8590d76a7501bf7212de1f8b55963555ea3312d02e838bf"
+  },
+  "freeze_sha256": "42ef3014905a4ab80c49ddb91e42c87bd4419f6c8fec990c121aab5a24d9e8c5",
+  "verified_summary_sha256": "8aed70bd82b30df7dc6832d2e745aa226ad9d70b939f5d7297ea43ac7a47fd20",
+  "source_receipt": "evidence/asymmetric_clean_step1500/frozen.json",
+  "runtime": "rico.domain.asymmetric_hopfield.FrozenAsymmetricHopfield",
+  "selection": "Fixed canonical seed 123457; checkpoints and retrieval policy selected on TUNE; HOLD reported after freeze",
+  "qualification": "User-requested clean shared-stack freeze, not a claim of outperforming the historical differently sourced Hopfield",
+  "control_state_note": "Exact requested 1500-step state retained; its original metadata reports converged=false."
+}

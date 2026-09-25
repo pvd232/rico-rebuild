@@ -1,0 +1,144 @@
+{
+  "architecture": "one shared 192->384->384->128 encoder; Q=[0,0,F64], K=[0,observed FIT Response64,F64]",
+  "artifact_sha256": {
+    "alignment.json": "2723077c493f242b4abf9caaa2e0ffc8e6896eca8a144b5a70aefa185ba695a1",
+    "code/asymmetric_hopfield.py": "465abd0258193a72283d5a296ded9e9505ee6435dd289a8a2c56a694fa9cdc4a",
+    "code/freeze_asymmetric_clean.py": "0292ef4106615a56004a6ccd19b26164015c1770bc23f093cedadf2c8cb8d626",
+    "code/model.py": "7d50814e51c8033711a909ef1062e3d9b352b7321255fbfb36e5306e72bfbcd9",
+    "encoder_123457.pt": "9da803b667ac46c69fa0c0ee8643f3e2101aee6dcfd2682637b97a859db0de53",
+    "encoder_123458.pt": "c744c94e07ee8bcc4ae727788121b6aaed02d48f60e831140450e24a43d29107",
+    "encoder_123459.pt": "a456fef16bfdfdb54b246aa3152e6d535bce5d8f9b637dcc342aee4df2494326",
+    "history_123457.json": "08b93e42a7fdf034568477c40ceada1b4c4b271a5d8e11ef6f0a1bb98005b720",
+    "history_123458.json": "020481888dc67eb19ab7d19793b55562981ad1b63a4d5deaa7ed3b107cee6983",
+    "history_123459.json": "ac8bf11a9ce38320267c327f14fc49183f3ee9e94e30393e1f2b79e198e66262",
+    "inference.npz": "afa17cba431816621627cd6427f7b892986cd16ff30c038e8e25894937985ada",
+    "queries.npz": "c7315d3f9f90b028e233412bbf9b27253d84e9bca621e5c5b06b9ed5c13bfe9a",
+    "shared_mil/clean_graph_source_receipt.json": "f796ac2444df63097972840b616c498020d59f4c996a523b47753b31ed850f0d",
+    "shared_mil/control_state.json": "140a5ab1a89e99bc5bd1c8364b323bf0e59e113d9fe588b8199cd7bf4683abf9",
+    "shared_mil/control_state.npz": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "shared_mil/ctrl19_holdout.json": "4cbd94fb0d2224cd83f815e1637413e07515de28f611516e21c8408aad1f8394",
+    "shared_mil/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "shared_mil/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "shared_mil/family64_source_contract.json": "25c84cdb09ec88cb690a05f66bffdd829847e8590388b77f3f10821b80f92cbb",
+    "shared_mil/frozen_direct_mil_1500_clean_2026-09-25.json": "d1e687146e7d4461aa0a9bb69717b34d09fbe7628bafde1695256f5c67a77485",
+    "shared_mil/grn_prior.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+    "shared_mil/ppi_prior.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "shared_mil/response_target_bundle.json": "79ea8a09c53b4d2ef2eaaadee6e7fd0cf80047ac139339f5609b10f73cc36b49",
+    "shared_mil/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "shift_contract.json": "fe939e37a15c30b99b1f944a35df0eef09feb55b78c5b3b277b79a88fbd588a3",
+    "source_lock.yaml": "f8c3b670741bde9e96633557ea027fc52d261152b544916095096bf1701b75ae",
+    "training.npz": "b6b817730b7cf6eb73b8836e696bc0d3363269a126bdea58b8a64d6e2b565eeb"
+  },
+  "canonical_seed": 123457,
+  "environment": {
+    "cublas": ":4096:8",
+    "device": "NVIDIA L4",
+    "numpy": "2.5.3",
+    "python": "3.13.15",
+    "torch": "2.14.0+cu130"
+  },
+  "excluded": [
+    "MIL teacher/student weights",
+    "PPI score bonus",
+    "value head",
+    "Step03 residual",
+    "dual space",
+    "SNR",
+    "query response"
+  ],
+  "models": [
+    {
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 200,
+        "tune_pd": 0.3363857865333557
+      },
+      "seed": 123457
+    },
+    {
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 200,
+        "tune_pd": 0.33841198682785034
+      },
+      "seed": 123458
+    },
+    {
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 300,
+        "tune_pd": 0.33641117811203003
+      },
+      "seed": 123459
+    }
+  ],
+  "replication_seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "response_coordinates": "MIL-compatible uncentered/unrotated FIT SVD64, fixed and saved",
+  "retrieval": "full FIT bank; TUNE topk/temperature; matched gene-value readout plus predicted shift",
+  "run_id": "36138438188",
+  "schema": "rico.asymmetric-clean-step1500.v1",
+  "source_commit": "2679748451ea21df45246cf4c44e4f1c52b5edc2",
+  "status": "FROZEN_BEFORE_HOLD",
+  "training": {
+    "clip": 5.0,
+    "fast_cuda": true,
+    "loss": "FIT coefficient-neighborhood KL",
+    "lr": 0.0002,
+    "self_excluded": true,
+    "teacher_temperature": 0.043,
+    "temperature": 0.041,
+    "updates": 90,
+    "weight_decay": 0.001
+  },
+  "upstream_alignment": {
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "mil_lock_sha256": "d1e687146e7d4461aa0a9bb69717b34d09fbe7628bafde1695256f5c67a77485",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
+    },
+    "status": "exact_shared_MIL_inputs"
+  }
+}

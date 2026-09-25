@@ -1,3 +1,14 @@
+## Frozen clean models — 25 September 2026
+
+The clean asymmetric Hopfield and current Direct MIL share the **same step-1500
+control state, cleaned Family64, predicted control-state artifact, and response
+bundle**. The Hopfield freeze is tagged `asymmetric-hopfield-clean-1500-20260925`:
+canonical HOLD Pearson-Delta **0.567522144**, three-seed mean **0.568097846**.
+See [the freeze report](docs/experiments/asymmetric_clean_1500_frozen.md) and
+`configs/frozen_asymmetric_hopfield_clean_1500_2026-09-25.json` for checksums,
+Viper snapshot, checkpoints, and inference. Do not substitute the historical
+0.570738 score for this clean-input model. Existing MIL selections are unchanged.
+
 # RICO
 
 RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
