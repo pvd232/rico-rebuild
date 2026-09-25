@@ -591,29 +591,30 @@ def _train_arm(
                 support=0,
                 self_indices=idx,
             )
-            student_logprob = F.log_softmax(
-                student_logits / float(arm.student_train_temperature), dim=1
-            )
-            teacher_prob = torch.softmax(
-                teacher_logits.detach()
-                / float(arm.teacher_distribution_temperature),
-                dim=1,
-            )
             rows = torch.arange(idx.shape[0], device=device)
-            teacher_prob[rows, idx] = 0.0
-            teacher_prob = teacher_prob / teacher_prob.sum(dim=1, keepdim=True).clamp_min(1.0e-12)
+            self_mask = torch.ones_like(student_logits, dtype=torch.bool)
+            self_mask[rows, idx] = False
+
+            student_scaled = student_logits / float(arm.student_train_temperature)
+            teacher_scaled = teacher_logits.detach() / float(arm.teacher_distribution_temperature)
+            student_scaled = student_scaled.masked_fill(~self_mask, -1.0e9)
+            teacher_scaled = teacher_scaled.masked_fill(~self_mask, -1.0e9)
+
+            student_logprob = F.log_softmax(student_scaled, dim=1)
+            teacher_prob = torch.softmax(teacher_scaled, dim=1)
+            safe_student_logprob = torch.where(
+                self_mask, student_logprob, torch.zeros_like(student_logprob)
+            )
+            safe_teacher_prob = torch.where(
+                self_mask, teacher_prob, torch.zeros_like(teacher_prob)
+            )
             behavior_loss = F.kl_div(
-                student_logprob,
-                teacher_prob,
+                safe_student_logprob,
+                safe_teacher_prob,
                 reduction="batchmean",
             )
 
-            student_weights = torch.softmax(
-                student_logits / float(arm.student_train_temperature), dim=1
-            )
-            student_weights = student_weights.clone()
-            student_weights[rows, idx] = 0.0
-            student_weights = student_weights / student_weights.sum(dim=1, keepdim=True).clamp_min(1.0e-12)
+            student_weights = torch.softmax(student_scaled, dim=1)
             pred_coeff = student_weights @ coeff_fit
             retrieval_mse = F.mse_loss(
                 (pred_coeff - coeff_mean) / coeff_std,
@@ -636,6 +637,18 @@ def _train_arm(
                 + float(arm.behavior_distill_weight) * behavior_loss
                 + float(arm.embedding_distill_weight) * embedding_distill
             )
+            if not torch.isfinite(loss):
+                raise RuntimeError(
+                    f"non-finite loss arm={arm.name} epoch={epoch} "
+                    f"teacher_coeff={float(teacher_coeff_loss.detach().cpu())} "
+                    f"teacher_corr={float(teacher_corr_loss.detach().cpu())} "
+                    f"teacher_gene={float(teacher_gene_loss.detach().cpu())} "
+                    f"teacher_retrieval={float(teacher_retrieval_loss.detach().cpu())} "
+                    f"retrieval_mse={float(retrieval_mse.detach().cpu())} "
+                    f"retrieval_corr={float(retrieval_corr.detach().cpu())} "
+                    f"behavior={float(behavior_loss.detach().cpu())} "
+                    f"embedding={float(embedding_distill.detach().cpu())}"
+                )
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), GRAD_CLIP)
