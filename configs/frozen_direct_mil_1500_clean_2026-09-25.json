@@ -1,10 +1,10 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "status": "FROZEN",
   "frozen_at": "2026-09-25",
-  "selection_policy": "Freeze the highest Step03 TUNE PearsonDelta from completed light broad sweep 36134277296. HOLD was opened only after TUNE ranking freeze and was not used for selection.",
+  "selection_policy": "User-directed simplicity freeze: K=1 additive teacher h_i=c_i+q from completed light broad sweep 36134277296. This intentionally prefers the simpler K=1 model over the slightly higher-TUNE K=2 model.",
   "source": {
-    "parent_recovery_run_id": 36129729981,
+    "recovery_run_id": 36129729981,
     "light_sweep_run_id": 36134277296,
     "light_sweep_job_id": 108068488833,
     "light_sweep_code_commit": "12776b23c8aefb025d542a9f38c1540ad8380efc",
@@ -13,22 +13,22 @@
   "stack": {
     "control_state": "1500-step",
     "control_state_sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
-    "control_state_metadata_sha256": "140a5ab1a89e99bc5bd1c8364b323bf0e59e113d9fe588b8199cd7bf4683abf9",
     "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum",
     "family64_sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
     "ctrl19_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
-    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
-    "shift_penalty": 0.1
+    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
   },
   "teacher": {
-    "topology": "historical 4-head self-attention MIL teacher",
-    "selected_epoch": 25,
-    "fit_loo_coeff_rowcorr": 0.7389171719551086
+    "topology": "historical self-attention teacher",
+    "fusion": "additive h_i = c_i + q",
+    "attention_heads": 4,
+    "latent_dim": 128,
+    "frozen": true
   },
   "student": {
     "input_width": 176,
+    "prototypes_K": 1,
     "feature_layout": "clean Family64 64D + corrected PPI-union PCA112",
-    "prototypes_K": 2,
     "memory": "raw FIT coefficient memory",
     "training": {
       "train_family_weight": 0,
@@ -51,39 +51,11 @@
     "slope": false
   },
   "metrics": {
-    "tune_coeff_rowcorr": 0.5835248098614243,
-    "step02_tune_PearsonDelta": 0.3479361193373746,
-    "step03_tune_PearsonDelta": 0.34954347874239167,
-    "step02_hold_PearsonDelta": 0.5735937181395914,
-    "step03_hold_PearsonDelta": 0.5741224953846062
+    "tune_coeff_rowcorr": 0.5838451236732713,
+    "step02_tune_PearsonDelta": 0.3477066417320418,
+    "step03_tune_PearsonDelta": 0.34937528720926614,
+    "step02_hold_PearsonDelta": 0.5726365765846845,
+    "step03_hold_PearsonDelta": 0.57325173318445
   },
-  "category_sweep": {
-    "baseline_k1": {
-      "step03_tune_PearsonDelta": 0.34937528720926614,
-      "step03_hold_PearsonDelta": 0.57325173318445
-    },
-    "prototype_K": {
-      "selected": "K=2",
-      "k2_step03_tune": 0.34954347874239167,
-      "k4_step03_tune": 0.34919826337139426,
-      "k8_step03_tune": 0.34933697682287984,
-      "k11_step03_tune": 0.3495194018411781,
-      "interpretation": "K=2 produced the highest TUNE-selected Step03 score. Gains over K=1 were small but positive."
-    },
-    "aligned_objective": {
-      "aligned_t006_step03_tune": 0.3378279001064366,
-      "aligned_t016_step03_tune": 0.33750504078855187,
-      "interpretation": "Forcing train and inference to the same family-weight-zero scorer materially degraded the endpoint. Keep scorer asymmetry."
-    },
-    "joint_teacher_student": {
-      "tune_coeff_rowcorr": 0.5841486815611887,
-      "step03_tune_PearsonDelta": 0.3482158475739979,
-      "step03_hold_PearsonDelta": 0.5624621448802319,
-      "interpretation": "Joint training improved coefficient row-correlation slightly but degraded PearsonDelta substantially. Keep teacher frozen."
-    }
-  },
-  "historical_reference": {
-    "step02_hold_PearsonDelta": 0.5924883417873266,
-    "step03_hold_PearsonDelta": 0.6025499488874759
-  }
+  "note": "A separate nonlinear-fusion sweep using K=2 found additive h_i=c_i+q HOLD=0.57439332373778. That value is not the frozen K=1 score and is retained only as comparison context."
 }
