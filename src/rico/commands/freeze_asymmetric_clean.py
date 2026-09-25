@@ -88,6 +88,7 @@ def prepare(out):
     with np.load(paths['response_bundle'], allow_pickle=False) as z:
         for s in family: np.testing.assert_array_equal(perts[s],z['perts_'+s].astype(str))
         coefficient=z['coefficient_targets_fit'].copy(); values=z['matched_delta_fit'].copy()
+        response_key_source=z['control_coefficients_fit'].astype(np.float32,copy=True)
         fit_shift=z['gene_shift_fit'].copy(); tune_shift_truth=z['gene_shift_tune'].copy()
         genes=z['response_gene_ids'].astype(str)
     control={}
@@ -105,9 +106,10 @@ def prepare(out):
         raise ValueError('Unexpected split sizes')
     if any(set(ids[a])&set(ids[b]) for a,b in (('fit','tune'),('fit','hold'),('tune','hold'))):
         raise ValueError('Split overlap')
-    # Same uncentered, unrotated FIT coefficient SVD as the current MIL loader.
-    _,_,vh=np.linalg.svd(np.asarray(coefficient,np.float64),full_matrices=False)
-    response_basis=vh[:64].T.astype(np.float32); response=coefficient@response_basis
+    # Preserve Hopfield's historical key view. MIL shares the upstream bundle,
+    # not its separate response-cell projection. KL supervision remains coefficient_targets_fit.
+    _,_,vh=np.linalg.svd(response_key_source,full_matrices=False)
+    response_basis=vh[:64].T.astype(np.float32); response=response_key_source@response_basis
     rmean=response.mean(0,keepdims=True); rscale=np.maximum(response.std(0,keepdims=True),1e-6)
     fmean=family['fit'].mean(0,keepdims=True); fscale=np.maximum(family['fit'].std(0,keepdims=True),1e-6)
     fam={s:(1.4*(v-fmean)/fscale).astype(np.float32) for s,v in family.items()}
@@ -131,6 +133,32 @@ def prepare(out):
         'MIL_shift_helper_exact':True,'scoring_path':str(scoring),'scoring_sha256':file_sha(scoring)})
     tensors={s:views(torch.from_numpy(fam[s])).numpy() for s in fam}
     key=views(torch.from_numpy(fam['fit']),torch.from_numpy(r)).numpy()
+    historical = EXP/'family64_compact_retune/r1e5_p0125'
+    with np.load(historical/'response_target_bundle.npz') as h, np.load(historical/'cluster64.npz') as desc:
+        hc=h['control_coefficients_fit'].astype(np.float32,copy=True)
+        _,_,hvh=np.linalg.svd(hc,full_matrices=False)
+        hr=hc@hvh[:64].T.astype(np.float32)
+        rebuilt=(.8*(hr-hr.mean(0,keepdims=True))/np.maximum(hr.std(0,keepdims=True),1e-6)).astype(np.float32)
+        np.testing.assert_array_equal(rebuilt,desc['feature_fit'][:,64:128])
+    parent=EXP/'frozen_asymmetric_clean/36138438188'
+    with np.load(parent/'inference.npz') as old:
+        for name,arr in [('family_mean',fmean),('family_scale',fscale),('shift_beta',beta),('values',values)]:
+            np.testing.assert_array_equal(old[name],arr)
+        np.testing.assert_array_equal(old['key_fit'][:,:64],key[:,:64])
+        np.testing.assert_array_equal(old['key_fit'][:,128:],key[:,128:])
+    with np.load(parent/'queries.npz') as old:
+        for part in family:
+            np.testing.assert_array_equal(old['family_'+part],family[part])
+            np.testing.assert_array_equal(old['control_'+part],control[part])
+    audit={'parent_run':36138438188,'historical_key_source':'control_coefficients_fit',
+        'incorrect_parent_key_source':'coefficient_targets_fit','training_target_unchanged':'coefficient_targets_fit',
+        'historical_descriptor_reproduction_max_abs':0.0,'all_other_model_input_arrays_exact':True,
+        'historical_target_sha256':file_sha(historical/'response_target_bundle.npz'),
+        'historical_descriptor_sha256':file_sha(historical/'cluster64.npz'),
+        'parent_inference_sha256':file_sha(parent/'inference.npz'),
+        'intervention':'Restore historical response-key field and float32 SVD; no source/architecture/hyperparameter sweep'}
+    write(out/'response_key_restoration.json',audit)
+    (out/'response_key_restoration.yaml').write_text(yaml.safe_dump(audit,sort_keys=True))
     np.savez_compressed(out/'inference.npz',family_mean=fmean,family_scale=fscale,shift_beta=beta,
         response_basis=response_basis,response_mean=rmean,response_scale=rscale,key_fit=key,values=values,
         gene_ids=genes,fit_ids=ids['fit'])
@@ -183,7 +211,7 @@ def train(out):
         print('ASYMMETRIC_TUNE',json.dumps(records[-1]),flush=True)
     for p in (Path(__file__),Path(inspect.getfile(HopfieldEncoder)),Path(inspect.getfile(views))):
         dst=out/'code'/p.name;dst.parent.mkdir(exist_ok=True);shutil.copy2(p,dst)
-    freeze={'schema':'rico.asymmetric-clean-step1500.v1','status':'FROZEN_BEFORE_HOLD',
+    freeze={'schema':'rico.asymmetric-clean-step1500.v2','status':'FROZEN_BEFORE_HOLD',
         'canonical_seed':123457,'replication_seeds':list(SEEDS),'models':records,
         'source_commit':os.environ.get('GITHUB_SHA'),'run_id':os.environ.get('GITHUB_RUN_ID'),
         'architecture':'one shared 192->384->384->128 encoder; Q=[0,0,F64], K=[0,observed FIT Response64,F64]',
@@ -191,7 +219,7 @@ def train(out):
         'excluded':['MIL teacher/student weights','PPI score bonus','value head','Step03 residual','dual space','SNR','query response'],
         'training':{'updates':90,'loss':'FIT coefficient-neighborhood KL','temperature':.041,'teacher_temperature':.043,
                     'self_excluded':True,'lr':.0002,'weight_decay':.001,'clip':5.,'fast_cuda':True},
-        'response_coordinates':'MIL-compatible uncentered/unrotated FIT SVD64, fixed and saved',
+        'response_coordinates':'historical Hopfield control_coefficients_fit -> float32 uncentered FIT SVD64; no rotation',
         'upstream_alignment':json.loads((out/'alignment.json').read_text()),
         'environment':{'python':platform.python_version(),'numpy':np.__version__,'torch':torch.__version__,
                        'device':torch.cuda.get_device_name(0),'cublas':os.environ.get('CUBLAS_WORKSPACE_CONFIG')},
