@@ -1,0 +1,98 @@
+name: Asymmetric Family64 OOF diagnostics
+on:
+  push:
+    branches: [paper/asymmetric-family64-oof]
+    paths: [.github/workflows/asymmetric-family64-oof-diagnostics.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof_diagnostics/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 81bdaabafb97a5492fbf84d9ec19d23e6e9c7d2c
+      - name: Quantify descriptor tails and trace largest contributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python - <<'PY' | tee "$OUT/diagnostics.log"
+          import os, json
+          from pathlib import Path
+          import numpy as np
+          import torch
+          from rico.experiments.asymmetric_family64_oof import (load_inputs, check_prepared, source_matrix, ridge_config, sha, save_json, log, scale_family)
+          from rico.priors.family64 import _standardize_family64_sources, _ridge_penalty_vector
+          S=Path('/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206')
+          O=Path(os.environ['OUT'])
+          data=load_inputs(); check_prepared(S,data)
+          raw,_,widths=source_matrix(data)
+          with np.load(S/'fold_family64.npz',allow_pickle=False) as z:
+              families=z['family'].copy(); folds=z['folds'].copy(); Y=z['target64'].copy()
+          torch.backends.cuda.matmul.allow_tf32=False
+          torch.set_float32_matmul_precision('highest')
+          diagnostics=[]
+          for f in range(5):
+              tr=np.flatnonzero(folds!=f); va=np.flatnonzero(folds==f)
+              rmse=np.sqrt(np.mean((families[f,va].astype(float)-data['fit'][va,128:])**2,axis=1))
+              worst=int(va[np.argmax(rmse)])
+              aug=_standardize_family64_sources({'fit':raw[tr],'all':raw})
+              T=lambda a:torch.as_tensor(a,dtype=torch.float32,device='cuda')
+              X=T(aug['fit'][:,:-1]); Z=T(aug['all'][:,:-1]); y=T(Y[tr])
+              xm=X.mean(0,keepdim=True); ym=y.mean(0,keepdim=True)
+              xc=X-xm; yc=y-ym
+              inv=T(_ridge_penalty_vector(widths,ridge_config())).reciprocal()
+              kernel=(xc*inv)@xc.T; kernel=.5*(kernel+kernel.T); kernel.diagonal().add_(1.)
+              beta=inv[:,None]*(xc.T@torch.cholesky_solve(yc,torch.linalg.cholesky(kernel)))
+              support_pred=((X-xm)@beta+ym).cpu().numpy()
+              pred=((Z-xm)@beta+ym).cpu().numpy()
+              rebuilt=scale_family(support_pred,pred)
+              np.testing.assert_allclose(rebuilt,families[f],rtol=0,atol=1e-5)
+              output_scale=np.maximum(support_pred.std(0),1e-6)
+              contributions=((Z[worst]-xm[0])[:,None]*beta).cpu().numpy()*1.4/output_scale
+              magnitude=np.sqrt(np.mean(contributions.astype(float)**2,axis=1))
+              source_std=raw[tr].std(0); source_mean=raw[tr].mean(0)
+              feature_rows=[]
+              for i in np.argsort(-magnitude)[:3]:
+                  cursor=0
+                  for name,width in widths.items():
+                      if cursor<=i<cursor+width: block=name; local=int(i-cursor); break
+                      cursor+=width
+                  feature_rows.append(dict(block=block,column=local,global_column=int(i),
+                      contribution_rms=float(magnitude[i]),support_std=float(source_std[i]),
+                      support_mean=float(source_mean[i]),query_value=float(raw[worst,i]),
+                      standardized_query_value=float(aug['all'][worst,i])))
+              row=dict(fold=f,delta_rmse_quantiles=np.quantile(rmse,[0,.5,.9,.99,1]).tolist(),
+                  worst_query=str(data['axis'][worst]),worst_hgnc=str(data['ids'][worst]),
+                  worst_family_absmax=float(np.max(np.abs(families[f,worst]))),
+                  worst_row_squared_error_fraction=float(rmse.max()**2/np.sum(rmse**2)),
+                  min_output_scale=float(output_scale.min()),max_output_scale=float(output_scale.max()),
+                  largest_feature_contributions=feature_rows)
+              diagnostics.append(row); log('OOF_DIAGNOSTIC',row)
+          history={}
+          for seed in (123457,123458,123459):
+              for arm in ('historical','fold_bank_control','fold_oof_family'):
+                  r=json.loads((S/str(seed)/(arm+'.json')).read_text())
+                  history[str(seed)+'/'+arm]=[dict(epoch=x['epoch'],tune=x['best']['tune_pd'],loss=x['loss']) for x in r['history']]
+          receipt=dict(source_run='36084977206',source_receipt_sha256=sha(S/'resolved_artifact_spec.json'),
+              diagnostics=diagnostics,history=history,optimizer_updates=0,new_model_selections=0,
+              hold_response_arrays_decoded=0,note='Post hoc descriptive audit only; no normalization changed and no model retrained.')
+          save_json(O/'diagnostics.json',receipt)
+          log('OOF_DIAGNOSTIC_RECEIPT',dict(path=str(O/'diagnostics.json'),sha256=sha(O/'diagnostics.json'),source_run='36084977206'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asymmetric-family64-oof-diagnostics-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
