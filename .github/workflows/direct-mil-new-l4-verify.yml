@@ -1,0 +1,46 @@
+name: Verify targeted Direct MIL tests on new L4
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths:
+      - .github/workflows/direct-mil-new-l4-verify.yml
+      - tools/targeted_l4_portability.py
+      - reports/direct_mil_targeted_inputs.ref.json
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  new-l4:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/new_l4_verification/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Restore immutable inputs from ViperCloud
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Reproduce Family64 PRESS test on new L4
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_press_probe --out "$OUT/press"
+      - name: Reproduce graph and graph plus text on new L4
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_graph_probe --out "$OUT/graph"
+      - name: Verify both comparisons against first L4
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py verify --out "$OUT" --reference reports/direct_mil_press_graph_reference.json
+      - name: Pin verified results in ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_family_press.py src/rico/experiments/direct_mil_press_probe.py src/rico/experiments/direct_mil_graph_probe.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-new-l4-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

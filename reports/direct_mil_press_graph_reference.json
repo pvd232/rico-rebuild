@@ -1,0 +1,206 @@
+{
+  "press": {
+    "github_sha": "8b88d5f20e86734473402183347dc9c1e21c6786",
+    "out": "/home/machina/rico-controlstate-stopping-experiment/family_press_probe/36150667717-1",
+    "results": {
+      "baseline": {
+        "hold_PearsonDelta": 0.572636575981649,
+        "paired_vs_baseline": {
+          "ci95": [
+            0,
+            0
+          ],
+          "delta": 0,
+          "excluded": 0,
+          "losses": 0,
+          "n_pairs": 273,
+          "wins": 0
+        },
+        "tune_PearsonDelta": 0.3477066409319815
+      },
+      "press_query": {
+        "hold_PearsonDelta": 0.5677110709448965,
+        "paired_vs_baseline": {
+          "ci95": [
+            -0.009501973981194331,
+            -0.0011788897338228844
+          ],
+          "delta": -0.004925505036752537,
+          "excluded": 0,
+          "losses": 143,
+          "n_pairs": 273,
+          "wins": 130
+        },
+        "tune_PearsonDelta": 0.34681939975759446
+      }
+    },
+    "scope": "FIT query PRESS at fixed upstream basis/preprocessing; teacher and donor keys unchanged; not full pipeline OOF",
+    "selected_before_hold": "baseline"
+  },
+  "graph": {
+    "selected_before_hold": "graph_text",
+    "results": {
+      "baseline": {
+        "tune_PearsonDelta": 0.3477066411363838,
+        "hold_PearsonDelta": 0.5726365769199343,
+        "hold_paired_vs_baseline": {
+          "delta": 0,
+          "ci95": [
+            0,
+            0
+          ],
+          "n_pairs": 273,
+          "wins": 0,
+          "losses": 0,
+          "excluded": 0
+        }
+      },
+      "graph": {
+        "tune_PearsonDelta": 0.3481002135700201,
+        "training_diagnostics": {
+          "arm": "graph",
+          "epoch": 8,
+          "loss": 0.3549977292617162,
+          "alpha": 0.3576197922229767,
+          "message_update_norm": 2.1587486267089844,
+          "text_weight_norm": 0
+        },
+        "hold_PearsonDelta": 0.5738538813981159,
+        "hold_paired_vs_baseline": {
+          "delta": 0.0012173044781814502,
+          "ci95": [
+            -0.0002797419408800462,
+            0.0028479758247386246
+          ],
+          "n_pairs": 273,
+          "wins": 141,
+          "losses": 132,
+          "excluded": 0
+        }
+      },
+      "graph_text": {
+        "tune_PearsonDelta": 0.3482619206839358,
+        "training_diagnostics": {
+          "arm": "graph_text",
+          "epoch": 8,
+          "loss": 0.35253679752349854,
+          "alpha": 0.35693007707595825,
+          "message_update_norm": 2.212500810623169,
+          "text_weight_norm": 1.3478152751922607
+        },
+        "hold_PearsonDelta": 0.5743785957512979,
+        "hold_paired_vs_baseline": {
+          "delta": 0.0017420188313634762,
+          "ci95": [
+            0.000003583601536159044,
+            0.0035019374571804308
+          ],
+          "n_pairs": 273,
+          "wins": 146,
+          "losses": 127,
+          "excluded": 0
+        }
+      }
+    },
+    "graph_diagnostics": {
+      "fit": {
+        "queries": 1427,
+        "nodes_per_query": 21,
+        "seed_donors_per_node": 16,
+        "query_response_excluded_entire_ego_graph": true,
+        "observed_fit_neighbors_clamped": true,
+        "observed_node_fraction": 0.6200487017631531,
+        "graph_rows_without_positive_weight": 6
+      },
+      "tune": {
+        "queries": 357,
+        "nodes_per_query": 21,
+        "seed_donors_per_node": 16,
+        "query_response_excluded_entire_ego_graph": false,
+        "observed_fit_neighbors_clamped": true,
+        "observed_node_fraction": 0.6354541778564453,
+        "graph_rows_without_positive_weight": 1
+      },
+      "hold": {
+        "queries": 273,
+        "nodes_per_query": 21,
+        "seed_donors_per_node": 16,
+        "query_response_excluded_entire_ego_graph": false,
+        "observed_fit_neighbors_clamped": true,
+        "observed_node_fraction": 0.591139018535614,
+        "graph_rows_without_positive_weight": 0
+      }
+    },
+    "graph_text_vs_graph_hold": {
+      "delta": 0.0005247143531820263,
+      "ci95": [
+        -0.0003928595579645144,
+        0.001382243898226744
+      ],
+      "n_pairs": 273,
+      "wins": 152,
+      "losses": 121,
+      "excluded": 0
+    },
+    "interval_scope": "Paired perturbation bootstrap, not training-seed uncertainty",
+    "out": "/home/machina/rico-controlstate-stopping-experiment/graph_probe/36151406822-1"
+  },
+  "press_quality": {
+    "fit_in_sample": {
+      "mse": 0.0005677427091506874,
+      "mean_row_correlation": 0.7349217655710156,
+      "mean_axis_correlation": 0.7712910793928236
+    },
+    "fit_press": {
+      "mse": 0.0006671183874367529,
+      "mean_row_correlation": 0.35379940308746777,
+      "mean_axis_correlation": 0.29650970810180055
+    },
+    "tune_oos": {
+      "mse": 0.0002970383422647039,
+      "mean_row_correlation": 0.3354272526046525,
+      "mean_axis_correlation": 0.37305464773463415
+    }
+  },
+  "press_diagnostics": {
+    "descriptor_parity": {
+      "fit": {
+        "max_absolute_error": 0,
+        "rms_error": 0
+      },
+      "tune": {
+        "max_absolute_error": 0,
+        "rms_error": 0
+      },
+      "hold": {
+        "max_absolute_error": 0,
+        "rms_error": 0
+      }
+    },
+    "leverage_quantiles": {
+      "0.0": 0.007518041989340141,
+      "0.1": 0.022489869701197197,
+      "0.25": 0.0321377043376756,
+      "0.5": 0.051985245950778136,
+      "0.75": 0.08550821088070831,
+      "0.9": 0.1412967529940449,
+      "0.95": 0.19503579648656885,
+      "0.99": 0.2908813233103927,
+      "1.0": 0.45505529148839396
+    },
+    "query_feature_shift": {
+      "rms_original": 1,
+      "rms_press": 0.56504887342453,
+      "rms_change": 0.747783899307251,
+      "row_correlation": 0.8175956663837076
+    }
+  },
+  "runs": {
+    "press": 36150667717,
+    "graph": 36151406822
+  },
+  "commits": {
+    "press": "8b88d5f20e86734473402183347dc9c1e21c6786",
+    "graph": "8899ac19e9d5365b5c2859dce7af6fe9ad1e4b21"
+  }
+}
