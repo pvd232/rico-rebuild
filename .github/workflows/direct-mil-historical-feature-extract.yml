@@ -1,0 +1,161 @@
+name: Direct MIL Historical Feature Extract
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-historical-feature-extract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Install archive reader
+        run: python -m pip install -q huggingface_hub zstandard numpy
+      - name: Extract exact historical feature contract
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python - <<'PY'
+          import io, json, hashlib, tarfile
+          from pathlib import Path
+          import numpy as np
+          import zstandard as zstd
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          revision="a3c7405f375ba2f18f856fbfebe6480e98792df0"
+          prefix="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z"
+          object_manifest_name=f"{prefix}/control/archives/sota_reproducer/OBJECT_MANIFEST.jsonl.zst"
+          targets={
+            "build":"1745fff6a2f9d19d5cfee752fd3fe39ca5f747e1ad4a5218c0bc098eb9d6a5c1",
+            "student":"1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5",
+            "family":"ea240504e699af234ff04ca7f833fe4425f4ed35048bcaae4cf3fed1d22f1fa8",
+          }
+          out=Path("/tmp/direct-mil-historical-feature-extract")
+          out.mkdir(parents=True,exist_ok=True)
+          om=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=revision,filename=object_manifest_name,local_dir=out,token=False))
+          found={}
+          with om.open("rb") as raw:
+              with zstd.ZstdDecompressor().stream_reader(raw) as reader:
+                  txt=io.TextIOWrapper(reader,encoding="utf-8")
+                  for line in txt:
+                      row=json.loads(line)
+                      sha=str(row.get("sha256") or row.get("content_object_sha256") or row.get("object_sha256") or "")
+                      if sha in targets.values():
+                          found[sha]=row
+          print("OBJECT_ROWS",json.dumps(found,indent=2,sort_keys=True))
+          if set(found)!=set(targets.values()):
+              raise RuntimeError(f"missing target rows {set(targets.values())-set(found)}")
+
+          # Resolve a part number/path from each object-manifest row without guessing field names.
+          def part_hint(row):
+              for key in ("part","part_id","part_index","archive_part","part_path","part_name","path"):
+                  value=row.get(key)
+                  if value is not None and ("part" in str(value).lower() or isinstance(value,int)):
+                      return value
+              return None
+
+          parts={}
+          for name,sha in targets.items():
+              hint=part_hint(found[sha])
+              print("PART_HINT",name,sha,repr(hint))
+              parts[name]=hint
+
+          # When row has an integer index, archive names are 1-indexed part-000001...;
+          # when it has a path/name, use it directly.
+          downloaded={}
+          for name,hint in parts.items():
+              candidates=[]
+              if isinstance(hint,int):
+                  for idx in (hint, hint+1):
+                      candidates.append(f"{prefix}/archives/sota_reproducer/parts/part-{idx:06d}.tar.zst.part")
+              elif hint is not None:
+                  hs=str(hint)
+                  candidates.append(hs if hs.startswith(prefix) else f"{prefix}/archives/sota_reproducer/parts/{Path(hs).name}")
+              # fallback: object manifest may expose byte offsets instead of part ids; scan parts only until object found.
+              if not candidates:
+                  candidates=[f"{prefix}/archives/sota_reproducer/parts/part-{i:06d}.tar.zst.part" for i in range(1,26)]
+              downloaded[name]=candidates
+
+          extracted={}
+          for name,sha in targets.items():
+              member=f"objects/sha256/{sha[:2]}/{sha}"
+              for candidate in downloaded[name]:
+                  try:
+                      p=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=revision,filename=candidate,local_dir=out,token=False))
+                  except Exception:
+                      continue
+                  try:
+                      with p.open("rb") as raw:
+                          with zstd.ZstdDecompressor().stream_reader(raw) as zr:
+                              with tarfile.open(fileobj=zr,mode="r|") as tf:
+                                  for ti in tf:
+                                      if ti.name==member:
+                                          fh=tf.extractfile(ti)
+                                          assert fh is not None
+                                          data=fh.read()
+                                          if hashlib.sha256(data).hexdigest()!=sha:
+                                              raise RuntimeError("object hash mismatch")
+                                          dest=out/sha
+                                          dest.write_bytes(data)
+                                          extracted[name]=dest
+                                          print("EXTRACTED_OBJECT",name,sha,candidate,len(data))
+                                          break
+                  except (zstd.ZstdError, tarfile.TarError):
+                      pass
+                  if name in extracted:
+                      break
+              if name not in extracted:
+                  raise RuntimeError(f"failed to extract {name} {sha}")
+
+          build=json.loads(extracted["build"].read_text())
+          print("BUILD_JSON",json.dumps(build,indent=2,sort_keys=True))
+
+          def describe(label,path):
+              with np.load(path,allow_pickle=True) as z:
+                  print("NPZ",label,z.files)
+                  result={}
+                  for k in z.files:
+                      a=np.asarray(z[k])
+                      print("ARRAY",label,k,a.shape,a.dtype)
+                      if np.issubdtype(a.dtype,np.number) and a.size:
+                          print("STATS",label,k,float(np.nanmean(a)),float(np.nanstd(a)),float(np.nanmin(a)),float(np.nanmax(a)))
+                      result[k]=a
+                  return result
+          s=describe("student",extracted["student"])
+          f=describe("family",extracted["family"])
+
+          # Test every plausible same-row numeric family prefix against student matrices.
+          for sk,sa0 in s.items():
+              sa=np.asarray(sa0)
+              if sa.ndim!=2 or not np.issubdtype(sa.dtype,np.number):
+                  continue
+              for fk,fa0 in f.items():
+                  fa=np.asarray(fa0)
+                  if fa.ndim!=2 or not np.issubdtype(fa.dtype,np.number) or fa.shape[0]!=sa.shape[0] or fa.shape[1]>sa.shape[1]:
+                      continue
+                  rmse=float(np.sqrt(np.mean((sa[:,:fa.shape[1]].astype(np.float64)-fa.astype(np.float64))**2)))
+                  print("PREFIX_TEST",sk,sa.shape,fk,fa.shape,rmse)
+
+          # Emit a compact contract for later workflow authoring.
+          summary={
+              "build_sha256":targets["build"],
+              "student_sha256":targets["student"],
+              "family_sha256":targets["family"],
+              "build":build,
+              "student_shapes":{k:list(np.asarray(v).shape) for k,v in s.items()},
+              "family_shapes":{k:list(np.asarray(v).shape) for k,v in f.items()},
+          }
+          print("HISTORICAL_FEATURE_CONTRACT",json.dumps(summary,sort_keys=True))
+          PY
