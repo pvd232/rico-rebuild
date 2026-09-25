@@ -4,6 +4,11 @@ on:
     branches: [paper/graph-context-universe]
     paths: [.github/workflows/regulatory-upgrade-training.yml]
   workflow_dispatch:
+    inputs:
+      resume_data_run:
+        description: Reuse an already verified preparation by prior run ID
+        required: false
+        default: "36130951444"
 permissions:
   contents: read
 concurrency:
@@ -33,17 +38,34 @@ jobs:
           df -h "$ROOT"
           /home/machina/rico/.venv/bin/python -m py_compile src/rico/domain/regulatory_upgrade_model.py src/rico/experiments/regulatory_upgrade_data.py src/rico/experiments/regulatory_upgrade_complexes.py src/rico/experiments/regulatory_upgrade_campaign.py src/rico/experiments/regulatory_upgrade_job.py
           /home/machina/rico/.venv/bin/python -u tests/test_regulatory_upgrade_contracts.py 2>&1 | tee "$ROOT/contracts.log"
-      - name: Prepare and pin full-context FIT-only feature and graph tensors
+      - name: Prepare or reuse pinned full-context FIT-only feature and graph tensors
         shell: bash
         run: |
           set -euo pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_campaign --phase prepare --output "$ROOT/data" 2>&1 | tee "$ROOT/prepare.log"
+          PRIOR="${{ inputs.resume_data_run || '36130951444' }}"
+          SOURCE="/home/machina/rico-controlstate-stopping-experiment/regulatory_upgrade/$PRIOR/data"
+          if [[ "$PRIOR" =~ ^[0-9]+$ ]] && [ -f "$SOURCE/prepared_receipt.json" ] && [ -f "$SOURCE/cloud_snapshot.ref.json" ]; then
+            ln -s "$SOURCE" "$ROOT/data"
+            /home/machina/rico/.venv/bin/python - <<'PYVERIFY'
+          import json,os,hashlib
+          from pathlib import Path
+          root=Path(os.environ['ROOT']);d=root/'data';r=json.loads((d/'prepared_receipt.json').read_text())
+          h=hashlib.sha256()
+          with (d/'prepared.pt').open('rb') as f:
+              for x in iter(lambda:f.read(1<<20),b''):h.update(x)
+          assert h.hexdigest()==r['prepared_sha256'],'prepared data checksum changed'
+          print('REUSE_VERIFIED_PREPARATION',d.resolve(),h.hexdigest(),flush=True)
+          PYVERIFY
+          else
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_campaign --phase prepare --output "$ROOT/data" 2>&1 | tee "$ROOT/prepare.log"
+          fi
       - name: TRAIN first canonical model then SCORE HOLD and independently replay it
         shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_job --index 0 --seed 123457 --data "$ROOT/data" --output "$ROOT/results/0/123457" 2>&1 | tee "$ROOT/first_model.log"
       - name: Recover existing gene-level AlphaGenome from actual legacy repositories
+        if: always()
         shell: bash
         run: |
           set -euo pipefail

@@ -213,6 +213,9 @@ def baseline(out,seed):
     data=base.load_inputs();hold=old.load_hold_inputs(data);d=old.make_tensors(data,hold,{})
     checkpoint=data_module.PARENT/str(seed)/'historical.pt'
     record=torch.load(checkpoint,map_location='cpu',weights_only=False)
+    # Exact parent load_model ordering: input tensors use highest precision;
+    # historical encoder/scoring then enables the recorded fast-CUDA profile.
+    base.configure_reproducible_torch(seed,torch.device('cuda'),fast_cuda=True)
     model=base.HopfieldEncoder(192,384,128).cuda();model.load_state_dict(record['state_dict']);model.eval()
     with torch.no_grad():
         tp=old.predict(model,d,'tune',record['policy'],0.,False).cpu().numpy()
