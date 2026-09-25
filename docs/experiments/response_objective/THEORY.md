@@ -90,3 +90,22 @@ Sources: PyTorch autograd and AdamW 2.14 documentation; Chen et al., GradNorm
 specification sections 44–46 require declared prediction losses and end-to-end
 parameter gradients; its shared-identity addendum keeps the Hopfield adapter
 separate. These are distinct formulations, not interchangeable implementations.
+
+## Research loss v1 after the registered geometry test
+
+The selected current research hypothesis keeps observed-effect donor keys and
+sets T_ij = softmax_j(corr(C_i B^T, C_j B^T)/0.0456579001). FIT self donors are
+excluded. The temperature was chosen using FIT teacher entropy, not response
+accuracy or TUNE labels. The model distribution remains softmax(S/.041).
+All auxiliary scalar weights remain zero. This changes the meaning of the KL
+reference, not its arithmetic reduction. teacher_geometry.teacher implements it.
+Measured-gene Pearson was a separate negative comparator, not silently omitted.
+
+### Primary source links
+
+- PyTorch autograd.grad: https://docs.pytorch.org/docs/2.14/generated/torch.autograd.grad.html
+- PyTorch AdamW: https://docs.pytorch.org/docs/2.14/generated/torch.optim.AdamW.html
+- Chen et al., GradNorm: https://proceedings.mlr.press/v80/chen18a.html
+- Li et al., loss landscape visualization: https://arxiv.org/abs/1712.09913
+- Cawley and Talbot, model-selection bias: https://jmlr.org/papers/v11/cawley10a.html
+- TxPert v1, sections 2.1 and 4.1: https://arxiv.org/abs/2505.14919

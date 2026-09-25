@@ -73,3 +73,55 @@ validation labels. Train the same fresh encoder for 180 updates and the same thr
 seeds. The coefficient-teacher reference must reproduce Stage 1's observed-key
 checkpoints and policies exactly. Loss weights remain KL-only; no reconstruction
 term is added yet. This is the preregistered geometry stage, not a new architecture.
+
+## J003 — teacher-geometry comparison completed
+
+Actions 36198897440 at d217973. Nine additional fits, 180 full updates and 181
+observations per fit. Ten focused tests passed (including FIT-only temperature
+and baseline-teacher parity); Ruff and Pyright passed. The three coefficient-
+Pearson baseline checkpoints reproduce Stage 1 selected weights and policies
+exactly. All 18 selected prediction matrices replayed bitwise. Viper snapshot
+1108eeff362ee5656c29467e32f8c36ef382a08ffe8c6949888b3c37fdfcd172 contains 84
+cloud-verified files. All candidates below use OBSERVED EFFECT donor keys.
+
+| Teacher similarity | Mean TUNE PD | Canonical HOLD PD | Mean HOLD PD |
+|---|---:|---:|---:|
+| Reconstructed-gene Pearson | 0.341997786 | 0.570767845 | 0.570064394 |
+| Coordinate Pearson | 0.338295957 | 0.570389517 | 0.569780011 |
+| Measured matched-gene Pearson | 0.336752572 | 0.567233048 | 0.567676934 |
+
+The reconstructed-gene teacher uses tau=0.0456579001; the measured-gene teacher
+uses tau=0.0271708225. Both match the coordinate teacher's mean FIT entropy
+3.71053624 within 1e-5, using no TUNE-fitted calibration. The reconstructed-gene
+teacher improves mean TUNE by 0.003701829 and mean HOLD by 0.000284383 versus the
+observed-key coordinate-teacher baseline. TUNE improves for every seed; HOLD
+improves for two seeds and worsens for the third. Its mean HOLD remains below
+that of the historical control-key reference. This is a supported TUNE-selected
+geometry change, NOT an established overall HOLD-performance improvement.
+
+Current research loss: response-loss-v1/decoded_effect_pearson. It remains
+KL-only; its target neighborhood is now measured using the reconstructed gene
+profiles C B^T, rather than Pearson across arbitrary coefficient axes. Direct
+measured-effect teacher similarity loses in this bounded matched-entropy test.
+No conclusion against direct gene-space prediction losses follows: changing a
+teacher distribution is not the same intervention as adding a decoded loss.
+
+## J004 — trace interpretation and next gate
+
+Stage 1 observed-effect keys still overfit after their early selected checkpoints.
+At epochs 30 -> 180, mean FIT KL is 1.707028 -> 0.628411; fixed-policy FIT PD is
+0.410275 -> 0.436300. TUNE KL is 2.829117 -> 3.190257 and TUNE PD is
+0.337797 -> 0.327142. Mean FIT/TUNE KL gradient cosine at epoch 60 is -0.102768.
+This is a local gradient disagreement, not proof of the cause or a counterfactual
+AdamW update. The trace now makes this distinction measurable rather than inferred.
+
+Next gate: audit supervised Family64 and all query-side preprocessing for FIT
+in-sample versus unseen feature construction, then compare out-of-fold features
+without simultaneously changing teacher geometry or loss weights. Only after
+that gate should a separately registered multi-term prediction loss or graph
+co-adaptation be tested. Those later experiments have NOT been executed here.
+
+The first two stages are complete; the larger objective-optimization program is
+ongoing, not declared globally solved. The empirical question has narrowed to
+transfer and objective/feature interaction. Every subsequent trial must append
+its hypothesis, source contract, weights, budget and decision rule before running.

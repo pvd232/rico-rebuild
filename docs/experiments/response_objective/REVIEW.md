@@ -84,3 +84,19 @@ are separate recorded fields, avoiding another source/target semantic substituti
 Review covered the complete new modules and changed study/workflow/test paths. The
 implementing assistant performed the review; no independent second reviewer is claimed.
 Stage 2 verdict: execution tests and replay pending. Its scientific result is unknown.
+
+## Stage 2 gate closure
+
+Execution d217973 / Actions 36198897440 passed ten focused tests, scoped Ruff,
+formatting, and Pyright. All three unchanged-teacher controls matched Stage 1
+selected weights and policies exactly; all 18 prediction matrices replayed.
+Approve this bounded teacher-geometry experiment. The ordinary all-parameter
+observer-on/off parity test ran on CPU; CUDA evidence consists of actual per-step
+backward-gradient checks, independent inference replays, and the exact Stage 1
+control replication. These are not claimed as a complete independent CUDA
+trajectory parity test with every diagnostic disabled.
+
+Residual risks: reused TUNE/HOLD selection, only three fixed seeds, fixed in-sample
+supervised Family64, fixed key compression, and one entropy-matching convention.
+This review does not approve a new production model or certify unseen biological
+mechanisms. The next feature-regime audit is an explicit open gate.

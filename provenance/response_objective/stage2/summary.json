@@ -1,0 +1,305 @@
+{
+  "aggregate": [
+    {
+      "canonical_hold_PD": 0.5707678453644236,
+      "mean_hold_PD": 0.570064393700199,
+      "mean_tune_PD": 0.34199778617837073,
+      "selected_epochs": [
+        40,
+        40,
+        30
+      ],
+      "teacher": "decoded_effect_pearson"
+    },
+    {
+      "canonical_hold_PD": 0.570389517239448,
+      "mean_hold_PD": 0.569780010955477,
+      "mean_tune_PD": 0.3382959570879445,
+      "selected_epochs": [
+        40,
+        30,
+        30
+      ],
+      "teacher": "coefficient_pearson"
+    },
+    {
+      "canonical_hold_PD": 0.5672330483928263,
+      "mean_hold_PD": 0.567676934220708,
+      "mean_tune_PD": 0.3367525721332439,
+      "selected_epochs": [
+        40,
+        40,
+        40
+      ],
+      "teacher": "measured_effect_pearson"
+    }
+  ],
+  "fits": 9,
+  "rows": [
+    {
+      "arm": "coefficient_pearson",
+      "checkpoint_sha256": "40460d6458d7d328dab5690294ddbff9f106e64dcf4257083e60c127eb13410c",
+      "epochs_sha256": "c9a2a1b154b07f2a84b1c37d0495ba40312be68d72d5ad216c775fec686801f4",
+      "hold_PD": 0.570389517239448,
+      "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+      "loss_id": "response-loss-v1/coefficient_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 1600,
+        "tune_PD": 0.33746132254600525
+      },
+      "predictions_sha256": "bce75d7c91ad296f7c367981aae13edce82be4f25a91fb316cb337d25f0a529b",
+      "seconds": 18.694741686980706,
+      "seed": 123457,
+      "source": "observed_effect_svd64",
+      "stage1_selected_weights_and_policy_exact": true,
+      "teacher_contract": {
+        "TUNE_entropy": 3.6272177696228027,
+        "actual_FIT_entropy": 3.710536241531372,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/coefficient_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "coefficient_pearson",
+        "temperature": 0.043,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.337461333756855
+    },
+    {
+      "arm": "coefficient_pearson",
+      "checkpoint_sha256": "51b0e68d58b29b4d7ea702d62c21f1e74f51cce52bbcd28eb390d501bf549159",
+      "epochs_sha256": "73937598a61fd8029dc1b8468a245b6ff516c058a2afe7de6d741316b9806ee3",
+      "hold_PD": 0.570887873451366,
+      "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+      "loss_id": "response-loss-v1/coefficient_pearson",
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_PD": 0.3389323055744171
+      },
+      "predictions_sha256": "7a8f55171b0bd7fa4c729bd02bf5f8ba94afaa5b6f94ead9efc7b46c33c0b1f9",
+      "seconds": 17.69475791300647,
+      "seed": 123458,
+      "source": "observed_effect_svd64",
+      "stage1_selected_weights_and_policy_exact": true,
+      "teacher_contract": {
+        "TUNE_entropy": 3.6272177696228027,
+        "actual_FIT_entropy": 3.710536241531372,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/coefficient_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "coefficient_pearson",
+        "temperature": 0.043,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.338932322466109
+    },
+    {
+      "arm": "coefficient_pearson",
+      "checkpoint_sha256": "8aba03266cb03f56714e634e9fbfc79dc3e5c74c8dfa099d95e8a611165ad100",
+      "epochs_sha256": "301459dc5ad2245adb6cb1ba2a778987ce1555b011b51d0af2a465750a4c9eaf",
+      "hold_PD": 0.568062642175617,
+      "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+      "loss_id": "response-loss-v1/coefficient_pearson",
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 200,
+        "tune_PD": 0.3384942412376404
+      },
+      "predictions_sha256": "c634a7ab0e9d6f5b38e4cca3750d88a3b9e3247acde9722a0c90a3839485526f",
+      "seconds": 17.69415444904007,
+      "seed": 123459,
+      "source": "observed_effect_svd64",
+      "stage1_selected_weights_and_policy_exact": true,
+      "teacher_contract": {
+        "TUNE_entropy": 3.6272177696228027,
+        "actual_FIT_entropy": 3.710536241531372,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/coefficient_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "coefficient_pearson",
+        "temperature": 0.043,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.3384942150408697
+    },
+    {
+      "arm": "decoded_effect_pearson",
+      "checkpoint_sha256": "542c0a39af2e3e719b1ed28888fe5e9a4430b18c52b8ae3126402a957121080d",
+      "epochs_sha256": "33e71575b95692763b6cbb8ad81763a2e554f3033733839fb4d3400d33228a15",
+      "hold_PD": 0.5707678453644236,
+      "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+      "loss_id": "response-loss-v1/decoded_effect_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 600,
+        "tune_PD": 0.3414704501628876
+      },
+      "predictions_sha256": "20ace05aec7cf6cc712819a7d0d41f0ab24c65502c5efeae2f3d2b394a98d6d9",
+      "seconds": 18.31202932895394,
+      "seed": 123457,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.6172432899475098,
+        "actual_FIT_entropy": 3.710536003112793,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/decoded_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "decoded_effect_pearson",
+        "temperature": 0.04565790006990173,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.34147045680406873
+    },
+    {
+      "arm": "decoded_effect_pearson",
+      "checkpoint_sha256": "1fb142517eae42a085cf8c7a4f8d0269f140ffcfc6acb0734f9a7f165f2aaa2b",
+      "epochs_sha256": "09b74f6cc7ac8051c58fd5b7ca53ac60ff0332c934b1de252acda77120af5401",
+      "hold_PD": 0.5720890349515116,
+      "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+      "loss_id": "response-loss-v1/decoded_effect_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 600,
+        "tune_PD": 0.34234005212783813
+      },
+      "predictions_sha256": "4933f0b5d2c18e6f2ef4ee220ba89063da810cf528b03f95666828c2848cbd13",
+      "seconds": 17.675036944972817,
+      "seed": 123458,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.6172432899475098,
+        "actual_FIT_entropy": 3.710536003112793,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/decoded_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "decoded_effect_pearson",
+        "temperature": 0.04565790006990173,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.3423400528593565
+    },
+    {
+      "arm": "decoded_effect_pearson",
+      "checkpoint_sha256": "f1e79b14202960459fb809e2cd2affa6c35656a1d5d34c8e7115505a442a3af0",
+      "epochs_sha256": "986d542097c265e68ca84dac7a0732f55b83b48bf12b2b58d32f5909f66a9fa3",
+      "hold_PD": 0.5673363007846618,
+      "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+      "loss_id": "response-loss-v1/decoded_effect_pearson",
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 200,
+        "tune_PD": 0.34218284487724304
+      },
+      "predictions_sha256": "709ed63ec92044332260ee21f2cdc381d7712726c1a3cc510f9d6666b01239c5",
+      "seconds": 17.66254383896012,
+      "seed": 123459,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.6172432899475098,
+        "actual_FIT_entropy": 3.710536003112793,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/decoded_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "decoded_effect_pearson",
+        "temperature": 0.04565790006990173,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.342182848871687
+    },
+    {
+      "arm": "measured_effect_pearson",
+      "checkpoint_sha256": "e58bd7f7540c10ec6009674e1994557eb381c70d0cae69f1a8daf1236db0ff2f",
+      "epochs_sha256": "ea69a95c9db51fbf007d0f33cae238874be702351a157ff2eb8810dc32a4ef36",
+      "hold_PD": 0.5672330483928263,
+      "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+      "loss_id": "response-loss-v1/measured_effect_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 1600,
+        "tune_PD": 0.3357924818992615
+      },
+      "predictions_sha256": "5b5e037990d29159691ce2042bbcb6e27e89ed6f1333d904d571ae7caa1a7fd0",
+      "seconds": 18.377810179023072,
+      "seed": 123457,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.790975332260132,
+        "actual_FIT_entropy": 3.7105355262756348,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/measured_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "measured_effect_pearson",
+        "temperature": 0.027170822450850837,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.3357924978856152
+    },
+    {
+      "arm": "measured_effect_pearson",
+      "checkpoint_sha256": "4774ab2094caf3c3c20c3b28f85bf978a693a5d0e1e2f7be27c58d30832e00ab",
+      "epochs_sha256": "43d81ca053d0964dbfd59452a45c450c609c94a6ee2652b56c63078b1dedc3a2",
+      "hold_PD": 0.5692911038252089,
+      "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+      "loss_id": "response-loss-v1/measured_effect_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_PD": 0.3379776179790497
+      },
+      "predictions_sha256": "ef897de05953851990bcf02c3c8bc827523aa4c9e83b4ecbe51579e7c3eaf03d",
+      "seconds": 17.806334235006943,
+      "seed": 123458,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.790975332260132,
+        "actual_FIT_entropy": 3.7105355262756348,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/measured_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "measured_effect_pearson",
+        "temperature": 0.027170822450850837,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.3379776056786392
+    },
+    {
+      "arm": "measured_effect_pearson",
+      "checkpoint_sha256": "64fde223d89ac19ef141cdc67bf5fefb40efe025d006cb6742b03f5cdc10d387",
+      "epochs_sha256": "ecc04d54e9469987b6221295a553d6618af4f7dbdfe503c347929cbf2b7d7932",
+      "hold_PD": 0.5665066504440889,
+      "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+      "loss_id": "response-loss-v1/measured_effect_pearson",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_PD": 0.33648762106895447
+      },
+      "predictions_sha256": "ea5656b7c391f49de317a0359e952e2c3afd659c78e3b1f3842ce95eb28932d1",
+      "seconds": 17.7465033599874,
+      "seed": 123459,
+      "source": "observed_effect_svd64",
+      "teacher_contract": {
+        "TUNE_entropy": 3.790975332260132,
+        "actual_FIT_entropy": 3.7105355262756348,
+        "key_source": "observed_effect_svd64",
+        "loss_id": "response-loss-v1/measured_effect_pearson",
+        "target_FIT_entropy": 3.710536241531372,
+        "teacher": "measured_effect_pearson",
+        "temperature": 0.027170822450850837,
+        "temperature_fit_rows_only": true
+      },
+      "tune_PD": 0.3364876128354773
+    }
+  ],
+  "winner_by_TUNE": "decoded_effect_pearson"
+}
