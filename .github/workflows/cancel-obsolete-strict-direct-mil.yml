@@ -1,0 +1,28 @@
+name: Cancel Obsolete Strict Direct MIL
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/cancel-obsolete-strict-direct-mil.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel obsolete strict Direct MIL runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for RUN_ID in 36104400175 36104412659 36104466329; do
+            echo "Cancelling $RUN_ID"
+            gh api --method POST "repos/$GH_REPO/actions/runs/$RUN_ID/cancel" || true
+          done
