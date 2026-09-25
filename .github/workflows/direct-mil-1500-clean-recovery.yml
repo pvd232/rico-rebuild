@@ -1,0 +1,206 @@
+name: Direct MIL 1500 Clean Recovery
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/experiments/direct_mil_1500_clean_recovery.py"
+      - ".github/workflows/direct-mil-1500-clean-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: direct-mil-1500-clean-recovery
+  cancel-in-progress: true
+
+jobs:
+  recovery:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 150
+    steps:
+      - name: Checkout recovery branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout frozen response producer
+        uses: actions/checkout@v4
+        with:
+          ref: f57c5bb98b7e3ded711fb9db8076d34709fce568
+          path: response-src
+          fetch-depth: 1
+
+      - name: Checkout pinned graph source resolver
+        uses: actions/checkout@v4
+        with:
+          ref: f7203a6ed6967f9595b3d609e9ef7d3a991d2b49
+          path: graph-src
+          fetch-depth: 1
+
+      - name: Compile recovery experiment
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_1500_clean_recovery.py
+
+      - name: Resolve pinned corrected PPI and verify repaired GRN
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery
+          rm -rf "$OUT"
+          mkdir -p "$OUT/sources"
+          PYTHONPATH="$GITHUB_WORKSPACE/graph-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json, shutil, hashlib
+          from rico.experiments.prior_root_cause_audit import Inputs
+
+          OUT=Path("/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery")
+          resolver=Inputs(OUT/"source_resolution")
+          ppi=resolver.get("compress_ppi_spectral","ppi_spectral")
+          dst=OUT/"sources"/"ppi_spectral.npz"
+          shutil.copy2(ppi,dst)
+
+          def sha(p):
+              h=hashlib.sha256()
+              with Path(p).open("rb") as f:
+                  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
+              return h.hexdigest()
+
+          grn=Path("/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz")
+          contract=Path("/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/source_contract.json")
+          if not grn.is_file() or not contract.is_file():
+              raise FileNotFoundError("verified repaired GRN outputs missing")
+          source=json.loads(contract.read_text())
+          if source.get("ppi_unique_undirected_edges") != 93608:
+              raise RuntimeError("repaired GRN physical-PPI source contract drift")
+          record=resolver.used["compress_ppi_spectral/ppi_spectral"]
+          receipt={
+              "ppi_resolved_path":str(ppi),
+              "ppi_copied_path":str(dst),
+              "ppi_sha256":sha(dst),
+              "ppi_recorded_sha256":record["identity"]["sha256"],
+              "ppi_record":record,
+              "grn_path":str(grn),
+              "grn_sha256":sha(grn),
+              "grn_source_run":36109862564,
+              "grn_arm":"ppi_joung",
+              "grn_physical_ppi_unique_undirected_edges":93608,
+              "old_correct_0580_shared_used":False,
+              "friendly_regenerated_ppi_used":False,
+          }
+          if receipt["ppi_sha256"] != receipt["ppi_recorded_sha256"]:
+              raise RuntimeError("resolved PPI checksum mismatch")
+          (OUT/"clean_graph_source_receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True))
+          print("RECOVERY_GRAPH_SOURCES",json.dumps(receipt,sort_keys=True),flush=True)
+          PY
+
+      - name: Regenerate 1500-step matched response cells
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/response-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json, hashlib, numpy as np
+          from rico.config import MatchedControlTransportConfig
+          from rico.domain.k562.control_state import PerturbationSplitOrder
+          from rico.domain.k562.gene_panels import ResponseProgramPanel
+          from rico.domain.k562.transport_residuals import (
+              build_matched_control_residuals,
+              write_matched_control_residuals,
+          )
+
+          PROD=Path("/home/machina/rico")
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          STATE=EXP/"states/1500/control_state.npz"
+          META=EXP/"states/1500/control_state.json"
+          INPUT=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
+          ROOT=EXP/"direct_mil_1500_clean_recovery/teacher1500/build_matched_control_residuals"
+          SUMMARY=ROOT/"matched_control_residuals/responses/matched_control_residuals.npz"
+          CELLS=ROOT/"matched_control_residual_cells/responses/matched_control_residual_cells.npy"
+          METADATA=ROOT/"matched_control_residuals/responses/matched_control_residuals.json"
+          SUMMARY.parent.mkdir(parents=True,exist_ok=True); CELLS.parent.mkdir(parents=True,exist_ok=True)
+
+          def parse_one(model):
+              matches=[]
+              for path in INPUT.rglob("*.json"):
+                  try: value=model.model_validate_json(path.read_text())
+                  except Exception: continue
+                  matches.append((path,value))
+              if len(matches)!=1:
+                  raise RuntimeError(f"expected one {model.__name__}, got {len(matches)}")
+              return matches[0]
+
+          response_panel,_=parse_one(ResponseProgramPanel)
+          splits,_=parse_one(PerturbationSplitOrder)
+          atlas=sorted(INPUT.rglob("*.h5ad"))
+          if len(atlas)!=1: raise RuntimeError(f"accepted atlas ambiguity: {len(atlas)}")
+          if not STATE.is_file() or not META.is_file(): raise FileNotFoundError(STATE)
+
+          result=build_matched_control_residuals(
+              atlas[0],STATE,META,response_panel,splits,
+              MatchedControlTransportConfig(),device="cuda"
+          )
+          write_matched_control_residuals(SUMMARY,CELLS,METADATA,result)
+
+          def sha(p):
+              h=hashlib.sha256()
+              with Path(p).open("rb") as f:
+                  for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+              return h.hexdigest()
+          receipt={
+              "control_state":str(STATE),"control_state_sha256":sha(STATE),
+              "control_state_metadata_sha256":sha(META),
+              "matched_summary_sha256":sha(SUMMARY),"matched_cells_sha256":sha(CELLS),
+              "matched_cells_shape":list(np.load(CELLS,mmap_mode="r").shape),
+          }
+          (ROOT/"receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True))
+          print("RECOVERY_1500_CELLS",json.dumps(receipt,sort_keys=True),flush=True)
+          PY
+
+      - name: Run full Direct-MIL recovery panel
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery
+          nvidia-smi
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_1500_clean_recovery             --output "$OUT"             --teacher-root "$OUT/teacher1500"             2>&1 | tee "$OUT/recovery.log"
+
+      - name: Print final recovery evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery
+          echo "===== GRAPH SOURCES ====="
+          cat "$OUT/clean_graph_source_receipt.json" 2>/dev/null
+          echo "===== 1500 CELLS ====="
+          cat "$OUT/teacher1500/build_matched_control_residuals/receipt.json" 2>/dev/null
+          echo "===== FAMILY SOURCES ====="
+          cat "$OUT/family64_source_contract.json" 2>/dev/null
+          echo "===== TUNE RANKING ====="
+          cat "$OUT/tune_ranking.json" 2>/dev/null
+          echo "===== FINAL SUMMARY ====="
+          cat "$OUT/summary.json" 2>/dev/null
+          echo "===== LOG TAIL ====="
+          tail -500 "$OUT/recovery.log" 2>/dev/null
