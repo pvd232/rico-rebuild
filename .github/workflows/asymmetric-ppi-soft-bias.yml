@@ -1,0 +1,57 @@
+name: Asymmetric PPI soft bias with HOLD reporting
+on:
+  push:
+    branches: [paper/asymmetric-ppi-soft-bias]
+    paths: [.github/workflows/asymmetric-ppi-soft-bias.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-ppi-soft-bias
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_ppi_soft_bias/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile paired experiment
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/asymmetric_ppi_soft_bias.py
+      - name: Train bias sweep and graph-label control then freeze TUNE selections
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ppi_soft_bias run --output "$RUN_DIR" | tee "$RUN_DIR/training.log"
+      - name: Freeze HOLD predictions for every arm before reading responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ppi_soft_bias predict --output "$RUN_DIR" | tee "$RUN_DIR/prediction.log"
+      - name: Report HOLD PD for every completed comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ppi_soft_bias score --output "$RUN_DIR" | tee "$RUN_DIR/scoring.log"
+      - name: Independently reconstruct graph and replay TUNE HOLD predictions and NumPy scores
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ppi_soft_bias verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Preserve all configurations predictions and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-ppi-soft-bias-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
