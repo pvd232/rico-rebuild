@@ -2,6 +2,7 @@
 import argparse,sys
 from pathlib import Path
 from rico.experiments import regulatory_upgrade_campaign as campaign
+from rico.experiments import regulatory_upgrade_baseline as baseline
 from rico.experiments import asymmetric_family64_oof as base
 
 
@@ -17,8 +18,10 @@ def main():
     selected=configurations[args.index]
     group='core' if args.index<len(core) else 'extensions'
     campaign.configs=lambda *unused,**kw:[selected]
+    campaign.baseline=baseline.replay
     original_code=campaign.code_refs
-    campaign.code_refs=lambda:{**original_code(),str(Path(__file__)):base.sha(Path(__file__))}
+    campaign.code_refs=lambda:{**original_code(),str(Path(__file__)):base.sha(Path(__file__)),
+        str(Path(baseline.__file__)):base.sha(Path(baseline.__file__))}
     campaign.run(args.output,args.data,args.seed,group,args.alphagenome)
 
 if __name__=='__main__':main()
