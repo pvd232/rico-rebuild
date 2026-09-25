@@ -1,0 +1,70 @@
+name: Complete cloud-backed node-universe comparison
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-cloud-comparison.yml]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_comparison/authoritative_v1
+      FEATURES: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_features/fixed_intrinsics_v1
+      OMP_NUM_THREADS: 4
+      OPENBLAS_NUM_THREADS: 4
+      MKL_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resume only unfinished source work and preserve intrinsic columns
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/intrinsic_build.log"
+          from rico.experiments import graph_context_fixed_intrinsics as fixed
+          from rico.experiments import graph_context_cloud_features as build
+          if not (fixed.V1/'feature_receipt.json').exists():
+              build.main(fixed.V1)
+          fixed.main()
+          PY
+      - name: Publish verified feature inputs and source receipts to Viper Cloud
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_publication --root "$FEATURES" --kind features 2>&1 | tee "$OUT/feature_publication.log"
+          cp "$FEATURES/cloud_snapshot.ref.json" "$OUT/feature_snapshot.ref.json"
+      - name: Prepare matched grouped-ridge identities without HOLD truth
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison prepare --output "$OUT" 2>&1 | tee "$OUT/prepare.log"
+      - name: Train all 39 paired models and freeze TUNE selections
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison train --output "$OUT" 2>&1 | tee "$OUT/train.log"
+      - name: Save every HOLD prediction before opening HOLD responses
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison predict --output "$OUT" 2>&1 | tee "$OUT/predict.log"
+      - name: Score all frozen configurations on HOLD
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison score --output "$OUT" 2>&1 | tee "$OUT/score.log"
+      - name: Independently rebuild identities and replay all checkpoint predictions
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison verify --output "$OUT" 2>&1 | tee "$OUT/verify.log"
+      - name: Publish completed comparison to immutable Viper Cloud snapshot
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_publication --root "$OUT" --kind comparison 2>&1 | tee "$OUT/comparison_publication.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-cloud-comparison-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}
+            ${{ env.FEATURES }}/*.json
+            ${{ env.FEATURES }}/*.txt
+          if-no-files-found: error
+          retention-days: 90
