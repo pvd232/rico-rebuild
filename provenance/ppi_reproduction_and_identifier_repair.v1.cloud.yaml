@@ -1,0 +1,41 @@
+schema: rico.provenance-publication-reference.v1
+status: published_and_verified
+github_run_id: 36106471290
+github_commit: 071ba0bb87f8777f20e86c183a94035a6c7d928c
+github_artifact_id: 10851221804
+snapshot:
+  kind: gcs
+  bucket: mantra-mlfg-prod-uscentral1-8e7a
+  prefix: viper
+  owner: pvd232
+  workspace: rico_rebuild
+  revision: 5ba875896a640b9d902c8a1a1c35bf20a176a1a9e1e307885af90071432181af
+publication_manifest_path: provenance/ppi_reproduction_and_identifier_repair/v1/publication_manifest.json
+record:
+  path: provenance/ppi_reproduction_and_identifier_repair/v1/ppi_reproduction_and_identifier_repair.v1.yaml
+  sha256: f48813262ccbe2b8ba383628ef5f26ae72c73799defa457422d0784e9433d7a7
+resolved_record:
+  path: provenance/ppi_reproduction_and_identifier_repair/v1/ppi_reproduction.resolved.yaml
+  sha256: ca42314d1652a8b9c379a5523664e92f7e4e4b03fa8ac630a43ffd6ce5686773
+file_count: 33
+all_cloud_files_verified: true
+native_viper_stage_execution: false
+accepted_model_modified: false
+new_globally_resolved_graph_promoted: false
+scope: >-
+  Pin original corrected native producer references, APID source identity,
+  exact raw-feature and single-thread compression replay, all 892 source-row
+  mapping explanations, and explicit remaining global identifier repair.
+  This publication is an immutable Viper snapshot of standalone audit evidence,
+  not a claim that a newly trained model or globally repaired graph was promoted.
+curated_grn_source_check:
+  successful_run_id: 01M3803JSVDNGY6NJR97NR0CWS
+  stage_id: build_fusion_donor_faithful_mixed_grn
+  input_names: [dorothea, collectri]
+  stage_record_sha256: 420ba00ad934b61bd344fd068034d4a15867f1defd056b5b2e3a1e4d5bcfbb3a
+  unsigned_edge_count_before_catalog_filtering: 86501
+  signed_edge_count_before_catalog_filtering: 30927
+  k562_assay_used_to_construct_this_edge_collection: false
+  qualifier: >-
+    This describes the recovered K562-named curated producer. Its recorded
+    inputs are generic regulatory resources, not a K562 experimental assay.
