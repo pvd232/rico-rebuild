@@ -2,25 +2,27 @@
   "schema_version": 3,
   "status": "FROZEN",
   "frozen_at": "2026-09-25",
-  "selection_policy": "Freeze the simpler K=1 paper model from completed light broad sweep 36134277296. HOLD was opened only after TUNE ranking freeze. Subsequent h_i nonlinear diagnostics did not justify replacing additive fusion.",
+  "selection_policy": "Freeze K=1 for simplicity. Final inference uses a single normalized product-space retrieval embedding whose cosine is analytically equivalent to the previously selected two-channel scorer. No explicit family-weighted score sum remains in the inference stack.",
   "source": {
     "parent_recovery_run_id": 36129729981,
     "light_sweep_run_id": 36134277296,
-    "hi_fusion_diagnostic_run_id": 36139933309,
+    "k1_additive_replay_run_id": 36137435524,
+    "single_embedding_parity_run_id": 36141291274,
     "branch": "paper/direct-mil-unified-retrieval"
   },
   "stack": {
     "control_state": "1500-step",
     "control_state_sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "control_state_metadata_sha256": "140a5ab1a89e99bc5bd1c8364b323bf0e59e113d9fe588b8199cd7bf4683abf9",
     "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum",
     "family64_sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
     "ctrl19_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
     "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
   },
   "teacher": {
-    "topology": "historical 4-head self-attention MIL teacher",
-    "fusion": "additive h_i = cell_h + query_h",
-    "note": "Nonlinear h_i variants were tested in run 36139933309 and did not improve HOLD over additive fusion."
+    "topology": "historical additive h_i + 4-head self-attention MIL teacher",
+    "note": "Nonlinear h_i sweep did not improve HOLD; additive retained.",
+    "teacher_fit_loo_coeff_rowcorr": 0.7412300705909729
   },
   "student": {
     "input_width": 176,
@@ -36,30 +38,39 @@
     }
   },
   "inference": {
-    "temperature": 0.2,
-    "family_weight": 4,
+    "explicit_family_weighted_score": false,
+    "retrieval_embedding": {
+      "query": "concat(sqrt(5)*normalize(student_latent), 2*normalize(Family64_query))",
+      "key": "concat(sqrt(5)*normalize(teacher_key), 2*normalize(Family64_fit))",
+      "final_normalization": "L2 normalize concatenated vector",
+      "cosine_temperature": 0.1111111111111111
+    },
     "support": 0,
-    "support_semantics": "full FIT donor support"
-  },
-  "step03": {
-    "mode": "coeff_ctrl",
-    "alpha": 1400,
-    "shrink": 0.35,
-    "slope": false
+    "support_semantics": "full FIT donor support",
+    "equivalence": "Because each source block is unit-normalized, 9*cos(zq,zk) = 5*cos(q,k) + 4*cos(Fq,Fk), exactly reproducing the previous scorer."
   },
   "metrics": {
-    "tune_coeff_rowcorr": 0.5838451236732713,
-    "step02_tune_PearsonDelta": 0.3477066417320418,
-    "step03_tune_PearsonDelta": 0.34937528720926614,
-    "step02_hold_PearsonDelta": 0.5726365765846845,
-    "step03_hold_PearsonDelta": 0.57325173318445
+    "step02_tune_PearsonDelta": 0.3477066410696875,
+    "step02_hold_PearsonDelta": 0.5726365740445992,
+    "prior_explicit_scorer_step02_tune_PearsonDelta": 0.3477066409319815,
+    "prior_explicit_scorer_step02_hold_PearsonDelta": 0.572636575981649,
+    "parity": {
+      "tune_logit_max_abs_diff": 0.000007152557373046875,
+      "hold_logit_max_abs_diff": 0.000006198883056640625,
+      "tune_coeff_max_abs_diff": 0.0000016689300537109375,
+      "hold_coeff_max_abs_diff": 0.0000016689300537109375,
+      "tune_gene_max_abs_diff": 8.344650268554688e-7,
+      "hold_gene_max_abs_diff": 7.152557373046875e-7
+    },
+    "k1_step03_reference": {
+      "tune_PearsonDelta": 0.34937528720926614,
+      "hold_PearsonDelta": 0.57325173318445
+    }
   },
-  "hi_fusion_diagnostic": {
-    "additive_hold_PearsonDelta": 0.5732420498266143,
-    "gated_add_hold_PearsonDelta": 0.5715701992939152,
-    "film_hold_PearsonDelta": 0.5712805418060031,
-    "concat_mlp_hold_PearsonDelta": 0.5716953845729399,
-    "mul_gate_hold_PearsonDelta": 0.5692350406606115,
-    "interpretation": "Nonlinear fusion increased teacher/retrieval diagnostics in some arms but did not transfer to HOLD; additive fusion generalized best."
+  "diagnostics": {
+    "h_i_sweep": "Nonlinear fusion variants improved some TUNE/teacher diagnostics but all underperformed additive fusion on HOLD; additive retained.",
+    "aligned_zero_family_scorer": "Failed materially, showing Family64 information is needed in retrieval geometry.",
+    "joint_teacher_student": "Improved coefficient row-correlation but degraded PearsonDelta; teacher remains frozen.",
+    "interpretation": "Family64 is retained as part of the retrieval representation, not as a separate weighted score term in final inference."
   }
 }
