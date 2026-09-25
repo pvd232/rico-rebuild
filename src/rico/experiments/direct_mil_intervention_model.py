@@ -130,16 +130,22 @@ class Model(nn.Module):
         return F.normalize(self.student(torch.cat((z, controls), 1)), dim=1)
 
 
+def row_correlation(prediction, target):
+    """Exact frozen coefficient-correlation denominator, including near zero."""
+    a = prediction - prediction.mean(1, keepdim=True)
+    b = target - target.mean(1, keepdim=True)
+    return (a * b).sum(1) / (a.norm(dim=1) * b.norm(dim=1)).clamp_min(1e-8)
+
+
 def objective(model, z, data):
     query = model.query(z, data['controls'][data['indices']['fit']])
-    logits = 5. * query @ data['keys'].T + 4. * (F.normalize(z, dim=1) @ F.normalize(z, dim=1).T)
+    logits = F.normalize(query, dim=1) @ data['keys'].T / .20
+    logits = logits + 4. * (F.normalize(z, dim=1) @ F.normalize(z, dim=1).T)
     eye = torch.eye(len(z), dtype=torch.bool, device=z.device)
     logits = logits.masked_fill(eye, -torch.inf)
     prediction = logits.softmax(1) @ data['memory']
     target = data['memory']
-    a = prediction - prediction.mean(1, keepdim=True)
-    b = target - target.mean(1, keepdim=True)
-    corr = 1 - F.cosine_similarity(a, b, dim=1).mean()
+    corr = 1 - row_correlation(prediction, target).mean()
     mse = F.mse_loss(prediction, target)
     identity = 1 - F.cosine_similarity(query, data['keys'], dim=1).mean()
     return mse + .2 * corr + identity, {'coefficient_MSE': mse, 'coefficient_corr_loss': corr, 'teacher_identity': identity}
@@ -190,8 +196,14 @@ def exact_train_step(model, data, arm, optimizer, chunk_size):
 
 def self_test(device='cpu'):
     torch.manual_seed(872)
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
     torch.set_num_threads(1)
     dev = torch.device(device)
+    small = torch.tensor([[1e-5, -1e-5]], device=dev)
+    original_corr = row_correlation(small, small)
+    torch.testing.assert_close(original_corr, torch.tensor([.02], device=dev))
     n, hidden = 6, 8
     blocks = {'ag': torch.randn(n, 9, device=dev)}
     masks = {'ag': torch.ones(n, dtype=torch.bool, device=dev)}
@@ -236,7 +248,7 @@ def self_test(device='cpu'):
                 torch.testing.assert_close(p.grad,expected[k],rtol=2e-4,atol=2e-5,msg=k)
                 max_error=max(max_error,float((p.grad-expected[k]).abs().max()))
             torch.testing.assert_close(p,dict(direct.named_parameters())[k],rtol=2e-4,atol=2e-5,msg=k)
-        results[arm]={'gradient_max_absolute_error':max_error,'loss_error':abs(float(loss)-observed['loss'])}
+        results[arm]={'gradient_max_absolute_error':max_error,'loss_error':abs(float(loss.detach())-observed['loss'])}
     # Direction observer above would fail if source and destination were swapped.
     print('INTERVENTION_SELF_TEST',json.dumps({'device':device,'null_exact':True,'directed_two_hops':True,
           'late_no_transmission_exact':True,'cached_gradients':results}),flush=True)

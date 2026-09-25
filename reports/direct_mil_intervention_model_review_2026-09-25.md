@@ -1,8 +1,10 @@
-# Intervention model review, pass 1
+# Intervention model review
 
-Verdict: **Request changes**. One bounded objective-parity defect requires repair before training.
+Final verdict: **Approve** the repaired model for the bounded experiment, with CUDA self-test and real-workload execution still required. Pass 1 was **Request changes** for the objective-parity defect below and was preserved in commit `34eef3a` before repair.
 
 Reviewed candidate: `direct_mil_intervention_model.py`, SHA-256 `e884775592575a95e23baad8ec4f92504de076e6eead580381673f0c667bda8f`, all 251 lines. Baseline repository revision supplied by the author is `c27a96e8d02ec67e6839ddbba59b3bf51f47ff54`. Review is independent, under the user's requested `code-review` skill. The skill and its literature reference were read. Scope includes the model, sparse relation operations, full-FIT objective, exact two-stage gradient cache, and embedded self-test. The experiment harness/workflow and GPU execution are not yet reviewed.
+
+Repaired and approved candidate: SHA-256 `cf7c639c1986459c88360c0529227675b1d352403b1fe76ecd440ea7042c5091`, 263 lines. All changed definitions and their surrounding context were reread. Harness/workflow now have their own completed review receipt.
 
 Intent: compare early and late intervention placement while retaining fixed teacher keys, all FIT donors, the existing scorer and coefficient objective, predicted Control64, and fixed response memory/decoder. Both arms retain a shared graph-informed basal context. The early signal changes transmitted values under basal attention kernels; the late signal is inserted after propagation. Control64 conditions intervention construction, readout and the student, not the shared basal attention kernels.
 
@@ -17,6 +19,8 @@ Invariant: the new representation must be trained by the existing coefficient-MS
 Counterexample: two identical, centered rows `[1e-5, -1e-5]` have dot product `2e-10`. The existing formula yields correlation `0.02` after denominator clipping; the candidate cosine yields approximately `1`. Therefore a low-variance prediction can receive a materially different loss and gradient despite finite inputs.
 
 Smallest repair: replace the centered cosine call with `(a*b).sum(1) / (a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)`, followed by the existing mean and `1-` operation, or call the existing function. Add a focused parity observer covering ordinary rows, zero rows and the small centered counterexample. Reinspect the exact repaired snapshot and rerun the cache-equivalence observer.
+
+**Closed in pass 2.** The repaired `row_correlation` helper implements exactly the original denominator and is called by `objective`. The focused small-row observer calls that same helper and asserts correlation `0.02`; ordinary inputs are exercised by the paired gradient test. The scorer was also made operation-identical to frozen inference (`normalize(query) @ keys.T / .20`, then the auxiliary identity cosine term), preserving query/donor consistency. The self-test now enables deterministic algorithms and disables TF32 to match actual training. The author reran the final CPU test successfully: maximum direct-versus-cached clipped gradient errors `5.364418e-7` early and `5.960464e-8` late, zero loss difference, matching updated parameters, exact null identity, directed two-hop support and late message-off parity. The reviewer independently reran `py_compile` on the repaired snapshot. Zero-row behavior is directly defined by the clamped denominator and zero numerator; no separate new zero-row execution is claimed.
 
 ## Invariants checked
 
@@ -34,4 +38,4 @@ The author reports the CPU self-test passed on the Mac: maximum direct-versus-ca
 
 The full-FIT optimizer performs one update per complete loss, unlike the previous minibatch training schedule. That is shared by both new arms but must be reported as a changed optimizer regime when comparing historical scores. Attention and relation gates depend on the basal graph, not the intervention, and must not be described as intervention-dependent kernels. An early advantage alone cannot prove useful propagation because local normalization also acts on the early signal; the saved-checkpoint message-off observer is needed for attribution.
 
-No other actionable model defect found in this snapshot. Harness, checkpoint selection, feature-permutation diagnostics, checkpoint replay, HOLD-label access timing, publication/provenance and L4 execution are excluded pending their implementation.
+No other actionable model defect found in either inspected snapshot. The repaired counterexample is rejected by the focused observer, and the repaired slice has been reread in context. Harness, checkpoint selection, feature-permutation diagnostics, replay and workflow are covered by the separate panel review. Actual L4 execution remains an execution gate.
