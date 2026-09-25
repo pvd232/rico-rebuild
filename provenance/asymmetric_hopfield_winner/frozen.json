@@ -1,0 +1,77 @@
+{
+  "architecture": "Shared 192->384->384->128; Q=[0,0,F], K=[0,observed FIT R,F]",
+  "artifact_sha256": {
+    "encoder_123457.pt": "694e4a9edf76d293f5b10e7fa2c946b529ab1a9f851cfe76ea52640cf0c61ef4",
+    "encoder_123458.pt": "469684937f41758dd0aba20b5e73b5ebf3c80ff3eef24bcadded1b237398f93f",
+    "encoder_123459.pt": "6558db4e601a19595338641cb38dce5ff37c70cafb8333a06a719db1f73633fc",
+    "inference.npz": "a64dd5f7e40c86e3dee9aa4074ee71d81b2ee13029862d6c20e636b3ccbf0212"
+  },
+  "canonical_seed": 123457,
+  "models": [
+    {
+      "name": "original_asymmetric",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123457/historical.pt",
+      "policy": {
+        "epoch": 60,
+        "regime": "adaptive_moderate",
+        "topk": 1200,
+        "tune_pd": 0.33413437008857727
+      },
+      "seed": 123457,
+      "sha256": "c90526cae651c2f81bd1e7a78ccb30d1221443ca92523115c66fcb08cfc6a1b5",
+      "stabilized": false,
+      "state_sha256": "e5c55de767787a393227f0b633214674027ad68336ddf35a7e7dafd0d73875da",
+      "tune_scores_path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123457/historical_scores.npz",
+      "tune_scores_sha256": "bdf2dd7751ed7f95856bf0450be5ad5c6149bb3230a0014ab4b287a803c49d4d"
+    },
+    {
+      "name": "original_asymmetric",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123458/historical.pt",
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 400,
+        "tune_pd": 0.33324986696243286
+      },
+      "seed": 123458,
+      "sha256": "e6debee6d44633c071aceca2c9750182469873dd0042dce8d63edc562489a081",
+      "stabilized": false,
+      "state_sha256": "62c0ff48d4ce91b0f53da11cd9d3ea1750b2a222377172e566805db095d9dc61",
+      "tune_scores_path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123458/historical_scores.npz",
+      "tune_scores_sha256": "ac1d4d9363f230afd571db91ae5569da36f6084ca55043f301f5524ce0d01ba9"
+    },
+    {
+      "name": "original_asymmetric",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123459/historical.pt",
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_040",
+        "topk": 1600,
+        "tune_pd": 0.33366015553474426
+      },
+      "seed": 123459,
+      "sha256": "f25cf12bdc32ec38443977b84624a4b187a6a15018303ead0ffd226d71efba47",
+      "stabilized": false,
+      "state_sha256": "55b996162e91312f994541fcf8cddb18ba68f76d35181785f8e0df339a0a8c94",
+      "tune_scores_path": "/home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/36084977206/123459/historical_scores.npz",
+      "tune_scores_sha256": "bc997f801272aa54b52900aa90d281fe830a4b6dcec208a39ef59ca14e10dcd2"
+    }
+  ],
+  "no_retraining": true,
+  "original_metrics": {
+    "canonical_hold": 0.5707383155822754,
+    "canonical_tune": 0.33413437008857727,
+    "mean_hold": 0.5706992745399475,
+    "mean_tune": 0.33368146419525146,
+    "name": "original_asymmetric",
+    "per_seed_hold": [
+      0.5707383155822754,
+      0.5717051029205322,
+      0.5696544051170349
+    ],
+    "std_across_seeds": 0.000837648901213674
+  },
+  "schema": "rico.asymmetric-historical-winner.v1",
+  "source_lock_sha256": "e6fae3f6b8ccdcc10f760f12f0c119cc50587aa2a544c655140717c5cf7d75c7",
+  "status": "FROZEN_EXISTING_WEIGHTS"
+}

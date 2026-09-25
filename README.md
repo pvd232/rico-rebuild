@@ -1,3 +1,11 @@
+## Frozen asymmetric Hopfield — 25 September 2026
+
+**Preferred raw asymmetric model: HOLD Pearson-Delta 0.5707383156.**
+Start at [FROZEN_MODEL.md](FROZEN_MODEL.md) for the exact configuration, immutable tag,
+Viper Cloud location, replay command, and complete source/weight provenance.
+Machine-readable entry: [models/asymmetric_hopfield_winner.json](models/asymmetric_hopfield_winner.json).
+The lower-scoring clean-input rebuilds are not selected. The separate MIL model is unchanged.
+
 # RICO
 
 RICO rebuilds MANTRA inputs and models as explicit VIPER stages.
