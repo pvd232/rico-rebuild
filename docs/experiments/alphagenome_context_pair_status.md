@@ -1,6 +1,6 @@
 # AlphaGenome context comparison: execution status
 
-Status: BLOCKED BEFORE PAIRED TRAINING. No paired HOLD score exists.
+Status: HF ACCESS RESTORED; extraction requeued. Paired training has not started. No paired HOLD score exists.
 
 ## Approved comparison
 Use the same archived 1 Mb AlphaGenome bank and the same fitted preprocessing
@@ -20,9 +20,23 @@ printed, copied, or stored in this record. This is not evidence the data are abs
 
 ## Execution boundary
 Only runner mantra-rico-l4 (label rico-l4) is permitted. The second L4 is prohibited.
-No replacement extraction or paired training was dispatched after the 401 check.
+The failed extraction was requeued after the successful authenticated source check below.
+Paired training has not been dispatched.
 The paired implementation is incomplete, local-only, and not a production model.
 A proposed ordered-reduction attention implementation still requires real-data
 forward/backward and fresh-process numerical checks; no repair is claimed yet.
-Read authentication on the original runner is required to recover the pinned bank.
+Read authentication on the original runner was restored and verified.
 The completed bank must pass its hashes and Viper publication before paired fits.
+
+## Authenticated restart
+
+The ordinary HF client now resolves the exact pinned revision on `mantra-rico-l4`.
+A real TF-track chunk (`chip_tf/0.0.0`, 3,202,029 bytes) was downloaded and verified
+against its recorded SHA256. The prepared-data SHA256 also matches the existing
+context/FIT axis. No credentials were printed or copied.
+
+Actions run **36168565457**, attempt **2**, was requeued without code changes.
+The workflow still requires the original runner and publishes the completed bank
+with source verification and FIT-only preprocessing. The paired model comparison
+remains a separate, unfinished implementation; neither completion nor new PD is claimed.
+Receipt: `provenance/alphagenome_context_recovery/authenticated_restart.json`.
