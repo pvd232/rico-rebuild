@@ -53,16 +53,17 @@ def metrics(model, p, references, policy):
         result[split] = item
     return result
 
-def gradient_groups(model):
+def gradient_groups(model, explicit=None):
     groups = {}
     for name, parameter in model.named_parameters():
         parts = name.split('.')
         group = '.'.join(parts[:2]) if parts[0] in ('layers','blocks') else parts[0]
         item = groups.setdefault(group, {'squared_norm': 0., 'nonzero_tensors': 0, 'trainable_tensors': 0})
         item['trainable_tensors'] += int(parameter.requires_grad)
-        if parameter.grad is not None:
-            item['squared_norm'] += float(parameter.grad.square().sum())
-            item['nonzero_tensors'] += int(bool(parameter.grad.count_nonzero()))
+        grad = parameter.grad if explicit is None else explicit.get(name)
+        if grad is not None:
+            item['squared_norm'] += float(grad.square().sum())
+            item['nonzero_tensors'] += int(bool(grad.count_nonzero()))
     return groups
 
 @torch.no_grad()
@@ -96,8 +97,14 @@ def run_one(source, out, p, references, cfg, seed, active):
         sim, delta = model.similarity(d, 'fit')
         kl = F.kl_div(donor_logprob(sim, True), references['fit'], reduction='batchmean')
         penalty = delta[d['rows']['fit']].square().mean()/1.4**2
+        task_groups = None
+        if active and step in (1,2,10):
+            named = [(n,v) for n,v in model.named_parameters() if v.requires_grad]
+            task_grads = torch.autograd.grad(kl, [v for _,v in named], retain_graph=True, allow_unused=True)
+            task_groups = gradient_groups(model, dict(zip([n for n,_ in named],task_grads)))
+            del task_grads
         loss = kl + .1*penalty; loss.backward()
-        if step in (1,2,10): gradients.append({'step':step,'groups':gradient_groups(model)})
+        if step in (1,2,10): gradients.append({'step':step,'groups':gradient_groups(model),'KL_only_groups':task_groups})
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5.)
         if not bool(torch.isfinite(loss)) or not bool(torch.isfinite(norm)): raise ValueError('Nonfinite')
         optim.step()
@@ -117,7 +124,7 @@ def run_one(source, out, p, references, cfg, seed, active):
         parity = best == old['policy'] and all(torch.equal(state[k],v) for k,v in old['state_dict'].items())
         if not parity: raise ValueError('Instrumented replay differs from original trajectory')
     if active:
-        for group, item in gradients[0]['groups'].items():
+        for group, item in gradients[0]['KL_only_groups'].items():
             if group.startswith(('layers.','blocks.','fuse')) and not item['nonzero_tensors']:
                 raise ValueError('First task gradient still blocked: '+group)
     torch.save({'state_dict':state,'config':cfg.record(),'policy':best,'seed':seed},folder/'checkpoint.pt')
