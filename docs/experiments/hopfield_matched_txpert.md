@@ -31,9 +31,13 @@ verification. The production 0.571169511 checkpoint remains unchanged.
 AlphaGenome extraction run 36164257929 is currently **cancelled on attempt 2**.
 Its saved work includes **109 source windows, 436 hash-verified modality chunks,
 and 405 context-gene feature rows**. It has not produced the complete 16,358-gene
-bundle or its fitted PCA. An earlier pause was deliberate to prioritize the matched
-comparison; the subsequent cancellation of its resumed attempt is not explained
-by the available run metadata. Saved work is resumable; no completion is claimed.
+bundle or its fitted PCA. An earlier pause prioritized the matched comparison. The later reservation policy
+recorded in commit `5460e69` explicitly cancelled the resumed extraction and prohibits
+this campaign from using the second L4. Its workflows now require the original
+`mantra-rico-l4` with no fallback and manual dispatch for source preparation. The
+extraction entry point enforces that restriction and uses the original runner’s
+pinned prepared-data location. No new automatic extraction was launched. Saved
+work remains preserved; complete feature-bank construction is not claimed.
 
 ## Executed comparison
 
@@ -48,7 +52,8 @@ available only in FIT keys. There is one predictor and no output ensemble.
 The first three baseline fits reproduced all selected encoder weights, policies
 and six prediction matrices exactly. The first Actions attempt was cancelled after
 20 completed fits; its log records cancellation, not a Python exception. The reason
-for that cancellation is not established by the log. Attempt 2 resumes saved fits;
+for the first cancellation is not established by that log; the later AG cancellation
+is explicitly recorded by the reserved-runner policy. Attempt 2 resumes saved fits;
 it does not retrain those 20. AlphaGenome extraction was temporarily stopped and
 requeued behind this comparison so a CPU/network extraction job would not occupy
 the GPU runner ahead of the smaller corrective experiment.

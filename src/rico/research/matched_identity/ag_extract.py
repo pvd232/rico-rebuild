@@ -97,7 +97,7 @@ def run(out,workers=4,limit=None):
         write(out/'smoke.json',{'verified_windows':len(receipts),'gene_rows':sum(r['context_genes'] for r in receipts),'source_chunks_verified':len(receipts)*4,'no_API_calls':True});return
     import torch
     from .inputs import DATA_SHA
-    data=Path('/home/machina/rico-controlstate-stopping-experiment/architecture_controls_audit/36159375774/data/prepared.pt')
+    data=Path(os.environ.get('RICO_AG_CONTEXT_DATA','/home/machina/rico-controlstate-stopping-experiment/architecture_sweep_clean_v2/36155644456/data/prepared.pt'))
     if sha(data)!=DATA_SHA:raise ValueError('Context or FIT axis drift')
     pack=torch.load(data,map_location='cpu',weights_only=False);ids=pack['ids'].astype(str);lookup_id={h:i for i,h in enumerate(ids)}
     blocks={m:np.zeros((len(ids),16*schemas[m]['shape'][-1]),np.float32) for m in MODALITIES}
@@ -141,4 +141,7 @@ def run(out,workers=4,limit=None):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('--output',required=True,type=Path);ap.add_argument('--workers',type=int,default=4);ap.add_argument('--limit',type=int)
-    a=ap.parse_args();run(a.output,a.workers,a.limit)
+    a=ap.parse_args()
+    if os.environ.get('RUNNER_NAME')!='mantra-rico-l4':
+        raise RuntimeError('This campaign is restricted to the original mantra-rico-l4 runner; no fallback')
+    run(a.output,a.workers,a.limit)
