@@ -35,7 +35,7 @@ jobs:
           repo_id="pvd232/k562-gwps-raw-v18"
           release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
           release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
-          cache=Path("/home/machina/direct-mil-feature-location")
+          cache=Path("/tmp/direct-mil-feature-location")
           cache.mkdir(parents=True,exist_ok=True)
           rp=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=cache,token=False))
           release=json.loads(rp.read_text())
