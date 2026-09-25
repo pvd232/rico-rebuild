@@ -88,11 +88,18 @@ def run(out,workers=4,limit=None):
     started=time.monotonic();receipts=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         futures=[pool.submit(extract_one,i,rows,out,source,lookup,schemas) for i,rows in jobs]
+        failures=[]
         for f in concurrent.futures.as_completed(futures):
-            receipts.append(f.result())
-            if len(receipts)%25==0 or len(receipts)==len(jobs):
-                progress={'completed_windows':len(receipts),'planned_windows':len(jobs),'seconds':time.monotonic()-started}
+            try:
+                receipts.append(f.result())
+            except Exception as exc:
+                failures.append(type(exc).__name__)
+                print('AG_WINDOW_FAILURE',json.dumps({'error_type':type(exc).__name__,'failures':len(failures)}),flush=True)
+            if (len(receipts)+len(failures))%25==0 or len(receipts)+len(failures)==len(jobs):
+                progress={'completed_windows':len(receipts),'failed_windows':len(failures),'planned_windows':len(jobs),'seconds':time.monotonic()-started}
                 write(out/'progress.json',progress);print('AG_CONTEXT_PROGRESS',json.dumps(progress),flush=True)
+    if failures:
+        raise RuntimeError(f'{len(failures)} source windows failed; verified outputs are resumable; no incomplete bank published')
     if limit is not None:
         write(out/'smoke.json',{'verified_windows':len(receipts),'gene_rows':sum(r['context_genes'] for r in receipts),'source_chunks_verified':len(receipts)*4,'no_API_calls':True});return
     import torch

@@ -1,8 +1,5 @@
 name: Matched AlphaGenome context exposure and strict graph replay
 on:
-  push:
-    branches: [experiment/alphagenome-context-pair-20260925]
-    paths: [.github/workflows/alphagenome-context-pair.yml]
   workflow_dispatch:
     inputs:
       train:
@@ -40,7 +37,12 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.train
         run: |
           set -euo pipefail
-          test -f "$AG/cloud_snapshot.ref.json"
+          deadline=$((SECONDS + 1800))
+          until test -s "$AG/cloud_snapshot.ref.json"; do
+            if (( SECONDS >= deadline )); then echo "Verified AG bank did not complete; no partial-data training"; exit 1; fi
+            echo "Waiting for CPU extractor publication; no GPU download dependency"
+            sleep 15
+          done
           mkdir -p "$ROOT/experiment"
           /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.runner run --root "$ROOT/experiment" --ag-export "$AG" 2>&1 | tee "$ROOT/training.log"
       - name: Replay all predictions and publish complete results to Viper Cloud

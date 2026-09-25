@@ -1,6 +1,6 @@
 """Pooled transport for unchanged, hash-verified AlphaGenome extraction."""
 import concurrent.futures as cf
-import collections, hashlib, json, os, threading, time
+import collections, hashlib, json, os, threading, time, re
 from pathlib import Path
 import numpy as np
 import requests
@@ -13,16 +13,40 @@ from rico.research.architecture_sweep.io import write
 blosc.set_nthreads(1)
 LOCAL = threading.local()
 HEADERS = build_hf_headers()
+RATE_LOCK=threading.Lock()
+NEXT_REQUEST=0.0
+PAUSE_UNTIL=0.0
+
+def request_slot():
+    global NEXT_REQUEST
+    while True:
+        with RATE_LOCK:
+            now=time.monotonic(); delay=max(NEXT_REQUEST,PAUSE_UNTIL)-now
+            if delay<=0:
+                NEXT_REQUEST=now+1/14
+                return
+        time.sleep(min(delay,1))
+
+def rate_pause(response,attempt):
+    global PAUSE_UNTIL
+    header=response.headers.get('RateLimit','')
+    match=re.search(r';t=(\d+)',header)
+    reset=float(match.group(1)) if match else 0
+    wait=max(float(response.headers.get('Retry-After',0)),reset,2**attempt)+2
+    with RATE_LOCK:
+        PAUSE_UNTIL=max(PAUSE_UNTIL,time.monotonic()+wait)
+    print('AG_HTTP_PAUSE',json.dumps({'status':response.status_code,'seconds':wait}),flush=True)
 
 def fast_download(item, source):
     if not hasattr(LOCAL, 'session'):
         LOCAL.session = requests.Session()
     url = hf_hub_url(source['repo'], item['path'], repo_type='dataset', revision=source['revision'])
-    for attempt in range(6):
+    for attempt in range(12):
+        request_slot()
         try:
             with LOCAL.session.get(url, headers=HEADERS, timeout=(15,120)) as response:
                 if response.status_code in (429,500,502,503,504):
-                    time.sleep(min(60,max(float(response.headers.get('Retry-After',0)),2**attempt)))
+                    rate_pause(response,attempt)
                     continue
                 response.raise_for_status()
                 raw = response.content
@@ -36,7 +60,7 @@ def fast_download(item, source):
                 raise ValueError('Source blob identity differs')
             return raw, digest
         except requests.RequestException:
-            if attempt == 5:
+            if attempt == 11:
                 raise
             time.sleep(2**attempt)
     raise RuntimeError('Retry budget exhausted')
@@ -73,4 +97,11 @@ if __name__ == '__main__':
         method_unchanged=True,second_L4_used=False,credentials_recorded=False))
     print('AG_PARALLEL_START',json.dumps(dict(workers=args.workers,resumed=copied)),flush=True)
     ag.download=fast_download
-    ag.run(args.output,workers=args.workers)
+    for retry in range(3):
+        try:
+            ag.run(args.output,workers=args.workers)
+            break
+        except Exception as exc:
+            print('AG_RESUME_PASS',json.dumps({'pass':retry+1,'exception':type(exc).__name__}),flush=True)
+            if retry==2:raise
+            time.sleep(10)
