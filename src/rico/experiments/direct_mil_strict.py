@@ -150,6 +150,7 @@ def declare_strict_direct_mil_experiment(
         stage_id="evaluate_strict_direct_mil",
         config=StrictDirectMILEvaluationConfig(),
         inputs={
+            "model":train_stage.outputs["model"],
             "test":sources.benchmark_test,
             "predictions":infer_stage.outputs["predictions"],
             "prepared_arrays":prepare_stage.outputs["prepared_arrays"],
