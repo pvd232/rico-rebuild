@@ -171,7 +171,7 @@ def expanded_requests(catalog:GeneCatalog,docs:dict)->ExpandedRequests:
     assignments=[];excluded=[];mapping=accession_mapping(catalog,docs)
     for g in catalog.genes:
         values=mapping.get(g.hgnc_id,())
-        if values:assignments.append({'hgnc_id':g.hgnc_id,'symbol':g.symbol,'accessions':values})
+        if values:assignments.append({'hgnc_id':g.hgnc_id,'accessions':values})
         else:excluded.append({'hgnc_id':g.hgnc_id,'symbol':g.symbol,'biotype':g.biotype})
     assignments.sort(key=lambda x:x['hgnc_id']);excluded.sort(key=lambda x:x['hgnc_id']);accessions=sorted({a for x in assignments for a in x['accessions']});chunks=[]
     for start in range(0,len(accessions),64):
