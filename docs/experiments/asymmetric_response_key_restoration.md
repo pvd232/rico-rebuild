@@ -1,3 +1,5 @@
+> **Not the selected asymmetric model.** See [the frozen winner](../../FROZEN_MODEL.md). This historical evidence is retained unchanged below.
+
 # Response-key restoration after the clean Hopfield freeze
 
 Run `36138438188` was not a faithful preservation of the original Hopfield descriptor: it projected `coefficient_targets_fit` (the MIL response input) instead of Hopfield's historical `control_coefficients_fit`. Sharing upstream Family64/control artifacts did not require changing this model-specific input. This was an unintended change in the freeze implementation.

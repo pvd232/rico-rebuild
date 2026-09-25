@@ -1,0 +1,93 @@
+HOLD_status: Repeatedly inspected developmental benchmark
+KL_training_target_source: coefficient_targets_fit (NOT the key field)
+MIL_modified: false
+checkpoint_reproduction_run: 36084977206
+data_status: Historical prior bytes retained, including legacy GRN diffusion defects;
+  not the cleaned MIL Family64
+environment:
+  numpy: 2.5.3
+  python: 3.13.15
+  torch: 2.14.0+cu130
+family_normalization: FIT mean; std <= 1e-6 replaced by 1; multiply by 1.4; all split
+  descriptors match exactly
+historical_implementation_commit: f7203a6ed6967f9595b3d609e9ef7d3a991d2b49
+new_hyperparameter_selections: 0
+optimizer_updates: 0
+original_model_commit: eb529e1f417c624309a1c8c820838e27fcec9244
+packaging_commit: 157e6800147075ebcc392370884a1dbc8db75711
+packaging_run: '36147245854'
+response_key_source: Saved original FIT descriptor; float32 SVD of control_coefficients_fit;
+  no new projection
+restoration_choice: User-directed return to original raw asymmetric reference after
+  lower-scoring clean-input rebuilds; not an independent test-set selection
+schema: rico.asymmetric-winner.sources.v1
+seed_changed: false
+shift: Original fixed penalty 0.1 analytic ridge materialized from FIT; saved HOLD
+  shift reproduced exactly; no search
+sources:
+  catalog:
+    bytes: 436464
+    capsule_path: sources/catalog.json
+    path: /home/machina/rico/inputs/regenerated/gene_catalog.json
+    sha256: 5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2
+  control:
+    bytes: 1648975
+    capsule_path: sources/control.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/family64_compact_retune/r1e5_p0125/ctrl19_holdout.npz
+    sha256: d8d86886f42175c98b7fa33c98b2b8526745039752f61fca36d3ef2ec658c36e
+  corum:
+    bytes: 11130
+    capsule_path: sources/corum.npz
+    path: /home/machina/rico/inputs/regenerated/priors/corum.npz
+    sha256: 498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab
+  descriptor:
+    bytes: 1491180
+    capsule_path: sources/descriptor.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/family64_compact_retune/r1e5_p0125/cluster64_gnn.npz
+    sha256: d25827c0b22f5af4a32e6fdd0a1f45e94cc97f26a0655aec6bd77c7377b50b43
+  family:
+    bytes: 516088
+    capsule_path: sources/family.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/family64_compact_retune/r1e5_p0125/family64.npz
+    sha256: ecd5d4b79a5aeb8034c4eb6b71fe0520615c1978bc823b27967d09b30df70e5c
+  gene_family:
+    bytes: 200619
+    capsule_path: sources/gene_family.npz
+    path: /home/machina/rico/inputs/regenerated/priors/gene_family.npz
+    sha256: f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6
+  grn_ppr_src:
+    bytes: 1995022
+    capsule_path: sources/grn_ppr_src.npz
+    path: /home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared/grn_ppr_src.npz
+    sha256: 7f10b8ee8fe04e11044db332812dacf81f27789ad6bb1076aa3b97cac9ecb65c
+  ppi_spectral:
+    bytes: 993085
+    capsule_path: sources/ppi_spectral.npz
+    path: /home/machina/rico/inputs/regenerated/priors/ppi_spectral.npz
+    sha256: bb32eabd6280a07eb67443bd98792048eafed0fd080cdb2b68df5ca9281c849f
+  raw_descriptor:
+    bytes: 1489754
+    capsule_path: sources/raw_descriptor.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/family64_compact_retune/r1e5_p0125/cluster64.npz
+    sha256: b68b8b12d87d3cf75ef1be8ab79420a322ef3b077862c9857efd953d9e83e8cc
+  scoring:
+    bytes: 37235686
+    capsule_path: sources/scoring.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz
+    sha256: cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66
+  source_checkpoint:
+    bytes: 1094063
+    capsule_path: sources/source_checkpoint.pt
+    path: /home/machina/rico-controlstate-stopping-experiment/focused_rf_key_f_query/frozen_encoder.pt
+    sha256: 234ab8588ad35c07338b4e99cd4e0e16887f72bf29bd927b7ab7d85473381bd6
+  source_config:
+    bytes: 5967
+    capsule_path: sources/source_config.json
+    path: /home/machina/rico-controlstate-stopping-experiment/focused_rf_key_f_query/frozen_config.json
+    sha256: 292b7b83c9062dd3be7f21c70f22ce17eb20c567755608253078746c046e01f1
+  target:
+    bytes: 73498543
+    capsule_path: sources/target.npz
+    path: /home/machina/rico-controlstate-stopping-experiment/family64_compact_retune/r1e5_p0125/response_target_bundle.npz
+    sha256: bd41feccfb2912e3165de94edbae18b82c9727731dcff847c7dc864a505c078c
+verified_HOLD_run: 36086388239

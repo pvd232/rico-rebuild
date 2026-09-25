@@ -1,3 +1,5 @@
+> **Not the selected asymmetric model.** See [the frozen winner](../../FROZEN_MODEL.md). This historical evidence is retained unchanged below.
+
 # Frozen clean asymmetric Hopfield, aligned with step-1500 MIL
 
 Status: **FROZEN**, trained and independently replayed in GitHub Actions run
