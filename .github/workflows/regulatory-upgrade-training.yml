@@ -1,0 +1,141 @@
+name: Regulatory architecture campaign with HOLD
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-upgrade-training.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regulatory-upgrade-final-training
+  cancel-in-progress: false
+env:
+  PYTHONPATH: ${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OPENBLAS_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '4'
+  ROOT: /home/machina/rico-controlstate-stopping-experiment/regulatory_upgrade/${{ github.run_id }}
+jobs:
+  prepare-and-first-fit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile and test all first-class heads and graph selectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ROOT"
+          df -h "$ROOT"
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/domain/regulatory_upgrade_model.py src/rico/experiments/regulatory_upgrade_data.py src/rico/experiments/regulatory_upgrade_complexes.py src/rico/experiments/regulatory_upgrade_campaign.py src/rico/experiments/regulatory_upgrade_job.py
+          /home/machina/rico/.venv/bin/python -u tests/test_regulatory_upgrade_contracts.py 2>&1 | tee "$ROOT/contracts.log"
+      - name: Prepare and pin full-context FIT-only feature and graph tensors
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_campaign --phase prepare --output "$ROOT/data" 2>&1 | tee "$ROOT/prepare.log"
+      - name: TRAIN first canonical model then SCORE HOLD and independently replay it
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_job --index 0 --seed 123457 --data "$ROOT/data" --output "$ROOT/results/0/123457" 2>&1 | tee "$ROOT/first_model.log"
+      - name: Recover existing gene-level AlphaGenome from actual legacy repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_alphagenome_sources --output "$ROOT/alphagenome_source_recovery" 2>&1 | tee "$ROOT/alphagenome.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-upgrade-first-model-and-sources-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/*.log
+            ${{ env.ROOT }}/data/*.json
+            ${{ env.ROOT }}/results/0/123457
+            ${{ env.ROOT }}/alphagenome_source_recovery
+          if-no-files-found: error
+          retention-days: 90
+  models:
+    needs: prepare-and-first-fit
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]
+        seed: [123457, 123458, 123459]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Train TUNE-select HOLD-score replay and pin one complete model
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$ROOT/results/${{ matrix.index }}/${{ matrix.seed }}"
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_upgrade_job --index ${{ matrix.index }} --seed ${{ matrix.seed }} --data "$ROOT/data" --output "$OUT" 2>&1 | tee "$OUT/execution.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-upgrade-${{ github.run_id }}-${{ matrix.index }}-${{ matrix.seed }}
+          path: ${{ env.ROOT }}/results/${{ matrix.index }}/${{ matrix.seed }}
+          if-no-files-found: error
+          retention-days: 90
+  aggregate:
+    needs: models
+    if: always()
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Report canonical and paired-seed HOLD without declaring incomplete campaign frozen
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          from rico.experiments.regulatory_upgrade_campaign import configs,publish
+          from rico.experiments import asymmetric_family64_oof as base
+          root=Path(os.environ['ROOT']); suite=configs('core')+configs('extensions'); records=[];missing=[]
+          for index,cfg in enumerate(suite):
+              rows=[]
+              for seed in (123457,123458,123459):
+                  folder=root/'results'/str(index)/str(seed)/cfg.name
+                  if not (folder/'cloud_snapshot.ref.json').exists() or not (folder/'independent_verification.json').exists():
+                      missing.append({'index':index,'seed':seed,'name':cfg.name});continue
+                  rows.append(json.loads((folder/'result.json').read_text()))
+              if len(rows)==3:
+                  records.append({'index':index,'name':cfg.name,'mean_tune_pd':float(np.mean([r['tune']['pearson_delta'] for r in rows])),
+                    'canonical_hold_pd':rows[0]['hold']['pearson_delta'],'mean_hold_pd':float(np.mean([r['hold']['pearson_delta'] for r in rows])),
+                    'per_seed_hold_pd':[r['hold']['pearson_delta'] for r in rows],'parameters':rows[0]['parameters']})
+          summary={'cohort':'non-AlphaGenome architecture, generator, mixture and selector comparison','planned_fits':138,
+            'completed_fits':138-len(missing),'missing':missing,'configurations':records,
+            'whole_campaign_complete':False,'final_model_frozen':False,
+            'remaining_required':'verified gene-axis AlphaGenome ablations and full-campaign selection; no silent omissions',
+            'selection':'mean TUNE only; HOLD developmental reporting only'}
+          folder=root/'aggregate';folder.mkdir(exist_ok=True);base.save_json(folder/'summary.json',summary)
+          lines=['# Regulatory architecture cohort','', '| Configuration | Mean TUNE | Canonical HOLD | Mean HOLD |','|---|---:|---:|---:|']
+          for r in records:lines.append(f"| {r['name']} | {r['mean_tune_pd']:.6f} | {r['canonical_hold_pd']:.6f} | {r['mean_hold_pd']:.6f} |")
+          lines+=['',f"Completed {138-len(missing)}/138 fits. AlphaGenome-dependent arms are separate and still required before final freeze."]
+          (folder/'report.md').write_text('\n'.join(lines)+'\n')
+          print('UPGRADE_COHORT_SUMMARY',json.dumps(summary),flush=True)
+          publish(folder,'experiments/regulatory_final_sweep/'+os.environ['GITHUB_RUN_ID']+'/aggregate')
+          if missing:raise SystemExit('Incomplete cohort: explicit missing-model list saved; no freeze')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-upgrade-cohort-summary-${{ github.run_id }}
+          path: ${{ env.ROOT }}/aggregate
+          if-no-files-found: error
+          retention-days: 90
