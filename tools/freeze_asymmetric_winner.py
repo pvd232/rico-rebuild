@@ -119,7 +119,7 @@ def export(out):
           'MIL_modified':False,'optimizer_updates':0,'new_hyperparameter_selections':0,'seed_changed':False,
           'restoration_choice':'User-directed return to original raw asymmetric reference after lower-scoring clean-input rebuilds; not an independent test-set selection',
           'HOLD_status':'Repeatedly inspected developmental benchmark',
-          'environment':{'python':platform.python_version(),'numpy':np.__version__,'torch':torch.__version__},
+          'environment':{'python':platform.python_version(),'numpy':np.__version__,'torch':str(torch.__version__)},
           'packaging_commit':os.environ['GITHUB_SHA'],'packaging_run':os.environ['GITHUB_RUN_ID']}
     (out/'source_lock.yaml').write_text(yaml.safe_dump(lock,sort_keys=True));write(out/'source_lock.json',lock)
     runtime=['inference.npz']+[f'encoder_{s}.pt' for s in SEEDS]
