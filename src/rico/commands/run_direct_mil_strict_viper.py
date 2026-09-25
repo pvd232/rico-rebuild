@@ -6,19 +6,20 @@ import argparse
 import json
 from pathlib import Path
 
+import yaml
 from viper import execution
-from viper.artifacts import StageArtifactRef
+from viper._source import RunFetcher
+from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import plan, run_artifact
-from viper.benchmark import at_least, benchmark
+from viper.benchmark import BenchmarkSpec, at_least, benchmark
 from viper.execution import resolve_run_reference
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.serialization import parse_yaml_bytes
+from viper.storage import LocalArtifactStore
 
-from rico.commands.run_cluster64_hopfield import (
-    _cloud_backed_reference,
-    _reuse_benchmark_inputs,
-)
+from rico.commands.run_cluster64_hopfield import _cloud_backed_reference
 from rico.experiments.direct_mil import HOLD_PEARSON_DELTA
 from rico.experiments.direct_mil_strict import (
     StrictDirectMILSources,
@@ -46,16 +47,49 @@ BENCHMARK_SPEC=Path(
 )
 
 
-def _artifact(reference, stage_id: str, name: str, path: str):
+def _artifact(reference, stage_id: str, name: str, path: str, *, data_role: str="training"):
     return run_artifact(
         reference,
-        StageArtifactRef(stage_id=stage_id, artifact_name=name),
+        StageArtifactRef(stage_id=stage_id,artifact_name=name),
         path=path,
-        data_role="training",
+        data_role=data_role,
     )
 
 
-def execute(root: Path) -> None:
+def _run_artifact_from_pointer(root: Path,pointer,*,path: str):
+    raw=RunFetcher(root,LocalArtifactStore(root),"").read_verified(pointer)
+    artifact_pointer=ArtifactPointer.model_validate(parse_yaml_bytes(raw))
+    return run_artifact(
+        artifact_pointer.run,
+        artifact_pointer.artifact,
+        path=path,
+        data_role="benchmark",
+    )
+
+
+def _reuse_benchmark_inputs(root: Path):
+    spec_path=root/BENCHMARK_SPEC
+    spec=BenchmarkSpec.model_validate(
+        yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    )
+    scoring_truth=spec.splits.get("scoring_truth")
+    if scoring_truth is None:
+        raise ValueError(f"benchmark spec lacks scoring_truth: {spec_path}")
+    return (
+        _run_artifact_from_pointer(
+            root,
+            spec.test,
+            path="inputs/direct_mil_strict/benchmark_test.npz",
+        ),
+        _run_artifact_from_pointer(
+            root,
+            scoring_truth,
+            path="inputs/direct_mil_strict/global_control_scoring_truth.npz",
+        ),
+    )
+
+
+def execute(root: Path)->None:
     source=read_source(root)
     environment=LocalEnvSpec(
         compute=CUDAComputeSpec(model="NVIDIA L4",count=1),
@@ -70,10 +104,7 @@ def execute(root: Path) -> None:
     multiplex_ref=resolve_run_reference(root,MULTIPLEX_RUN)
     ctrl19_ref=resolve_run_reference(root,CTRL19_RUN)
     response_ref=resolve_run_reference(root,RESPONSE_RUN)
-
-    benchmark_test,scoring_truth=_reuse_benchmark_inputs(
-        root,BENCHMARK_SPEC
-    )
+    benchmark_test,scoring_truth=_reuse_benchmark_inputs(root)
 
     sources=StrictDirectMILSources(
         family_axes=_artifact(
