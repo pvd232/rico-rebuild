@@ -2,7 +2,7 @@
   "schema_version": 3,
   "status": "FROZEN",
   "frozen_at": "2026-09-25",
-  "selection_policy": "User-directed simplicity freeze: K=1 additive teacher h_i=c_i+q from completed light broad sweep 36134277296. This intentionally prefers the simpler K=1 model over the slightly higher-TUNE K=2 model.",
+  "selection_policy": "Freeze K=1 for parsimony. Use the K=1 light-sweep configuration selected on TUNE; K>1 prototype gains were too small/non-monotonic to justify the extra head complexity.",
   "source": {
     "recovery_run_id": 36129729981,
     "light_sweep_run_id": 36134277296,
@@ -57,5 +57,22 @@
     "step02_hold_PearsonDelta": 0.5726365765846845,
     "step03_hold_PearsonDelta": 0.57325173318445
   },
-  "note": "A separate nonlinear-fusion sweep using K=2 found additive h_i=c_i+q HOLD=0.57439332373778. That value is not the frozen K=1 score and is retained only as comparison context."
+  "note": "A separate nonlinear-fusion sweep using K=2 found additive h_i=c_i+q HOLD=0.57439332373778. That value is not the frozen K=1 score and is retained only as comparison context.",
+  "prototype_decision": {
+    "decision": "K=1",
+    "rationale": "K=2 improved Step03 TUNE PearsonDelta by only 0.00016819153312553 over K=1 in the single-seed light sweep. K effects were non-monotonic: K11 nearly matched K2 on TUNE but generalized poorly on HOLD, while K4 had slightly higher HOLD than K2 despite lower TUNE. The current K-prototype head collapses K routed prototypes back to one normalized 128D query before retrieval, so K>1 mainly adds parameterization capacity rather than persistent multi-slot retrieval semantics.",
+    "parameter_count": {
+      "K1_student": 144769,
+      "K2_student": 177922,
+      "extra_K2_parameters": 33153,
+      "relative_increase": 0.22900620989300197
+    },
+    "light_sweep": {
+      "K1_step03_tune": 0.34937528720926614,
+      "K2_step03_tune": 0.34954347874239167,
+      "K4_step03_tune": 0.34919826337139426,
+      "K8_step03_tune": 0.34933697682287984,
+      "K11_step03_tune": 0.3495194018411781
+    }
+  }
 }
