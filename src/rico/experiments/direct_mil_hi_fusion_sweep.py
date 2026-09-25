@@ -1,6 +1,6 @@
 """Quick nonlinear h_i fusion sweep for the self-attention MIL teacher.
 
-Everything downstream is fixed to the frozen K=2 student/scorer:
+Everything downstream is fixed to the K=1 paper student/scorer:
 - 176D student input;
 - raw coefficient memory;
 - train family weight 0, train temperature .06;
@@ -165,7 +165,7 @@ def train_teacher(mode,data,device):
 
 def train_student(keys_np,feat,family,data,device):
     base.seed_all(base.SEED+23)
-    model=MultiPrototypeStudent(176,2).to(device)
+    model=MultiPrototypeStudent(176,1).to(device)
     opt=torch.optim.AdamW(model.parameters(),lr=base.LR,weight_decay=base.WD,fused=True)
     x=torch.as_tensor(feat["fit"],device=device)
     fam=torch.as_tensor(family["fit"],device=device)
@@ -235,7 +235,7 @@ def main():
     hold=[]
     for row in ranking:
         state,keys=by_mode[row["mode"]]
-        student=MultiPrototypeStudent(176,2).to(device);student.load_state_dict(state)
+        student=MultiPrototypeStudent(176,1).to(device);student.load_state_dict(state)
         _,gene=predict(student,keys,"hold",feat,family,data,device)
         h={**row,"hold_PearsonDelta":float(pearson_delta(gene,truth))}
         hold.append(h);print("HI_HOLD",json.dumps(h,sort_keys=True),flush=True)
