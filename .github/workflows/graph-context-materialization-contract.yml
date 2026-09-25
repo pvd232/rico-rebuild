@@ -1,0 +1,58 @@
+name: Resolve pinned context source materialization
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-materialization-contract.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_materialization/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read storage implementation and scientific source contracts only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/contracts.log"
+          import os, json, inspect, shutil
+          from pathlib import Path
+          import viper
+          out=Path(os.environ['OUT']); prod=Path('/home/machina/rico')
+          vp=Path(inspect.getfile(viper)).parent
+          files=[]
+          for p in vp.rglob('*.py'):
+              text=p.read_text()
+              if any(t in text for t in ('class GCS','class Gcs','class ArtifactPointer','def materialize','def read_stored','def read_artifact','def download_file')):
+                  rel=p.relative_to(vp);dst=out/'viper_code'/rel;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(text)
+                  files.append(str(rel))
+          print('VIPER_IMPLEMENTATIONS',json.dumps(files))
+          for p in (prod/'src/rico').rglob('*.py'):
+              text=p.read_text()
+              if any(t in text for t in ('grn_ppr_src','def build_diffusion','def _ppr','class Diffusion')):
+                  rel=p.relative_to(prod);dst=out/'rico_code'/rel;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(text)
+                  print('GRN_IMPLEMENTATION',str(rel))
+          for name in ('prior_source_hgnc','prior_source_uniprot_features','k562_gene_catalog_build','k562_multiplex_graph_diffusion_and_family64','k562_fusion_donor_faithful_mixed_grn'):
+              root=prod/'experiments'/name
+              if root.exists():
+                  for p in root.rglob('*'):
+                      if p.is_file() and p.suffix in ('.yaml','.json') and p.stat().st_size<2000000:
+                          rel=p.relative_to(prod);dst=out/'scientific_metadata'/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dst)
+          print('SCIENTIFIC_CACHE_DIRS',[str(p) for p in (prod/'.viper').glob('*') if p.is_dir()])
+          for p in [Path('/home/machina'),Path('/mnt'),prod/'.viper']:
+              print('DIRECTORY_NAMES',str(p),[q.name for q in p.iterdir() if q.is_dir()])
+          print('DONE',os.environ.get('GITHUB_RUN_ID'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-materialization-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
