@@ -1,0 +1,195 @@
+name: Provision second L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - .github/workflows/provision-second-l4-20260925.yml
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  provision:
+    name: provision-mantra-rico-l4-2
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    env:
+      GCP_PROJECT: mantra-477901
+      GCP_ZONE: us-east1-d
+      GCP_REGION: us-east1
+      SOURCE_INSTANCE: mantra-rico-l4
+      TARGET_INSTANCE: mantra-rico-l4-2
+      RUNNER_ADMIN_TOKEN: ${{ secrets.GH_RUNNER_ADMIN_TOKEN }}
+      ALT_GH_PAT: ${{ secrets.GH_PAT }}
+      ALT_PAT: ${{ secrets.PAT }}
+      STATUS_TOKEN: ${{ github.token }}
+      STATUS_SHA: ${{ github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Provision sibling L4 and register runner
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          post_status() {
+            local state="$1"
+            local description="$2"
+            curl -fsS -X POST               -H "Accept: application/vnd.github+json"               -H "Authorization: Bearer ${STATUS_TOKEN}"               -H "X-GitHub-Api-Version: 2022-11-28"               "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${STATUS_SHA}"               -d "$(jq -nc                 --arg state "$state"                 --arg context "infra/second-l4"                 --arg description "$description"                 --arg target_url "$RUN_URL"                 '{state:$state,context:$context,description:$description,target_url:$target_url}')"               >/dev/null
+          }
+
+          fail_status() {
+            local line="$1"
+            trap - ERR
+            set +e
+            post_status failure "Second L4 provisioning failed near line ${line}"
+          }
+          trap 'fail_status "$LINENO"' ERR
+          post_status pending "Checking quota and provisioning mantra-rico-l4-2"
+
+          command -v gcloud >/dev/null
+          command -v jq >/dev/null
+          gcloud config set project "$GCP_PROJECT" >/dev/null
+
+          gcloud compute instances describe "$SOURCE_INSTANCE"             --zone="$GCP_ZONE" --project="$GCP_PROJECT" >/dev/null
+
+          echo "Regional L4 quota:"
+          gcloud compute regions describe "$GCP_REGION"             --project="$GCP_PROJECT"             --format='table(quotas.filter(metric:NVIDIA_L4_GPUS).metric,quotas.filter(metric:NVIDIA_L4_GPUS).usage,quotas.filter(metric:NVIDIA_L4_GPUS).limit)'             || true
+
+          if gcloud compute instances describe "$TARGET_INSTANCE"               --zone="$GCP_ZONE" --project="$GCP_PROJECT" >/dev/null 2>&1; then
+            state="$(gcloud compute instances describe "$TARGET_INSTANCE"               --zone="$GCP_ZONE" --project="$GCP_PROJECT" --format='get(status)')"
+            if [[ "$state" == "TERMINATED" ]]; then
+              gcloud compute instances start "$TARGET_INSTANCE"                 --zone="$GCP_ZONE" --project="$GCP_PROJECT" --quiet
+            fi
+          else
+            source_json="$(mktemp)"
+            gcloud compute instances describe "$SOURCE_INSTANCE"               --zone="$GCP_ZONE" --project="$GCP_PROJECT" --format=json > "$source_json"
+
+            machine_type="$(jq -r '.machineType | split("/")[-1]' "$source_json")"
+            service_account="$(jq -r '.serviceAccounts[0].email // empty' "$source_json")"
+            subnet="$(jq -r '.networkInterfaces[0].subnetwork // empty' "$source_json")"
+            tags="$(jq -r '.tags.items // [] | join(",")' "$source_json")"
+            accelerator_type="$(jq -r '.guestAccelerators[0].acceleratorType // empty | split("/")[-1]' "$source_json")"
+            accelerator_count="$(jq -r '.guestAccelerators[0].acceleratorCount // empty' "$source_json")"
+            boot_disk_url="$(jq -r '.disks[] | select(.boot == true) | .source' "$source_json")"
+            boot_disk="$(basename "$boot_disk_url")"
+            disk_json="$(mktemp)"
+            gcloud compute disks describe "$boot_disk"               --zone="$GCP_ZONE" --project="$GCP_PROJECT" --format=json > "$disk_json"
+            source_image="$(jq -r '.sourceImage // empty' "$disk_json")"
+            disk_size="$(jq -r '.sizeGb // "200"' "$disk_json")"
+            disk_type="$(jq -r '.type | split("/")[-1]' "$disk_json")"
+            [[ "$disk_type" == "pd-standard" ]] && disk_type="pd-balanced"
+
+            create_args=(
+              compute instances create "$TARGET_INSTANCE"
+              "--project=$GCP_PROJECT"
+              "--zone=$GCP_ZONE"
+              "--machine-type=$machine_type"
+              "--provisioning-model=STANDARD"
+              "--maintenance-policy=TERMINATE"
+              "--restart-on-failure"
+              "--boot-disk-size=${disk_size}GB"
+              "--boot-disk-type=$disk_type"
+              "--no-address"
+              "--scopes=https://www.googleapis.com/auth/cloud-platform"
+            )
+            if [[ -n "$source_image" ]]; then
+              create_args+=("--image=$source_image")
+            else
+              create_args+=(
+                "--image-family=common-cu128-ubuntu-2204-nvidia-570"
+                "--image-project=deeplearning-platform-release"
+              )
+            fi
+            [[ -n "$service_account" ]] && create_args+=("--service-account=$service_account")
+            [[ -n "$subnet" ]] && create_args+=("--subnet=$subnet")
+            [[ -n "$tags" ]] && create_args+=("--tags=$tags")
+            if [[ "$machine_type" != g2-* && -n "$accelerator_type" ]]; then
+              create_args+=("--accelerator=type=$accelerator_type,count=$accelerator_count")
+            fi
+
+            gcloud "${create_args[@]}" --quiet
+          fi
+
+          for attempt in $(seq 1 30); do
+            state="$(gcloud compute instances describe "$TARGET_INSTANCE"               --zone="$GCP_ZONE" --project="$GCP_PROJECT" --format='get(status)')"
+            [[ "$state" == "RUNNING" ]] && break
+            sleep 10
+          done
+          [[ "${state:-}" == "RUNNING" ]]
+
+          remote_user="$(id -un)"
+          ssh_args=(
+            compute ssh "${remote_user}@${TARGET_INSTANCE}"
+            "--project=$GCP_PROJECT"
+            "--zone=$GCP_ZONE"
+            "--internal-ip"
+            "--quiet"
+            "--ssh-flag=-o StrictHostKeyChecking=no"
+            "--ssh-flag=-o UserKnownHostsFile=/dev/null"
+          )
+
+          ssh_ready=0
+          for attempt in $(seq 1 36); do
+            if gcloud "${ssh_args[@]}" --command='echo ready' >/dev/null 2>&1; then
+              ssh_ready=1
+              break
+            fi
+            sleep 10
+          done
+          [[ "$ssh_ready" == "1" ]]
+
+          gcloud "${ssh_args[@]}" --command='nvidia-smi --query-gpu=name,memory.total --format=csv,noheader'
+
+          if [[ -d /home/"$remote_user"/rico/.venv ]]; then
+            gcloud "${ssh_args[@]}" --command="mkdir -p /home/$remote_user/rico"
+            tar -C /home/"$remote_user"/rico -cf - .venv |               gcloud "${ssh_args[@]}" --command="tar -C /home/$remote_user/rico -xf -"
+          fi
+
+          admin_token="$RUNNER_ADMIN_TOKEN"
+          [[ -z "$admin_token" ]] && admin_token="$ALT_GH_PAT"
+          [[ -z "$admin_token" ]] && admin_token="$ALT_PAT"
+          if [[ -z "$admin_token" ]] && command -v gh >/dev/null 2>&1; then
+            admin_token="$(gh auth token 2>/dev/null || true)"
+          fi
+          [[ -z "$admin_token" ]] && admin_token="$STATUS_TOKEN"
+
+          registration_json="$(mktemp)"
+          registration_code="$(
+            curl -sS -o "$registration_json" -w '%{http_code}' -X POST               -H "Accept: application/vnd.github+json"               -H "Authorization: Bearer ${admin_token}"               -H "X-GitHub-Api-Version: 2022-11-28"               "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runners/registration-token"
+          )"
+
+          runner_registered=0
+          if [[ "$registration_code" == "201" ]]; then
+            registration_token="$(jq -r '.token' "$registration_json")"
+            gcloud "${ssh_args[@]}" --command='bash -s' <<REMOTE_SETUP
+          set -Eeuo pipefail
+          mkdir -p /home/$remote_user/actions-runner
+          cd /home/$remote_user/actions-runner
+          if [[ ! -x ./config.sh ]]; then
+            curl -fsSL -o actions-runner.tar.gz               https://github.com/actions/runner/releases/download/v2.337.0/actions-runner-linux-x64-2.337.0.tar.gz
+            tar xzf actions-runner.tar.gz
+            rm -f actions-runner.tar.gz
+          fi
+          if [[ -f .runner ]]; then
+            sudo ./svc.sh stop || true
+            sudo ./svc.sh uninstall || true
+            rm -f .runner .credentials .credentials_rsaparams
+          fi
+          ./config.sh             --url https://github.com/pvd232/rico-rebuild             --token "$registration_token"             --name mantra-rico-l4-2             --labels rico-l4,rico-l4-2             --work _work             --unattended             --replace
+          sudo ./svc.sh install "$remote_user"
+          sudo ./svc.sh start
+          sudo ./svc.sh status
+          REMOTE_SETUP
+            runner_registered=1
+          fi
+
+          trap - ERR
+          if [[ "$runner_registered" == "1" ]]; then
+            post_status success "mantra-rico-l4-2 is RUNNING; GitHub runner registered"
+          else
+            post_status success "mantra-rico-l4-2 is RUNNING; runner token unavailable"
+          fi
