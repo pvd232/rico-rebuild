@@ -86,13 +86,44 @@ jobs:
               print("ARCHIVE_PATH", row["path"], row["content_object_sha256"], row.get("size_bytes"))
           PY
 
+      - name: Ensure complete historical archive parts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          OUT=/home/machina/direct-mil-strict-audit
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          revision="439eb1e258da3acc6ab95ff42b63db20c7cc4f23"
+          base="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/archives/later_experiments/parts"
+          cache=Path("/home/machina/direct-mil-strict-audit/full_archive")
+          cache.mkdir(parents=True, exist_ok=True)
+          parts=[]
+          for i in range(10):
+              name=f"{base}/part-{i:06d}.tar.zst.part"
+              try:
+                  p=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=revision,filename=name,local_dir=cache,token=False))
+              except Exception as exc:
+                  print("PART_STOP",i,repr(exc))
+                  break
+              parts.append(p)
+              print("FULL_PART",i,p,p.stat().st_size)
+          if not parts:
+              raise RuntimeError("no historical archive parts downloaded")
+          (Path(os.environ["OUT"])/"full_parts.txt").write_text("\n".join(str(p) for p in parts)+"\n")
+          print("FULL_PART_COUNT",len(parts))
+          PY
+
       - name: Extract and inspect compact historical artifacts
         shell: bash
         run: |
           set -euxo pipefail
           CACHE=/home/machina/direct-mil-teacher-cache
           OUT=/home/machina/direct-mil-strict-audit
-          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          mapfile -t PARTS < "$OUT/full_parts.txt"
           OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY' > "$OUT/select.tsv"
           import json, os
           from pathlib import Path
