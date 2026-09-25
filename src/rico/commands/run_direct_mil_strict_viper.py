@@ -7,23 +7,21 @@ import json
 from pathlib import Path
 
 import yaml
-from pydantic import TypeAdapter
 from viper import execution
 from viper._source import RunFetcher
 from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import plan, run_artifact
 from viper.benchmark import BenchmarkSpec, at_least, benchmark
 from viper.execution import resolve_run_reference
-from viper.references import GitFileRef, resolve_snapshot_file_ref
+from viper.references import GitFileRef
 from viper.repository import read_source
-from viper.runs import ResolvedRun, RunAttempt
-from viper.stages import ResolvedSpec
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from viper.serialization import parse_yaml_bytes
 from viper.storage import LocalArtifactStore
 
 from rico.commands.run_cluster64_hopfield import _cloud_backed_reference
 from rico.experiments.direct_mil import HOLD_PEARSON_DELTA
+from rico.commands.family64 import execute_family64_foundation, slim_atlas_artifact
 from rico.experiments.direct_mil_strict import (
     StrictDirectMILSources,
     declare_strict_direct_mil_experiment,
@@ -44,6 +42,14 @@ RESPONSE_RUN=(
     "viper://pvd232/rico_rebuild@03f856e58c0dd525ce3cace1e62240315b52a7f768f429e1707f1db7e9a795ec/"
     "experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/"
     "runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml"
+)
+GENE_CATALOG_RUN=(
+    "viper://pvd232/rico_rebuild@70baccbe9032e3f494c6b70d78b940e6e4a24d5965b20fb4554aa303069cb696/"
+    "experiments/k562_gene_catalog_build/runs/canonical/01M365WFP4CFV7M6BYM2JZWWGQ/resolved.yaml"
+)
+PROTEIN_DOMAINS_RUN=(
+    "viper://pvd232/rico_rebuild@6ca5ae7d492656dbf6f54e8b14a29647732bd99baa974024b6f8944600ffa318/"
+    "experiments/protein_domains/runs/canonical/01M3672R11HC6WQNRGN6XQG0MT/resolved.yaml"
 )
 BENCHMARK_SPEC=Path(
     "benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml"
@@ -93,88 +99,6 @@ def _reuse_benchmark_inputs(root: Path):
 
 
 
-_RESOLVED_SPEC = TypeAdapter(ResolvedSpec)
-
-
-def _successful_attempt(root: Path, reference):
-    """Load the successful immutable attempt for one pinned run."""
-    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
-    run = ResolvedRun.model_validate(
-        parse_yaml_bytes(fetcher.read_verified(reference))
-    )
-    if run.status != "succeeded" or run.successful_attempt_id is None:
-        raise RuntimeError("pinned upstream run is not succeeded")
-    for attempt_ref in run.attempts:
-        attempt = RunAttempt.model_validate(
-            parse_yaml_bytes(fetcher.read_verified(attempt_ref))
-        )
-        if attempt.attempt_id == run.successful_attempt_id:
-            return attempt
-    raise RuntimeError("pinned upstream successful attempt is missing")
-
-
-def _stage_input_origin(
-    root: Path,
-    reference,
-    stage_id: str,
-    input_name: str,
-):
-    """Resolve a pinned stage input to the run/artifact that produced it."""
-    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
-    attempt = _successful_attempt(root, reference)
-    stage_ref = next(
-        (item for item in attempt.resolved_stages if item.stage_id == stage_id),
-        None,
-    )
-    if stage_ref is None:
-        raise RuntimeError(f"pinned run lacks stage {stage_id}")
-    stage_file = resolve_snapshot_file_ref(
-        stage_ref.snapshot, stage_ref.resolved_spec
-    )
-    resolved = _RESOLVED_SPEC.validate_python(
-        parse_yaml_bytes(fetcher.read_verified(stage_file))
-    )
-    resolved_input = resolved.inputs.get(input_name)
-    requested_input = resolved.spec.inputs.get(input_name)
-    if resolved_input is None or requested_input is None:
-        raise RuntimeError(f"{stage_id}.{input_name} is absent")
-    if resolved_input.kind == "stored":
-        pointer = ArtifactPointer.model_validate(
-            parse_yaml_bytes(fetcher.read_verified(resolved_input.pointer))
-        )
-        return pointer.run, pointer.artifact
-    if resolved_input.kind == "future":
-        if requested_input.kind != "future":
-            raise RuntimeError(
-                f"{stage_id}.{input_name} resolved future but request differs"
-            )
-        return (
-            reference,
-            StageArtifactRef(
-                stage_id=requested_input.producer_stage_id,
-                artifact_name=requested_input.name,
-            ),
-        )
-    raise RuntimeError(
-        f"{stage_id}.{input_name} has unsupported input kind "
-        f"{resolved_input.kind}"
-    )
-
-
-def _origin_artifact(
-    origin,
-    path: str,
-    *,
-    data_role: str = "training",
-):
-    reference, artifact = origin
-    return run_artifact(
-        reference,
-        artifact,
-        path=path,
-        data_role=data_role,
-    )
-
 def execute(root: Path)->None:
     source=read_source(root)
     environment=LocalEnvSpec(
@@ -191,28 +115,28 @@ def execute(root: Path)->None:
     ctrl19_ref=resolve_run_reference(root,CTRL19_RUN)
     response_ref=resolve_run_reference(root,RESPONSE_RUN)
 
-    # Recover the exact biological source artifacts consumed by the promoted
-    # multiplex run. This binds the strict builder to the benchmark lineage
-    # rather than mutable local regenerated inputs.
-    prior_origins = {
-        name: _stage_input_origin(
-            root,
-            multiplex_ref,
-            "build_multiplex_family64",
-            name,
-        )
-        for name in (
-            "gene_family",
-            "protein_domains",
-            "subcellular",
-            "corum",
-            "pathway_hallmark",
-            "ppi_spectral",
-        )
-    }
-    # Whether PPI was an in-run future or a stored upstream input, its origin
-    # run is also the run that produced the uncompressed ppi_union.
-    interaction_run = prior_origins["ppi_spectral"][0]
+    # Rebuild the independent biological foundation from the same pinned raw
+    # source-run catalog used by the canonical SOTA source rebuild. The final
+    # foundation Family64 is intentionally ignored; the strict Direct-MIL stage
+    # consumes its source artifacts and refits the historical Family64 geometry
+    # on FIT only.
+    foundation = execute_family64_foundation(
+        root,
+        slim_atlas_artifact(root),
+        response_run=response_ref,
+        response_stage="build_response_target_bundle",
+        response_artifact="response_target_bundle",
+        coefficient_run=response_ref,
+        coefficient_stage="build_response_target_bundle",
+        coefficient_artifact="response_target_bundle",
+        device="cuda",
+        gene_catalog_run=GENE_CATALOG_RUN,
+        protein_domains_run=PROTEIN_DOMAINS_RUN,
+        interaction_family_run=None,
+    )
+    family_source_run = foundation["family64"]
+    interaction_run = foundation["interaction_family"]
+    protein_domains_run = foundation["protein_domains"]
 
     benchmark_test,scoring_truth=_reuse_benchmark_inputs(root)
 
@@ -223,28 +147,40 @@ def execute(root: Path)->None:
             "prior",
             "inputs/direct_mil_strict/family_axes.npz",
         ),
-        gene_family=_origin_artifact(
-            prior_origins["gene_family"],
+        gene_family=_artifact(
+            family_source_run,
+            "build_gene_family",
+            "prior",
             "inputs/direct_mil_strict/gene_family.npz",
         ),
-        protein_domains=_origin_artifact(
-            prior_origins["protein_domains"],
+        protein_domains=_artifact(
+            protein_domains_run,
+            "build_protein_domains",
+            "protein_domains",
             "inputs/direct_mil_strict/protein_domains.npz",
         ),
-        subcellular=_origin_artifact(
-            prior_origins["subcellular"],
+        subcellular=_artifact(
+            family_source_run,
+            "build_subcellular",
+            "prior",
             "inputs/direct_mil_strict/subcellular.npz",
         ),
-        corum=_origin_artifact(
-            prior_origins["corum"],
+        corum=_artifact(
+            interaction_run,
+            "compress_corum",
+            "corum",
             "inputs/direct_mil_strict/corum.npz",
         ),
-        pathway_hallmark=_origin_artifact(
-            prior_origins["pathway_hallmark"],
+        pathway_hallmark=_artifact(
+            family_source_run,
+            "build_pathway_hallmark",
+            "prior",
             "inputs/direct_mil_strict/pathway_hallmark.npz",
         ),
-        ppi_spectral=_origin_artifact(
-            prior_origins["ppi_spectral"],
+        ppi_spectral=_artifact(
+            interaction_run,
+            "compress_ppi_spectral",
+            "ppi_spectral",
             "inputs/direct_mil_strict/ppi_spectral.npz",
         ),
         ppi_union=_artifact(
