@@ -1,0 +1,58 @@
+name: Adapter-only frozen HOLD evaluation v05
+
+on:
+  push:
+    branches:
+      - paper/knn-ppi-joint-identity-v05
+    paths:
+      - .github/workflows/adapter-only-hold-once-v05.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adapter-only-hold-once-v05
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/adapter_only_hold_once_v05/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile frozen evaluator
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/adapter_only_hold_once_v05.py
+      - name: Freeze checkpoints, replay TUNE settings, and persist all HOLD predictions without truth
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.adapter_only_hold_once_v05 prepare --output "$RUN_DIR" | tee "$RUN_DIR/prepare.log"
+      - name: Score all prespecified predictions in one HOLD-label read
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.adapter_only_hold_once_v05 score --output "$RUN_DIR" | tee "$RUN_DIR/scoring.log"
+      - name: Verify frozen outputs and source hashes without reading HOLD truth again
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.adapter_only_hold_once_v05 verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Upload frozen predictions, scores, and execution receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adapter-only-hold-once-v05-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
