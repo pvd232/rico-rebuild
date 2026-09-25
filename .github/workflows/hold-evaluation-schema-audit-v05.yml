@@ -1,0 +1,28 @@
+name: HOLD evaluation schema audit v05
+on:
+  push:
+    branches: [paper/knn-ppi-joint-identity-v05]
+    paths: [.github/workflows/hold-evaluation-schema-audit-v05.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - name: Read only ZIP member names; decode no response arrays
+        shell: bash
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, zipfile
+          from pathlib import Path
+          exp=Path('/home/machina/rico-controlstate-stopping-experiment')
+          root=exp/'family64_compact_retune/r1e5_p0125'
+          paths=[root/x for x in ('family64.npz','cluster64_gnn.npz','ctrl19_holdout.npz','response_target_bundle.npz')]
+          paths.append(exp/'strict_fit_only_1500/global_control_scoring_truth.npz')
+          for path in paths:
+              with zipfile.ZipFile(path) as z:
+                  print('ARCHIVE_MEMBERS',str(path),json.dumps(z.namelist()),flush=True)
+          lock=exp/'adapter_only_hold_once_v05/source-36081364056.scoring.lock'
+          print('HOLD_SCORING_LOCK_EXISTS',lock.exists(),flush=True)
+          PY
