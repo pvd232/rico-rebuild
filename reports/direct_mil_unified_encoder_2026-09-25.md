@@ -1,3 +1,5 @@
+**Subsequent correction:** The raw-prior conclusion below is superseded by [the failure diagnosis](unified_encoder_failure_diagnosis_2026-09-25.md). A verified unsupported-feature preprocessing defect was corrected without retraining, increasing raw-prior HOLD from 0.494579 to 0.551124. Historical results below are retained unchanged for provenance.
+
 The bounded unified-identity campaign completed on **mantra-rico-l4-regular-2**: 27 new fits, three student seeds, fixed checkpoints at epochs 8/16/32, and all requested arms available. The TUNE-selected candidate is **aligned_legacy@16**, with **0.574701 mean HOLD Pearson Delta** versus **0.572061** for the original reference. The fixed canonical seed scores **0.574751 HOLD**. The 0.62 target was not reached.
 
 The frozen candidate still uses Family64 + PPI112 with its separate Family64 similarity term. None of the new unified replacements qualified. This result does not deliver a performance-preserving architectural unification. The checkpoint is frozen as an experimental candidate; the production branch and original production freeze are unchanged.
