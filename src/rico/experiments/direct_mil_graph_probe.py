@@ -39,8 +39,10 @@ def build_query_graph(feat, perts, coefficients, family_path, ppi_path, catalog_
 
     A root has four children and sixteen grandchildren. Duplicate nodes retain
     duplicate positions, exactly as evaluating two message steps on the graph.
-    No seed uses observed TUNE/HOLD response. No FIT root target appears as a
-    donor anywhere in its complete depth-two computational graph.
+    Observed FIT neighbors retain their true response and are clamped, matching
+    the historical operator. The query root is always treated as unknown, at
+    every occurrence in the ego graph. No seed uses observed TUNE/HOLD response.
+    No FIT root target appears as a donor anywhere in its depth-two graph.
     """
     catalog = load_gene_catalog(catalog_path)
     ppi = load_prior_build(ppi_path, catalog=catalog)
@@ -85,6 +87,8 @@ def build_query_graph(feat, perts, coefficients, family_path, ppi_path, catalog_
     cm = coords.mean(0, keepdims=True)
     cs = np.maximum(coords.std(0, keepdims=True), 1e-6)
     values = torch.as_tensor((coords - cm) / cs, device=device)
+    fit_row_for_node = torch.full((n,), -1, dtype=torch.long, device=device)
+    fit_row_for_node[indices["fit"]] = torch.arange(nf, device=device)
     np.savez_compressed(out / "graph_response_projection.npz", basis=basis, mean=cm, std=cs)
 
     tensors, saved, audit = {}, {}, {}
@@ -103,19 +107,30 @@ def build_query_graph(feat, perts, coefficients, family_path, ppi_path, catalog_
         if split == "fit" and torch.any(selected == excluded):
             raise AssertionError("FIT root response entered its local graph")
         kw = F.softmax(top.values / .18, dim=-1)
-        seeds = (kw[..., None] * values[selected]).sum(2)
+        proxy = (kw[..., None] * values[selected]).sum(2)
+        observed_index = fit_row_for_node[nodes]
+        observed = observed_index >= 0
+        if split == "fit":
+            observed &= observed_index != torch.arange(nf, device=device)[:, None]
+        if observed[:, 0].any():
+            raise AssertionError("Query root must be unobserved")
+        seeds = torch.where(observed[..., None], values[observed_index.clamp_min(0)], proxy)
         tensors[split] = {
             "seed": seeds, "text": node_text[nodes],
             "root_weight": weight[root], "child_weight": weight[child],
+            "observed": observed,
         }
         if not all(torch.isfinite(v).all() for v in tensors[split].values()):
             raise ValueError("Nonfinite graph tensor")
         saved[f"nodes_{split}"] = nodes.cpu().numpy()
         saved[f"knn_donors_{split}"] = selected.cpu().numpy()
         saved[f"root_weight_{split}"] = weight[root].cpu().numpy()
+        saved[f"observed_{split}"] = observed.cpu().numpy()
         audit[split] = {"queries": len(root), "nodes_per_query": 21,
                         "seed_donors_per_node": 16,
                         "query_response_excluded_entire_ego_graph": split == "fit",
+                        "observed_fit_neighbors_clamped": True,
+                        "observed_node_fraction": float(observed.float().mean().cpu()),
                         "graph_rows_without_positive_weight": int((weight[root].sum(1) == 0).sum().cpu())}
     np.savez_compressed(out / "graph_topology_and_donors.npz", **saved)
     base.write_json(out / "graph_diagnostics.json", audit)
@@ -143,13 +158,15 @@ class GraphStudent(nn.Module):
     def forward(self, x, graph, idx, *, use_text):
         seed = graph["seed"][idx]
         text = graph["text"][idx] if use_text else torch.zeros_like(graph["text"][idx])
-        seed = seed + self.text_projection(text)
+        observed = graph["observed"][idx]
+        seed = seed + self.text_projection(text) * (~observed)[..., None]
         root = seed[:, 0]
         child = seed[:, 1:5]
         grandchild = seed[:, 5:].reshape(-1, 4, 4, 64)
         a = torch.sigmoid(self.alpha_logit)
         child_msg = (graph["child_weight"][idx][..., None] * grandchild).sum(2)
-        child_state = child + a * self.msg(child_msg - child)
+        child_state = torch.where(observed[:, 1:5, None], child,
+                                  child + a * self.msg(child_msg - child))
         root_msg = (graph["root_weight"][idx][..., None] * child_state).sum(1)
         state = root + a * self.msg(root_msg - root)
         return self.student(torch.cat((x[idx], state), 1))
@@ -167,6 +184,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     device = torch.device("cuda")
+    base.seed_all(base.SEED)
     frozen = json.loads(args.freeze.read_text())
     diagnostics = json.loads((args.cache / "loader_diagnostics.json").read_text())
     paths = [args.freeze, Path(__file__), Path(base.__file__), args.ppi, args.catalog, args.text_cache]
@@ -209,9 +227,11 @@ def main():
                 "response_decoder_changed": False, "shift_penalty": penalty,
                 "graph": {"ppi_k": 4, "power": .35, "steps": 2, "alpha_init": .38,
                           "knn_k": 16, "knn_temperature": .18, "fit_query_response_excluded_all_local_seeds": True,
-                          "all_nodes_use_knn_proxy": True,
+                          "observed_fit_nodes_clamped_except_query": True,
+                          "unknown_nodes_use_knn_proxy": True,
+                          "text_added_only_to_unknown_node_seeds": True,
                           "family64_is_frozen_in_sample_fit": True},
-                "adaptation": "Historical sequential KNN-PPI operator, corrected spectral graph and current auxiliary response64; all-node KNN proxies, query-specific LOO across all paths; appended graph64 trained through Direct-MIL task loss. Not exact historical score replay.",
+                "adaptation": "Historical sequential KNN-PPI operator with observed FIT response clamping, corrected spectral graph and current auxiliary response64; query-specific LOO hides each FIT query at every occurrence and from every KNN proxy; appended graph64 trained through Direct-MIL task loss. Not exact historical score replay.",
                 "limitation": "Exclusion removes direct response seed leakage; frozen supervised Family64/shared response projection still fit on all FIT. PRESS is tested separately.",
                 "training": {"temperature": .06, "family_weight": 0., "loss": "coeff_MSE + .2*(1-coeff_corr) + 1-cos_identity"},
                 "inference": {"temperature": .20, "family_weight": 4., "support": "all FIT"}}
