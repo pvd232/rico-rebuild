@@ -1,0 +1,54 @@
+name: Clarify pinned Joung matrix scope
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/joung-source-matrix-scope.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Read only source-matrix metadata and sampled values
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u - <<'PY'
+          import json, os
+          from pathlib import Path
+          import h5py, numpy as np
+          from rico.experiments import regulatory_source_features as f
+          root=Path('/home/machina/rico-controlstate-stopping-experiment/regulatory_source_additions/36114330167')
+          refs=json.loads((root/'features/source_refs.json').read_text())
+          p=Path(refs['decompress_joung_tfatlas/decompressed_source']['actual_local'])
+          out=Path('/home/machina/rico-controlstate-stopping-experiment/joung_matrix_scope')/os.environ['GITHUB_RUN_ID'];out.mkdir(parents=True,exist_ok=True)
+          registry=f.Registry(Path(refs['download_hgnc_complete_set/source']['actual_local']))
+          with np.load(root/'historical_family64.npz') as z: ids=set(z['ids'].astype(str))
+          def dec(x):
+              return x.decode() if isinstance(x,bytes) else str(x)
+          result={'top_level':[],'matrices':{},'benchmark_predictions_changed':False,'HOLD_truth_read':False}
+          with h5py.File(p,'r') as h:
+              result['top_level']=list(h.keys())
+              for matrix,axis in [('X','var'),('raw/X','raw/var')]:
+                  if matrix not in h: continue
+                  n=h[matrix];v=h[axis];key=dec(v.attrs.get('_index','_index'));names=[dec(x) for x in v[key][:]]
+                  shape=list(n.shape) if isinstance(n,h5py.Dataset) else list(n.attrs.get('shape',[]))
+                  sample=np.asarray(n[:min(32,n.shape[0]),:min(128,n.shape[1])]).ravel() if isinstance(n,h5py.Dataset) else np.asarray(n['data'][:10000])
+                  mapped=[registry.resolve(x)[0] for x in names]
+                  result['matrices'][matrix]={'shape':[int(x) for x in shape],'storage':'dense' if isinstance(n,h5py.Dataset) else dec(n.attrs.get('encoding-type','group')),
+                     'variable_fields':list(v.keys()),'unique_mapped_genes':len(set(mapped)-{None}),'benchmark_gene_overlap':len(set(mapped)&ids),
+                     'sample_min':float(sample.min()),'sample_max':float(sample.max()),'sample_integer_fraction':float(np.mean(sample==np.floor(sample)))}
+          result['source_identity']=refs['decompress_joung_tfatlas/decompressed_source']['identity']
+          (out/'matrix_scope.json').write_text(json.dumps(result,indent=2));print('JOUNG_MATRIX_SCOPE',json.dumps(result),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joung-matrix-scope-${{ github.run_id }}
+          path: /home/machina/rico-controlstate-stopping-experiment/joung_matrix_scope/${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 90
