@@ -49,13 +49,17 @@ from rico.eval.metrics import pearson_delta
 from rico.experiments.clean_mil_behavior_distill import _load_data
 from rico.experiments.clean_mil_frozen_teacher import PrivilegedTeacher
 from rico.identifiers import load_gene_catalog
-from rico.priors.family64 import load_prior_build
+from rico.priors.family64 import (
+    Family64Config,
+    load_prior_build,
+    _grouped_ridge_predictions,
+    _direct_svd64_coefficient_targets,
+)
 
 EXP = Path("/home/machina/rico-controlstate-stopping-experiment")
 PROD = Path("/home/machina/rico")
 SOURCE_FAMILY_ROOT = EXP / "family64_compact_retune" / "r1e5_p0125"
-STABLE_ROOT = EXP / "asymmetric_family64_stable" / "36085871325"
-HOLD_FROZEN_ROOT = EXP / "asymmetric_family64_hold_frozen" / "36086388239"
+GRN_RECOVERY_ROOT = EXP / "grn_recovery_comparison" / "36109862564"
 BASE_ROOT = EXP / "strict_fit_only_1500"
 STATE_ROOT = EXP / "states" / "1500"
 DEFAULT_OUT = EXP / "direct_mil_1500_clean_recovery"
@@ -165,42 +169,97 @@ def _family_axes() -> dict[str, np.ndarray]:
         }
 
 
+def _clean_standardize(support: np.ndarray, query: np.ndarray, widths: dict[str,int]) -> tuple[np.ndarray,np.ndarray]:
+    """FIT-only per-source scaling with the qualified 1% block-RMS floor."""
+    mean=support.mean(0,keepdims=True); std=support.std(0,keepdims=True); scale=std.copy()
+    cursor=0
+    for name,width in widths.items():
+        local=std[0,cursor:cursor+width]
+        rms=float(np.sqrt(np.mean(local.astype(np.float64)**2)))
+        floor=1.0 if rms==0 else max(1e-6,0.01*rms)
+        scale[0,cursor:cursor+width]=np.maximum(local,floor)
+        cursor+=width
+    def z(x):
+        a=((x-mean)/scale).astype(np.float32)
+        return np.concatenate((a,np.ones((len(a),1),np.float32)),1)
+    return z(support),z(query)
+
+
 def build_clean_family64(out: Path) -> Path:
-    """Materialize the already-qualified cleaned full-FIT Family64."""
-    source = HOLD_FROZEN_ROOT / "inference_inputs.npz"
-    stable_ref = STABLE_ROOT / "inference_family64.npz"
-    if not source.exists() or not stable_ref.exists():
-        raise FileNotFoundError("cleaned Family64 source artifacts are missing")
-    axes = _family_axes()
-    with np.load(source, allow_pickle=False) as z:
-        required = {"stable_fit", "stable_tune", "stable_hold", "perts_hold"}
-        if not required.issubset(z.files):
-            raise ValueError(f"cleaned inference input missing {sorted(required-set(z.files))}")
-        fam_fit = np.asarray(z["stable_fit"], np.float32)
-        fam_tune = np.asarray(z["stable_tune"], np.float32)
-        fam_hold = np.asarray(z["stable_hold"], np.float32)
-        hold_perts = z["perts_hold"].astype(str)
-    with np.load(stable_ref, allow_pickle=False) as z:
-        np.testing.assert_allclose(fam_fit, z["fit"], rtol=0, atol=1e-6)
-        np.testing.assert_allclose(fam_tune, z["tune"], rtol=0, atol=1e-6)
-    np.testing.assert_array_equal(hold_perts, axes["perts_hold"])
-    for arr in (fam_fit, fam_tune, fam_hold):
-        if arr.shape[1] != 64 or not np.isfinite(arr).all():
-            raise ValueError("invalid cleaned Family64")
-    path = out / "stack" / "family64.npz"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Rebuild Family64 from pinned corrected PPI + repaired GRN bytes."""
+    axes=_family_axes()
+    ppi_path=out/"sources"/"ppi_spectral.npz"
+    grn_path=GRN_RECOVERY_ROOT/"features"/"ppi_joung_src.npz"
+    gene_path=PROD/"inputs/regenerated/priors/gene_family.npz"
+    corum_path=PROD/"inputs/regenerated/priors/corum.npz"
+    for p in (ppi_path,grn_path,gene_path,corum_path):
+        if not p.exists(): raise FileNotFoundError(p)
+
+    catalog=load_gene_catalog(PROD/"inputs/regenerated/gene_catalog.json")
+    blocks={
+        "gene_family":load_prior_build(gene_path,catalog=catalog),
+        "ppi_spectral":load_prior_build(ppi_path,catalog=catalog),
+        "grn_ppr_src":load_prior_build(grn_path,catalog=catalog),
+        "corum":load_prior_build(corum_path,catalog=catalog),
+    }
+    expected=tuple(g.hgnc_id for g in catalog.genes)
+    for name,b in blocks.items():
+        if tuple(b.hgnc_ids)!=expected: raise ValueError(f"{name} axis mismatch")
+    row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+    ids_all=np.concatenate((axes["hgnc_fit"],axes["hgnc_tune"],axes["hgnc_hold"]))
+    rows_all=np.asarray([row[x] for x in ids_all],np.int64)
+    parts=[]; widths={}
+    for name in ("gene_family","ppi_spectral","grn_ppr_src","corum"):
+        a=np.asarray(blocks[name].matrix,np.float32)
+        parts.append(a[rows_all]); widths[name]=a.shape[1]
+    raw=np.concatenate(parts,1)
+    nf,nt,nh=len(axes["hgnc_fit"]),len(axes["hgnc_tune"]),len(axes["hgnc_hold"])
+    raw_fit=raw[:nf]; raw_query=raw[nf:]
+    aug_fit,aug_query=_clean_standardize(raw_fit,raw_query,widths)
+
+    with np.load(BASE_ROOT/"response_target_base.npz",allow_pickle=False) as z:
+        coeff_fit=np.asarray(z["coefficient_targets_fit"],np.float32)
+        np.testing.assert_array_equal(z["perts_fit"].astype(str),axes["perts_fit"])
+    target64=_direct_svd64_coefficient_targets(
+        {"fit":coeff_fit},64,whiten=True,refit_scope="fit_only"
+    )["fit"]
+    config=Family64Config(
+        source_names=("gene_family","ppi_spectral","grn_ppr_src","corum"),
+        penalties={"gene_family":1.0,"ppi_spectral":0.125,"grn_ppr_src":1.0,"corum":1.0},
+        ridge_scale=100000.0,
+        dimensions=64,
+        target_mode="direct_whiten_svd64",
+        refit_scope="fit_only",
+        compute_device="cuda",
+    )
+    pred=_grouped_ridge_predictions(
+        {"fit":aug_fit,"query":aug_query},{"fit":target64},widths,config
+    )
+    fit_raw=np.asarray(pred["fit"],np.float32)
+    query_raw=np.asarray(pred["query"],np.float32)
+    mean=fit_raw.mean(0,keepdims=True); scale=np.maximum(fit_raw.std(0,keepdims=True),1e-6)
+    fit=(1.4*(fit_raw-mean)/scale).astype(np.float32)
+    query=(1.4*(query_raw-mean)/scale).astype(np.float32)
+    tune=query[:nt]; hold=query[nt:nt+nh]
+    for a in (fit,tune,hold):
+        if a.shape[1]!=64 or not np.isfinite(a).all(): raise ValueError("bad clean Family64")
+
+    path=out/"stack"/"family64.npz"; path.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(
         path,
-        family64_fit=fam_fit,
-        family64_tune=fam_tune,
-        family64_hold_proxy=fam_hold,
-        perts_fit=axes["perts_fit"],
-        perts_tune=axes["perts_tune"],
-        perts_hold_proxy=axes["perts_hold"],
-        hgnc_ids_fit=axes["hgnc_fit"],
-        hgnc_ids_tune=axes["hgnc_tune"],
-        hgnc_ids_hold_proxy=axes["hgnc_hold"],
+        family64_fit=fit,family64_tune=tune,family64_hold_proxy=hold,
+        perts_fit=axes["perts_fit"],perts_tune=axes["perts_tune"],perts_hold_proxy=axes["perts_hold"],
+        hgnc_ids_fit=axes["hgnc_fit"],hgnc_ids_tune=axes["hgnc_tune"],hgnc_ids_hold_proxy=axes["hgnc_hold"],
     )
+    write_json(out/"family64_source_contract.json",{
+        "source_names":["gene_family","ppi_spectral","grn_ppr_src","corum"],
+        "ppi_source":str(ppi_path),"ppi_sha256":sha(ppi_path),
+        "grn_source":str(grn_path),"grn_sha256":sha(grn_path),
+        "grn_source_run":36109862564,"grn_arm":"ppi_joung",
+        "ridge_scale":100000.0,"ppi_penalty":0.125,
+        "source_scaling":"FIT-only 1% block-RMS std floor; absolute 1e-6",
+        "output_scale":1.4,
+    })
     return path
 
 
@@ -251,10 +310,10 @@ def build_stack(out: Path) -> tuple[Path, dict[str, Any]]:
     }
 
 
-def ppi112_features(family_path: Path) -> dict[str, np.ndarray]:
+def ppi112_features(family_path: Path, ppi_path: Path) -> dict[str, np.ndarray]:
     """FIT-only row-L2 PPI PCA112 appended to Family64 for the 176-D student arm."""
     catalog = load_gene_catalog(PROD/"inputs/regenerated/gene_catalog.json")
-    ppi = load_prior_build(PROD/"inputs/regenerated/priors/ppi_spectral.npz", catalog=catalog)
+    ppi = load_prior_build(ppi_path, catalog=catalog)
     matrix = np.asarray(ppi.matrix, np.float32)
     matrix /= np.maximum(np.linalg.norm(matrix, axis=1, keepdims=True), 1e-8)
     row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
@@ -530,7 +589,7 @@ def execute(out: Path, teacher_root: Path) -> None:
     data=_load_data(stack_root=stack,scoring_path=BASE_ROOT/"global_control_scoring_truth.npz",teacher_root=teacher_root,max_cells=MAX_CELLS,device=device)
     # _load_data itself reads only TUNE truth after the strict loader repair.
     family={s:np.asarray(data.identity[s],np.float32) for s in ("fit","tune","hold")}
-    ppi=ppi112_features(stack/"family64.npz")
+    ppi=ppi112_features(stack/"family64.npz",out/"sources"/"ppi_spectral.npz")
     features64={s:family[s] for s in family}
     features176={s:np.concatenate((family[s],ppi[s]),1).astype(np.float32) for s in family}
     if features176["fit"].shape[1]!=176: raise RuntimeError(features176["fit"].shape)
