@@ -57,6 +57,13 @@ class StrictEvaluationOutputs(StageOutputs[OutputT],Generic[OutputT]):
 @dataclass(frozen=True,slots=True)
 class StrictDirectMILSources:
     family_axes: StageInputDraft
+    gene_family: StageInputDraft
+    protein_domains: StageInputDraft
+    subcellular: StageInputDraft
+    corum: StageInputDraft
+    pathway_hallmark: StageInputDraft
+    ppi_spectral: StageInputDraft
+    ppi_union: StageInputDraft
     ppr_src: StageInputDraft
     ppr_snk: StageInputDraft
     ripple: StageInputDraft
@@ -77,6 +84,13 @@ def declare_strict_direct_mil_experiment(
         config=StrictDirectMILPrepareConfig(),
         inputs={
             "family_axes":sources.family_axes,
+            "gene_family":sources.gene_family,
+            "protein_domains":sources.protein_domains,
+            "subcellular":sources.subcellular,
+            "corum":sources.corum,
+            "pathway_hallmark":sources.pathway_hallmark,
+            "ppi_spectral":sources.ppi_spectral,
+            "ppi_union":sources.ppi_union,
             "ppr_src":sources.ppr_src,
             "ppr_snk":sources.ppr_snk,
             "ripple":sources.ripple,
