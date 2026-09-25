@@ -126,6 +126,15 @@ class PrivilegedTeacher(nn.Module):
             nn.LayerNorm(HIDDEN_DIM),
             nn.Linear(HIDDEN_DIM, HIDDEN_DIM),
         )
+        # Preserve the historical MIL teacher's key inductive bias: cells in the
+        # privileged response bag interact before pooling. Identity conditions
+        # every token, but TUNE/HOLD never receive observed response cells.
+        self.cell_self_attn = nn.MultiheadAttention(
+            HIDDEN_DIM,
+            num_heads=4,
+            batch_first=True,
+        )
+        self.cell_attn_norm = nn.LayerNorm(HIDDEN_DIM)
         self.attn_v = nn.Linear(HIDDEN_DIM, HIDDEN_DIM)
         self.attn_w = nn.Linear(HIDDEN_DIM, 1, bias=False)
         self.key_head = nn.Linear(HIDDEN_DIM * 2, latent_dim)
@@ -145,10 +154,18 @@ class PrivilegedTeacher(nn.Module):
         identity_h = self.identity_trunk(identity)
         cell_h = self.response_encoder(bag)
         conditioned = cell_h + identity_h[:, None, :]
-        logits = self.attn_w(torch.tanh(self.attn_v(conditioned))).squeeze(-1)
+        attended, _ = self.cell_self_attn(
+            conditioned,
+            conditioned,
+            conditioned,
+            key_padding_mask=~mask,
+            need_weights=False,
+        )
+        attended = self.cell_attn_norm(conditioned + attended)
+        logits = self.attn_w(torch.tanh(self.attn_v(attended))).squeeze(-1)
         logits = logits.masked_fill(~mask, -1.0e9)
         weights = torch.softmax(logits, dim=1)
-        response_h = (weights[:, :, None] * cell_h).sum(dim=1)
+        response_h = (weights[:, :, None] * attended).sum(dim=1)
         key = F.normalize(
             self.key_head(torch.cat((identity_h, response_h), dim=1)),
             dim=1,
