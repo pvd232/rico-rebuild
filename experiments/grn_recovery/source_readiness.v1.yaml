@@ -1,0 +1,44 @@
+schema: rico.grn-recovery.source-readiness.v1
+status: existing_core_sources_verified
+github_run_id: 36107762635
+github_commit: f3291c3be9a8848cac0ef728d0b8d9117d69e22e
+github_job_id: 107984098502
+github_artifact_id: 10852331017
+artifact_name: grn-recovery-source-readiness-36107762635
+artifact_archive_sha256: 0ecc622efd7f98c3cd08eec00cce2d7b8b05c4ad7fda34cfeeaa4d33f5d0f23d
+resolved_input_lock: source_lock.yaml
+cloud_scope:
+  bucket: mantra-mlfg-prod-uscentral1-8e7a
+  prefix: viper/pvd232/rico_rebuild/
+verified_core_artifact_references: 26
+verified_curated_artifact_references: 3
+curated_artifact_names: [unsigned_edges, signed_edges, summary]
+ready_inputs:
+  - recorded_corrected_PPI_edges_and_compressed_features
+  - original_gene_catalog_and_identifier_request_manifest
+  - HGNC_complete_set
+  - gene_family_and_CORUM_prior_artifacts
+  - full_Joung_H5AD_and_its_compressed_source
+  - thresholded_Joung_response_matrix
+  - historical_source_sink_and_ripple_outputs
+  - curated_DoRothEA_CollecTRI_signed_and_unsigned_edge_collections
+verification: Viper_GcsProvider_verify_file_against_recorded_SnapshotFileRef
+large_source_bytes_redownloaded: false
+fresh_inventory:
+  objects_listed: 9627
+  listing_complete_for_prefix: true
+  download_or_context_stage_metadata_read: 2
+  K562_chromatin_related_name_matches: 0
+  K562_chromatin_related_download_metadata_matches: 0
+  limitation: >-
+    This checks object names and the selected small download-stage metadata in
+    this workspace. It does not establish absence from other workspaces, opaque
+    filenames, or embedded file contents. Exact K562 ATAC/ChIP/enhancer-link
+    assay references remain unverified, not a prerequisite for the initial
+    repair or the curated-versus-Joung source comparison.
+immediate_recovery_missing_source_blocker: false
+model_training_executed: false
+new_HOLD_score_available: false
+HOLD_truth_read: false
+accepted_model_modified: false
+execution_plan: experiments/grn_recovery/execution_plan.v1.yaml
