@@ -1,0 +1,89 @@
+name: Audit graph context universe inputs
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-universe-audit.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_universe_audit/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect scientific input identities and metadata without loading query response labels
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/audit.log"
+          import os,json,zipfile,hashlib
+          from pathlib import Path
+          import numpy as np
+          from rico.experiments import asymmetric_family64_oof as b
+          from rico.experiments import asymmetric_ppi_soft_bias as p
+          out=Path(os.environ['OUT'])
+          roots=[b.PROD/'inputs',b.PROD/'experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX',b.PROD/'experiments/interactions_consumption_audit',Path('/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared')]
+          def schema(path):
+              result={'path':str(path),'bytes':path.stat().st_size,'sha256':b.sha(path)}
+              try:
+                  with zipfile.ZipFile(path) as z:
+                      shapes={}
+                      for name in z.namelist():
+                          if not name.endswith('.npy'): continue
+                          with z.open(name) as f:
+                              version=np.lib.format.read_magic(f)
+                              shape,fort,dtype=np.lib.format._read_array_header(f,version)
+                          shapes[name[:-4]]={'shape':list(shape),'dtype':str(dtype)}
+                      result['arrays']=shapes
+                  with np.load(path,allow_pickle=False) as z:
+                      for k,v in shapes.items():
+                          if k in ('row_a','row_b'):
+                              a=z[k];result[k]={'min':int(a.min()),'max':int(a.max()),'unique':int(len(np.unique(a))),'sample':a[:12].tolist()}
+                          if len(v['shape'])==1 and any(t in k.lower() for t in ('hgnc','symbol','node','gene_id','columns','label','uniprot')):
+                              try: result[k+'_sample']=z[k][:8].tolist()
+                              except ValueError: result[k+'_sample']='object array not decoded'
+              except Exception as e: result['error']=repr(e)
+              return result
+          inventory=[]
+          for root in roots:
+              if not root.exists():
+                  print('MISSING_ROOT',str(root));continue
+              for path in sorted(root.rglob('*')):
+                  if path.is_file(): inventory.append({'path':str(path),'bytes':path.stat().st_size})
+          (out/'inventory.json').write_text(json.dumps(inventory,indent=2))
+          print('INPUT_INVENTORY',json.dumps(inventory[:700]))
+          schemas=[]
+          paths=[b.PROD/'inputs/regenerated/priors'/f'{n}.npz' for n in ('gene_family','ppi_spectral','corum')]+[Path('/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared/grn_ppr_src.npz'),p.EDGE]
+          for path in paths:
+              if path.exists():
+                  s=schema(path);schemas.append(s);print('INPUT_SCHEMA',json.dumps(s))
+          metadata=[]
+          for root in roots[:3]:
+              if not root.exists():continue
+              for path in sorted(root.rglob('*.json')):
+                  if any(t in str(path).lower() for t in ('ppi','interaction','corum','catalog','uniprot','grn')):
+                      if path.stat().st_size<100000:
+                          text=path.read_text(errors='replace')
+                          metadata.append({'path':str(path),'text':text})
+                          print('INPUT_METADATA',str(path),text[:7000])
+          (out/'metadata.json').write_text(json.dumps(metadata,indent=2))
+          (out/'schemas.json').write_text(json.dumps(schemas,indent=2))
+          for root in [b.PROD/'src/rico',b.PROD/'experiments/interaction_family',b.PROD/'experiments/interactions_consumption_audit']:
+              if root.exists():
+                  for path in sorted(root.rglob('*.py')):
+                      if any(t in str(path).lower() for t in ('interaction','ppi','spectral','grn')):
+                          print('LOCAL_SOURCE',str(path))
+          print('AUDIT_COMPLETE',json.dumps({'run':os.environ.get('GITHUB_RUN_ID'),'inventory_files':len(inventory),'hold_response_arrays_decoded':0}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-universe-audit-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
+          if-no-files-found: error
