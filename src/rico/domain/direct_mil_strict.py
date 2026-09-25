@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import torch
 
 from rico.domain.direct_mil import (
     DONOR_SUPPORT,
@@ -180,30 +181,54 @@ def _fit_standardized_pca(
     rows: dict[str, np.ndarray],
     dimensions: int,
 ) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    """Historical Family64 PCA contract: FIT standardization, FIT basis, all-split projection."""
-    fit = np.asarray(rows["fit"], dtype=np.float64)
+    """Historical Family64 PCA: FIT z-score + seeded torch.pca_lowrank(niter=2)."""
+    fit = np.asarray(rows["fit"], dtype=np.float32)
     mean = fit.mean(axis=0, keepdims=True)
     scale = fit.std(axis=0, keepdims=True)
-    scale = np.where(scale > 1.0e-6, scale, 1.0)
+    scale = np.where(scale > 1.0e-6, scale, 1.0).astype(np.float32)
     standardized = {
-        split: np.nan_to_num((np.asarray(value, dtype=np.float64) - mean) / scale)
+        split: np.nan_to_num(
+            (np.asarray(value, dtype=np.float32) - mean) / scale
+        ).astype(np.float32)
         for split, value in rows.items()
     }
-    fit_z = standardized["fit"]
-    _u, _s, vt = np.linalg.svd(fit_z, full_matrices=False)
-    q = min(int(dimensions), int(vt.shape[0]))
-    basis = vt[:q].T
-    pivots = np.argmax(np.abs(basis), axis=0)
-    signs = np.sign(basis[pivots, np.arange(q)])
-    signs = np.where(signs == 0.0, 1.0, signs)
-    basis = basis * signs[None, :]
-    return (
-        {
-            split: np.asarray(value @ basis, dtype=np.float32)
-            for split, value in standardized.items()
-        },
-        np.asarray(basis, dtype=np.float32),
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(0)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(0)
+    torch.use_deterministic_algorithms(True)
+    torch.set_float32_matmul_precision("highest")
+    if torch.cuda.is_available():
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+
+    x_fit = torch.as_tensor(standardized["fit"], dtype=torch.float32, device=device)
+    q = min(int(dimensions), int(x_fit.shape[0]) - 1, int(x_fit.shape[1]))
+    torch.manual_seed(0)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(0)
+    _u, _s, basis = torch.pca_lowrank(
+        x_fit,
+        q=q,
+        center=False,
+        niter=2,
     )
+    basis = basis[:, :q].clone()
+    for col in range(q):
+        pivot = int(torch.argmax(torch.abs(basis[:, col])).item())
+        if float(basis[pivot, col].item()) < 0.0:
+            basis[:, col] = -basis[:, col]
+
+    projected = {
+        split: (
+            torch.as_tensor(value, dtype=torch.float32, device=device) @ basis
+        ).detach().cpu().numpy().astype(np.float32)
+        for split, value in standardized.items()
+    }
+    return projected, basis.detach().cpu().numpy().astype(np.float32)
 
 
 def _historical_family64(
