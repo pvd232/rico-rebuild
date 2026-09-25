@@ -1,0 +1,187 @@
+"""Counterexamples for source semantics, loss gradients and diagnostic isolation."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+import numpy as np
+import pytest
+import torch
+from torch import Tensor
+
+from rico.domain.hopfield.model import HopfieldEncoder
+from rico.research.response_objective.objectives import (
+    LossWeights,
+    donor_reference,
+    loss_terms,
+    weighted_loss,
+)
+from rico.research.response_objective.study import forward_trace, key_projection
+from rico.research.response_objective.tracing import derivative_ledger, graph_record
+
+
+def fixture_data() -> dict[str, Any]:
+    """Build aligned small effect and donor axes with distinct FIT and TUNE rows."""
+    torch.manual_seed(125)
+    return {
+        "family_fit": torch.randn(5, 64),
+        "family_tune": torch.randn(3, 64),
+        "coefficient_fit": torch.randn(5, 4),
+        "coefficient_tune": torch.randn(3, 4),
+        "values": torch.randn(5, 7),
+        "matched_fit": torch.randn(5, 7),
+        "matched_tune": torch.randn(3, 7),
+        "truth_fit": torch.randn(5, 7),
+        "truth_tune": torch.randn(3, 7),
+        "shift_fit": torch.randn(5, 7),
+        "shift_tune": torch.randn(3, 7),
+    }
+
+
+def test_weight_schema_and_unknown_terms() -> None:
+    """Every weight has a semantic description and unregistered loss names fail."""
+    fields = LossWeights.model_json_schema()["properties"]
+    assert all(value["description"] for value in fields.values())
+    with pytest.raises(ValueError):
+        LossWeights.model_validate({"response": 1})
+
+
+def test_self_mask_before_adaptive_temperature() -> None:
+    """Arbitrarily large diagonal similarities cannot affect FIT probabilities."""
+    data = fixture_data()
+    a = torch.randn(5, 5, requires_grad=True)
+    b = a.detach().clone().requires_grad_(True)
+    with torch.no_grad():
+        b.fill_diagonal_(1000)
+    target = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
+    assert torch.count_nonzero(target.diag()) == 0
+    policy = {"topk": 5, "regime": "adaptive_moderate"}
+    left, nodes1, _ = loss_terms(a, target, data, "fit", policy)
+    right, nodes2, _ = loss_terms(b, target, data, "fit", policy)
+    for name in left:
+        torch.testing.assert_close(left[name], right[name], rtol=0, atol=0)
+    assert torch.count_nonzero(nodes1["probability"].diag()) == 0
+    torch.testing.assert_close(
+        nodes1["deployment_probability"],
+        nodes2["deployment_probability"],
+        rtol=0,
+        atol=0,
+    )
+    gradient = torch.autograd.grad(left["donor_kl"], a)[0]
+    assert torch.count_nonzero(gradient.diag()) == 0
+
+
+def test_loss_sum_gradient_identity_and_gradcheck() -> None:
+    """The total gradient is the weighted sum; smooth KL agrees with finite differences."""
+    data = {
+        k: v.double() if isinstance(v, Tensor) else v for k, v in fixture_data().items()
+    }
+    sim = torch.randn(3, 5, dtype=torch.float64, requires_grad=True)
+    reference = donor_reference(
+        data["coefficient_tune"], data["coefficient_fit"], False
+    )
+    policy = {"topk": 5, "regime": "fixed_040"}
+    terms, _, _ = loss_terms(sim, reference, data, "tune", policy)
+    weights = LossWeights(
+        donor_kl=0.3, coefficient_mse=0.2, matched_gene_mse=0.1, global_correlation=0.4
+    )
+    gradients = [
+        torch.autograd.grad(value, sim, retain_graph=True)[0] * getattr(weights, name)
+        for name, value in terms.items()
+    ]
+    actual = torch.autograd.grad(weighted_loss(terms, weights), sim)[0]
+    torch.testing.assert_close(
+        actual, torch.stack(gradients).sum(0), rtol=1e-10, atol=1e-10
+    )
+
+    def objective(value: Tensor) -> Tensor:
+        """Expose a smooth off-diagonal-free KL function for numerical differentiation."""
+        return loss_terms(value, reference, data, "tune", policy)[0]["donor_kl"]
+
+    assert torch.autograd.gradcheck(objective, (sim,), atol=1e-5, rtol=1e-3)
+
+
+def test_observer_is_non_mutating() -> None:
+    """Diagnostics leave gradients, RNG and eight AdamW updates bitwise unchanged."""
+    data = fixture_data()
+    model = HopfieldEncoder(192, 16, 8)
+    original = copy.deepcopy(model)
+    key = torch.randn(5, 64)
+    reference = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
+    optimizers = [
+        torch.optim.AdamW(item.parameters(), lr=0.0002) for item in (model, original)
+    ]
+    policy = {"topk": 5, "regime": "fixed_040"}
+    for _ in range(8):
+        for index, (item, optimizer) in enumerate(zip((model, original), optimizers)):
+            optimizer.zero_grad(set_to_none=True)
+            sim, nodes = forward_trace(item, data, key, "fit")
+            terms, boundaries, _ = loss_terms(sim, reference, data, "fit", policy)
+            nodes.update(boundaries)
+            rng = torch.get_rng_state().clone()
+            if index == 0:
+                ledger, _ = derivative_ledger(terms, nodes, LossWeights())
+                assert (
+                    ledger["terms"]["donor_kl"]["derivatives"][
+                        "predicted_global_delta"
+                    ]["status"]
+                    == "disconnected"
+                )
+                assert all(p.grad is None for p in item.parameters())
+                assert torch.equal(rng, torch.get_rng_state())
+            weighted_loss(terms, LossWeights()).backward()
+            optimizer.step()
+        for left, right in zip(model.parameters(), original.parameters()):
+            assert torch.equal(left, right)
+
+
+def test_graph_contains_parameters_and_both_paths() -> None:
+    """The DAG records query and donor input paths plus every parameter leaf."""
+    data = fixture_data()
+    model = HopfieldEncoder(192, 16, 8)
+    sim, nodes = forward_trace(model, data, torch.randn(5, 64), "tune")
+    target = donor_reference(data["coefficient_tune"], data["coefficient_fit"], False)
+    terms, boundaries, _ = loss_terms(
+        sim, target, data, "tune", {"topk": 5, "regime": "fixed_040"}
+    )
+    nodes.update(boundaries)
+    graph = graph_record(terms, nodes)
+    leaves = {name for node in graph["nodes"] for name in node["leaf_names"]}
+    assert {"query_input", "key_input"} <= leaves
+    assert {"parameter." + name for name, _ in model.named_parameters()} <= leaves
+    assert len(graph["nodes"]) > 20
+
+
+def test_projection_is_fit_defined_and_semantics_distinct() -> None:
+    """Different biological source arrays do not silently reuse one projection."""
+    rng = np.random.default_rng(51)
+    control = rng.normal(size=(70, 68)).astype(np.float32)
+    observed = rng.normal(size=(70, 68)).astype(np.float32)
+    a, ta = key_projection(control)
+    b, tb = key_projection(observed)
+    np.testing.assert_allclose(a.std(0), 0.2, rtol=1e-5)
+    assert not np.array_equal(a, b)
+    assert not np.array_equal(ta["basis"], tb["basis"])
+    with pytest.raises(ValueError):
+        key_projection(observed[:10])
+
+
+def test_decoded_geometry_is_basis_covariant() -> None:
+    """Gene error is a decoder-Gram quadratic form, not arbitrary coefficient MSE."""
+    torch.manual_seed(912)
+    b = torch.randn(7, 4, dtype=torch.float64)
+    e = torch.randn(3, 4, dtype=torch.float64)
+    g = b.T @ b
+    lhs = (e @ b.T).square().sum(1)
+    rhs = ((e @ g) * e).sum(1)
+    torch.testing.assert_close(lhs, rhs)
+    assert not torch.allclose(lhs, e.square().sum(1))
+    rotation = torch.linalg.qr(torch.randn(4, 4, dtype=torch.float64))[0]
+    torch.testing.assert_close(e @ b.T, (e @ rotation) @ (b @ rotation).T)
+
+
+def test_hold_cannot_be_a_training_split() -> None:
+    """HOLD truth cannot enter the loss factory even with fabricated input fields."""
+    with pytest.raises(ValueError, match="never HOLD"):
+        loss_terms(torch.randn(3, 5), torch.ones(3, 5) / 5, fixture_data(), "hold", {})

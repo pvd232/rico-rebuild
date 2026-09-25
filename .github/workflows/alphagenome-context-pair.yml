@@ -4,7 +4,7 @@ on:
     inputs:
       audit_phase:
         type: choice
-        options: [none, diagnose, active]
+        options: [none, diagnose, active, coefficient_stage1]
         default: none
       train:
         description: Run all paired fits after the verified feature bank is ready
@@ -66,6 +66,20 @@ jobs:
           "$PY" -m pytest -q tests/test_ag_learning_audit.py
           "$PY" -u -m rico.research.ag_context_pair.learning_audit "$AUDIT_PHASE" --source "$SOURCE" --out "$AUDIT_OUT" 2>&1 | tee "$AUDIT_OUT/run.log"
           "$PY" -u -m rico.research.ag_context_pair.learning_audit verify --source "$SOURCE" --out "$AUDIT_OUT" 2>&1 | tee "$AUDIT_OUT/verify.log"
+      - name: Registered coefficient-source and objective study
+        if: inputs.audit_phase == 'coefficient_stage1'
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          python -c 'import sys; print(sys.executable)'
+          OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
+          SOURCE=/home/machina/rico-controlstate-stopping-experiment/ag_context_pair/36185747873/experiment
+          python -m ruff check --select E4,E7,E9,F,I,D100,D101,D102,D103,D104,D105,D106,D107 src/rico/research/response_objective tests/test_response_objective.py
+          python -m ruff format --check src/rico/research/response_objective tests/test_response_objective.py
+          python -m pyright --pythonpath /home/machina/rico/.venv/bin/python src/rico/research/response_objective tests/test_response_objective.py
+          python -m pytest -q tests/test_response_objective.py
+          python -u -m rico.research.response_objective.study run --source "$SOURCE" --out "$OUT"
+          python -u -m rico.research.response_objective.study verify --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -75,4 +89,5 @@ jobs:
             ${{ env.ROOT }}/experiment/results
             ${{ env.ROOT }}/*.log
             ${{ env.AUDIT_OUT }}
+            /home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
           retention-days: 90
