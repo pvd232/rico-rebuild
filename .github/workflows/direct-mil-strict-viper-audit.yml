@@ -1,0 +1,190 @@
+name: Direct MIL Strict Viper Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-strict-viper-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Verify pinned ViperCloud benchmark lineage
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          from viper import execution
+
+          root = Path("/home/machina/rico")
+          refs = {
+            "promoted_hopfield": "viper://pvd232/rico_rebuild@7f5eef22d98bc44a0cfc6043489a88576bf9635b64c20979d8f5c731cc1c9dd7/experiments/k562_cluster64_hopfield_fit_only_control_clusters_direct_whiten_scratch_centered/runs/cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600/01M350EMYD91KJJWN5KW54PMVX/resolved.yaml",
+            "multiplex_family64": "viper://pvd232/rico_rebuild@70ad04b37226b62330a3806cbbfd30e66b3448d1f3a4768c66b530f20329597c/experiments/k562_multiplex_graph_diffusion_and_family64_direct_whiten_scratch_centered/runs/multiplex_closed_form/01M342B45VQG4ST2Z4B99F5239/resolved.yaml",
+            "ctrl19": "viper://pvd232/rico_rebuild@e3410b0370546f19ab600cbad5fca102955e554eef4fbd2f23b3eee69b118e4a/experiments/k562_control_state_holdout_unrotated_direct_whiten_scratch_centered/runs/canonical/01M34Z9Q3G6FXR9N79D0FXC5T8/resolved.yaml",
+            "response_bundle": "viper://pvd232/rico_rebuild@03f856e58c0dd525ce3cace1e62240315b52a7f768f429e1707f1db7e9a795ec/experiments/k562_response_target_bundle_dynamic_control_state_direct_whiten_scratch_centered/runs/canonical/01M3505RBVD06KBSXXWYFAG6SK/resolved.yaml",
+          }
+          for name, uri in refs.items():
+              ref = execution.resolve_run_reference(root, uri)
+              payload = ref.model_dump(mode="json")
+              print("PINNED_RUN", name, uri)
+              print(json.dumps(payload, sort_keys=True))
+          PY
+
+      - name: Inventory historical one-student input build
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          test -f "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-strict-audit
+          rm -rf "$OUT"; mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache=Path("/home/machina/direct-mil-strict-audit/meta")
+          cache.mkdir(parents=True, exist_ok=True)
+          release_path=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=cache,token=False))
+          release=json.loads(release_path.read_text())
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=cache,token=False))
+          prefixes = (
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/",
+              "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/",
+              "experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/",
+          )
+          proc=subprocess.Popen(["zstdcat",str(fs)],stdout=subprocess.PIPE,text=True)
+          assert proc.stdout is not None
+          rows=[]
+          for line in proc.stdout:
+              row=json.loads(line)
+              p=str(row.get("path",""))
+              if any(p.startswith(prefix) for prefix in prefixes) and row.get("entry_type")=="file" and row.get("content_object_sha256"):
+                  rows.append(row)
+          if proc.wait()!=0: raise RuntimeError("manifest scan failed")
+          rows.sort(key=lambda r: r["path"])
+          Path("/home/machina/direct-mil-strict-audit/rows.json").write_text(json.dumps(rows,indent=2,sort_keys=True))
+          for row in rows:
+              print("ARCHIVE_PATH", row["path"], row["content_object_sha256"], row.get("size_bytes"))
+          PY
+
+      - name: Extract and inspect compact historical artifacts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          OUT=/home/machina/direct-mil-strict-audit
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY' > "$OUT/select.tsv"
+          import json, os
+          from pathlib import Path
+          rows=json.loads((Path(os.environ["OUT"])/"rows.json").read_text())
+          for r in rows:
+              p=r["path"].lower(); size=int(r.get("size_bytes") or 0)
+              if size <= 40_000_000 and (
+                  p.endswith(".json") or p.endswith(".npz") or
+                  "metadata" in p or "config" in p or "report" in p or
+                  "student_features" in p or "family64" in p or
+                  "model_weights" in p or "ridge_weights" in p or
+                  "proto_identity" in p
+              ):
+                  print(r["content_object_sha256"]+"\t"+r["path"])
+          PY
+          while IFS=$'\t' read -r SHA PATHNAME; do
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            DEST="$OUT/$SHA"
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$DEST"
+            echo "EXTRACTED $SHA $PATHNAME $(stat -c %s "$DEST")"
+          done < "$OUT/select.tsv"
+
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          out=Path(os.environ["OUT"])
+          mapping={}
+          for line in (out/"select.tsv").read_text().splitlines():
+              sha,path=line.split("\t",1); mapping[sha]=path
+          arrays={}
+          for sha,path in mapping.items():
+              p=out/sha
+              if path.lower().endswith(".npz"):
+                  print("\nNPZ",path,sha)
+                  try:
+                      with np.load(p,allow_pickle=True) as z:
+                          print("KEYS",z.files)
+                          for k in z.files:
+                              a=np.asarray(z[k])
+                              print("ARRAY",k,a.shape,a.dtype)
+                              if np.issubdtype(a.dtype,np.number) and a.size:
+                                  print("STATS",k,float(np.nanmean(a)),float(np.nanstd(a)),float(np.nanmin(a)),float(np.nanmax(a)))
+                          arrays[path]={k:np.asarray(z[k]) for k in z.files}
+                  except Exception as e:
+                      print("NPZ_ERROR",repr(e))
+              else:
+                  try:
+                      txt=p.read_text(errors="replace")
+                  except Exception:
+                      continue
+                  print("\nTEXT",path,sha)
+                  print(txt[:20000])
+
+          student_key=next((k for k in arrays if k.endswith("student_features/features.npz")),None)
+          family_key=next((k for k in arrays if "/inputs/family64/" in k and k.endswith("features.npz")),None)
+          if student_key and family_key:
+              s=arrays[student_key]; f=arrays[family_key]
+              print("STUDENT_FILE",student_key)
+              print("FAMILY_FILE",family_key)
+              for split in ("fit","tune","hold","hold_proxy"):
+                  sk=next((k for k in s if split in k.lower() and np.asarray(s[k]).ndim==2),None)
+                  fk=next((k for k in f if split in k.lower() and np.asarray(f[k]).ndim==2),None)
+                  if sk and fk:
+                      sa=np.asarray(s[sk],dtype=np.float64); fa=np.asarray(f[fk],dtype=np.float64)
+                      if sa.shape[0]==fa.shape[0] and sa.shape[1]>=fa.shape[1]:
+                          rmse=float(np.sqrt(np.mean((sa[:,:fa.shape[1]]-fa)**2)))
+                          print("PREFIX_PARITY",split,sk,fk,sa.shape,fa.shape,rmse)
+          PY
+
+      - name: Inspect current benchmark-aligned local axes
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import hashlib, numpy as np
+          root=Path("/home/machina/rico")
+          paths=[
+              root/"inputs/regenerated/split_identity.npz",
+              root/"inputs/regenerated/coefficient_targets.npz",
+              root/"inputs/regenerated/family64.npz",
+              root/"inputs/regenerated/global_control_scoring_truth.npz",
+          ]
+          for p in paths:
+              print("CURRENT_INPUT",p,p.exists(),p.stat().st_size if p.exists() else None)
+              if p.exists():
+                  h=hashlib.sha256(p.read_bytes()).hexdigest()
+                  print("SHA256",h)
+                  with np.load(p,allow_pickle=True) as z:
+                      print("KEYS",z.files)
+                      for k in z.files:
+                          a=np.asarray(z[k])
+                          if a.ndim<=2:
+                              print("ARRAY",k,a.shape,a.dtype)
+          PY
