@@ -54,15 +54,15 @@ from rico.experiments.clean_mil_scorer_memory_sweep import _neighbor_smooth, _ri
 EXP_ROOT = Path("/home/machina/rico-controlstate-stopping-experiment")
 OUTPUT_ROOT = EXP_ROOT / "clean_mil_frozen_teacher"
 
-TEACHER_EPOCHS = 50
+TEACHER_EPOCHS = 30
 TEACHER_EVAL_EVERY = 5
-STUDENT_EPOCHS = 100
+STUDENT_EPOCHS = 30
 STUDENT_EVAL_EVERY = 5
 TEACHER_TEMPERATURE = 0.10
 STUDENT_TRAIN_TEMPERATURE = 0.10
-TUNE_TEMPERATURES = (0.06, 0.08, 0.10, 0.12, 0.14, 0.18, 0.22)
-TUNE_SUPPORTS = (0, 512, 768, 1024, 1280)
-TUNE_IDENTITY_WEIGHTS = (0.0, 0.5, 1.0)
+TUNE_TEMPERATURES = (0.14, 0.18, 0.22, 0.26)
+TUNE_SUPPORTS = (0, 1024, 1280)
+TUNE_IDENTITY_WEIGHTS = (1.0,)
 
 
 @dataclass(frozen=True)
@@ -76,13 +76,13 @@ class TeacherConfig:
 
 
 TEACHERS: tuple[TeacherConfig, ...] = (
-    TeacherConfig(name="teacher_base"),
-    TeacherConfig(name="teacher_retr025", loo_retrieval_weight=0.25),
+    # The moving-teacher tranche selected strong explicit LOO retrieval pressure.
+    # Keep only the two plausible fixed-teacher variants for the final run.
     TeacherConfig(name="teacher_retr1", loo_retrieval_weight=1.0),
     TeacherConfig(
-        name="teacher_gene025_retr025",
+        name="teacher_gene025_retr1",
         gene_weight=0.25,
-        loo_retrieval_weight=0.25,
+        loo_retrieval_weight=1.0,
     ),
 )
 
@@ -91,26 +91,22 @@ TEACHERS: tuple[TeacherConfig, ...] = (
 class StudentConfig:
     name: str
     init: Literal["teacher", "fresh"] = "teacher"
-    distill_weight: float = 1.0
+    distill_weight: float = 0.25
     coefficient_corr_weight: float = 0.20
-    memory: Literal["raw", "raw_smooth050", "ridge_smooth030"] = "raw"
+    gene_corr_weight: float = 0.20
+    train_temperature: float = 0.10
+    train_identity_weight: float = 1.0
+    memory: Literal["raw", "raw_smooth050", "ridge_smooth030"] = "raw_smooth050"
 
 
 STUDENTS: tuple[StudentConfig, ...] = (
-    StudentConfig(name="copy_distill1_raw"),
-    StudentConfig(name="copy_distill025_raw", distill_weight=0.25),
-    StudentConfig(name="copy_distill1_smooth", memory="raw_smooth050"),
-    StudentConfig(
-        name="copy_distill025_smooth",
-        distill_weight=0.25,
-        memory="raw_smooth050",
-    ),
-    StudentConfig(
-        name="copy_corr05_smooth",
-        coefficient_corr_weight=0.50,
-        memory="raw_smooth050",
-    ),
-    StudentConfig(name="fresh_distill1_smooth", init="fresh", memory="raw_smooth050"),
+    # Champion: combines the three consistent signals from earlier legal runs:
+    # low cosine distillation, 50% memory denoising, and raw-identity residual scoring.
+    StudentConfig(name="champ_gene020", gene_corr_weight=0.20),
+    # Direct ablation of gene-space alignment.
+    StudentConfig(name="champ_gene000", gene_corr_weight=0.0),
+    # Warmer training retrieval to test alignment with the 0.22 TUNE scorer optimum.
+    StudentConfig(name="champ_warm018", gene_corr_weight=0.20, train_temperature=0.18),
 )
 
 
@@ -471,6 +467,8 @@ def _train_student(
     )
     memory = torch.as_tensor(memory_np, device=device)
     id_similarity_fit = F.normalize(identity, dim=1) @ F.normalize(identity, dim=1).T
+    decoder_t = torch.as_tensor(data.decoder, device=device).T
+    matched_fit_t = torch.as_tensor(data.matched_fit, device=device)
 
     generator = torch.Generator(device=device)
     generator.manual_seed(SEED + 303)
@@ -493,11 +491,18 @@ def _train_student(
                 query,
                 teacher_keys,
                 memory,
-                temperature=STUDENT_TRAIN_TEMPERATURE,
+                temperature=float(student_config.train_temperature),
                 self_indices=idx,
+                identity_similarity=id_similarity_fit[idx],
+                identity_weight=float(student_config.train_identity_weight),
             )
             loss_mse = F.mse_loss((pred - mean) / std, coeff_z[idx])
             loss_corr = 1.0 - _rowcorr_torch(pred, coeff[idx]).mean()
+            # FIT-only gene-space correlation aligns the student with the final
+            # response geometry without exposing TUNE/HOLD observed response.
+            pred_gene = pred @ decoder_t
+            target_gene = matched_fit_t[idx]
+            loss_gene_corr = 1.0 - _rowcorr_torch(pred_gene, target_gene).mean()
             loss_distill = 1.0 - F.cosine_similarity(
                 query,
                 teacher_keys[idx],
@@ -506,6 +511,7 @@ def _train_student(
             loss = (
                 loss_mse
                 + float(student_config.coefficient_corr_weight) * loss_corr
+                + float(student_config.gene_corr_weight) * loss_gene_corr
                 + float(student_config.distill_weight) * loss_distill
             )
             optimizer.zero_grad(set_to_none=True)
