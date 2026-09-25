@@ -1,0 +1,66 @@
+name: GRN block removal with HOLD
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/grn-block-removal.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: grn-block-removal
+  cancel-in-progress: false
+jobs:
+  comparison:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/grn_block_removal/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile and prepare true GRN-source deletion
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/grn_block_removal.py
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal prepare --output "$OUT" 2>&1 | tee "$OUT/prepare.log"
+      - name: Refit paired adapters and freeze TUNE selections for all six models
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal train --output "$OUT" 2>&1 | tee "$OUT/train.log"
+      - name: Freeze all HOLD predictions before scoring
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal predict --output "$OUT" 2>&1 | tee "$OUT/predict.log"
+      - name: Report HOLD PD for every arm and seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal score --output "$OUT" 2>&1 | tee "$OUT/score.log"
+      - name: Independently rebuild deleted-block ridge and replay all predictions
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal verify --output "$OUT" 2>&1 | tee "$OUT/verify.log"
+      - name: Pin resolved YAML sources and complete outputs in Viper Cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.grn_block_removal publish --output "$OUT" 2>&1 | tee "$OUT/publish.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grn-block-removal-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
