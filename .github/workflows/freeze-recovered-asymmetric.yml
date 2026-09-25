@@ -1,0 +1,32 @@
+name: Freeze recovered clean asymmetric Hopfield
+on:
+  push:
+    branches: [recovery/asymmetric-clean-calibration-20260925]
+    paths: [.github/workflows/freeze-recovered-asymmetric.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  freeze:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/frozen_asymmetric_recovered/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Export selected model only, replay and publish immutable clean freeze
+        run: /home/machina/rico/.venv/bin/python -u tools/freeze_recovered_asymmetric.py --output "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asymmetric-clean-recovered-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
+          if-no-files-found: warn
