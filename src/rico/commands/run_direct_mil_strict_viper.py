@@ -41,6 +41,8 @@ from rico.domain.direct_mil import (
     DONOR_TEMPERATURE,
     IDENTITY_MSE_WEIGHT,
     INFERENCE_FAMILY_WEIGHT,
+    TRAINING_FAMILY_WEIGHT,
+    TRAINING_TEMPERATURE,
     infer_direct_mil,
     train_direct_mil_student,
 )
@@ -477,7 +479,7 @@ def execute(root: Path) -> None:
     print("STRICT_DIRECT_MIL phase=train")
     result = train_direct_mil_student(
         arrays,
-        training_family_weight=INFERENCE_FAMILY_WEIGHT,
+        training_family_weight=TRAINING_FAMILY_WEIGHT,
         device=device,
         record_score=lambda value, **_: SimpleNamespace(value=float(value)),
     )
@@ -492,10 +494,12 @@ def execute(root: Path) -> None:
         "loss": {
             "coefficient_mse_weight": 1.0,
             "coefficient_corr_weight": COEFFICIENT_CORR_WEIGHT,
+            "historical_resolved_corr_loss_weight": 0.0,
             "identity_mse_weight": IDENTITY_MSE_WEIGHT,
         },
         "retrieval": {
-            "training_family_weight": INFERENCE_FAMILY_WEIGHT,
+            "training_family_weight": TRAINING_FAMILY_WEIGHT,
+            "training_temperature": TRAINING_TEMPERATURE,
             "inference_family_weight": INFERENCE_FAMILY_WEIGHT,
             "temperature": DONOR_TEMPERATURE,
             "fit_donor_count": DONOR_SUPPORT,
