@@ -1,6 +1,11 @@
 name: E2E Bio Identity Clean
 
 on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/e2e-bio-identity-clean.yml"
   workflow_dispatch:
 
 permissions:
