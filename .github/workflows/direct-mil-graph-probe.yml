@@ -1,0 +1,35 @@
+name: Direct MIL KNN PPI graph probe
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths:
+      - src/rico/experiments/direct_mil_graph_probe.py
+      - .github/workflows/direct-mil-graph-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graph:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Matched end-to-end graph and graph plus text
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_graph_probe --out "/home/machina/rico-controlstate-stopping-experiment/graph_probe/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /home/machina/rico-controlstate-stopping-experiment/graph_probe/${{ github.run_id }}-${{ github.run_attempt }}/*.json
+          if-no-files-found: warn
