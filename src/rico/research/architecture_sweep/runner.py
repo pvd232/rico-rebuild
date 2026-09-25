@@ -19,7 +19,7 @@ import torch
 from . import data
 from .io import read, write, sha, hashes, log, publish
 from .model import Config, UpgradeModel, response_loss, row_correlation
-from .configs import configurations, suite, specification
+from .configs import configurations, suite, specification, coupled_configurations, coupled_suite
 from rico.domain.hopfield.model import configure_reproducible_torch
 
 
@@ -270,6 +270,7 @@ def train_one(root: Path,pack: dict,cfg: Config,seed: int,folder: Path) -> dict:
 
 
 def candidates(level,group):
+    if group=='coupled':return coupled_configurations(level)
     if group=='controls':return [c for c in suite() if c.representation=='frozen_identity']
     cs=configurations(level)
     return cs[:24] if group=='core' else cs[24:]
@@ -320,10 +321,12 @@ def verify(root,level,group,seed):
     write(folder/'verified.json',{'status':'VERIFIED','fits':len(results),'predictions':2*len(results),'models':results})
 
 
-def aggregate(root: Path) -> dict:
+def aggregate(root: Path, coupled: bool=False) -> dict:
+    active_suite=coupled_suite() if coupled else suite()
+    planned=len(active_suite)*len(data.SEEDS)
     records=[];missing=[];unverified=[]
-    for cfg in suite():
-        group='controls' if cfg.representation=='frozen_identity' else 'core' if cfg in configurations(cfg.alphagenome)[:24] else 'extensions'
+    for cfg in active_suite:
+        group='coupled' if coupled else 'controls' if cfg.representation=='frozen_identity' else 'core' if cfg in configurations(cfg.alphagenome)[:24] else 'extensions'
         for seed in data.SEEDS:
             path=root/'results'/cfg.alphagenome/group/str(seed)/cfg.name
             if not (path/'result.json').exists():missing.append({'candidate':cfg.name,'seed':seed});continue
@@ -331,7 +334,7 @@ def aggregate(root: Path) -> dict:
             v=path/'independent_verification.json'
             if not v.exists() or read(v)['result_sha256']!=sha(path/'result.json'):unverified.append({'candidate':cfg.name,'seed':seed})
     rows=[]
-    for cfg in suite():
+    for cfg in active_suite:
         rs=[r for r in records if r['config']==cfg.record()]
         if len(rs)!=3:continue
         rows.append({'candidate':cfg.name,'mean_tune_PD':float(np.mean([r['tune']['pearson_delta'] for r in rs])),
@@ -339,14 +342,14 @@ def aggregate(root: Path) -> dict:
             'mean_hold_PD':float(np.mean([r['hold']['pearson_delta'] for r in rs])),
             'per_seed_hold_PD':{str(r['seed']):r['hold']['pearson_delta'] for r in rs},'parameters':rs[0]['parameters']})
     rows.sort(key=lambda r:(-r['mean_tune_PD'],r['parameters'],r['candidate']))
-    complete=not missing and not unverified and len(records)==438
-    result={'schema':'rico.clean.architecture-sweep.summary.v2','planned_fits':438,'completed_fits':len(records),
+    complete=not missing and not unverified and len(records)==planned
+    result={'schema':'rico.clean.architecture-sweep.summary.v2','planned_fits':planned,'completed_fits':len(records),
         'complete':complete,'missing':missing,'unverified':unverified,'configuration_ranking_by_mean_TUNE':rows,
         'TUNE_selected_candidate':rows[0] if complete else None,'incumbent':read(root/'baseline'/'result.json'),
         'incumbent_modified':False,'new_default_promoted':False,'ensemble':False,
         'qualification':'HOLD repeatedly inspected; selection by mean TUNE only; no automatic partial-campaign promotion'}
     out=root/'aggregate';out.mkdir(exist_ok=True);write(out/'summary.json',result)
-    table=['# Clean architecture sweep','',f'Completed {len(records)}/438 fits. Full verified campaign: {complete}.','',
+    table=['# Clean architecture sweep','',f'Completed {len(records)}/{planned} fits. Full verified campaign: {complete}.','',
            '| Candidate | Mean TUNE PD | Canonical HOLD PD | Mean HOLD PD |','|---|---:|---:|---:|']
     table += [f"| {r['candidate']} | {r['mean_tune_PD']:.9f} | {r['canonical_hold_PD']:.9f} | {r['mean_hold_PD']:.9f} |" for r in rows]
     (out/'REPORT.md').write_text('\n'.join(table)+'\n')
@@ -357,13 +360,13 @@ def aggregate(root: Path) -> dict:
 
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('phase',choices=('prepare','shard','verify','aggregate'))
+    ap=argparse.ArgumentParser();ap.add_argument('phase',choices=('prepare','shard','verify','aggregate','aggregate_coupled'))
     ap.add_argument('--root',required=True,type=Path);ap.add_argument('--level',choices=data.LEVELS,default='off')
-    ap.add_argument('--group',choices=('core','extensions','controls'),default='core')
+    ap.add_argument('--group',choices=('core','extensions','controls','coupled'),default='core')
     ap.add_argument('--seed',type=int,choices=data.SEEDS,default=123457);a=ap.parse_args()
     if a.phase=='prepare':prepare(a.root)
     elif a.phase=='shard':shard(a.root,a.level,a.group,a.seed)
     elif a.phase=='verify':verify(a.root,a.level,a.group,a.seed)
-    else:aggregate(a.root)
+    else:aggregate(a.root,coupled=a.phase=='aggregate_coupled')
 
 if __name__=='__main__':main()

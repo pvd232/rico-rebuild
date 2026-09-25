@@ -39,6 +39,7 @@ class Config:
     edge_attention: bool = False
     family_skip: bool = False
     activity_mode: str = 'head'
+    free_programs: int = 0
 
     @property
     def name(self) -> str:
@@ -47,7 +48,8 @@ class Config:
                          'recurrent' if self.recurrent else 'activity',
                          self.relation_mode, self.replicate,
                          'edges' if self.edge_attention else 'fixed',
-                         'family_skip' if self.family_skip else 'new_identity',self.activity_mode))
+                         'family_skip' if self.family_skip else 'new_identity',self.activity_mode,
+                         'programs'+str(self.free_programs)))
 
     def record(self) -> dict:
         return asdict(self)
@@ -192,7 +194,8 @@ class RegulatoryReadout(nn.Module):
         else:initial=torch.full((len(edge_tf),),-2.,device=edge_sign.device)
         self.edge_magnitude=nn.Parameter(initial.clone())
         self.activity=nn.Sequential(nn.Linear(cfg.identity_dim,256),nn.GELU(),
-                                   nn.Dropout(cfg.dropout),nn.Linear(256,n_regulators))
+                                   nn.Dropout(cfg.dropout),nn.Linear(256,n_regulators+cfg.free_programs))
+        self.free_readout=nn.Parameter(torch.randn(cfg.free_programs,n_genes,device=edge_sign.device)*.001) if cfg.free_programs else None
         self.efficacy=nn.Sequential(nn.Linear(cfg.identity_dim,32),nn.GELU(),nn.Linear(32,1))
         self.rho_logit=nn.Parameter(torch.tensor(0.)) if cfg.recurrent else None
         incoming=torch.bincount(edge_gene,minlength=n_genes).clamp_min(1.).float().sqrt()
@@ -207,10 +210,13 @@ class RegulatoryReadout(nn.Module):
             value=self.edge_sign*F.softplus(self.edge_magnitude)
         value=value/self.edge_scale
         matrix=value.new_zeros((self.n_regulators,self.n_genes))
-        return matrix.index_put((self.edge_tf,self.edge_gene),value)
+        matrix=matrix.index_put((self.edge_tf,self.edge_gene),value)
+        return torch.cat((matrix,self.free_readout),dim=0) if self.free_readout is not None else matrix
 
     def forward(self,z:torch.Tensor,root_regulator:torch.Tensor,regulator_graph:torch.Tensor|None=None):
-        activity=torch.tanh(self.activity(z))
+        all_activity=torch.tanh(self.activity(z))
+        activity=all_activity[:,:self.n_regulators]
+        free_activity=all_activity[:,self.n_regulators:]
         eligible=root_regulator>=0
         index=root_regulator.clamp_min(0)
         own=F.one_hot(index,self.n_regulators).to(z.dtype)*eligible[:,None]
@@ -227,7 +233,10 @@ class RegulatoryReadout(nn.Module):
             for _ in range(6):
                 activity=torch.tanh(drive+rho*(activity@regulator_graph))
                 activity=activity*(1-own)+negative*own
-        return activity@self.matrix(),activity
+        combined=torch.cat((activity,free_activity),dim=1)
+        # One jointly learned factorization, not separate predictors or averaged
+        # checkpoints. Only the named-TF columns claim signed local semantics.
+        return combined@self.matrix(),combined
 
     def sign_penalty(self):
         if self.cfg.sign_mode=='soft':
@@ -258,6 +267,7 @@ class UpgradeModel(nn.Module):
         self.log_temperature=nn.Parameter(torch.tensor(math.log(.055))) if self.clip is not None else None
         self.reg=RegulatoryReadout(cfg,n_regulators,edge_tf,edge_gene,edge_sign,n_genes) if cfg.head in ('signed','mixture') else None
         target=(cfg.identity_dim+1)*256+(256+1)*n_regulators+len(edge_tf)+(cfg.identity_dim+1)*32+33
+        target+=cfg.free_programs*(257+n_genes)
         d=max(4,round((target-n_genes)/(cfg.identity_dim+n_genes+1)))
         self.empirical=nn.Sequential(nn.Linear(cfg.identity_dim,d),nn.GELU(),nn.Dropout(cfg.dropout),
                                      nn.Linear(d,n_genes)) if cfg.head in ('empirical','mixture') else None

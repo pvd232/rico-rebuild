@@ -96,3 +96,19 @@ def test_alphagenome_ablation_has_same_capacity():
         model=make(Config(representation='heterogeneous',head='signed',alphagenome=level),p)
         counts.append(sum(x.numel() for x in model.parameters()))
     assert len(set(counts))==1
+
+
+def test_coupled_decoder_is_one_factorization_with_local_signs():
+    from rico.research.architecture_sweep.configs import coupled_suite
+    assert len(coupled_suite())*3==72
+    p=fixture();cfg=Config(head='signed',free_programs=4)
+    model=make(cfg,p);z=torch.randn(2,64)
+    pred,a=model.reg(z,torch.tensor([0,1]))
+    matrix=model.reg.matrix()
+    assert matrix.shape==(7,9) and a.shape==(2,7)
+    torch.testing.assert_close(pred,a@matrix)
+    assert (matrix[p['edge_tf'],p['edge_gene']]*p['edge_sign']>=0).all()
+    pred.square().mean().backward()
+    assert model.reg.free_readout.grad.abs().sum()>0
+    assert model.reg.edge_magnitude.grad.abs().sum()>0
+    assert model.empirical is None and model.clip is None

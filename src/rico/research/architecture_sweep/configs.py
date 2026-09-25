@@ -64,3 +64,21 @@ def specification() -> dict:
         'HOLD':'reported for every completed fit only after its checkpoint and prediction freeze; repeatedly used developmental set',
         'promotion':'never automatic from a partial sweep; retain incumbent until complete result review',
         'reused_previous_model_results':False,'reused_verified_external_preprocessing':True}
+
+
+def coupled_configurations(level: str) -> list[Config]:
+    """Coverage-capable single-network regulatory factorization and matched controls."""
+    base=Config(representation='heterogeneous',head='signed',alphagenome=level,
+                free_programs=32,replicate='coupled_a')
+    return [base,
+        replace(base,replicate='coupled_b',learning_rate=.001,weight_decay=.01,dropout=.2),
+        replace(base,representation='mlp'),
+        replace(base,head='empirical',replicate='matched_capacity'),
+        replace(base,sign_mode='free'),replace(base,sign_mode='shuffle'),
+        replace(base,selector='gumbel',budget=16),replace(base,selector='rl',budget=16)]
+
+
+def coupled_suite() -> list[Config]:
+    result=[c for level in LEVELS for c in coupled_configurations(level)]
+    assert len(result)==24 and len({c.name for c in result})==24
+    return result

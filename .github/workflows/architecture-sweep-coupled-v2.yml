@@ -1,0 +1,70 @@
+name: Coupled signed regulatory decoder - single network, no ensembles
+on:
+  push:
+    branches: [experiment/architecture-sweep-clean-v2-20260925]
+    paths: [.github/workflows/architecture-sweep-coupled-v2.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: architecture-sweep-coupled-v2
+  cancel-in-progress: false
+env:
+  PYTHONPATH: ${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  ROOT: /home/machina/rico-controlstate-stopping-experiment/architecture_sweep_coupled_v2/${{ github.run_id }}
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check single factorization, regulatory signs, actor gradients and capacity controls
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_clean_architecture_sweep.py
+      - name: Bind verified primary data; check real-data coupled decoder and publish registration
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.coupled --root "$ROOT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-decoder-registration-${{ github.run_id }}
+          path: ${{ env.ROOT }}/registration
+          if-no-files-found: warn
+  models:
+    needs: prepare
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        level: [off, tf, multimodal]
+        seed: [123457, 123458, 123459]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train one-factorization models, TUNE select, HOLD score, replay and pin
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner shard --root "$ROOT" --level ${{ matrix.level }} --group coupled --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-decoder-${{ github.run_id }}-${{ matrix.level }}-${{ matrix.seed }}
+          path: ${{ env.ROOT }}/results/${{ matrix.level }}/coupled/${{ matrix.seed }}/**/*.json
+          if-no-files-found: warn
+  aggregate:
+    needs: [prepare, models]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require all 72 companion fits and publish full scoreboard without changing incumbent
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner aggregate_coupled --root "$ROOT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coupled-decoder-scoreboard-${{ github.run_id }}
+          path: ${{ env.ROOT }}/aggregate
+          if-no-files-found: warn
