@@ -1,0 +1,66 @@
+name: Intact baseline plus curated and continuous Joung sources
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-source-additions.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_source_additions/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile and extract new profiles while retaining all four old priors
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/regulatory_source_features.py src/rico/experiments/regulatory_source_additions.py
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions prepare --output "$OUT" 2>&1 | tee "$OUT/prepare.log"
+      - name: Train 48 paired models and freeze independent source penalties on TUNE
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions train --output "$OUT" 2>&1 | tee "$OUT/train.log"
+      - name: Freeze HOLD predictions for every configuration and seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions predict --output "$OUT" 2>&1 | tee "$OUT/predict.log"
+      - name: Score every HOLD prediction and report ridge-level diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions score --output "$OUT" 2>&1 | tee "$OUT/score.log"
+      - name: Independently re-extract raw sources and replay all identities and predictions
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions verify --output "$OUT" 2>&1 | tee "$OUT/verify.log"
+      - name: Publish immutable Viper snapshot with resolved YAML and complete scientific evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_source_additions publish --output "$OUT" 2>&1 | tee "$OUT/publish.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-source-additions-${{ github.run_id }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_source_additions/${{ github.run_id }}
+            !/home/machina/rico-controlstate-stopping-experiment/regulatory_source_additions/${{ github.run_id }}/verification_workspace
+            !/home/machina/rico-controlstate-stopping-experiment/regulatory_source_additions/${{ github.run_id }}/**/__pycache__
+          if-no-files-found: error
+          retention-days: 90
