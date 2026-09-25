@@ -7,21 +7,24 @@ import json
 from pathlib import Path
 
 import yaml
+from pydantic import TypeAdapter
 from viper import execution
 from viper._source import RunFetcher
-from viper.artifacts import ArtifactPointer, StageArtifactRef
+from viper.artifacts import ArtifactPointer, ResolvedSingleFileArtifact, StageArtifactRef
+from viper.authoring import input as viper_input
 from viper.authoring import plan, run_artifact
 from viper.benchmark import BenchmarkSpec, at_least, benchmark
 from viper.execution import resolve_run_reference
-from viper.references import GitFileRef
+from viper.references import GitFileRef, resolve_snapshot_file_ref
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.runs import ResolvedRun, RunAttempt
 from viper.serialization import parse_yaml_bytes
+from viper.stages import ResolvedSpec
 from viper.storage import LocalArtifactStore
 
 from rico.commands.run_cluster64_hopfield import _cloud_backed_reference
 from rico.experiments.direct_mil import HOLD_PEARSON_DELTA
-from rico.commands.family64 import execute_family64_foundation, slim_atlas_artifact
 from rico.experiments.direct_mil_strict import (
     StrictDirectMILSources,
     declare_strict_direct_mil_experiment,
@@ -50,6 +53,10 @@ GENE_CATALOG_RUN=(
 PROTEIN_DOMAINS_RUN=(
     "viper://pvd232/rico_rebuild@6ca5ae7d492656dbf6f54e8b14a29647732bd99baa974024b6f8944600ffa318/"
     "experiments/protein_domains/runs/canonical/01M3672R11HC6WQNRGN6XQG0MT/resolved.yaml"
+)
+INTERACTION_RUN=(
+    "viper://machina/rico@62bb446e954e55ce0a842a026ff4a22c4ae03f3f3c9499b692556b0ff450a107/"
+    "experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX/resolved.yaml"
 )
 BENCHMARK_SPEC=Path(
     "benchmarks/cluster64_hopfield_fit_only_control_clusters_direct_whiten.spec.yaml"
@@ -99,6 +106,85 @@ def _reuse_benchmark_inputs(root: Path):
 
 
 
+_RESOLVED_SPEC = TypeAdapter(ResolvedSpec)
+
+
+def _successful_attempt(root: Path, reference):
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    run = ResolvedRun.model_validate(
+        parse_yaml_bytes(fetcher.read_verified(reference))
+    )
+    if run.status != "succeeded" or run.successful_attempt_id is None:
+        raise RuntimeError("pinned run is not succeeded")
+    for attempt_ref in run.attempts:
+        attempt = RunAttempt.model_validate(
+            parse_yaml_bytes(fetcher.read_verified(attempt_ref))
+        )
+        if attempt.attempt_id == run.successful_attempt_id:
+            if attempt.status != "succeeded":
+                raise RuntimeError("pinned successful attempt is not succeeded")
+            return attempt
+    raise RuntimeError("pinned successful attempt is missing")
+
+
+def _resolved_stage(root: Path, reference, stage_id: str):
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    attempt = _successful_attempt(root, reference)
+    receipt = next(
+        (row for row in attempt.resolved_stages if row.stage_id == stage_id),
+        None,
+    )
+    if receipt is None:
+        raise RuntimeError(f"pinned run lacks stage {stage_id}")
+    resolved_ref = resolve_snapshot_file_ref(
+        receipt.snapshot, receipt.resolved_spec
+    )
+    resolved = _RESOLVED_SPEC.validate_python(
+        parse_yaml_bytes(fetcher.read_verified(resolved_ref))
+    )
+    return resolved, receipt.snapshot
+
+
+def _materialize_pinned_external_input(
+    root: Path,
+    reference,
+    stage_id: str,
+    input_name: str,
+    destination: str,
+):
+    """Copy exact immutable input bytes from a pinned resolved-stage snapshot."""
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    resolved, snapshot = _resolved_stage(root, reference, stage_id)
+    item = resolved.inputs.get(input_name)
+    if item is None or item.kind != "external":
+        raise RuntimeError(
+            f"{stage_id}.{input_name} is not an external pinned snapshot input"
+        )
+    file_ref = resolve_snapshot_file_ref(snapshot, item.file)
+    raw = fetcher.read_verified(file_ref)
+    path = root / destination
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+    if path.stat().st_size != item.file.bytes:
+        raise RuntimeError(f"materialized {input_name} byte count changed")
+    return (
+        viper_input(
+            f"pinned_{input_name}",
+            path=destination,
+            data_role="training",
+        ),
+        item.file.sha256,
+    )
+
+
+def _artifact_sha(root: Path, reference, stage_id: str, artifact_name: str) -> str:
+    resolved, _snapshot = _resolved_stage(root, reference, stage_id)
+    artifact = resolved.artifacts.get(artifact_name)
+    if artifact is None or not isinstance(artifact, ResolvedSingleFileArtifact):
+        raise RuntimeError(f"{stage_id}.{artifact_name} is not one file")
+    return artifact.file.sha256
+
+
 def execute(root: Path)->None:
     source=read_source(root)
     environment=LocalEnvSpec(
@@ -115,24 +201,39 @@ def execute(root: Path)->None:
     ctrl19_ref=resolve_run_reference(root,CTRL19_RUN)
     response_ref=resolve_run_reference(root,RESPONSE_RUN)
 
-    # Rebuild the independent biological foundation from the same pinned raw
-    # source-run catalog used by the canonical SOTA source rebuild. The final
-    # foundation Family64 is intentionally ignored; the strict Direct-MIL stage
-    # consumes its source artifacts and refits the historical Family64 geometry
-    # on FIT only.
-    foundation = execute_family64_foundation(
-        root,
-        slim_atlas_artifact(root),
-        response_run=response_ref,
-        response_stage="build_response_target_bundle",
-        response_artifact="response_target_bundle",
-        gene_catalog_run=GENE_CATALOG_RUN,
-        protein_domains_run=PROTEIN_DOMAINS_RUN,
-        interaction_family_run=None,
+    interaction_ref=resolve_run_reference(root,INTERACTION_RUN)
+
+    pinned_inputs = {}
+    pinned_hashes = {}
+    for name in (
+        "gene_family",
+        "protein_domains",
+        "subcellular",
+        "corum",
+        "pathway_hallmark",
+        "ppi_spectral",
+    ):
+        draft, digest = _materialize_pinned_external_input(
+            root,
+            multiplex_ref,
+            "build_multiplex_family64",
+            name,
+            f"inputs/direct_mil_strict/pinned_{name}.npz",
+        )
+        pinned_inputs[name] = draft
+        pinned_hashes[name] = digest
+
+    # Prove that the canonical interaction run is the producer lineage for the
+    # PPI spectral block consumed by the promoted multiplex run before using its
+    # raw union matrix.
+    interaction_ppi_sha = _artifact_sha(
+        root, interaction_ref, "compress_ppi_spectral", "ppi_spectral"
     )
-    family_source_run = foundation["family64"]
-    interaction_run = foundation["interaction_family"]
-    protein_domains_run = foundation["protein_domains"]
+    if interaction_ppi_sha != pinned_hashes["ppi_spectral"]:
+        raise RuntimeError(
+            "canonical interaction ppi_spectral differs from promoted pinned snapshot: "
+            f"{interaction_ppi_sha} != {pinned_hashes['ppi_spectral']}"
+        )
 
     benchmark_test,scoring_truth=_reuse_benchmark_inputs(root)
 
@@ -143,44 +244,14 @@ def execute(root: Path)->None:
             "prior",
             "inputs/direct_mil_strict/family_axes.npz",
         ),
-        gene_family=_artifact(
-            family_source_run,
-            "build_gene_family",
-            "prior",
-            "inputs/direct_mil_strict/gene_family.npz",
-        ),
-        protein_domains=_artifact(
-            protein_domains_run,
-            "build_protein_domains",
-            "protein_domains",
-            "inputs/direct_mil_strict/protein_domains.npz",
-        ),
-        subcellular=_artifact(
-            family_source_run,
-            "build_subcellular",
-            "prior",
-            "inputs/direct_mil_strict/subcellular.npz",
-        ),
-        corum=_artifact(
-            interaction_run,
-            "compress_corum",
-            "corum",
-            "inputs/direct_mil_strict/corum.npz",
-        ),
-        pathway_hallmark=_artifact(
-            family_source_run,
-            "build_pathway_hallmark",
-            "prior",
-            "inputs/direct_mil_strict/pathway_hallmark.npz",
-        ),
-        ppi_spectral=_artifact(
-            interaction_run,
-            "compress_ppi_spectral",
-            "ppi_spectral",
-            "inputs/direct_mil_strict/ppi_spectral.npz",
-        ),
+        gene_family=pinned_inputs["gene_family"],
+        protein_domains=pinned_inputs["protein_domains"],
+        subcellular=pinned_inputs["subcellular"],
+        corum=pinned_inputs["corum"],
+        pathway_hallmark=pinned_inputs["pathway_hallmark"],
+        ppi_spectral=pinned_inputs["ppi_spectral"],
         ppi_union=_artifact(
-            interaction_run,
+            interaction_ref,
             "build_ppi_union",
             "ppi_union",
             "inputs/direct_mil_strict/ppi_union.npz",
@@ -246,6 +317,8 @@ def execute(root: Path)->None:
             "multiplex":MULTIPLEX_RUN,
             "ctrl19":CTRL19_RUN,
             "response_bundle":RESPONSE_RUN,
+            "interaction_family":INTERACTION_RUN,
+            "promoted_prior_input_hashes":pinned_hashes,
             "benchmark_spec":str(BENCHMARK_SPEC),
         },
     }
