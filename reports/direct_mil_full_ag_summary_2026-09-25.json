@@ -1,0 +1,2134 @@
+{
+  "aggregate": {
+    "full_ag": {
+      "hold": {
+        "mean": 0.4588645681895564,
+        "sample_sd": 0.0029411956033896128
+      },
+      "tune": {
+        "mean": 0.27178974893687585,
+        "sample_sd": 0.0017353031662344562
+      }
+    },
+    "raw_selected": {
+      "hold": {
+        "mean": 0.5518964134854797,
+        "sample_sd": 0.007419877848674967
+      },
+      "tune": {
+        "mean": 0.33065843899632014,
+        "sample_sd": 0.0012565636518308352
+      }
+    }
+  },
+  "all_checkpoints": {
+    "full_ag": {
+      "123460": {
+        "16": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123460/16/model.pt",
+          "checkpoint_sha256": "d9e6a65b429ef51127c6483419d1e63facb2d490ddf1321f156a1e7f759164e7",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.697516757769217,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.349040150642395,
+                "coordinate_std_mean": 0.03318408876657486,
+                "pairwise_cosine": 0.9985597729682922,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.485815048217773,
+                "coordinate_std_mean": 0.947985053062439,
+                "pairwise_cosine": 0.05898906663060188,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.392827033996582,
+                "coordinate_std_mean": 0.08072008192539215,
+                "pairwise_cosine": 0.14463232457637787,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                810.0,
+                827.0,
+                840.0,
+                863.0,
+                926.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.336144208908081,
+                "coordinate_std_mean": 0.035157427191734314,
+                "pairwise_cosine": 0.9983701109886169,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 9.312422752380371,
+                "coordinate_std_mean": 0.9474422335624695,
+                "pairwise_cosine": 0.05063328519463539,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.8855791091918945,
+                "coordinate_std_mean": 0.0802142322063446,
+                "pairwise_cosine": 0.15143345296382904,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                810.0,
+                832.0,
+                852.0,
+                874.0,
+                920.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.22913119196891785,
+                  0.02558233216404915,
+                  0.008362362161278725,
+                  0.5430084466934204,
+                  0.19197112321853638
+                ],
+                [
+                  0.20636802911758423,
+                  0.027828285470604897,
+                  0.00795743428170681,
+                  0.5723755359649658,
+                  0.1835261881351471
+                ],
+                [
+                  0.07039198279380798,
+                  0.01258249580860138,
+                  0.007726303767412901,
+                  0.30156686902046204,
+                  0.6057878136634827
+                ],
+                [
+                  0.27649593353271484,
+                  0.031048476696014404,
+                  0.0074224695563316345,
+                  0.4504122734069824,
+                  0.23267625272274017
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.190857887268066,
+              "coordinate_std_mean": 0.02622489258646965,
+              "pairwise_cosine": 0.04719086363911629,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.033564284443855286,
+              "context_mean_row_l2_change": 0.26211151480674744,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 2.5204284611390904e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.3929247856140137,
+                "coordinate_std_mean": 0.03292121738195419,
+                "pairwise_cosine": 0.9985929131507874,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 9.198777198791504,
+                "coordinate_std_mean": 0.9392532110214233,
+                "pairwise_cosine": 0.06808009743690491,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.460397243499756,
+                "coordinate_std_mean": 0.07815878093242645,
+                "pairwise_cosine": 0.19764578342437744,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                810.0,
+                827.0,
+                845.0,
+                866.0,
+                924.0
+              ]
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.45933283571724187,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123460,
+          "training": {
+            "coefficient_MSE": 0.017566747963428497,
+            "coefficient_corr": 0.30963265895843506,
+            "elapsed_seconds": 46.59569636900051,
+            "epoch": 16,
+            "nonDEG_Huber_sum": 0.4735572040081024,
+            "selector_gradient_norm": 0.004543931223452091,
+            "signed_DEG_alignment": 1.5744003057479858,
+            "teacher_identity": 0.18280017375946045,
+            "total": 0.4244690537452698,
+            "train_fallback": 0.0,
+            "train_selected_mean": 210.28207397460938
+          },
+          "tune_PearsonDelta": 0.2699201381903531
+        },
+        "32": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123460/32/model.pt",
+          "checkpoint_sha256": "1e77d300a4508fce9781b52f02be026f757813df49f6a57f657bd3b170624c6c",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.7230514461899374,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.0810348987579346,
+                "coordinate_std_mean": 0.090009905397892,
+                "pairwise_cosine": 0.987186074256897,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.533929824829102,
+                "coordinate_std_mean": 0.9598729014396667,
+                "pairwise_cosine": 0.04727211222052574,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 8.129461288452148,
+                "coordinate_std_mean": 0.08169960230588913,
+                "pairwise_cosine": 0.12903882563114166,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                708.0,
+                733.5,
+                748.0,
+                778.0,
+                895.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.081889271736145,
+                "coordinate_std_mean": 0.09687406569719315,
+                "pairwise_cosine": 0.9851316809654236,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.212122917175293,
+                "coordinate_std_mean": 0.9626638889312744,
+                "pairwise_cosine": 0.03583674505352974,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 8.659452438354492,
+                "coordinate_std_mean": 0.08140529692173004,
+                "pairwise_cosine": 0.1313886046409607,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                711.0,
+                742.0,
+                765.0,
+                807.0,
+                894.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.264506071805954,
+                  0.026837270706892014,
+                  0.009220710955560207,
+                  0.5275267958641052,
+                  0.16996456682682037
+                ],
+                [
+                  0.20498526096343994,
+                  0.033892665058374405,
+                  0.008371899835765362,
+                  0.5036905407905579,
+                  0.2471150904893875
+                ],
+                [
+                  0.11130726337432861,
+                  0.01919560506939888,
+                  0.009004471823573112,
+                  0.3438200056552887,
+                  0.5147280693054199
+                ],
+                [
+                  0.2941477298736572,
+                  0.02798381820321083,
+                  0.008961698971688747,
+                  0.40188825130462646,
+                  0.2650739252567291
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.190857887268066,
+              "coordinate_std_mean": 0.02622489258646965,
+              "pairwise_cosine": 0.04719086363911629,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.09073229134082794,
+              "context_mean_row_l2_change": 0.5736042261123657,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 5.7275028666481376e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.0925897359848022,
+                "coordinate_std_mean": 0.08713603019714355,
+                "pairwise_cosine": 0.9880827069282532,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.425050735473633,
+                "coordinate_std_mean": 0.9534894227981567,
+                "pairwise_cosine": 0.05443404242396355,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 9.543639183044434,
+                "coordinate_std_mean": 0.07934398949146271,
+                "pairwise_cosine": 0.17667905986309052,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                711.0,
+                735.0,
+                754.0,
+                789.0,
+                882.0
+              ]
+            }
+          },
+          "epoch": 32,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123460,
+          "training": {
+            "coefficient_MSE": 0.015263478271663189,
+            "coefficient_corr": 0.2792559862136841,
+            "elapsed_seconds": 92.65080335399762,
+            "epoch": 32,
+            "nonDEG_Huber_sum": 0.5044494271278381,
+            "selector_gradient_norm": 0.004284312017261982,
+            "signed_DEG_alignment": 1.5506095886230469,
+            "teacher_identity": 0.10564315319061279,
+            "total": 0.33686327934265137,
+            "train_fallback": 0.0,
+            "train_selected_mean": 209.15350341796875
+          },
+          "tune_PearsonDelta": 0.2682599510304759
+        },
+        "8": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123460/8/model.pt",
+          "checkpoint_sha256": "d4ec54d9b6976121d0ad7cb56b7f280375ad65b55cf72c54faa0b6a2ee26cece",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.6383075933450603,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.8008475303649902,
+                "coordinate_std_mean": 0.024402346462011337,
+                "pairwise_cosine": 0.9992292523384094,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 8.553735733032227,
+                "coordinate_std_mean": 0.8828541040420532,
+                "pairwise_cosine": 0.16793975234031677,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 4.969499588012695,
+                "coordinate_std_mean": 0.07274913787841797,
+                "pairwise_cosine": 0.29169777035713196,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                918.0,
+                966.0,
+                979.0,
+                995.0,
+                1017.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.6285146474838257,
+                "coordinate_std_mean": 0.02357499487698078,
+                "pairwise_cosine": 0.9992747902870178,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 6.577396392822266,
+                "coordinate_std_mean": 0.879460334777832,
+                "pairwise_cosine": 0.1640983670949936,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.130460262298584,
+                "coordinate_std_mean": 0.07059166580438614,
+                "pairwise_cosine": 0.3338001072406769,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                918.0,
+                973.0,
+                990.0,
+                1003.0,
+                1013.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.2401394248008728,
+                  0.01945580169558525,
+                  0.0058663226664066315,
+                  0.5160446166992188,
+                  0.21654921770095825
+                ],
+                [
+                  0.27593231201171875,
+                  0.027290288358926773,
+                  0.005824774969369173,
+                  0.5346845388412476,
+                  0.1543235182762146
+                ],
+                [
+                  0.08993355184793472,
+                  0.007242425344884396,
+                  0.011155039072036743,
+                  0.2994728982448578,
+                  0.5902514457702637
+                ],
+                [
+                  0.31373435258865356,
+                  0.02429828606545925,
+                  0.006993129383772612,
+                  0.41339167952537537,
+                  0.23963794112205505
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.190857887268066,
+              "coordinate_std_mean": 0.02622489258646965,
+              "pairwise_cosine": 0.04719086363911629,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.024583471938967705,
+              "context_mean_row_l2_change": 0.21452727913856506,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 1.2841477655456401e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.8339685201644897,
+                "coordinate_std_mean": 0.0253598652780056,
+                "pairwise_cosine": 0.9991677403450012,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 6.75620698928833,
+                "coordinate_std_mean": 0.8690818548202515,
+                "pairwise_cosine": 0.1849329173564911,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.816280841827393,
+                "coordinate_std_mean": 0.06741839647293091,
+                "pairwise_cosine": 0.39454928040504456,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                911.0,
+                966.0,
+                980.0,
+                996.0,
+                1012.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123460,
+          "training": {
+            "coefficient_MSE": 0.023083260282874107,
+            "coefficient_corr": 0.37314140796661377,
+            "elapsed_seconds": 22.85389223799939,
+            "epoch": 8,
+            "nonDEG_Huber_sum": 0.43179208040237427,
+            "selector_gradient_norm": 0.007120201364159584,
+            "signed_DEG_alignment": 1.5781221389770508,
+            "teacher_identity": 0.34425970911979675,
+            "total": 0.6041014194488525,
+            "train_fallback": 0.0,
+            "train_selected_mean": 211.04806518554688
+          },
+          "tune_PearsonDelta": 0.27098831441270765
+        }
+      },
+      "123461": {
+        "16": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123461/16/model.pt",
+          "checkpoint_sha256": "5dfc732fc9d8dfe9448a6a7825e4b1464c118f2b5535ba3ba03e7db35dda9444",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.6960152004777217,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 2.333836793899536,
+                "coordinate_std_mean": 0.013156896457076073,
+                "pairwise_cosine": 0.9998006820678711,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.574897766113281,
+                "coordinate_std_mean": 0.9523134231567383,
+                "pairwise_cosine": 0.058247160166502,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.804524898529053,
+                "coordinate_std_mean": 0.08103150129318237,
+                "pairwise_cosine": 0.13798826932907104,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                852.0,
+                873.0,
+                882.0,
+                891.0,
+                917.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.9885919094085693,
+                "coordinate_std_mean": 0.013451317325234413,
+                "pairwise_cosine": 0.9997897744178772,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 8.958852767944336,
+                "coordinate_std_mean": 0.948319673538208,
+                "pairwise_cosine": 0.05773068219423294,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.521643161773682,
+                "coordinate_std_mean": 0.08074131608009338,
+                "pairwise_cosine": 0.1436990350484848,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                853.0,
+                877.0,
+                886.0,
+                894.0,
+                912.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.18390056490898132,
+                  0.0305720753967762,
+                  0.006821588147431612,
+                  0.3321591913700104,
+                  0.44460198283195496
+                ],
+                [
+                  0.15119820833206177,
+                  0.03347305580973625,
+                  0.0037117209285497665,
+                  0.378814160823822,
+                  0.430858314037323
+                ],
+                [
+                  0.2161792814731598,
+                  0.02343454398214817,
+                  0.00793500803411007,
+                  0.5268895626068115,
+                  0.22361703217029572
+                ],
+                [
+                  0.3526932895183563,
+                  0.02473842352628708,
+                  0.0065781120210886,
+                  0.2813341021537781,
+                  0.33271151781082153
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.374805450439453,
+              "coordinate_std_mean": 0.0258635263890028,
+              "pairwise_cosine": 0.042382001876831055,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.01330341026186943,
+              "context_mean_row_l2_change": 0.130353182554245,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 1.2197517207823694e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 2.402879476547241,
+                "coordinate_std_mean": 0.01348051242530346,
+                "pairwise_cosine": 0.9997894167900085,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 8.64062213897705,
+                "coordinate_std_mean": 0.9430629014968872,
+                "pairwise_cosine": 0.0688726156949997,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.660462856292725,
+                "coordinate_std_mean": 0.07925836741924286,
+                "pairwise_cosine": 0.17491412162780762,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                851.0,
+                874.0,
+                883.0,
+                891.0,
+                920.0
+              ]
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.4615435385637912,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123461,
+          "training": {
+            "coefficient_MSE": 0.017377477139234543,
+            "coefficient_corr": 0.3064796030521393,
+            "elapsed_seconds": 46.291566862000764,
+            "epoch": 16,
+            "nonDEG_Huber_sum": 0.46541595458984375,
+            "selector_gradient_norm": 0.004713413305580616,
+            "signed_DEG_alignment": 1.5897481441497803,
+            "teacher_identity": 0.18079690635204315,
+            "total": 0.4230992794036865,
+            "train_fallback": 0.0,
+            "train_selected_mean": 209.78976440429688
+          },
+          "tune_PearsonDelta": 0.2721002996977326
+        },
+        "32": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123461/32/model.pt",
+          "checkpoint_sha256": "fdad950e4b97c8a9f2d82fade6a50f7f349d34a78548e844c62d7dff7325d075",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.720354396432991,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.2776274681091309,
+                "coordinate_std_mean": 0.0450926199555397,
+                "pairwise_cosine": 0.9972654581069946,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.884438514709473,
+                "coordinate_std_mean": 0.9621370434761047,
+                "pairwise_cosine": 0.04956097528338432,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.884332656860352,
+                "coordinate_std_mean": 0.08121883869171143,
+                "pairwise_cosine": 0.13830417394638062,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                655.0,
+                716.0,
+                764.0,
+                822.5,
+                909.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.263128399848938,
+                "coordinate_std_mean": 0.045527052134275436,
+                "pairwise_cosine": 0.9971915483474731,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.908246040344238,
+                "coordinate_std_mean": 0.9635974168777466,
+                "pairwise_cosine": 0.0390356183052063,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 9.460650444030762,
+                "coordinate_std_mean": 0.08121736347675323,
+                "pairwise_cosine": 0.13738715648651123,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                656.0,
+                736.0,
+                801.0,
+                837.0,
+                909.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.17923729121685028,
+                  0.037870854139328,
+                  0.007259421516209841,
+                  0.34771737456321716,
+                  0.42597049474716187
+                ],
+                [
+                  0.18394237756729126,
+                  0.033454958349466324,
+                  0.007680632174015045,
+                  0.38897958397865295,
+                  0.3839978873729706
+                ],
+                [
+                  0.21543751657009125,
+                  0.02080906182527542,
+                  0.009958244860172272,
+                  0.45607537031173706,
+                  0.29577523469924927
+                ],
+                [
+                  0.3386346101760864,
+                  0.02526834048330784,
+                  0.008884157985448837,
+                  0.28906920552253723,
+                  0.3361991345882416
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.374805450439453,
+              "coordinate_std_mean": 0.0258635263890028,
+              "pairwise_cosine": 0.042382001876831055,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.04546627402305603,
+              "context_mean_row_l2_change": 0.4307476282119751,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 5.1796458137687296e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.2567460536956787,
+                "coordinate_std_mean": 0.04587734118103981,
+                "pairwise_cosine": 0.9971392154693604,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.696916580200195,
+                "coordinate_std_mean": 0.9570497274398804,
+                "pairwise_cosine": 0.053550250828266144,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 9.361983299255371,
+                "coordinate_std_mean": 0.07957899570465088,
+                "pairwise_cosine": 0.17228128015995026,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                657.0,
+                716.0,
+                773.0,
+                826.0,
+                901.0
+              ]
+            }
+          },
+          "epoch": 32,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123461,
+          "training": {
+            "coefficient_MSE": 0.0148738082498312,
+            "coefficient_corr": 0.2814114987850189,
+            "elapsed_seconds": 92.38082540599862,
+            "epoch": 32,
+            "nonDEG_Huber_sum": 0.5236204862594604,
+            "selector_gradient_norm": 0.003113504033535719,
+            "signed_DEG_alignment": 1.5898668766021729,
+            "teacher_identity": 0.10350918769836426,
+            "total": 0.33888816833496094,
+            "train_fallback": 0.0,
+            "train_selected_mean": 209.44918823242188
+          },
+          "tune_PearsonDelta": 0.2730766284053411
+        },
+        "8": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123461/8/model.pt",
+          "checkpoint_sha256": "6d7836ebc9551cf38a1de67f88165fa99078082ffbd21afbec271d251e8822f2",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.6317502928073723,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.8006782531738281,
+                "coordinate_std_mean": 0.013925980776548386,
+                "pairwise_cosine": 0.9997652769088745,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 8.001423835754395,
+                "coordinate_std_mean": 0.892565906047821,
+                "pairwise_cosine": 0.1646166443824768,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.052060604095459,
+                "coordinate_std_mean": 0.07379776239395142,
+                "pairwise_cosine": 0.2733861207962036,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                940.0,
+                994.0,
+                998.0,
+                1002.0,
+                1014.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 2.146164894104004,
+                "coordinate_std_mean": 0.013042367994785309,
+                "pairwise_cosine": 0.9997952580451965,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 7.289464950561523,
+                "coordinate_std_mean": 0.8917341828346252,
+                "pairwise_cosine": 0.16172745823860168,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.337611675262451,
+                "coordinate_std_mean": 0.0722854882478714,
+                "pairwise_cosine": 0.3042867183685303,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                940.0,
+                995.0,
+                999.0,
+                1001.0,
+                1012.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.2119847983121872,
+                  0.020639585331082344,
+                  0.0037294086068868637,
+                  0.30655738711357117,
+                  0.4551442563533783
+                ],
+                [
+                  0.1168012022972107,
+                  0.027580443769693375,
+                  0.0037111451383680105,
+                  0.3989230990409851,
+                  0.45103955268859863
+                ],
+                [
+                  0.23794053494930267,
+                  0.019869806244969368,
+                  0.008964204229414463,
+                  0.493492066860199,
+                  0.2377888411283493
+                ],
+                [
+                  0.37631192803382874,
+                  0.019636860117316246,
+                  0.005177111830562353,
+                  0.25471189618110657,
+                  0.34221765398979187
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.374805450439453,
+              "coordinate_std_mean": 0.0258635263890028,
+              "pairwise_cosine": 0.042382001876831055,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.013972016051411629,
+              "context_mean_row_l2_change": 0.12484504282474518,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 8.961556886788458e-06
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.6921626329421997,
+                "coordinate_std_mean": 0.014561865478754044,
+                "pairwise_cosine": 0.9997414946556091,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 6.93477201461792,
+                "coordinate_std_mean": 0.8827931880950928,
+                "pairwise_cosine": 0.17685216665267944,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.851302623748779,
+                "coordinate_std_mean": 0.06867317110300064,
+                "pairwise_cosine": 0.37380221486091614,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                940.0,
+                994.0,
+                998.0,
+                1002.0,
+                1014.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123461,
+          "training": {
+            "coefficient_MSE": 0.024719376116991043,
+            "coefficient_corr": 0.37972235679626465,
+            "elapsed_seconds": 22.649919349998527,
+            "epoch": 8,
+            "nonDEG_Huber_sum": 0.42502206563949585,
+            "selector_gradient_norm": 0.007006562314927578,
+            "signed_DEG_alignment": 1.5972650051116943,
+            "teacher_identity": 0.35601505637168884,
+            "total": 0.6206555962562561,
+            "train_fallback": 0.0,
+            "train_selected_mean": 210.51446533203125
+          },
+          "tune_PearsonDelta": 0.271491668866958
+        }
+      },
+      "123462": {
+        "16": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123462/16/model.pt",
+          "checkpoint_sha256": "023e2254e6f8991103811be0e00a37f65003f5e419f5fc8d409bf4c9b0eb0aa9",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.69795576267454,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.1641207933425903,
+                "coordinate_std_mean": 0.056759707629680634,
+                "pairwise_cosine": 0.9955273866653442,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.914958953857422,
+                "coordinate_std_mean": 0.9459367990493774,
+                "pairwise_cosine": 0.06468794494867325,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.884090423583984,
+                "coordinate_std_mean": 0.07986084371805191,
+                "pairwise_cosine": 0.16294854879379272,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                727.0,
+                763.0,
+                793.0,
+                811.0,
+                862.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.176088809967041,
+                "coordinate_std_mean": 0.05111848562955856,
+                "pairwise_cosine": 0.9963940382003784,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.083723068237305,
+                "coordinate_std_mean": 0.9361921548843384,
+                "pairwise_cosine": 0.07336793094873428,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.031838417053223,
+                "coordinate_std_mean": 0.07878810167312622,
+                "pairwise_cosine": 0.18189990520477295,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                732.0,
+                758.0,
+                779.0,
+                801.0,
+                841.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.10245966166257858,
+                  0.020916016772389412,
+                  0.0070432210341095924,
+                  0.2940789759159088,
+                  0.5735575556755066
+                ],
+                [
+                  0.15794077515602112,
+                  0.030928555876016617,
+                  0.0076351710595190525,
+                  0.5179104208946228,
+                  0.2836405634880066
+                ],
+                [
+                  0.2360648512840271,
+                  0.018635833635926247,
+                  0.005445671267807484,
+                  0.44909948110580444,
+                  0.2888096570968628
+                ],
+                [
+                  0.22937524318695068,
+                  0.02502918429672718,
+                  0.00821578036993742,
+                  0.48621365427970886,
+                  0.2492215633392334
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 6.344906330108643,
+              "coordinate_std_mean": 0.026151258498430252,
+              "pairwise_cosine": 0.040985167026519775,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.05634771287441254,
+              "context_mean_row_l2_change": 0.5436158776283264,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 3.530436515575275e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.171414852142334,
+                "coordinate_std_mean": 0.057046934962272644,
+                "pairwise_cosine": 0.9954845905303955,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 9.49294376373291,
+                "coordinate_std_mean": 0.9310613870620728,
+                "pairwise_cosine": 0.08203480392694473,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.403866767883301,
+                "coordinate_std_mean": 0.07664048671722412,
+                "pairwise_cosine": 0.2268868237733841,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                732.0,
+                765.0,
+                793.0,
+                813.0,
+                858.0
+              ]
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.455717330287636,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123462,
+          "training": {
+            "coefficient_MSE": 0.01811942644417286,
+            "coefficient_corr": 0.3063754737377167,
+            "elapsed_seconds": 46.26324930700139,
+            "epoch": 16,
+            "nonDEG_Huber_sum": 0.479184627532959,
+            "selector_gradient_norm": 0.006861140485852957,
+            "signed_DEG_alignment": 1.5964186191558838,
+            "teacher_identity": 0.18337200582027435,
+            "total": 0.4272002577781677,
+            "train_fallback": 0.0,
+            "train_selected_mean": 210.34979248046875
+          },
+          "tune_PearsonDelta": 0.27334880892254176
+        },
+        "32": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123462/32/model.pt",
+          "checkpoint_sha256": "546b7f05cb97df807e34d061a14a145464807a9ed17b0d21cd89bfa2080792d3",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.7242213126988741,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.2314647436141968,
+                "coordinate_std_mean": 0.0798487663269043,
+                "pairwise_cosine": 0.9913946390151978,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.25545597076416,
+                "coordinate_std_mean": 0.9661012291908264,
+                "pairwise_cosine": 0.04364902153611183,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.819406509399414,
+                "coordinate_std_mean": 0.08174119889736176,
+                "pairwise_cosine": 0.1273861527442932,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                595.0,
+                664.0,
+                700.0,
+                728.0,
+                809.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.244266390800476,
+                "coordinate_std_mean": 0.07447917014360428,
+                "pairwise_cosine": 0.9925155639648438,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.369880676269531,
+                "coordinate_std_mean": 0.9613319635391235,
+                "pairwise_cosine": 0.04110274463891983,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 8.349632263183594,
+                "coordinate_std_mean": 0.0813189297914505,
+                "pairwise_cosine": 0.13254863023757935,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                607.0,
+                651.0,
+                682.0,
+                710.0,
+                807.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.11606629192829132,
+                  0.018149951472878456,
+                  0.007222925312817097,
+                  0.2982904613018036,
+                  0.5583258271217346
+                ],
+                [
+                  0.1568758487701416,
+                  0.030093004927039146,
+                  0.010257762856781483,
+                  0.5168161392211914,
+                  0.28401264548301697
+                ],
+                [
+                  0.21602630615234375,
+                  0.029413782060146332,
+                  0.004518461879342794,
+                  0.4425029158592224,
+                  0.30559399724006653
+                ],
+                [
+                  0.23423822224140167,
+                  0.023930398747324944,
+                  0.006958628538995981,
+                  0.46642664074897766,
+                  0.2665015459060669
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 6.344906330108643,
+              "coordinate_std_mean": 0.026151258498430252,
+              "pairwise_cosine": 0.040985167026519775,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.0795147567987442,
+              "context_mean_row_l2_change": 0.7380353808403015,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 6.645548273809254e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.2390172481536865,
+                "coordinate_std_mean": 0.07974864542484283,
+                "pairwise_cosine": 0.9914116263389587,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.175057411193848,
+                "coordinate_std_mean": 0.9564989805221558,
+                "pairwise_cosine": 0.05196358636021614,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 8.087508201599121,
+                "coordinate_std_mean": 0.07929769158363342,
+                "pairwise_cosine": 0.1764250099658966,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                607.0,
+                666.0,
+                704.0,
+                732.0,
+                804.0
+              ]
+            }
+          },
+          "epoch": 32,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123462,
+          "training": {
+            "coefficient_MSE": 0.015360726043581963,
+            "coefficient_corr": 0.2821100950241089,
+            "elapsed_seconds": 92.34788950700022,
+            "epoch": 32,
+            "nonDEG_Huber_sum": 0.5062317252159119,
+            "selector_gradient_norm": 0.003403889713808894,
+            "signed_DEG_alignment": 1.5984052419662476,
+            "teacher_identity": 0.10142715275287628,
+            "total": 0.3381127715110779,
+            "train_fallback": 0.0,
+            "train_selected_mean": 208.85459899902344
+          },
+          "tune_PearsonDelta": 0.269885408130245
+        },
+        "8": {
+          "arm": "full_ag",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": null,
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/full_ag/123462/8/model.pt",
+          "checkpoint_sha256": "4dcbdad889f2b7ee625dc76416333a9226bdb44e35252befc74cc156cf9580a9",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.6386192174160763,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.1667019128799438,
+                "coordinate_std_mean": 0.030574476346373558,
+                "pairwise_cosine": 0.9986401200294495,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 8.314339637756348,
+                "coordinate_std_mean": 0.8802886009216309,
+                "pairwise_cosine": 0.1755218803882599,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.536642551422119,
+                "coordinate_std_mean": 0.07467128336429596,
+                "pairwise_cosine": 0.25669264793395996,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                769.0,
+                798.0,
+                809.0,
+                820.0,
+                851.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.1742918491363525,
+                "coordinate_std_mean": 0.02755441702902317,
+                "pairwise_cosine": 0.998899519443512,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 7.2705159187316895,
+                "coordinate_std_mean": 0.8664444088935852,
+                "pairwise_cosine": 0.1930347979068756,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.304541110992432,
+                "coordinate_std_mean": 0.07292485237121582,
+                "pairwise_cosine": 0.2889553904533386,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                777.0,
+                796.0,
+                803.0,
+                813.0,
+                846.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.12205295264720917,
+                  0.020539836958050728,
+                  0.007234905380755663,
+                  0.2889959216117859,
+                  0.5592318177223206
+                ],
+                [
+                  0.15779320895671844,
+                  0.02277885004878044,
+                  0.005148584954440594,
+                  0.5469275116920471,
+                  0.2654072344303131
+                ],
+                [
+                  0.2466716468334198,
+                  0.02247185818850994,
+                  0.0037096955347806215,
+                  0.43806806206703186,
+                  0.28713420033454895
+                ],
+                [
+                  0.17122213542461395,
+                  0.022280778735876083,
+                  0.00600769929587841,
+                  0.5386275053024292,
+                  0.259917289018631
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 6.344906330108643,
+              "coordinate_std_mean": 0.026151258498430252,
+              "pairwise_cosine": 0.040985167026519775,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.03057309426367283,
+              "context_mean_row_l2_change": 0.29609042406082153,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 1.4338686014525592e-05
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.1586018800735474,
+                "coordinate_std_mean": 0.03193230181932449,
+                "pairwise_cosine": 0.9985101819038391,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 6.974086284637451,
+                "coordinate_std_mean": 0.8620963096618652,
+                "pairwise_cosine": 0.19897723197937012,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 5.538273334503174,
+                "coordinate_std_mean": 0.06922547519207001,
+                "pairwise_cosine": 0.3605956435203552,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                768.0,
+                798.0,
+                807.0,
+                821.0,
+                854.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "alphagenome",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": false,
+          "seed": 123462,
+          "training": {
+            "coefficient_MSE": 0.02227369323372841,
+            "coefficient_corr": 0.3734654188156128,
+            "elapsed_seconds": 22.66992949700216,
+            "epoch": 8,
+            "nonDEG_Huber_sum": 0.4220679700374603,
+            "selector_gradient_norm": 0.006573802791535854,
+            "signed_DEG_alignment": 1.60819411277771,
+            "teacher_identity": 0.34126585721969604,
+            "total": 0.6032726764678955,
+            "train_fallback": 0.0,
+            "train_selected_mean": 210.87503051757812
+          },
+          "tune_PearsonDelta": 0.2665604613131241
+        }
+      }
+    },
+    "raw_selected": {
+      "123460": {
+        "8": {
+          "arm": "raw_selected",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": {
+            "fit/coefficients": 0.0,
+            "fit/identity_z": 0.0,
+            "fit/student_query": 0.0,
+            "hold/coefficients": 0.0,
+            "hold/gene_delta": 0.0,
+            "hold/identity_z": 0.0,
+            "hold/student_query": 0.0,
+            "tune/coefficients": 0.0,
+            "tune/gene_delta": 0.0,
+            "tune/identity_z": 0.0,
+            "tune/student_query": 0.0
+          },
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/raw_selected/123460/8/model.pt",
+          "checkpoint_sha256": "4cddfe035115a3857dd84ccdcc33aacf4f015cafa0dd81ac8cc97889eb6f3d44",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.7163768836055958,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.5574737787246704,
+                "coordinate_std_mean": 0.010224048048257828,
+                "pairwise_cosine": 0.9998653531074524,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.345125198364258,
+                "coordinate_std_mean": 0.9281247854232788,
+                "pairwise_cosine": 0.09850776940584183,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.044605731964111,
+                "coordinate_std_mean": 0.08065079152584076,
+                "pairwise_cosine": 0.14744426310062408,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                956.0,
+                965.0,
+                968.0,
+                971.0,
+                983.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.8713696002960205,
+                "coordinate_std_mean": 0.00945071130990982,
+                "pairwise_cosine": 0.9998891353607178,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.071575164794922,
+                "coordinate_std_mean": 0.9299734830856323,
+                "pairwise_cosine": 0.08444586396217346,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.441051483154297,
+                "coordinate_std_mean": 0.08160630613565445,
+                "pairwise_cosine": 0.12279132008552551,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                956.0,
+                965.0,
+                967.0,
+                970.0,
+                980.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.3309749364852905,
+                  0.021328924223780632,
+                  0.004094315227121115,
+                  0.28235024213790894,
+                  0.3593069911003113
+                ],
+                [
+                  0.31219586730003357,
+                  0.023957474157214165,
+                  0.0046612597070634365,
+                  0.2815244197845459,
+                  0.3757164180278778
+                ],
+                [
+                  0.29842180013656616,
+                  0.021969269961118698,
+                  0.0038157652597874403,
+                  0.2841207683086395,
+                  0.38972780108451843
+                ],
+                [
+                  0.3518208861351013,
+                  0.025804322212934494,
+                  0.004301009234040976,
+                  0.26934924721717834,
+                  0.346780002117157
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.190857887268066,
+              "coordinate_std_mean": 0.02622489258646965,
+              "pairwise_cosine": 0.04719086363911629,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.010211458429694176,
+              "context_mean_row_l2_change": 0.09699748456478119,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 7.558344805147499e-06
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.44801926612854,
+                "coordinate_std_mean": 0.010610280558466911,
+                "pairwise_cosine": 0.999850869178772,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 10.196430206298828,
+                "coordinate_std_mean": 0.9056351184844971,
+                "pairwise_cosine": 0.12995347380638123,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.086903095245361,
+                "coordinate_std_mean": 0.0784035176038742,
+                "pairwise_cosine": 0.1912439465522766,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                957.0,
+                965.0,
+                968.0,
+                971.0,
+                981.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "hold_PearsonDelta": 0.545833110613884,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "raw",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": true,
+          "seed": 123460,
+          "training": null,
+          "tune_PearsonDelta": 0.33205145743036807
+        }
+      },
+      "123461": {
+        "8": {
+          "arm": "raw_selected",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": {
+            "fit/coefficients": 0.0,
+            "fit/identity_z": 0.0,
+            "fit/student_query": 0.0,
+            "hold/coefficients": 0.0,
+            "hold/gene_delta": 0.0,
+            "hold/identity_z": 0.0,
+            "hold/student_query": 0.0,
+            "tune/coefficients": 0.0,
+            "tune/gene_delta": 0.0,
+            "tune/identity_z": 0.0,
+            "tune/student_query": 0.0
+          },
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/raw_selected/123461/8/model.pt",
+          "checkpoint_sha256": "5033aff84b841cdc8cba6e36aadba88ef85880c6121cff2bdc9476a593ec8ccc",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.7150439376813124,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 1.686517357826233,
+                "coordinate_std_mean": 0.010042654350399971,
+                "pairwise_cosine": 0.9998813271522522,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.573925018310547,
+                "coordinate_std_mean": 0.9330621361732483,
+                "pairwise_cosine": 0.08877421915531158,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.805125713348389,
+                "coordinate_std_mean": 0.08152657002210617,
+                "pairwise_cosine": 0.12830932438373566,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                899.0,
+                907.0,
+                910.0,
+                912.0,
+                922.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 1.9170349836349487,
+                "coordinate_std_mean": 0.009046969935297966,
+                "pairwise_cosine": 0.9999048113822937,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.269912719726562,
+                "coordinate_std_mean": 0.9328614473342896,
+                "pairwise_cosine": 0.07682652771472931,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.76010799407959,
+                "coordinate_std_mean": 0.08301734924316406,
+                "pairwise_cosine": 0.09344425797462463,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                899.0,
+                908.0,
+                910.0,
+                912.0,
+                918.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.3338336944580078,
+                  0.030436763539910316,
+                  0.005704063922166824,
+                  0.3120250105857849,
+                  0.31605589389801025
+                ],
+                [
+                  0.27180707454681396,
+                  0.023484762758016586,
+                  0.005457486025989056,
+                  0.23976853489875793,
+                  0.45753759145736694
+                ],
+                [
+                  0.3439174294471741,
+                  0.02286607027053833,
+                  0.005470650270581245,
+                  0.2712797522544861,
+                  0.3545215129852295
+                ],
+                [
+                  0.34009864926338196,
+                  0.020086387172341347,
+                  0.005389081779867411,
+                  0.2014070302248001,
+                  0.431074321269989
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 7.374805450439453,
+              "coordinate_std_mean": 0.0258635263890028,
+              "pairwise_cosine": 0.042382001876831055,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.00995703600347042,
+              "context_mean_row_l2_change": 0.09909012168645859,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 6.335408215818461e-06
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 1.5798072814941406,
+                "coordinate_std_mean": 0.010183789767324924,
+                "pairwise_cosine": 0.999876081943512,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.696879386901855,
+                "coordinate_std_mean": 0.9157532453536987,
+                "pairwise_cosine": 0.1080828458070755,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 8.203575134277344,
+                "coordinate_std_mean": 0.08073274791240692,
+                "pairwise_cosine": 0.14485888183116913,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                901.0,
+                908.0,
+                910.0,
+                912.0,
+                919.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "hold_PearsonDelta": 0.5601703789146141,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "raw",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": true,
+          "seed": 123461,
+          "training": null,
+          "tune_PearsonDelta": 0.32961039465600916
+        }
+      },
+      "123462": {
+        "8": {
+          "arm": "raw_selected",
+          "base_arm": "sparse_adapert",
+          "baseline_exact_replay": {
+            "fit/coefficients": 0.0,
+            "fit/identity_z": 0.0,
+            "fit/student_query": 0.0,
+            "hold/coefficients": 0.0,
+            "hold/gene_delta": 0.0,
+            "hold/identity_z": 0.0,
+            "hold/student_query": 0.0,
+            "tune/coefficients": 0.0,
+            "tune/gene_delta": 0.0,
+            "tune/identity_z": 0.0,
+            "tune/student_query": 0.0
+          },
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1/runs/raw_selected/123462/8/model.pt",
+          "checkpoint_sha256": "dc45ce5d0d976810bf4da7209d371f91bdb89483e2548614fe483c2568d42c54",
+          "diagnostics": {
+            "FIT_loo_coefficient_rowcorr": 0.7143280006455828,
+            "fit": {
+              "context": {
+                "centered_stable_rank": 2.291515588760376,
+                "coordinate_std_mean": 0.015301969833672047,
+                "pairwise_cosine": 0.9997292160987854,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 12.587034225463867,
+                "coordinate_std_mean": 0.9284758567810059,
+                "pairwise_cosine": 0.10187782347202301,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 6.952437877655029,
+                "coordinate_std_mean": 0.0796954333782196,
+                "pairwise_cosine": 0.1671178787946701,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                925.0,
+                946.0,
+                950.0,
+                953.0,
+                963.0
+              ]
+            },
+            "hold": {
+              "context": {
+                "centered_stable_rank": 2.819077253341675,
+                "coordinate_std_mean": 0.013978954404592514,
+                "pairwise_cosine": 0.999776303768158,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 11.344141960144043,
+                "coordinate_std_mean": 0.9206547737121582,
+                "pairwise_cosine": 0.10265640914440155,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.676820755004883,
+                "coordinate_std_mean": 0.08138959109783173,
+                "pairwise_cosine": 0.12856680154800415,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                925.0,
+                947.0,
+                950.0,
+                954.0,
+                963.0
+              ]
+            },
+            "relations": {
+              "inactive_mass_max": 0.0,
+              "mean_weights_by_layer": [
+                [
+                  0.3416803181171417,
+                  0.023178743198513985,
+                  0.007091744802892208,
+                  0.28575605154037476,
+                  0.3403485417366028
+                ],
+                [
+                  0.32457980513572693,
+                  0.027475252747535706,
+                  0.005498083308339119,
+                  0.2999662756919861,
+                  0.3405360281467438
+                ],
+                [
+                  0.332304984331131,
+                  0.022169118747115135,
+                  0.004391330294311047,
+                  0.27205154299736023,
+                  0.36713850498199463
+                ],
+                [
+                  0.364095538854599,
+                  0.020145555958151817,
+                  0.005983917508274317,
+                  0.22602377831935883,
+                  0.3818066418170929
+                ]
+              ],
+              "order": [
+                "ppi",
+                "grn",
+                "grn_reverse",
+                "go",
+                "depmap"
+              ]
+            },
+            "signed_target_projection": {
+              "centered_stable_rank": 6.344906330108643,
+              "coordinate_std_mean": 0.026151258498430252,
+              "pairwise_cosine": 0.040985167026519775,
+              "zero_norm_rows": 0
+            },
+            "trained_semantic_sensitivity": {
+              "context_mean_coordinate_std": 0.015198754146695137,
+              "context_mean_row_l2_change": 0.15149760246276855,
+              "intervention": "cyclically permute GenePT rows with encoded graph held fixed",
+              "probability_mean_absolute_change": 8.31572924653301e-06
+            },
+            "tune": {
+              "context": {
+                "centered_stable_rank": 2.044983386993408,
+                "coordinate_std_mean": 0.015496165491640568,
+                "pairwise_cosine": 0.9997187256813049,
+                "zero_norm_rows": 0
+              },
+              "fallback_fraction": 0.0,
+              "identity": {
+                "centered_stable_rank": 13.18329906463623,
+                "coordinate_std_mean": 0.9077944159507751,
+                "pairwise_cosine": 0.12653151154518127,
+                "zero_norm_rows": 0
+              },
+              "query": {
+                "centered_stable_rank": 7.618811130523682,
+                "coordinate_std_mean": 0.07750308513641357,
+                "pairwise_cosine": 0.20989052951335907,
+                "zero_norm_rows": 0
+              },
+              "selected_count_quantiles": [
+                925.0,
+                946.0,
+                951.0,
+                954.0,
+                962.0
+              ]
+            }
+          },
+          "epoch": 8,
+          "hold_PearsonDelta": 0.5496857509279411,
+          "repair_config": {
+            "base_arm": "sparse_adapert",
+            "freeze_delta_projection": true,
+            "node_initializer": "raw",
+            "sampler_noise_enabled": true
+          },
+          "reused_weights": true,
+          "seed": 123462,
+          "training": null,
+          "tune_PearsonDelta": 0.3303134649025831
+        }
+      }
+    }
+  },
+  "new_fits": 3,
+  "paired_hold_uncertainty": {
+    "full_ag": {
+      "bootstrap_draws": 2000,
+      "caveat": "Only three student seeds; teacher and split fixed. These intervals are descriptive, omit model-selection uncertainty, and do not make repeatedly observed HOLD an independent test.",
+      "ci95_crossed_seed_and_perturbation": [
+        -0.11069595158876479,
+        -0.07570001503921553
+      ],
+      "ci95_perturbations_given_three_seeds": [
+        -0.10935300577137562,
+        -0.07777143473530339
+      ],
+      "ci95_seeds_given_fixed_perturbations": [
+        -0.09862684035082296,
+        -0.08650027489664204
+      ],
+      "excluded_perturbations": 0,
+      "mean_paired_delta": -0.09303184529592336,
+      "n_perturbations": 273,
+      "n_seeds": 3
+    }
+  },
+  "production_promotion": false,
+  "selection": {
+    "canonical_seed": 123460,
+    "contrasts": {
+      "full_ag": {
+        "comparator": "raw_selected",
+        "eligible": false,
+        "mean_TUNE_gain": -0.058868690059444305,
+        "seed_wins": 0
+      }
+    },
+    "epoch_selection_policy": "New-arm maximum mean TUNE over 8/16/32; each cached comparator epoch is already frozen",
+    "epochs": {
+      "full_ag": 16,
+      "raw_selected": 8
+    },
+    "github_sha": "895e8247ec6471c0f2b4bc5670bd19703e26c4bc",
+    "hold_truth_opened": false,
+    "mean_TUNE": {
+      "full_ag": 0.27178974893687585,
+      "raw_selected": 0.33065843899632014
+    },
+    "production_promotion": false,
+    "run_id": "36182255582",
+    "selected_arm": null,
+    "source_run": "/home/machina/rico-controlstate-stopping-experiment/sparse_hetero_panel/36174478400-1",
+    "specs": {
+      "full_ag": {
+        "base_arm": "sparse_adapert",
+        "freeze_delta_projection": true,
+        "node_initializer": "alphagenome",
+        "sampler_noise_enabled": true
+      }
+    }
+  }
+}
