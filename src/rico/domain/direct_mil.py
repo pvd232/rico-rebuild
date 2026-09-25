@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import io
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,9 +35,11 @@ LEARNING_RATE = 1.0e-3
 WEIGHT_DECAY = 1.0e-4
 GRAD_CLIP = 5.0
 DONOR_TEMPERATURE = 0.10
+TRAINING_TEMPERATURE = 0.06
+TRAINING_FAMILY_WEIGHT = 0.0
 INFERENCE_FAMILY_WEIGHT = 12.0
 DONOR_SUPPORT = 1_427
-COEFFICIENT_CORR_WEIGHT = 0.20
+COEFFICIENT_CORR_WEIGHT = 0.0
 IDENTITY_MSE_WEIGHT = 1.0
 MEMORY_RIDGE = 1.0
 MEMORY_NEIGHBOR_COUNT = 4
@@ -120,6 +125,25 @@ class DirectMILTrainResult:
     best_epoch: int
     best_score: float
     optimizer_state: dict[str, Any]
+    audit: dict[str, Any]
+
+
+def _torch_state_dict_sha256(state: dict[str, Any]) -> str:
+    """Return the historical stable Torch state-dictionary digest."""
+    buffer = io.BytesIO()
+    torch.save({str(key): value for key, value in sorted(state.items())}, buffer)
+    return hashlib.sha256(buffer.getvalue()).hexdigest()
+
+
+def _torch_rng_state_sha256(device: torch.device) -> str:
+    """Hash CPU/CUDA RNG state without advancing it."""
+    digest = hashlib.sha256()
+    digest.update(torch.get_rng_state().detach().cpu().numpy().tobytes())
+    if torch.cuda.is_available():
+        for state in torch.cuda.get_rng_state_all():
+            digest.update(state.detach().cpu().numpy().tobytes())
+    digest.update(str(torch.device(device)).encode("utf-8"))
+    return digest.hexdigest()
 
 
 def fit_standardize(reference: np.ndarray, value: np.ndarray) -> np.ndarray:
@@ -144,10 +168,11 @@ def direct_mil_logits(
     donor_family: torch.Tensor,
     *,
     family_weight: float,
+    temperature: float = DONOR_TEMPERATURE,
     self_donor_index: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Build the donor logits shared by training and inference."""
-    logits = normalized_dot(query_identity, donor_identity) / DONOR_TEMPERATURE
+    """Build donor logits with independently specified train/inference temperature."""
+    logits = normalized_dot(query_identity, donor_identity) / float(temperature)
     logits = logits + float(family_weight) * normalized_dot(query_family, donor_family)
     if self_donor_index is not None:
         rows = torch.arange(logits.shape[0], device=logits.device)
@@ -521,6 +546,7 @@ def _predict(
     split: str,
     *,
     family_weight: float,
+    temperature: float = DONOR_TEMPERATURE,
     device: torch.device,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     student = torch.as_tensor(
@@ -548,6 +574,7 @@ def _predict(
         family,
         donor_family,
         family_weight=family_weight,
+        temperature=temperature,
         self_donor_index=self_index,
     )
     return identity, coefficient_readout(logits, memory)
@@ -560,9 +587,11 @@ def train_direct_mil_student(
     device: torch.device,
     record_score: Any,
 ) -> DirectMILTrainResult:
-    """Train and TUNE-select one student through the configured retrieval scorer."""
+    """Train with the historical student scorer and TUNE-select its checkpoint."""
     configure_reproducible_torch(SEED + MODEL_SEED_OFFSET, device)
+    pre_constructor_rng_sha256 = _torch_rng_state_sha256(device)
     model = DirectMILStudent(arrays.student_feature["fit"].shape[1]).to(device)
+    initial_state_sha256 = _torch_state_dict_sha256(model.state_dict())
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=LEARNING_RATE,
@@ -589,6 +618,7 @@ def train_direct_mil_student(
     best_score = -math.inf
     best_epoch = 0
     best_state: dict[str, torch.Tensor] | None = None
+    best_optimizer_state: dict[str, Any] | None = None
     history: list[dict[str, float]] = []
     n = int(student_fit.shape[0])
 
@@ -606,6 +636,7 @@ def train_direct_mil_student(
                 family_fit[idx],
                 family_fit,
                 family_weight=training_family_weight,
+                temperature=TRAINING_TEMPERATURE,
                 self_donor_index=idx,
             )
             prediction = coefficient_readout(logits, memory)
@@ -633,6 +664,7 @@ def train_direct_mil_student(
                 arrays,
                 "fit",
                 family_weight=training_family_weight,
+                temperature=TRAINING_TEMPERATURE,
                 device=device,
             )
             _, tune_prediction = _predict(
@@ -640,6 +672,7 @@ def train_direct_mil_student(
                 arrays,
                 "tune",
                 family_weight=training_family_weight,
+                temperature=TRAINING_TEMPERATURE,
                 device=device,
             )
         fit_score = rowwise_mean_correlation(
@@ -665,10 +698,13 @@ def train_direct_mil_student(
                 name: value.detach().cpu().clone()
                 for name, value in model.state_dict().items()
             }
+            best_optimizer_state = copy.deepcopy(optimizer.state_dict())
 
-    if best_state is None:
+    if best_state is None or best_optimizer_state is None:
         raise DirectMILInputError("training emitted no selected checkpoint")
-    optimizer_state = optimizer.state_dict()
+    optimizer_state = best_optimizer_state
+    selected_state_sha256 = _torch_state_dict_sha256(best_state)
+    selected_optimizer_state_sha256 = _torch_state_dict_sha256(best_optimizer_state)
     model.load_state_dict(best_state)
     model.eval()
     return DirectMILTrainResult(
@@ -677,6 +713,15 @@ def train_direct_mil_student(
         best_epoch=best_epoch,
         best_score=best_score,
         optimizer_state=optimizer_state,
+        audit={
+            "pre_constructor_rng_sha256": pre_constructor_rng_sha256,
+            "initial_state_sha256": initial_state_sha256,
+            "selected_state_sha256": selected_state_sha256,
+            "selected_optimizer_state_sha256": selected_optimizer_state_sha256,
+            "training_temperature": TRAINING_TEMPERATURE,
+            "training_family_weight": float(training_family_weight),
+            "coefficient_corr_weight": COEFFICIENT_CORR_WEIGHT,
+        },
     )
 
 
