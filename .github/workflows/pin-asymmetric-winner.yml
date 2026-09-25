@@ -1,0 +1,40 @@
+name: Pin and replay historical asymmetric winner (no training)
+on:
+  push:
+    branches: [freeze/asymmetric-winner-20260925]
+    paths: [.github/workflows/pin-asymmetric-winner.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pin:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/frozen_asymmetric_winner/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: f7203a6ed6967f9595b3d609e9ef7d3a991d2b49
+          path: historical-code
+      - name: Preserve existing weights and exact original inputs
+        run: /home/machina/rico/.venv/bin/python -u tools/freeze_asymmetric_winner.py export --output "$OUT"
+      - name: Fresh-process replay against original scored predictions
+        run: /home/machina/rico/.venv/bin/python -u tools/freeze_asymmetric_winner.py verify --output "$OUT"
+      - name: Pin and verify immutable Viper Cloud bundle
+        run: /home/machina/rico/.venv/bin/python -u tools/freeze_asymmetric_winner.py publish --output "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asymmetric-winner-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
+          if-no-files-found: error
