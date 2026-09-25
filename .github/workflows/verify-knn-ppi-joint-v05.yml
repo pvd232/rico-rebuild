@@ -1,0 +1,124 @@
+name: Verify KNN PPI v05 results
+on:
+  push:
+    branches: [paper/knn-ppi-joint-identity-v05]
+    paths: [.github/workflows/verify-knn-ppi-joint-v05.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      STUDY: /home/machina/rico-controlstate-stopping-experiment/knn_ppi_joint_identity_v05/36080426527
+      VERIFY: /home/machina/rico-controlstate-stopping-experiment/knn_ppi_joint_identity_v05/verification-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check digests and replay every trained checkpoint
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          import torch
+          from rico.domain.hopfield import HopfieldEncoder, configure_reproducible_torch
+          from rico.domain.joint_identity_response import ResidualPriorIdentity, SpectralResponseRefiner
+          from rico.experiments.joint_identity_response_v05 import (
+              sha, write_json, load_data, episode, assemble, evaluate, correlation, retrieval_weights, REGIMES,
+          )
+          study=Path(os.environ['STUDY']); out=Path(os.environ['VERIFY']); out.mkdir(parents=True, exist_ok=True)
+          receipt=json.loads((study/'resolved_artifact_spec.json').read_text())
+          checked=0; log_snapshot={}
+          for name,digest in receipt['outputs'].items():
+              actual=sha(study/name)
+              if name=='execution.log':
+                  log_snapshot={'snapshot_sha256':digest,'final_sha256':actual,
+                    'explanation':'Training receipt captured the tee log before the final summary line; final digest is bound here.'}
+              else:
+                  assert actual==digest,(name,actual,digest)
+                  checked+=1
+          for item in receipt['inputs'].values():
+              assert sha(Path(item['path']))==item['sha256'],item['path']
+          device=torch.device('cuda')
+          data=load_data(device,out)
+          with np.load(study/'frozen_graph_and_normalization.npz',allow_pickle=False) as old, np.load(out/'frozen_graph_and_normalization.npz',allow_pickle=False) as new:
+              assert old.files==new.files
+              for key in old.files: assert np.array_equal(old[key],new[key]),key
+          replay=[]; curves=[]; paired={}
+          for seed in (123457,123458,123459):
+              configure_reproducible_torch(seed,device,fast_cuda=True)
+              folder=study/str(seed)
+              checkpoint=torch.load(folder/'baseline.pt',map_location=device,weights_only=False)
+              adapter=HopfieldEncoder(192,384,128).to(device); adapter.load_state_dict(checkpoint['adapter'])
+              best,_=evaluate(adapter,data['features']['fit'],data['features']['tune'],data)
+              assert abs(best['tune_pd']-checkpoint['best']['tune_pd'])<1e-7
+              replay.append({'seed':seed,'name':'baseline','tune_pd':best['tune_pd']})
+              def vector(fit,tune,selected):
+                  with torch.no_grad():
+                      reg=next(r for r in REGIMES if r[0]==selected['regime'])
+                      w=retrieval_weights(adapter(tune)@adapter(fit).T,selected['topk'],reg)
+                      return correlation(w@data['values']+data['shift'],data['truth']).cpu().numpy()
+              paired.setdefault('baseline',[]).append(vector(data['features']['fit'],data['features']['tune'],checkpoint['best']))
+              graph_checkpoint=torch.load(folder/'graph.pt',map_location=device,weights_only=False)
+              graph=SpectralResponseRefiner().to(device); graph.load_state_dict(graph_checkpoint['graph'])
+              with torch.no_grad():
+                  pred=episode(data,data['ridge'],data['support'],graph)
+                  fit,tune=assemble(data,pred,data['ridge'])
+                  best,_=evaluate(adapter,fit,tune,data)
+              assert abs(best['tune_pd']-graph_checkpoint['best']['tune_pd'])<1e-7
+              replay.append({'seed':seed,'name':'graph','tune_pd':best['tune_pd']})
+              for objective in ('kl','reconstruction'):
+                  for learned in (False,True):
+                      name=('joint_residual_identity_' if learned else 'joint_fixed_ridge_')+objective
+                      checkpoint=torch.load(folder/(name+'.pt'),map_location=device,weights_only=False)
+                      adapter.load_state_dict(checkpoint['adapter']); graph.load_state_dict(checkpoint['graph'])
+                      identity=data['ridge']
+                      if learned:
+                          model=ResidualPriorIdentity(data['widths']).to(device); model.load_state_dict(checkpoint['identity'])
+                          with torch.no_grad(): identity=model(data['views'],data['ridge'])
+                      with torch.no_grad():
+                          pred=episode(data,identity,data['support'],graph)
+                          with np.load(folder/(name+'_identity_and_response.npz'),allow_pickle=False) as z:
+                              torch.testing.assert_close(identity,torch.as_tensor(z['identity'],device=device),rtol=1e-6,atol=1e-7)
+                              torch.testing.assert_close(pred,torch.as_tensor(z['response64'],device=device),rtol=1e-6,atol=1e-7)
+                          fit,tune=assemble(data,pred,identity)
+                          best,_=evaluate(adapter,fit,tune,data)
+                      assert abs(best['tune_pd']-checkpoint['best']['tune_pd'])<1e-7
+                      replay.append({'seed':seed,'name':name,'tune_pd':best['tune_pd']})
+                      paired.setdefault(name,[]).append(vector(fit,tune,checkpoint['best']))
+                      row=json.loads((folder/(name+'.json')).read_text())
+                      curves.append({'seed':seed,'name':name,'selected_epoch':row['best']['epoch'],
+                        'initial_tune':row['history'][0]['best']['tune_pd'],
+                        'final_epoch_tune':row['history'][-1]['best']['tune_pd']})
+          rng=np.random.default_rng(718)
+          boot_indices=rng.integers(0,data['nt'],size=(5000,data['nt']))
+          comparisons=[]
+          for a,b in (('joint_fixed_ridge_reconstruction','baseline'),
+                      ('joint_residual_identity_reconstruction','joint_fixed_ridge_reconstruction')):
+              delta=np.stack(paired[a]).mean(0)-np.stack(paired[b]).mean(0)
+              interval=np.quantile(delta[boot_indices].mean(1),[.025,.975]).tolist()
+              comparisons.append({'a':a,'b':b,'paired_tune_delta':float(delta.mean()),
+                'conditional_perturbation_bootstrap_95pct':interval,
+                'caveat':'Descriptive TUNE-only interval conditional on selected models, not selection-adjusted or independent test evidence.'})
+          final={'status':'verified','study_run_id':36080426527,'study_commit':receipt['repository_commit'],
+            'verification_run_id':os.environ['GITHUB_RUN_ID'],'checked_nonlog_output_digests':checked,
+            'checked_inputs':len(receipt['inputs']),'checkpoint_replays':replay,
+            'hold_response_arrays_read':0,'source_spec_sha256':'51a18fe7b5f5a3baa484b2fb1e8620acb2ce6ca3576bd3c3c352e012b7af2ec2',
+            'source_spec_filename':'Biologically_Grounded_Graph_Encoder_Design_Specification_v0.5.md',
+            'source_spec_frontmatter_version':'0.4','original_receipt_sha256':sha(study/'resolved_artifact_spec.json'),
+            'execution_log_digest_finalization':log_snapshot,'learning_curves':curves,'paired_comparisons':comparisons}
+          write_json(out/'verified_receipt.json',final)
+          print('V05_VERIFIED',json.dumps(final,sort_keys=True),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: knn-ppi-v05-verification-${{ github.run_id }}
+          path: ${{ env.VERIFY }}
+          if-no-files-found: error
