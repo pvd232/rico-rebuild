@@ -1,0 +1,117 @@
+{
+  "alignment": {
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "mil_lock_sha256": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
+    },
+    "status": "exact_shared_MIL_inputs"
+  },
+  "arms": {
+    "response_x0.25": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 0.25,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    }
+  },
+  "artifact_sha256": {
+    "alignment.json": "6c65fd68347bb0ba7e2022f34b1ed42b306a0423bc5300508687fd27e874e750",
+    "campaign/REPORT.md": "236e98f9279e511896d98beda5b24521df37c3bba56f0fa1b79f66707085ca3f",
+    "campaign/cloud_snapshot.ref.json": "ddca3abe027994dbd0d0b052ac10b390b4d198a18ea73107c87f4c37365802bc",
+    "campaign/experiment_spec.json": "c547271b167334ee13d573b2f8091251581a83b8df4c4f81147b000173aef848",
+    "campaign/experiment_spec.yaml": "3a1b62641d4e177d0b91cbf011b472deefa5cc5ed50a1eab6c59e8da881745a4",
+    "campaign/frozen.json": "4a4d3abb15569809574d066f9dfdd2d14a84a56fa3764d07f74aa4a97cc42402",
+    "campaign/summary.json": "a63784615485b797ea6e5c210cc4b03096768a06d02269c09e89c9f8bebe9018",
+    "campaign/tune_ranking.json": "5983246bb4352bfe4bcc5c2b6620ca6367cdeca3a5282d91a43d749819cca7ca",
+    "campaign/verified.json": "34fbf6537a71dd2ddd55cda9c573fc34beca807063fd937f10059b1eb20e9458",
+    "checkpoints/response_x0.25/123457.pt": "70feb841db77a6cc8d65c0fe838f55a2e7d51c365c350d8b087e3bdb557920d0",
+    "checkpoints/response_x0.25/123458.pt": "e7ffbc6c41ded9ad9753d32657ac4747c2f173d39dd6b7d44f859e26440b51e4",
+    "checkpoints/response_x0.25/123459.pt": "3593eb5d9fbb05708026adb51b0456bed13b42fd2e5f623a8ebc1b31b206b7a9",
+    "code/asymmetric_calibrated.py": "c07143e213a42976ac8d2ae9e59fd578a00be7ae34e7e85d30c671ae62c9d065",
+    "code/freeze_recovered_asymmetric.py": "347affd3855cb66965bc409218d81b24f6d62e339634ba73cad09de8629d1e65",
+    "code/model.py": "7d50814e51c8033711a909ef1062e3d9b352b7321255fbfb36e5306e72bfbcd9",
+    "code/recover_asymmetric_clean.py": "13e6fa5113b1351674bcc512a11259995a6af3c1ddced649ce6d0cc1e6d5daad",
+    "history_123457.json": "d4939a6a29a6193d05b1e91b7dc9219b120842806c703790fb322afec7dcdd37",
+    "history_123458.json": "8efd0d4e8effcb78f6d14e1008a3a3b13f529a33fbbdcf39f2ee6fa79dad84ad",
+    "history_123459.json": "9aed5fe5c0775dbe838b9cc69ae91c667c6b8061fbc8184718f9d45af2923804",
+    "inference.npz": "75bd57e1dd1706274640ad92e1bd81d6942df053baa61b644ecccf107f7394a0",
+    "predictions_123457.npz": "66dddc6bff3775deca35b5ee29c403e58d082bf3ff24958dfea15694fb59c477",
+    "predictions_123458.npz": "a0d45782cca8837ddd73dde5da017c59b4b9f0afe34ebff1517a8680e1a187f8",
+    "predictions_123459.npz": "b63475d7c6b4917db6d8bd8cbbaf4d5f12179aa4289759ac792f7277d79316e8",
+    "queries.npz": "c7315d3f9f90b028e233412bbf9b27253d84e9bca621e5c5b06b9ed5c13bfe9a",
+    "scores_123457.npz": "ecc1056111d51e375ae9851b94d5d8372ea43736bf17791a05394f44ef887fc0",
+    "scores_123458.npz": "eb69a8c5eaeed11423314bc3accded25dad1e5782c8646c561dc2f232686460a",
+    "scores_123459.npz": "29269bf12d300ec00fec82c0c9946a9daaebbbc0a944dde99c5e184027949223",
+    "selection.json": "8c99658e15779ba1b028303519ba4c2809258431f7b17aad2cd1934e514fb009",
+    "shared_mil/clean_graph_source_receipt.json": "f796ac2444df63097972840b616c498020d59f4c996a523b47753b31ed850f0d",
+    "shared_mil/control_state.json": "140a5ab1a89e99bc5bd1c8364b323bf0e59e113d9fe588b8199cd7bf4683abf9",
+    "shared_mil/control_state.npz": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "shared_mil/ctrl19_holdout.json": "4cbd94fb0d2224cd83f815e1637413e07515de28f611516e21c8408aad1f8394",
+    "shared_mil/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "shared_mil/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "shared_mil/family64_source_contract.json": "25c84cdb09ec88cb690a05f66bffdd829847e8590388b77f3f10821b80f92cbb",
+    "shared_mil/frozen_direct_mil_1500_clean_2026-09-25.json": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "shared_mil/grn_prior.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+    "shared_mil/ppi_prior.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "shared_mil/response_target_bundle.json": "79ea8a09c53b4d2ef2eaaadee6e7fd0cf80047ac139339f5609b10f73cc36b49",
+    "shared_mil/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "shift_contract.json": "fe939e37a15c30b99b1f944a35df0eef09feb55b78c5b3b277b79a88fbd588a3"
+  },
+  "canonical_seed": 123457,
+  "parent_freeze_sha256": "4a4d3abb15569809574d066f9dfdd2d14a84a56fa3764d07f74aa4a97cc42402",
+  "run_id": "36151196787",
+  "schema": "rico.clean-asymmetric-calibration.v1",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selected_arm": "response_x0.25",
+  "selection": "same TUNE-selected checkpoint and policies; export only",
+  "status": "FROZEN_CLEAN_RECOVERED",
+  "training_run": 36150356110
+}

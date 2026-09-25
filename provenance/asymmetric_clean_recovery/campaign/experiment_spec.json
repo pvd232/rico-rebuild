@@ -1,0 +1,478 @@
+{
+  "HOLD_qualification": "repeated developmental benchmark; not an untouched test",
+  "MIL_changes": false,
+  "alignment": {
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "mil_lock_sha256": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
+    },
+    "status": "exact_shared_MIL_inputs"
+  },
+  "all_HOLD_scored_after_complete_TUNE_ranking": true,
+  "arms": {
+    "baseline90": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 90,
+      "wd": 0.001
+    },
+    "coeff_aux_0.2": {
+      "coeff_aux": 0.2,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "coeff_aux_1": {
+      "coeff_aux": 1.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "extended180": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "family_bias_0.05": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.05,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "family_bias_0.15": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.15,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "family_x0.5": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 0.5,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "family_x2": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 2.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "gene_aux_0.2": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.2,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "gene_aux_1": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 1.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "gene_target": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "gene",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "lr_0.0001": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0001,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "lr_0.0005": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0005,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "lr_0.001": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.001,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "mixed_target": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "mixed",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "response_x0.25": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 0.25,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "response_x0.5": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 0.5,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "response_x2": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 2.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "response_x4": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 4.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "target_tau_0.02": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.02,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "target_tau_0.08": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.08,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "train_tau_0.02": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.02,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "train_tau_0.08": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.08,
+      "updates": 180,
+      "wd": 0.001
+    },
+    "wd_0.01": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.01
+    },
+    "wd_0.1": {
+      "coeff_aux": 0.0,
+      "family_bias": 0.0,
+      "family_scale": 1.0,
+      "gene_aux": 0.0,
+      "lr": 0.0002,
+      "response_scale": 1.0,
+      "target": "coefficient",
+      "target_tau": 0.043,
+      "train_tau": 0.041,
+      "updates": 180,
+      "wd": 0.1
+    }
+  },
+  "canonical_seed": 123457,
+  "commit": "6713a0d361b9d57c8ca5a57f6f86cf423309875d",
+  "corrections_or_value_heads": false,
+  "data_changes": false,
+  "environment": {
+    "cuda": "13.0",
+    "device": "NVIDIA L4",
+    "fast_cuda": true,
+    "numpy": "2.5.3",
+    "python": "3.13.15",
+    "torch": "2.14.0+cu130"
+  },
+  "fits": 75,
+  "independent_variable_scope": "Hopfield adapter relative scales, optimization, supervision and optional same-Family64 similarity bias",
+  "legacy_inputs": false,
+  "regimes": [
+    [
+      "adaptive_current",
+      true,
+      0.055,
+      0.05,
+      0.4,
+      0.7
+    ],
+    [
+      "adaptive_moderate",
+      true,
+      0.055,
+      0.04,
+      0.3,
+      0.7
+    ],
+    [
+      "fixed_040",
+      false,
+      0.04,
+      0.05,
+      0.4,
+      0.7
+    ],
+    [
+      "fixed_055",
+      false,
+      0.055,
+      0.05,
+      0.4,
+      0.7
+    ],
+    [
+      "fixed_070",
+      false,
+      0.07,
+      0.05,
+      0.4,
+      0.7
+    ]
+  ],
+  "response_key": "unchanged historical control_coefficients_fit SVD64; cached, not recomputed",
+  "run_id": "36150356110",
+  "same_90_epoch_and_180_epoch_evaluation_cadence": 10,
+  "schema": "rico.clean-asymmetric-calibration.spec.v1",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "each checkpoint/policy on TUNE; configuration by mean TUNE over the three fixed seeds",
+  "source_capsule": "/home/machina/rico-controlstate-stopping-experiment/frozen_asymmetric_clean/36140377724",
+  "source_cloud": {
+    "all_cloud_files_verified": true,
+    "file_count": 39,
+    "model_prefix": "models/asymmetric_clean_step1500/36140377724/",
+    "native_viper_stage_execution": false,
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005",
+      "workspace": "rico_rebuild"
+    },
+    "status": "FROZEN_AND_PINNED"
+  },
+  "source_files": {
+    "cloud_snapshot.ref.json": "67bdd9f045d8bbafd778bbccb5be58d10f111cd950e1996ef6d64969020867dc",
+    "frozen.json": "0db23412188c5984f4a1ae56545327224803d4879e48769ba3dbffe6e2e0ce97",
+    "response_key_restoration.json": "034d77a3263f094613829aab3e169c84f09c80d0c940477f555937dbbcf71638",
+    "source_lock.yaml": "5dfb92d5b3233b49477a049776d8f504e02bfc75ed28be15c947379379cbc1e8",
+    "summary.json": "646b7c9fadae6ab8801bf7ab65a0e33d7a941062cd3f1ab63d23a89e489adbd9",
+    "verified.json": "1ab38ca739cdb29c3c0fe3c6ab812d985cd58182c72643ed3be1ea2b992ce797"
+  },
+  "source_freeze_sha256": "0db23412188c5984f4a1ae56545327224803d4879e48769ba3dbffe6e2e0ce97",
+  "topks": [
+    200,
+    300,
+    400,
+    600,
+    800,
+    960,
+    1200,
+    1600
+  ]
+}

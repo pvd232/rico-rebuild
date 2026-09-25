@@ -8,12 +8,16 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import torch
 from torch.nn import functional as F
 
 from rico.domain.hopfield.model import HopfieldEncoder
+
+if TYPE_CHECKING:
+    from rico.domain.asymmetric_calibrated import CalibratedAsymmetricHopfield
 
 REGIMES = (
     ('adaptive_current', True, .055, .05, .40, .70),
@@ -96,13 +100,18 @@ APPROVED_CLEAN_MANIFEST_SHA256 = "0db23412188c5984f4a1ae56545327224803d4879e4876
 
 def load_clean_asymmetric(
     root: str | Path, seed: int = 123457, device: str = "cpu"
-) -> FrozenAsymmetricHopfield:
-    """Load only the repaired-PPI/GRN, MIL-shared, correct-key frozen capsule.
+) -> FrozenAsymmetricHopfield | CalibratedAsymmetricHopfield:
+    """Load a pinned repaired-prior freeze, including the recovered 0.57117 model.
 
     Legacy reproduction and the superseded wrong-key capsule are not eligible.
-    This factory changes admission checks only, never weights or predictions.
+    The older clean capsule remains readable for reproduction. Legacy broken-prior
+    and wrong-response-key capsules are rejected. Model selection is in models/asymmetric_hopfield.json.
     """
     root = Path(root)
-    if file_sha(root / "frozen.json") != APPROVED_CLEAN_MANIFEST_SHA256:
+    digest = file_sha(root / "frozen.json")
+    if digest == "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7":
+        from rico.domain.asymmetric_calibrated import CalibratedAsymmetricHopfield
+        return CalibratedAsymmetricHopfield(root, seed=seed, device=device)
+    if digest != APPROVED_CLEAN_MANIFEST_SHA256:
         raise ValueError("Not the approved clean asymmetric capsule; legacy or altered inputs rejected")
     return FrozenAsymmetricHopfield(root, seed=seed, device=device)

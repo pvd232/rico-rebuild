@@ -1,9 +1,11 @@
-## Approved clean asymmetric Hopfield — 25 September 2026
+## Frozen clean asymmetric Hopfield — recovered 25 September 2026
 
-**Corrected PPI + repaired GRN; exact step-1500 MIL-shared Family64 and control inputs.**
-Start at [FROZEN_MODEL.md](FROZEN_MODEL.md), or [the stable model pointer](models/asymmetric_hopfield.json).
-Canonical HOLD PD: **0.5679823375**; three-seed mean: **0.5689967062**.
-The historical defective-prior model is reference-only, not the approved freeze. MIL is unchanged.
+**HOLD PD: 0.5711695111 canonical / 0.5706092076 three-seed mean, with corrected PPI and repaired GRN.**
+The exact step-1500/MIL-shared upstream artifacts remain fixed. Recovery changes only
+Hopfield calibration, not the priors. Start at [FROZEN_MODEL.md](FROZEN_MODEL.md) for
+configuration, source hashes, verified Viper provenance and restore instructions.
+Machine-readable entry: [models/asymmetric_hopfield.json](models/asymmetric_hopfield.json).
+The legacy-prior rollback and lower-scoring clean reconstructions are not preferred.
 
 # RICO
 
