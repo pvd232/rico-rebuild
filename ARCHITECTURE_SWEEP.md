@@ -148,3 +148,7 @@ already completed configurations. Missing or unverified fits block a complete-ca
 result. No partial result can overwrite the approved model. Shard progress, failures,
 model scores and output cloud references are available in Actions and the two named
 run directories on the original L4. Aggregate jobs publish their full score tables.
+
+## Subsequent verified launch progress
+
+The first two canonical-seed core cohorts (AlphaGenome off and TF-only) completed: **48 fits, 96 independently replayed prediction matrices**, all published with verified cloud receipts. See [the dated cohort receipts](provenance/architecture_sweep_clean_v2/launch/verified_initial_cohorts.json). This still is not a completed three-seed comparison.
