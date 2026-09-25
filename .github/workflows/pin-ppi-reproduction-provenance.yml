@@ -1,0 +1,33 @@
+name: Pin verified PPI reproduction provenance
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/pin-ppi-reproduction-provenance.yml]
+permissions:
+  contents: read
+jobs:
+  provenance:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/ppi_reproduction_provenance/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify native source references and seal auditable YAML and evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.pin_ppi_reproduction_provenance --output "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ppi-reproduction-provenance-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
