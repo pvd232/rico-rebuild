@@ -1,0 +1,77 @@
+name: Resolve native final-stack sources
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-final-source-resolution.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sources:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_final_source_resolution/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Resolve native sources and inspect existing full-context inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/resolution.log"
+          import json, os, shutil, hashlib
+          from pathlib import Path
+          from google.cloud import storage
+          from rico.experiments import asymmetric_family64_oof as base
+          from rico.experiments import regulatory_source_features as src
+          from rico.experiments.regulatory_final_preflight import schema
+          out=Path(os.environ['OUT']); client=storage.Client(); bucket='mantra-mlfg-prod-uscentral1-8e7a'
+          report={'objects':[], 'downloads':[], 'errors':[], 'training_started':False}
+          globs=['**/*alphagenome*/**','**/*alphagenome*','**/*gencode*/**']
+          found={}
+          for prefix in ['viper/machina/rico/','viper/pvd232/rico_rebuild/']:
+              for glob in globs:
+                  try:
+                      iterator=client.list_blobs(bucket,prefix=prefix,match_glob=glob,max_results=2000,timeout=90)
+                      rows=list(iterator)
+                      report.setdefault('searches',[]).append({'prefix':prefix,'glob':glob,'count':len(rows),'possibly_truncated':len(rows)==2000})
+                      for b in rows:found[b.name]=b
+                  except Exception as e:report['errors'].append({'prefix':prefix,'error':type(e).__name__})
+          budget=0
+          for name,b in sorted(found.items()):
+              r={'bucket':bucket,'name':name,'generation':str(b.generation),'bytes':b.size,'md5':b.md5_hash}; report['objects'].append(r)
+              if b.size and b.size<2000000 and name.endswith(('.json','.yaml','.yml')) and budget+b.size<30000000:
+                  p=out/'metadata'/hashlib.sha256(name.encode()).hexdigest()/Path(name).name;p.parent.mkdir(parents=True,exist_ok=True)
+                  b.download_to_filename(str(p),if_generation_match=int(b.generation),timeout=90);budget+=b.size
+                  report['downloads'].append({**r,'local':str(p),'sha256':base.sha(p)})
+          base.save_json(out/'native_sources.json',report)
+          inventory=[]
+          patterns=['graph_context_cloud_features','graph_context_universe','regulatory_source_additions_raw/36116051007','family64_compact_retune/r1e5_p0125']
+          for pattern in patterns:
+              for root in base.EXP.glob(pattern+'*'):
+                  for p in root.rglob('*'):
+                      if not p.is_file() or p.suffix not in ('.npz','.json','.yaml'):continue
+                      if any(s in p.parts for s in ['sources','verification_workspace','pinned']):continue
+                      if p.suffix=='.npz':
+                          inventory.append({'path':str(p),'bytes':p.stat().st_size,'schema':schema(p)})
+                      elif any(t in p.name for t in ['manifest','receipt','contract','summary','features','axes','report']):
+                          if p.stat().st_size<300000:
+                              inventory.append({'path':str(p),'bytes':p.stat().st_size,'text':p.read_text()})
+          base.save_json(out/'full_stack_input_inventory.json',inventory)
+          for name in ['asymmetric_family64_oof','asymmetric_ppi_soft_bias','graph_context_ridge','graph_context_universe','graph_context_cloud_features','prior_root_cause_audit','regulatory_source_additions_raw','regulatory_source_features_raw','regulatory_source_features']:
+              p=Path('src/rico/experiments')/(name+'.py')
+              if p.is_file():
+                  dest=out/'code'/p.name;dest.parent.mkdir(exist_ok=True);shutil.copy2(p,dest)
+          print('NATIVE_SOURCE_RESOLUTION',json.dumps({'objects':len(found),'metadata_downloads':len(report['downloads']),'errors':report['errors'],'training_started':False}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-final-source-resolution-${{ github.run_id }}
+          path: /home/machina/rico-controlstate-stopping-experiment/regulatory_final_source_resolution/${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 90
