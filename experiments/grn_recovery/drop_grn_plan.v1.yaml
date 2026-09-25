@@ -1,0 +1,69 @@
+schema: rico.grn-block-removal.plan.v1
+purpose: Measure the incremental contribution of the entire GRN-source block to asymmetric perturbation identity.
+status: prespecified_before_training
+executor: github_actions_self_hosted_L4
+reference_run: 36109862564
+reference_snapshot: 5480fe7e3ebf4d84aac2de99defc6699068fb5b6c244a39dd48a180df926b8b7
+arms:
+  historical:
+    source_names: [gene_family, ppi_spectral, grn_ppr_src, corum]
+    identity: accepted_cached_identity_with_separate_raw_prior_refit_check
+  no_grn:
+    source_names: [gene_family, ppi_spectral, corum]
+    identity: refit_grouped_ridge_after_physically_removing_all_GRN_source_columns
+    no_restart_or_diffusion_replacement: true
+seeds: [123457, 123458, 123459]
+models: 6
+ridge:
+  target: reuse_frozen_FIT_whitened_response_SVD64_targets
+  compute_device: cuda
+  ridge_scale: 100000.0
+  retained_penalties: {gene_family: 1.0, ppi_spectral: 0.125, corum: 1.0}
+  no_penalty_renormalization_after_block_removal: true
+  input_scaling: original_FIT_mean_and_std_with_std_at_most_1e-6_replaced_by_1
+  output_scaling: 1.4_times_FIT_standardized_predicted_Family64
+  dimensions: 64
+adapter:
+  architecture: shared_HopfieldEncoder_192_384_128
+  query: '[0, 0, Family64]'
+  key: '[0, observed_FIT_Response64, Family64]'
+  retrain: both_arms_from_same_paired_initializations
+  objective: original_donor_KL
+  updates: 90
+  learning_rate: 0.0002
+  weight_decay: 0.001
+  gradient_clip: 5.0
+  training_temperature: 0.041
+  teacher_temperature: 0.043
+  checkpoint_and_inference_selection: original_TUNE_only_grid
+frozen:
+  - retained_prior_arrays_and_identifier_axes
+  - FIT_TUNE_HOLD_partition
+  - response_basis_and_ridge_target64
+  - observed_FIT_Response64_keys_and_matched_response_values
+  - full_FIT_donor_bank
+  - control_predictor_and_deployment_routed_predicted_gene_shift
+scope_qualification: >-
+  GRN-source removal from the perturbation-identity regression, not a claim of
+  eliminating every historical GRN dependency from frozen upstream control or
+  response artifacts. No feature reweighting sweep or new biology is introduced.
+required_checks:
+  - baseline_checkpoint_and_policy_exact_replay_all_three_seeds
+  - four_prior_ridge_refit_matches_cached_identity_with_recorded_numerical_tolerance
+  - omitted_block_absent_from_declared_source_order_widths_and_regression_inputs
+  - retained_column_scaling_and_penalties_unchanged
+  - removal_matches_zero_block_algebraic_control_with_recorded_float_tolerance
+  - no_response_basis_recomputation
+  - no_TUNE_or_HOLD_observed_query_response_used_as_predictor_input
+  - all_predictions_saved_before_HOLD_truth_read
+  - independent_ridge_rebuild_and_checkpoint_prediction_replay
+  - separate_numpy_float64_PearsonDelta_verification
+report_every_arm: [canonical_HOLD_PD, three_seed_mean_HOLD_PD, per_seed_HOLD_PD, TUNE_PD, paired_change]
+provenance:
+  mode: standalone_YAML_execution_receipt_and_immutable_Viper_Cloud_snapshot
+  native_viper_stage_execution: false
+  owner: pvd232
+  workspace: rico_rebuild
+accepted_sources_read_only: true
+automatic_promotion: false
+HOLD_qualification: repeatedly_used_developmental_benchmark
