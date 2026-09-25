@@ -1,0 +1,64 @@
+name: Direct MIL objective accounting and sequential loss experiments
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-loss-panel.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  loss-panel:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 60
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/loss_panel/${{ github.run_id }}-${{ github.run_attempt }}
+      GATE_ONLY: 'true'
+      VARIANT: baseline
+      TEACHER_WEIGHT: '1.0'
+      CORRELATION_SPACE: coefficient
+      SEED: '123460'
+      DECISION: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Check dedicated L4 and restore hash-pinned inputs
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"; print(platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Verify objective decomposition and exact full-chain gradients
+        run: |
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_loss_model --self-test --device cpu
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_loss_model --self-test --device cuda
+      - name: Qualify trained-state replay and one discarded optimizer update
+        if: env.GATE_ONLY == 'true'
+        run: |
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel --out "$OUT" --arm early --steps 64 --variant "$VARIANT" --teacher-weight "$TEACHER_WEIGHT" --correlation-space "$CORRELATION_SPACE" --seed "$SEED" --gate-only
+      - name: Train the reviewed objective and replay the selected checkpoint
+        if: env.GATE_ONLY != 'true'
+        run: |
+          ARGS=(--out "$OUT" --arm early --steps 64 --variant "$VARIANT" --teacher-weight "$TEACHER_WEIGHT" --correlation-space "$CORRELATION_SPACE" --seed "$SEED")
+          if [[ -n "$DECISION" ]]; then ARGS+=(--decision "$DECISION"); fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --verify
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --score-hold
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --verify
+      - name: Preserve reviewed source and publish verified results
+        if: env.GATE_ONLY != 'true'
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_loss_model.py src/rico/experiments/direct_mil_loss_panel.py "$OUT/code/"
+          cp .github/workflows/direct-mil-loss-panel.yml reports/direct_mil_loss_contract_2026-09-25.md reports/direct_mil_loss_journal_2026-09-25.md reports/direct_mil_loss_review_2026-09-25.md reports/direct_mil_loss_report.schema.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: loss-panel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn
