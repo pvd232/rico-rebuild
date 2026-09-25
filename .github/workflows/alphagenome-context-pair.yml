@@ -2,6 +2,10 @@ name: Matched AlphaGenome context exposure and strict graph replay
 on:
   workflow_dispatch:
     inputs:
+      audit_phase:
+        type: choice
+        options: [none, diagnose, active]
+        default: none
       train:
         description: Run all paired fits after the verified feature bank is ready
         type: boolean
@@ -22,6 +26,8 @@ jobs:
       MKL_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       ROOT: /home/machina/rico-controlstate-stopping-experiment/ag_context_pair/${{ github.run_id }}
+      AUDIT_PHASE: ${{ inputs.audit_phase }}
+      AUDIT_OUT: /home/machina/rico-controlstate-stopping-experiment/ag_learning_audit/${{ github.run_id }}
       AG: /home/machina/rico-controlstate-stopping-experiment/ag_context_parallel_20260925/full/export
     steps:
       - name: Enforce original L4 only
@@ -50,6 +56,16 @@ jobs:
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.runner verify --root "$ROOT/experiment" 2>&1 | tee "$ROOT/verification.log"
+      - name: Matched FIT TUNE learning audit
+        if: inputs.audit_phase == 'diagnose' || inputs.audit_phase == 'active'
+        run: |
+          set -euo pipefail
+          PY=/home/machina/rico/.venv/bin/python
+          SOURCE=/home/machina/rico-controlstate-stopping-experiment/ag_context_pair/36185747873/experiment
+          mkdir -p "$AUDIT_OUT"
+          "$PY" -m pytest -q tests/test_ag_learning_audit.py
+          "$PY" -u -m rico.research.ag_context_pair.learning_audit "$AUDIT_PHASE" --source "$SOURCE" --out "$AUDIT_OUT" 2>&1 | tee "$AUDIT_OUT/run.log"
+          "$PY" -u -m rico.research.ag_context_pair.learning_audit verify --source "$SOURCE" --out "$AUDIT_OUT" 2>&1 | tee "$AUDIT_OUT/verify.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,4 +74,5 @@ jobs:
             ${{ env.ROOT }}/smoke/*.json
             ${{ env.ROOT }}/experiment/results
             ${{ env.ROOT }}/*.log
+            ${{ env.AUDIT_OUT }}
           retention-days: 90
