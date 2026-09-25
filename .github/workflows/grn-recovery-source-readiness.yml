@@ -1,0 +1,100 @@
+name: Verify cloud sources for GRN recovery
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/grn-recovery-source-readiness.yml]
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/grn_recovery_source_readiness/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify core source references and inspect existing cloud metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/readiness.log"
+          import concurrent.futures, gzip, hashlib, json, os, re
+          from collections import Counter
+          from pathlib import Path
+          import yaml
+          from google.cloud import storage
+          from viper.gcs import GcsProvider
+          from viper.references import GcsFileRef, SnapshotFileRef
+          out=Path(os.environ['OUT'])
+          recovery=Path('/home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/36095850817')
+          bucket_name='mantra-mlfg-prod-uscentral1-8e7a'; prefix='viper/pvd232/rico_rebuild/'
+          client=storage.Client(); bucket=client.bucket(bucket_name); provider=GcsProvider(out,bucket_name)
+          core_stages={'build_ppi_union','compress_ppi_spectral','compress_corum','build_gene_family','build_k562_gene_catalog','download_hgnc_complete_set','build_joung_tfatlas','decompress_joung_tfatlas','download_joung_tfatlas_differentiated_h5ad_gzip','build_multiplex_graph_diffusion'}
+          records=json.loads((recovery/'artifact_manifest.json').read_text()); core=[]
+          for r in records:
+              if r['stage_id'] not in core_stages: continue
+              ident=SnapshotFileRef.model_validate(r['identity']); loc=GcsFileRef.model_validate(r['location'])
+              provider.verify_file(loc,ident)
+              core.append({k:r[k] for k in ('run_id','stage_id','name','identity','location')})
+          # Native stage metadata identifies the actual curated output artifacts.
+          base={'kind':'gcs','bucket':bucket_name,'prefix':'viper','owner':'pvd232','workspace':'rico_rebuild','revision':'044dfd263b89289e349c6646279192c8f200a56ad2cc09114708b623aa352b7a'}
+          stage_path='experiments/k562_fusion_donor_faithful_mixed_grn/runs/canonical/01M3803JSVDNGY6NJR97NR0CWS/stages/build_fusion_donor_faithful_mixed_grn/resolved.yaml'
+          raw=bucket.blob('/'.join((prefix.rstrip('/'),base['revision'],stage_path))).download_as_bytes()
+          if hashlib.sha256(raw).hexdigest()!='420ba00ad934b61bd344fd068034d4a15867f1defd056b5b2e3a1e4d5bcfbb3a': raise ValueError('curated producer metadata changed')
+          stage=yaml.safe_load(raw); (out/'curated_source.resolved.yaml').write_bytes(raw)
+          curated=[]
+          for name,a in stage['artifacts'].items():
+              if a.get('kind')!='file': continue
+              identity=SnapshotFileRef.model_validate(a['file']); loc=GcsFileRef.model_validate({**base,'path':identity.path})
+              provider.verify_file(loc,identity)
+              curated.append({'run_id':'01M3803JSVDNGY6NJR97NR0CWS','stage_id':'build_fusion_donor_faithful_mixed_grn','name':name,'identity':identity.model_dump(mode='json'),'location':loc.model_dump(mode='json')})
+          # Fresh object-name inventory; no benchmark matrices or external web downloads.
+          all_rows=[]; experiments=Counter()
+          term=re.compile(r'(?:^|[/_.-])(encode|atac|dnase|chip|chipseq|enhancer|chromatin|promoter|celloracle|scenic|fulco|abc|motif)(?:$|[/_.-])',re.I)
+          candidates=[]; named=[]
+          with gzip.open(out/'cloud_index.jsonl.gz','wt') as f:
+              for b in client.list_blobs(bucket_name,prefix=prefix,page_size=1000):
+                  rel=b.name[len(prefix):].split('/',1)[-1]
+                  r={'name':b.name,'relative_path':rel,'bytes':b.size,'generation':str(b.generation)}
+                  f.write(json.dumps(r)+'\n');all_rows.append(r)
+                  if rel.startswith('experiments/'): experiments[rel.split('/')[1]]+=1
+                  if term.search(rel): named.append(r)
+                  if '/stages/' in rel and rel.endswith('/resolved.yaml') and int(b.size)<200000:
+                      leaf=rel.split('/stages/',1)[1].split('/')[0]
+                      if leaf.startswith(('download_','decompress_')) or term.search(rel): candidates.append(r)
+          meta=out/'source_metadata';meta.mkdir(exist_ok=True)
+          def read_meta(r):
+              gen=int(r['generation']);raw=bucket.blob(r['name'],generation=gen).download_as_bytes(if_generation_match=gen,timeout=60)
+              if len(raw)!=r['bytes']: raise ValueError('source metadata size mismatch')
+              digest=hashlib.sha256(raw).hexdigest();(meta/(digest+'.yaml')).write_bytes(raw)
+              obj=yaml.safe_load(raw); spec=obj.get('spec',{}); matches=[]
+              def visit(x):
+                  if isinstance(x,dict):
+                      for k,v in x.items():
+                          if k in ('url','source_id','accession','biosample','assay','cell_line','dataset','path') and isinstance(v,str) and term.search(v): matches.append({'field':k,'value':v})
+                          visit(v)
+                  elif isinstance(x,list):
+                      for v in x: visit(v)
+              visit(spec.get('inputs',{})); visit(spec.get('config',{}))
+              return {**r,'sha256':digest,'kind':obj.get('kind'),'input_names':list(spec.get('inputs',{})),'context_matches':matches}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool: inspected=list(pool.map(read_meta,candidates))
+          context_matches=[r for r in inspected if r['context_matches']]
+          lock={'schema':'rico.grn-recovery.source-lock.v1','status':'core_existing_cloud_artifacts_verified','github_run_id':os.environ['GITHUB_RUN_ID'],'github_commit':os.environ['GITHUB_SHA'],'core':core,'curated':curated,'all_selected_cloud_references_verified':True,'new_public_data_downloaded':False,'model_training_executed':False,'hold_truth_read':False,'optional_k562_context':{'candidate_named_objects':named,'metadata_matches':context_matches,'qualification':'Names and recorded download-stage inputs were inspected in this workspace; no assertion of absence from other workspaces or opaque artifact contents.'}}
+          (out/'source_lock.yaml').write_text(yaml.safe_dump(lock,sort_keys=False))
+          summary={'verified_core_references':len(core),'verified_curated_references':len(curated),'curated_artifact_names':[r['name'] for r in curated],'cloud_objects_listed':len(all_rows),'listing_complete_for_prefix':True,'source_stage_metadata_read':len(inspected),'optional_context_named_matches':len(named),'optional_context_metadata_matches':len(context_matches),'matching_names':[r['relative_path'] for r in named[:30]],'metadata_matches':context_matches,'immediate_recovery_source_blocker':False,'model_training_executed':False,'hold_truth_read':False,'scope':prefix}
+          (out/'summary.json').write_text(json.dumps(summary,indent=2))
+          (out/'source_metadata_index.json').write_text(json.dumps(inspected,indent=2))
+          (out/'experiment_name_inventory.json').write_text(json.dumps(experiments,indent=2))
+          print('GRN_RECOVERY_SOURCE_READINESS',json.dumps(summary),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grn-recovery-source-readiness-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
