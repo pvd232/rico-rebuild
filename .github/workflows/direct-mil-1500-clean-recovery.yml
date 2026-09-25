@@ -112,72 +112,65 @@ jobs:
           print("RECOVERY_GRAPH_SOURCES",json.dumps(receipt,sort_keys=True),flush=True)
           PY
 
-      - name: Regenerate 1500-step matched response cells
+      - name: Bind existing 1500-step matched response artifacts
         shell: bash
-        env:
-          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
-          OPENBLAS_NUM_THREADS: "1"
-          OMP_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/response-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          EXP=/home/machina/rico-controlstate-stopping-experiment
+          SRC="$EXP/candidates/1500"
+          OUT="$EXP/direct_mil_1500_clean_recovery"
+          ROOT="$OUT/teacher1500/build_matched_control_residuals"
+          SUMMARY="$ROOT/matched_control_residuals/responses/matched_control_residuals.npz"
+          CELLS="$ROOT/matched_control_residual_cells/responses/matched_control_residual_cells.npy"
+          META="$ROOT/matched_control_residuals/responses/matched_control_residuals.json"
+
+          test -f "$EXP/states/1500/control_state.npz"
+          test -f "$EXP/states/1500/control_state.json"
+          test -f "$SRC/matched_control_residuals.npz"
+          test -f "$SRC/matched_control_residual_cells.npy"
+          test -f "$SRC/matched_control_residuals.json"
+          test -f "$SRC/response_target_base.npz"
+          test -f "$SRC/direct_response_target_bundle.npz"
+
+          mkdir -p "$(dirname "$SUMMARY")" "$(dirname "$CELLS")"
+          ln -sfn "$SRC/matched_control_residuals.npz" "$SUMMARY"
+          ln -sfn "$SRC/matched_control_residual_cells.npy" "$CELLS"
+          ln -sfn "$SRC/matched_control_residuals.json" "$META"
+
+          python - <<'PY'
           from pathlib import Path
-          import json, hashlib, numpy as np
-          from rico.config import MatchedControlTransportConfig
-          from rico.domain.k562.control_state import PerturbationSplitOrder
-          from rico.domain.k562.gene_panels import ResponseProgramPanel
-          from rico.domain.k562.transport_residuals import (
-              build_matched_control_residuals,
-              write_matched_control_residuals,
-          )
+          import hashlib, json, numpy as np
 
-          PROD=Path("/home/machina/rico")
           EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
-          STATE=EXP/"states/1500/control_state.npz"
-          META=EXP/"states/1500/control_state.json"
-          INPUT=PROD/".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
-          ROOT=EXP/"direct_mil_1500_clean_recovery/teacher1500/build_matched_control_residuals"
-          SUMMARY=ROOT/"matched_control_residuals/responses/matched_control_residuals.npz"
-          CELLS=ROOT/"matched_control_residual_cells/responses/matched_control_residual_cells.npy"
-          METADATA=ROOT/"matched_control_residuals/responses/matched_control_residuals.json"
-          SUMMARY.parent.mkdir(parents=True,exist_ok=True); CELLS.parent.mkdir(parents=True,exist_ok=True)
-
-          def parse_one(model):
-              matches=[]
-              for path in INPUT.rglob("*.json"):
-                  try: value=model.model_validate_json(path.read_text())
-                  except Exception: continue
-                  matches.append((path,value))
-              if len(matches)!=1:
-                  raise RuntimeError(f"expected one {model.__name__}, got {len(matches)}")
-              return matches[0]
-
-          response_panel,_=parse_one(ResponseProgramPanel)
-          splits,_=parse_one(PerturbationSplitOrder)
-          atlas=sorted(INPUT.rglob("*.h5ad"))
-          if len(atlas)!=1: raise RuntimeError(f"accepted atlas ambiguity: {len(atlas)}")
-          if not STATE.is_file() or not META.is_file(): raise FileNotFoundError(STATE)
-
-          result=build_matched_control_residuals(
-              atlas[0],STATE,META,response_panel,splits,
-              MatchedControlTransportConfig(),device="cuda"
-          )
-          write_matched_control_residuals(SUMMARY,CELLS,METADATA,result)
-
+          SRC=EXP/"candidates/1500"
+          OUT=EXP/"direct_mil_1500_clean_recovery"
           def sha(p):
               h=hashlib.sha256()
               with Path(p).open("rb") as f:
-                  for b in iter(lambda:f.read(1<<20),b""):h.update(b)
+                  for b in iter(lambda:f.read(1<<20),b""): h.update(b)
               return h.hexdigest()
+
+          state=EXP/"states/1500/control_state.npz"
+          meta=EXP/"states/1500/control_state.json"
+          cells=SRC/"matched_control_residual_cells.npy"
+          summary=SRC/"matched_control_residuals.npz"
           receipt={
-              "control_state":str(STATE),"control_state_sha256":sha(STATE),
-              "control_state_metadata_sha256":sha(META),
-              "matched_summary_sha256":sha(SUMMARY),"matched_cells_sha256":sha(CELLS),
-              "matched_cells_shape":list(np.load(CELLS,mmap_mode="r").shape),
+              "mode":"reuse_existing_1500_descendants",
+              "candidate_root":str(SRC),
+              "control_state":str(state),
+              "control_state_sha256":sha(state),
+              "control_state_metadata_sha256":sha(meta),
+              "matched_summary_sha256":sha(summary),
+              "matched_cells_sha256":sha(cells),
+              "matched_cells_shape":list(np.load(cells,mmap_mode="r").shape),
+              "response_target_base_sha256":sha(SRC/"response_target_base.npz"),
+              "direct_response_target_bundle_sha256":sha(SRC/"direct_response_target_bundle.npz"),
+              "regeneration_performed":False,
           }
-          (ROOT/"receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True))
-          print("RECOVERY_1500_CELLS",json.dumps(receipt,sort_keys=True),flush=True)
+          root=OUT/"teacher1500/build_matched_control_residuals"
+          root.mkdir(parents=True,exist_ok=True)
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True))
+          print("RECOVERY_1500_REUSE",json.dumps(receipt,sort_keys=True),flush=True)
           PY
 
       - name: Run full Direct-MIL recovery panel
