@@ -1,0 +1,93 @@
+name: Direct MIL Strict State Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-strict-state-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Extract exact v1952 selected student state
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-strict-state
+          rm -rf "$OUT"; mkdir -p "$OUT"
+          declare -A FILES
+          FILES[selected_state]=ed65b357a2b87ff8bc32ce9a4e966adebbc652107e88c3965132d53142066745
+          FILES[initial_state]=18e400e4f3d826608632daca9f0331ca9d07337c9a0dd06e1f38f04e63ab658e
+          FILES[shared_teacher_state]=0370836dc51ea542111c80401894650c1e0b5e23ead48e041424ddc0d1de86cc
+          FILES[teacher_representations]=4aefd618ed6b5fb460ce08925fdbb335e9eaa8e5fd576c8e96fcdf8c84d64b06
+          FILES[mil_identity_vectors]=c0b0d76e04f241dd0e08bf390031ec254d2ab61d309dd0ab6c327eff01c5e443
+          FILES[proto_vectors]=5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
+          for NAME in "${!FILES[@]}"; do
+            SHA="${FILES[$NAME]}"
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$OUT/$NAME"
+            test "$(sha256sum "$OUT/$NAME" | awk '{print $1}')" = "$SHA"
+          done
+
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os, hashlib, json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          out=Path(os.environ["OUT"])
+
+          def walk(x,prefix=""):
+              if isinstance(x,dict):
+                  for k,v in x.items():
+                      q=f"{prefix}.{k}" if prefix else str(k)
+                      if torch.is_tensor(v):
+                          y=v.detach().cpu()
+                          print("TENSOR",q,tuple(y.shape),str(y.dtype),
+                                "norm",float(y.float().norm()),
+                                "mean",float(y.float().mean()),
+                                "std",float(y.float().std()) if y.numel()>1 else 0.0)
+                      elif isinstance(v,(dict,list,tuple)):
+                          print("CONTAINER",q,type(v).__name__,len(v))
+                          walk(v,q)
+                      elif isinstance(v,(str,int,float,bool,type(None))):
+                          print("SCALAR",q,repr(v))
+                      else:
+                          print("OBJECT",q,type(v).__name__,repr(v)[:500])
+              elif isinstance(x,(list,tuple)):
+                  for i,v in enumerate(x):
+                      walk(v,f"{prefix}[{i}]")
+
+          for name in ("selected_state","initial_state","shared_teacher_state"):
+              p=out/name
+              print("\n### STATE",name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+              obj=torch.load(p,map_location="cpu",weights_only=False)
+              print("ROOT",type(obj).__name__,list(obj.keys()) if isinstance(obj,dict) else None)
+              walk(obj)
+
+          for name in ("teacher_representations","mil_identity_vectors","proto_vectors"):
+              p=out/name
+              print("\n### NPZ",name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+              with np.load(p,allow_pickle=True) as z:
+                  print("KEYS",z.files)
+                  for k in z.files:
+                      a=np.asarray(z[k])
+                      print("ARRAY",k,a.shape,a.dtype)
+                      if np.issubdtype(a.dtype,np.number) and a.size:
+                          print("STATS",k,float(np.nanmean(a)),float(np.nanstd(a)),
+                                float(np.nanmin(a)),float(np.nanmax(a)))
+          PY
