@@ -1,0 +1,629 @@
+{
+  "asset": {
+    "bytes": 1236071737,
+    "path": "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/assets/assets.npz",
+    "sha256": "c13c047e095d15f17140226d4ed5c217d0fde6462142de39c5a2d9eb48751a26"
+  },
+  "elapsed_seconds": 10.313336849212646,
+  "feature_sources": {
+    "alphagenome_atac": {
+      "transformation": "log1p original nonnegative track values; all positions retained; trainer owns FIT normalization",
+      "width": 16384
+    },
+    "alphagenome_histone": {
+      "transformation": "log1p original nonnegative track values; all positions retained; trainer owns FIT normalization",
+      "width": 1280
+    },
+    "alphagenome_rna": {
+      "transformation": "log1p original nonnegative track values; all positions retained; trainer owns FIT normalization",
+      "width": 81920
+    },
+    "alphagenome_tf": {
+      "transformation": "log1p original nonnegative track values; all positions retained; trainer owns FIT normalization",
+      "width": 39168
+    }
+  },
+  "gene_count": 2057,
+  "layouts": {
+    "alphagenome_atac": {
+      "bin_width_bp": 1,
+      "bins": 16384,
+      "channels": 1,
+      "interval_bp": 16384,
+      "layout": "channel_major",
+      "start_relative_bp": -8192
+    },
+    "alphagenome_histone": {
+      "bin_width_bp": 128,
+      "bins": 128,
+      "channels": 10,
+      "interval_bp": 16384,
+      "layout": "channel_major",
+      "start_relative_bp": -8192
+    },
+    "alphagenome_rna": {
+      "bin_width_bp": 1,
+      "bins": 16384,
+      "channels": 5,
+      "interval_bp": 16384,
+      "layout": "channel_major",
+      "start_relative_bp": -8192
+    },
+    "alphagenome_tf": {
+      "bin_width_bp": 128,
+      "bins": 128,
+      "channels": 306,
+      "interval_bp": 16384,
+      "layout": "channel_major",
+      "start_relative_bp": -8192
+    }
+  },
+  "metadata": {
+    "path": "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/assets/metadata.json",
+    "sha256": "8d8ca974f10a4bfed6a8c02a26f3b804df5db90dc80c053ff140b6391215bbc3"
+  },
+  "modalities": {
+    "alphagenome_atac": {
+      "bytes_float32": 134807552,
+      "dtype": "float32",
+      "finite_all_rows": true,
+      "fit_block_centered_rms": 0.24395961651676693,
+      "fit_column_std_quantiles": {
+        "0": 0.09691538329859573,
+        "1": 0.8444218904179343,
+        "0.5": 0.1762628612295073,
+        "0.9": 0.3466518444741709,
+        "0.95": 0.4876671297209454,
+        "0.99": 0.7242306427814306
+      },
+      "fit_constant_columns": 0,
+      "fit_mean_quantiles": {
+        "0": 0.050812743263749884,
+        "1": 0.8131636226077922,
+        "0.5": 0.07064051116765996,
+        "0.9": 0.18957058089484763,
+        "0.95": 0.32251573247679366,
+        "0.99": 0.608188345880398
+      },
+      "fit_zero_columns": 0,
+      "missing_rows": 0,
+      "missing_values_all_zero": true,
+      "old_floored_columns": 0,
+      "old_std_floor": 0.0024395961651676695,
+      "shape": [
+        2057,
+        16384
+      ],
+      "splits": {
+        "fit": {
+          "block_normalized_row_rms": {
+            "0": 0.5150811060351566,
+            "1": 2.108093971788046,
+            "0.5": 0.9132586174086549,
+            "0.9": 1.3293561417402346,
+            "0.95": 1.4846365823319905,
+            "0.99": 1.886095146062225
+          },
+          "observed": 1427,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.4034168644959498,
+            "1": 2.791710477713125,
+            "0.5": 0.7851683026906598,
+            "0.9": 1.5197908252025558,
+            "0.95": 1.7319656147156934,
+            "0.99": 2.2598645939999282
+          },
+          "raw_row_rms": {
+            "0": 0.003558203449462341,
+            "1": 0.5810810141025966,
+            "0.5": 0.26720777691687686,
+            "0.9": 0.37395088071002147,
+            "0.95": 0.4090733743666076,
+            "0.99": 0.5132202903388623
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:1913"
+        },
+        "hold": {
+          "block_normalized_row_rms": {
+            "0": 0.53616511255254,
+            "1": 1.858123620126135,
+            "0.5": 0.9014175774720073,
+            "0.9": 1.3201906089252926,
+            "0.95": 1.4309191905603738,
+            "0.99": 1.6926223702109322
+          },
+          "observed": 273,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.4133746208570243,
+            "1": 2.353126462337113,
+            "0.5": 0.7711046682079838,
+            "0.9": 1.5842317236551968,
+            "0.95": 1.7251672533885547,
+            "0.99": 2.03165530053959
+          },
+          "raw_row_rms": {
+            "0": 0.021761886850320482,
+            "1": 0.5067065125994662,
+            "0.5": 0.2645675133368777,
+            "0.9": 0.3751882807698919,
+            "0.95": 0.39769639305648224,
+            "0.99": 0.47469164860230534
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:7696"
+        },
+        "tune": {
+          "block_normalized_row_rms": {
+            "0": 0.5290078335420564,
+            "1": 2.2436041547717247,
+            "0.5": 0.9193544655951443,
+            "0.9": 1.3134677975883953,
+            "0.95": 1.4378955095617991,
+            "0.99": 1.7662172615529865
+          },
+          "observed": 357,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.41543995996338806,
+            "1": 2.7198279229427698,
+            "0.5": 0.7937493214695513,
+            "0.9": 1.506094848211814,
+            "0.95": 1.745367953258257,
+            "0.99": 2.3044317517851196
+          },
+          "raw_row_rms": {
+            "0": 0.025994111285970418,
+            "1": 0.6156009646047793,
+            "0.5": 0.2676506993540402,
+            "0.9": 0.37214806080968865,
+            "0.95": 0.40364465526268195,
+            "0.99": 0.47809982060594286
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:4761"
+        }
+      },
+      "stored_max": 4.488636493682861,
+      "stored_min": 3.1226068123876795e-23,
+      "stored_scalar_sample_quantiles": {
+        "0": 8.478601278668534e-23,
+        "1": 4.123094081878662,
+        "0.5": 0.013519044034183025,
+        "0.9": 0.27934664487838745,
+        "0.95": 0.5393219590187073,
+        "0.99": 1.3862943649291992
+      },
+      "top1percent_columns_share_of_fit_centered_energy": 0.09865418410532316
+    },
+    "alphagenome_histone": {
+      "bytes_float32": 10531840,
+      "dtype": "float32",
+      "finite_all_rows": true,
+      "fit_block_centered_rms": 1.0262128108030368,
+      "fit_column_std_quantiles": {
+        "0": 0.5657058837584755,
+        "1": 1.7268814050933097,
+        "0.5": 0.9727426150792853,
+        "0.9": 1.3871043853166034,
+        "0.95": 1.5279554836477953,
+        "0.99": 1.6921166441574906
+      },
+      "fit_constant_columns": 0,
+      "fit_mean_quantiles": {
+        "0": 3.7204897669577983,
+        "1": 7.8402147596752885,
+        "0.5": 4.779870356641287,
+        "0.9": 5.679509262192392,
+        "0.95": 6.402495984540444,
+        "0.99": 7.4757356566679425
+      },
+      "fit_zero_columns": 0,
+      "missing_rows": 0,
+      "missing_values_all_zero": true,
+      "old_floored_columns": 0,
+      "old_std_floor": 0.010262128108030368,
+      "shape": [
+        2057,
+        1280
+      ],
+      "splits": {
+        "fit": {
+          "block_normalized_row_rms": {
+            "0": 0.5560793896220846,
+            "1": 2.989866193364317,
+            "0.5": 0.9013293121788076,
+            "0.9": 1.2486832118681115,
+            "0.95": 1.4320236687385886,
+            "0.99": 2.144772075646639
+          },
+          "observed": 1427,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5452019231475204,
+            "1": 3.037535902320362,
+            "0.5": 0.8888456683370946,
+            "0.9": 1.2793079264199325,
+            "0.95": 1.4383576214693383,
+            "0.99": 2.1341442706230214
+          },
+          "raw_row_rms": {
+            "0": 2.0239397256071907,
+            "1": 6.094282505320676,
+            "0.5": 5.034581593437871,
+            "0.9": 5.4030166578889265,
+            "0.95": 5.525125252907973,
+            "0.99": 5.748546027220636
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:32419"
+        },
+        "hold": {
+          "block_normalized_row_rms": {
+            "0": 0.5659234478340383,
+            "1": 1.6876296412420209,
+            "0.5": 0.8920191225142531,
+            "0.9": 1.1826312120537896,
+            "0.95": 1.2770696814992117,
+            "0.99": 1.5092978095977307
+          },
+          "observed": 273,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5707852498831912,
+            "1": 1.7321498624520968,
+            "0.5": 0.877711770294324,
+            "0.9": 1.1995646372768256,
+            "0.95": 1.3170842111956573,
+            "0.99": 1.5299506831061616
+          },
+          "raw_row_rms": {
+            "0": 3.543382936741443,
+            "1": 5.8898990315233,
+            "0.5": 5.067277600962663,
+            "0.9": 5.434935647159462,
+            "0.95": 5.551105838261524,
+            "0.99": 5.737582103134909
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:30881"
+        },
+        "tune": {
+          "block_normalized_row_rms": {
+            "0": 0.5807805992810283,
+            "1": 1.9848064317674416,
+            "0.5": 0.8847421455516244,
+            "0.9": 1.186130244765909,
+            "0.95": 1.301031803152543,
+            "0.99": 1.624287990670846
+          },
+          "observed": 357,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5653447150172475,
+            "1": 2.185362698412228,
+            "0.5": 0.8775758711705138,
+            "0.9": 1.25950481198108,
+            "0.95": 1.3580338071353637,
+            "0.99": 1.562265601270418
+          },
+          "raw_row_rms": {
+            "0": 3.473004863516291,
+            "1": 5.857690637243956,
+            "0.5": 5.050480654983517,
+            "0.9": 5.418060829868528,
+            "0.95": 5.530753226609822,
+            "0.99": 5.684708665407094
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:13780"
+        }
+      },
+      "stored_max": 9.700207710266113,
+      "stored_min": 0.012133126147091389,
+      "stored_scalar_sample_quantiles": {
+        "0": 0.012133126147091389,
+        "1": 9.69627857208252,
+        "0.5": 4.668145179748535,
+        "0.9": 6.575075626373291,
+        "0.95": 7.295056343078613,
+        "0.99": 8.363808631896973
+      },
+      "top1percent_columns_share_of_fit_centered_energy": 0.028109445902341393
+    },
+    "alphagenome_rna": {
+      "bytes_float32": 674037760,
+      "dtype": "float32",
+      "finite_all_rows": true,
+      "fit_block_centered_rms": 0.29061072908646196,
+      "fit_column_std_quantiles": {
+        "0": 0.03226696978866597,
+        "1": 0.6823254675036962,
+        "0.5": 0.2799090294207933,
+        "0.9": 0.43135637801489385,
+        "0.95": 0.46226328587489696,
+        "0.99": 0.5176840691630116
+      },
+      "fit_constant_columns": 0,
+      "fit_mean_quantiles": {
+        "0": 0.004786848747509044,
+        "1": 0.3178163536592236,
+        "0.5": 0.07953861070007615,
+        "0.9": 0.14285872491414295,
+        "0.95": 0.1608813605271274,
+        "0.99": 0.2381300852584078
+      },
+      "fit_zero_columns": 0,
+      "missing_rows": 0,
+      "missing_values_all_zero": true,
+      "old_floored_columns": 0,
+      "old_std_floor": 0.0029061072908646195,
+      "shape": [
+        2057,
+        81920
+      ],
+      "splits": {
+        "fit": {
+          "block_normalized_row_rms": {
+            "0": 0.16120552709348088,
+            "1": 4.132455344384767,
+            "0.5": 0.6217063468978722,
+            "0.9": 1.5947346685565438,
+            "0.95": 2.1261681681266564,
+            "0.99": 2.8098532112403958
+          },
+          "observed": 1427,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.1436769525087558,
+            "1": 6.0029071835572605,
+            "0.5": 0.57230931426325,
+            "0.9": 1.5835404482357132,
+            "0.95": 1.9803642127016505,
+            "0.99": 3.0671004460697198
+          },
+          "raw_row_rms": {
+            "0": 0.000018519200869796816,
+            "1": 1.2307832766765798,
+            "0.5": 0.19378032807867973,
+            "0.9": 0.4892426503186704,
+            "0.95": 0.6481060705144779,
+            "0.99": 0.8601314992698711
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:5241"
+        },
+        "hold": {
+          "block_normalized_row_rms": {
+            "0": 0.2022368901273334,
+            "1": 3.4218871459996243,
+            "0.5": 0.7385725430849872,
+            "0.9": 1.636321838432601,
+            "0.95": 2.356236741135697,
+            "0.99": 2.886884068564866
+          },
+          "observed": 273,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.1806805092098085,
+            "1": 6.508437160816988,
+            "0.5": 0.6970395648407608,
+            "0.9": 2.015982656842073,
+            "0.95": 2.5640748560090256,
+            "0.99": 3.6362495799499626
+          },
+          "raw_row_rms": {
+            "0": 0.000038602961188103435,
+            "1": 1.027798172672063,
+            "0.5": 0.23262491321872558,
+            "0.9": 0.49868974744532457,
+            "0.95": 0.7123649107223172,
+            "0.99": 0.878846118906452
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:10371"
+        },
+        "tune": {
+          "block_normalized_row_rms": {
+            "0": 0.20631952767591077,
+            "1": 4.362908185027175,
+            "0.5": 0.640082083256878,
+            "0.9": 1.6783065573386409,
+            "0.95": 2.1691426533810265,
+            "0.99": 2.7938677363218027
+          },
+          "observed": 357,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.18295056334512658,
+            "1": 4.6445087736780435,
+            "0.5": 0.5909982610039771,
+            "0.9": 1.8367984405881308,
+            "0.95": 2.360796017504621,
+            "0.99": 3.4133326014570464
+          },
+          "raw_row_rms": {
+            "0": 0.00009605676975433099,
+            "1": 1.2895271925912826,
+            "0.5": 0.19448172764577304,
+            "0.9": 0.5109770066608739,
+            "0.95": 0.6623210065651468,
+            "0.99": 0.8375791894032792
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:3189"
+        }
+      },
+      "stored_max": 6.613384246826172,
+      "stored_min": 3.2612801348363973e-15,
+      "stored_scalar_sample_quantiles": {
+        "0": 3.83026943495679e-15,
+        "1": 6.385194301605225,
+        "0.5": 0.0014104428701102734,
+        "0.9": 0.12728634476661682,
+        "0.95": 0.29109421372413635,
+        "0.99": 1.538210391998291
+      },
+      "top1percent_columns_share_of_fit_centered_energy": 0.03883584541513539
+    },
+    "alphagenome_tf": {
+      "bytes_float32": 322274304,
+      "dtype": "float32",
+      "finite_all_rows": true,
+      "fit_block_centered_rms": 0.5535858268022279,
+      "fit_column_std_quantiles": {
+        "0": 0.2576491809568602,
+        "1": 1.857341264757537,
+        "0.5": 0.4837145007200323,
+        "0.9": 0.700777841178925,
+        "0.95": 0.837856036929138,
+        "0.99": 1.1859622725328978
+      },
+      "fit_constant_columns": 0,
+      "fit_mean_quantiles": {
+        "0": 3.2450541958954258,
+        "1": 8.05785058107757,
+        "0.5": 4.601812492447795,
+        "0.9": 4.9359346860175215,
+        "0.95": 5.172127396049158,
+        "0.99": 5.669186997009155
+      },
+      "fit_zero_columns": 0,
+      "missing_rows": 0,
+      "missing_values_all_zero": true,
+      "old_floored_columns": 0,
+      "old_std_floor": 0.005535858268022279,
+      "shape": [
+        2057,
+        39168
+      ],
+      "splits": {
+        "fit": {
+          "block_normalized_row_rms": {
+            "0": 0.5659015810380109,
+            "1": 5.083976287489446,
+            "0.5": 0.8265634168066494,
+            "0.9": 1.1399427586630848,
+            "0.95": 1.3333728160781877,
+            "0.99": 2.9907910440994754
+          },
+          "observed": 1427,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5037319849997991,
+            "1": 5.585956905964529,
+            "0.5": 0.7857201021723653,
+            "0.9": 1.1338741382292454,
+            "0.95": 1.3735089560083626,
+            "0.99": 3.2948007673337623
+          },
+          "raw_row_rms": {
+            "0": 2.0927408829683634,
+            "1": 5.17204937757108,
+            "0.5": 4.716214374285276,
+            "0.9": 4.8462017146312055,
+            "0.95": 4.892691134204883,
+            "0.99": 4.997136606769182
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:3547"
+        },
+        "hold": {
+          "block_normalized_row_rms": {
+            "0": 0.5499946374640765,
+            "1": 2.081006957161879,
+            "0.5": 0.8124544554441709,
+            "0.9": 1.0749033471405842,
+            "0.95": 1.2224177658965916,
+            "0.99": 1.673489127883561
+          },
+          "observed": 273,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5043720960643013,
+            "1": 2.559402356968175,
+            "0.5": 0.7733058705988034,
+            "0.9": 1.0734701844253733,
+            "0.95": 1.2308018935285743,
+            "0.99": 1.80287374257146
+          },
+          "raw_row_rms": {
+            "0": 3.897586227216545,
+            "1": 5.086019478160917,
+            "0.5": 4.712950445808157,
+            "0.9": 4.852964103842734,
+            "0.95": 4.877583486991894,
+            "0.99": 4.991948707296142
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:20082"
+        },
+        "tune": {
+          "block_normalized_row_rms": {
+            "0": 0.5738271857439674,
+            "1": 2.9999494475360207,
+            "0.5": 0.8082527010356013,
+            "0.9": 1.1255021439605464,
+            "0.95": 1.3075717113807528,
+            "0.99": 1.856407266723496
+          },
+          "observed": 357,
+          "old_coordinate_normalized_row_rms": {
+            "0": 0.5327165453390387,
+            "1": 3.313802130086657,
+            "0.5": 0.7634480097310844,
+            "0.9": 1.1283931548937494,
+            "0.95": 1.317584603659424,
+            "0.99": 2.223391373117401
+          },
+          "raw_row_rms": {
+            "0": 3.377998768635817,
+            "1": 5.129762812811332,
+            "0.5": 4.71735233982455,
+            "0.9": 4.851710409741011,
+            "0.95": 4.891003770886285,
+            "0.99": 5.042082519750375
+          },
+          "rows_activating_fit_zero_columns": 0,
+          "top_rms_gene": "HGNC:19072"
+        }
+      },
+      "stored_max": 11.408820152282715,
+      "stored_min": 0.0005491655902005732,
+      "stored_scalar_sample_quantiles": {
+        "0": 0.0035033775493502617,
+        "1": 10.620375633239746,
+        "0.5": 4.6634392738342285,
+        "0.9": 5.351858139038086,
+        "0.95": 5.783825397491455,
+        "0.99": 6.821107387542725
+      },
+      "top1percent_columns_share_of_fit_centered_energy": 0.06115049041680901
+    }
+  },
+  "total_feature_bytes_float32": 1141651456,
+  "recommended_normalization": {
+    "method": "per-coordinate FIT-observed mean; one shared centered RMS scale per complete modality block",
+    "formula": "(x - mean_FIT_coordinates) / sqrt(mean_coordinate(var_FIT(x)))",
+    "second_log1p": false,
+    "pca": false,
+    "position_pooling": false,
+    "drop_fit_unsupported_columns": false,
+    "fit_scale_floor": "Fail on a degenerate entire block; do not introduce a tiny per-coordinate floor.",
+    "masking": "Zero missing rows before projection and mask projected output; retain explicit presence indicators.",
+    "note": "No AG coordinate is FIT-constant, FIT-zero, or floored by the old normalizer. This normalization is a controlled robustness choice, not repair of the binary-prior bug."
+  },
+  "input_projection_contract": {
+    "modality_order": [
+      "alphagenome_rna",
+      "alphagenome_tf",
+      "alphagenome_histone",
+      "alphagenome_atac"
+    ],
+    "per_modality_output_width": 32,
+    "fused_node_width": 128,
+    "semantic_query": "Existing GenePT query path unchanged",
+    "parameter_weights_first_projection": 4440064,
+    "parameter_weights_first_projection_bytes_float32": 17760256,
+    "parameter_state_upper_bytes_first_projection_fp32_adam_with_gradient": 71041024,
+    "warning": "1.14 GB feature tensor excludes graph/selector activations and optimizer state; only one GPU copy of each normalized block."
+  },
+  "original_raw_source_contract": {
+    "snapshot_revision": "0a6b27af0cb3c4723f6e2747bebff96144bd77d7fe503a364696a546693dbe18",
+    "sha256": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+    "bytes": 406495324,
+    "filename": "alphagenome_full2057.npz",
+    "source": "direct_mil_unified_assets.py RAW_AG pin; source restore verifies hash before build"
+  }
+}

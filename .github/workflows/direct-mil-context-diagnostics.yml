@@ -1,0 +1,46 @@
+name: Frozen heterogeneous context mechanism diagnostics
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-context-diagnostics.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  context-diagnostics:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/context_diagnostics/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify dedicated L4 and restore pinned inputs
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Verify context diagnostic fixtures on CPU
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_diagnostics.py --self-test
+      - name: Diagnose nine frozen checkpoints without training
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_diagnostics.py --out "$OUT"
+      - name: Replay baselines and verify saved diagnostic metrics
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_diagnostics.py --verify --out "$OUT"
+      - name: Persist reviewed source, interventions and receipts
+        run: |
+          mkdir -p "$OUT/code"
+          cp tools/direct_mil_context_diagnostics.py tools/targeted_l4_portability.py src/rico/experiments/direct_mil_context_diagnostics_core.py src/rico/experiments/direct_mil_sparse_hetero_model.py src/rico/experiments/direct_mil_sparse_hetero_panel.py src/rico/experiments/direct_mil_control64_panel.py "$OUT/code/"
+          cp .github/workflows/direct-mil-context-diagnostics.yml reports/direct_mil_context_diagnostics_review_2026-09-25.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn
