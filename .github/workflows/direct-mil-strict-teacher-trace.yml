@@ -61,3 +61,8 @@ jobs:
 
           echo "=== recent residual/control candidates ==="
           find "$ROOT/experiments" -type f \( -iname '*matched*residual*.npz' -o -iname '*cellwise*residual*.npz' -o -iname '*control*state*.npz' -o -iname '*response*coordinate*.npz' \) -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 250 || true
+
+
+          echo "=== hash likely reconstruction run ==="
+          RUN="$ROOT/experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C"
+          find "$RUN/artifacts/build_matched_control_residuals" "$RUN/artifacts/build_control_state_projection" -type f -maxdepth 8 -print -exec sha256sum {} \; 2>/dev/null || true
