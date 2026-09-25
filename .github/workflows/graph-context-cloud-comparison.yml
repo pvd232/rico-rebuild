@@ -3,58 +3,72 @@ on:
   push:
     branches: [paper/graph-context-universe]
     paths: [.github/workflows/graph-context-cloud-comparison.yml]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: graph-context-cloud-comparison
+  cancel-in-progress: false
 jobs:
   comparison:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 120
+    timeout-minutes: 40
     env:
       PYTHONPATH: ${{ github.workspace }}/src
-      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_comparison/authoritative_v1
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_comparison/cublas_parity_v2
       FEATURES: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_features/fixed_intrinsics_v1
-      OMP_NUM_THREADS: 4
-      OPENBLAS_NUM_THREADS: 4
-      MKL_NUM_THREADS: 4
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
     steps:
       - uses: actions/checkout@v4
-      - name: Reuse completed checksum-verified feature bundles
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify and reuse already sealed cloud-backed features
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$OUT"
-          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/intrinsic_build_${{ github.run_id }}.log"
-          from rico.experiments import graph_context_fixed_intrinsics as fixed
-          from rico.experiments import graph_context_cloud_features as build
-          if not (fixed.V1/'feature_receipt.json').exists():
-              build.main(fixed.V1)
-          fixed.main()
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/runtime_${{ github.run_id }}.log"
+          import os,json,platform,shutil
+          from pathlib import Path
+          import torch,numpy,scipy
+          from rico.experiments.graph_context_cloud_comparison import check_features
+          check_features()
+          out=Path(os.environ['OUT']);features=Path(os.environ['FEATURES'])
+          shutil.copy2(features/'cloud_snapshot.ref.json',out/'feature_snapshot.ref.json')
+          report={'run_id':os.environ['GITHUB_RUN_ID'],'commit':os.environ['GITHUB_SHA'],'torch':torch.__version__,'numpy':numpy.__version__,'scipy':scipy.__version__,'python':platform.python_version(),'cuda_workspace':os.environ['CUBLAS_WORKSPACE_CONFIG'],'disk_free':shutil.disk_usage(out).free,'previous_failure_run':36097502308,'previous_failure':'historical baseline parity assertion; previous workflow omitted original :4096:8 CUBLAS workspace setting','feature_snapshot':json.loads((out/'feature_snapshot.ref.json').read_text())}
+          (out/'runtime.json').write_text(json.dumps(report,indent=2));print('CONTEXT_RESUME_RUNTIME',json.dumps(report),flush=True)
           PY
-      - name: Seal verified features with the Viper file-manifest revision
-        run: |
-          set -euo pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_publication --root "$FEATURES" --kind features 2>&1 | tee "$OUT/feature_publication_${{ github.run_id }}.log"
-          cp "$FEATURES/cloud_snapshot.ref.json" "$OUT/feature_snapshot.ref.json"
-      - name: Prepare matched grouped-ridge identities without HOLD truth
+      - name: Prepare all matched ridge identities under the original numerical environment
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison prepare --output "$OUT" 2>&1 | tee "$OUT/prepare_${{ github.run_id }}.log"
-      - name: Train all 39 paired models and freeze TUNE selections
+      - name: Train 39 paired models with strict historical baseline replay
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison train --output "$OUT" 2>&1 | tee "$OUT/train_${{ github.run_id }}.log"
-      - name: Save every HOLD prediction before opening HOLD responses
+      - name: Freeze every HOLD prediction before opening observed HOLD responses
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison predict --output "$OUT" 2>&1 | tee "$OUT/predict_${{ github.run_id }}.log"
-      - name: Score all frozen configurations on HOLD
+      - name: Score and report HOLD for every frozen arm
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison score --output "$OUT" 2>&1 | tee "$OUT/score_${{ github.run_id }}.log"
-      - name: Independently rebuild identities and replay all checkpoint predictions
+      - name: Independently rebuild identities and replay predictions and scores
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_comparison verify --output "$OUT" 2>&1 | tee "$OUT/verify_${{ github.run_id }}.log"
-      - name: Publish completed comparison to immutable Viper Cloud snapshot
+          if test -f "$OUT/report.md"; then cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Publish verified comparison to immutable Viper Cloud snapshot
+        shell: bash
         run: |
           set -euo pipefail
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_publication --root "$OUT" --kind comparison 2>&1 | tee "$OUT/comparison_publication_${{ github.run_id }}.log"
