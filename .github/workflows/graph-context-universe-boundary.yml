@@ -1,0 +1,45 @@
+name: Freeze matched graph-universe boundary
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-universe-boundary.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_universe_boundary/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Freeze graph contrast and explicit feature readiness gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_universe_boundary --output "$OUT" | tee "$OUT/boundary.log"
+      - name: Independently verify graph block and artifact checksums
+        shell: bash
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import os,json
+          from pathlib import Path
+          import scipy.sparse as sp
+          from rico.experiments.asymmetric_family64_oof import sha
+          from rico.experiments.graph_context_universe_boundary import SOURCE
+          out=Path(os.environ['OUT']);r=json.loads((out/'verified_receipt.json').read_text())
+          for n,h in r['outputs'].items():assert sha(out/n)==h,n
+          new=sp.load_npz(out/'ppi_expanded_old_block_preserved.npz');old=sp.load_npz(SOURCE/'ppi_original.npz')
+          assert (new[:2057,:2057]!=old).nnz==0
+          print('CONTEXT_BOUNDARY_VERIFIED',json.dumps({'nodes':new.shape[0],'edges':new.nnz//2,'old_block_exact':True,'new_hold_pd':None,'prediction_ablation_complete':False}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-universe-boundary-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
