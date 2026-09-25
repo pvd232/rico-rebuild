@@ -1,0 +1,53 @@
+name: Isolate original spectral numerical parity
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/prior-svd-numerical-parity.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/prior_svd_numerical_parity/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare original producer across BLAS threading only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/audit.log"
+          import os
+          from pathlib import Path
+          import numpy as np
+          from threadpoolctl import threadpool_limits,threadpool_info
+          from rico.experiments.prior_root_cause_audit import Inputs,modules,read,save,compare,REC
+          out=Path(os.environ['OUT']);inputs=Inputs(out);inter,_=modules(out)
+          z=inputs.array('build_ppi_union','ppi_union');target=inputs.array('compress_ppi_spectral','ppi_spectral');meta=read(inputs.get('build_ppi_union','metadata'))
+          union=inter.UnionResult(z['E'],z['mask'],tuple(z['hgnc_ids']),meta,())
+          cfg=inter.CompressionConfig(output_dim=128,seed=0,power_iterations=7)
+          results=[]
+          for threads in (1,2,4,8):
+              with threadpool_limits(limits=threads):
+                  rebuilt=inter.compress_ppi_spectral(union,cfg)
+                  metric=compare(rebuilt.matrix,target['E'])
+              results.append({'threads':threads,**metric});print('PPI_NUMERICAL_PARITY',results[-1],flush=True)
+              if metric['exact']:break
+          stages=read(REC/'resolved_stages.json');sr=next(r for r in stages if r['stage_id']=='compress_ppi_spectral')
+          result={'results':results,'current_threadpools':threadpool_info(),'producer_environment':sr['resolved']['completion']['env'],'parameter_or_data_changes':False,'hold_truth_read':False}
+          save(out/'numerical_parity.json',result)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prior-svd-numerical-parity-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.log
+          if-no-files-found: error
+          retention-days: 90
