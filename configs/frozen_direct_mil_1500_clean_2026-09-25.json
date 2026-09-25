@@ -2,33 +2,30 @@
   "schema_version": 3,
   "status": "FROZEN",
   "frozen_at": "2026-09-25",
-  "selection_policy": "User-directed simplicity freeze: K=1 additive teacher h_i=c_i+q from completed light broad sweep 36134277296. This intentionally prefers the simpler K=1 model over the slightly higher-TUNE K=2 model.",
+  "selection_policy": "Freeze K=1 for architectural simplicity despite K=2 having a marginally higher TUNE-selected score. All reported HOLD values were opened only after TUNE ranking freeze.",
   "source": {
-    "recovery_run_id": 36129729981,
+    "parent_recovery_run_id": 36129729981,
     "light_sweep_run_id": 36134277296,
     "light_sweep_job_id": 108068488833,
-    "light_sweep_code_commit": "12776b23c8aefb025d542a9f38c1540ad8380efc",
     "branch": "paper/direct-mil-unified-retrieval"
   },
   "stack": {
     "control_state": "1500-step",
     "control_state_sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
-    "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum",
     "family64_sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
     "ctrl19_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
-    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum"
   },
   "teacher": {
-    "topology": "historical self-attention teacher",
-    "fusion": "additive h_i = c_i + q",
-    "attention_heads": 4,
-    "latent_dim": 128,
-    "frozen": true
+    "topology": "historical 4-head self-attention MIL teacher",
+    "selected_epoch": 25,
+    "fit_loo_coeff_rowcorr": 0.7389171719551086
   },
   "student": {
     "input_width": 176,
-    "prototypes_K": 1,
     "feature_layout": "clean Family64 64D + corrected PPI-union PCA112",
+    "prototypes_K": 1,
     "memory": "raw FIT coefficient memory",
     "training": {
       "train_family_weight": 0,
@@ -57,5 +54,14 @@
     "step02_hold_PearsonDelta": 0.5726365765846845,
     "step03_hold_PearsonDelta": 0.57325173318445
   },
-  "note": "A separate nonlinear-fusion sweep using K=2 found additive h_i=c_i+q HOLD=0.57439332373778. That value is not the frozen K=1 score and is retained only as comparison context."
+  "comparison": {
+    "k2_step03_tune_PearsonDelta": 0.34954347874239167,
+    "k2_step03_hold_PearsonDelta": 0.5741224953846062,
+    "k2_minus_k1_hold": 0.0008707622001562,
+    "reason_for_k1": "Marginal K=2 gain does not justify added prototype complexity for the frozen model."
+  },
+  "historical_reference": {
+    "step02_hold_PearsonDelta": 0.5924883417873266,
+    "step03_hold_PearsonDelta": 0.6025499488874759
+  }
 }
