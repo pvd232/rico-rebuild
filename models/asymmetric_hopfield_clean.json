@@ -1,155 +1,195 @@
 {
   "actions_artifact": {
-    "id": 10866143701,
-    "name": "frozen-asymmetric-clean-36140377724",
-    "zip_sha256": "5972b273ed79a5c7ad7d82d4f94772b99bef723adeb4e49c00fa9066ce4d6f2d"
+    "id": 10870889668,
+    "name": "asymmetric-clean-recovered-36151196787",
+    "zip_sha256": "71d0360aa1aeb29304760ccf26a33dbe33eb98ecf3b907cbc7cabc4a04d5217b"
   },
   "architecture": {
     "KL_target_field": "coefficient_targets_fit",
-    "extra_corrections": false,
-    "gene_shift": "FIT-trained ridge, predicted control on TUNE and HOLD",
-    "key": "[0,observed FIT Response64,Family64]",
-    "query": "[0,0,Family64]",
-    "response_key_field": "control_coefficients_fit",
-    "shared_encoder": [
+    "Step03": false,
+    "encoder": [
       192,
       384,
       384,
       128
     ],
-    "value": "matched_delta_fit"
+    "family_adapter_scale": 1.4,
+    "family_score_bonus": false,
+    "gene_shift": "unchanged FIT-only ridge, predicted controls on both TUNE and HOLD",
+    "key": "[0,observed FIT Response64,Family64]",
+    "query": "[0,0,Family64]",
+    "response_key_field": "control_coefficients_fit",
+    "response_key_scale": 0.2,
+    "value_head": false
   },
-  "branch": "freeze/asymmetric-clean-approved-20260925",
+  "branch": "recovery/asymmetric-clean-calibration-20260925",
   "canonical_policy": {
     "epoch": 50,
-    "regime": "fixed_040",
+    "regime": "adaptive_moderate",
     "topk": 1600,
-    "tune_pd": 0.3339274525642395
+    "tune_pd": 0.3360549807548523
   },
   "canonical_seed": 123457,
-  "capsule_manifest_sha256": "0db23412188c5984f4a1ae56545327224803d4879e48769ba3dbffe6e2e0ce97",
-  "checkpoint": {
-    "capsule_path": "encoder_123457.pt",
-    "sha256": "b2c7839778c2cdf50bdddb1e1b7bb6e964f0ac41d41b1516ea7e809d66fe4f3f"
-  },
+  "decision": "Select calibration configuration by mean TUNE over the same three seeds; no HOLD-based seed switch or legacy-prior rollback",
   "ensemble": false,
-  "evaluation_qualification": "Developmental HOLD previously inspected. Correctness/alignment are required; no claim that accuracy was preserved.",
-  "inference_loader": "rico.domain.asymmetric_hopfield.load_clean_asymmetric",
-  "legacy_status": "Historical reference only; not approved regardless of its higher old score.",
-  "metrics": {
-    "canonical_hold_PearsonDelta": 0.5679823374989517,
-    "canonical_tune_PearsonDelta": 0.3339274521514487,
-    "three_seed_mean_hold_PearsonDelta": 0.5689967061590842,
-    "three_seed_mean_tune_PearsonDelta": 0.3345693726699836
+  "inference": {
+    "arguments": [
+      "clean canonical Family64",
+      "clean predicted control coefficients"
+    ],
+    "capsule_manifest_sha256": "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7",
+    "class": "rico.domain.asymmetric_calibrated.CalibratedAsymmetricHopfield",
+    "factory": "rico.domain.asymmetric_hopfield.load_clean_asymmetric"
   },
-  "model_id": "asymmetric_hopfield_clean_step1500_correctkey",
-  "preferred": true,
-  "provenance": {
-    "GRN_PPI_source_lineage": "provenance/asymmetric_hopfield_clean/clean_graph_source_receipt.json",
-    "approval": "provenance/asymmetric_hopfield_clean/approval.json",
-    "approval_and_replay_run": 36148666017,
-    "approval_cloud": {
-      "all_cloud_files_verified": true,
-      "approval_sha256": "6f49cace4011eabf7c87128156250e13a5d946c819ae083af56fc82c52922a44",
-      "file_count": 3,
-      "model_prefix": "models/asymmetric_clean_approved/36148666017/",
-      "snapshot": {
-        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-        "kind": "gcs",
-        "owner": "pvd232",
-        "prefix": "viper",
-        "revision": "0c989155317773e9f18f736ad67471e78b545a9cec6f641fd3017977d778d7c1",
-        "workspace": "rico_rebuild"
+  "metrics": {
+    "canonical_hold_PearsonDelta": 0.5711695111111512,
+    "canonical_tune_PearsonDelta": 0.3360549872364965,
+    "three_seed_mean_hold_PearsonDelta": 0.5706092076082351,
+    "three_seed_mean_tune_PearsonDelta": 0.3368767003218333
+  },
+  "model_id": "asymmetric_hopfield_clean_step1500_response020_20260925",
+  "models": [
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "70feb841db77a6cc8d65c0fe838f55a2e7d51c365c350d8b087e3bdb557920d0",
+      "elapsed_seconds": 1.2570743560791016,
+      "hold_pd": 0.5711695111111512,
+      "policy": {
+        "epoch": 50,
+        "regime": "adaptive_moderate",
+        "topk": 1600,
+        "tune_pd": 0.3360549807548523
       },
-      "source_capsule": {
-        "all_cloud_files_verified": true,
-        "file_count": 39,
-        "model_prefix": "models/asymmetric_clean_step1500/36140377724/",
-        "native_viper_stage_execution": false,
-        "snapshot": {
-          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
-          "kind": "gcs",
-          "owner": "pvd232",
-          "prefix": "viper",
-          "revision": "2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005",
-          "workspace": "rico_rebuild"
-        },
-        "status": "FROZEN_AND_PINNED"
-      }
+      "seed": 123457,
+      "tune_pd": 0.3360549872364965
     },
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "e7ffbc6c41ded9ad9753d32657ac4747c2f173d39dd6b7d44f859e26440b51e4",
+      "elapsed_seconds": 1.2570080757141113,
+      "hold_pd": 0.5718389554949981,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 400,
+        "tune_pd": 0.3374423086643219
+      },
+      "seed": 123458,
+      "tune_pd": 0.3374422817073906
+    },
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "3593eb5d9fbb05708026adb51b0456bed13b42fd2e5f623a8ebc1b31b206b7a9",
+      "elapsed_seconds": 1.2525451183319092,
+      "hold_pd": 0.5688191562185557,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_pd": 0.3371328115463257
+      },
+      "seed": 123459,
+      "tune_pd": 0.3371328059280235
+    }
+  ],
+  "provenance": {
+    "all_25_configuration_scores": "docs/experiments/asymmetric_clean_recovery_scores.md",
     "cloud": {
       "all_cloud_files_verified": true,
-      "file_count": 39,
-      "model_prefix": "models/asymmetric_clean_step1500/36140377724/",
+      "file_count": 43,
+      "frozen_sha256": "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7",
+      "model_prefix": "models/asymmetric_clean_recovered/36151196787/",
       "native_viper_stage_execution": false,
       "snapshot": {
         "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
         "kind": "gcs",
         "owner": "pvd232",
         "prefix": "viper",
-        "revision": "2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005",
+        "revision": "c06f4305dd61f810f001de542b6d00b427b9c01745dc08d55e2a23e31a52445e",
         "workspace": "rico_rebuild"
       },
-      "status": "FROZEN_AND_PINNED"
+      "status": "FROZEN_PINNED"
     },
-    "source_lock": "provenance/asymmetric_hopfield_clean/source_lock.yaml",
-    "training_and_initial_verification_run": 36140377724,
-    "training_code_commit": "50999c55edb994d01fb65155fd57919eb1251ff0"
+    "directory": "provenance/asymmetric_clean_recovery/",
+    "experiment_spec": "provenance/asymmetric_clean_recovery/campaign/experiment_spec.json",
+    "export_commit": "634a1c1f213bc22bf72bd026cf17759af76b41e1",
+    "export_run": 36151196787,
+    "training_commit": "6713a0d361b9d57c8ca5a57f6f86cf423309875d",
+    "training_run": 36150356110
   },
-  "replications": [
-    {
-      "hold_pd": 0.5679823374989517,
-      "policy": {
-        "epoch": 50,
-        "regime": "fixed_040",
-        "topk": 1600,
-        "tune_pd": 0.3339274525642395
-      },
-      "seed": 123457,
-      "tune_pd": 0.3339274521514487
-    },
-    {
-      "hold_pd": 0.5703031810757273,
-      "policy": {
-        "epoch": 40,
-        "regime": "adaptive_moderate",
-        "topk": 300,
-        "tune_pd": 0.33518022298812866
-      },
-      "seed": 123458,
-      "tune_pd": 0.3351801923402445
-    },
-    {
-      "hold_pd": 0.5687045999025735,
-      "policy": {
-        "epoch": 40,
-        "regime": "fixed_040",
-        "topk": 400,
-        "tune_pd": 0.33460044860839844
-      },
-      "seed": 123459,
-      "tune_pd": 0.33460047351825767
-    }
-  ],
-  "schema": "rico.approved-clean-asymmetric-hopfield.v1",
-  "selection": "Required clean-source eligibility; existing TUNE-selected checkpoints. Canonical seed remains 123457. No HOLD-based seed switch.",
-  "status": "APPROVED_CLEAN_FROZEN",
-  "tag": "asymmetric-hopfield-clean-approved-20260925",
+  "qualification": "HOLD is an already inspected developmental benchmark; no untouched-test or statistical-significance claim",
+  "replay": {
+    "all_150_campaign_prediction_matrices_exact": true,
+    "all_six_exported_prediction_matrices_exact": true,
+    "clean_baseline_weights_and_policies_exact": true,
+    "independent_numpy64_scoring": true
+  },
+  "schema": "rico.preferred-asymmetric-hopfield.v2",
+  "status": "FROZEN_CLEAN_RECOVERED",
+  "supersedes": {
+    "canonical_hold": 0.5679823374989517,
+    "clean_run": 36140377724,
+    "legacy_prior_fallback": false
+  },
+  "tag": "asymmetric-hopfield-clean-recovered-20260925",
+  "training": {
+    "coeff_aux": 0.0,
+    "family_bias": 0.0,
+    "family_scale": 1.0,
+    "gene_aux": 0.0,
+    "lr": 0.0002,
+    "response_scale": 0.25,
+    "target": "coefficient",
+    "target_tau": 0.043,
+    "train_tau": 0.041,
+    "updates": 180,
+    "wd": 0.001
+  },
   "upstream": {
-    "MIL_modified": false,
+    "MIL_training_or_weights_modified": false,
+    "clean_priors": {
+      "grn_arm": "ppi_joung",
+      "grn_sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "grn_source": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "grn_source_run": 36109862564,
+      "output_scale": 1.4,
+      "ppi_penalty": 0.125,
+      "ppi_sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "ppi_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "ridge_scale": 100000.0,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "source_scaling": "FIT-only 1% block-RMS std floor; absolute 1e-6"
+    },
     "control_solver_converged": false,
     "control_steps": 1500,
-    "grn_arm": "ppi_joung",
-    "grn_repair_run": 36109862564,
-    "known_legacy_GRN_diffusion_defects_retained": false,
-    "required_sha256": {
-      "control_state": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
-      "ctrl19": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
-      "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
-      "grn": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
-      "ppi": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
-      "response_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    "mil_lock_sha256": "e57d3446d1092875ea9002023b46060d3bfeaa3a95bf25772b8b6959f550eece",
+    "no_upstream_rebuild": true,
+    "sources": {
+      "control_state": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/states/1500/control_state.npz",
+        "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+      },
+      "ctrl19": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "family64": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "response_bundle": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      }
     },
-    "same_as_clean_MIL_Family64": true
+    "status": "exact_shared_MIL_inputs"
   }
 }

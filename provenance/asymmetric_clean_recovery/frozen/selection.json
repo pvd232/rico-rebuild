@@ -1,0 +1,114 @@
+{
+  "MIL_unchanged": true,
+  "absolute_family_block_scale": 1.4,
+  "absolute_response_block_scale": 0.2,
+  "adapter": {
+    "coeff_aux": 0.0,
+    "family_bias": 0.0,
+    "family_scale": 1.0,
+    "gene_aux": 0.0,
+    "lr": 0.0002,
+    "response_scale": 0.25,
+    "target": "coefficient",
+    "target_tau": 0.043,
+    "train_tau": 0.041,
+    "updates": 180,
+    "wd": 0.001
+  },
+  "baseline": {
+    "arm": "baseline90",
+    "canonical_hold_pd": 0.5679823374989517,
+    "mean_hold_pd": 0.5689967061590842,
+    "mean_tune_pd": 0.33456937472025555,
+    "per_seed_hold": [
+      0.5679823374989517,
+      0.5703031810757273,
+      0.5687045999025735
+    ]
+  },
+  "canonical_seed": 123457,
+  "export_commit": "634a1c1f213bc22bf72bd026cf17759af76b41e1",
+  "export_run": "36151196787",
+  "models": [
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "70feb841db77a6cc8d65c0fe838f55a2e7d51c365c350d8b087e3bdb557920d0",
+      "elapsed_seconds": 1.2570743560791016,
+      "hold_pd": 0.5711695111111512,
+      "policy": {
+        "epoch": 50,
+        "regime": "adaptive_moderate",
+        "topk": 1600,
+        "tune_pd": 0.3360549807548523
+      },
+      "seed": 123457,
+      "tune_pd": 0.3360549872364965
+    },
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "e7ffbc6c41ded9ad9753d32657ac4747c2f173d39dd6b7d44f859e26440b51e4",
+      "elapsed_seconds": 1.2570080757141113,
+      "hold_pd": 0.5718389554949981,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 400,
+        "tune_pd": 0.3374423086643219
+      },
+      "seed": 123458,
+      "tune_pd": 0.3374422817073906
+    },
+    {
+      "arm": "response_x0.25",
+      "baseline_parity": null,
+      "checkpoint_sha256": "3593eb5d9fbb05708026adb51b0456bed13b42fd2e5f623a8ebc1b31b206b7a9",
+      "elapsed_seconds": 1.2525451183319092,
+      "hold_pd": 0.5688191562185557,
+      "policy": {
+        "epoch": 30,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_pd": 0.3371328115463257
+      },
+      "seed": 123459,
+      "tune_pd": 0.3371328059280235
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "parent_cloud": {
+    "all_cloud_files_verified": true,
+    "file_count": 335,
+    "model_prefix": "models/asymmetric_clean_recovery/36150356110/",
+    "native_viper_stage_execution": false,
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "5b7461ccdb981ec38d613912d21e620f04ac37a270e936b914c6d58a13c5c864",
+      "workspace": "rico_rebuild"
+    },
+    "status": "PINNED"
+  },
+  "parent_commit": "6713a0d361b9d57c8ca5a57f6f86cf423309875d",
+  "parent_freeze_sha256": "4a4d3abb15569809574d066f9dfdd2d14a84a56fa3764d07f74aa4a97cc42402",
+  "parent_run": 36150356110,
+  "qualification": "Developmental HOLD previously inspected; no untouched-test claim",
+  "selected": {
+    "arm": "response_x0.25",
+    "canonical_hold_pd": 0.5711695111111512,
+    "mean_hold_pd": 0.5706092076082351,
+    "mean_tune_pd": 0.3368767003218333,
+    "per_seed_hold": [
+      0.5711695111111512,
+      0.5718389554949981,
+      0.5688191562185557
+    ]
+  },
+  "selected_arm": "response_x0.25",
+  "selection": "original mean-TUNE ranking; canonical seed unchanged; no new selection during export",
+  "status": "FROZEN_CLEAN_RECOVERED",
+  "upstream_artifacts_unchanged": true
+}
