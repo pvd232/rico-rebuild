@@ -310,28 +310,34 @@ def build_stack(out: Path) -> tuple[Path, dict[str, Any]]:
     }
 
 
-def ppi112_features(family_path: Path, ppi_path: Path) -> dict[str, np.ndarray]:
-    """FIT-only row-L2 PPI PCA112 appended to Family64 for the 176-D student arm."""
-    catalog = load_gene_catalog(PROD/"inputs/regenerated/gene_catalog.json")
-    ppi = load_prior_build(ppi_path, catalog=catalog)
-    matrix = np.asarray(ppi.matrix, np.float32)
-    matrix /= np.maximum(np.linalg.norm(matrix, axis=1, keepdims=True), 1e-8)
-    row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
-    with np.load(family_path, allow_pickle=False) as z:
-        ids = {
-            "fit": z["hgnc_ids_fit"].astype(str),
-            "tune": z["hgnc_ids_tune"].astype(str),
-            "hold": z["hgnc_ids_hold_proxy"].astype(str),
-        }
-    raw = {s: matrix[np.asarray([row[x] for x in ids[s]], np.int64)] for s in ids}
-    fit, tune, hold = fit_standardize(raw["fit"], raw["tune"], raw["hold"])
-    u, sv, vh = np.linalg.svd(np.asarray(fit, np.float64), full_matrices=False)
-    basis = vh[:112].T
-    return {
-        "fit": np.asarray(fit @ basis, np.float32),
-        "tune": np.asarray(tune @ basis, np.float32),
-        "hold": np.asarray(hold @ basis, np.float32),
-    }
+def ppi112_features(family_path: Path, ppi_union_path: Path) -> dict[str, np.ndarray]:
+    """Exact historical 112-D interaction tail from the corrected PPI-union matrix."""
+    with np.load(ppi_union_path,allow_pickle=False) as z:
+        matrix=np.asarray(z["E"],np.float32)
+        graph_ids=z["hgnc_ids"].astype(str)
+    row={x:i for i,x in enumerate(graph_ids.tolist())}
+    with np.load(family_path,allow_pickle=False) as z:
+        ids={"fit":z["hgnc_ids_fit"].astype(str),"tune":z["hgnc_ids_tune"].astype(str),"hold":z["hgnc_ids_hold_proxy"].astype(str)}
+    rows={}
+    for split,axis in ids.items():
+        a=matrix[np.asarray([row[x] for x in axis],np.int64)]
+        a=a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-12)
+        rows[split]=a.astype(np.float32)
+    fit=rows["fit"]; mean=fit.mean(0,keepdims=True); scale=fit.std(0,keepdims=True)
+    scale=np.where(scale>1e-6,scale,1.0).astype(np.float32)
+    zrows={s:np.nan_to_num((a-mean)/scale).astype(np.float32) for s,a in rows.items()}
+    seed_all(0)
+    xf=torch.as_tensor(zrows["fit"],dtype=torch.float32,device="cuda")
+    q=min(112,xf.shape[0]-1,xf.shape[1])
+    torch.manual_seed(0); torch.cuda.manual_seed_all(0)
+    _u,_sv,basis=torch.pca_lowrank(xf,q=q,center=False,niter=2)
+    basis=basis[:,:q].clone()
+    for col in range(q):
+        pivot=int(torch.argmax(torch.abs(basis[:,col])).item())
+        if float(basis[pivot,col].item())<0: basis[:,col]=-basis[:,col]
+    out={s:(torch.as_tensor(a,dtype=torch.float32,device="cuda")@basis).cpu().numpy().astype(np.float32) for s,a in zrows.items()}
+    if out["fit"].shape[1]!=112: raise RuntimeError(out["fit"].shape)
+    return out
 
 
 def teacher_bank(data, device: torch.device) -> tuple[PrivilegedTeacher, np.ndarray, dict[str, Any]]:
@@ -589,7 +595,7 @@ def execute(out: Path, teacher_root: Path) -> None:
     data=_load_data(stack_root=stack,scoring_path=BASE_ROOT/"global_control_scoring_truth.npz",teacher_root=teacher_root,max_cells=MAX_CELLS,device=device)
     # _load_data itself reads only TUNE truth after the strict loader repair.
     family={s:np.asarray(data.identity[s],np.float32) for s in ("fit","tune","hold")}
-    ppi=ppi112_features(stack/"family64.npz",out/"sources"/"ppi_spectral.npz")
+    ppi=ppi112_features(stack/"family64.npz",out/"sources"/"ppi_union.npz")
     features64={s:family[s] for s in family}
     features176={s:np.concatenate((family[s],ppi[s]),1).astype(np.float32) for s in family}
     if features176["fit"].shape[1]!=176: raise RuntimeError(features176["fit"].shape)
