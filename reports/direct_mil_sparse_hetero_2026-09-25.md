@@ -61,3 +61,9 @@ All nine selected models were reloaded in a fresh process. All 99 saved predicti
 All 166 published files (714030847 bytes) were verified. Viper revision: 882033518e85b34ea9fb3ae78410b5e039a114737d2aa32fc6c87b665265d79a. Prefix: experiments/direct_mil_press_graph/36174478400/.
 
 The accompanying JSON retains every checkpoint and per-seed diagnostics. A separate TUNE-only, no-training readout-headroom audit distinguishes decoder/donor restrictions from failure to predict useful weights. Its oracle scores are label-informed diagnostics, never deployable model scores.
+
+## Completed TUNE-only readout diagnostic
+
+The no-training audit completed in 11.53 seconds and passed fresh-process verification. With the same donor memory, decoder and shift, a label-informed feasible mixture reached TUNE Pearson Delta 0.534579, versus roughly 0.329–0.330 for the graph students. Unrestricted coefficients reached 0.595867; the generous decoder-plus-shift span bound was 0.596749. These are TUNE-only diagnostics, not deployable predictions or HOLD ceilings. The 1,000-step simplex solver did not meet its strict gap tolerance for most rows; its attained score is feasible and its median/max relative gaps are 0.000108/0.000547.
+
+This demonstrates substantial headroom within the donor dictionary and decoder. It does not prove the current cosine logits can express every oracle mixture. The next targeted work should repair context/alignment degeneration and selection consistency before the requested full-vector AlphaGenome initializer comparison. Detailed mathematical and provenance records are in direct_mil_readout_headroom_2026-09-25.md/.json.
