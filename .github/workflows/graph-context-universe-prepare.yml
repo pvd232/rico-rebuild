@@ -1,0 +1,50 @@
+name: Prepare actual expanded graph context
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-universe-prepare.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_universe_preparation/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore original source bytes and build named sparse one-hop graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_universe_preparation --output "$OUT" | tee "$OUT/preparation.log"
+      - name: Verify graph and coverage receipt
+        shell: bash
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import os,json
+          from pathlib import Path
+          import numpy as np
+          import scipy.sparse as sp
+          from rico.experiments.asymmetric_family64_oof import sha
+          out=Path(os.environ['OUT']);r=json.loads((out/'artifact_receipt.json').read_text())
+          for name,h in r['outputs'].items():assert sha(out/name)==h,name
+          a=sp.load_npz(out/'ppi_context_one_hop.npz');old=sp.load_npz(out/'ppi_original.npz')
+          assert (a!=a.T).nnz==0 and np.count_nonzero(a.diagonal())==0
+          with np.load(out/'node_axes.npz',allow_pickle=False) as z:
+              ids=z['context_hgnc_ids'];assert len(set(ids))==a.shape[0];assert len(z['target_rows'])==2057
+          r=json.loads((out/'universe_report.json').read_text())
+          assert r['hold_response_arrays_decoded']==0 and r['hold_pd'] is None
+          assert r['original_induced_edge_symmetric_difference']==(a[:2057,:2057]!=old).nnz//2
+          print('CONTEXT_GRAPH_VERIFIED',json.dumps({'nodes':a.shape[0],'edges':a.nnz//2,'all_outputs_hashed':True,'hold_scored':False,'model_comparison_ready':r['model_comparison_ready']}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-universe-preparation-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
