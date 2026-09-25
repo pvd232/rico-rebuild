@@ -1,0 +1,33 @@
+name: PPI source-row and identifier lineage audit
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/prior-edge-lineage-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/prior_edge_lineage_audit/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reparse each pinned source and explain target edge changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.prior_edge_lineage_audit --output "$OUT" 2>&1 | tee "$OUT/audit.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prior-edge-lineage-audit-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.log
+          if-no-files-found: error
+          retention-days: 90
