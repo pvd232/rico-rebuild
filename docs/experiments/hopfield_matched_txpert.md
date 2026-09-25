@@ -36,8 +36,10 @@ recorded in commit `5460e69` explicitly cancelled the resumed extraction and pro
 this campaign from using the second L4. Its workflows now require the original
 `mantra-rico-l4` with no fallback and manual dispatch for source preparation. The
 extraction entry point enforces that restriction and uses the original runner’s
-pinned prepared-data location. No new automatic extraction was launched. Saved
-work remains preserved; complete feature-bank construction is not claimed.
+pinned prepared-data location. The corrected workflow was subsequently manually dispatched as **36168565457**
+on the original runner only, at commit `41f2f30`. It remains separate from the
+completed matched-model experiment. Saved earlier work remains preserved; complete
+feature-bank construction is not claimed.
 
 ## Executed comparison
 
