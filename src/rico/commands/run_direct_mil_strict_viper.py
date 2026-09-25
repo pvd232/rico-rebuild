@@ -7,14 +7,17 @@ import json
 from pathlib import Path
 
 import yaml
+from pydantic import TypeAdapter
 from viper import execution
 from viper._source import RunFetcher
 from viper.artifacts import ArtifactPointer, StageArtifactRef
 from viper.authoring import plan, run_artifact
 from viper.benchmark import BenchmarkSpec, at_least, benchmark
 from viper.execution import resolve_run_reference
-from viper.references import GitFileRef
+from viper.references import GitFileRef, resolve_snapshot_file_ref
 from viper.repository import read_source
+from viper.runs import ResolvedRun, RunAttempt
+from viper.stages import ResolvedSpec
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from viper.serialization import parse_yaml_bytes
 from viper.storage import LocalArtifactStore
@@ -89,6 +92,72 @@ def _reuse_benchmark_inputs(root: Path):
     )
 
 
+
+_RESOLVED_SPEC = TypeAdapter(ResolvedSpec)
+
+
+def _successful_attempt(root: Path, reference):
+    """Load the successful immutable attempt for one pinned run."""
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    run = ResolvedRun.model_validate(
+        parse_yaml_bytes(fetcher.read_verified(reference))
+    )
+    if run.status != "succeeded" or run.successful_attempt_id is None:
+        raise RuntimeError("pinned upstream run is not succeeded")
+    for attempt_ref in run.attempts:
+        attempt = RunAttempt.model_validate(
+            parse_yaml_bytes(fetcher.read_verified(attempt_ref))
+        )
+        if attempt.attempt_id == run.successful_attempt_id:
+            return attempt
+    raise RuntimeError("pinned upstream successful attempt is missing")
+
+
+def _stored_stage_input_pointer(
+    root: Path,
+    reference,
+    stage_id: str,
+    input_name: str,
+) -> ArtifactPointer:
+    """Resolve one stored input of a pinned stage back to its producing run/artifact."""
+    fetcher = RunFetcher(root, LocalArtifactStore(root), "")
+    attempt = _successful_attempt(root, reference)
+    stage_ref = next(
+        (item for item in attempt.resolved_stages if item.stage_id == stage_id),
+        None,
+    )
+    if stage_ref is None:
+        raise RuntimeError(f"pinned run lacks stage {stage_id}")
+    stage_file = resolve_snapshot_file_ref(
+        stage_ref.snapshot, stage_ref.resolved_spec
+    )
+    resolved = _RESOLVED_SPEC.validate_python(
+        parse_yaml_bytes(fetcher.read_verified(stage_file))
+    )
+    input_ref = resolved.inputs.get(input_name)
+    if input_ref is None or input_ref.kind != "stored":
+        raise RuntimeError(
+            f"{stage_id}.{input_name} is not a stored pinned input"
+        )
+    return ArtifactPointer.model_validate(
+        parse_yaml_bytes(fetcher.read_verified(input_ref.pointer))
+    )
+
+
+def _pointer_artifact(
+    pointer: ArtifactPointer,
+    path: str,
+    *,
+    data_role: str = "training",
+):
+    return run_artifact(
+        pointer.run,
+        pointer.artifact,
+        path=path,
+        data_role=data_role,
+    )
+
+
 def execute(root: Path)->None:
     source=read_source(root)
     environment=LocalEnvSpec(
@@ -104,6 +173,31 @@ def execute(root: Path)->None:
     multiplex_ref=resolve_run_reference(root,MULTIPLEX_RUN)
     ctrl19_ref=resolve_run_reference(root,CTRL19_RUN)
     response_ref=resolve_run_reference(root,RESPONSE_RUN)
+
+    # Recover the exact biological source artifacts consumed by the promoted
+    # multiplex run. This binds the strict builder to the benchmark lineage
+    # rather than mutable local regenerated inputs.
+    prior_pointers = {
+        name: _stored_stage_input_pointer(
+            root,
+            multiplex_ref,
+            "build_multiplex_family64",
+            name,
+        )
+        for name in (
+            "gene_family",
+            "protein_domains",
+            "subcellular",
+            "corum",
+            "pathway_hallmark",
+            "ppi_spectral",
+        )
+    }
+    # The ppi_spectral pointer identifies the exact interaction-family run that
+    # also produced the uncompressed ppi_union needed by the historical
+    # family64_raw_interaction builder.
+    interaction_run = prior_pointers["ppi_spectral"].run
+
     benchmark_test,scoring_truth=_reuse_benchmark_inputs(root)
 
     sources=StrictDirectMILSources(
@@ -112,6 +206,36 @@ def execute(root: Path)->None:
             "build_multiplex_family64",
             "prior",
             "inputs/direct_mil_strict/family_axes.npz",
+        ),
+        gene_family=_pointer_artifact(
+            prior_pointers["gene_family"],
+            "inputs/direct_mil_strict/gene_family.npz",
+        ),
+        protein_domains=_pointer_artifact(
+            prior_pointers["protein_domains"],
+            "inputs/direct_mil_strict/protein_domains.npz",
+        ),
+        subcellular=_pointer_artifact(
+            prior_pointers["subcellular"],
+            "inputs/direct_mil_strict/subcellular.npz",
+        ),
+        corum=_pointer_artifact(
+            prior_pointers["corum"],
+            "inputs/direct_mil_strict/corum.npz",
+        ),
+        pathway_hallmark=_pointer_artifact(
+            prior_pointers["pathway_hallmark"],
+            "inputs/direct_mil_strict/pathway_hallmark.npz",
+        ),
+        ppi_spectral=_pointer_artifact(
+            prior_pointers["ppi_spectral"],
+            "inputs/direct_mil_strict/ppi_spectral.npz",
+        ),
+        ppi_union=_artifact(
+            interaction_run,
+            "build_ppi_union",
+            "ppi_union",
+            "inputs/direct_mil_strict/ppi_union.npz",
         ),
         ppr_src=_artifact(
             multiplex_ref,
@@ -164,6 +288,7 @@ def execute(root: Path)->None:
             env=environment,
         ),
         repository_root=root,
+        trusted_source_repositories=frozenset({source.repository}),
     )
     payload={
         "status":result.status,
