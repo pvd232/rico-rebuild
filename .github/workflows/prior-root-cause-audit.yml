@@ -1,0 +1,37 @@
+name: Original PPI and GRN root cause audit
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/prior-root-cause-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/prior_root_cause_audit/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay actual original producers and diagnose transition destruction
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.prior_root_cause_audit --output "$OUT" 2>&1 | tee "$OUT/audit.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prior-root-cause-audit-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.npz
+            ${{ env.OUT }}/*.log
+          if-no-files-found: error
+          retention-days: 90
