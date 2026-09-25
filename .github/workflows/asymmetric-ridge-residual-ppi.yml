@@ -1,0 +1,57 @@
+name: Ridge residual identity with PPI context and HOLD reporting
+on:
+  push:
+    branches: [paper/asymmetric-ridge-residual-ppi]
+    paths: [.github/workflows/asymmetric-ridge-residual-ppi.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-ridge-residual-ppi
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_ridge_residual_ppi/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile identity module and experiment
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/domain/ridge_residual_identity.py src/rico/experiments/asymmetric_ridge_residual_ppi.py
+      - name: Train all five arms and freeze TUNE-selected checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_ppi run --output "$RUN_DIR" | tee "$RUN_DIR/training.log"
+      - name: Freeze all HOLD predictions before opening HOLD truth
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_ppi predict --output "$RUN_DIR" | tee "$RUN_DIR/prediction.log"
+      - name: Report HOLD Pearson-delta for every arm and seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_ppi score --output "$RUN_DIR" | tee "$RUN_DIR/scoring.log"
+      - name: Independently rebuild graph and normalization and replay identities predictions and scores
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_ppi verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Preserve checkpoints shared identities predictions and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-ridge-residual-ppi-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
