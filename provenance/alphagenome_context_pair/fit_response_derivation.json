@@ -1,0 +1,53 @@
+{
+  "inspected_source_commit": "ce618d2cba9817ac76d1c255e8fe2ee72d9e0502",
+  "experiment_run": 36185747873,
+  "feature_semantics": "matched-control expression projected onto the centered response-program decoder, then FIT SVD64 and FIT standardization",
+  "matched_source_path": "/home/machina/rico-controlstate-stopping-experiment/candidates/1500/matched_control_residuals.npz",
+  "matched_source_sha256": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091",
+  "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+  "inference_sha256": "75bd57e1dd1706274640ad92e1bd81d6942df053baa61b644ecccf107f7394a0",
+  "prepared_sha256": "ba704df62ba7739a0ff74394b2dfedb3784b21fb35d93bb8ca0d0339f4cd7c47",
+  "shapes": {
+    "matched_control_means_fit": [
+      1427,
+      5000
+    ],
+    "response_decoder": [
+      5000,
+      210
+    ],
+    "control_coefficients_fit": [
+      1427,
+      210
+    ],
+    "response_basis": [
+      210,
+      64
+    ],
+    "fit_response": [
+      1427,
+      64
+    ]
+  },
+  "max_absolute_errors": {
+    "matched_control_ridge_projection": 1.9073486328125e-06,
+    "uncentered_svd64_basis": 0.0,
+    "projected_mean": 0.0,
+    "projected_std": 0.0,
+    "original_key_block": 0.0,
+    "prepared_fit_response": 0.0
+  },
+  "projection_ridge": 0.001,
+  "std_ddof": 0,
+  "std_floor": 1e-06,
+  "original_key_scale": 0.8,
+  "recovered_multiplier": 0.25,
+  "effective_scale": 0.2,
+  "fit_response_std_range": [
+    0.1999998241662979,
+    0.20000021159648895
+  ],
+  "fit_coefficient_semantics": "mean treated-minus-matched-control cell response coordinates; separate training target",
+  "data_source_for_control_coefficients": "matched_control_means, not residuals",
+  "no_model_or_feature_rewrite": true
+}
