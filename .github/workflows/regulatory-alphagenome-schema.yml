@@ -1,0 +1,47 @@
+name: Inspect pinned AlphaGenome track schema
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-alphagenome-schema.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_schema/${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Recover immutable source metadata and loci
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/schema.log"
+          import json, os, shutil
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          from rico.experiments import asymmetric_family64_oof as base
+          out=Path(os.environ['OUT']); repo='pvd232/HopTF'; revision='32850ce0426d4331ce5ce97df9a01503c2777aa2'
+          prefix='alphagenome_k_vanilla_full_api'
+          names=['ARTIFACT_MANIFEST.json']+[prefix+'/'+s for s in ['MANIFEST.json','FEATURE_SCHEMA.json','LOCI.tsv','K.zarr/K/.zarray','K.zarr/completed/.zarray']]
+          records=[]
+          for name in names:
+              p=Path(hf_hub_download(repo,filename=name,repo_type='dataset',revision=revision))
+              dest=out/'source_metadata'/name; dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dest)
+              records.append({'path':name,'local':str(dest),'sha256':base.sha(dest),'bytes':dest.stat().st_size})
+          base.save_json(out/'source_receipt.json',{'repo_id':repo,'repo_type':'dataset','revision':revision,'records':records,'source_is_raw_predictions': 'requires_schema_review','historical_supervised_embeddings_used':False,'hold_truth_decoded':False,'final_freeze_allowed':False})
+          print('ALPHAGENOME_SCHEMA_RECOVERED',json.dumps(records),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-alphagenome-schema-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_schema/${{ github.run_id }}_${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 90
