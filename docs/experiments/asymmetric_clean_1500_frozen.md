@@ -1,3 +1,5 @@
+> Current approval: see the repository-root FROZEN_MODEL.md. The corrected-key clean run 36140377724 is approved; the defective-prior legacy rollback is not.
+
 > **Not the selected asymmetric model.** See [the frozen winner](../../FROZEN_MODEL.md). This historical evidence is retained unchanged below.
 
 # Frozen clean asymmetric Hopfield, aligned with step-1500 MIL

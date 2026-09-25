@@ -1,102 +1,102 @@
-# Frozen asymmetric Hopfield: start here
+# Approved clean asymmetric Hopfield — start here
 
-**Selected model: original raw asymmetric Hopfield, HOLD Pearson-Delta 0.5707383156.**
-This is the retained winner of the original-versus-cleaned restoration comparison.
-It is not the 0.5675/0.5680 clean-input reconstruction, not the PPI-bias variant,
-and not the separate MIL model. No new training or parameter selection occurred.
+**The approved model retains corrected PPI, repaired GRN, and the exact step-1500 MIL upstream artifacts.**
+Broken legacy priors are not eligible for the freeze. The preceding promotion of the
+historical 0.570738 model was an error and has been withdrawn; its artifacts remain
+available for historical comparison only.
 
-The machine-readable entry point is [models/asymmetric_hopfield_winner.json](models/asymmetric_hopfield_winner.json).
-The immutable code tag is `asymmetric-hopfield-winner-20260925` on branch `freeze/asymmetric-winner-20260925`.
+Stable entry: [models/asymmetric_hopfield.json](models/asymmetric_hopfield.json).
+Full configuration: [models/asymmetric_hopfield_clean.json](models/asymmetric_hopfield_clean.json).
+Immutable tag: `asymmetric-hopfield-clean-approved-20260925`.
 
-## Exact configuration
+## Model and source contract
 
-The canonical checkpoint is **seed 123457, epoch 60, top-k 1200**, with the original
-`adaptive_moderate` temperature: tau = 0.04 + 0.26 * sigmoid(25 * (0.70 - maximum_similarity)).
-It is one shared 192 -> 384 -> 384 -> 128 SiLU/LayerNorm encoder with L2-normalized outputs.
-Queries are `[0,0,Family64]`; FIT keys are `[0,observed Response64,Family64]`.
-All 1,427 FIT donors are eligible; the selected top 1,200 supply the gene readout.
-No PPI score bonus, Step03 correction, dual-space blending, SNR correction, learned value head,
-or observed query response is used.
+One shared 192 -> 384 -> 384 -> 128 Hopfield encoder: query `[0,0,Family64]`,
+FIT key `[0,observed Response64,Family64]`. The original Hopfield response-key
+field is `control_coefficients_fit`, with its saved FIT-only, uncentered float32
+SVD. The donor-KL training field is `coefficient_targets_fit`; they are not interchangeable.
+No response basis is recomputed at inference.
 
-The **memory-key** response field is `control_coefficients_fit`, projected by the historical
-uncentered float32 SVD and standardized on FIT at scale 0.8. The **donor-KL target** uses
-`coefficient_targets_fit`. These are distinct quantities and must not be substituted.
-The existing key descriptors are packaged directly; no SVD is rerun at inference.
-Family64 uses its historical FIT mean/std (std <= 1e-6 replaced by 1), at adapter scale 1.4.
-Prediction is the weighted FIT `matched_delta_fit` plus the original penalty-0.1 gene-shift ridge.
-Both TUNE and HOLD use predicted control state, never observed query shift/control.
+Canonical seed **123457**, epoch **50**, fixed temperature **0.04**, requested
+top-k **1600** capped to the **1,427 FIT donors**. No Step03 correction, PPI
+score bonus, query response, or new graph model is introduced.
+
+Family64, control state, predicted-control artifact, and response bundle are
+identical to the clean frozen MIL stack. Family64 includes gene-family,
+cloud-corrected PPI spectral, repaired `ppi_joung` GRN-source, and CORUM.
+Both TUNE and HOLD use predicted control state and a FIT-trained gene-shift ridge.
+MIL's own weights and selected settings are unchanged. The requested 1500-step
+control checkpoint still records `converged=false`; this freeze does not alter that fact.
+
+| Required artifact | SHA256 |
+|---|---|
+| control_state | `abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3` |
+| ctrl19 | `08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f` |
+| family64 | `121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30` |
+| grn | `6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421` |
+| ppi | `abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f` |
+| response_bundle | `ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c` |
+
+The repaired GRN is from run **36109862564**, not the defective one-row diffusion.
+Its mathematical repair uses real nonnegative physical-network edges and proper
+row normalization, with declared dangling-node handling. The original GRN/PPI
+source records and their cloud identities are linked in the provenance directory;
+this is not a claim of a new K562-specific regulatory assay or global identifier overhaul.
+
+## Scores and verification
 
 | Seed | TUNE PD | HOLD PD | Role |
 |---|---:|---:|---|
-| 123457 | 0.3341343701 | 0.5707383156 | Canonical deployed checkpoint |
-| 123458 | 0.3332498670 | 0.5717051029 | Replication, not selected by HOLD |
-| 123459 | 0.3336601555 | 0.5696544051 | Replication |
-| Mean | 0.3336814642 | 0.5706992745 | Mean of separate models, not an ensemble |
+| 123457 | 0.3339274522 | 0.5679823375 | Canonical |
+| 123458 | 0.3351801923 | 0.5703031811 | Replication |
+| 123459 | 0.3346004735 | 0.5687045999 | Replication |
 
-## Evidence and provenance
+Canonical HOLD is **0.5679823375**; three-seed mean HOLD is **0.5689967062**.
+The historical 0.570738 score must not be assigned to this clean model.
+No seed was switched on HOLD and no training was performed during this approval.
 
-Actions run **36147245854** completed export, fresh-process replay, and cloud publication.
-All three historical HOLD prediction matrices reproduced **bit-for-bit**, every checkpoint's
-parameters and policy matched the originals, and independent NumPy float64 scoring agreed.
-The original canonical scalar and the three-seed mean reproduced exactly. The fixed analytic
-shift coefficients were materialized from the original FIT inputs; the stored HOLD shift
-matched exactly. No encoder retraining, new penalty search, seed substitution, or upstream
-prior rebuild was performed.
+Training and initial verification completed in run **36140377724**. Approval run
+**36148666017** rechecked all required source hashes against MIL and reproduced
+all **six TUNE/HOLD prediction matrices bit-for-bit**, with independent NumPy
+scoring. The strict clean loader also rejected both the broken-prior legacy
+capsule and the superseded wrong-response-key capsule. Original capsules were not modified.
+HOLD is a repeatedly inspected developmental benchmark, not an untouched test.
 
-Read the [source lock](provenance/asymmetric_hopfield_winner/source_lock.yaml) for every source's
-original path, packaged path, size and SHA256; the [verification receipt](provenance/asymmetric_hopfield_winner/verified.json)
-for numerical checks; and the [capsule manifest](provenance/asymmetric_hopfield_winner/capsule_manifest.json)
-for every packaged file hash. The [cloud receipt](provenance/asymmetric_hopfield_winner/cloud_snapshot.ref.json)
-binds the full immutable output bundle.
+## Discoverable provenance and restore
 
-The provenance chain is original model commit `eb529e1f417c624309a1c8c820838e27fcec9244`,
-exact three-seed checkpoint reproduction run `36084977206`, historical HOLD verification
-run `36086388239`, then this preservation/replay run `36147245854` at
-`157e6800147075ebcc392370884a1dbc8db75711`.
-Both the historical source implementation and the packaging source are archived in the capsule.
+[Source lock](provenance/asymmetric_hopfield_clean/source_lock.yaml),
+[graph-source lineage](provenance/asymmetric_hopfield_clean/clean_graph_source_receipt.json),
+[Family64 recipe](provenance/asymmetric_hopfield_clean/family64_source_contract.json),
+[approval/replay receipt](provenance/asymmetric_hopfield_clean/approval.json), and
+[cloud receipt](provenance/asymmetric_hopfield_clean/cloud_snapshot.ref.json).
 
-Viper Cloud: **pvd232/rico_rebuild**; bucket `mantra-mlfg-prod-uscentral1-8e7a`; prefix `viper`.
-Snapshot revision: `446667ed2cbc3815f913a6000a312f2119ab9d26a2c48d26e6a1f6e454ecb88d`.
-Model prefix inside that snapshot: `models/asymmetric_hopfield_winner/36147245854/`.
-All **48 published files** passed cloud verification. This is standalone Actions
-execution pinned in Viper Cloud, not a claim of native Viper-stage training.
-The Actions mirror is artifact **10869857997**, named `asymmetric-winner-36147245854`;
-its 90-day retention does not replace the Viper snapshot as the durable reference.
+The unchanged full model capsule (39 verified cloud files) is in Viper Cloud,
+`pvd232/rico_rebuild`, revision
+`2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005`,
+model prefix `models/asymmetric_clean_step1500/36140377724/`.
+The separately pinned approval links back to that immutable source capsule:
+[approval cloud reference](provenance/asymmetric_hopfield_clean/cloud_approval.ref.json).
 
-## Restore and replay
-
-Use the tagged checkout and its recorded environment (including the installed Viper dependency).
-The original bitwise GPU checks ran on NVIDIA L4; different numerical environments are not
-promised bitwise parity. Download the capsule to a new empty directory:
+Restore using the existing Actions mirror (the Viper snapshot is the durable reference):
 
 ```bash
-git checkout asymmetric-hopfield-winner-20260925
-gh run download 36147245854 --repo pvd232/rico-rebuild \
-  --name asymmetric-winner-36147245854 --dir /absolute/path/asymmetric-winner
-PYTHONPATH=src OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  CUBLAS_WORKSPACE_CONFIG=:4096:8 python tools/freeze_asymmetric_winner.py verify \
-  --output /absolute/path/asymmetric-winner
+git checkout asymmetric-hopfield-clean-approved-20260925
+gh run download 36140377724 --repo pvd232/rico-rebuild \
+  --name frozen-asymmetric-clean-36140377724 --dir /absolute/path/clean-hopfield
 ```
 
-For inference, `FrozenAsymmetricHopfield(capsule, seed=123457, device='cuda')` from
-`rico.domain.asymmetric_hopfield` accepts the **historical** canonical Family64 rows and
-predicted control coefficients from the pinned historical control predictor. Call
-`.predict(family64, predicted_control)`. Do not pass the cleaned MIL features into this checkpoint.
-The preserved `queries.npz` supplies aligned benchmark inputs; ordinary prediction does not read
-response truth. The scorer is separate. Freeze manifest hashes protect runtime artifacts.
+From the tagged source, use `load_clean_asymmetric(capsule, seed=123457, device='cuda')`
+from `rico.domain.asymmetric_hopfield`, then call `.predict(clean_family64, predicted_control)`.
+The factory verifies the exact approved freeze manifest and all runtime artifact hashes;
+it refuses a legacy or substituted capsule. Inputs must come from the pinned clean MIL
+pipeline, not an old array with the same dimensions. The existing L4 precision and
+thread settings are recorded in `frozen.json`; cross-device bitwise identity is not promised.
 
-## Deliberate limitations and rejected replacements
+## Historical records
 
-**The winner intentionally retains historical prior bytes, including the known legacy GRN
-preprocessing defects. It is not the cleaned PPI/GRN Family64 used by the current MIL model.**
-Source identity, preprocessing and model-specific response semantics are frozen together.
-Sharing file names, dimensions, or split axes is not evidence of equivalent representations.
-MIL's own configuration and weights remain unchanged.
-
-Run `36138438188` (HOLD 0.5675221444) is superseded because it used the wrong Hopfield key field.
-Run `36140377724` (HOLD 0.5679823375) restored that field but retained different clean upstream
-inputs; it is a non-selected alternative, not the preferred model. Their original evidence and
-tags remain untouched. The root entry point here supersedes prior README preference statements.
-HOLD has been repeatedly inspected during development. The checkpoint and retrieval policy were
-originally selected on TUNE; the user's restoration decision follows the already observed
-comparison. No untouched-test or global-best-across-model-families claim is made.
+The 0.570738 legacy model and its old `asymmetric-hopfield-winner-20260925` tag are
+historical references, **not approved defaults**. The old filename
+`models/asymmetric_hopfield_winner.json` now redirects to the clean manifest without
+a legacy fallback. Original legacy metadata is preserved under `models/history/`.
+The first clean freeze (run 36138438188) is also superseded because it used the
+wrong key field. Existing tags and historical numerical evidence were not rewritten.
