@@ -54,6 +54,13 @@ def prepare_strict_direct_mil(
     """Build the legal 176-D query and FIT-only response/control geometry."""
     result = prepare_strict_direct_mil_arrays(
         family_axes_path=context.inputs["family_axes"],
+        gene_family_path=context.inputs["gene_family"],
+        protein_domains_path=context.inputs["protein_domains"],
+        subcellular_path=context.inputs["subcellular"],
+        corum_path=context.inputs["corum"],
+        pathway_hallmark_path=context.inputs["pathway_hallmark"],
+        ppi_spectral_path=context.inputs["ppi_spectral"],
+        ppi_union_path=context.inputs["ppi_union"],
         ppr_src_path=context.inputs["ppr_src"],
         ppr_snk_path=context.inputs["ppr_snk"],
         ripple_path=context.inputs["ripple"],
