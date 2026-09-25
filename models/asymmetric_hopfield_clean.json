@@ -1,0 +1,155 @@
+{
+  "actions_artifact": {
+    "id": 10866143701,
+    "name": "frozen-asymmetric-clean-36140377724",
+    "zip_sha256": "5972b273ed79a5c7ad7d82d4f94772b99bef723adeb4e49c00fa9066ce4d6f2d"
+  },
+  "architecture": {
+    "KL_target_field": "coefficient_targets_fit",
+    "extra_corrections": false,
+    "gene_shift": "FIT-trained ridge, predicted control on TUNE and HOLD",
+    "key": "[0,observed FIT Response64,Family64]",
+    "query": "[0,0,Family64]",
+    "response_key_field": "control_coefficients_fit",
+    "shared_encoder": [
+      192,
+      384,
+      384,
+      128
+    ],
+    "value": "matched_delta_fit"
+  },
+  "branch": "freeze/asymmetric-clean-approved-20260925",
+  "canonical_policy": {
+    "epoch": 50,
+    "regime": "fixed_040",
+    "topk": 1600,
+    "tune_pd": 0.3339274525642395
+  },
+  "canonical_seed": 123457,
+  "capsule_manifest_sha256": "0db23412188c5984f4a1ae56545327224803d4879e48769ba3dbffe6e2e0ce97",
+  "checkpoint": {
+    "capsule_path": "encoder_123457.pt",
+    "sha256": "b2c7839778c2cdf50bdddb1e1b7bb6e964f0ac41d41b1516ea7e809d66fe4f3f"
+  },
+  "ensemble": false,
+  "evaluation_qualification": "Developmental HOLD previously inspected. Correctness/alignment are required; no claim that accuracy was preserved.",
+  "inference_loader": "rico.domain.asymmetric_hopfield.load_clean_asymmetric",
+  "legacy_status": "Historical reference only; not approved regardless of its higher old score.",
+  "metrics": {
+    "canonical_hold_PearsonDelta": 0.5679823374989517,
+    "canonical_tune_PearsonDelta": 0.3339274521514487,
+    "three_seed_mean_hold_PearsonDelta": 0.5689967061590842,
+    "three_seed_mean_tune_PearsonDelta": 0.3345693726699836
+  },
+  "model_id": "asymmetric_hopfield_clean_step1500_correctkey",
+  "preferred": true,
+  "provenance": {
+    "GRN_PPI_source_lineage": "provenance/asymmetric_hopfield_clean/clean_graph_source_receipt.json",
+    "approval": "provenance/asymmetric_hopfield_clean/approval.json",
+    "approval_and_replay_run": 36148666017,
+    "approval_cloud": {
+      "all_cloud_files_verified": true,
+      "approval_sha256": "6f49cace4011eabf7c87128156250e13a5d946c819ae083af56fc82c52922a44",
+      "file_count": 3,
+      "model_prefix": "models/asymmetric_clean_approved/36148666017/",
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "0c989155317773e9f18f736ad67471e78b545a9cec6f641fd3017977d778d7c1",
+        "workspace": "rico_rebuild"
+      },
+      "source_capsule": {
+        "all_cloud_files_verified": true,
+        "file_count": 39,
+        "model_prefix": "models/asymmetric_clean_step1500/36140377724/",
+        "native_viper_stage_execution": false,
+        "snapshot": {
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "kind": "gcs",
+          "owner": "pvd232",
+          "prefix": "viper",
+          "revision": "2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005",
+          "workspace": "rico_rebuild"
+        },
+        "status": "FROZEN_AND_PINNED"
+      }
+    },
+    "cloud": {
+      "all_cloud_files_verified": true,
+      "file_count": 39,
+      "model_prefix": "models/asymmetric_clean_step1500/36140377724/",
+      "native_viper_stage_execution": false,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "2004a5168244e06e9cbac04400185406ca1df1e19ca5379f272ab576a393d005",
+        "workspace": "rico_rebuild"
+      },
+      "status": "FROZEN_AND_PINNED"
+    },
+    "source_lock": "provenance/asymmetric_hopfield_clean/source_lock.yaml",
+    "training_and_initial_verification_run": 36140377724,
+    "training_code_commit": "50999c55edb994d01fb65155fd57919eb1251ff0"
+  },
+  "replications": [
+    {
+      "hold_pd": 0.5679823374989517,
+      "policy": {
+        "epoch": 50,
+        "regime": "fixed_040",
+        "topk": 1600,
+        "tune_pd": 0.3339274525642395
+      },
+      "seed": 123457,
+      "tune_pd": 0.3339274521514487
+    },
+    {
+      "hold_pd": 0.5703031810757273,
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 300,
+        "tune_pd": 0.33518022298812866
+      },
+      "seed": 123458,
+      "tune_pd": 0.3351801923402445
+    },
+    {
+      "hold_pd": 0.5687045999025735,
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_040",
+        "topk": 400,
+        "tune_pd": 0.33460044860839844
+      },
+      "seed": 123459,
+      "tune_pd": 0.33460047351825767
+    }
+  ],
+  "schema": "rico.approved-clean-asymmetric-hopfield.v1",
+  "selection": "Required clean-source eligibility; existing TUNE-selected checkpoints. Canonical seed remains 123457. No HOLD-based seed switch.",
+  "status": "APPROVED_CLEAN_FROZEN",
+  "tag": "asymmetric-hopfield-clean-approved-20260925",
+  "upstream": {
+    "MIL_modified": false,
+    "control_solver_converged": false,
+    "control_steps": 1500,
+    "grn_arm": "ppi_joung",
+    "grn_repair_run": 36109862564,
+    "known_legacy_GRN_diffusion_defects_retained": false,
+    "required_sha256": {
+      "control_state": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+      "ctrl19": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+      "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+      "grn": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "ppi": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "response_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    },
+    "same_as_clean_MIL_Family64": true
+  }
+}

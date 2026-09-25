@@ -1,0 +1,100 @@
+{
+  "actions_artifact": {
+    "id": 10869857997,
+    "name": "asymmetric-winner-36147245854",
+    "retention_days": 90,
+    "zip_sha256": "8a0d40dab8e7589240c92c48399970f8f02b69ff4dcdc30b76086ec6fd2d99f8"
+  },
+  "architecture": {
+    "KL_target_field": "coefficient_targets_fit",
+    "extra_corrections": false,
+    "gene_shift": "Fixed penalty 0.1 FIT ridge; predicted query control on TUNE/HOLD",
+    "key": "[0,observed FIT Response64,Family64]",
+    "query": "[0,0,Family64]",
+    "response_key_field": "control_coefficients_fit",
+    "shared_encoder": [
+      192,
+      384,
+      384,
+      128
+    ],
+    "value": "matched_delta_fit"
+  },
+  "branch": "freeze/asymmetric-winner-20260925",
+  "canonical_policy": {
+    "epoch": 60,
+    "regime": "adaptive_moderate",
+    "topk": 1200,
+    "tune_pd": 0.33413437008857727
+  },
+  "canonical_seed": 123457,
+  "checkpoint": {
+    "capsule_path": "encoder_123457.pt",
+    "original_checkpoint_path": "original_checkpoints/123457.pt",
+    "original_checkpoint_sha256": "c90526cae651c2f81bd1e7a78ccb30d1221443ca92523115c66fcb08cfc6a1b5",
+    "parameter_sha256": "e5c55de767787a393227f0b633214674027ad68336ddf35a7e7dafd0d73875da",
+    "sha256": "694e4a9edf76d293f5b10e7fa2c946b529ab1a9f851cfe76ea52640cf0c61ef4"
+  },
+  "decision": "The previous promotion misunderstood the clean-prior requirement and is withdrawn. Numerical evidence remains historical.",
+  "ensemble": false,
+  "evaluation_qualification": "Developmental HOLD previously inspected; original checkpoint/policy TUNE-selected, restoration decision informed by existing comparisons; no independent-test claim",
+  "metrics": {
+    "canonical_hold_PearsonDelta": 0.5707383155822754,
+    "canonical_tune_PearsonDelta": 0.33413437008857727,
+    "three_seed_mean_hold_PearsonDelta": 0.5706992745399475,
+    "three_seed_mean_tune_PearsonDelta": 0.33368146419525146
+  },
+  "model_id": "asymmetric_hopfield_historical_raw_20260925",
+  "preferred": false,
+  "provenance": {
+    "capsule_manifest": "provenance/asymmetric_hopfield_winner/capsule_manifest.json",
+    "checkpoint_reproduction_run": 36084977206,
+    "cloud": {
+      "all_cloud_files_verified": true,
+      "file_count": 48,
+      "manifest_sha256": "1a2ffd827e6de93da34a57e1a7094805e7dec809a423e478a1d00cdb24dc90f6",
+      "model_prefix": "models/asymmetric_hopfield_winner/36147245854/",
+      "native_viper_stage_execution": false,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "446667ed2cbc3815f913a6000a312f2119ab9d26a2c48d26e6a1f6e454ecb88d",
+        "workspace": "rico_rebuild"
+      },
+      "status": "FROZEN_AND_PINNED",
+      "verified_receipt_sha256": "b6244c71b8b93f4524de0773b5502bcae8cf4da83b15c795bc137dff84e445b0"
+    },
+    "cloud_receipt": "provenance/asymmetric_hopfield_winner/cloud_snapshot.ref.json",
+    "export_and_replay_run": 36147245854,
+    "historical_HOLD_run": 36086388239,
+    "new_model_selections": 0,
+    "optimizer_updates": 0,
+    "packaging_commit": "157e6800147075ebcc392370884a1dbc8db75711",
+    "source_lock": "provenance/asymmetric_hopfield_winner/source_lock.yaml",
+    "source_lock_sha256": "e6fae3f6b8ccdcc10f760f12f0c119cc50587aa2a544c655140717c5cf7d75c7",
+    "source_model_commit": "eb529e1f417c624309a1c8c820838e27fcec9244",
+    "verification": "provenance/asymmetric_hopfield_winner/verified.json"
+  },
+  "schema": "rico.preferred-asymmetric-hopfield.v1",
+  "scope": "Preferred raw asymmetric Hopfield; does not replace or select the separate MIL model",
+  "status": "HISTORICAL_REFERENCE_ONLY",
+  "superseded_by": "models/asymmetric_hopfield_clean.json",
+  "tag": "asymmetric-hopfield-winner-20260925",
+  "temperature": {
+    "kappa": 25.0,
+    "maximum": 0.3,
+    "minimum": 0.04,
+    "mode": "adaptive",
+    "theta": 0.7
+  },
+  "upstream": {
+    "MIL_modified": false,
+    "ctrl19_sha256": "d8d86886f42175c98b7fa33c98b2b8526745039752f61fca36d3ef2ec658c36e",
+    "family64_sha256": "ecd5d4b79a5aeb8034c4eb6b71fe0520615c1978bc823b27967d09b30df70e5c",
+    "known_legacy_GRN_diffusion_defects_retained": true,
+    "response_bundle_sha256": "bd41feccfb2912e3165de94edbae18b82c9727731dcff847c7dc864a505c078c",
+    "same_as_clean_MIL_Family64": false
+  }
+}

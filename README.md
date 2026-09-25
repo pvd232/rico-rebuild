@@ -1,10 +1,9 @@
-## Frozen asymmetric Hopfield — 25 September 2026
+## Approved clean asymmetric Hopfield — 25 September 2026
 
-**Preferred raw asymmetric model: HOLD Pearson-Delta 0.5707383156.**
-Start at [FROZEN_MODEL.md](FROZEN_MODEL.md) for the exact configuration, immutable tag,
-Viper Cloud location, replay command, and complete source/weight provenance.
-Machine-readable entry: [models/asymmetric_hopfield_winner.json](models/asymmetric_hopfield_winner.json).
-The lower-scoring clean-input rebuilds are not selected. The separate MIL model is unchanged.
+**Corrected PPI + repaired GRN; exact step-1500 MIL-shared Family64 and control inputs.**
+Start at [FROZEN_MODEL.md](FROZEN_MODEL.md), or [the stable model pointer](models/asymmetric_hopfield.json).
+Canonical HOLD PD: **0.5679823375**; three-seed mean: **0.5689967062**.
+The historical defective-prior model is reference-only, not the approved freeze. MIL is unchanged.
 
 # RICO
 
