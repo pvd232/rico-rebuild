@@ -1,0 +1,67 @@
+name: Direct MIL Historical Feature Location
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-historical-feature-location.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Locate exact archived feature objects
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download, list_repo_files
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache=Path("/home/machina/direct-mil-feature-location")
+          cache.mkdir(parents=True,exist_ok=True)
+          rp=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=cache,token=False))
+          release=json.loads(rp.read_text())
+          control_revision=str(release["control_revision"])
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=control_revision,filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=cache,token=False))
+          targets={
+            "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/family64_raw_interaction.build.json",
+            "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+            "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+          }
+          proc=subprocess.Popen(["zstdcat",str(fs)],stdout=subprocess.PIPE,text=True)
+          assert proc.stdout is not None
+          found={}
+          for line in proc.stdout:
+              row=json.loads(line)
+              if row.get("path") in targets:
+                  found[row["path"]]=row
+          if proc.wait()!=0: raise RuntimeError("manifest scan failed")
+          print("FEATURE_ROWS",json.dumps(found,indent=2,sort_keys=True))
+          if set(found)!=targets: raise RuntimeError(f"missing {targets-set(found)}")
+          files=list_repo_files(repo_id=repo_id,repo_type="dataset",revision=control_revision,token=False)
+          archive_ids=sorted({str(row.get("object_archive_id") or "") for row in found.values()})
+          print("ARCHIVE_IDS",archive_ids)
+          for archive_id in archive_ids:
+              if not archive_id: continue
+              print("ARCHIVE_FILES",archive_id)
+              for f in files:
+                  if archive_id in f and ("part" in f or "archive" in f or "manifest" in f):
+                      print("ARCHIVE_FILE",f)
+          print("CONTROL_REVISION",control_revision)
+          print("REMOTE_PREFIX",release["remote_prefix"])
+          PY
