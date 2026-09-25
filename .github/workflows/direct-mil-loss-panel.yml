@@ -18,16 +18,35 @@ jobs:
       MKL_NUM_THREADS: '1'
       OUT: /home/machina/rico-controlstate-stopping-experiment/loss_panel/${{ github.run_id }}-${{ github.run_attempt }}
       GATE_ONLY: 'false'
-      VARIANT: teacher_0p2
-      TEACHER_WEIGHT: '0.2'
-      CORRELATION_SPACE: coefficient
+      VARIANT: projected_gene
+      TEACHER_WEIGHT: '1.0'
+      CORRELATION_SPACE: projected_gene
       SEED: '123460'
-      DECISION: reports/loss_study/decision_A_123460.json
+      DECISION: reports/loss_study/decision_B_123460.json
+      PREVIOUS_RUN: /home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
+      - name: Require completed verified candidate A before candidate B
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PYGUARD'
+          """Stop the queued comparison if the preceding fixed-budget run failed."""
+          import json
+          import os
+          from pathlib import Path
+          previous = Path(os.environ["PREVIOUS_RUN"])
+          summary = json.loads((previous / "summary.json").read_text())
+          verification = json.loads((previous / "runner_verification.json").read_text())
+          publication = json.loads((previous / "cloud_results.ref.json").read_text())
+          terminal = summary["terminal"]
+          if (terminal["step"], terminal["seed"], terminal["variant"]) != (64, 123460, "teacher_0p2"):
+              raise SystemExit("Candidate A budget or identity is incomplete")
+          if verification["verified"] is not True or publication["all_cloud_files_verified"] is not True:
+              raise SystemExit("Candidate A did not complete its verification/publication gates")
+          print("Candidate A complete and verified; no score used to authorize candidate B")
+          PYGUARD
       - name: Check dedicated L4 and restore hash-pinned inputs
         run: |
           /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"; print(platform.node())'

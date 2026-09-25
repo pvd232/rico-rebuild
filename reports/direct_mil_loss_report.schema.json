@@ -1418,6 +1418,24 @@
         "rationale": {
           "type": "string",
           "description": "Recorded FIT/TUNE diagnostic motivation for the predeclared candidate."
+        },
+        "seed": {
+          "type": "integer",
+          "enum": [
+            123460,
+            123461
+          ],
+          "description": "Optional explicit seed for this predeclared run; the executable policy also records the seed."
+        },
+        "steps": {
+          "type": "integer",
+          "const": 64,
+          "description": "Optional explicit full-FIT update budget; it cannot enlarge the registered 64-update fit."
+        },
+        "production_promotion": {
+          "type": "boolean",
+          "const": false,
+          "description": "Optional explicit exclusion of automatic production-model replacement."
         }
       },
       "required": [
