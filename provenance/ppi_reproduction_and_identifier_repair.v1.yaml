@@ -1,0 +1,128 @@
+schema: rico.ppi-reproduction-and-identifier-repair.v1
+recorded_date: '2026-09-25'
+scope:
+  operation: document_verified_reproduction_and_repair_boundary
+  accepted_model_modified: false
+  new_globally_resolved_production_graph_built: false
+  benchmark_hold_scored: false
+  native_viper_stage_execution: false
+  qualification: >-
+    The original corrected APID-aware producer was reproduced exactly. This
+    record does not claim that a new globally resolved graph has been promoted.
+    Publication of this record as a Viper snapshot is distinct from execution
+    of a native Viper build stage.
+source_workspace:
+  bucket: mantra-mlfg-prod-uscentral1-8e7a
+  prefix: viper
+  owner: pvd232
+  workspace: rico_rebuild
+corrected_producer:
+  run_id: 01M38N4WY7C9VRB6AQ1A1TVB1J
+  implementation_commit: 8b9024ebaac9efd3ce51e19309477787c673e02c
+  implementation: src/rico/priors/interactions.py
+  original_gene_count: 2057
+  raw_features:
+    stage_id: build_ppi_union
+    artifact_name: ppi_union
+    shape: [2057, 12360]
+    file_sha256: 85094d32b03228ec3c39e141b420009343f0cd8e76c7ec80d87981c6197105cc
+  edges:
+    stage_id: build_ppi_union
+    artifact_name: edges
+    file_sha256: c5d280dcdafed133e5438bd20599b3a9eef64fad28a2085148fa4884c5e591f2
+    unique_undirected_target_edges: 93608
+  compressed_prior:
+    stage_id: compress_ppi_spectral
+    artifact_name: ppi_spectral
+    shape: [2057, 128]
+    file_sha256: abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f
+  primitive_sources:
+    - biogrid
+    - intact
+    - huri
+    - apid
+    - complex_portal
+    - comppi_interactions
+    - comppi_localizations
+completed_apid_ingestion_fix:
+  provenance: already_present_in_corrected_cloud_producer
+  behavior: >-
+    Parse APID MITAB human-taxon fields and resolve gene-symbol fields with
+    UniProt-accession fallback through the recorded request manifest.
+  raw_source_sha256: a9db754725ea3b9136f4bb5c8432634326b6874300721ec3bc99a50f43fedfba
+  accepted_original_catalog_source_records: 459429
+  counts_are_unique_graph_edges: false
+  database_release_silently_changed: false
+compression_reproduction_contract:
+  algorithm: sklearn.utils.extmath.randomized_svd
+  input: source_specific_adjacency_presence_log_degree_localization
+  center: mean_over_covered_rows
+  dtype: float32
+  output_dim: 128
+  random_state: 0
+  n_iter: 7
+  flip_sign: true
+  final_orientation: largest_absolute_coordinate_positive_per_column
+  scikit_learn_version: 1.9.1
+  thread_controls:
+    OPENBLAS_NUM_THREADS: '1'
+    OMP_NUM_THREADS: '1'
+    MKL_NUM_THREADS: '1'
+  exact_raw_source_records_replayed: true
+  exact_uncompressed_feature_matrix_replayed: true
+  exact_compressed_feature_matrix_replayed: true
+  max_absolute_array_difference: 0.0
+  excluded_substitution: custom_sparse_torch_randomized_svd
+  exclusion_reason: >-
+    The custom implementation changed the approximation even on unchanged
+    inputs; it is not the recorded producer and must not be called an exact
+    extension of the accepted spectral coordinates.
+identifier_resolution_finding:
+  corrected_cached_target_edges: 93608
+  expanded_induced_target_edges: 92716
+  target_edges_removed: 892
+  target_edges_added: 0
+  underlying_records_traced: 1039
+  original_symbol_lookup_assignments_changed: 0
+  cause: >-
+    First-resolvable-name parsing depends on which genes are in the lookup.
+    Adding a previously absent canonical name can supersede an old fallback
+    alias belonging to a different gene. Shared UniProt accessions also become
+    ambiguous when the registry is enlarged.
+  example:
+    source: intact
+    raw_record_id: 28289
+    protein_accession: O95243
+    canonical_source_gene: MBD4
+    colliding_alias: MED1
+    former_target_pair: [CSNK2B, MED1]
+    expanded_pair: [CSNK2B, MBD4]
+  globally_resolved_replacement_status: required_not_yet_built_or_promoted
+  required_policy:
+    - resolve_against_versioned_global_registry_before_node_filtering
+    - retain_typed_protein_gene_and_alias_identifiers
+    - preserve_source_record_and_evidence_for_each_edge
+    - represent_shared_accession_ambiguity_explicitly_without_arbitrary_fallback
+    - test_resolution_invariance_under_downstream_node_universe_selection
+    - separate_mapping_repair_from_compression_and_node_expansion_ablation
+verification_evidence:
+  report: docs/experiments/prior_root_cause_audit_results.md
+  report_commit: 8fa9de85c333d1496ae68c1f1476b925a16d1fde
+  original_operator_audit:
+    github_run: 36104466830
+    commit: 20852551daabadd2d8561dd37e5c23f6718ae316
+    artifact_id: 10849944916
+  raw_source_and_mapping_audit:
+    github_run: 36104625194
+    commit: abc90c1ff821d0bf1c46cb6a2b2dc8365d440a71
+    artifact_id: 10849923651
+  exact_compression_numerical_replay:
+    github_run: 36104716268
+    commit: ab568dcae6036c08f653992c4deddb98041cee6b
+    artifact_id: 10849958768
+publication:
+  policy: >-
+    Resolve full immutable input locations from the verified cloud artifact
+    manifest; retain the original native Viper source references, audit receipts,
+    this YAML and the publication implementation; publish a new immutable
+    snapshot without editing the prior-producing run or accepted model.
