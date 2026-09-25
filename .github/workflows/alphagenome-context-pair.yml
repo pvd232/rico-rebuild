@@ -1,0 +1,59 @@
+name: Matched AlphaGenome context exposure and strict graph replay
+on:
+  push:
+    branches: [experiment/alphagenome-context-pair-20260925]
+    paths: [.github/workflows/alphagenome-context-pair.yml]
+  workflow_dispatch:
+    inputs:
+      train:
+        description: Run all paired fits after the verified feature bank is ready
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: alphagenome-context-pair
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      ROOT: /home/machina/rico-controlstate-stopping-experiment/ag_context_pair/${{ github.run_id }}
+      AG: /home/machina/rico-controlstate-stopping-experiment/ag_context_parallel_20260925/full/export
+    steps:
+      - name: Enforce original L4 only
+        run: test "$RUNNER_NAME" = mantra-rico-l4
+      - uses: actions/checkout@v4
+      - name: Dense reference, gradients, feature masks and paired invariants
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_pair.py
+      - name: Real CUDA graph, exact starting predictions and three FIT training steps
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke"
+      - name: Fresh-process bitwise prediction replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke" --replay
+      - name: Train 33 matched fits using the completed cloud-verified bank
+        if: github.event_name == 'workflow_dispatch' && inputs.train
+        run: |
+          set -euo pipefail
+          test -f "$AG/cloud_snapshot.ref.json"
+          mkdir -p "$ROOT/experiment"
+          /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.runner run --root "$ROOT/experiment" --ag-export "$AG" 2>&1 | tee "$ROOT/training.log"
+      - name: Replay all predictions and publish complete results to Viper Cloud
+        if: github.event_name == 'workflow_dispatch' && inputs.train
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.runner verify --root "$ROOT/experiment" 2>&1 | tee "$ROOT/verification.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alphagenome-context-pair-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/smoke/*.json
+            ${{ env.ROOT }}/experiment/results
+            ${{ env.ROOT }}/*.log
+          retention-days: 90
