@@ -1,36 +1,65 @@
 {
   "schema_version": 3,
-  "status": "FROZEN_K1_CONTROL",
+  "status": "FROZEN",
   "frozen_at": "2026-09-25",
-  "selection_policy": "Prefer K=1 for simplicity. Exact additive K=1 replay is the control; a scorer-only sweep may supersede only on TUNE.",
+  "selection_policy": "Freeze the simpler K=1 paper model from completed light broad sweep 36134277296. HOLD was opened only after TUNE ranking freeze. Subsequent h_i nonlinear diagnostics did not justify replacing additive fusion.",
   "source": {
-    "k1_replay_run_id": 36137435524,
-    "k1_replay_job_id": 108078790571,
-    "k1_replay_commit": "214751e58ebedf01ae6b67293884fab80c8afa1f",
+    "parent_recovery_run_id": 36129729981,
+    "light_sweep_run_id": 36134277296,
+    "hi_fusion_diagnostic_run_id": 36139933309,
     "branch": "paper/direct-mil-unified-retrieval"
   },
   "stack": {
     "control_state": "1500-step",
-    "family64": "cleaned four-source Family64",
-    "student_input_width": 176,
-    "teacher_fusion": "additive h_i = c_i + q",
-    "teacher_self_attention_heads": 4
+    "control_state_sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum",
+    "family64_sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "ctrl19_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+  },
+  "teacher": {
+    "topology": "historical 4-head self-attention MIL teacher",
+    "fusion": "additive h_i = cell_h + query_h",
+    "note": "Nonlinear h_i variants were tested in run 36139933309 and did not improve HOLD over additive fusion."
   },
   "student": {
+    "input_width": 176,
+    "feature_layout": "clean Family64 64D + corrected PPI-union PCA112",
     "prototypes_K": 1,
-    "train_family_weight": 0,
-    "train_temperature": 0.06,
-    "epochs": 8
+    "memory": "raw FIT coefficient memory",
+    "training": {
+      "train_family_weight": 0,
+      "train_temperature": 0.06,
+      "coefficient_corr_weight": 0.2,
+      "identity_loss": "cosine alignment",
+      "selected_epoch": 8
+    }
   },
   "inference": {
-    "family_weight": 4,
     "temperature": 0.2,
-    "support": "full"
+    "family_weight": 4,
+    "support": 0,
+    "support_semantics": "full FIT donor support"
+  },
+  "step03": {
+    "mode": "coeff_ctrl",
+    "alpha": 1400,
+    "shrink": 0.35,
+    "slope": false
   },
   "metrics": {
-    "teacher_fit_loo_coeff_rowcorr": 0.7412300705909729,
-    "tune_coeff_rowcorr": 0.5839173412209504,
-    "tune_PearsonDelta_step02": 0.3476372054594696,
-    "hold_PearsonDelta_step02": 0.5732420498266143
+    "tune_coeff_rowcorr": 0.5838451236732713,
+    "step02_tune_PearsonDelta": 0.3477066417320418,
+    "step03_tune_PearsonDelta": 0.34937528720926614,
+    "step02_hold_PearsonDelta": 0.5726365765846845,
+    "step03_hold_PearsonDelta": 0.57325173318445
+  },
+  "hi_fusion_diagnostic": {
+    "additive_hold_PearsonDelta": 0.5732420498266143,
+    "gated_add_hold_PearsonDelta": 0.5715701992939152,
+    "film_hold_PearsonDelta": 0.5712805418060031,
+    "concat_mlp_hold_PearsonDelta": 0.5716953845729399,
+    "mul_gate_hold_PearsonDelta": 0.5692350406606115,
+    "interpretation": "Nonlinear fusion increased teacher/retrieval diagnostics in some arms but did not transfer to HOLD; additive fusion generalized best."
   }
 }
