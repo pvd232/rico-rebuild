@@ -1,0 +1,99 @@
+schema: rico.regulatory-source-additions.plan.v1
+status: declared_before_execution
+purpose: Test new regulatory and external response information without deleting the useful legacy feature.
+executor: {service: github_actions, runner: rico-l4}
+accepted_inputs: read_only
+baseline:
+  source_order: [gene_family, ppi_spectral, grn_ppr_src, corum]
+  retain_all_four_blocks_in_every_configuration: true
+  legacy_grn_meaning: functional_restart_dominated_legacy_feature
+  canonical_HOLD_reference: 0.5707383155822754
+  unchanged: [split_axes, response_basis, FIT_target64, control_prediction, predicted_gene_shift, donor_bank, asymmetric_Hopfield, donor_KL, original_optimizer_and_selection_grid]
+source_roles:
+  curated:
+    producer: 01M3803JSVDNGY6NJR97NR0CWS
+    stage: build_fusion_donor_faithful_mixed_grn
+    inputs: [unsigned_edges, signed_edges]
+    providers: [DoRothEA, CollecTRI]
+    representations: [incoming_regulator_profiles, outgoing_target_profiles]
+    features: [unsigned_evidence, activation_evidence, repression_evidence, DoRothEA_confidence_level_indicators, CollecTRI_provider_indicator]
+    direction_and_confidence: separate_feature_categories_not_signed_transition_probabilities
+    conflicting_polarity: retain_both_channels
+    absent_edge_meaning: absence_of_retained_evidence_not_proven_absence_of_regulation
+    K562_specific_experimental_assay: false
+  joung:
+    producer: 01M2QHTB9K0E9JGBWYH96MKX9A
+    stage: decompress_joung_tfatlas
+    artifact: decompressed_source
+    sha256: fba1a07c2d0e13f062737e1dfcec389c85b4cbb73cbbf1aa2b782078da1516ac
+    expression: X_as_stored_no_assumed_count_scale_and_no_new_log_transform
+    response: TF_group_mean_minus_pooled_GFP_MCHERRY_control_mean
+    minimum_cells_per_mapped_TF: 20
+    TF_universe: all_globally_resolvable_measured_TFs_not_only_benchmark_perturbations
+    response_axis: all_measured_H5AD_variables_before_query_row_selection
+    representations: [measured_gene_responses_across_TFs, measured_TF_effect_profiles_across_genes]
+    self_overexpression_entries: exclude_from_model_features_as_missing_retain_in_raw_response_artifact
+    missing_profile: FIT_observed_mean_imputation_after_centering_plus_explicit_profile_availability_indicator
+    thresholding: none
+    response_sign: retained
+    context: external_TF_overexpression_response_not_direct_K562_regulation
+identifiers:
+  source: pinned_HGNC_complete_set
+  policy: resolve_against_global_approved_registry_before_query_catalog_filtering
+  priority: [approved_HGNC_ID_or_symbol_or_Ensembl_gene_ID, unique_previous_symbol_or_alias]
+  ambiguous_or_unresolved: omit_with_explicit_record
+  original_four_prior_identifiers: unchanged
+new_block_normalization:
+  statistics: FIT_query_rows_only
+  dense_missing_values: ignore_for_FIT_mean_and_variance_then_centered_zero_impute
+  sparse_absent_evidence: numeric_zero_with_separate_row_coverage_indicator
+  scale_floor: max_1e-6_and_1_percent_RMS_feature_std_per_view
+  zero_FIT_variance_columns: excluded_from_added_kernel
+  per_view_kernel_energy: 128_mean_squared_FIT_feature_norm
+  per_source_views: two_equal_energy_views
+  per_source_kernel_energy: 256_if_both_views_nonconstant
+  old_block_normalization: unchanged
+regression:
+  method: additive_linear_kernels_exact_grouped_ridge_dual_identity
+  old_feature_penalties: {gene_family: 100000.0, ppi_spectral: 12500.0, grn_ppr_src: 100000.0, corum: 100000.0}
+  new_source_penalties: [10000.0, 100000.0, 1000000.0]
+  source_off: omit_kernel_exactly
+  grid: Cartesian_product_of_off_and_three_penalties_independently_for_curated_and_Joung
+  configurations: 16
+  seeds: [123457, 123458, 123459]
+  total_trained_models: 48
+  family_dimension: 64
+  baseline_reference: cached_identity_with_separate_unchanged_ridge_arithmetic_check
+  no_response_target_SVD_refit: true
+reporting:
+  groups: [neither_new_source, curated_only, Joung_only, both]
+  select_penalties: maximum_three_seed_mean_TUNE_per_group
+  report_off_aware_selection_separately: true
+  per_model_selection: original_TUNE_checkpoint_and_retrieval_grid
+  HOLD: score_every_frozen_configuration_and_seed
+  freeze_order: [training_and_TUNE_choices, all_HOLD_predictions, observed_HOLD_scoring]
+  additional_diagnostic: unscaled_ridge_prediction_in_frozen_response64_coordinates
+  diagnostic_target_map: recover_existing_affine_210_to_64_map_from_FIT_and_assert_parity_not_new_response_basis
+  uncertainty: paired_perturbation_bootstrap_conditional_on_fixed_models_and_developmental_HOLD
+  promotion: false
+verification:
+  - original_three_seed_adapter_and_canonical_HOLD_parity
+  - retained_prior_and_split_hashes_unchanged
+  - raw_H5AD_aggregation_checked_against_independent_selected_column_sums
+  - raw_source_and_identifier_mapping_receipts
+  - missingness_and_coverage_by_split
+  - grouped_kernel_ridge_matches_explicit_primal_on_toy
+  - no_additions_kernel_ridge_matches_existing_ridge_within_float32_tolerance
+  - independently_rebuild_source_features_kernels_and_identities
+  - replay_every_HOLD_prediction_and_numpy_float64_PearsonDelta
+provenance:
+  mode: standalone_Actions_with_explicit_YAML_receipts_and_immutable_Viper_snapshot
+  native_viper_stage_execution: false
+  destination: {owner: pvd232, workspace: rico_rebuild}
+  include: [native_source_references, input_hashes, global_identifier_mapping, raw_profiles, missingness, normalizers, kernels, identities, code, environment, selections, checkpoints, predictions, scores, verification]
+  exclude_duplicating_large_pinned_raw_H5AD: true
+scope:
+  no_new_diffusion: true
+  no_PPI_rebuild: true
+  no_graph_expansion: true
+  no_new_public_data_downloads: true
