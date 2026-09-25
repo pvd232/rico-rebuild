@@ -1,6 +1,6 @@
 {
   "schema": "rico.frozen-asymmetric-hopfield.v1",
-  "status": "FROZEN",
+  "status": "SUPERSEDED_RESPONSE_KEY_SEMANTICS",
   "frozen_at": "2026-09-25",
   "tag": "asymmetric-hopfield-clean-1500-20260925",
   "source_run": 36138438188,
@@ -108,5 +108,13 @@
   "runtime": "rico.domain.asymmetric_hopfield.FrozenAsymmetricHopfield",
   "selection": "Fixed canonical seed 123457; checkpoints and retrieval policy selected on TUNE; HOLD reported after freeze",
   "qualification": "User-requested clean shared-stack freeze, not a claim of outperforming the historical differently sourced Hopfield",
-  "control_state_note": "Exact requested 1500-step state retained; its original metadata reports converged=false."
+  "control_state_note": "Exact requested 1500-step state retained; its original metadata reports converged=false.",
+  "supersession": {
+    "run_id": 36140377724,
+    "reason": "Restore original Hopfield control_coefficients_fit response key; initial freeze used MIL coefficient_targets_fit response view",
+    "report": "docs/experiments/asymmetric_response_key_restoration.md",
+    "canonical_hold_pd": 0.5679823374989517,
+    "mean_hold_pd": 0.5689967061590842,
+    "performance_preservation_established": false
+  }
 }
