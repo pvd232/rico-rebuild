@@ -1,0 +1,33 @@
+name: Approve repaired PPI-GRN asymmetric freeze
+on:
+  push:
+    branches: [freeze/asymmetric-clean-approved-20260925]
+    paths: [.github/workflows/approve-clean-asymmetric.yml, tools/approve_clean_asymmetric.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  approve:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/approved_clean_asymmetric/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify clean source contract, reject legacy capsules and replay all predictions
+        run: /home/machina/rico/.venv/bin/python -u tools/approve_clean_asymmetric.py verify --output "$OUT"
+      - name: Pin approval and unchanged source-capsule lineage in Viper Cloud
+        run: /home/machina/rico/.venv/bin/python -u tools/approve_clean_asymmetric.py publish --output "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: approved-clean-asymmetric-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90

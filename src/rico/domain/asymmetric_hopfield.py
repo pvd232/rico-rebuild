@@ -89,3 +89,20 @@ class FrozenAsymmetricHopfield:
         shift = (augmented @ self.shift_beta).astype(np.float32)
         pred = w @ self.values + torch.tensor(shift, device=self.device)
         return pred.cpu().numpy()
+
+
+APPROVED_CLEAN_MANIFEST_SHA256 = "0db23412188c5984f4a1ae56545327224803d4879e48769ba3dbffe6e2e0ce97"
+
+
+def load_clean_asymmetric(
+    root: str | Path, seed: int = 123457, device: str = "cpu"
+) -> FrozenAsymmetricHopfield:
+    """Load only the repaired-PPI/GRN, MIL-shared, correct-key frozen capsule.
+
+    Legacy reproduction and the superseded wrong-key capsule are not eligible.
+    This factory changes admission checks only, never weights or predictions.
+    """
+    root = Path(root)
+    if file_sha(root / "frozen.json") != APPROVED_CLEAN_MANIFEST_SHA256:
+        raise ValueError("Not the approved clean asymmetric capsule; legacy or altered inputs rejected")
+    return FrozenAsymmetricHopfield(root, seed=seed, device=device)
