@@ -119,6 +119,10 @@ def prepare(out: Path) -> None:
             records.append(dict(seed=seed, arm=arm, path=str(path), sha256=sha(path),
                                 selected_policy=policy, adapter_state_sha256=component.state_digest(payload['adapter']),
                                 graph_state_sha256=component.state_digest(payload['graph']) if 'graph' in payload else None))
+    failed = EXPERIMENT / 'adapter_only_hold_once_v05' / '36081821113' / 'freeze_manifest.json'
+    prior_freeze = json.loads(failed.read_text())
+    if records != prior_freeze['checkpoints']:
+        raise RuntimeError('candidates or policies changed since the pre-scoring schema failure')
     freeze = dict(study='adapter_only_hold_once_v05', source_run='36081364056',
         source_receipt_sha256=SOURCE_RECEIPT_SHA, source_summary_sha256=SOURCE_SUMMARY_SHA,
         repository_commit=os.environ.get('GITHUB_SHA'), run_id=os.environ.get('GITHUB_RUN_ID'),
@@ -129,6 +133,8 @@ def prepare(out: Path) -> None:
         seed_aggregation='Arithmetic mean of separately scored fixed-seed models; no prediction ensemble and no seed selection',
         bootstrap=dict(samples=10000, seed=718, unit='HOLD perturbation; paired after averaging scores across fixed seeds'),
         training=False, selection=False, promotion=False, frozen_unix=time.time(),
+        recovery=dict(run_id='36081821113', freeze_sha256=sha(failed), checkpoint_records_identical=True,
+                      reason='Family64 uses a HOLD-proxy axis name; first attempt failed before any HOLD truth decoding.'),
         qualification='HOLD has been used in earlier developmental studies; this is not a newly untouched test split.')
     if (out / 'freeze_manifest.json').exists():
         raise FileExistsError('partial preparation requires explicit recovery, not overwriting the freeze')
@@ -145,7 +151,9 @@ def prepare(out: Path) -> None:
         hold_features_np = z['feature_hold_proxy'].copy()
         hold_axis = z['perts_hold'].astype(str)
     with np.load(ROOT / 'family64.npz', allow_pickle=False) as z:
-        np.testing.assert_array_equal(z['perts_hold'].astype(str), hold_axis)
+        axis_key = 'perts_hold_proxy' if 'perts_hold_proxy' in z.files else 'perts_hold'
+        report('HOLD_FAMILY_AXIS', dict(key=axis_key, available_keys=z.files))
+        np.testing.assert_array_equal(z[axis_key].astype(str), hold_axis)
         np.testing.assert_array_equal(z['hgnc_ids_hold_proxy'].astype(str), data['ids'][nf + nt:])
     with np.load(ROOT / 'ctrl19_holdout.npz', allow_pickle=False) as z:
         np.testing.assert_array_equal(z['perts_hold'].astype(str), hold_axis)
