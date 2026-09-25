@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Mapping
 
 import torch
 from torch import nn
@@ -16,6 +19,18 @@ import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
 RELATIONS = ("ppi", "grn", "grn_reverse", "go", "depmap")
+
+
+@dataclass(frozen=True)
+class PreparedEdges:
+    """Explicit validated topology, owning filtered indices and active masks.
+
+    No pointer-keyed cache is used. Loaders construct this once after loading
+    pinned topology. Callers must treat the contained tensors as immutable.
+    """
+    n: int
+    device: torch.device
+    relations: Mapping[str, tuple[torch.Tensor, torch.Tensor, torch.Tensor]]
 
 
 def incoming_softmax(scores, destinations, n):
@@ -53,6 +68,22 @@ def canonical_edges(edges, n, device):
         active[dst] = True
         result[relation] = (src, dst, active)
     return result
+
+
+def prepare_edges(edges, n, device):
+    """Validate once; keep all relation arrays on their existing device."""
+    if not isinstance(n, int) or n < 1:
+        raise ValueError("Graph node count must be a positive integer")
+    if set(edges) != set(RELATIONS):
+        raise ValueError("Exactly five named binary relations are required")
+    requested = torch.device(device)
+    actual = edges[RELATIONS[0]][0].device
+    if requested.type != actual.type or (requested.index is not None and requested.index != actual.index):
+        raise ValueError("Requested graph device differs from edge tensor device")
+    # Boolean indexing in canonical_edges materializes independent src/dst
+    # tensors, so later mutation of the raw input dictionary cannot stale them.
+    clean = canonical_edges(edges, n, actual)
+    return PreparedEdges(n=n, device=actual, relations=MappingProxyType(clean))
 
 
 class RelationGATv2(nn.Module):
@@ -124,10 +155,15 @@ def hard_selection(probabilities):
     fallback = ~hard.any(1)
     winner = F.one_hot(probabilities.argmax(1), num_classes=n).to(torch.bool)
     hard = hard | (fallback[:, None] & winner)
+    counts = hard.sum(1)
+    # Match the mass K of the hard sum in its smooth backward proxy K*p.
+    # Cardinality is piecewise constant and detached; selected-value gradients
+    # remain unchanged. This ST choice is an explicit AdaPert adaptation.
     # Parentheses preserve exact binary forward values, avoiding (1+p)-p
-    # roundoff. The derivative remains the ordinary softmax derivative.
-    weights = (probabilities - probabilities.detach()) + hard.to(probabilities.dtype)
-    return weights, hard.sum(1), fallback
+    # roundoff; post-pooling LayerNorm otherwise attenuates this route as K grows.
+    mass = counts[:, None].to(probabilities.dtype).detach()
+    weights = mass * (probabilities - probabilities.detach()) + hard.to(probabilities.dtype)
+    return weights, counts, fallback
 
 
 class SemanticContext(nn.Module):
@@ -217,7 +253,12 @@ class Model(nn.Module):
             hidden = self.blocks[name](masked) * mask[:, None].to(values.dtype)
             inputs.extend((hidden, mask[:, None].to(values.dtype)))
         node = self.fusion(torch.cat(inputs, 1))
-        cleaned = canonical_edges(edges, n, device)
+        prepared = edges if isinstance(edges, PreparedEdges) else prepare_edges(edges, n, device)
+        # Host metadata comparisons only: no repeated GPU bounds, sorting,
+        # duplicate detection, or active-mask construction in the hot path.
+        if prepared.n != n or prepared.device != device:
+            raise ValueError("Prepared topology node count/device differs from features")
+        cleaned = prepared.relations
         relation_weights, active = [], None
         for layer in self.layers:
             node, weights, active = layer(node, cleaned)
@@ -262,6 +303,19 @@ def self_test():
     second = model(blocks, masks, edges, text, control, indices, sparse=True)
     assert torch.equal(first["query"], second["query"]), "Evaluation is stochastic"
     assert torch.isfinite(first["query"]).all()
+    prepared = prepare_edges(edges, n, blocks["prior"].device)
+    via_prepared = model(blocks, masks, prepared, text, control, indices, sparse=True)
+    assert torch.equal(first["query"], via_prepared["query"]), "Prepared topology changes predictions"
+    raw_copy = {r: tuple(t.clone() for t in value) for r, value in edges.items()}
+    isolated_copy = prepare_edges(raw_copy, n, blocks["prior"].device)
+    raw_copy["ppi"][0][0] = 5
+    assert isolated_copy.relations["ppi"][0][0] == 0, "Prepared topology aliases mutable input indices"
+    try:
+        model.encode(blocks, masks, PreparedEdges(n + 1, prepared.device, prepared.relations))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Prepared node count mismatch was accepted")
     assert first["counts"].min() >= 1 and first["counts"].max() <= n
     torch.testing.assert_close(first["query"].norm(dim=1), torch.ones(n))
     weights, active = first["relation_weights"], first["active_relations"]
@@ -312,6 +366,17 @@ def self_test():
     assert counts.tolist() == [1, 1] and fallback.tolist() == [False, True]
     (selected * torch.tensor([[2., -1., 3.], [2., -1., 3.]])).sum().backward()
     assert logits.grad.abs().sum() > 0, "Hard threshold disconnected selector"
+    # For a K=2 selection, mass-matched ST gives exactly twice the plain-ST
+    # selector derivative while preserving exactly the same hard forward sum.
+    ratio_logits = torch.tensor([[1., 1., 0., -1.]], dtype=torch.float64, requires_grad=True)
+    ratio_probability = F.softmax(ratio_logits, 1)
+    scaled_weights, ratio_counts, _ = hard_selection(ratio_probability)
+    plain_weights = (ratio_probability - ratio_probability.detach()) + scaled_weights.detach()
+    reward = torch.tensor([[2., -1., 3., .5]], dtype=torch.float64)
+    scaled_gradient = torch.autograd.grad((scaled_weights * reward).sum(), ratio_logits, retain_graph=True)[0]
+    plain_gradient = torch.autograd.grad((plain_weights * reward).sum(), ratio_logits)[0]
+    assert ratio_counts.item() == 2 and torch.equal(scaled_weights.detach(), plain_weights.detach())
+    torch.testing.assert_close(scaled_gradient, 2 * plain_gradient, rtol=1e-12, atol=1e-12)
     # Text changes relative preferences with structural vectors held fixed.
     selector = model.context_selector
     node = first["node_embeddings"].detach()
@@ -343,6 +408,8 @@ def self_test():
     report = {"passed": True, "indirect_node_gradient": indirect_gradient, "relation_query_change": gate_change,
               "semantic_query_change": semantic_change, "sparse_selector_gradient": selector_gradient,
               "hard_forward_exact": True, "fallback_at_uniform": True, "inactive_relations_zero": True,
+              "cardinality_scaled_ST_gradient_ratio": 2., "prepared_topology_exact": True,
+              "prepared_topology_owns_indices": True,
               "isolated_residual_gradient": True, "state_dict_reload_exact": True,
               "deterministic_evaluation": True, "checkpoint_sampler_rng_preserved": True}
     print("SPARSE_HETERO_SELF_TEST", json.dumps(report), flush=True)

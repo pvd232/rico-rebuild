@@ -28,8 +28,8 @@ ASSET_SHA = "c13c047e095d15f17140226d4ed5c217d0fde6462142de39c5a2d9eb48751a26"
 METADATA_SHA = "8d8ca974f10a4bfed6a8c02a26f3b804df5db90dc80c053ff140b6391215bbc3"
 CONTROL_SHA = "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8"
 # Populated from the independently reviewed FIT-cell extraction receipt.
-DEG_SHA = "PENDING"
-DEG_METADATA_SHA = "PENDING"
+DEG_SHA = "b25a1777527124eb4148558c5f5632b60d631ccf9d6a2275d41f5694eeb7bef4"
+DEG_METADATA_SHA = "e2406d1463cdeb71963c9cf7e178fbf0ce898c57c9767bed0ecc0e391895032a"
 
 
 def prepare(args):
@@ -125,7 +125,8 @@ def prepare(args):
         audit["deg"] = {"counts_quantiles": np.quantile(deg.sum(1), [0, .25, .5, .75, 1]).tolist(),
                         "FIT_cells": int(counts.sum()), "huber_delta": delta,
                         "reference": "matched-control residual; no additive global shift"}
-    data.update(blocks=features, masks=masks, edges=edges, indices=indices, controls=controls,
+    prepared_edges = architecture.prepare_edges(edges, n, device)
+    data.update(blocks=features, masks=masks, edges=prepared_edges, indices=indices, controls=controls,
                 decoder_t=torch.as_tensor(data["decoder"], device=device), n_nodes=n)
     data["normalizers"] = normalizers
     data["input_audit"] = {"features_graph_DEG": audit, "control64": control_audit}
@@ -159,9 +160,9 @@ def loss_terms(model, arm, data, idx, representations):
         nondeg = (element * (~data["deg"][idx])).sum(1).mean()
         target = data["signed_deg"][idx]
         valid = target.square().sum(1) > 0
-        if valid.any():
-            projected = model.project_delta(target[valid])
-            alignment = (2 * (1 - F.cosine_similarity(r["context"][idx][valid], projected, dim=1))).mean()
+        projected = model.project_delta(target)
+        alignment_rows = 2 * (1 - F.cosine_similarity(r["context"][idx], projected, dim=1))
+        alignment = (alignment_rows * valid).sum() / valid.sum().clamp_min(1)
     total = mse + .2 * corr + identity + .01 * nondeg + .1 * alignment
     return {"total": total, "coefficient_MSE": mse, "coefficient_corr": corr, "teacher_identity": identity,
             "nonDEG_Huber_sum": nondeg, "signed_DEG_alignment": alignment}
@@ -213,9 +214,10 @@ def predictions(model, arm, data):
         "context_mean_row_l2_change": float((r["context"] - permuted_context).norm(dim=1).mean().cpu()),
         "context_mean_coordinate_std": float(r["context"].std(0, unbiased=False).mean().cpu())}
     weights = r["relation_weights"]
+    inactive = weights.masked_select(~r["active_relations"][None].expand_as(weights))
     diagnostics["relations"] = {
         "mean_weights_by_layer": weights.mean(1).cpu().tolist(), "order": list(RELATIONS),
-        "inactive_mass_max": float(weights.masked_select(~r["active_relations"][None].expand_as(weights)).abs().max().cpu())}
+        "inactive_mass_max": float(inactive.abs().max().cpu()) if inactive.numel() else 0.}
     return outputs, diagnostics
 
 
@@ -247,15 +249,16 @@ def train(arm, seed, data, args):
     for epoch in range(1, EPOCHS[-1] + 1):
         model.train()
         order = torch.randperm(len(data["memory"]), generator=order_rng, device=data["device"])
-        totals, selection, fallback = [], [], []
+        totals, selection, fallback, selector_gradients = [], [], [], []
         for start in range(0, len(order), base.BATCH):
             idx = order[start:start + base.BATCH]
             r = forward(model, arm, data, data["indices"]["fit"], sampler_rng)
             terms = loss_terms(model, arm, data, idx, r)
-            if not all(torch.isfinite(v) for v in terms.values()):
+            if not torch.isfinite(torch.stack(list(terms.values()))).all():
                 raise RuntimeError("Nonfinite loss")
             opt.zero_grad(set_to_none=True)
             terms["total"].backward()
+            selector_gradients.append(model.context_selector.score.weight.grad.detach().norm())
             if epoch == 1 and start == 0:
                 gradients = {name: float(p.grad.norm().cpu()) for name, p in model.named_parameters() if p.grad is not None}
                 base.write_json(args.out / f"initial_gradients_{arm}_{seed}.json", gradients)
@@ -263,12 +266,14 @@ def train(arm, seed, data, args):
                       torch.cuda.max_memory_allocated() / 2**30, flush=True)
             torch.nn.utils.clip_grad_norm_(model.parameters(), base.GRAD_CLIP, error_if_nonfinite=True)
             opt.step()
-            totals.append([float(t.detach().cpu()) for t in terms.values()])
-            selection.append(float(r["counts"].float().mean().cpu()))
-            fallback.append(float(r["fallback"].float().mean().cpu()))
-        row = dict(zip(terms, np.mean(totals, axis=0).tolist()), epoch=epoch,
+            totals.append(torch.stack([t.detach() for t in terms.values()]))
+            selection.append(r["counts"].float().mean().detach())
+            fallback.append(r["fallback"].float().mean().detach())
+        row = dict(zip(terms, torch.stack(totals).mean(0).cpu().tolist()), epoch=epoch,
                    elapsed_seconds=time.monotonic() - started,
-                   noisy_train_selected_mean=float(np.mean(selection)), noisy_train_fallback=float(np.mean(fallback)))
+                   noisy_train_selected_mean=float(torch.stack(selection).mean().cpu()),
+                   noisy_train_fallback=float(torch.stack(fallback).mean().cpu()),
+                   selector_gradient_norm_mean=float(torch.stack(selector_gradients).mean().cpu()))
         history.append(row)
         print("HETERO_EPOCH", json.dumps({"arm": arm, "seed": seed, **row}), flush=True)
         if epoch in EPOCHS:
@@ -363,7 +368,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     policy = {"arms": list(ARMS), "seeds": list(SEEDS), "checkpoint_epochs": list(EPOCHS), "new_fits": 9,
               "optimizer": {"lr": base.LR, "weight_decay": base.WD, "batch_size": base.BATCH, "grad_clip": base.GRAD_CLIP},
-              "selector": {"temperature": 1., "threshold": "1/N", "training": "Gumbel straight-through threshold", "evaluation": "deterministic"},
+              "selector": {"temperature": 1., "threshold": "1/N", "training": "Gumbel threshold with cardinality-matched softmax straight-through derivative", "evaluation": "deterministic"},
               "loss": {"nonDEG_weight": .01, "nonDEG_reduction": "sum genes then mean perturbations", "alignment_weight": .1,
                        "alignment": "2*(1-cos), signed FIT DEG projection", "reference": "matched control"},
               "initialization": "identical weights and dropout RNG per paired seed; independent sampler RNG",
