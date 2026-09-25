@@ -1,0 +1,42 @@
+name: KNN PPI joint identity v05
+on:
+  push:
+    branches: [paper/knn-ppi-joint-identity-v05]
+    paths:
+      - .github/workflows/knn-ppi-joint-identity-v05.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: knn-ppi-joint-identity-v05
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/knn_ppi_joint_identity_v05/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile experiment modules
+        run: |
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/domain/joint_identity_response.py src/rico/experiments/joint_identity_response_v05.py
+      - name: Run checked TUNE-only experiment
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.joint_identity_response_v05 --output "$RUN_DIR" --seeds 123457 123458 123459 | tee "$RUN_DIR/execution.log"
+      - name: Upload experiment receipts, checkpoints and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: knn-ppi-joint-identity-v05-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: warn
