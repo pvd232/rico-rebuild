@@ -1,0 +1,75 @@
+name: Resolve full PPI and prior source artifacts
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-universe-sources.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_universe_sources/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve provenance and real external node features
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' | tee "$OUT/resolve.log"
+          import os,json,shutil
+          from pathlib import Path
+          import numpy as np
+          from rico.experiments import asymmetric_family64_oof as b
+          from rico.experiments import asymmetric_ppi_soft_bias as p
+          out=Path(os.environ['OUT']);prod=b.PROD
+          root=p.EDGE.parents[6]
+          paths=[prod/'inputs/regenerated/priors'/f'{n}.npz' for n in ('gene_family','ppi_spectral','corum')]+[Path('/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared/grn_ppr_src.npz'),p.EDGE]
+          schemas=[]
+          for path in paths:
+              d={'path':str(path),'sha256':b.sha(path),'arrays':{}}
+              with np.load(path,allow_pickle=False) as z:
+                  for k in z.files:
+                      try:
+                          a=z[k];v={'shape':list(a.shape),'dtype':str(a.dtype)}
+                          if a.ndim==1:
+                              v['sample']=a[:10].tolist()
+                              if a.dtype.kind in 'iu':v.update(min=int(a.min()) if a.size else None,max=int(a.max()) if a.size else None)
+                          d['arrays'][k]=v
+                      except ValueError:d['arrays'][k]={'object':True}
+              schemas.append(d); print('SCHEMA',json.dumps(d))
+          (out/'schemas.json').write_text(json.dumps(schemas,indent=2))
+          base=prod/'experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX'
+          for path in sorted(base.rglob('*.yaml')):
+              text=path.read_text();print('SOURCE_SPEC',str(path),text)
+              dst=out/'producer_specs'/path.relative_to(base);dst.parent.mkdir(parents=True,exist_ok=True);dst.write_text(text)
+          for name in ('interactions.py','grn.py','family64.py','uniprot.py'):
+              path=prod/'src/rico/priors'/name
+              if path.exists():
+                  dst=out/'source_code'/name;dst.parent.mkdir(exist_ok=True);shutil.copy2(path,dst)
+          inventory=[]
+          for dirname in ('experiments','data','downloads','sources','artifacts'):
+              directory=prod/dirname
+              if directory.exists():
+                  print('ROOT_CHILDREN',str(directory),[q.name for q in sorted(directory.iterdir())][:120])
+          exp=prod/'experiments'
+          if exp.exists():
+              for path in exp.rglob('*.yaml'):
+                  if any(t in str(path).lower() for t in ('gene_family','grn','uniprot','source_download','primitive','hgnc')):
+                      text=path.read_text(errors='replace')
+                      inventory.append({'path':str(path),'text':text})
+          (out/'related_provenance.json').write_text(json.dumps(inventory,indent=2))
+          print('RELATED_SPEC_PATHS',json.dumps([x['path'] for x in inventory]))
+          print('SOURCE_RESOLUTION_COMPLETE',json.dumps({'hold_response_arrays_decoded':0,'run':os.environ.get('GITHUB_RUN_ID')}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-universe-sources-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
+          if-no-files-found: error
