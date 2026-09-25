@@ -1,0 +1,179 @@
+{
+  "alphagenome": "off in this corrective stage; whole-context source audit separate",
+  "arms": [
+    {
+      "depth": 0,
+      "name": "baseline",
+      "node_input": "baseline",
+      "operator": "none",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 0,
+      "name": "fusion",
+      "node_input": "features",
+      "operator": "none",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 2,
+      "name": "typed_mean_2",
+      "node_input": "features",
+      "operator": "typed",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 4,
+      "name": "gat_hybrid_4",
+      "node_input": "features",
+      "operator": "hybrid",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 2,
+      "name": "union_2",
+      "node_input": "features",
+      "operator": "union",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 4,
+      "name": "union_4",
+      "node_input": "features",
+      "operator": "union",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": false
+    },
+    {
+      "depth": 4,
+      "name": "union_shortcuts_4",
+      "node_input": "features",
+      "operator": "union",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": true
+    },
+    {
+      "depth": 4,
+      "name": "union_shortcuts_table_4",
+      "node_input": "table",
+      "operator": "union",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": true
+    },
+    {
+      "depth": 4,
+      "name": "union_shortcuts_features_table_4",
+      "node_input": "features_table",
+      "operator": "union",
+      "residual": false,
+      "rewire": false,
+      "shortcuts": true
+    },
+    {
+      "depth": 4,
+      "name": "union_shortcuts_rewired_4",
+      "node_input": "features",
+      "operator": "union",
+      "residual": false,
+      "rewire": true,
+      "shortcuts": true
+    },
+    {
+      "depth": 4,
+      "name": "union_shortcuts_residual_4",
+      "node_input": "features",
+      "operator": "union",
+      "residual": true,
+      "rewire": false,
+      "shortcuts": true
+    }
+  ],
+  "clean_priors_unchanged": true,
+  "commit": "de28e4212194a8f59a81bb0f903ec899dd044837",
+  "family_adapter_scale": 1.4,
+  "fits": 33,
+  "gene_shift_unchanged": true,
+  "graph": "20 strongest incoming edges per relation; duplicate union edges retain multi-hot provenance",
+  "incumbent_freeze_sha256": "0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7",
+  "node_tables": "known-graph transductive parameters; FIT response supervision only",
+  "optimizer": "AdamW fused lr=0.0002 weight_decay=0.001; 180 full-batch updates; clip=5",
+  "prepared_sha256": "ba704df62ba7739a0ff74394b2dfedb3784b21fb35d93bb8ca0d0339f4cd7c47",
+  "response_block_scale": 0.2,
+  "retrieval_grid": {
+    "evaluation_every": 10,
+    "regimes": [
+      [
+        "adaptive_current",
+        true,
+        0.055,
+        0.05,
+        0.4,
+        0.7
+      ],
+      [
+        "adaptive_moderate",
+        true,
+        0.055,
+        0.04,
+        0.3,
+        0.7
+      ],
+      [
+        "fixed_040",
+        false,
+        0.04,
+        0.05,
+        0.4,
+        0.7
+      ],
+      [
+        "fixed_055",
+        false,
+        0.055,
+        0.05,
+        0.4,
+        0.7
+      ],
+      [
+        "fixed_070",
+        false,
+        0.07,
+        0.05,
+        0.4,
+        0.7
+      ]
+    ],
+    "topk": [
+      200,
+      300,
+      400,
+      600,
+      800,
+      960,
+      1200,
+      1600
+    ]
+  },
+  "run_id": "36162331548",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "mean TUNE over three seeds; HOLD after all checkpoint/selection freezes",
+  "shortcuts": "two seeded undirected permutation cycles, four computational neighbor edges per node",
+  "supervision": "unchanged coefficient-neighborhood KL; train tau=.041; target tau=.043"
+}

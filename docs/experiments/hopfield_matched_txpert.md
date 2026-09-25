@@ -4,6 +4,37 @@ The production default remains the recovered clean asymmetric Hopfield: canonica
 PD 0.5711695111111512; three-seed mean 0.5706092076082351. Its checkpoint, clean
 PPI/GRN, step-1500 state, shared MIL artifacts and release tag are not modified.
 
+## Latest outcome and qualification
+
+All **33 fits completed and HOLD was scored**. The recovered baseline remains the
+mean-TUNE winner. Canonical / three-seed mean HOLD: baseline 0.571169511 / 0.570609208;
+clean-identity-plus-graph input 0.569001843 / 0.567760728; highest-TUNE wholly new
+identity, union attention depth 4, 0.512583745 / 0.515385488. Full results are in
+[the score table](hopfield_matched_txpert_scores.md).
+
+**The new graph models are not approved.** Actions training completed, but strict
+fresh-process prediction regeneration failed for attention graph models. Sparse
+reductions varied numerically. Enabling deterministic inference stabilized repeats
+in one process but did not establish cross-process bitwise identity. The largest
+measured HOLD-PD change in a frozen-checkpoint numeric recheck was 0.000015714;
+the same baseline won, and all six incumbent predictions remained bitwise exact.
+No tolerances were relaxed, original predictions were not replaced, and no new
+weights, policy or seed was selected during these checks. This is a numerical
+reproduction limitation, not a hidden new training result.
+
+The **scored, unapproved research record** is pinned in Viper Cloud at revision
+`15cdb1cfc0368661695897d2e55ddbb8ef68193ad73d009319f42e373bfa0e42` (248 hash-verified
+files), including original checkpoints/predictions, scoring, numerical diagnostics
+and failed verification logs. Byte verification is not reported as full numerical
+verification. The production 0.571169511 checkpoint remains unchanged.
+
+AlphaGenome extraction run 36164257929 is currently **cancelled on attempt 2**.
+Its saved work includes **109 source windows, 436 hash-verified modality chunks,
+and 405 context-gene feature rows**. It has not produced the complete 16,358-gene
+bundle or its fitted PCA. An earlier pause was deliberate to prioritize the matched
+comparison; the subsequent cancellation of its resumed attempt is not explained
+by the available run metadata. Saved work is resumable; no completion is claimed.
+
 ## Executed comparison
 
 Actions run **36162331548**, source commit `de28e4212194a8f59a81bb0f903ec899dd044837`,
