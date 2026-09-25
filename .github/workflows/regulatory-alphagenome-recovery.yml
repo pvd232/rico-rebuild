@@ -1,0 +1,91 @@
+name: Recover raw AlphaGenome sources for final sweep
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-alphagenome-recovery.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rico-regulatory-final-sweep
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_recovery/${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Resolve raw sources from immutable legacy HF revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u - <<'PY' 2>&1 | tee "$OUT/recovery.log"
+          import json, os, re, shutil
+          from pathlib import Path
+          from huggingface_hub import HfApi, hf_hub_download
+          from rico.experiments import asymmetric_family64_oof as base
+          from rico.experiments.regulatory_final_preflight import schema
+          out=Path(os.environ['OUT']); api=HfApi()
+          expected='e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3'
+          expected_manifest='07bf8ba077dd05c89919c93a1e6d6140c8bd9bcc1cd65bbe2ef6f848f7775301'
+          repos=[('pvd232/HopTF','dataset'),('pvd232/HopTF','model'),('pvd232/mantra-archives','dataset'),('pvd232/mantra-archives-public','dataset')]
+          report={'run_id':os.environ['GITHUB_RUN_ID'],'commit':os.environ['GITHUB_SHA'],'repositories':[], 'downloads':[], 'errors':[], 'model_training_started':False, 'historical_supervised_embeddings_allowed':False}
+          total_bytes=0
+          for repo,kind in repos:
+              try:
+                  revision=api.repo_info(repo,repo_type=kind).sha
+                  entries=[]; candidates=[]
+                  for e in api.list_repo_tree(repo,repo_type=kind,revision=revision,recursive=True):
+                      if not hasattr(e,'size'): continue
+                      row={'path':e.path,'bytes':e.size,'blob_id':getattr(e,'blob_id',None)}
+                      if '/' not in e.path or re.search(r'alpha.?genome|v1938|archive.*(?:manifest|index)|(?:manifest|index).*archive',e.path,re.I):
+                          entries.append(row)
+                      if 'alphagenome' in e.path.lower() and ('sources/' in e.path or 'regulatory_tracks' in e.path):
+                          candidates.append(row)
+                  r={'repo_id':repo,'repo_type':kind,'revision':revision,'entries':entries}
+                  report['repositories'].append(r)
+                  base.save_json(out/'recovery_inventory.json',report)
+                  for e in candidates:
+                      name=e['path']; n=e['bytes']; lower=name.lower()
+                      if any(s in lower for s in ['historical_builder_inputs','shared_embedding_checkpoint','observed_targets','localized_ag98']):continue
+                      raw_aggregate=name.endswith('/typed_cache/alphagenome_interval_outputs.npz')
+                      metadata=name.endswith(('.json','.yaml','.yml','.md','.tsv')) and n<2_000_000
+                      if not (raw_aggregate or metadata): continue
+                      if total_bytes+n>1_500_000_000:continue
+                      path=Path(hf_hub_download(repo,filename=name,repo_type=kind,revision=revision))
+                      digest=base.sha(path)
+                      if raw_aggregate and digest!=expected:raise ValueError('pinned raw AlphaGenome SHA256 mismatch')
+                      if name.endswith('alphagenome_regulatory_tracks/sources/regulatory_track_interval_outputs/MANIFEST.json') and digest!=expected_manifest:
+                          raise ValueError('pinned regulatory manifest SHA256 mismatch')
+                      dest=out/'sources'/digest/Path(name).name
+                      dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,dest)
+                      rec={'repo_id':repo,'repo_type':kind,'revision':revision,'path':name,'local':str(dest),'sha256':digest,'bytes':n,'schema':schema(dest)}
+                      if metadata:rec['text_preview']=dest.read_text(errors='replace')[:6000]
+                      report['downloads'].append(rec);total_bytes+=n
+                      base.save_json(out/'recovery_inventory.json',report)
+                      print('RAW_SOURCE_RECOVERED',json.dumps({k:v for k,v in rec.items() if k not in ('schema','text_preview')}),flush=True)
+              except Exception as exc:
+                  report['errors'].append({'repo_id':repo,'repo_type':kind,'error':type(exc).__name__,'detail':str(exc)[:250]})
+                  base.save_json(out/'recovery_inventory.json',report)
+          report['raw_aggregate_checksum_verified']=any(r['sha256']==expected for r in report['downloads'])
+          report['status']='raw_sources_recovered_schema_review_required' if report['raw_aggregate_checksum_verified'] else 'source_resolution_incomplete'
+          report['final_freeze_allowed']=False
+          base.save_json(out/'recovery_inventory.json',report)
+          print('RECOVERY_SUMMARY',json.dumps({k:v for k,v in report.items() if k not in ('downloads','repositories','errors')}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-alphagenome-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_recovery/${{ github.run_id }}_${{ github.run_attempt }}/recovery_inventory.json
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_recovery/${{ github.run_id }}_${{ github.run_attempt }}/recovery.log
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_alphagenome_recovery/${{ github.run_id }}_${{ github.run_attempt }}/sources/**/*.json
+          if-no-files-found: error
+          retention-days: 90
