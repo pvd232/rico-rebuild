@@ -9,7 +9,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from viper._cloud import ViperCloudDestination
+from viper._cloud import ViperCloudDestination, manifest_revision
 from viper.gcs import GcsProvider
 from viper.references import SnapshotFileRef
 from rico.experiments.graph_context_cloud_features import BUCKET,sha,save,log
@@ -37,8 +37,11 @@ def publish(root:Path,kind:str)->None:
         identity=SnapshotFileRef(path=prefix+rel.as_posix(),sha256=sha(path),bytes=path.stat().st_size)
         files.append(identity);sources[identity.path]=path
     manifest={'schema':'rico.standalone-graph-context-snapshot.v1','kind':kind,'native_viper_stage_execution':False,'verification_receipt':required,'files':[f.model_dump(mode='json') for f in files]}
-    raw=(json.dumps(manifest,sort_keys=True,separators=(',',':'))+'\n').encode();revision=hashlib.sha256(raw).hexdigest();manifest_path=prefix+'publication_manifest.json'
-    manifest_identity=SnapshotFileRef(path=manifest_path,sha256=revision,bytes=len(raw));files.append(manifest_identity);sources[manifest_path]=raw
+    raw=(json.dumps(manifest,sort_keys=True,separators=(',',':'))+'\n').encode();manifest_path=prefix+'publication_manifest.json'
+    manifest_identity=SnapshotFileRef(path=manifest_path,sha256=hashlib.sha256(raw).hexdigest(),bytes=len(raw));files.append(manifest_identity);sources[manifest_path]=raw
+    # A revision hashes sorted path, byte count and content digest for every
+    # member. It is not the byte digest of an arbitrary JSON manifest.
+    revision=manifest_revision(tuple(files))
     snapshot=provider.publish_revision(destination=ViperCloudDestination(owner='pvd232',workspace='rico_rebuild'),revision=revision,sources=sources,files=tuple(files))
     verification=provider.file_ref(snapshot,manifest_path);provider.verify_file(verification,manifest_identity)
     if provider.fetch(verification)!=raw:raise ValueError('cloud publication manifest replay mismatch')
