@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "frozen_at": "2026-09-25",
+  "selection_policy": "Freeze the highest Step03 TUNE PearsonDelta from completed run 36129729981. HOLD was opened only after TUNE ranking freeze and was not used for selection.",
+  "source": {
+    "workflow_run_id": 36129729981,
+    "workflow_job_id": 108053975397,
+    "code_commit": "3983d2c99977278c87a1f7e5836765b876dc8195",
+    "branch": "paper/direct-mil-unified-retrieval"
+  },
+  "stack": {
+    "control_state": "1500-step",
+    "control_state_sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "control_state_metadata_sha256": "140a5ab1a89e99bc5bd1c8364b323bf0e59e113d9fe588b8199cd7bf4683abf9",
+    "family64": "cleaned four-source Family64: gene_family + corrected ppi_spectral + repaired grn_ppr_src + corum",
+    "family64_sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "ctrl19_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "response_bundle_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "ctrl_selected_epoch": 117,
+    "ctrl_selected_tune_kl": 0.5291111469268799,
+    "shift_penalty": 0.1,
+    "shift_tune_rowcorr": 0.9005341699781019
+  },
+  "teacher": {
+    "topology": "historical 4-head self-attention MIL teacher",
+    "selected_epoch": 25,
+    "fit_loo_coeff_rowcorr": 0.7389171719551086
+  },
+  "student": {
+    "arm": "f176_tf0_t006_raw",
+    "input_width": 176,
+    "feature_layout": "clean Family64 64D + corrected PPI-union PCA112",
+    "train_family_weight": 0,
+    "train_temperature": 0.06,
+    "memory": "raw FIT coefficient memory",
+    "training_objective": "coefficient MSE + 0.20 coefficient-correlation loss + cosine identity alignment",
+    "selected_epoch": 16
+  },
+  "inference": {
+    "temperature": 0.16,
+    "family_weight": 4,
+    "support": 0,
+    "support_semantics": "full FIT donor support"
+  },
+  "step03": {
+    "mode": "coeff_ctrl",
+    "alpha": 1400,
+    "shrink": 0.35,
+    "slope": false
+  },
+  "metrics": {
+    "tune_coeff_rowcorr": 0.5820475622662116,
+    "step02_tune_PearsonDelta": 0.3482103718683029,
+    "step03_tune_PearsonDelta": 0.34922724182817977,
+    "step02_hold_PearsonDelta": 0.5732554809008084,
+    "step03_hold_PearsonDelta": 0.5734316046622998
+  },
+  "historical_reference": {
+    "step02_hold_PearsonDelta": 0.5924883417873266,
+    "step03_hold_PearsonDelta": 0.6025499488874759
+  },
+  "evidence_summary": {
+    "main_positive_signal": "176D student representation. All 176D arms moved TUNE coefficient row-correlation to about 0.582-0.5835, versus about 0.576 for 64D arms.",
+    "raw_memory_signal": "Raw coefficient memory produced the best TUNE PearsonDelta. Historical ridge-whiten/neighbor-smoothed memory did not improve the selected end metric.",
+    "scorer_signal": "Best selected model trained with zero family side-weight but inferred with family_weight=4.0 and temperature=0.16, indicating train/inference scorer asymmetry was beneficial in the completed panel.",
+    "step03_signal": "Step03 was a small increment for the selected arm, not the source of the main recovery.",
+    "unresolved": "The later semantic sweep over historical identity-MSE, prototype K, aligned train/inference scoring, and one joint teacher/student arm was not completed in time and is excluded from the freeze."
+  }
+}
