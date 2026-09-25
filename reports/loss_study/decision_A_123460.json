@@ -1,0 +1,12 @@
+{
+  "variant": "teacher_0p2",
+  "seed": 123460,
+  "steps": 64,
+  "loss_weights": {"mse": 1.0, "corr": 0.2, "teacher": 0.2},
+  "correlation_space": "coefficient",
+  "baseline_run": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36197261375-1",
+  "baseline_tune_freeze_sha256": "2138b8db8177716ed43374ef3a1512ba30b7e155dbca49044facf25c60855bb9",
+  "HOLD_used_for_decision": false,
+  "rationale": "Execute predeclared candidate A unchanged: reduce only teacher weight from 1.0 to 0.2. Baseline finished 64 updates and passed fresh-process replay. Its selected TUNE PD is 0.232530224065074 at update 8, compared with terminal TUNE PD 0.22479628011426464 despite continued FIT improvement. Initial teacher/response parameter-gradient norm ratio was 11.9497 with positive cosine 0.33513. These observations motivate the registered scale test but do not establish harmful conflict. No HOLD quantity sets this decision, the objective, budget, checkpoint rule, or 0.003 confirmation threshold.",
+  "production_promotion": false
+}

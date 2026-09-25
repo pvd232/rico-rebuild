@@ -18,11 +18,11 @@ jobs:
       MKL_NUM_THREADS: '1'
       OUT: /home/machina/rico-controlstate-stopping-experiment/loss_panel/${{ github.run_id }}-${{ github.run_attempt }}
       GATE_ONLY: 'false'
-      VARIANT: baseline
-      TEACHER_WEIGHT: '1.0'
+      VARIANT: teacher_0p2
+      TEACHER_WEIGHT: '0.2'
       CORRELATION_SPACE: coefficient
       SEED: '123460'
-      DECISION: ''
+      DECISION: reports/loss_study/decision_A_123460.json
     steps:
       - uses: actions/checkout@v4
         with:
