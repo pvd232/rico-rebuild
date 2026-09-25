@@ -1,0 +1,57 @@
+name: Recover residual identity replay and finish HOLD
+on:
+  push:
+    branches: [paper/asymmetric-ridge-residual-ppi]
+    paths: [.github/workflows/asymmetric-ridge-residual-replay.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-ridge-residual-replay
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_ridge_residual_replay/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile recovery loader
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/asymmetric_ridge_residual_replay.py
+      - name: Preserve all completed checkpoints and prove prior-order replay repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_replay prepare --output "$RUN_DIR" | tee "$RUN_DIR/recovery.log"
+      - name: Freeze HOLD predictions for all saved models
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_replay predict --output "$RUN_DIR" | tee "$RUN_DIR/prediction.log"
+      - name: Report every HOLD PD without optimization or selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_replay score --output "$RUN_DIR" | tee "$RUN_DIR/scoring.log"
+      - name: Independently replay all identities predictions and scores
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_ridge_residual_replay verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Preserve completed experiment and recovery receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-ridge-residual-replay-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
