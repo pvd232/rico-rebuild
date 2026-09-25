@@ -1,0 +1,30 @@
+name: Resolve context source pointers
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-resolve-pointers.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_source_resolution/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve immutable scientific source pointers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_source_resolution --output "$OUT" | tee "$OUT/resolution.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-source-resolution-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          if-no-files-found: error
+          retention-days: 90
