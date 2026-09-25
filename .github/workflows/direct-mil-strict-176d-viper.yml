@@ -6,6 +6,7 @@ on:
       - paper/direct-mil-strict-viper-freeze
     paths:
       - "src/rico/domain/direct_mil_strict.py"
+      - "src/rico/domain/direct_mil_teacher_strict.py"
       - "src/rico/stages/direct_mil_strict.py"
       - "src/rico/experiments/direct_mil_strict.py"
       - "src/rico/commands/run_direct_mil_strict_viper.py"
@@ -36,6 +37,7 @@ jobs:
           set -euxo pipefail
           PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile \
             src/rico/domain/direct_mil_strict.py \
+            src/rico/domain/direct_mil_teacher_strict.py \
             src/rico/stages/direct_mil_strict.py \
             src/rico/experiments/direct_mil_strict.py \
             src/rico/commands/run_direct_mil_strict_viper.py
