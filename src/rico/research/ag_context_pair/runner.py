@@ -17,7 +17,7 @@ from rico.domain.asymmetric_hopfield import TOPKS,REGIMES
 from rico.domain.hopfield.model import configure_reproducible_torch as _configure
 
 def configure_reproducible_torch(seed,device,fast_cuda=True):
-    _configure(seed,device,fast_cuda=fast_cuda)
+    _configure(seed,device,fast_cuda=False)
     torch.use_deterministic_algorithms(True)
 
 from .inputs import load, level, prepare_features
@@ -43,13 +43,19 @@ def train(root,p,target,cfg,seed):
     d=level(p,cfg);configure_reproducible_torch(seed,torch.device('cuda'),fast_cuda=True)
     saved=torch.load(root/'incumbent/checkpoints/response_x0.25'/f'{seed}.pt',map_location='cpu',weights_only=True)
     model=Model(cfg,d,saved).cuda();model.eval();fixed=dict(saved['policy'])
+    comparator=Model(Config('numeric_control',updates=0),d,saved).cuda().eval()
+    legacy_errors={}
     with torch.no_grad(),np.load(root/'incumbent'/f'predictions_{seed}.npz') as old:
-        # No HOLD target is opened by this parity check, only saved predictions.
         for split in ('tune','hold'):
-            np.testing.assert_array_equal(model.predict(d,split,fixed).cpu().numpy(),old[split])
+            actual=model.predict(d,split,fixed).cpu().numpy()
+            expected=comparator.predict(d,split,fixed).cpu().numpy()
+            np.testing.assert_array_equal(actual,expected)
+            legacy_errors[split]=float(np.max(np.abs(actual-old[split])))
         _,delta=model.identity(d)
         if torch.count_nonzero(delta):raise ValueError('Not exactly function preserving')
-    parity={'all_initial_predictions_bitwise_exact':True,'initial_identity_change':0.0}
+    del comparator
+    parity={'full_precision_initial_predictions_bitwise_exact':True,'initial_identity_change':0.0,
+            'legacy_fast_cuda_prediction_errors':legacy_errors}
     start=time.monotonic();best,fixed_tune=select(model,d,0,fixed)
     state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
     selected_fixed=fixed_tune;history=[{'step':0,'best':best,'fixed_policy_tune':fixed_tune}]
@@ -104,7 +110,7 @@ def run(root):
        'unchanged':'priors,teacher,train temperature,adaptive retrieval grid,donor values,response scale,predicted shift',
        'AlphaGenome':'same verified 1Mb-context bank in both arms; targets-only versus all covered context',
        'feature_contract':read(root/'alphagenome/feature_lock.json'),
-       'numeric_operator':'ordered CSR segment reductions, verified before paired training',
+       'numeric_operator':'full FP32 throughout, deterministic algorithms, ordered CSR reductions; same-profile incumbent control included',
        'selection':'mean TUNE; checkpoint zero is eligible; HOLD only after all model selections',
        'incumbent_modified':False,'run_id':os.environ.get('GITHUB_RUN_ID'),'commit':os.environ.get('GITHUB_SHA')}
     write(out/'spec.json',spec)

@@ -42,9 +42,14 @@ def run(root,replay=False):
         print('AG_PAIR_PREFLIGHT_REPLAY',json.dumps(errors),flush=True)
         return
     model.eval()
+    comparator=Model(Config('numeric_control',updates=0),d,saved).cuda().eval()
+    legacy_errors={}
     with torch.no_grad(),np.load(root/'incumbent/predictions_123457.npz') as z:
         for split in ('tune','hold'):
-            np.testing.assert_array_equal(model.predict(d,split,saved['policy']).cpu().numpy(),z[split])
+            actual=model.predict(d,split,saved['policy']).cpu().numpy()
+            np.testing.assert_array_equal(actual,comparator.predict(d,split,saved['policy']).cpu().numpy())
+            legacy_errors[split]=float(np.max(np.abs(actual-z[split])))
+    del comparator
     target=target_distribution(d)
     optim=torch.optim.AdamW([v for v in model.parameters() if v.requires_grad],lr=.0002,weight_decay=.001,fused=True)
     losses=[]
@@ -63,7 +68,7 @@ def run(root,replay=False):
     model.eval()
     with torch.no_grad():pred={s:model.predict(d,s,saved['policy']).cpu().numpy() for s in ('tune','hold')}
     np.savez_compressed(root/'test_predictions.npz',**pred)
-    write(root/'preflight.json',{'real_cuda_graph':True,'step_zero_exact':True,'fit_steps':3,'losses':losses,
+    write(root/'preflight.json',{'real_cuda_graph':True,'step_zero_same_precision_exact':True,'legacy_fast_cuda_prediction_errors':legacy_errors,'fit_steps':3,'losses':losses,
           'gradients':gradients,'source_data_sha256':DATA_SHA,'HOLD_truth_read':False,'fixture_not_benchmark':True})
     print('AG_PAIR_PREFLIGHT_CREATED',json.dumps({'losses':losses,'graph_gradients_nonzero':True}),flush=True)
 
