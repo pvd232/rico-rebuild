@@ -1,0 +1,48 @@
+name: Final regulatory sweep source preflight
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/regulatory-final-sweep-preflight.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rico-regulatory-final-sweep
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      HF_HUB_ETAG_TIMEOUT: '30'
+      HF_HUB_DOWNLOAD_TIMEOUT: '60'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/regulatory_final_preflight/${{ github.run_id }}_${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Validate contract and compile preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -m json.tool experiments/regulatory_final_sweep/selection_contract.v1.json >/dev/null
+          /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/regulatory_final_preflight.py
+      - name: Verify pinned inputs and locate existing AlphaGenome sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$OUT")"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.regulatory_final_preflight --output "$OUT" 2>&1 | tee "${OUT}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-final-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_final_preflight/${{ github.run_id }}_${{ github.run_attempt }}
+            /home/machina/rico-controlstate-stopping-experiment/regulatory_final_preflight/${{ github.run_id }}_${{ github.run_attempt }}.log
+          if-no-files-found: error
+          retention-days: 90
