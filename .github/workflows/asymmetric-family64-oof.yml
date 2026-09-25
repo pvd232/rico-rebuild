@@ -1,0 +1,52 @@
+name: Asymmetric Family64 cross-fitting
+on:
+  push:
+    branches: [paper/asymmetric-family64-oof]
+    paths: [.github/workflows/asymmetric-family64-oof.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-family64-oof
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_oof/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile experiment
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/asymmetric_family64_oof.py
+      - name: Freeze plan, reproduce Family64, cross-fit regressions, and test exclusion
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_oof prepare --output "$RUN_DIR" | tee "$RUN_DIR/preparation.log"
+      - name: Reproduce original asymmetric training and run matched ablations on TUNE
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_oof train --output "$RUN_DIR" | tee "$RUN_DIR/training.log"
+      - name: Rebuild five fold regressions and replay all selected checkpoints in fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_oof verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Upload checkpoints, fold descriptors, TUNE scores, histories, and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-family64-oof-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
