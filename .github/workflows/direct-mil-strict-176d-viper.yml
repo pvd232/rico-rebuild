@@ -1,0 +1,61 @@
+name: Direct MIL Strict 176D Viper L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - "src/rico/domain/direct_mil_strict.py"
+      - "src/rico/stages/direct_mil_strict.py"
+      - "src/rico/experiments/direct_mil_strict.py"
+      - "src/rico/commands/run_direct_mil_strict_viper.py"
+      - ".github/workflows/direct-mil-strict-176d-viper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strict-direct-mil:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compile strict Direct MIL path
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/domain/direct_mil_strict.py             src/rico/stages/direct_mil_strict.py             src/rico/experiments/direct_mil_strict.py             src/rico/commands/run_direct_mil_strict_viper.py
+
+      - name: Run pinned strict Direct MIL
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          ROOT=/home/machina/rico-direct-mil-strict-viper
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_direct_mil_strict_viper             --root "$ROOT"             2>&1 | tee /home/machina/rico_direct_mil_strict_viper_latest.log
+
+      - name: Print final HOLD evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          ROOT=/home/machina/rico-direct-mil-strict-viper
+          echo "===== EVALUATION ====="
+          find "$ROOT/experiments/k562_direct_mil_strict_176d_viper"             -type f -name evaluation.json -print -exec cat {} \; 2>/dev/null
+          echo "===== PREPARATION ====="
+          find "$ROOT/experiments/k562_direct_mil_strict_176d_viper"             -type f -name preparation.json -print -exec cat {} \; 2>/dev/null
+          echo "===== TRAINING ====="
+          find "$ROOT/experiments/k562_direct_mil_strict_176d_viper"             -type f -name training.json -print -exec cat {} \; 2>/dev/null
+          echo "===== RUN TAIL ====="
+          tail -200 /home/machina/rico_direct_mil_strict_viper_latest.log 2>/dev/null
