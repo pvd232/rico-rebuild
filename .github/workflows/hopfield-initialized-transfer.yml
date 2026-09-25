@@ -1,0 +1,47 @@
+name: Improve matched graph transfer from the recovered single checkpoint
+on:
+  push:
+    branches: [experiment/hopfield-initialized-transfer-20260925]
+    paths: [.github/workflows/hopfield-initialized-transfer.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hopfield-initialized-transfer
+  cancel-in-progress: false
+jobs:
+  initialized:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      ROOT: /home/machina/rico-controlstate-stopping-experiment/hopfield_initialized_transfer/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test zero-change initialization and graph gradients
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_initialized_transfer.py tests/test_matched_identity.py
+      - name: Compare initialized identities against the protected incumbent
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ROOT"
+          /home/machina/rico/.venv/bin/python -u -m rico.research.initialized_transfer.runner run --root "$ROOT" 2>&1 | tee "$ROOT/training.log"
+      - name: Replay every selected model and publish verified output to Viper Cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.research.initialized_transfer.runner verify --root "$ROOT" 2>&1 | tee "$ROOT/verification.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hopfield-initialized-transfer-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/results
+            ${{ env.ROOT }}/*.log
+          retention-days: 90
+          if-no-files-found: warn
