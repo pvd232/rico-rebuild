@@ -1,0 +1,80 @@
+name: Build cloud-backed expanded graph features
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths: [.github/workflows/graph-context-cloud-features.yml]
+permissions:
+  contents: write
+jobs:
+  features:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_cloud_features/authoritative_v1
+      OMP_NUM_THREADS: 4
+      OPENBLAS_NUM_THREADS: 4
+      MKL_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correct strict accession payload and commit exact executed source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/rico/experiments/graph_context_cloud_features.py')
+          text=p.read_text()
+          old="assignments.append({'hgnc_id':g.hgnc_id,'symbol':g.symbol,'accessions':values})"
+          new="assignments.append({'hgnc_id':g.hgnc_id,'accessions':values})"
+          if old in text:
+              assert text.count(old)==1
+              p.write_text(text.replace(old,new))
+          else:
+              assert new in text
+          PY
+          if ! git diff --quiet -- src/rico/experiments/graph_context_cloud_features.py; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add src/rico/experiments/graph_context_cloud_features.py
+            git commit -m 'Match expanded UniProt assignments to strict accession schema'
+            git push origin HEAD:paper/graph-context-universe
+          fi
+          echo "EXECUTED_CODE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Build real rows for every context gene from pinned scientific inputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/executed_commit.txt"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_cloud_features --output "$OUT" 2>&1 | tee "$OUT/build_${{ github.run_id }}.log"
+      - name: Verify matched axes and sparse graph containment
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json,os,numpy as np,scipy.sparse as sp
+          from pathlib import Path
+          from rico.experiments.graph_context_cloud_features import sha
+          out=Path(os.environ['OUT']);r=json.loads((out/'feature_receipt.json').read_text())
+          for name,digest in r['outputs'].items():assert sha(out/name)==digest,name
+          a=sp.load_npz(out/'expanded_graph.npz');b=sp.load_npz(out/'restricted_graph.npz')
+          assert (a[:2057,:2057]!=b).nnz==0
+          assert (a!=a.T).nnz==0 and not a.diagonal().any()
+          print('EXPANDED_FEATURES_VERIFIED',json.dumps(r['rows_built']))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-cloud-features-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.txt
+            ${{ env.OUT }}/*.log
+            ${{ env.OUT }}/expanded_graph.npz
+            ${{ env.OUT }}/restricted_graph.npz
+            ${{ env.OUT }}/corrected_cached_graph.npz
+            ${{ env.OUT }}/context_full_rows.npy
+            ${{ env.OUT }}/gene_family.npz
+            ${{ env.OUT }}/ppi_spectral.npz
+            ${{ env.OUT }}/grn_ppr_src.npz
+            ${{ env.OUT }}/corum.npz
+            ${{ env.OUT }}/joung_tfatlas.npz
+          if-no-files-found: error
+          retention-days: 90
