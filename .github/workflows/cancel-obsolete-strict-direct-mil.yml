@@ -26,3 +26,5 @@ jobs:
             echo "Cancelling $RUN_ID"
             gh api --method POST "repos/$GH_REPO/actions/runs/$RUN_ID/cancel" || true
           done
+
+# cleanup trigger
