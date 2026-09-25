@@ -45,15 +45,11 @@ def row_l2(x: np.ndarray)->np.ndarray:
 
 
 def load_ppi_edges(prod: Path, n_nodes: int)->np.ndarray:
-    receipt=prod/".viper/runtime/01M2R0CPTFWHVPE9AMJ3ZQ4BBV.2.build_ppi_union.result.json"
-    if not receipt.exists():
-        matches=sorted((prod/".viper/runtime").glob("*build_ppi_union.result.json"))
-        if not matches: raise FileNotFoundError("no build_ppi_union receipt")
-        receipt=matches[0]
-    payload=json.loads(receipt.read_text())
-    rel=payload["invocation"]["context"]["outputs"]["edges"]
-    path=prod/rel
-    if not path.exists(): raise FileNotFoundError(path)
+    path=prod/"experiments/interaction_family/runs/canonical/01M2VYJ0XRZX3AST61RT9VY7ZX/artifacts/build_ppi_union/edges/interactions/ppi_union/edges.npz"
+    if not path.exists():
+        matches=sorted(prod.glob("experiments/interaction_family/runs/canonical/*/artifacts/build_ppi_union/edges/interactions/ppi_union/edges.npz"))
+        if not matches: raise FileNotFoundError("no canonical PPI edge artifact")
+        path=matches[-1]
     with np.load(path,allow_pickle=False) as z:
         a=np.asarray(z["row_a"],dtype=np.int64)
         b=np.asarray(z["row_b"],dtype=np.int64)
