@@ -152,3 +152,10 @@ run directories on the original L4. Aggregate jobs publish their full score tabl
 ## Subsequent verified launch progress
 
 The first two canonical-seed core cohorts (AlphaGenome off and TF-only) completed: **48 fits, 96 independently replayed prediction matrices**, all published with verified cloud receipts. See [the dated cohort receipts](provenance/architecture_sweep_clean_v2/launch/verified_initial_cohorts.json). This still is not a completed three-seed comparison.
+
+## Incumbent-matched follow-up and broader AG recovery
+
+[Matched identity comparison and full-context AG source recovery](docs/experiments/hopfield_matched_txpert.md)
+records Actions 36162331548 and 36164257929. This follow-up preserves the recovered
+Hopfield KL/retrieval recipe, and separately recovers context-gene features from
+archived 1Mb HF tracks. It does not alter the approved production model.
