@@ -204,8 +204,7 @@ def train_arm(
 
     x = torch.as_tensor(features["fit"], device=device)
     fam = torch.as_tensor(family["fit"], device=device)
-    active_keys_np = result.get("teacher_keys", teacher_keys_np)
-    keys = torch.as_tensor(active_keys_np, device=device)
+    keys = torch.as_tensor(teacher_keys_np, device=device)
     coeff = torch.as_tensor(data.coeff["fit"], device=device)
     memory_np = (
         np.asarray(data.coeff["fit"], np.float32)
@@ -440,7 +439,8 @@ def predict_coeff(
     model = MultiPrototypeStudent(features["fit"].shape[1], arm.prototypes).to(device)
     model.load_state_dict(result["state"])
     model.eval()
-    keys = torch.as_tensor(teacher_keys_np, device=device)
+    active_keys_np = result.get("teacher_keys", teacher_keys_np)
+    keys = torch.as_tensor(active_keys_np, device=device)
     memory = torch.as_tensor(result["memory"], device=device)
     with torch.no_grad():
         ident = model(torch.as_tensor(features[split], device=device))
@@ -481,7 +481,7 @@ def execute() -> None:
     if features["fit"].shape[1] != 176:
         raise RuntimeError(features["fit"].shape)
 
-    _, teacher_keys, teacher_meta = base.teacher_bank(data, device)
+    teacher_model, teacher_keys, teacher_meta = base.teacher_bank(data, device)
     print("SEMANTIC_SWEEP_TEACHER", json.dumps(teacher_meta, sort_keys=True), flush=True)
 
     with np.load(stack / "ctrl19_holdout.npz", allow_pickle=False) as z:
@@ -498,7 +498,14 @@ def execute() -> None:
 
     results = []
     for arm in ARMS:
-        trained = train_arm(arm, features, family, teacher_keys, data, device=device)
+        if arm.joint_teacher:
+            trained = train_joint_arm(
+                arm, features, family, teacher_model, data, device=device
+            )
+        else:
+            trained = train_arm(
+                arm, features, family, teacher_keys, data, device=device
+            )
         coeff = {
             s: predict_coeff(trained, s, features, family, teacher_keys, device=device)
             for s in ("fit", "tune", "hold")
