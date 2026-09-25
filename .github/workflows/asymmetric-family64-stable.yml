@@ -1,0 +1,47 @@
+name: Stabilize asymmetric Family64 normalization
+on:
+  push:
+    branches: [paper/asymmetric-family64-oof]
+    paths: [.github/workflows/asymmetric-family64-stable.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: asymmetric-family64-stable
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+      PYTORCH_CUDA_ALLOC_CONF: 'expandable_segments:True'
+      RUN_DIR: /home/machina/rico-controlstate-stopping-experiment/asymmetric_family64_stable/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile stabilization experiment
+        run: /home/machina/rico/.venv/bin/python -m py_compile src/rico/experiments/asymmetric_family64_stable.py
+      - name: Freeze repair, verify exclusions, replay legacy and train paired stable arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUN_DIR"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_stable run --output "$RUN_DIR" | tee "$RUN_DIR/training.log"
+      - name: Rebuild normalizers and regressions and replay all checkpoints independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.asymmetric_family64_stable verify --output "$RUN_DIR" | tee "$RUN_DIR/verification.log"
+      - name: Preserve experiment artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asymmetric-family64-stable-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}
+          if-no-files-found: error
+          retention-days: 90
