@@ -113,13 +113,13 @@ def _successful_attempt(root: Path, reference):
     raise RuntimeError("pinned upstream successful attempt is missing")
 
 
-def _stored_stage_input_pointer(
+def _stage_input_origin(
     root: Path,
     reference,
     stage_id: str,
     input_name: str,
-) -> ArtifactPointer:
-    """Resolve one stored input of a pinned stage back to its producing run/artifact."""
+):
+    """Resolve a pinned stage input to the run/artifact that produced it."""
     fetcher = RunFetcher(root, LocalArtifactStore(root), "")
     attempt = _successful_attempt(root, reference)
     stage_ref = next(
@@ -134,29 +134,46 @@ def _stored_stage_input_pointer(
     resolved = _RESOLVED_SPEC.validate_python(
         parse_yaml_bytes(fetcher.read_verified(stage_file))
     )
-    input_ref = resolved.inputs.get(input_name)
-    if input_ref is None or input_ref.kind != "stored":
-        raise RuntimeError(
-            f"{stage_id}.{input_name} is not a stored pinned input"
+    resolved_input = resolved.inputs.get(input_name)
+    requested_input = resolved.spec.inputs.get(input_name)
+    if resolved_input is None or requested_input is None:
+        raise RuntimeError(f"{stage_id}.{input_name} is absent")
+    if resolved_input.kind == "stored":
+        pointer = ArtifactPointer.model_validate(
+            parse_yaml_bytes(fetcher.read_verified(resolved_input.pointer))
         )
-    return ArtifactPointer.model_validate(
-        parse_yaml_bytes(fetcher.read_verified(input_ref.pointer))
+        return pointer.run, pointer.artifact
+    if resolved_input.kind == "future":
+        if requested_input.kind != "future":
+            raise RuntimeError(
+                f"{stage_id}.{input_name} resolved future but request differs"
+            )
+        return (
+            reference,
+            StageArtifactRef(
+                stage_id=requested_input.producer_stage_id,
+                artifact_name=requested_input.name,
+            ),
+        )
+    raise RuntimeError(
+        f"{stage_id}.{input_name} has unsupported input kind "
+        f"{resolved_input.kind}"
     )
 
 
-def _pointer_artifact(
-    pointer: ArtifactPointer,
+def _origin_artifact(
+    origin,
     path: str,
     *,
     data_role: str = "training",
 ):
+    reference, artifact = origin
     return run_artifact(
-        pointer.run,
-        pointer.artifact,
+        reference,
+        artifact,
         path=path,
         data_role=data_role,
     )
-
 
 def execute(root: Path)->None:
     source=read_source(root)
@@ -177,8 +194,8 @@ def execute(root: Path)->None:
     # Recover the exact biological source artifacts consumed by the promoted
     # multiplex run. This binds the strict builder to the benchmark lineage
     # rather than mutable local regenerated inputs.
-    prior_pointers = {
-        name: _stored_stage_input_pointer(
+    prior_origins = {
+        name: _stage_input_origin(
             root,
             multiplex_ref,
             "build_multiplex_family64",
@@ -193,10 +210,9 @@ def execute(root: Path)->None:
             "ppi_spectral",
         )
     }
-    # The ppi_spectral pointer identifies the exact interaction-family run that
-    # also produced the uncompressed ppi_union needed by the historical
-    # family64_raw_interaction builder.
-    interaction_run = prior_pointers["ppi_spectral"].run
+    # Whether PPI was an in-run future or a stored upstream input, its origin
+    # run is also the run that produced the uncompressed ppi_union.
+    interaction_run = prior_origins["ppi_spectral"][0]
 
     benchmark_test,scoring_truth=_reuse_benchmark_inputs(root)
 
@@ -207,28 +223,28 @@ def execute(root: Path)->None:
             "prior",
             "inputs/direct_mil_strict/family_axes.npz",
         ),
-        gene_family=_pointer_artifact(
-            prior_pointers["gene_family"],
+        gene_family=_origin_artifact(
+            prior_origins["gene_family"],
             "inputs/direct_mil_strict/gene_family.npz",
         ),
-        protein_domains=_pointer_artifact(
-            prior_pointers["protein_domains"],
+        protein_domains=_origin_artifact(
+            prior_origins["protein_domains"],
             "inputs/direct_mil_strict/protein_domains.npz",
         ),
-        subcellular=_pointer_artifact(
-            prior_pointers["subcellular"],
+        subcellular=_origin_artifact(
+            prior_origins["subcellular"],
             "inputs/direct_mil_strict/subcellular.npz",
         ),
-        corum=_pointer_artifact(
-            prior_pointers["corum"],
+        corum=_origin_artifact(
+            prior_origins["corum"],
             "inputs/direct_mil_strict/corum.npz",
         ),
-        pathway_hallmark=_pointer_artifact(
-            prior_pointers["pathway_hallmark"],
+        pathway_hallmark=_origin_artifact(
+            prior_origins["pathway_hallmark"],
             "inputs/direct_mil_strict/pathway_hallmark.npz",
         ),
-        ppi_spectral=_pointer_artifact(
-            prior_pointers["ppi_spectral"],
+        ppi_spectral=_origin_artifact(
+            prior_origins["ppi_spectral"],
             "inputs/direct_mil_strict/ppi_spectral.npz",
         ),
         ppi_union=_artifact(
