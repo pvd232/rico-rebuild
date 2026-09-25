@@ -25,6 +25,27 @@ from rico.domain.direct_mil import (
 
 FAMILY_DIM = 64
 INTERACTION_DIM = 112
+FAMILY_INTERACTION_DIM = 256
+REGULATORY_DIM = 512
+FAMILY_RIDGE_SCALE = 10_000.0
+FAMILY_SOURCE_NAMES = (
+    "corum",
+    "ppi_spectral",
+    "grn_ppr_src",
+    "grn_ppr_snk",
+    "grn_ripple",
+    "regulatory_no_corum",
+    "interaction",
+)
+FAMILY_PENALTIES = {
+    "corum": 1.0,
+    "ppi_spectral": 0.25,
+    "grn_ppr_src": 1.0,
+    "grn_ppr_snk": 1.0,
+    "grn_ripple": 1.0,
+    "regulatory_no_corum": 1.0,
+    "interaction": 1.0,
+}
 STUDENT_DIM = FAMILY_DIM + INTERACTION_DIM
 SHIFT_RIDGE_PENALTIES = (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0)
 
@@ -148,9 +169,129 @@ def _split_graph_rows(
     return output
 
 
+
+def _l2_rows(matrix: np.ndarray) -> np.ndarray:
+    x = np.asarray(matrix, dtype=np.float32)
+    norm = np.linalg.norm(x, axis=1, keepdims=True)
+    return np.asarray(x / np.maximum(norm, 1.0e-12), dtype=np.float32)
+
+
+def _fit_standardized_pca(
+    rows: dict[str, np.ndarray],
+    dimensions: int,
+) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Historical Family64 PCA contract: FIT standardization, FIT basis, all-split projection."""
+    fit = np.asarray(rows["fit"], dtype=np.float64)
+    mean = fit.mean(axis=0, keepdims=True)
+    scale = fit.std(axis=0, keepdims=True)
+    scale = np.where(scale > 1.0e-6, scale, 1.0)
+    standardized = {
+        split: np.nan_to_num((np.asarray(value, dtype=np.float64) - mean) / scale)
+        for split, value in rows.items()
+    }
+    fit_z = standardized["fit"]
+    _u, _s, vt = np.linalg.svd(fit_z, full_matrices=False)
+    q = min(int(dimensions), int(vt.shape[0]))
+    basis = vt[:q].T
+    pivots = np.argmax(np.abs(basis), axis=0)
+    signs = np.sign(basis[pivots, np.arange(q)])
+    signs = np.where(signs == 0.0, 1.0, signs)
+    basis = basis * signs[None, :]
+    return (
+        {
+            split: np.asarray(value @ basis, dtype=np.float32)
+            for split, value in standardized.items()
+        },
+        np.asarray(basis, dtype=np.float32),
+    )
+
+
+def _historical_family64(
+    *,
+    coefficient_fit: np.ndarray,
+    sources: dict[str, dict[str, np.ndarray]],
+) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+    """Reproduce the v1938 seven-block grouped-ridge Family64 contract with FIT-only fitting."""
+    parts: dict[str, list[np.ndarray]] = {
+        split: [] for split in ("fit", "tune", "hold")
+    }
+    ranges: list[tuple[str, int, int]] = []
+    cursor = 0
+    for name in FAMILY_SOURCE_NAMES:
+        width = int(sources[name]["fit"].shape[1])
+        ranges.append((name, cursor, cursor + width))
+        cursor += width
+        for split in parts:
+            parts[split].append(np.asarray(sources[name][split], dtype=np.float32))
+    features = {
+        split: np.concatenate(parts[split], axis=1).astype(np.float32)
+        for split in parts
+    }
+    fit = np.asarray(features["fit"], dtype=np.float64)
+    mean = fit.mean(axis=0, keepdims=True)
+    scale = fit.std(axis=0, keepdims=True)
+    scale = np.where(scale > 1.0e-6, scale, 1.0)
+    z = {
+        split: np.nan_to_num((np.asarray(value, dtype=np.float64) - mean) / scale)
+        for split, value in features.items()
+    }
+    xa = np.concatenate(
+        (z["fit"], np.ones((z["fit"].shape[0], 1), dtype=np.float64)), axis=1
+    )
+    diag = np.ones((xa.shape[1],), dtype=np.float64)
+    for name, start, end in ranges:
+        diag[start:end] = FAMILY_PENALTIES[name]
+    diag[-1] = 0.0
+    beta = np.linalg.solve(
+        xa.T @ xa + np.diag(diag * FAMILY_RIDGE_SCALE),
+        xa.T @ np.asarray(coefficient_fit, dtype=np.float64),
+    )
+    predicted: dict[str, np.ndarray] = {}
+    for split, value in z.items():
+        x = np.concatenate(
+            (value, np.ones((value.shape[0], 1), dtype=np.float64)), axis=1
+        )
+        predicted[split] = np.asarray(x @ beta, dtype=np.float32)
+
+    pred_fit = np.asarray(predicted["fit"], dtype=np.float64)
+    pred_mean = pred_fit.mean(axis=0, keepdims=True)
+    pred_scale = pred_fit.std(axis=0, keepdims=True)
+    pred_scale = np.where(pred_scale > 1.0e-6, pred_scale, 1.0)
+    pred_z = {
+        split: np.nan_to_num((np.asarray(value, dtype=np.float64) - pred_mean) / pred_scale)
+        for split, value in predicted.items()
+    }
+    fit_center = pred_z["fit"] - pred_z["fit"].mean(axis=0, keepdims=True)
+    _u, _s, vt = np.linalg.svd(fit_center, full_matrices=False)
+    basis = vt[:FAMILY_DIM].T
+    family = {
+        split: np.asarray(
+            (value - pred_z["fit"].mean(axis=0, keepdims=True)) @ basis,
+            dtype=np.float32,
+        )
+        for split, value in pred_z.items()
+    }
+    return family, {
+        "source_names": list(FAMILY_SOURCE_NAMES),
+        "penalties": FAMILY_PENALTIES,
+        "ridge_scale": FAMILY_RIDGE_SCALE,
+        "source_widths": {
+            name: int(sources[name]["fit"].shape[1]) for name in FAMILY_SOURCE_NAMES
+        },
+        "basis_shape": list(basis.shape),
+    }
+
+
 def prepare_strict_direct_mil_arrays(
     *,
     family_axes_path: Path,
+    gene_family_path: Path,
+    protein_domains_path: Path,
+    subcellular_path: Path,
+    corum_path: Path,
+    pathway_hallmark_path: Path,
+    ppi_spectral_path: Path,
+    ppi_union_path: Path,
     ppr_src_path: Path,
     ppr_snk_path: Path,
     ripple_path: Path,
@@ -173,52 +314,81 @@ def prepare_strict_direct_mil_arrays(
             "hold": _strings(z, "perts_hold_proxy", "perts_hold"),
         }
 
-    ppr_src, graph_ids = _load_graph(ppr_src_path)
-    ppr_snk, graph_ids_snk = _load_graph(ppr_snk_path)
-    ripple, graph_ids_ripple = _load_graph(ripple_path)
-    if not np.array_equal(graph_ids, graph_ids_snk) or not np.array_equal(
-        graph_ids, graph_ids_ripple
-    ):
-        raise DirectMILInputError("multiplex graph prior HGNC axes differ")
+    prior_paths = {
+        "gene_family": gene_family_path,
+        "protein_domains": protein_domains_path,
+        "subcellular": subcellular_path,
+        "corum": corum_path,
+        "pathway_hallmark": pathway_hallmark_path,
+        "ppi_spectral": ppi_spectral_path,
+        "ppi_union": ppi_union_path,
+        "grn_ppr_src": ppr_src_path,
+        "grn_ppr_snk": ppr_snk_path,
+        "grn_ripple": ripple_path,
+    }
+    loaded: dict[str, np.ndarray] = {}
+    graph_ids: np.ndarray | None = None
+    for name, path in prior_paths.items():
+        matrix, ids = _load_graph(path)
+        if graph_ids is None:
+            graph_ids = ids
+        elif not np.array_equal(graph_ids, ids):
+            raise DirectMILInputError(f"prior HGNC axes differ at {name}")
+        loaded[name] = matrix
+    assert graph_ids is not None
 
-    src = _split_graph_rows(ppr_src, graph_ids, split_ids)
-    snk = _split_graph_rows(ppr_snk, graph_ids, split_ids)
-    rip = _split_graph_rows(ripple, graph_ids, split_ids)
-
-    # Strict current-stack analogue of historical family64_raw_interaction:
-    # a 64-D biological-family block from sink+ripple context plus a distinct
-    # 112-D source-interaction block. Both projection bases are FIT-only.
-    family_raw = {
-        split: np.concatenate((snk[split], rip[split]), axis=1).astype(np.float32)
-        for split in ("fit", "tune", "hold")
+    split_rows = {
+        name: _split_graph_rows(matrix, graph_ids, split_ids)
+        for name, matrix in loaded.items()
     }
-    family, _, family_basis = _stable_pca(
-        family_raw["fit"], family_raw, FAMILY_DIM
-    )
-    interaction, _, interaction_basis = _stable_pca(
-        src["fit"], src, INTERACTION_DIM
-    )
-    family_score = {
-        split: fit_standardize(family["fit"], family[split])
-        for split in ("fit", "tune", "hold")
-    }
-    interaction_score = {
-        split: fit_standardize(interaction["fit"], interaction[split])
-        for split in ("fit", "tune", "hold")
-    }
-    student_feature = {
+    regulatory_raw = {
         split: np.concatenate(
-            (family_score[split], interaction_score[split]), axis=1
+            tuple(
+                _l2_rows(split_rows[name][split])
+                for name in (
+                    "gene_family",
+                    "protein_domains",
+                    "subcellular",
+                    "pathway_hallmark",
+                )
+            ),
+            axis=1,
         ).astype(np.float32)
         for split in ("fit", "tune", "hold")
     }
-    if student_feature["fit"].shape[1] != STUDENT_DIM:
-        raise DirectMILInputError(
-            f"strict Direct MIL student width is {student_feature['fit'].shape[1]}, "
-            f"expected {STUDENT_DIM}"
-        )
+    regulatory, regulatory_basis = _fit_standardized_pca(
+        regulatory_raw, REGULATORY_DIM
+    )
+    interaction_raw = {
+        split: _l2_rows(split_rows["ppi_union"][split])
+        for split in ("fit", "tune", "hold")
+    }
+    family_interaction, family_interaction_basis = _fit_standardized_pca(
+        interaction_raw, FAMILY_INTERACTION_DIM
+    )
+    student_interaction, student_interaction_basis = _fit_standardized_pca(
+        interaction_raw, INTERACTION_DIM
+    )
+
+    biological_sources = {
+        "corum": split_rows["corum"],
+        "ppi_spectral": split_rows["ppi_spectral"],
+        "grn_ppr_src": {
+            split: _l2_rows(split_rows["grn_ppr_src"][split])
+            for split in ("fit", "tune", "hold")
+        },
+        "grn_ppr_snk": {
+            split: _l2_rows(split_rows["grn_ppr_snk"][split])
+            for split in ("fit", "tune", "hold")
+        },
+        # Historical builder preserved ripple raw rather than row-normalizing it.
+        "grn_ripple": split_rows["grn_ripple"],
+        "regulatory_no_corum": regulatory,
+        "interaction": family_interaction,
+    }
 
     # Rebuild the 210-D response geometry from FIT matched responses only.
+
     with np.load(response_bundle_path, allow_pickle=False) as z:
         matched_fit = np.asarray(z["matched_delta_fit"], dtype=np.float32)
         matched_tune = np.asarray(z["matched_delta_tune"], dtype=np.float32)
@@ -235,6 +405,30 @@ def prepare_strict_direct_mil_arrays(
     )
     coefficient_fit = response_coeff["fit"]
     coefficient_tune = response_coeff["tune"]
+
+    family, family_meta = _historical_family64(
+        coefficient_fit=coefficient_fit,
+        sources=biological_sources,
+    )
+    family_score = {
+        split: fit_standardize(family["fit"], family[split])
+        for split in ("fit", "tune", "hold")
+    }
+    interaction_score = {
+        split: fit_standardize(student_interaction["fit"], student_interaction[split])
+        for split in ("fit", "tune", "hold")
+    }
+    student_feature = {
+        split: np.concatenate(
+            (family_score[split], interaction_score[split]), axis=1
+        ).astype(np.float32)
+        for split in ("fit", "tune", "hold")
+    }
+    if student_feature["fit"].shape[1] != STUDENT_DIM:
+        raise DirectMILInputError(
+            f"strict Direct MIL student width is {student_feature['fit'].shape[1]}, "
+            f"expected {STUDENT_DIM}"
+        )
 
     for split in ("fit", "tune", "hold"):
         if not np.array_equal(family_perts[split], response_perts[split]):
@@ -312,10 +506,12 @@ def prepare_strict_direct_mil_arrays(
             "student_width": STUDENT_DIM,
             "family_width": FAMILY_DIM,
             "interaction_width": INTERACTION_DIM,
-            "family_source": "FIT-only PCA64([multiplex_ppr_snk, multiplex_ripple])",
-            "interaction_source": "FIT-only PCA112(multiplex_ppr_src)",
-            "family_basis_shape": list(family_basis.shape),
-            "interaction_basis_shape": list(interaction_basis.shape),
+            "family_source": "historical seven-block grouped-ridge Family64; all fitting FIT-only",
+            "interaction_source": "FIT-only PCA112(row-L2 ppi_union)",
+            "family_builder": family_meta,
+            "regulatory_basis_shape": list(regulatory_basis.shape),
+            "family_interaction_basis_shape": list(family_interaction_basis.shape),
+            "interaction_basis_shape": list(student_interaction_basis.shape),
             "response_geometry": "FIT-only centered PCA210(matched_delta_fit)",
             "teacher_geometry": "FIT-only coefficient SVD128",
             "donor_memory": "FIT-only ridge_whiten_rho1 + 4-neighbor teacher smoothing 0.30",
