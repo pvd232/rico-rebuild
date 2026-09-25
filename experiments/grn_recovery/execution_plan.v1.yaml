@@ -1,0 +1,115 @@
+schema: rico.grn-recovery.execution-plan.v1
+status: planned_not_trained
+purpose: Separate the established diffusion implementation defects from the biological value of Joung evidence.
+executor:
+  service: github_actions
+  runner_labels: [self-hosted, linux, x64, rico-l4]
+  python: /home/machina/rico/.venv/bin/python
+  accepted_artifacts: read_only
+provenance:
+  preferred_execution: new_versioned_native_viper_build_stages
+  fallback: explicit_yaml_specs_and_resolved_receipts_published_as_immutable_viper_snapshots
+  never_label_standalone_execution_as_native_viper: true
+  owner: pvd232
+  workspace: rico_rebuild
+  source_readiness_run: 36107762635
+  ppi_reproduction_record: provenance/ppi_reproduction_and_identifier_repair.v1.cloud.yaml
+  required_per_artifact: [producer_run, stage_id, input_byte_identities, identifier_axis, config, implementation_commit, environment, output_byte_identities, checks]
+source_roles:
+  physical_ppi:
+    native_run: 01M38N4WY7C9VRB6AQ1A1TVB1J
+    stage_id: build_ppi_union
+    artifact: edges
+    sha256: c5d280dcdafed133e5438bd20599b3a9eef64fad28a2085148fa4884c5e591f2
+    meaning: source_attributed_physical_interaction_evidence
+  joung_thresholded_response:
+    native_run: 01M38P15QSE4Z1TPWEG1KEGH1H
+    stage_id: build_joung_tfatlas
+    artifact: prior
+    sha256: c1bfa7e97b2237957434e1fa74eb0ae51eaac300662d7da44d23bb6e40e78388
+    meaning: thresholded_external_TF_overexpression_response_not_certified_direct_K562_regulation
+  joung_full_source:
+    native_run: 01M2QHTB9K0E9JGBWYH96MKX9A
+    stage_id: decompress_joung_tfatlas
+    artifact: decompressed_source
+    sha256: fba1a07c2d0e13f062737e1dfcec389c85b4cbb73cbbf1aa2b782078da1516ac
+    usage: separate_later_response_signature_extraction
+  curated_regulation:
+    native_run: 01M3803JSVDNGY6NJR97NR0CWS
+    stage_id: build_fusion_donor_faithful_mixed_grn
+    providers: [dorothea, collectri]
+    meaning: general_human_regulatory_prior_not_K562_specific_assay
+    usage: separate_later_source_comparison
+  k562_chromatin_context:
+    required_for_initial_repair: false
+    status: exact_assay_references_must_be_verified_before_use
+    never_infer_biosample_specificity_from_experiment_name: true
+first_comparison:
+  graph_universe: original_ordered_2057_gene_catalog
+  sole_model_feature_changed: grn_ppr_src_replacement_block
+  fixed_other_features: [gene_family, ppi_spectral, corum]
+  fixed_controls: [FIT_TUNE_HOLD_gene_axes, response_basis, coefficient_targets, control_predictor, predicted_gene_shift, donor_bank, grouped_ridge_recipe, asymmetric_Hopfield_recipe]
+  query: '[0, 0, Family64]'
+  key: '[0, observed_FIT_Response64, Family64]'
+  downstream_loss: existing_donor_KL
+  seeds: [123457, 123458, 123459]
+  optimizer_updates: 90
+  arms:
+    - {name: historical, meaning: exact_accepted_cached_diffusion_feature}
+    - {name: restart_only, meaning: compressed_alpha_times_original_restart_without_propagation}
+    - {name: ppi_only, meaning: repaired_actual_PPI_transition_with_same_original_restart}
+    - {name: ppi_joung, meaning: repaired_actual_PPI_and_same_thresholded_Joung_with_same_original_restart}
+    - {name: ppi_shuffled_joung, meaning: same_repaired_operator_with_one_prespecified_directed_degree_preserving_Joung_rewiring}
+  models: 15
+  null_seed: 71817
+  null_qualification: one_recorded_rewiring_not_proof_of_uniform_random_sampling
+  unchanged_restart_across_graph_controls: true
+  global_identifier_repair: separate_versioned_contrast_not_silently_mixed_into_this_test
+  node_expansion: deferred_until_original_universe_repair_is_evaluated
+operator_contract:
+  physical_adjacency: actual_nonnegative_PPI_edges_not_centered_spectral_Gram
+  alpha: 0.15
+  finite_iteration_count: 30
+  finite_iteration_qualification: preserve_first_comparison_budget_and_report_fixed_point_residual_do_not_claim_unchecked_convergence
+  multiplex_beta: 0.5
+  normalize_by: actual_positive_row_sum
+  empty_modality: omit_its_mass_and_renormalize_remaining_modality
+  fully_dangling_transition_row: self_loop_recorded_as_numerical_policy_not_biological_edge
+  signed_evidence: retain_separately_never_negative_transition_probability
+  joung_magnitude_for_first_repair: same_absolute_thresholded_values_as_historical
+  output_dimension: 256
+  compression: recorded_diffusion_projection_implementation_and_seed_not_custom_substitute
+  src: forward_directed_walk
+  sink: reverse_edges_then_independently_normalize_and_construct_reverse_restart
+  ripple: separately_validated_symmetric_damped_walk_not_causal_direction
+  first_prediction_test_uses: src_only
+required_tests_before_training:
+  - exact_historical_descriptor_and_score_replay
+  - toy_directed_chain_forward_reverse_and_dangling_behavior
+  - input_nonnegativity_before_normalization
+  - unit_transition_row_mass_with_recorded_dangling_policy
+  - no_positive_input_edge_silently_removed_by_row_sum_gating
+  - sparse_dense_operator_agreement_on_small_fixed_graph
+  - uncompressed_propagation_difference_from_restart_only
+  - separate_src_sink_ripple_rank_norm_coverage_and_finite_value_diagnostics
+  - unchanged_other_prior_arrays_and_benchmark_axes
+  - no_TUNE_or_HOLD_observed_response_in_graph_or_external_features
+selection_and_reporting:
+  select_checkpoints_and_inference: TUNE_only_existing_search_grid
+  freeze_before_HOLD: [checkpoint_hashes, inference_policy, prediction_matrices]
+  required_every_completed_trained_arm: [canonical_HOLD_PearsonDelta, three_seed_mean_HOLD_PearsonDelta, per_seed_HOLD_PearsonDelta, paired_baseline_delta, TUNE_PearsonDelta]
+  independent_verification: prediction_replay_and_separate_numpy_correlation
+  no_automatic_promotion: true
+  test_set_qualification: repeatedly_used_developmental_HOLD
+second_comparison:
+  purpose: distinguish_curated_regulatory_structure_from_external_response_similarity
+  channels: [curated_regulatory_context, Joung_response_signatures]
+  arms: [neither, curated_only, Joung_only, both]
+  keep_channels_separate: true
+  supervision: FIT_only_grouped_ridge_with_separate_block_regularization
+  joung_preprocessing: preserve_response_direction_and_record_measurement_scale_controls_cell_counts_and_missingness
+  joung_axes: retain_measured_TF_and_target_axes_before_mapping_to_required_perturbations
+  distinguish_views: [measured_TF_effect_profiles, measured_gene_responses_across_TFs]
+  no_coverage_fabrication: missing_TF_profile_is_not_a_zero_biological_effect
+  shared_identity_boundary: model_agnostic_PerturbationIdentity_then_existing_Hopfield_adapter
+  later_steps: [verified_K562_assay_context, globally_resolved_node_universe_comparison]
