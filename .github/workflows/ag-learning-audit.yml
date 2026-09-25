@@ -1,0 +1,44 @@
+name: Matched FIT TUNE decoded-response and gradient audit
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [diagnose, active]
+        default: diagnose
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      SOURCE: /home/machina/rico-controlstate-stopping-experiment/ag_context_pair/36185747873/experiment
+      OUT: /home/machina/rico-controlstate-stopping-experiment/ag_learning_audit/${{ github.run_id }}
+      PHASE: ${{ inputs.phase }}
+    steps:
+      - name: Authorized runner
+        run: test "$RUNNER_NAME" = mantra-rico-l4
+      - uses: actions/checkout@v4
+      - name: Test reference mathematics and gradient operators
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_pair.py tests/test_ag_learning_audit.py
+      - name: Matched diagnostic or prespecified initialization ablation
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.learning_audit "$PHASE" --source "$SOURCE" --out "$OUT" 2>&1 | tee "$OUT/run.log"
+      - name: Independent checkpoint replay and Viper publication
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.learning_audit verify --source "$SOURCE" --out "$OUT" 2>&1 | tee "$OUT/verify.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ag-learning-audit-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 90
