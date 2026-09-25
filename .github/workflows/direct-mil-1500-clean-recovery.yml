@@ -137,7 +137,7 @@ jobs:
           ln -sfn "$SRC/matched_control_residual_cells.npy" "$CELLS"
           ln -sfn "$SRC/matched_control_residuals.json" "$META"
 
-          python - <<'PY'
+          /home/machina/rico/.venv/bin/python - <<'PY'
           from pathlib import Path
           import hashlib, json, numpy as np
 
