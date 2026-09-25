@@ -1,0 +1,39 @@
+name: KNN PPI v05 input audit
+on:
+  push:
+    branches: [paper/knn-ppi-joint-identity-v05]
+    paths: [.github/workflows/knn-ppi-v05-preflight.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit frozen input schemas without HOLD responses
+        env:
+          PYTHONPATH: ${{ github.workspace }}/src
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import inspect, json
+          from pathlib import Path
+          import numpy as np
+          import torch
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import _load_response_targets, HopfieldEncoder
+          exp=Path('/home/machina/rico-controlstate-stopping-experiment')
+          root=exp/'family64_compact_retune'/'r1e5_p0125'
+          print('INPUT_DIRECTORY', [p.name for p in root.iterdir()], flush=True)
+          for p in sorted(root.glob('*.npz')):
+              with np.load(p, allow_pickle=False) as z:
+                  print('NPZ_SCHEMA',p.name,json.dumps({k:list(z[k].shape) for k in z.files if 'hold' not in k.lower()}),flush=True)
+          for name in ('cluster64_gnn.json','cluster64.json','family64.json','response_target_bundle.json'):
+              p=root/name
+              if p.exists(): print('METADATA',name,p.read_text()[:18000],flush=True)
+          print('LOAD_ARRAYS_SOURCE',inspect.getsource(load_cluster64_hopfield_arrays),flush=True)
+          print('LOAD_TARGETS_SOURCE',inspect.getsource(_load_response_targets),flush=True)
+          print('HOPFIELD_SOURCE',inspect.getsource(HopfieldEncoder),flush=True)
+          print('TORCH',torch.__version__,'DEVICE',torch.cuda.get_device_name(0),flush=True)
+          PY
