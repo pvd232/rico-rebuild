@@ -1,0 +1,58 @@
+schema: rico.regulatory-source-additions.plan.v2
+status: declared_before_raw_axis_training
+inherit_recipe: experiments/grn_recovery/source_addition_plan.v1.yaml
+parent_comparison:
+  run_id: 36114330167
+  commit: 3f3ebb66daf4779fda6968cb7f697f421f954a41
+  snapshot: 97da6879374fc536d1008d15a4cdf7920e66d6f0b2dbf345424ba7923fedcda3
+  summary_sha256: dd277a6c0d85c1b2eb90ceb80bb8963feee37907c5cf69ea180b670a44a40368
+  results_preserved: true
+reason_for_revision:
+  source_inspection_run: 36115417800
+  source_inspection_commit: 6ce4dd010cf23bfd9049e621084b71231a2940f3
+  processed_X_shape: [28825, 4806]
+  processed_X_benchmark_overlap: 171
+  broader_raw_X_shape: [28825, 37528]
+  broader_raw_X_benchmark_overlap_before_ambiguity_filtering: 2050
+  explanation: >-
+    The pinned full H5AD contains a processed restricted X and a broader raw/X.
+    The first comparison used X as explicitly declared, but did not realize the
+    intended broad measured-gene coverage. Preserve that result and use raw/X
+    with its own raw/var axis. This changes measured coverage and source scale;
+    it is not a topology-only or pure node-universe contrast.
+  first_comparison_HOLD_results_already_observed: true
+  selection_adjusted_or_untouched_final_test_claim: false
+changed_source:
+  source_file_sha256: fba1a07c2d0e13f062737e1dfcec389c85b4cbb73cbbf1aa2b782078da1516ac
+  matrix_key: raw/X
+  variable_axis: raw/var
+  source_units: preserve_as_stored_not_asserted_unnormalized_counts
+  additional_log_or_count_normalization: none
+  response: continuous_TF_group_mean_minus_same_pooled_control_mean
+  same_cells_TF_groups_controls_and_minimum_cells: true
+  chunks_for_bounded_memory: 1024
+  preprocessing_diagnostic: reconstruct_sample_processed_X_from_raw_X_and_stored_var_mean_std_with_upper_clip_10
+unchanged:
+  - all_original_four_priors
+  - curated_profile_construction_and_kernels
+  - global_identifier_registry_and_resolution_policy
+  - per_source_FIT_only_normalization_and_256_kernel_energy
+  - independent_penalties_10000_100000_1000000_and_off
+  - sixteen_configurations_three_seeds_forty_eight_models
+  - grouped_ridge_target_and_original_asymmetric_Hopfield_KL_recipe
+  - response_basis_control_predictor_predicted_gene_shift_and_donor_bank
+  - TUNE_only_selection_and_every_configuration_HOLD_reporting
+  - original_accepted_artifacts_read_only
+extra_controls:
+  before_training: require_all_twelve_Joung_off_control_identities_equal_parent
+  after_training: require_twelve_control_checkpoint_tensors_policies_and_HOLD_predictions_equal_parent
+source_interpretation:
+  incoming: gene_response_across_all_eligible_TF_overexpression_experiments
+  outgoing: measured_TF_response_profile_across_all_raw_variable_columns
+  absent_TF_experiment: missing_not_zero_effect
+  self_overexpression_entries: missing_in_model_features_retained_in_raw_artifact
+provenance:
+  native_viper_stage_execution: false
+  execution: standalone_Actions_using_shared_v1_training_runner_and_explicit_v2_source_builder
+  output: new_immutable_Viper_snapshot_not_overwrite_parent
+  include: [parent_reference, source_matrix_scope, YAML_recipe, raw_feature_axes_and_masks, normalizers, identities, every_checkpoint_prediction_score, independent_replay]
