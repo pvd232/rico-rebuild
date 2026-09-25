@@ -67,8 +67,11 @@ jobs:
           OUT=Path("/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery")
           resolver=Inputs(OUT/"source_resolution")
           ppi=resolver.get("compress_ppi_spectral","ppi_spectral")
+          ppi_union=resolver.get("build_ppi_union","ppi_union")
           dst=OUT/"sources"/"ppi_spectral.npz"
+          union_dst=OUT/"sources"/"ppi_union.npz"
           shutil.copy2(ppi,dst)
+          shutil.copy2(ppi_union,union_dst)
 
           def sha(p):
               h=hashlib.sha256()
@@ -90,6 +93,9 @@ jobs:
               "ppi_sha256":sha(dst),
               "ppi_recorded_sha256":record["identity"]["sha256"],
               "ppi_record":record,
+              "ppi_union_path":str(union_dst),
+              "ppi_union_sha256":sha(union_dst),
+              "ppi_union_recorded_sha256":resolver.used["build_ppi_union/ppi_union"]["identity"]["sha256"],
               "grn_path":str(grn),
               "grn_sha256":sha(grn),
               "grn_source_run":36109862564,
@@ -100,6 +106,8 @@ jobs:
           }
           if receipt["ppi_sha256"] != receipt["ppi_recorded_sha256"]:
               raise RuntimeError("resolved PPI checksum mismatch")
+          if receipt["ppi_union_sha256"] != receipt["ppi_union_recorded_sha256"]:
+              raise RuntimeError("resolved PPI-union checksum mismatch")
           (OUT/"clean_graph_source_receipt.json").write_text(json.dumps(receipt,indent=2,sort_keys=True))
           print("RECOVERY_GRAPH_SOURCES",json.dumps(receipt,sort_keys=True),flush=True)
           PY
