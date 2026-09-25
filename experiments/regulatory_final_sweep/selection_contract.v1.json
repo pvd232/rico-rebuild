@@ -1,0 +1,61 @@
+{
+  "schema": "rico.regulatory-final-sweep.selection-contract.v1",
+  "status": "preregistered_not_trained",
+  "source_commit": "f7203a6ed6967f9595b3d609e9ef7d3a991d2b49",
+  "incumbent_run": 36116051007,
+  "incumbent_configuration": "historical",
+  "incumbent_canonical_hold_pd": 0.5707383155822754,
+  "seeds": [123457, 123458, 123459],
+  "representations": ["linear_pca", "role_aware_prior_mlp", "directed_signed_regulatory_gnn", "heterogeneous_graph_encoder"],
+  "heads": ["donor_retrieval", "capacity_matched_unconstrained_decoder", "signed_masked_regulatory_generator"],
+  "core_design": "full 4-by-3 representation/head factorial; 12 configurations and 36 seed fits",
+  "required_extensions": [
+    "alphagenome_feature_ablation_on_all_four_representations",
+    "sparse_context_selector_vs_no_selector",
+    "joint_retrieval_regulatory_empirical_mixture_vs_standalone_experts",
+    "rl_selector_vs_differentiable_selector_at_equal_budget"
+  ],
+  "required_controls": [
+    "incumbent_exact_replay_all_three_seeds",
+    "curated_edge_sign_shuffle_preserving_degree_and_weights",
+    "curated_edge_direction_reverse_preserving_edge_inventory",
+    "unsigned_propagation_capacity_control",
+    "matched_feature_missingness_and_parameter_count"
+  ],
+  "features": {
+    "reuse_existing_sources_first": true,
+    "alphagenome_required_for_complete_sweep": true,
+    "alphagenome_schema_gate": ["source_revision_and_sha256", "gene_axis", "track_axis", "modality", "biosample_and_K562_specificity", "pooling_and_preprocessing", "coverage_and_missingness"],
+    "alphagenome_is_not_assumed_signed_GRN": true,
+    "regulatory_signs": "only explicitly signed curated TF-target evidence",
+    "joung": "recorded continuous raw/X source-scale response profiles, distinct from curated regulatory signs",
+    "context_universe": "one shared complete provenance-backed context universe, not the historical small subset",
+    "original_source_graph": "read_only"
+  },
+  "training_contract": {
+    "fit_only_learned_preprocessing_and_training": true,
+    "tune_purpose": "checkpoint and hyperparameter selection only",
+    "hold_purpose": "reporting only; not winner selection or adaptive search",
+    "query_inputs": "pre-perturbation descriptors only; no observed query response",
+    "fit_retrieval": "exclude the training query from its own donor memory",
+    "tune_hold_routing": "identical deployment information regime",
+    "response_basis_and_control_predictor": "reuse pinned incumbent versions; no upstream refit in this sweep",
+    "shared_evaluator": "existing released differential-expression PearsonDelta, not endpoint-expression correlation",
+    "report_each_completed_candidate": ["TUNE_PearsonDelta", "HOLD_PearsonDelta", "per_perturbation_scores", "amplitude_error", "perturbation_discrimination", "per_role_metrics", "runtime", "parameter_count", "peak_memory"]
+  },
+  "selection": {
+    "primary": "mean TUNE PearsonDelta across the fixed three seeds",
+    "ties": "lower parameter count, then lexical configuration name",
+    "incumbent_eligible": true,
+    "freeze_seed_policy": "canonical seed 123457; do not pick seed using HOLD",
+    "hold_qualification": "repeatedly inspected developmental holdout, not a fresh unbiased test set",
+    "freeze_requires": ["all required arms completed or explicit user-approved scope change", "source and split checksums", "exact incumbent replay", "leakage and graph-semantics tests", "finite predictions for all evaluation perturbations", "independent metric replay", "checkpoint replay", "weights and configuration publication", "immutable provenance receipt"],
+    "missing_required_sources_or_failed_arms": "block final freeze; never silently omit or promote a partial winner"
+  },
+  "execution": {
+    "runner_labels": ["self-hosted", "linux", "x64", "rico-l4"],
+    "device_budget": "one NVIDIA L4, 24 GB",
+    "native_viper_stage_execution": "must be verified; immutable Viper publication alone must not be described as native stage execution",
+    "original_accepted_model": "never overwritten during selection"
+  }
+}
