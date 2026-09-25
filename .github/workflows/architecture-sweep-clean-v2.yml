@@ -1,0 +1,83 @@
+name: Clean architecture sweep - AlphaGenome sparse heterogeneous regulatory RL
+on:
+  push:
+    branches: [experiment/architecture-sweep-clean-v2-20260925]
+    paths: [.github/workflows/architecture-sweep-clean-v2.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: architecture-sweep-clean-v2
+  cancel-in-progress: false
+env:
+  PYTHONPATH: ${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  ROOT: /home/machina/rico-controlstate-stopping-experiment/architecture_sweep_clean_v2/${{ github.run_id }}
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test gradients, intervention signs, sparse budgets, capacity and no-ensemble contracts
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_clean_architecture_sweep.py
+      - name: Verify incumbent in Viper Cloud, bind clean data, test every model path on L4
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ROOT"
+          /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner prepare --root "$ROOT" 2>&1 | tee "$ROOT/preparation.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-architecture-preparation-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/*.json
+            ${{ env.ROOT }}/*.log
+            ${{ env.ROOT }}/baseline/*.json
+            ${{ env.ROOT }}/data/*.json
+          if-no-files-found: warn
+          retention-days: 90
+  models:
+    needs: prepare
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: [{"level": "off", "group": "core", "seed": 123457}, {"level": "tf", "group": "core", "seed": 123457}, {"level": "multimodal", "group": "core", "seed": 123457}, {"level": "off", "group": "extensions", "seed": 123457}, {"level": "tf", "group": "extensions", "seed": 123457}, {"level": "multimodal", "group": "extensions", "seed": 123457}, {"level": "off", "group": "core", "seed": 123458}, {"level": "tf", "group": "core", "seed": 123458}, {"level": "multimodal", "group": "core", "seed": 123458}, {"level": "off", "group": "extensions", "seed": 123458}, {"level": "tf", "group": "extensions", "seed": 123458}, {"level": "multimodal", "group": "extensions", "seed": 123458}, {"level": "off", "group": "core", "seed": 123459}, {"level": "tf", "group": "core", "seed": 123459}, {"level": "multimodal", "group": "core", "seed": 123459}, {"level": "off", "group": "extensions", "seed": 123459}, {"level": "tf", "group": "extensions", "seed": 123459}, {"level": "multimodal", "group": "extensions", "seed": 123459}, {"level": "off", "group": "controls", "seed": 123457}, {"level": "off", "group": "controls", "seed": 123458}, {"level": "off", "group": "controls", "seed": 123459}]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train single-model ablations, select on TUNE, score HOLD, independently replay, publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner shard --root "$ROOT" --level ${{ matrix.level }} --group ${{ matrix.group }} --seed ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-architecture-${{ github.run_id }}-${{ matrix.level }}-${{ matrix.group }}-${{ matrix.seed }}
+          path: ${{ env.ROOT }}/results/${{ matrix.level }}/${{ matrix.group }}/${{ matrix.seed }}/**/*.json
+          if-no-files-found: warn
+          retention-days: 90
+  aggregate:
+    needs: [prepare, models]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require all 438 fits, publish complete score table, leave incumbent untouched
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.architecture_sweep.runner aggregate --root "$ROOT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-architecture-complete-scoreboard-${{ github.run_id }}
+          path: ${{ env.ROOT }}/aggregate
+          if-no-files-found: warn
+          retention-days: 90
