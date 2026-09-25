@@ -125,3 +125,27 @@ The first two stages are complete; the larger objective-optimization program is
 ongoing, not declared globally solved. The empirical question has narrowed to
 transfer and objective/feature interaction. Every subsequent trial must append
 its hypothesis, source contract, weights, budget and decision rule before running.
+
+## J005 — resumed source review and artifact verification
+
+Reviewed the six response_objective source modules and focused tests at
+7b68e31bc4ed8e6d9de3d10e9dc7cfb92882ce29 against the recorded equations and
+protocol. Both registered Actions runs report completed/success. A read-only
+check on the original runner rehashed both summary files and all 18 epoch logs;
+every log contains precisely epochs 0 through 180. The saved verification
+receipts report 18 exact selected-prediction replays per stage, and publication
+receipts report 81 and 84 cloud-verified files respectively.
+
+Coverage clarification: these stages trace the standalone shared Hopfield
+encoder, not a newly trained biological GNN. The inspected FIT operator graph
+contains 90 reachable autograd nodes, six loss roots including total_loss, and
+33 named tensor boundaries. Derivative ledgers cover every encoder parameter
+and named activation in both query and key passes at every epoch. Internal
+operator connectivity is exported; dense Jacobians and every internal tensor's
+individual derivative array are not stored. Fixed preprocessing is provenance,
+not a differentiable operation in these runs.
+
+This resumption did not repeat fits, alter loss weights, substitute artifacts,
+or produce a new score. The Stage 3 feature-regime gate remains open. The valid
+claim is a verified coefficient-source and teacher-geometry comparison with a
+measurable generalization gap, not a completed optimization of all architectures.
