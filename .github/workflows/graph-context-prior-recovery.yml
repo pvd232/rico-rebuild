@@ -1,0 +1,44 @@
+name: Restore authoritative Viper priors
+on:
+  push:
+    branches: [paper/graph-context-universe]
+    paths:
+      - .github/workflows/graph-context-prior-recovery.yml
+      - src/rico/experiments/graph_context_prior_recovery.py
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OUT: /home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traverse verified cloud run and stage references
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.graph_context_prior_recovery --output "$OUT" 2>&1 | tee "$OUT/recovery.log"
+      - name: Package small scientific artifacts for independent inspection
+        if: always()
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import os,tarfile
+          from pathlib import Path
+          out=Path(os.environ['OUT'])
+          with tarfile.open(out/'small_scientific_artifacts.tar.gz','w:gz') as tar:
+              for p in (out/'payloads').rglob('*'):
+                  if p.is_file() and p.stat().st_size < 3_000_000:tar.add(p,arcname=str(p.relative_to(out)))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-context-prior-recovery-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.gz
+            ${{ env.OUT }}/*.log
+          if-no-files-found: error
+          retention-days: 90
