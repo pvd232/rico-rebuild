@@ -237,7 +237,7 @@ def prepare(out):
             'heldout_scoring': 'deployment-routed predicted control and gene shift; no observed query state',
             'restart_only_scaling': 'alpha times original restart, matching prior root-cause diagnostic',
             'selection': 'original TUNE checkpoint and retrieval grid; all arms receive frozen HOLD scoring',
-            'runtime': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': torch.__version__,
+            'runtime': {'python': platform.python_version(), 'numpy': np.__version__, 'torch': str(torch.__version__),
                         'cuda': torch.version.cuda, 'device': torch.cuda.get_device_name(0),
                         'environment': {k: os.environ.get(k) for k in ('CUBLAS_WORKSPACE_CONFIG','OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','MKL_NUM_THREADS','PYTORCH_CUDA_ALLOC_CONF')}},
             'provenance_mode': 'standalone YAML execution receipt, original native Viper source refs, immutable Viper output snapshot',
