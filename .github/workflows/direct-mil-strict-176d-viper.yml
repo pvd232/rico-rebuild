@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: direct-mil-strict-176d-viper
+  cancel-in-progress: true
+
 jobs:
   strict-direct-mil:
     runs-on: [self-hosted, linux, x64, rico-l4]
