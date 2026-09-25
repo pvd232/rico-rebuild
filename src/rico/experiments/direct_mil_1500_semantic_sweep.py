@@ -38,13 +38,13 @@ EXPECTED = {
     "response": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
 }
 
-MAX_EPOCHS = 24
+MAX_EPOCHS = 12
 EVAL_EVERY = 4
-PATIENCE_EVALS = 3
+PATIENCE_EVALS = 2
 
-INFER_TEMPS = (0.10, 0.14, 0.16, 0.18, 0.22, 0.28)
-INFER_FAMILY = (0.0, 2.0, 4.0, 8.0, 12.0)
-INFER_SUPPORT = (0, 1024, 1280)
+INFER_TEMPS = (0.12, 0.16, 0.20)
+INFER_FAMILY = (0.0, 4.0, 8.0)
+INFER_SUPPORT = (0, 1024)
 
 
 @dataclass(frozen=True)
@@ -64,40 +64,22 @@ class Arm:
 # Broad but intentionally sparse: isolate the historical semantics and the
 # strongest raw-memory axis without a Cartesian explosion.
 ARMS: tuple[Arm, ...] = (
-    # Exact historical student objective/scorer semantics.
-    Arm("hist_exact", 12.0, 0.06, "historical", "mse", 0.0),
+    # Completed-run objective as the control.
+    Arm("baseline_k1", 0.0, 0.06, "raw", "cosine", 0.20, prototypes=1),
 
-    # Strong raw-memory axis with historical MSE identity objective.
-    Arm("mse_raw_fw0_t006", 0.0, 0.06, "raw", "mse", 0.0),
-    Arm("mse_raw_fw4_t006", 4.0, 0.06, "raw", "mse", 0.0),
-    Arm("mse_raw_fw8_t006", 8.0, 0.06, "raw", "mse", 0.0),
-    Arm("mse_raw_fw12_t006", 12.0, 0.06, "raw", "mse", 0.0),
-    Arm("mse_raw_fw0_t004", 0.0, 0.04, "raw", "mse", 0.0),
-    Arm("mse_raw_fw0_t010", 0.0, 0.10, "raw", "mse", 0.0),
+    # One-dimensional K sweep. Everything else fixed.
+    Arm("k2", 0.0, 0.06, "raw", "cosine", 0.20, prototypes=2),
+    Arm("k4", 0.0, 0.06, "raw", "cosine", 0.20, prototypes=4),
+    Arm("k8", 0.0, 0.06, "raw", "cosine", 0.20, prototypes=8),
+    Arm("k11", 0.0, 0.06, "raw", "cosine", 0.20, prototypes=11),
 
-    # Isolate memory and recent-objective changes.
-    Arm("mse_histmem_fw0_t006", 0.0, 0.06, "historical", "mse", 0.0),
-    Arm("mse_raw_corr02", 0.0, 0.06, "raw", "mse", 0.20),
-    Arm("cos_raw_corr0", 0.0, 0.06, "raw", "cosine", 0.0),
-    Arm("cos_raw_corr02", 0.0, 0.06, "raw", "cosine", 0.20),
-    Arm("mse_raw_id025", 0.0, 0.06, "raw", "mse", 0.0, 0.25),
-    Arm("mse_raw_id200", 0.0, 0.06, "raw", "mse", 0.0, 2.0),
+    # Aligned scorer: inference exactly matches training, including fw=0.
+    Arm("aligned_t006", 0.0, 0.06, "raw", "cosine", 0.20, aligned_inference=True),
+    Arm("aligned_t016", 0.0, 0.16, "raw", "cosine", 0.20, aligned_inference=True),
 
-    # Student prototype/slot count K. K=1 is mse_raw_fw0_t006 above.
-    Arm("k2_mse_raw", 0.0, 0.06, "raw", "mse", 0.0, prototypes=2),
-    Arm("k4_mse_raw", 0.0, 0.06, "raw", "mse", 0.0, prototypes=4),
-    Arm("k8_mse_raw", 0.0, 0.06, "raw", "mse", 0.0, prototypes=8),
-    Arm("k11_mse_raw", 0.0, 0.06, "raw", "mse", 0.0, prototypes=11),
-
-    # Fully aligned scorer: train == inference, no family side-channel, full support.
-    Arm("aligned_fw0_t006", 0.0, 0.06, "raw", "mse", 0.0, aligned_inference=True),
-    Arm("aligned_fw0_t010", 0.0, 0.10, "raw", "mse", 0.0, aligned_inference=True),
-    Arm("aligned_fw0_t016", 0.0, 0.16, "raw", "mse", 0.0, aligned_inference=True),
-
-    # One controlled moving-teacher test under the corrected historical MSE objective.
+    # One moving-teacher test using the historical identity-MSE alignment.
     Arm("joint_teacher_student", 0.0, 0.06, "raw", "mse", 0.0, joint_teacher=True),
 )
-
 
 
 class MultiPrototypeStudent(torch.nn.Module):
@@ -277,7 +259,7 @@ def train_arm(
             stale = 0
         else:
             stale += 1
-        if epoch >= 12 and stale >= PATIENCE_EVALS:
+        if epoch >= 8 and stale >= PATIENCE_EVALS:
             print("SEMANTIC_SWEEP_EARLY_STOP", json.dumps({"arm": arm.name, "epoch": epoch}, sort_keys=True), flush=True)
             break
 
