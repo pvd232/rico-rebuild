@@ -1,0 +1,20 @@
+{
+  "diagnostic_run_id": 36180141665,
+  "diagnostic_git_sha": "6f5559847780967199104849b314707f0e612610",
+  "diagnostic_manifest_path": "/home/machina/rico-controlstate-stopping-experiment/context_diagnostics/36180141665-1/manifest.json",
+  "diagnostic_manifest_sha256": "fc3d13209d6585979588ae784b2ba704c51e103c739974ae6560bf526323c8db",
+  "diagnostic_tune_path": "/home/machina/rico-controlstate-stopping-experiment/context_diagnostics/36180141665-1/tune_diagnostics.json",
+  "diagnostic_tune_sha256": "0a7c260520da37daef122f2f899b227b13b9af98ed3403bc04e6dc0a6b2fccbf",
+  "diagnostic_verification_path": "/home/machina/rico-controlstate-stopping-experiment/context_diagnostics/36180141665-1/runner_verification.json",
+  "diagnostic_verification_sha256": "47d1a1a3747d63abe0674f6412fc28d35e05dbb89e55d2e8c30c4c8ba88f6040",
+  "selected_repairs": ["frozen_alignment", "deterministic_sparse"],
+  "reasons": {
+    "frozen_alignment": "Across saved AdaPert-loss checkpoints, the jointly learned signed-response projection collapses from initial centered stable rank about 6.3-7.4 to about 1.004. Replacing all contexts by their FIT mean changes mean TUNE Pearson Delta by only -0.0000000967. Freeze the identical seeded original projection to remove target co-collapse as an available loss-minimization path. Keep sampler, losses and coefficients unchanged.",
+    "deterministic_sparse": "The canonical sparse selector has only 0.0008013 query-interaction fraction in softmax-relevant scores. Query interaction RMS is 0.02269 times unit-Gumbel SD, and within-query consecutive-mask Jaccard 0.08544 is essentially the between-query value 0.08549. Conditional MC predictions lose TUNE Pearson Delta in all three seeds, averaging -0.00006779; however this small inference effect does not prove that removing training noise will help. Test deterministic hard-forward selection with the same ST gradient, graph dropout and base loss as an isolated training contrast."
+  },
+  "scope": "Two isolated repairs, three paired seeds each, checkpoints 8/16/32; reuse frozen epoch8 controls. No combined repair, coefficient search or new cell ingestion.",
+  "decision_inputs": "TUNE intervention effects and label-free/FIT mechanism diagnostics only; HOLD intervention scores were not inspected before this decision.",
+  "selection": "Per-arm maximum mean TUNE; eligibility requires positive paired mean gain and at least two of three seed wins versus its own frozen control. Choose among eligible repairs using mean TUNE before HOLD truth access.",
+  "production_promotion": false,
+  "full_AG": "Subsequent separately dispatched comparison: retain all 138752 coordinates and the four 32D modality projections, with exact shared-weight/RNG pairing and FIT-only normalization. Select the mechanism before dispatch."
+}
