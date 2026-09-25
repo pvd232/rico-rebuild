@@ -62,3 +62,25 @@ The disposable full-FIT update took `15.7790402` seconds and peaked at `5.290027
 At the measured update cost, 64 optimizer updates alone take approximately 16.8 minutes. Four FIT gradient traces each require five complete derivative evaluations including the diagnostic metric; two TUNE traces each require four evaluations over their combined FIT-donor/TUNE-query identities. Per-update scalar inference, identity-role observations, checkpoint IO, fixtures, replay and publication add overhead. An approximately 30–40 minute baseline job is a reasonable planning estimate, not a measured completion guarantee; the existing 60-minute job timeout provides headroom. No expensive unbounded per-cell ingestion is introduced. Monitor the first detailed trace and update cadence, and use completed checkpoints if an actual execution failure interrupts the run rather than claiming success from this estimate.
 
 The source's separate fresh-process checkpoint replay and post-selection HOLD scoring remain mandatory before verified publication. The qualification established same-process repeat/new-instance stability, not fresh-process verification of a trained candidate. No further source change is needed to begin this bounded baseline run.
+
+## Addendum: first full-size trace and observer sensitivity
+
+The reviewer inspected the initialization trace from baseline Actions run `36197261375`. Both splits report all 131 named trainable parameter tensors, containing 5,118,740 scalar parameters. Every available loss term has a connected gradient with at least one nonzero entry in each tensor. This is tensor-level gradient reach, not a claim that every scalar entry is nonzero or that every input feature improves generalization. Teacher identity remains unavailable for TUNE.
+
+Actual query/donor identity-gradient recomposition is exactly equal to the unsplit derivative at this checkpoint. Separate-term versus joint full-parameter residuals have relative L2 norms `6.60465e-5` on FIT and `6.91342e-5` on TUNE. Maximum componentwise scaled residuals are approximately `0.06952` and `0.01268`, below the declared passing boundary of one. These observations support continuing the unchanged run.
+
+The full-size negative-control sensitivity is weaker than the small fixture: `dropped_donor_would_fail_composition_gate` is false for every available term here. Individual identity-gradient entries are small enough that the absolute component tolerance can conceal complete removal of the donor route. The fixture's successful rejection therefore must not be described as proof that this gate detects donor omission at every real model state.
+
+A read-only supplement can expose this limitation using already saved norms and dot products. Divide the recorded norm of the deliberately omitted-donor residual by the full unsplit identity-gradient norm. On FIT, the latter is reconstructed from query norm squared plus donor norm squared plus twice their dot product. On TUNE, query and donor occupy disjoint concatenated axes, so their squared norms simply add.
+
+| Identity-gradient quantity | Hypothetical donor-omission error, FIT | Hypothetical donor-omission error, TUNE |
+|---|---:|---:|
+| Raw coefficient MSE | 15.98% | 12.10% |
+| Raw coefficient correlation | 20.35% | 14.91% |
+| Available weighted joint objective | 1.92% | 14.31% |
+
+Actual recomposition error is zero in each case. These percentages are relative identity-gradient errors, not causal shares of predictive performance or parameter updates. The TUNE joint quantity is the response subtotal because teacher targets are unavailable.
+
+Recording these scale-aware residuals is warranted; it changes neither training nor any existing acceptance threshold. No tolerance is loosened, no new post hoc pass condition is asserted, and no interruption of the correctly reconstructed gradient is justified by the diagnostic gate's limited sensitivity alone. Future derivative-gate design may use this evidence, but must be declared and reviewed separately.
+
+The report's teacher/combined-response parameter-gradient norm ratio of approximately `11.9497` and cosine `+0.33513` are consistent with the saved weighted norms and pairwise products. They establish larger, positively aligned teacher gradients at initialization, not harmful teacher dominance or persistence through training. The schema wording correction is also reviewed: SHA256 `4ffbae17100f9fb64e89d2cd1aec39418c714eeb2e373726e82d01f019a6b678` changes only the description to specify that observed **TUNE** responses do not enter the donor bank. Its fields and implementation semantics remain unchanged, closing the prior nonblocking wording issue.
