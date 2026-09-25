@@ -80,8 +80,8 @@ TEACHERS: tuple[TeacherConfig, ...] = (
     # Keep only the two plausible fixed-teacher variants for the final run.
     TeacherConfig(name="teacher_retr1", loo_retrieval_weight=1.0),
     TeacherConfig(
-        name="teacher_gene025_retr1",
-        gene_weight=0.25,
+        name="teacher_gene1_retr1",
+        gene_weight=1.0,
         loo_retrieval_weight=1.0,
     ),
 )
@@ -111,33 +111,29 @@ STUDENTS: tuple[StudentConfig, ...] = (
 
 
 class PrivilegedTeacher(nn.Module):
+    """Historical self-attention MIL teacher with clean current-stack inputs."""
+
     def __init__(self, identity_dim: int, latent_dim: int) -> None:
         super().__init__()
-        self.identity_trunk = nn.Sequential(
+        self.identity_query = nn.Sequential(
             nn.Linear(identity_dim, HIDDEN_DIM),
             nn.SiLU(),
-            nn.LayerNorm(HIDDEN_DIM),
-            nn.Linear(HIDDEN_DIM, HIDDEN_DIM),
-            nn.SiLU(),
+            nn.Linear(HIDDEN_DIM, latent_dim),
         )
         self.response_encoder = nn.Sequential(
             nn.Linear(64, HIDDEN_DIM),
             nn.SiLU(),
             nn.LayerNorm(HIDDEN_DIM),
-            nn.Linear(HIDDEN_DIM, HIDDEN_DIM),
+            nn.Linear(HIDDEN_DIM, latent_dim),
         )
-        # Preserve the historical MIL teacher's key inductive bias: cells in the
-        # privileged response bag interact before pooling. Identity conditions
-        # every token, but TUNE/HOLD never receive observed response cells.
+        self.attn_v = nn.Linear(latent_dim, latent_dim)
+        self.attn_w = nn.Linear(latent_dim, 1, bias=False)
         self.cell_self_attn = nn.MultiheadAttention(
-            HIDDEN_DIM,
+            latent_dim,
             num_heads=4,
             batch_first=True,
         )
-        self.cell_attn_norm = nn.LayerNorm(HIDDEN_DIM)
-        self.attn_v = nn.Linear(HIDDEN_DIM, HIDDEN_DIM)
-        self.attn_w = nn.Linear(HIDDEN_DIM, 1, bias=False)
-        self.key_head = nn.Linear(HIDDEN_DIM * 2, latent_dim)
+        self.cell_attn_norm = nn.LayerNorm(latent_dim)
         self.coeff_head = nn.Sequential(
             nn.LayerNorm(latent_dim),
             nn.Linear(latent_dim, HIDDEN_DIM),
@@ -151,29 +147,29 @@ class PrivilegedTeacher(nn.Module):
         bag: torch.Tensor,
         mask: torch.Tensor,
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        identity_h = self.identity_trunk(identity)
         cell_h = self.response_encoder(bag)
-        conditioned = cell_h + identity_h[:, None, :]
-        attended, _ = self.cell_self_attn(
-            conditioned,
-            conditioned,
-            conditioned,
+        identity_h = self.identity_query(identity)
+        value_h = cell_h + identity_h[:, None, :]
+        context, _ = self.cell_self_attn(
+            value_h,
+            value_h,
+            value_h,
             key_padding_mask=~mask,
             need_weights=False,
         )
-        attended = self.cell_attn_norm(conditioned + attended)
-        logits = self.attn_w(torch.tanh(self.attn_v(attended))).squeeze(-1)
+        value_h = self.cell_attn_norm(value_h + context)
+        logits = self.attn_w(torch.tanh(self.attn_v(value_h))).squeeze(-1)
         logits = logits.masked_fill(~mask, -1.0e9)
         weights = torch.softmax(logits, dim=1)
-        response_h = (weights[:, :, None] * attended).sum(dim=1)
-        key = F.normalize(
-            self.key_head(torch.cat((identity_h, response_h), dim=1)),
-            dim=1,
-        )
-        return key, self.coeff_head(key)
+        pooled = torch.sum(weights[:, :, None] * value_h, dim=1)
+        # Historical contract: normalized pooled vector is the memory identity;
+        # coefficient head reads the unnormalized pooled representation.
+        return F.normalize(pooled, dim=1), self.coeff_head(pooled)
 
 
 class IdentityStudent(nn.Module):
+    """Deployable identity-only student in the teacher's latent space."""
+
     def __init__(
         self,
         identity_dim: int,
@@ -182,28 +178,18 @@ class IdentityStudent(nn.Module):
         teacher: PrivilegedTeacher | None,
     ) -> None:
         super().__init__()
-        self.trunk = nn.Sequential(
+        self.query = nn.Sequential(
             nn.Linear(identity_dim, HIDDEN_DIM),
             nn.SiLU(),
-            nn.LayerNorm(HIDDEN_DIM),
-            nn.Linear(HIDDEN_DIM, HIDDEN_DIM),
-            nn.SiLU(),
+            nn.Linear(HIDDEN_DIM, latent_dim),
         )
-        self.head = nn.Linear(HIDDEN_DIM, latent_dim)
         if teacher is not None:
-            with torch.no_grad():
-                self.trunk.load_state_dict(
-                    copy.deepcopy(teacher.identity_trunk.state_dict())
-                )
-                # Key head is [identity | privileged response].  Initialize the
-                # deployable head from only the identity slice.
-                self.head.weight.copy_(
-                    teacher.key_head.weight[:, :HIDDEN_DIM]
-                )
-                self.head.bias.copy_(teacher.key_head.bias)
+            self.query.load_state_dict(
+                copy.deepcopy(teacher.identity_query.state_dict())
+            )
 
     def forward(self, identity: torch.Tensor) -> torch.Tensor:
-        return F.normalize(self.head(self.trunk(identity)), dim=1)
+        return F.normalize(self.query(identity), dim=1)
 
 
 def _dense_retrieve(
