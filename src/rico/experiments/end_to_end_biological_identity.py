@@ -26,6 +26,7 @@ from scipy import sparse
 
 from rico.config import ResponseTargetBundleConfig
 from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+from rico.domain.graph_svd_impute import frozen_descriptor_blocks
 from rico.domain.hopfield import HopfieldEncoder, configure_reproducible_torch
 from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
 from rico.identifiers import load_gene_catalog
@@ -90,8 +91,8 @@ class SourceEncoder(nn.Module):
     def __init__(self,width:int):
         super().__init__()
         self.net=nn.Sequential(
-            nn.Linear(width,64),nn.GELU(),nn.LayerNorm(64),
-            nn.Linear(64,32),nn.GELU(),
+            nn.Linear(width,64),nn.GELU(),nn.LayerNorm(64),nn.Dropout(0.10),
+            nn.Linear(64,32),nn.GELU(),nn.Dropout(0.10),
         )
     def forward(self,x):return self.net(x)
 
@@ -101,8 +102,8 @@ class BiologicalIdentity(nn.Module):
         super().__init__()
         self.source=nn.ModuleDict({s:SourceEncoder(widths[s]) for s in SOURCES})
         self.fuse=nn.Sequential(
-            nn.Linear(128,128),nn.GELU(),nn.LayerNorm(128),
-            nn.Linear(128,64),
+            nn.Linear(128,128),nn.GELU(),nn.LayerNorm(128),nn.Dropout(0.10),
+            nn.Linear(128,64),nn.LayerNorm(64),
         )
     def forward(self,views:dict[str,torch.Tensor])->torch.Tensor:
         return self.fuse(torch.cat([self.source[s](views[s]) for s in SOURCES],1))
@@ -134,14 +135,16 @@ class LearnedIdentityRetriever(nn.Module):
         self.bias_enabled=bias
         self.graph=GraphSAGE64() if graph else None
         self.adapter=HopfieldEncoder(64,384,128)
-        self.raw_beta=nn.Parameter(torch.full((5,),-3.0))
+        self.raw_beta=nn.Parameter(torch.zeros(5))
         self.register_buffer("edge_src",edge_src,persistent=False)
         self.register_buffer("edge_dst",edge_dst,persistent=False)
         self.register_buffer("degree",degree,persistent=False)
 
     @property
     def beta(self):
-        return F.softplus(self.raw_beta)
+        # Soft biological evidence starts at exactly zero and is bounded so it cannot
+        # dominate the learned compatibility before earning weight on FIT.
+        return 0.02*torch.tanh(self.raw_beta)
 
     def all_identity(self,views_all:dict[str,torch.Tensor])->torch.Tensor:
         z=self.identity(views_all)
@@ -165,14 +168,29 @@ class LegacyRetriever(nn.Module):
     def embeddings(self,x):return self.adapter(x)
 
 
-def build_ppi_topology(edges_path:Path,n_nodes:int)->tuple[np.ndarray,np.ndarray,np.ndarray,np.ndarray]:
+def build_ppi_topology(
+    edges_path:Path,n_nodes:int,*,topk:int|None=None
+)->tuple[np.ndarray,np.ndarray,np.ndarray,np.ndarray]:
     with np.load(edges_path,allow_pickle=False) as z:
         a=np.asarray(z["row_a"],dtype=np.int64)
         b=np.asarray(z["row_b"],dtype=np.int64)
     ok=(a>=0)&(b>=0)&(a!=b)&(a<n_nodes)&(b<n_nodes)
     a=a[ok];b=b[ok]
     lo=np.minimum(a,b);hi=np.maximum(a,b)
-    pairs=np.unique(np.stack([lo,hi],1),axis=0)
+    pairs,counts=np.unique(np.stack([lo,hi],1),axis=0,return_counts=True)
+    if topk is not None:
+        neighbors=[[] for _ in range(n_nodes)]
+        for (u,v),count in zip(pairs.tolist(),counts.tolist(),strict=True):
+            neighbors[u].append((v,count))
+            neighbors[v].append((u,count))
+        keep=set()
+        for u,items in enumerate(neighbors):
+            items.sort(key=lambda x:(-x[1],x[0]))
+            for v,_ in items[:topk]:
+                keep.add((min(u,v),max(u,v)))
+        pairs=np.asarray(sorted(keep),dtype=np.int64)
+        if pairs.size==0:
+            pairs=np.empty((0,2),dtype=np.int64)
     src=np.concatenate([pairs[:,0],pairs[:,1]]).astype(np.int64)
     dst=np.concatenate([pairs[:,1],pairs[:,0]]).astype(np.int64)
     degree=np.bincount(dst,minlength=n_nodes).astype(np.float32)
@@ -239,7 +257,7 @@ def main()->None:
     exp=Path("/home/machina/rico-controlstate-stopping-experiment")
     prod=Path("/home/machina/rico")
     root=exp/"family64_compact_retune"/"r1e5_p0125"
-    out=exp/"end_to_end_biological_identity"
+    out=exp/"end_to_end_biological_identity_corrected"
     out.mkdir(parents=True,exist_ok=True)
     graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
 
@@ -261,11 +279,12 @@ def main()->None:
             "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
             "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
         }
-        legacy_np={
-            "fit":np.asarray(z["family64_fit"],dtype=np.float32),
-            "tune":np.asarray(z["family64_tune"],dtype=np.float32),
-            "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
-        }
+    accepted_descriptor,_=frozen_descriptor_blocks(root/"cluster64_gnn.npz")
+    legacy_np={
+        "fit":np.asarray(accepted_descriptor["fit"][:,128:192],dtype=np.float32),
+        "tune":np.asarray(accepted_descriptor["tune"][:,128:192],dtype=np.float32),
+        "hold":np.asarray(accepted_descriptor["hold"][:,128:192],dtype=np.float32),
+    }
     rows_np={s:np.asarray([id_to_row[x] for x in ids],dtype=np.int64) for s,ids in split_ids.items()}
     fit_rows=rows_np["fit"]
 
@@ -274,7 +293,8 @@ def main()->None:
     widths={s:std_views[s].shape[1] for s in SOURCES}
 
     edges_path=resolve_ppi_edges(prod)
-    src_np,dst_np,degree_np,ppi_adj=build_ppi_topology(edges_path,n_nodes)
+    src_full,dst_full,degree_full,ppi_adj=build_ppi_topology(edges_path,n_nodes)
+    src_top20,dst_top20,degree_top20,_=build_ppi_topology(edges_path,n_nodes,topk=20)
 
     fit_bias_np,bias_stats=make_bias_features(raw_views,fit_rows,fit_rows,ppi_adj,fit_self=True,fit_stats=None)
     tune_bias_np,_=make_bias_features(raw_views,rows_np["tune"],fit_rows,ppi_adj,fit_self=False,fit_stats=bias_stats)
@@ -314,9 +334,18 @@ def main()->None:
     views_all={s:torch.as_tensor(std_views[s],device=device) for s in SOURCES}
     rows={s:torch.as_tensor(v,device=device) for s,v in rows_np.items()}
     legacy={s:torch.as_tensor(v,device=device) for s,v in legacy_np.items()}
-    edge_src=torch.as_tensor(src_np,device=device)
-    edge_dst=torch.as_tensor(dst_np,device=device)
-    degree=torch.as_tensor(degree_np,device=device)
+    topologies={
+        "full":(
+            torch.as_tensor(src_full,device=device),
+            torch.as_tensor(dst_full,device=device),
+            torch.as_tensor(degree_full,device=device),
+        ),
+        "top20":(
+            torch.as_tensor(src_top20,device=device),
+            torch.as_tensor(dst_top20,device=device),
+            torch.as_tensor(degree_top20,device=device),
+        ),
+    }
     bias={
         "fit":torch.as_tensor(fit_bias_np,device=device),
         "tune":torch.as_tensor(tune_bias_np,device=device),
@@ -346,11 +375,14 @@ def main()->None:
     topks=(200,300,400,600,800,960,1200,1600)
 
     arms=[
-        {"name":"legacy_grouped_ridge","kind":"legacy","graph":False,"bias":False},
-        {"name":"fusion_mlp","kind":"learned","graph":False,"bias":False},
-        {"name":"fusion_mlp_soft_bias","kind":"learned","graph":False,"bias":True},
-        {"name":"fusion_mlp_ppi_sage","kind":"learned","graph":True,"bias":False},
-        {"name":"fusion_mlp_ppi_sage_soft_bias","kind":"learned","graph":True,"bias":True},
+        {"name":"legacy_grouped_ridge","kind":"legacy","graph":None,"bias":False,"lr":2e-4},
+        {"name":"fusion_mlp_lr5e5","kind":"learned","graph":None,"bias":False,"lr":5e-5},
+        {"name":"fusion_mlp_lr1e4","kind":"learned","graph":None,"bias":False,"lr":1e-4},
+        {"name":"fusion_mlp_lr2e4","kind":"learned","graph":None,"bias":False,"lr":2e-4},
+        {"name":"fusion_mlp_soft_bias","kind":"learned","graph":None,"bias":True,"lr":1e-4},
+        {"name":"fusion_mlp_ppi_full","kind":"learned","graph":"full","bias":False,"lr":1e-4},
+        {"name":"fusion_mlp_ppi_top20","kind":"learned","graph":"top20","bias":False,"lr":1e-4},
+        {"name":"fusion_mlp_ppi_top20_soft_bias","kind":"learned","graph":"top20","bias":True,"lr":1e-4},
     ]
 
     def embeddings(model,arm,split):
@@ -371,9 +403,10 @@ def main()->None:
         if arm["kind"]=="legacy":
             model=LegacyRetriever().to(device)
         else:
-            model=LearnedIdentityRetriever(widths,graph=arm["graph"],bias=arm["bias"],
-                                           edge_src=edge_src,edge_dst=edge_dst,degree=degree).to(device)
-        opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3,fused=True)
+            topo=topologies[arm["graph"]] if arm["graph"] is not None else topologies["full"]
+            model=LearnedIdentityRetriever(widths,graph=arm["graph"] is not None,bias=arm["bias"],
+                                           edge_src=topo[0],edge_dst=topo[1],degree=topo[2]).to(device)
+        opt=torch.optim.AdamW(model.parameters(),lr=arm["lr"],weight_decay=1e-3,fused=True)
         cps={};history=[]
         for epoch in range(1,args.epochs+1):
             model.train()
@@ -383,7 +416,7 @@ def main()->None:
             logits=c/.041
             loss=F.kl_div(F.log_softmax(logits,dim=1),target,reduction="batchmean")
             opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5.0);opt.step()
-            if epoch==1 or epoch%10==0:
+            if epoch==1 or epoch%5==0:
                 cps[epoch]={n:t.detach().cpu().clone() for n,t in model.state_dict().items()}
                 history.append({"epoch":epoch,"loss":float(loss.detach().cpu())})
 
@@ -419,8 +452,9 @@ def main()->None:
     if arm["kind"]=="legacy":
         model=LegacyRetriever().to(device)
     else:
-        model=LearnedIdentityRetriever(widths,graph=arm["graph"],bias=arm["bias"],
-                                       edge_src=edge_src,edge_dst=edge_dst,degree=degree).to(device)
+        topo=topologies[arm["graph"]] if arm["graph"] is not None else topologies["full"]
+        model=LearnedIdentityRetriever(widths,graph=arm["graph"] is not None,bias=arm["bias"],
+                                       edge_src=topo[0],edge_dst=topo[1],degree=topo[2]).to(device)
     model.load_state_dict(states[arm["name"]]);model.eval()
     best=winner["best"]
     reg=next(x for x in regimes if x[0]==best["regime"])
@@ -435,7 +469,7 @@ def main()->None:
     # Three-seed TUNE stability for the winner vs the legacy comparator, using the selected architecture
     # but allowing each seed to select its own checkpoint/inference regime.
     stability=[]
-    for arm_name in ("legacy_grouped_ridge",arm["name"]):
+    for arm_name in dict.fromkeys(("legacy_grouped_ridge",arm["name"])):
         arm_cfg=next(a for a in arms if a["name"]==arm_name)
         seed_scores=[]
         for seed in (123457,123458,123459):
@@ -443,16 +477,17 @@ def main()->None:
             if arm_cfg["kind"]=="legacy":
                 m=LegacyRetriever().to(device)
             else:
-                m=LearnedIdentityRetriever(widths,graph=arm_cfg["graph"],bias=arm_cfg["bias"],
-                                           edge_src=edge_src,edge_dst=edge_dst,degree=degree).to(device)
-            opt=torch.optim.AdamW(m.parameters(),lr=2e-4,weight_decay=1e-3,fused=True)
+                topo=topologies[arm_cfg["graph"]] if arm_cfg["graph"] is not None else topologies["full"]
+                m=LearnedIdentityRetriever(widths,graph=arm_cfg["graph"] is not None,bias=arm_cfg["bias"],
+                                           edge_src=topo[0],edge_dst=topo[1],degree=topo[2]).to(device)
+            opt=torch.optim.AdamW(m.parameters(),lr=arm_cfg["lr"],weight_decay=1e-3,fused=True)
             cps={}
             for epoch in range(1,args.epochs+1):
                 m.train();k=embeddings(m,arm_cfg,"fit");q=k;c=compat(m,arm_cfg,q,k,"fit")
                 ii=torch.arange(len(k),device=device);c[ii,ii]=-1e9
                 loss=F.kl_div(F.log_softmax(c/.041,dim=1),target,reduction="batchmean")
                 opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
-                if epoch==1 or epoch%10==0:cps[epoch]={n:t.detach().cpu().clone() for n,t in m.state_dict().items()}
+                if epoch==1 or epoch%5==0:cps[epoch]={n:t.detach().cpu().clone() for n,t in m.state_dict().items()}
             best_seed=-1e9;best_row=None
             for epoch,state in cps.items():
                 m.load_state_dict(state);m.eval()
@@ -476,12 +511,14 @@ def main()->None:
         "hold_pd":hold_pd,
         "stability":stability,
         "ppi_edge_artifact":str(edges_path),
-        "ppi_directed_edge_count":int(len(src_np)),
-        "ppi_mean_degree":float(degree_np.mean()),
+        "ppi_full_directed_edge_count":int(len(src_full)),
+        "ppi_full_mean_degree":float(degree_full.mean()),
+        "ppi_top20_directed_edge_count":int(len(src_top20)),
+        "ppi_top20_mean_degree":float(degree_top20.mean()),
         "shift_penalty":shift_penalty,
         "raw_symmetric_reference_hold":0.5728126425146555,
         "frozen_corrected_reference_hold":0.5742265340441273,
-        "note":"End-to-end identity experiment. Learned arms use per-prior MLPs and Fusion MLP. Soft-bias arms retain the full FIT memory bank. PPI arm uses one-hop binary union-topology GraphSAGE. HOLD read only for the TUNE-selected arm.",
+        "note":"Corrected end-to-end identity experiment. Legacy uses the exact accepted standardized/scaled Family64 block. Learned arms use per-prior MLPs and Fusion MLP with dropout. Soft bias is zero-initialized and bounded. PPI GraphSAGE compares full union against top-20 support-pruned topology. HOLD read only for the TUNE-selected arm.",
     }
     (out/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
     print("BIO_ID_FINAL",json.dumps(summary,sort_keys=True),flush=True)
