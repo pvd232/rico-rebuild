@@ -24,3 +24,12 @@ def test_all_identity_paths_and_provenance():
         else:
             z[:5].square().mean().backward()
             assert any(x.grad is not None and x.grad.abs().sum()>0 for x in model.parameters())
+
+def test_genomic_pooling_and_strand():
+    from rico.research.matched_identity.ag_extract import pool_window
+    array=np.arange(8192,dtype=np.float32)[:,None]
+    f=pool_window(array,0,16384,'+')
+    np.testing.assert_allclose(f,np.arange(16)*8+3.5)
+    np.testing.assert_allclose(pool_window(array,0,16384,'-'),f[::-1])
+    shifted=pool_window(array,64,16448,'+')
+    np.testing.assert_allclose(shifted,f+.5)

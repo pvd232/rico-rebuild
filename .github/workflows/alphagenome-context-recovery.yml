@@ -1,0 +1,45 @@
+name: Recover broad graph AlphaGenome features from archived 1Mb HF tracks
+on:
+  push:
+    branches: [experiment/hopfield-matched-txpert-20260925]
+    paths: [.github/workflows/alphagenome-context-recovery.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alphagenome-context-recovery
+  cancel-in-progress: false
+jobs:
+  extract:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 180
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+      ROOT: /home/machina/rico-controlstate-stopping-experiment/alphagenome_context_recovery/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test coordinate extraction and signed-strand positional handling
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_matched_identity.py
+      - name: Verify source bytes and extract a real archived genomic window
+        run: /home/machina/rico/.venv/bin/python -u -m rico.research.matched_identity.ag_extract --output "$ROOT/smoke" --limit 1
+      - name: Stream verified chunks, build 16358 context profiles, FIT-only PCA and Viper publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ROOT"
+          /home/machina/rico/.venv/bin/python -u -m rico.research.matched_identity.ag_extract --output "$ROOT/full" --workers 4 2>&1 | tee "$ROOT/extraction.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alphagenome-context-recovery-${{ github.run_id }}
+          path: |
+            ${{ env.ROOT }}/full/export
+            ${{ env.ROOT }}/full/progress.json
+            ${{ env.ROOT }}/full/spec.json
+            ${{ env.ROOT }}/smoke/smoke.json
+            ${{ env.ROOT }}/extraction.log
+          retention-days: 90
+          if-no-files-found: warn
