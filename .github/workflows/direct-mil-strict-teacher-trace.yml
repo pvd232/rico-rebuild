@@ -1,0 +1,63 @@
+name: Direct MIL Strict Teacher Trace
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-strict-viper-freeze
+    paths:
+      - ".github/workflows/direct-mil-strict-teacher-trace.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Trace pinned response lineage and local source identities
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico
+          PYTHONPATH="$GITHUB_WORKSPACE/src" "$ROOT/.venv/bin/python" - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from rico.commands.run_direct_mil_strict_viper import (
+              RESPONSE_RUN,
+              _resolved_stage,
+              _successful_attempt,
+              _materialize_artifact,
+          )
+          from viper.execution import resolve_run_reference
+
+          root=Path("/home/machina/rico")
+          ref=resolve_run_reference(root, RESPONSE_RUN)
+          print("RESPONSE_REF", ref)
+          attempt=_successful_attempt(root, ref)
+          print("ATTEMPT", json.dumps(attempt.model_dump(mode="json"), sort_keys=True)[:100000])
+          resolved,snapshot=_resolved_stage(root, ref, "build_response_target_bundle")
+          print("RESOLVED", json.dumps(resolved.model_dump(mode="json"), sort_keys=True)[:100000])
+          for artifact in ("response_target_bundle_metadata","response_target_bundle"):
+              try:
+                  dest=Path("tmp/direct_mil_teacher_trace")/artifact
+                  sha=_materialize_artifact(
+                      root, ref, "build_response_target_bundle", artifact, dest
+                  )
+                  path=root/dest
+                  print("MATERIALIZED",artifact,path,sha,path.stat().st_size)
+                  if artifact.endswith("metadata"):
+                      payload=json.loads(path.read_text())
+                      print("BUNDLE_METADATA",json.dumps(payload,sort_keys=True)[:160000])
+              except Exception as exc:
+                  print("ARTIFACT_ERROR",artifact,repr(exc))
+          PY
+
+          echo "=== recent residual/control candidates ==="
+          find "$ROOT/experiments" -type f \( -iname '*matched*residual*.npz' -o -iname '*cellwise*residual*.npz' -o -iname '*control*state*.npz' -o -iname '*response*coordinate*.npz' \) -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 250 || true
