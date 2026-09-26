@@ -98,6 +98,13 @@ def data_for(spec,args,current):
                 interaction[s] if mode in ("full","interaction") else current["legacy"][s][:,64:]],1) for s in SPLITS}
         if mode in ("similarity","both"):data["similarity"]=family
         data["hashes"]={**data["hashes"],str(path):base.sha(path)}
+    if spec.get("training_targets")=="historical":
+        path=readout.ROOT/"historical_training_targets.npz"
+        if base.sha(path)!="387b195778ce7c5a5b33024b3a841fdb9a294bc44ff35ab19d32d8b07da1e5fd":raise RuntimeError("Training target hash mismatch")
+        ix=readout.pert_indices(current)
+        if spec.get("basis")!="historical":raise RuntimeError("Historical targets require historical response coordinates")
+        target={s:readout.field(path.name,"C_"+s).astype(np.float32)[ix[s]] for s in ("fit","tune")}
+        data["hashes"]={**data["hashes"],str(path):base.sha(path)}
     data["targets"]={s:torch.tensor(v,device="cuda") for s,v in target.items()}
     return data
 
@@ -213,6 +220,9 @@ def train(spec,args,data):
     for epoch in range(1,spec.get("epochs",16)+1):
         model.train()
         order=torch.randperm(len(data["memory"]),generator=gen,device="cuda")
+        if spec.get("historical_batch_order"):
+            mapping=torch.tensor(np.argsort(readout.pert_indices(data)["fit"]),device="cuda")
+            order=mapping[order]
         logged=[]
         for start in range(0,len(order),base.BATCH):
             values=terms(model,data,"fit",spec,order[start:start+base.BATCH])
