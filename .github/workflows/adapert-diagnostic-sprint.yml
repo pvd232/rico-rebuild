@@ -31,7 +31,7 @@ jobs:
           flock -n 9 || exit 4
           test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" || exit 4
           mkdir -p "$ROOT/diagnostic_sprints"
-          timeout --signal=TERM 480 "$ROOT/env/bin/python" -u tools/paper_reproduction/sprints/selector_replay.py --root "$ROOT" --parent "$ROOT/v1_fidelity/36266994314" --out "$OUT" 2>&1 | tee "$ROOT/diagnostic_sprints/${{ github.run_id }}.log"
+          timeout --signal=TERM 480 "$ROOT/env/bin/python" -u tools/paper_reproduction/sprints/selector_replay.py --root "$ROOT" --parent "$ROOT/v1_fidelity/36266994314" --out "$OUT" --checkpoint-name last.pt 2>&1 | tee "$ROOT/diagnostic_sprints/${{ github.run_id }}.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

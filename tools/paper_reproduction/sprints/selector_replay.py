@@ -32,17 +32,22 @@ from tools.paper_reproduction.train_campaign import evaluate as original_evaluat
 
 
 def checkpoint_sprint(
-    data: dict[str, Any], parent: Path, output: Path
+    data: dict[str, Any], parent: Path, output: Path, checkpoint_name: str = "best.pt"
 ) -> dict[str, Any]:
     """Compare predeclared inference changes without selecting or training a model."""
     started = time.monotonic()
-    path = parent / "best.pt"
+    path = parent / checkpoint_name
     digest = sha(path)
     model, state = load_parent(path, data)
     dataset = data["datasets"]["val"]
     ctrl = len(data["names"]) - 1
     baseline, original, ids, _ = evaluate(model, data, "val")
-    error = max(abs(baseline[key] - state["validation"][key]) for key in baseline)
+    recorded = (
+        state["validation"]
+        if "validation" in state
+        else state["history"][-1]["validation"]
+    )
+    error = max(abs(baseline[key] - recorded[key]) for key in baseline)
     # Check the original batched forward, not just aggregate score tolerance.
     canonical = AdaPertV1(
         data["edge"].cuda(),
@@ -104,7 +109,11 @@ def checkpoint_sprint(
     report: dict[str, Any] = {
         "parent_checkpoint": str(path),
         "parent_sha256": digest,
-        "selected_epoch": state["epoch"],
+        "checkpoint_epoch": state["epoch"],
+        "checkpoint_role": "validation-selected"
+        if checkpoint_name == "best.pt"
+        else "terminal endpoint; NOT reselected",
+        "training_endpoint": state["history"][-1] if "history" in state else None,
         "parent_status": "completed"
         if (parent / "result.json").exists()
         else "interrupted; saved checkpoint only",
@@ -235,6 +244,9 @@ def main() -> None:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--parent", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--checkpoint-name", choices=("best.pt", "last.pt"), default="best.pt"
+    )
     args = parser.parse_args()
     torch.set_num_threads(4)
     if not torch.cuda.is_available():
@@ -247,6 +259,7 @@ def main() -> None:
             "native_validation_only": True,
             "test_evaluated": False,
             "training_updates": 0,
+            "checkpoint_name": args.checkpoint_name,
             "parent": str(args.parent),
             "max_compute_seconds": 480,
             "settings": "binary deterministic; weighted deterministic; binary MC64 two fixed seeds; query permutation for each",
@@ -260,7 +273,9 @@ def main() -> None:
     data = prepare(args.root, args.out)
     reports = {}
     for name in ("equation6_mean", "v2_gat_control"):
-        reports[name] = checkpoint_sprint(data, args.parent / name, args.out)
+        reports[name] = checkpoint_sprint(
+            data, args.parent / name, args.out, args.checkpoint_name
+        )
     save_json(
         args.out / "completed.json",
         {
