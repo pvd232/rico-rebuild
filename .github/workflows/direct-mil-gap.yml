@@ -1,10 +1,11 @@
-name: Direct MIL frozen gap baseline gate
+name: Direct MIL frozen scorer and memory gap screen
 on:
   push:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-gap.yml
       - src/rico/experiments/direct_mil_gap.py
+      - src/rico/experiments/direct_mil_gap_frozen.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,16 +28,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
-      - name: Exact three-seed frozen baseline replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap --out "$OUT"
+      - name: Replay baseline and measure frozen scorer and memory arms
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_frozen --out "$OUT"
       - name: Persist verified baseline receipt in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_gap.py configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          cp src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: direct-mil-gap-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.OUT }}/**/*.json
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
           if-no-files-found: warn
