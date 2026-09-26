@@ -214,3 +214,26 @@ response decoder/SVD and normalization are not refitted within folds; observed
 response keys and donor values still come from the common FIT bank. No claim of
 fully nested OOF evaluation, independent final-test confirmation, or new biological
 mechanism follows from this gate. The interrupted attempt is preserved separately.
+
+## Ranking-reversal diagnostic review
+
+Base e7a3521; scope: ranking_reversal.py, its three focused tests and the dedicated
+response-ranking-diagnosis workflow. Implementing-assistant review, not a second
+independent reviewer. The changed functions and imported scoring/encoder paths
+were inspected. No train() or optimizer is invoked by this diagnostic.
+
+Blocking invariant: a predicted HOLD shift cannot be relabeled observed matched
+truth. The analysis reports global targets consistently, explicitly marks the
+missing observed matched HOLD target, and limits exact matched-error decomposition
+to TUNE. A common additive shift can reverse Pearson ranking; the synthetic
+counterexample verifies this instead of assuming it cancels from correlation.
+The MSE identity includes its cross term and is tested rowwise. Perturbation
+contributions use macro averaging, not cell counts. Bootstrap intervals condition
+on selected models; deletion sensitivities are not proposed model selection.
+
+The crossed replay holds checkpoints fixed and applies both previously selected
+policies without any HOLD selection. Its own-policy replay must reproduce every
+saved matrix exactly. Source and gene/perturbation axis checks precede all scores.
+Static Ruff/Pyright checks pass. Execution tests and exact CUDA replays are pending;
+acceptance is conditional on those checks. This review does not approve any new
+production model or a causal interpretation of retrospective associations.

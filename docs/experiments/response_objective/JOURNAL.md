@@ -343,3 +343,24 @@ loss (9 fits), and fold-consistent donor features (6 fits). Every fit logged epo
 zero plus all 180 updates, and every selected prediction replayed. No supported
 overall HOLD gain emerged. The equation, code, failed preflight, interruption,
 and complete receipts remain indexed in this journal and the provenance tree.
+
+## J014 — retrospective ranking-reversal diagnosis
+
+User authorized diagnosis of saved prediction ranking reversals, followed by a
+fresh FIT-only confirmation rather than another architecture or loss sweep.
+Boundary: Stage 4 saved KL-only and two matched-MSE checkpoints; all three seeds.
+Existing HOLD outcomes are development evidence, not independent confirmation.
+Report global scoring with and without the COMMON predicted shift, perturbation
+contributions, paired uncertainty, response magnitude/cell-count strata, and a
+checkpoint-by-retrieval-policy crossed replay. Do not refit using HOLD.
+
+Source inspection found actual matched targets only for FIT/TUNE. The bundle's
+`gene_shift_hold` is a prediction, not observed HOLD shift. Consequently subtracting
+that field from HOLD truth must NOT be labeled observed matched-response truth.
+Report shift-removal scores against the same global target explicitly. FIT/TUNE
+allow the additional genuine matched-target and error-cross-term decomposition.
+An initial read-only inspection already finds opposite TUNE/HOLD effects before
+adding the shift, and a change in TUNE-selected retrieval regime for the stronger
+MSE arm. These are exploratory observations, not preregistered confirmations.
+Freeze any subsequent internal-partition hypothesis and prediction rule before
+its fits. Preserve existing artifacts and record hashes for every consumed file.
