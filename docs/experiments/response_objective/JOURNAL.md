@@ -312,3 +312,34 @@ status is pending, not training or completed. Cancellation requests have not yet
 produced a terminal server-side state. See stage3b/dispatch_status.json. Stage 3
 and Stage 4 results above are complete and independently verified; this queue
 condition does not invalidate them. Do not infer a fold-bank score from controls.
+
+## J013 — fold-consistent donor comparison completed
+
+Replacement run 36205165940 at unchanged source 57f2d44 completed all six fits.
+All three query-only controls reproduce Stage 3 selected parameters and policies
+exactly. Twelve selected TUNE/HOLD prediction matrices replayed bitwise, and all
+published files were verified in Viper snapshot
+49baa00b9f05796279c4a6daa1e6c145e629dfa939d0706d8bd553c5345a9683.
+This completion supersedes J012's pending status; its interruption record remains.
+
+| Five-fold feature routing | Mean TUNE | Canonical HOLD | Mean HOLD |
+|---|---:|---:|---:|
+| Query only | 0.341978891 | 0.568503707 | 0.565997994 |
+| Query and fold-consistent donor identities | 0.340330855 | 0.566788327 | 0.564508702 |
+
+Conditioning the donor ridge on the query's fold decreases mean TUNE by
+0.001648035 and mean HOLD by 0.001489291 against the query-only control. It does
+not rescue the negative query-only comparison. This is a negative result for
+these conditional feature interventions under the registered objective and budget.
+
+The regression excludes a fold's targets; the measured donor responses and
+observed-effect key block still use the common FIT bank with self donors masked.
+In particular, this is not a held-fold-restricted memory experiment. Response
+SVD/decoder and normalization remain fixed, so the result does not claim that
+full upstream nested cross-fitting has been completed or universally disproved.
+
+Three comparisons now completed: query features (9 fits), direct matched-MSE
+loss (9 fits), and fold-consistent donor features (6 fits). Every fit logged epoch
+zero plus all 180 updates, and every selected prediction replayed. No supported
+overall HOLD gain emerged. The equation, code, failed preflight, interruption,
+and complete receipts remain indexed in this journal and the provenance tree.

@@ -200,3 +200,17 @@ run is preserved in J009, not counted as a completed experimental comparison.
 Approve these bounded executions and evidence records. Neither outcome approves
 a performance-improving replacement or closes the full upstream cross-fit question.
 The fold-bank experiment is a separate gate with no result asserted here yet.
+
+## Fold-bank execution gate closed
+
+Replacement 36205165940 at 57f2d44 completed successfully. Sixteen objective tests,
+Ruff checks/formatting and Pyright passed. Three query-only controls reproduced
+Stage 3 selected weights and policies exactly. All twelve selected predictions
+replayed bitwise and the collected summary hash matches the verification receipt.
+Viper publication reports all files verified at 49baa00b9f05796279c4a6daa1e6c145e629dfa939d0706d8bd553c5345a9683.
+
+Approve the bounded fold-bank test and its negative result. Exclusions remain:
+response decoder/SVD and normalization are not refitted within folds; observed
+response keys and donor values still come from the common FIT bank. No claim of
+fully nested OOF evaluation, independent final-test confirmation, or new biological
+mechanism follows from this gate. The interrupted attempt is preserved separately.
