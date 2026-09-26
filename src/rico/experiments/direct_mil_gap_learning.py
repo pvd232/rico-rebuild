@@ -75,12 +75,14 @@ def data_for(spec,args,current):
             family={s:readout.field("historical_family.npz","family64_"+readout.OLD[s]).astype(np.float32)[ix[s]] for s in SPLITS}
             data["similarity"]={s:torch.tensor(panel.domain_module.fit_standardize(family["fit"],v),device="cuda") for s,v in family.items()}
         data["hashes"]={**data["hashes"],str(path):base.sha(path)}
+    raw_memory=data["memory"]
     if spec.get("memory")=="historical":
-        memory=panel.domain_module.ridge_whiten_teacher_smooth(data["memory"].cpu().numpy(),data["keys"].cpu().numpy())
+        memory=panel.domain_module.ridge_whiten_teacher_smooth(raw_memory.cpu().numpy(),data["keys"].cpu().numpy())
         data["memory"]=torch.tensor(memory,device="cuda")
-    if spec.get("train_memory"):
-        value=panel.domain_module.ridge_whiten_teacher_smooth(data["memory"].cpu().numpy(),data["keys"].cpu().numpy())
+    if spec.get("train_memory")=="historical":
+        value=panel.domain_module.ridge_whiten_teacher_smooth(raw_memory.cpu().numpy(),data["keys"].cpu().numpy())
         data["train_memory"]=torch.tensor(value,device="cuda")
+    elif spec.get("train_memory")=="raw":data["train_memory"]=raw_memory
     if spec.get("requested"):
         path=args.out/"requested_inputs/descriptor.npz"
         receipt=panel.read_json(path.parent/"build.json")
@@ -181,6 +183,13 @@ def train(spec,args,data):
             print("REUSED_COMPLETE_FIT",spec["arm"],flush=True)
             return rows
     model=initialize(spec,data)
+    if spec.get("reuse_checkpoint"):
+        source=Path(spec["reuse_checkpoint"])
+        if not source.is_absolute():source=args.out/source
+        model.load_state_dict(torch.load(source,map_location="cuda",weights_only=False)["state_dict"]);model.eval()
+        row=checkpoint(model,data,spec,16,[],args.out/"arms"/spec["arm"]/"16")
+        row.update(retrained=False,reused_student_checkpoint=str(source),reused_student_sha256=base.sha(source))
+        return [row]
     if spec.get("frozen_student"):
         model,_=gap.load_model(123460,data)
         return [checkpoint(model,data,spec,16,[],args.out/"arms"/spec["arm"]/"16")]
