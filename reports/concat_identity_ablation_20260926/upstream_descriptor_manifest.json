@@ -1,0 +1,61 @@
+{
+  "definitions": {
+    "control64": "Predicted 64-cluster probability vector, including FIT in-sample predictions",
+    "family64": "Frozen response-supervised Family64",
+    "graph_genept64": "Learned root state appended by saved KNN/PPI/GNN+GenePT model, before its student",
+    "none": "Complete identity embedding contribution is zero",
+    "ppi112": "Exact final112 coordinates of frozen176 input: corrected PPI-union PCA112"
+  },
+  "dimensions": {
+    "control64": 64,
+    "family64": 64,
+    "graph_genept64": 64,
+    "none": 64,
+    "ppi112": 112
+  },
+  "files_sha256": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "/home/machina/rico-controlstate-stopping-experiment/genept_text_probe/36149256095-1/text_preprocessing.npz": "930151262013722f71ecb707750d7c58a375da45202eae7336aaa7048d462c61",
+    "/home/machina/rico-controlstate-stopping-experiment/graph_probe/36151406822-1/graph_text.pt": "83ff7d313f91ab03a0449ac84c564089006cc291520dc4b5f7718205f01e3049",
+    "/home/machina/rico/inputs/regenerated/gene_catalog.json": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2"
+  },
+  "graph_model_original_run": 36151406822,
+  "graph_original_selected_on_TUNE": "graph_text",
+  "graph_saved_prediction_replay_max_errors": {
+    "hold": 0.0,
+    "tune": 0.0
+  },
+  "graph_seed_policy": {
+    "fit": {
+      "graph_rows_without_positive_weight": 6,
+      "nodes_per_query": 21,
+      "observed_fit_neighbors_clamped": true,
+      "observed_node_fraction": 0.6200487017631531,
+      "queries": 1427,
+      "query_response_excluded_entire_ego_graph": true,
+      "seed_donors_per_node": 16
+    },
+    "hold": {
+      "graph_rows_without_positive_weight": 0,
+      "nodes_per_query": 21,
+      "observed_fit_neighbors_clamped": true,
+      "observed_node_fraction": 0.591139018535614,
+      "queries": 273,
+      "query_response_excluded_entire_ego_graph": false,
+      "seed_donors_per_node": 16
+    },
+    "tune": {
+      "graph_rows_without_positive_weight": 1,
+      "nodes_per_query": 21,
+      "observed_fit_neighbors_clamped": true,
+      "observed_node_fraction": 0.6354541778564453,
+      "queries": 357,
+      "query_response_excluded_entire_ego_graph": false,
+      "seed_donors_per_node": 16
+    }
+  },
+  "limitation": "Teacher-conditioning-only test. Student descriptors and Family64 inference cosine remain. Frozen upstream FIT representations are not fully cross-fitted; no TUNE/HOLD response labels initialize graph seeds.",
+  "normalization": "Control64 and graph64 use FIT column means/std; Family64/PPI112 retain exact frozen scaling"
+}

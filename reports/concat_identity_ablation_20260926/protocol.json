@@ -1,0 +1,38 @@
+{
+  "HOLD_labels_used_for_training": false,
+  "blocks": [
+    [
+      "control64",
+      64
+    ],
+    [
+      "ppi112",
+      112
+    ],
+    [
+      "graph_genept64",
+      64
+    ]
+  ],
+  "comparison": "One new concat arm plus canonical baseline replay; fixed budgets",
+  "heads": 4,
+  "identity_encoder": [
+    240,
+    256,
+    128
+  ],
+  "prior_HOLD_seen": true,
+  "response_encoder": [
+    64,
+    256,
+    128
+  ],
+  "scope": "Teacher identity conditioning only; no Family64 block in concat, but student/scorer retain Family64",
+  "seed": 123460,
+  "selection": "Record TUNE ranking before this run opens HOLD truth",
+  "student_epochs": 16,
+  "teacher_epochs": 40,
+  "teacher_selection": "Original FIT LOO correlation checkpoint rule",
+  "unchanged": "Original selected cells, student176, objectives, batches, decoder, control shift and scorer",
+  "upstream": "Reuse exact prior frozen descriptors and their per-block scaling; no additional normalization"
+}
