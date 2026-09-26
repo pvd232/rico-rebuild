@@ -237,3 +237,28 @@ saved matrix exactly. Source and gene/perturbation axis checks precede all score
 Static Ruff/Pyright checks pass. Execution tests and exact CUDA replays are pending;
 acceptance is conditional on those checks. This review does not approve any new
 production model or a causal interpretation of retrospective associations.
+
+## Within-FIT strength confirmation review
+
+Base 7d0d3f1; scope strength_confirmation.py, its tests, and the new explicit
+workflow dispatch branch. Reviewed by the implementing assistant. The existing
+signed-SVD/ridge response-bank fit and linear centered-decoder coordinate projection
+were traced; projecting a perturbation mean commutes with this fixed linear
+projection, so cellwise refitting is not required to form the mean coefficient.
+Original controls and OT remain fixed assay definitions, not response-supervised
+features shared across the new test boundary.
+
+Each confirmation perturbation is excluded from response-decoder fitting, both
+SVDs, all source/output moment fits, grouped ridge, donor support, optimization,
+and checkpoint selection for its own prediction. Inner validation remains separate.
+The mutation test replaces confirmation responses by arbitrary large values and
+requires every fitted feature/decoder/key array to remain identical. Partition
+coverage and disjointness have a separate test. The data passed to run_one do not
+contain confirmation coefficients or truth. Only after six frozen selections does
+the scoring block inspect those outcomes.
+
+The deliberately omitted shift is recorded rather than presenting this as a full
+production replication. Every selected matrix must replay exactly in a separate
+process; paired initial weights and all 181 trajectory states are enforced. Primary
+strength contrast and thresholds were registered before execution. Static checks
+pass; execution tests/replays remain pending. No outcome yet supports the hypothesis.

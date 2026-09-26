@@ -368,3 +368,34 @@ its fits. Preserve existing artifacts and record hashes for every consumed file.
 Dispatch correction: the separate new workflow was not registered on the default
 branch and returned HTTP 404 before any job existed. Reused the already registered
 workflow with an explicit ranking_audit input; no data or scientific choice changed.
+
+## J015 — response-strength hypothesis and FIT-only confirmation registration
+
+Diagnostic Actions 36265063814 completed the saved-prediction audit and exact
+own-policy replays. Removing the predicted shift leaves a +0.001311 TUNE versus
+-0.002437 HOLD difference for stronger MSE. Holding the KL-selected retrieval
+policy fixed also retains the reversal. The policy change partially rescues HOLD.
+Under FIT-defined global-response-norm quartiles, stronger MSE helps the weakest
+bin on both splits and harms the stronger half. The weakest-bin counts are
+85/357 TUNE and 18/273 HOLD; stronger-half counts are 170/357 and 205/273.
+This association is retrospective, not yet a confirmed generalization mechanism.
+
+Before new fits: construct three disjoint confirmation folds inside original FIT
+using RNG 9262601. For each fold, reserve 20% of remaining perturbations for inner
+validation using RNG 9262701+fold. Train paired KL-only and KL+MSE models, canonical
+initialization 123457, exactly 180 updates. Refit the response decoder, coefficient
+projection, source normalization, Family64 ridge, key SVD and feature moments on
+inner training only. Donor memory contains inner training only. Use the existing
+TUNE search on the inner validation, never the confirmation fold.
+
+This is a ZERO-SHIFT confirmation, isolating the matched-response generator.
+Primary prediction is the raw donor mixture scored against global delta, the same
+zero-shift surface used above. Actual matched PD and oracle-shift global PD are
+secondary diagnostics. No new control/shift predictor is introduced. The fixed
+MSE calibration rule sets its initial FIT gradient norm equal to KL, then freezes
+its scalar weight; no HOLD or confirmation outcome chooses weights or thresholds.
+Primary hypothesis: MSE-minus-KL improvement is larger in the lowest response-norm
+quartile than the stronger half; report all bin signs, not merely that contrast.
+Thresholds come from each inner training partition. No production promotion follows
+from this diagnostic. Preserve source targets and report that controls/OT define
+fixed assay targets, whereas response-supervised feature fitting is repeated.
