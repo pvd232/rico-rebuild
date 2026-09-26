@@ -1,6 +1,6 @@
 """Matched student-learning A/Bs; frozen canonical replay is a mandatory gate."""
 from __future__ import annotations
-import argparse, copy, json, os, time
+import argparse, copy, json, os, time, shutil
 from pathlib import Path
 import numpy as np
 import torch
@@ -86,6 +86,22 @@ def checkpoint(model,data,spec,epoch,history,folder):
     return row
 
 def train(spec,args,data):
+    if args.resume is not None:
+        expected=EPOCHS if spec["arm"]=="duration" else (16,)
+        source=args.resume/"arms"/spec["arm"]
+        if all((source/str(e)/"tune_result.json").exists() for e in expected):
+            rows=[]
+            for e in expected:
+                row=panel.read_json(source/str(e)/"tune_result.json")
+                if base.sha(source/str(e)/"model.pt")!=row["checkpoint_sha256"]:raise RuntimeError("Resume checkpoint mismatch")
+                destination=args.out/"arms"/spec["arm"]/str(e)
+                shutil.copytree(source/str(e),destination)
+                row["original_checkpoint"]=row["checkpoint"]
+                row["checkpoint"]=str(destination/"model.pt")
+                row["reused_after_failure"]=True
+                rows.append(row)
+            print("REUSED_COMPLETE_FIT",spec["arm"],flush=True)
+            return rows
     model=gap.pinned.initialize("baseline",123460,data["device"])
     optimizer=torch.optim.AdamW(model.parameters(),lr=base.LR,weight_decay=base.WD,fused=True)
     gen=torch.Generator(device="cuda").manual_seed(123460+29)
@@ -135,7 +151,7 @@ def verify(args,current):
         "github_run_id":os.environ["GITHUB_RUN_ID"],"source_commit":os.environ["GITHUB_SHA"]})
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--verify",action="store_true")
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--verify",action="store_true");p.add_argument("--resume",type=Path)
     args=p.parse_args();current=gap.context(args)
     if args.verify:verify(args,current);return
     gap.replay(argparse.Namespace(out=args.out/"baseline"),current)

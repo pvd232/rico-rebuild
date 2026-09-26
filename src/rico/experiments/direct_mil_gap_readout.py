@@ -23,9 +23,27 @@ def old_indices(data):
         indices[s]=np.array([lookup[p] for p in data["perts"][s]])
     with np.load(panel.SOURCE/"stack/response_target_bundle.npz",allow_pickle=False) as z: genes=z["response_gene_ids"].astype(str)
     oldgenes=field("historical_fit_tune_truth.npz","genes_hvg").astype(str)
-    if len(set(oldgenes))!=len(oldgenes) or set(oldgenes)!=set(genes): raise RuntimeError("Historical gene membership differs")
-    lookup={p:i for i,p in enumerate(oldgenes)}
-    gi=np.array([lookup[p] for p in genes])
+    if len(set(oldgenes))!=len(oldgenes): raise RuntimeError("Historical gene names are not unique")
+    if set(oldgenes)==set(genes):
+        lookup={p:i for i,p in enumerate(oldgenes)}
+        gi=np.array([lookup[p] for p in genes])
+    else:
+        # Historical symbols and current Ensembl identifiers use different naming
+        # systems. Establish positional equivalence using every FIT response,
+        # without opening HOLD. Do not infer equivalence from equal dimensions.
+        old_global=(field("historical_fit_tune_truth.npz","delta_all_fit")+
+                    field("historical_fit_tune_truth.npz","matched_ctrl_mean_fit")-
+                    field("historical_fit_tune_truth.npz","global_ctrl_mean"))[indices["fit"]]
+        with np.load(data["scoring"],allow_pickle=False) as z:
+            current_global=np.asarray(z["global_delta_fit"],np.float32)
+        error=float(np.max(np.abs(old_global-current_global)))
+        if error>1e-5:raise RuntimeError(f"FIT response fingerprint does not establish gene-axis equivalence: {error}")
+        if len(np.unique(np.round(old_global.T,5),axis=0))!=len(genes):
+            raise RuntimeError("Ambiguous FIT gene-response fingerprints")
+        gi=np.arange(len(genes))
+        print("GENE_AXIS_FIT_FINGERPRINT_VERIFIED",error,flush=True)
+        data["gene_axis_alignment"]={"method":"All 1427 FIT global-response rows establish positional equivalence",
+            "max_absolute_error":error,"historical_names":"gene symbols","current_names":"Ensembl identifiers","HOLD_used":False}
     return indices,gi
 
 def standardized(values):
