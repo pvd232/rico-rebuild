@@ -1,0 +1,34 @@
+name: Joint teacher student replay and diagnostics
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/joint-teacher-panel.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  joint-panel:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 55
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/joint_teacher_panel/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay old rules and run matched no-AG joint-training variants
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/joint_teacher_panel.py --out "$OUT" --steps 32
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: joint-teacher-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/**/*hold_scores.npz
+          if-no-files-found: error
