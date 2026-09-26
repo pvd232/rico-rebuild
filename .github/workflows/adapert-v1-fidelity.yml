@@ -1,0 +1,61 @@
+name: Attached AdaPert fidelity reconstruction
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths:
+      - .github/workflows/adapert-v1-fidelity.yml
+      - tools/paper_reproduction/v1_fidelity/**
+      - tools/paper_reproduction/tests/test_v1_fidelity.py
+  workflow_dispatch:
+    inputs:
+      output_run:
+        description: Existing run output ID to resume, or empty for a new run
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: adapert-fidelity-mantra-rico-l4
+  cancel-in-progress: false
+jobs:
+  reproduce-adapert:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 720
+    env:
+      ROOT: /home/machina/paper-reproductions-20260926
+      OUTPUT_ID: ${{ inputs.output_run || github.run_id }}
+      PYTHONPATH: ${{ github.workspace }}:/home/machina/paper-reproductions-20260926/TxPert
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm requested runner and existing isolated runtime
+        run: |
+          test "$(hostname)" = mantra-rico-l4
+          test -f "$ROOT/GenePT_emebdding_v2.zip"
+          test -f "$ROOT/TxPert/cache/K562_single_cell_line/de_adata_test.h5ad"
+          test "$(git -C "$ROOT/TxPert" rev-parse HEAD)" = 08d82eea86746b044cf7531f4ec8c5f60e1cb73f
+          "$ROOT/env/bin/python" -c 'import sys, torch; print(sys.executable, torch.__version__, torch.cuda.get_device_name()); assert torch.cuda.is_available()'
+      - name: Equation and implementation checks
+        run: "$ROOT/env/bin/python -m pytest -q tools/paper_reproduction/tests/test_v1_fidelity.py"
+      - name: Train literal v1 and explicit graph-operator control to validation stopping
+        run: |
+          set -euo pipefail
+          OUT="$ROOT/v1_fidelity/$OUTPUT_ID"
+          mkdir -p "$OUT/code"
+          cp tools/paper_reproduction/v1_fidelity/*.py "$OUT/code/"
+          cp reports/paper_reproduction/v1_fidelity/CONTRACT.md "$OUT/code/"
+          exec 9>"$ROOT/adapert-fidelity-training.lock"
+          flock -n 9 || { echo 'Another AdaPert training owns the GPU lock'; exit 4; }
+          if [ -n "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" ]; then
+            echo 'GPU has an existing compute process; leave it untouched and retry later'; exit 4
+          fi
+          for ENCODER in equation6_mean v2_gat_control; do
+            "$ROOT/env/bin/python" -u -m tools.paper_reproduction.v1_fidelity.train --root "$ROOT" --out "$OUT/$ENCODER" --encoder "$ENCODER" --epochs 100 --patience 20 --seed 1 2>&1 | tee -a "$OUT/execution.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-v1-fidelity-${{ github.run_id }}
+          path: /home/machina/paper-reproductions-20260926/v1_fidelity/${{ env.OUTPUT_ID }}/
