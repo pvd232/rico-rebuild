@@ -1,0 +1,31 @@
+name: Prepare attached AdaPert v1 reproduction on mantra-rico-l4
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths: [.github/workflows/adapert-v1-assets.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adapert-fidelity-mantra-rico-l4
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 40
+    env:
+      OUT: /home/machina/paper-reproductions-20260926/v1_bootstrap/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore isolated author-data runtime without modifying RICO
+        run: |
+          test "$(hostname)" = mantra-rico-l4
+          bash tools/paper_reproduction/bootstrap.sh
+          UV=$(command -v uv || echo /home/machina/.local/bin/uv)
+          test -x "$UV" || UV=/home/machina/paper-reproductions-20260926/bootstrap/bin/uv
+          "$UV" pip install --python /home/machina/paper-reproductions-20260926/env/bin/python pyarrow==19.0.1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-v1-assets-${{ github.run_id }}
+          path: ${{ env.OUT }}/
