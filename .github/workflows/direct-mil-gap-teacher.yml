@@ -27,6 +27,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
+      - name: Restore pinned existing FIT inputs
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_stage.py
       - name: Measure teacher target loss scoring and duration separately
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_teacher --out "$OUT"
       - name: Verify every trained checkpoint in a fresh process

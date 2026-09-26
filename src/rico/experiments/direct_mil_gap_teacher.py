@@ -31,7 +31,7 @@ def infer(model,bag,mask,q):
 def run(args):
     data=gap.context(args);gap.replay(argparse.Namespace(out=args.out/"baseline"),data)
     source=base._load_data(stack_root=args.stack,scoring_path=data["scoring"],
-        teacher_root=panel.SOURCE/"teacher1500",max_cells=base.MAX_CELLS,device=data["device"])
+        teacher_root=gap.ROOT/"current_teacher_inputs",max_cells=base.MAX_CELLS,device=data["device"])
     if not np.array_equal(source.coeff["fit"],data["memory"].cpu().numpy()):raise RuntimeError("Teacher current FIT target drift")
     base.seed_all(123460)
     model=Teacher(source.bags_fit.shape[2],source.identity["fit"].shape[1]).to("cuda")
