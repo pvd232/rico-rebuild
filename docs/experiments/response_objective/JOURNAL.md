@@ -632,3 +632,30 @@ memberships remain unverified. No second certified AdaPert split is claimed.
 Scores use canonical RICO CP10K/QC/global-control semantics, not native CP4000
 or cell-eval equivalence. The new role assignment is a separate developmental
 benchmark, not an untouched re-evaluation of the old HOLD set.
+
+## J022 — exact omitted-target addition registered before fitting
+
+User requested one extension, not a different loss or a replacement validation set.
+Preserve the released ordered 733 TRAIN, 82 VAL, 272 TEST manifest. Append to TRAIN
+exactly the 970 members of the original 2,057-target RICO universe absent from all
+three released lists. Preserve the native training prefix and use original source
+FIT/TUNE/HOLD order for the additions. Result: 1,703 / 82 / 272, no exclusions.
+This explicitly includes the five native vocabulary-excluded conditions when present
+in the RICO universe. No response strength or prediction score selects additions.
+
+Comparator is the completed released-split run 36274213230, verified by completion
+36275498541. Reuse its frozen predictions rather than train that control again.
+Use identical RICO CP10K cells, controls-only bank, cleaned priors and gene axis.
+Refit all response-supervised producers on expanded TRAIN with exactly the same
+recipe as the prior paper-split replay. Step-1500 projection and OT are recomputed;
+Family64/response/key transforms, control imputer and shift ridge are refitted.
+VAL continues to select checkpoints/penalties/policy; TEST does not select anything.
+
+Run three fresh KL-only seeds 123457, 123458, 123459 for 180 updates. Architecture,
+optimizer, teacher-calibration rule and selection grid are unchanged. No added MSE.
+Before fitting, require exact ordered VAL/TEST identities, gene axis, and global
+truth arrays against the 733-TRAIN control, plus zero evaluation donor overlap.
+After all selections freeze, report per-seed and mean VAL/TEST PD with paired
+per-perturbation differences and conditional bootstrap intervals on the same 272.
+The single intended intervention is extra TRAIN data, including the resulting
+refitted representation and larger donor bank; it is not a donor-only ablation.

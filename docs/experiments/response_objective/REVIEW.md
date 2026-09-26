@@ -376,3 +376,29 @@ The common-cohort change is still a joint training/validation/preprocessing-prot
 comparison, not a causal attribution to validation size alone. Neither test surface
 selects a model. Tests cover nonunique and empty joins plus reordered identities.
 Scoped Ruff/Pyright passed on the repaired candidate; runtime gates remain required.
+
+## Expanded released TRAIN review (J022)
+
+Scope: reviewer is the implementing assistant, not an independent reviewer.
+Changes parameterize only membership in the existing paper replay and add a paired
+reporter. The default released-only path remains the default. Encoder, losses,
+optimizer, policy search, response fitting and control/shift fitting are untouched.
+The complement is computed from identifiers, never effect size. Native TRAIN order
+is a prefix; all 970 extra genes follow in existing source order. VAL/TEST are exact
+ordered copies. Unique source IDs, native-subset coverage, disjointness and complete
+coverage are validated. Adding targets does not silently include any current VAL/TEST.
+
+All supervised transforms are refitted by the same input builder with the larger
+TRAIN. External priors and controls-only programs are reused as declared sources.
+Before training the comparator's saved hashes and the exact global validation/test
+truth and gene axes are checked. Test response arrays remain outside data.pt.
+Post-selection comparison joins already ordered identical arrays and reports paired
+per-gene effects, not an unpaired difference between two test populations.
+Conditional bootstrap averages scores across seeds, not model predictions, and does
+not count seeds times perturbations as independent data. Its uncertainty is scoped.
+
+Local Ruff and Pyright pass. The unit panel covers source-complement order,
+idempotence, invalid/missing/duplicate universes, unchanged evaluation and rejection
+of evaluation-donor overlap, truth drift and test-response inclusion. GPU preflight
+runs these plus the existing objective and paper-split tests before any fitting.
+Previous 733-TRAIN predictions are retained and reused as the comparison control.

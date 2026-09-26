@@ -4,7 +4,7 @@ on:
     inputs:
       audit_phase:
         type: choice
-        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3, loss_stage4, donor_features_stage3b, ranking_audit, strength_confirmation, radial_intervention, paper_split_replay, paper_split_report, paper_split_complete]
+        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3, loss_stage4, donor_features_stage3b, ranking_audit, strength_confirmation, radial_intervention, paper_split_replay, paper_split_report, paper_split_complete, paper_train_expanded]
         default: none
       paper_parent_run:
         type: string
@@ -39,10 +39,10 @@ jobs:
       - name: Dense reference, gradients, feature masks and paired invariants
         run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_pair.py
       - name: Real CUDA graph, exact starting predictions and three FIT training steps
-        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke"
       - name: Fresh-process bitwise prediction replay
-        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke" --replay
       - name: Train 33 matched fits using the completed cloud-verified bank
         if: github.event_name == 'workflow_dispatch' && inputs.train
@@ -228,6 +228,20 @@ jobs:
           PARENT=/home/machina/rico-controlstate-stopping-experiment/response_objective/$PAPER_PARENT
           python -u -m rico.research.response_objective.paper_split_replay complete --out "$PARENT"
           python -u -m rico.research.response_objective.paper_split_report --parent-run "$PAPER_PARENT" --out "$OUT"
+      - name: Add all omitted perturbations to released TRAIN and replay KL-only
+        if: inputs.audit_phase == 'paper_train_expanded'
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          FILES="src/rico/research/response_objective/paper_split_inputs.py src/rico/research/response_objective/paper_split_replay.py src/rico/research/response_objective/paper_train_extension.py tests/test_paper_train_extension.py"
+          python -m ruff check --select E4,E7,E9,F,I,D100,D101,D102,D103,D104,D105,D106,D107 $FILES
+          python -m ruff format --check $FILES
+          python -m pyright --pythonpath /home/machina/rico/.venv/bin/python $FILES
+          python -m pytest -q tests/test_paper_train_extension.py tests/test_paper_split_replay.py tests/test_paper_split_report.py tests/test_response_objective.py
+          OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
+          python -u -m rico.research.response_objective.paper_split_replay run --add-omitted --out "$OUT"
+          python -u -m rico.research.response_objective.paper_split_replay verify --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

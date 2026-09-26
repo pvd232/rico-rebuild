@@ -30,9 +30,13 @@ SEEDS = (123457, 123458, 123459)
 KEY = "observed_effect_svd64"
 
 
-def run(out: Path) -> None:
+def run(out: Path, *, add_omitted: bool = False) -> None:
     """Freeze the protocol, rebuild supervised features and fit all three seeds."""
     kl_reference(read(PARENT / "summary.json"))
+    if add_omitted:
+        from .paper_train_extension import validate_reference
+
+        validate_reference()
     out.mkdir(parents=True, exist_ok=False)
     write(
         out / "protocol.json",
@@ -40,6 +44,11 @@ def run(out: Path) -> None:
             "source_commit": os.environ["GITHUB_SHA"],
             "run_id": os.environ["GITHUB_RUN_ID"],
             "model": "asymmetric Hopfield KL-only",
+            "add_omitted": add_omitted,
+            "training_count": 1703 if add_omitted else 733,
+            "validation_count": 82,
+            "test_count": 272,
+            "released_reference_run": "36274213230" if add_omitted else None,
             "key": KEY,
             "teacher": "decoded_effect_pearson",
             "epochs": 180,
@@ -53,7 +62,11 @@ def run(out: Path) -> None:
         },
     )
     audit(out)
-    prepare(out / "data")
+    prepare(out / "data", add_omitted=add_omitted)
+    if add_omitted:
+        from .paper_train_extension import validate_inputs
+
+        validate_inputs(out)
     data = load_data(out / "data")
     legacy = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
     refs, contract = teacher(data, "decoded_effect_pearson", entropy(legacy))
@@ -116,7 +129,17 @@ def score(out: Path) -> None:
         "adapert_author_split_verified": False,
         "native_paper_score_comparable": False,
     }
+    if read(out / "protocol.json").get("add_omitted", False):
+        summary["benchmark"] = (
+            "Released TxPert validation/test plus all omitted RICO training targets"
+        )
+        summary["training_perturbations"] = 1703
+        summary["added_training_perturbations"] = 970
     write(out / "summary.json", summary)
+    if read(out / "protocol.json").get("add_omitted", False):
+        from .paper_train_extension import compare
+
+        compare(out)
     print("PAPER_SPLIT_SCORED", json.dumps(summary), flush=True)
 
 
@@ -186,14 +209,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=("run", "verify", "complete"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--add-omitted", action="store_true")
     args = parser.parse_args()
     if os.environ.get("RUNNER_NAME") != "mantra-rico-l4":
         raise RuntimeError("Original L4 runner required")
     if args.phase == "complete":
         score(args.out)
         verify(args.out)
+    elif args.phase == "run":
+        run(args.out, add_omitted=args.add_omitted)
     else:
-        (run if args.phase == "run" else verify)(args.out)
+        verify(args.out)
 
 
 if __name__ == "__main__":

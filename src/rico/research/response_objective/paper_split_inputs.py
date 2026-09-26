@@ -84,19 +84,60 @@ def scoring_union() -> dict[str, Any]:
         }
 
 
-def prepare(out: Path) -> dict[str, Any]:
-    """Refit every response-supervised producer on released training members only."""
+def expanded_partition(
+    released: PerturbationSplitOrder, universe: list[str]
+) -> tuple[PerturbationSplitOrder, list[str]]:
+    """Append every omitted target in source order; preserve validation/test exactly."""
+    if len(universe) != len(set(universe)) or "ctrl" in universe:
+        raise ValueError("Universe must contain unique treated perturbations")
+    used = set(released.fit + released.tune + released.hold)
+    if not used.issubset(universe):
+        raise ValueError("Released membership is not contained in the source universe")
+    added = [name for name in universe if name not in used]
+    result = PerturbationSplitOrder(
+        fit=released.fit + tuple(added), tune=released.tune, hold=released.hold
+    )
+    if set(result.fit + result.tune + result.hold) != set(universe):
+        raise ValueError("Expanded partition does not exhaust the source universe")
+    return result, added
+
+
+def prepare(out: Path, *, add_omitted: bool = False) -> dict[str, Any]:
+    """Refit supervised producers on the declared training membership only."""
     if sha(MANIFEST) != MANIFEST_SHA:
         raise ValueError("Released split JSON changed")
     partition = released_partition(read(MANIFEST))
-    axes = {s: list(getattr(partition, s)) for s in ("fit", "tune", "hold")}
-    if [len(axes[s]) for s in axes] != [733, 82, 272]:
+    if tuple(len(getattr(partition, s)) for s in ("fit", "tune", "hold")) != (
+        733,
+        82,
+        272,
+    ):
         raise ValueError("Unexpected released split cardinalities")
-    out.mkdir(parents=True, exist_ok=False)
-    write(out / "splits.json", partition.model_dump(mode="json"))
     original = torch.load(PARENT / "data.pt", map_location="cpu", weights_only=True)
     if sha(PARENT / "data.pt") != read(PARENT / "spec.json")["dataset_sha256"]:
         raise ValueError("Parent source identity changed")
+    universe = sum([original["ids_" + s] for s in ("fit", "tune", "hold")], [])
+    added: list[str] = []
+    if add_omitted:
+        partition, added = expanded_partition(partition, universe)
+        if len(universe) != 2057 or len(added) != 970 or len(partition.fit) != 1703:
+            raise ValueError(
+                "Expanded cardinality differs from the registered 1703/82/272"
+            )
+    axes = {s: list(getattr(partition, s)) for s in ("fit", "tune", "hold")}
+    out.mkdir(parents=True, exist_ok=False)
+    write(out / "splits.json", partition.model_dump(mode="json"))
+    write(
+        out / "membership_contract.json",
+        {
+            "add_omitted": add_omitted,
+            "native_manifest_sha256": MANIFEST_SHA,
+            "added_train": added,
+            "added_order": "original FIT then TUNE then HOLD source order; native TRAIN prefix preserved",
+            "validation_test_changed": False,
+            "source_universe_size": len(universe),
+        },
+    )
     raw, widths, sources = raw_sources(
         base.EXP / "direct_mil_1500_clean_recovery", original
     )
@@ -248,7 +289,12 @@ def prepare(out: Path) -> dict[str, Any]:
         "canonical_truth_sha256": truth["sha256"],
         "counts": {s: len(v) for s, v in axes.items()},
         "train_ids_sha256": array_sha(np.asarray(axes["fit"])),
-        "response_supervised_fits": "released TRAIN only",
+        "response_supervised_fits": "expanded TRAIN only"
+        if add_omitted
+        else "released TRAIN only",
+        "added_training_perturbations": len(added),
+        "validation_ids_sha256": array_sha(np.asarray(axes["tune"])),
+        "test_ids_sha256": array_sha(np.asarray(axes["hold"])),
         "response_coordinates": "linear centered-decoder ridge of perturbation mean; not cellwise rounding",
         "validation_access": "checkpoint selection and diagnostic targets only",
         "test_access": "identity and external priors before frozen predictions; response only for scoring",
