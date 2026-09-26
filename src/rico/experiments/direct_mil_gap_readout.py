@@ -14,16 +14,29 @@ OLD={"fit":"fit","tune":"tune","hold":"hold_proxy"}
 def field(name,key):
     with np.load(ROOT/name,allow_pickle=True) as z: return np.asarray(z[key])
 
-def old_indices(data):
+def pert_indices(data):
     indices={}
     for s in SPLITS:
         names=field("historical_coefficients.npz","perts_"+s).astype(str)
         lookup={p:i for i,p in enumerate(names)}
         if len(lookup)!=len(names) or set(names)!=set(data["perts"][s]): raise RuntimeError("Historical perturbation membership differs")
         indices[s]=np.array([lookup[p] for p in data["perts"][s]])
+    return indices
+
+def old_indices(data):
+    indices=pert_indices(data)
     with np.load(panel.SOURCE/"stack/response_target_bundle.npz",allow_pickle=False) as z: genes=z["response_gene_ids"].astype(str)
     oldgenes=field("historical_fit_tune_truth.npz","genes_hvg").astype(str)
     if len(set(oldgenes))!=len(oldgenes): raise RuntimeError("Historical gene names are not unique")
+    receipt_path=ROOT/"gene_axis_receipt.json"
+    if receipt_path.exists():
+        import hashlib
+        receipt=json.loads(receipt_path.read_text())
+        assert receipt["matches"],"Empty identifier receipt"
+        assert hashlib.sha256("\n".join(genes).encode()).hexdigest()==receipt["current_gene_ids_sha256"]
+        assert hashlib.sha256("\n".join(oldgenes).encode()).hexdigest()==receipt["historical_gene_symbols_sha256"]
+        data["gene_axis_alignment"]=receipt
+        return indices,np.arange(len(genes))
     if set(oldgenes)==set(genes):
         lookup={p:i for i,p in enumerate(oldgenes)}
         gi=np.array([lookup[p] for p in genes])

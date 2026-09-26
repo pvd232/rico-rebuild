@@ -43,11 +43,34 @@ def retrieval_stats(weight, family_logits, response_logits, split):
             "family_logit_mean": float(family_logits[finite].mean()), "family_logit_std": float(family_logits[finite].std()),
             "response_logit_mean": float(response_logits[finite].mean()), "response_logit_std": float(response_logits[finite].std())}
 
+def representations(model,data,split,idx=None):
+    if "student_features" not in data and "similarity" not in data:
+        return panel.representations(model,"aligned_legacy",data,split,idx)
+    features=data.get("student_features",data["legacy"])[split]
+    if idx is not None:features=features[idx]
+    query=model(features)
+    similarity=data.get("similarity",{k:v[:,:64] for k,v in data["legacy"].items()})
+    identity=similarity[split] if idx is None else similarity[split][idx]
+    return query,identity,similarity["fit"]
+
+@torch.no_grad()
+def collapse_statistics(model,data):
+    query,z,_=representations(model,data,"fit")
+    result={}
+    for name,value in (("identity_z",z),("student_query",query)):
+        unit=F.normalize(value,dim=1);n=len(unit)
+        energy=torch.linalg.svdvals(value-value.mean(0)).square()
+        result[name]={"dimension":value.shape[1],"norm_mean":float(value.norm(dim=1).mean()),
+            "mean_coordinate_std":float(value.std(0,unbiased=False).mean()),
+            "pairwise_cosine_mean":float((unit.sum(0).square().sum()-n)/(n*(n-1))),
+            "centered_stable_rank":float(energy.sum()/energy.max().clamp_min(1e-12))}
+    return result
+
 @torch.no_grad()
 def predict(model, data, temperature, family_weight, memory):
     results, diagnostics = {}, {}
     for s in SPLITS:
-        query, identity, identity_fit = panel.representations(model, "aligned_legacy", data, s)
+        query, identity, identity_fit = representations(model, data, s)
         response = F.normalize(query, dim=1) @ data["keys"].T / temperature
         family = family_weight * (F.normalize(identity, dim=1) @ F.normalize(identity_fit, dim=1).T)
         logits = response + family
