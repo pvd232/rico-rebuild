@@ -1,0 +1,44 @@
+name: AdaPert alignment-gradient diagnostic sprint
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths:
+      - .github/workflows/adapert-alignment-gradient-sprint.yml
+      - tools/paper_reproduction/sprints/alignment_gradient_probe.py
+      - tools/paper_reproduction/tests/test_alignment_gradient_probe.py
+      - reports/paper_reproduction/sprints/alignment_gradient_review.md
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adapert-fidelity-mantra-rico-l4
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      ROOT: /home/machina/paper-reproductions-20260926
+      OUT: /home/machina/paper-reproductions-20260926/alignment_gradient_sprints/${{ github.run_id }}
+      PYTHONPATH: ${{ github.workspace }}:/home/machina/paper-reproductions-20260926/TxPert
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Focused fixtures and bounded frozen-checkpoint probe
+        run: |
+          set -euo pipefail
+          test "$(hostname)" = mantra-rico-l4
+          exec 9>"$ROOT/adapert-fidelity-training.lock"
+          flock -n 9 || exit 4
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" || exit 4
+          "$ROOT/env/bin/python" -m pytest -q tools/paper_reproduction/tests/test_alignment_gradient_probe.py
+          mkdir -p "$ROOT/alignment_gradient_sprints"
+          timeout --signal=TERM 480 "$ROOT/env/bin/python" -u tools/paper_reproduction/sprints/alignment_gradient_probe.py --root "$ROOT" --out "$OUT" 2>&1 | tee "$ROOT/alignment_gradient_sprints/${{ github.run_id }}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-alignment-gradient-sprint-${{ github.run_id }}
+          path: |
+            /home/machina/paper-reproductions-20260926/alignment_gradient_sprints/${{ github.run_id }}/
+            /home/machina/paper-reproductions-20260926/alignment_gradient_sprints/${{ github.run_id }}.log
