@@ -23,3 +23,14 @@ Sources: v2 AppendixB.3 and AppendixE; actual graph image https://arxiv.org/html
 The v1 reconstruction prose says mean squared error while equation15 shows a squared vector norm; auxiliary loss reductions/multipliers and selection backward/inference policies are not completely recovered. The paired reduction sprint is an explicit test of that ambiguity, not an author-setting claim. A low score in a guessed configuration is not evidence against the published method. Equally, a future high score from a different gate, graph, or decoder must be labelled an operational reconstruction/variant, not an exact numerical reproduction.
 
 No TEST labels, parameter changes, or additional GPU runs were used for this source audit. The sources support investigating normalization axis and graph scope before launching further long fits. They do not support silently replacing equation12 with Bernoulli sampling and calling it faithful.
+
+
+## Newly recovered author rebuttal (more specific than the published equations)
+
+Repository qkrdmsghk/rebuttal, commit9a258f83a3a5c11a2cb9742b1bb025e2df4a346d, index.html lines228/760 explicitly names GenePertESM and **attention-weighted sum pooling**. Lines768 describes **nn.Embedding + Linear(3072→128) of GenePertESM at every forward**, not merely LLM initialization and not structural one-hot-only embeddings. It reports9854/18216nodes having semantic vectors. The exact availability/alias mapping is not supplied, so our reconstruction restricts semantic injection to exact-symbol GEARS-axis matches and reports actual count.
+
+The author-associated PertVCFM datamodule maps GenePertESM to GenePT_emebdding_v2/GenePT_gene_protein_embedding_model_3_text.pickle. (the terminal period is part of the actual member name). This is a text embedding from gene/protein descriptions, not a protein-sequence ESM model. Its public TxPert implementation concatenates the raw p_emb vector at the decoder. It remains a related implementation, not established as the AdaPert code.
+
+These are substantive omissions in our previous attempts: no continuous node-semantic injection, the wrong semantic dimensionality/description variant, and binary rather than attention-weighted context pooling. They justify a source-explicit fromscratch reconstruction before more repairs of the old collapsed checkpoint. The rebuttal still does not specify the actual selector normalization/backward/inference policy or all loss reductions; those choices must remain labelled.
+
+Author source https://github.com/qkrdmsghk/rebuttal/blob/9a258f83a3a5c11a2cb9742b1bb025e2df4a346d/index.html ; mapping https://github.com/qkrdmsghk/PertVCFM/blob/0b5625a84b0c99cb9df958ecd4e009870dc52df1/PoC_model/gspp/data/datamodule.py ; decoder https://github.com/qkrdmsghk/PertVCFM/blob/0b5625a84b0c99cb9df958ecd4e009870dc52df1/PoC_model/gspp/models/txpert.py . OpenReview access encountered a403challenge; no challenge was bypassed and its unseen contents are not evidence.

@@ -1,0 +1,59 @@
+name: AdaPert author-rebuttal source reconstruction segment
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths: [.github/workflows/adapert-rebuttal-segment.yml]
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Persistent source-bound experiment identifier
+        required: true
+        default: rebuttal_v1_seed1
+      scope:
+        type: choice
+        options: [global, rooted]
+        default: global
+      steps:
+        description: Maximum additional updates, at most2048
+        default: '1024'
+permissions:
+  contents: read
+concurrency:
+  group: adapert-fidelity-mantra-rico-l4
+  cancel-in-progress: false
+jobs:
+  segment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      ROOT: /home/machina/paper-reproductions-20260926
+      EXPERIMENT: ${{ inputs.experiment || 'rebuttal_v1_seed1' }}
+      SCOPE: ${{ inputs.scope || 'global' }}
+      STEPS: ${{ inputs.steps || '1024' }}
+      PYTHONPATH: ${{ github.workspace }}:/home/machina/paper-reproductions-20260926/TxPert
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bounded source reconstruction segment
+        run: |
+          set -euo pipefail
+          test "$(hostname)" = mantra-rico-l4
+          test "$(git -C "$ROOT/TxPert" rev-parse HEAD)" = 08d82eea86746b044cf7531f4ec8c5f60e1cb73f
+          "$ROOT/env/bin/python" -c 'import sys,torch; print(sys.executable,torch.__version__,torch.cuda.get_device_name()); assert torch.cuda.is_available()'
+          [[ "$EXPERIMENT" =~ ^[a-zA-Z0-9_]+$ ]]
+          [[ "$STEPS" =~ ^[0-9]+$ ]]
+          test "$SCOPE" = global || test "$SCOPE" = rooted
+          exec 9>"$ROOT/adapert-fidelity-training.lock"
+          flock -n 9 || exit 4
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" || exit 4
+          "$ROOT/env/bin/python" -m pytest -q tools/paper_reproduction/tests/test_rebuttal_source.py
+          mkdir -p "$ROOT/rebuttal_source/$EXPERIMENT/$SCOPE"
+          timeout --signal=TERM --kill-after=30 510 "$ROOT/env/bin/python" -u -m tools.paper_reproduction.rebuttal_source.train --root "$ROOT" --experiment "$EXPERIMENT" --scope "$SCOPE" --steps "$STEPS" --seconds 400 2>&1 | tee "$ROOT/rebuttal_source/$EXPERIMENT/$SCOPE/${{ github.run_id }}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-rebuttal-segment-${{ github.run_id }}
+          path: |
+            /home/machina/paper-reproductions-20260926/rebuttal_source/${{ env.EXPERIMENT }}/${{ env.SCOPE }}/*.json
+            /home/machina/paper-reproductions-20260926/rebuttal_source/${{ env.EXPERIMENT }}/${{ env.SCOPE }}/${{ github.run_id }}.log
