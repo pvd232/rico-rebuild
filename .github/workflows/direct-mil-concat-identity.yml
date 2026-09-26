@@ -1,0 +1,49 @@
+name: Direct MIL concat240 teacher identity
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_concat_identity_ablation.py
+      - tools/publish_concat_identity_ablation.py
+      - .github/workflows/direct-mil-concat-identity.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  concat:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run bounded concat arm and baseline replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="/home/machina/rico-controlstate-stopping-experiment/concat_identity_ablation/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 300 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_concat_identity_ablation --out "$OUT"
+      - name: Persist and verify ViperCloud checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 180 /home/machina/rico/.venv/bin/python -u tools/publish_concat_identity_ablation.py --out "$ABLATION_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: concat240-results
+          path: ${{ env.ABLATION_OUT }}/**/*.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: concat240-recovery
+          path: ${{ env.ABLATION_OUT }}
+          if-no-files-found: warn
