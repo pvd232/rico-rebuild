@@ -515,3 +515,34 @@ but Pyright rejected two typed **array mappings against NumPy’s named
 allow_pickle parameter. No study dataset or fit was created. Explicitly binding
 allow_pickle=False removes the ambiguity and also declares non-object archives.
 This is a serialization/type-boundary repair; the objective and gate are unchanged.
+
+## J018 — radial mechanism screen executed; MSE-strength control matches the rescue
+
+Actions run 36272152398 completed successfully on mantra-rico-l4 at 052fd6c.
+Six 180-update reference fits reproduced every parent selected weight, policy and
+prediction exactly. Four original graph invariants plus 22 objective/routing tests
+passed; scoped Ruff and Pyright passed. Twelve selected prediction matrices and
+all 72 one-update forks replayed exactly in a fresh process.
+
+For TUNE's strongest FIT-defined global-response quartile, radial removal changes
+actual matched PD relative to the full-MSE update by +0.000418700 on average.
+It also beats the actual-step-norm-matched control by +0.000345020. However,
+relative to the MSE-parameter-gradient-norm-matched control the difference is
+-0.000027499, positive in only one of three seeds. This fails the preregistered
+specific-pathway gate. The norm control retains the full MSE direction but scales
+its contribution to 0.1863–0.4562 of the original, mean 0.3033 across the 18 anchors.
+Thus these local improvements are not specific evidence for removing radial
+pressure: weakening MSE relative to KL performs as well or slightly better here.
+This does not prove the radial pathway is harmless over complete retraining.
+
+The conditional 180-update routed arms and the later independent amplitude-head
+experiment were not launched. Reference canonical/mean HOLD remain respectively
+0.570767845/0.570064394 (KL) and 0.566808454/0.567462369 (KL plus stronger MSE).
+The native validation82 membership gate independently confirmed 45 FIT, 15 TUNE
+and 22 HOLD overlaps against the actual study axes. Its two resplit arms remain
+blocked on a new benchmark definition, not on execution access.
+
+Viper Cloud snapshot 9a593ee2f43b71ed8a0a919c4a567b0e15db497267c0f9ac775f3067ea00319f
+contains 391 verified files. Compact receipts are indexed under
+provenance/response_objective/radial_intervention/; complete traces and fork
+checkpoints remain in the cloud snapshot. No overall model upgrade is established.

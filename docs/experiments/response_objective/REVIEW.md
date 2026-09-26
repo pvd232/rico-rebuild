@@ -316,3 +316,17 @@ The constant-prediction counterexample is included in focused tests.
 Local Ruff formatting/lint and syntax checks pass. Runtime tests, Pyright, exact
 parent replication and numerical replays are mandatory Actions gates before any
 result is accepted. No approval of an empirical mechanism follows from those checks.
+
+### Executed verification of the repaired candidate 052fd6c
+
+Run 36272152398 passed Ruff formatting/lint, Pyright (zero errors), and all
+22 focused objective/routing tests. All six reference selected checkpoints and
+predictions matched the parent exactly. Twelve TUNE/HOLD prediction matrices and
+72 isolated optimizer forks replayed exactly. The cloud receipt verifies all 391
+published files. Local compact summary bytes match the verified source digest.
+
+Verdict: approve this bounded diagnostic implementation and its replay record.
+Scientific outcome: the preregistered radial-specific mechanism gate failed,
+because the MSE-gradient-norm control matched or exceeded radial blocking.
+This is not approval of a new model, a universal negative result, or a new split.
+The amplitude architecture and native-82 resplitting remain outside executed scope.
