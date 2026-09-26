@@ -1,0 +1,30 @@
+name: Prepare paper-native reproduction sources and data
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths: [.github/workflows/paper-reference-bootstrap.yml, tools/paper_reproduction/bootstrap.sh, tools/paper_reproduction/assets.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-reproduction-l4
+  cancel-in-progress: false
+jobs:
+  bootstrap:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 35
+    env:
+      OUT: /home/machina/paper-reproductions-20260926/bootstrap/${{ github.run_id }}
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      UV_LINK_MODE: copy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Isolated pinned runtime and author-provided K562 assets
+        run: bash tools/paper_reproduction/bootstrap.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-bootstrap-${{ github.run_id }}
+          path: ${{ env.OUT }}/
