@@ -1,0 +1,202 @@
+{
+  "HOLD": {
+    "HOLD_PearsonDelta": 0.3469134395107952,
+    "TUNE_freeze_sha256": "1167b06fd5d65a45957e33be69ec57525f46654167c2a46672286df9ece1c2a3",
+    "reselection": false,
+    "scope": "previously observed development HOLD; no independent-test claim",
+    "selected_step": 8,
+    "variant": "teacher_0p2"
+  },
+  "all_checkpoints": {
+    "16": {
+      "TUNE_PearsonDelta": 0.20754016815207044,
+      "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1/checkpoints/16/model.pt",
+      "checkpoint_sha256": "fdb77df8aa64573830aec9a2ec33f4cef3d3bffe9dc85b836037ca0570e0f648",
+      "step": 16
+    },
+    "32": {
+      "TUNE_PearsonDelta": 0.20917256271278342,
+      "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1/checkpoints/32/model.pt",
+      "checkpoint_sha256": "61f3d496ec1953c9f552d410985395d0b1ab5ee15879060412b8f4b5a58a546a",
+      "step": 32
+    },
+    "64": {
+      "TUNE_PearsonDelta": 0.21114140828989336,
+      "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1/checkpoints/64/model.pt",
+      "checkpoint_sha256": "022d2227a5e4632a2f947eca166fe063fcd398545cdc411292e7bec4e6ffd2a2",
+      "step": 64
+    },
+    "8": {
+      "TUNE_PearsonDelta": 0.22450042330120373,
+      "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1/checkpoints/8/model.pt",
+      "checkpoint_sha256": "530ceb1e622f5979eea2b85a448aadff70f132b02ac41ecfcaea15a2407d10bd",
+      "step": 8
+    }
+  },
+  "production_promotion": false,
+  "selection": {
+    "HOLD_truth_opened": false,
+    "config": {
+      "FIT_correction_caveat": "Predicted controls; frozen shift ridge fitted on these FIT labels",
+      "HOLD": "previously observed development set; opened after this run TUNE freeze and replay",
+      "TUNE_teacher_identity": "unavailable: pinned teacher targets contain only FIT perturbations",
+      "arm": "early",
+      "checkpoint_steps": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "chunk_size": 32,
+      "correlation_space": "coefficient",
+      "loss_weights": {
+        "corr": 0.2,
+        "mse": 1.0,
+        "teacher": 0.2
+      },
+      "observer_timing": "step 0 before updates; subsequent scalar/trace metrics after the named update",
+      "optimizer": {
+        "gradient_clip": 5.0,
+        "lr": 0.001,
+        "name": "AdamW",
+        "weight_decay": 0.0001
+      },
+      "production_promotion": false,
+      "seed": 123460,
+      "selection": "maximum TUNE gene PearsonDelta among declared checkpoints; earliest step breaks ties",
+      "steps": 64,
+      "trace_steps": [
+        0,
+        8,
+        32,
+        64
+      ],
+      "training_unit": "one exact full-FIT update with complete query and donor gradients",
+      "variant": "teacher_0p2"
+    },
+    "initial_state_sha256": "e9b3117f27023d35471908a771c670d559a611ee9cce4a2030e782bcbca58709",
+    "selected": {
+      "TUNE_PearsonDelta": 0.22450042330120373,
+      "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201336754-1/checkpoints/8/model.pt",
+      "checkpoint_sha256": "530ceb1e622f5979eea2b85a448aadff70f132b02ac41ecfcaea15a2407d10bd",
+      "step": 8
+    },
+    "step": 8,
+    "variant": "teacher_0p2"
+  },
+  "terminal": {
+    "arm": "early",
+    "dimensions": {
+      "FIT": 1427,
+      "TUNE": 357,
+      "coefficients": 210,
+      "genes": 5000
+    },
+    "effective_weights": {
+      "coefficient_MSE": 1.0,
+      "coefficient_corr_loss": 0.2,
+      "teacher_identity": 0.2
+    },
+    "elapsed_seconds_this_invocation": 1673.7070322590007,
+    "evaluation": {
+      "fit": {
+        "available_subtotal": 0.09650671482086182,
+        "coefficient_RMSE": 0.11599476527198234,
+        "coefficient_row_correlation": 0.7538569569587708,
+        "donor_entropy": 5.330339431762695,
+        "gene_PearsonDelta": 0.4815414123848048,
+        "maximum_donor_weight_mean": 0.05722304433584213,
+        "projected_gene_row_correlation": 0.7063623666763306,
+        "raw": {
+          "coefficient_MSE": 0.013454785570502281,
+          "coefficient_corr_loss": 0.24614304304122925,
+          "projected_gene_corr_loss": 0.29363763332366943,
+          "teacher_identity": 0.16911661624908447
+        },
+        "response_subtotal": 0.06268339417874813,
+        "teacher_cosine": 0.8308833837509155,
+        "total": 0.09650671482086182,
+        "weighted": {
+          "coefficient_MSE": 0.013454785570502281,
+          "coefficient_corr_loss": 0.04922860860824585,
+          "teacher_identity": 0.0338233232498169
+        }
+      },
+      "tune": {
+        "available_subtotal": 0.1489562839269638,
+        "coefficient_RMSE": 0.167157258881687,
+        "coefficient_row_correlation": 0.39492636919021606,
+        "donor_entropy": 5.86418342590332,
+        "gene_PearsonDelta": 0.21114140828989336,
+        "maximum_donor_weight_mean": 0.0264736358076334,
+        "projected_gene_row_correlation": 0.3862965703010559,
+        "raw": {
+          "coefficient_MSE": 0.027941549196839333,
+          "coefficient_corr_loss": 0.6050736308097839,
+          "projected_gene_corr_loss": 0.6137034296989441,
+          "teacher_identity": null
+        },
+        "response_subtotal": 0.14895627535879613,
+        "teacher_cosine": null,
+        "total": null,
+        "weighted": {
+          "coefficient_MSE": 0.027941549196839333,
+          "coefficient_corr_loss": 0.1210147261619568,
+          "teacher_identity": null
+        }
+      }
+    },
+    "github_sha": "cd20ba4246859dd3b4b574d8f784975fde615ca0",
+    "observer_timing": "post_update",
+    "optimizer_update": {
+      "clip_multiplier": 1.0,
+      "coefficient_MSE": 0.013495356775820255,
+      "coefficient_corr_loss": 0.24701356887817383,
+      "gradient_group_norms": {
+        "blocks": 0.01480382265877112,
+        "fusion": 0.014299344358856042,
+        "identity_scale": 0.00021457991606500047,
+        "intervention": 0.012199004270563989,
+        "layers": 0.0023901845944504334,
+        "read_control": 4.641912025558207e-05,
+        "read_node": 0.004392850008602281,
+        "read_output": 0.003075361754392057,
+        "student": 0.005020048473247023
+      },
+      "gradient_norm_after_clip": 0.02514273591042924,
+      "gradient_norm_before_clip": 0.025142734870314598,
+      "loss": 0.09726952016353607,
+      "optimizer_steps": 1,
+      "parameter_update_group_norms": {
+        "blocks": 0.14298968485355515,
+        "fusion": 0.019645114340449202,
+        "identity_scale": 0.0021015694099309106,
+        "intervention": 0.03251911225455602,
+        "layers": 0.23363911101681945,
+        "read_control": 0.025400633562384225,
+        "read_node": 0.026697755576643677,
+        "read_output": 0.026001268462670465,
+        "student": 0.0690498033085831
+      },
+      "parameter_update_norm": 0.28858798932271906,
+      "projected_gene_corr_loss": 0.29451948404312134,
+      "raw_terms": {
+        "coefficient_MSE": 0.013495356775820255,
+        "coefficient_corr_loss": 0.24701356887817383,
+        "projected_gene_corr_loss": 0.29451948404312134,
+        "teacher_identity": 0.17185723781585693
+      },
+      "teacher_identity": 0.17185723781585693,
+      "weighted_terms": {
+        "coefficient_MSE": 0.013495356775820255,
+        "coefficient_corr_loss": 0.049402713775634766,
+        "teacher_identity": 0.03437144756317139
+      }
+    },
+    "peak_GPU_GiB": 5.62716817855835,
+    "run_id": "36201336754",
+    "seed": 123460,
+    "step": 64,
+    "variant": "teacher_0p2"
+  }
+}
