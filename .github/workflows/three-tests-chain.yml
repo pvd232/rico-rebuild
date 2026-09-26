@@ -1,0 +1,36 @@
+name: Sequential crossfit capacity and budget tests
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/three-tests-chain.yml, tools/three_tests_chain.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  three-tests:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/three_tests/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Run the three fixed-budget tests in order
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import sys; print(sys.executable)'
+          /home/machina/rico/.venv/bin/python -u tools/three_tests_chain.py --out "$OUT" --steps 32
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/**/*hold_scores.npz
+            tools/three_tests_chain.py
+          if-no-files-found: error
