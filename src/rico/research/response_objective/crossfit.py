@@ -60,10 +60,12 @@ def crossfit_predictions(x: Tensor, y: Tensor, penalty: Tensor) -> dict[str, Ten
     fold_numpy[permutation] = np.arange(len(x)) % 5
     folds = torch.from_numpy(fold_numpy).to(x.device)
     oof = torch.empty_like(y)
+    fold_predictions = []
     for fold in range(5):
         train = folds != fold
         b, mx, my, _ = ridge_fit(x[train], y[train], penalty)
         oof[~train] = (x[~train] - mx) @ b + my
+        fold_predictions.append((x - mx) @ b + my)
     errors = []
     for index in (int(leverage.argmin()), int(leverage.argmax())):
         train = torch.arange(len(x), device=x.device) != index
@@ -75,6 +77,7 @@ def crossfit_predictions(x: Tensor, y: Tensor, penalty: Tensor) -> dict[str, Ten
         "fitted": fitted,
         "loo": loo,
         "fivefold": oof,
+        "fold_predictions": torch.stack(fold_predictions),
         "folds": folds,
         "leverage": leverage,
         "beta": beta,
@@ -228,6 +231,10 @@ def prepare_query_features(
         out / "crossfit_features.npz",
         **{name: value.numpy() for name, value in features.items()},
         fold_assignment=result["folds"].cpu().numpy(),
+        fold_donor_families=np.asarray(
+            1.4 * (result["fold_predictions"].cpu().numpy() - fit_mean) / fit_scale,
+            np.float32,
+        ),
         leverage=result["leverage"].cpu().numpy(),
         target_basis=basis,
         target_mean=target_mean,

@@ -237,6 +237,10 @@ def test_ridge_crossfit_excludes_own_response() -> None:
     assert not torch.allclose(old["fitted"][3], new["fitted"][3])
     torch.testing.assert_close(old["loo"][3], new["loo"][3], atol=1e-10, rtol=1e-10)
     fold = old["folds"] == old["folds"][3]
+    held = int(old["folds"][3])
+    torch.testing.assert_close(
+        old["fold_predictions"][held], new["fold_predictions"][held], atol=0, rtol=0
+    )
     torch.testing.assert_close(
         old["fivefold"][fold], new["fivefold"][fold], atol=0, rtol=0
     )
@@ -330,3 +334,44 @@ def test_gradient_accounting_rejects_missing_active_term(
             None,
             LossWeights(matched_gene_mse=2.3),
         )
+
+
+def test_fold_similarity_matches_explicit_rows_and_gradients() -> None:
+    """Fold-conditioned donor scores and gradients equal an explicit per-query loop."""
+    from rico.research.response_objective.study import fold_similarity
+
+    torch.manual_seed(311)
+    query = torch.randn(7, 4, dtype=torch.float64, requires_grad=True)
+    keys = torch.randn(21, 4, dtype=torch.float64, requires_grad=True)
+    assignment = torch.arange(7) % 3
+    actual = fold_similarity(query, keys, assignment)
+    banks = keys.reshape(3, 7, 4)
+    expected = torch.stack([query[i] @ banks[assignment[i]].T for i in range(7)])
+    torch.testing.assert_close(actual, expected, rtol=1e-12, atol=1e-12)
+    probe = torch.randn_like(actual)
+    left = torch.autograd.grad((actual * probe).sum(), (query, keys), retain_graph=True)
+    right = torch.autograd.grad((expected * probe).sum(), (query, keys))
+    for a, b in zip(left, right):
+        torch.testing.assert_close(a, b, rtol=1e-12, atol=1e-12)
+
+
+def test_fold_donor_routing_only_changes_training_keys() -> None:
+    """Fold-specific donor features never replace the inference donor bank."""
+    from rico.research.response_objective.study import feature_arm
+
+    data = fixture_data()
+    data["query_family_by_arm"] = {
+        "both": data["family_fit"],
+        "baseline": data["family_fit"],
+    }
+    data["fold_donor_by_arm"] = {"both": torch.randn(2, 5, 64)}
+    data["query_fold_assignment"] = torch.arange(5) % 2
+    altered = feature_arm(data, "both")
+    assert "fold_donor_family" not in feature_arm(altered, "baseline")
+    model, key = HopfieldEncoder(192, 16, 8), torch.randn(5, 64)
+    _, fit_nodes = forward_trace(model, altered, key, "fit")
+    assert fit_nodes["key_input"].shape == (10, 192)
+    original, _ = forward_trace(model, data, key, "tune")
+    changed, tune_nodes = forward_trace(model, altered, key, "tune")
+    assert tune_nodes["key_input"].shape == (5, 192)
+    torch.testing.assert_close(original, changed, rtol=0, atol=0)

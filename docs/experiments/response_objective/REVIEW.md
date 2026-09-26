@@ -162,3 +162,24 @@ Float64 tests verify algebra at 1e-10 and a deliberately missing active MSE grad
 must fail. This is not permission to loosen prediction replay or ignore a term.
 The exact new source/test diff was inspected. Fourteen focused tests and the
 three-seed baseline replay remain gates; static checks are rerun before dispatch.
+
+## Fold-consistent donor-feature review
+
+Base c333a5f. Scope: fold_bank.py, fold-bank outputs in crossfit.py, score routing
+in study.py, two new tests and an extended target-mutation counterexample.
+Training queries retain the exact Stage 3 five-fold features. Only donor Family64
+is conditioned on the query's fold. The same encoder processes all folds; TUNE
+and HOLD still use the all-FIT donor bank. No fold predictor is averaged at inference.
+
+The explicit-row test checks reordered folded scores and their derivatives in
+float64. Target mutation must leave the entire held-fold-generated donor bank
+unchanged. Another test checks that folded keys exist only on the FIT path and
+that switching back to a control arm removes the folded override. Self masking
+still happens before both training and calibrated softmax/temperature calculations.
+
+P1 documentation repaired before submission: the previous query-only docstring
+and copied contract said donor features never change. Both now name the declared
+fold-bank intervention. Frozen response SVD and normalization remain explicit.
+All newly changed code and test definitions were inspected. Static checks pass;
+16 objective tests, exact three-seed parent replication, and 12 independent
+prediction replays remain the execution gate. No closed nested-pipeline claim.

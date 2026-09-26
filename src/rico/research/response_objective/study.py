@@ -210,11 +210,15 @@ def load_data(out: Path) -> dict[str, Any]:
         data["query_family_by_arm"] = {
             name: value.cuda() for name, value in data["query_family_by_arm"].items()
         }
+    if "fold_donor_by_arm" in data:
+        data["fold_donor_by_arm"] = {
+            name: value.cuda() for name, value in data["fold_donor_by_arm"].items()
+        }
     return data
 
 
 def feature_arm(data: dict[str, Any], name: str) -> dict[str, Any]:
-    """Override the FIT query only, never the donor identity or unseen queries."""
+    """Bind registered training query/donor features without changing unseen-query routes."""
     result = dict(data)
     if "query_family_by_arm" in data:
         result["query_family_fit"] = data["query_family_by_arm"][name]
@@ -223,7 +227,38 @@ def feature_arm(data: dict[str, Any], name: str) -> dict[str, Any]:
             torch.isfinite(replacement).all()
         ):
             raise ValueError("Query identity override is not aligned and finite")
+    if "fold_donor_by_arm" in data:
+        result.pop("fold_donor_family", None)
+    if name in data.get("fold_donor_by_arm", {}):
+        result["fold_donor_family"] = data["fold_donor_by_arm"][name]
+        bank = result["fold_donor_family"]
+        if bank.ndim != 3 or bank.shape[1:] != data["family_fit"].shape:
+            raise ValueError("Fold donor features must align with the FIT family bank")
+        if "query_fold_assignment" not in data or not bool(torch.isfinite(bank).all()):
+            raise ValueError("Missing fold assignment or nonfinite donor bank")
     return result
+
+
+def fold_similarity(
+    query: Tensor, keys: Tensor, assignment: Tensor | None = None
+) -> Tensor:
+    """Score each FIT query against donor identities generated without its fold."""
+    if assignment is None:
+        return query @ keys.T
+    if assignment.shape != (len(query),) or assignment.dtype != torch.long:
+        raise ValueError("Fold assignment must align with FIT queries")
+    folds = int(assignment.max()) + 1
+    if keys.shape[0] != folds * len(query) or int(assignment.min()) != 0:
+        raise ValueError("Fold-specific donor bank does not align")
+    bank = keys.reshape(folds, len(query), keys.shape[1])
+    pieces, indices = [], []
+    for fold in range(folds):
+        rows = torch.nonzero(assignment == fold).flatten()
+        if not len(rows):
+            raise ValueError("Every registered fold must have queries")
+        pieces.append(query.index_select(0, rows) @ bank[fold].T)
+        indices.append(rows)
+    return torch.cat(pieces).index_select(0, torch.cat(indices).argsort())
 
 
 def forward_trace(
@@ -233,7 +268,14 @@ def forward_trace(
     tracker = EncoderTrace(model)
     query_family = data.get("query_family_" + split, data["family_" + split])
     query_input = views(query_family).detach().requires_grad_(True)
-    key_input = views(data["family_fit"], key).detach().requires_grad_(True)
+    folded = data.get("fold_donor_family") if split == "fit" else None
+    assignment = data.get("query_fold_assignment") if folded is not None else None
+    if folded is None:
+        key_family, key_response = data["family_fit"], key
+    else:
+        key_family = folded.reshape(-1, 64)
+        key_response = key.repeat(len(folded), 1)
+    key_input = views(key_family, key_response).detach().requires_grad_(True)
     tracker.phase = "query"
     query_embedding = model(query_input)
     tracker.phase = "key"
@@ -250,7 +292,7 @@ def forward_trace(
     )
     for name, value in model.named_parameters():
         nodes["parameter." + name] = value
-    return query_embedding @ key_embedding.T, nodes
+    return fold_similarity(query_embedding, key_embedding, assignment), nodes
 
 
 def observe(
@@ -332,10 +374,17 @@ def predict(
 ) -> Tensor:
     """Decode a query with the candidate's fixed donor features and selected policy."""
     queries = model(views(data.get("query_family_" + split, data["family_" + split])))
-    keys = model(views(data["family_fit"], key))
+    folded = data.get("fold_donor_family") if split == "fit" else None
+    assignment = data.get("query_fold_assignment") if folded is not None else None
+    if folded is None:
+        keys = model(views(data["family_fit"], key))
+    else:
+        keys = model(views(folded.reshape(-1, 64), key.repeat(len(folded), 1)))
+    similarity = fold_similarity(queries, keys, assignment)
+    if split == "fit":
+        similarity.fill_diagonal_(-1e9)
     return (
-        calibrated_weights(queries @ keys.T, policy) @ data["values"]
-        + data["shift_" + split]
+        calibrated_weights(similarity, policy) @ data["values"] + data["shift_" + split]
     )
 
 
