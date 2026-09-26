@@ -6,7 +6,7 @@ import zstandard
 from rico.experiments import direct_mil_gap as gap
 REV="a3c7405f375ba2f18f856fbfebe6480e98792df0"
 PREFIX="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z"
-TARGETS={"historical_student.npz":"1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5",
+TARGETS={"historical_initial.pt":"18e400e4f3d826608632daca9f0331ca9d07337c9a0dd06e1f38f04e63ab658e","historical_student.npz":"1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5",
          "historical_student_build.json":"1745fff6a2f9d19d5cfee752fd3fe39ca5f747e1ad4a5218c0bc098eb9d6a5c1"}
 CHUNK=8*1024*1024
 WORKERS=12

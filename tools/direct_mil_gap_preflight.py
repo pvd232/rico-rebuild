@@ -26,7 +26,7 @@ for n,v in (("delta",delta),("treated",delta+ctrl)):
           "after_gene_constant":float(abs(diff-diff.mean(0)).max())},flush=True)
 # Read only atlas var metadata through remote byte ranges; no treated-cell matrix.
 import requests,fsspec,h5py
-url="https://huggingface.co/datasets/pvd232/k562-gwps-raw/resolve/c4c0363249c7770a1e3e0bd4cfcf9cc51f5f09ee/data/raw/atlas/k562_gwps_essential_atlas_slim.h5ad"
+url="https://huggingface.co/datasets/pvd232/k562-gwps-raw/resolve/c4c0363249c7770a1e3e0bd4cfcf9cc51f5f09ee/k562_gwps_essential_atlas_slim.h5ad"
 response=requests.head(url,allow_redirects=True,timeout=90);response.raise_for_status()
 with fsspec.open(response.url,"rb",block_size=1024*1024).open() as source:
     with h5py.File(source,"r") as h5:
