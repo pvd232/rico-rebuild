@@ -1,0 +1,26 @@
+{
+  "parent_sha256": "c853ef2b5d1551776208b3881fd5c609cac0e883be68e17a3e0b240937d0f256",
+  "script_sha256": "7e9fd803fd5ce14fb19301e5f2e1468eff4f930aa7bf00bf833658e552054cf1",
+  "model_sha256": "94fb68e71e6be437279e532f1510a7235b25e6d1929c70adc4f3175628159c5e",
+  "source_data": {
+    "/home/machina/paper-reproductions-20260926/TxPert/cache/K562_single_cell_line/de_adata_test.h5ad": "d9a6e4ff52b97c97dfcaaf48869b0aa1476eb251fa427ee0240bd2dcee26da40",
+    "/home/machina/paper-reproductions-20260926/TxPert/cache/K562_single_cell_line/splits/train_test_split.pkl": "d05a0fe13bf24a4892a54ed8840d67c0a8322456e8a7ba50625b3ab0dd6f464c",
+    "/home/machina/paper-reproductions-20260926/TxPert/data/graphs/string/v11.5.parquet": "55d312f8d6186078eb00a7caf108ef731cd27aa08a5b48de59cd0333f0206404"
+  },
+  "seed": 123460,
+  "steps": 1024,
+  "batch": 64,
+  "sampling": "with replacement, same IDs and independent selector/dropout streams",
+  "optimizer": "fresh AdamW for both arms",
+  "learning_rate": 0.0001,
+  "weight_decay": 0.0001,
+  "selection": "native validation global-control MC64, fixed seed20260926",
+  "checkpoint_schedule": [
+    0,
+    256,
+    512,
+    1024
+  ],
+  "surface": "native NOT RICO",
+  "test_used": false
+}
