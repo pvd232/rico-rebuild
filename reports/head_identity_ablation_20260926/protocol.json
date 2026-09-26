@@ -1,0 +1,54 @@
+{
+  "baseline_gate": "Fresh4-head teacher and student must reproduce cached teacher keys and canonical scores",
+  "cell_input": "Original SVD64, same192-cell maximum and sampling",
+  "head_parameters": "All initial weights exactly equal; only Q/K/V partition and scale change",
+  "scope": "One factor at a time: head count with Family64; identity source with4 heads",
+  "seed": 123460,
+  "selection": "TUNE ranks all arms and each subpanel before HOLD labels are opened",
+  "specs": [
+    {
+      "arm": "heads4_family64",
+      "descriptor": "family64",
+      "heads": 4
+    },
+    {
+      "arm": "heads1_family64",
+      "descriptor": "family64",
+      "heads": 1
+    },
+    {
+      "arm": "heads2_family64",
+      "descriptor": "family64",
+      "heads": 2
+    },
+    {
+      "arm": "heads8_family64",
+      "descriptor": "family64",
+      "heads": 8
+    },
+    {
+      "arm": "heads4_control64",
+      "descriptor": "control64",
+      "heads": 4
+    },
+    {
+      "arm": "heads4_ppi112",
+      "descriptor": "ppi112",
+      "heads": 4
+    },
+    {
+      "arm": "heads4_graph_genept64",
+      "descriptor": "graph_genept64",
+      "heads": 4
+    },
+    {
+      "arm": "heads4_none",
+      "descriptor": "none",
+      "heads": 4
+    }
+  ],
+  "student": "Frozen176 layout and original aligned loss/scorer; retrained16 epochs at same seed",
+  "student_epochs": 16,
+  "teacher_budget": 40,
+  "teacher_selection": "Original FIT LOO rule, epochs1/5/10/...40"
+}

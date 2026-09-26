@@ -1,0 +1,54 @@
+{
+  "adaptation": "Historical sequential KNN-PPI operator with observed FIT response clamping, corrected spectral graph and current auxiliary response64; query-specific LOO hides each FIT query at every occurrence and from every KNN proxy; appended graph64 trained through Direct-MIL task loss. Not exact historical score replay.",
+  "arms": [
+    "graph",
+    "graph_text"
+  ],
+  "epochs": 8,
+  "files_sha256": {
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_graph_probe.py": "5b3c7a35163886fd370d070257a90a569221b9e96135fe968d84ccc33c63cc23",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "/home/machina/rico-controlstate-stopping-experiment/genept_text_probe/36149256095-1/text_preprocessing.npz": "930151262013722f71ecb707750d7c58a375da45202eae7336aaa7048d462c61",
+    "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/baseline.pt": "efd58eec8ed9755601363b3311542e880009588c482f576ce2682f980471dc47",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+    "/home/machina/rico/inputs/regenerated/gene_catalog.json": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
+    "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91"
+  },
+  "github_run_id": "36151406822",
+  "github_sha": "8899ac19e9d5365b5c2859dce7af6fe9ad1e4b21",
+  "gpu": "NVIDIA L4",
+  "graph": {
+    "alpha_init": 0.38,
+    "family64_is_frozen_in_sample_fit": true,
+    "fit_query_response_excluded_all_local_seeds": true,
+    "knn_k": 16,
+    "knn_temperature": 0.18,
+    "observed_fit_nodes_clamped_except_query": true,
+    "power": 0.35,
+    "ppi_k": 4,
+    "steps": 2,
+    "text_added_only_to_unknown_node_seeds": true,
+    "unknown_nodes_use_knn_proxy": true
+  },
+  "inference": {
+    "family_weight": 4.0,
+    "support": "all FIT",
+    "temperature": 0.2
+  },
+  "limitation": "Exclusion removes direct response seed leakage; frozen supervised Family64/shared response projection still fit on all FIT. PRESS is tested separately.",
+  "response_decoder_changed": false,
+  "shift_penalty": 1000.0,
+  "teacher_retrained": false,
+  "training": {
+    "family_weight": 0.0,
+    "loss": "coeff_MSE + .2*(1-coeff_corr) + 1-cos_identity",
+    "temperature": 0.06
+  }
+}
