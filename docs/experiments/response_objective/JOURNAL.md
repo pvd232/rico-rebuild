@@ -478,3 +478,34 @@ Next acceptance criterion, not an executed new experiment: retain macro PD but
 require predeclared response-strength strata and fresh internal validation to
 expose strong-response losses. Do not choose evaluation weights using HOLD or
 route inference using an unseen perturbation's observed response magnitude.
+
+## J017 — registered radial-gradient intervention and validation membership audit
+
+Base revision f0e15b0. This is a standalone asymmetric Hopfield experiment with
+observed-effect SVD64 keys, fixed cleaned Family64, and the Stage 4 decoded-effect
+Pearson teacher. Stage 4 run 36203989308 supplies the fixed dataset and MSE weight.
+Rebuild KL-only and stronger-MSE trajectories for seeds 123457/123458/123459,
+180 updates, unchanged optimizer, clipping and TUNE selection. Require exact parent
+selected weights and policy before interpreting the interventions.
+
+At updates 30, 60 and 120 of each reference trajectory, fork identical model and
+AdamW states. Compare full KL+MSE, removal of the radial expression cotangent,
+full MSE scaled to the blocked MSE parameter-gradient norm, and a full-objective
+step with its actual parameter-update norm matched to the blocked step by LR.
+The latter is a distinct diagnostic control, not the unchanged-KL-gradient control.
+Log actual donor probability changes, average donor radius, cancellation/coherence,
+matched Pearson and global Pearson on FIT/TUNE. The ordinary five-term ledger and
+radial/angular/mean activation and parameter derivatives are retained every epoch.
+
+Gate registered before fitting: average strongest-quartile actual matched TUNE PD
+improvement of radial blocking over EACH control must exceed 1e-7, and be positive
+in at least two of three seeds. Strength cutoffs use original FIT global-response
+norms. A passing gate triggers no-radial and MSE-norm-matched 180-update trajectories.
+This is a small-effect screening gate, not a statistical proof of the mechanism.
+An independent amplitude-head experiment remains conditional on trajectory evidence.
+
+The released TxPert manifest at 3e1d8ac5 has 82 validation names. Exact suffix-only
+mapping gives 45 current FIT, 15 TUNE, and 22 HOLD names. Hence the stated 1702/82/273
+split is not admissible while preserving current HOLD. Both native-82 selection-only
+and expanded-FIT arms stop at this membership gate, not at a tool-access gate.
+A new benchmark membership requires an explicit decision; no replacement set is invented.

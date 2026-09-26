@@ -286,3 +286,33 @@ for adaptive research history. No claim that uniform amplitude shrinkage alone
 explains a Pearson-score change is supported. No broader GNN causal diagnosis is
 approved by this comparison. New journal/equation prose and copies of verified
 receipts do not alter the code or inputs that passed either execution gate.
+
+## Radial intervention review — base f0e15b0, J017 working-tree candidate
+
+Scope: radial_geometry.py, radial_study.py, test_radial_intervention.py, the new
+registered workflow case, the pinned validation manifest, and J017/theory entries.
+This is implementing-assistant review, not a second independent reviewer.
+
+Invariants reviewed: observed-effect keys and fixed donor values remain distinct;
+MSE derivatives include both mean reductions; mean/radial/angular sum to the full
+cotangent; removing radial cannot remove KL or the mean/angular MSE contribution;
+TUNE never supplies a routed optimizer gradient; forks isolate AdamW moments and
+step counts; the original validation grid is unchanged; reference selected weights
+and policies must reproduce the parent exactly; HOLD labels follow frozen choices.
+
+P1 scientific boundary: native validation82 overlaps current HOLD in 22 names.
+Closed for this implementation by a persisted blocked status without reallocating
+any IDs. The proposed native-82 training arms remain blocked pending a new split
+contract; collecting metadata is not permission to repurpose HOLD responses.
+P1 derivative interpretation: differentiating a radial-error scalar would not
+remove the radial cotangent of full MSE. Fixed by the stopped local linear term;
+forward-value and explicit derivative tests cover the distinction.
+P2 optimizer confound: equal raw gradient norms do not imply equal AdamW updates.
+Addressed by retaining the MSE-gradient-norm control AND a separately named actual
+update-norm control. Deep copies and fresh-process fork replays test state isolation.
+P2 zero-radius singularity: retain the centered gradient with zero radial projection.
+The constant-prediction counterexample is included in focused tests.
+
+Local Ruff formatting/lint and syntax checks pass. Runtime tests, Pyright, exact
+parent replication and numerical replays are mandatory Actions gates before any
+result is accepted. No approval of an empirical mechanism follows from those checks.

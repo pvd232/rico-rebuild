@@ -167,3 +167,32 @@ Every response-supervised feature transformation is refitted on inner training.
 Zero-shift global and actual matched-target PD are distinguished explicitly. A
 confirmation fold's actual response norm labels diagnostic strata only after
 predictions are frozen; it never becomes an inference-time feature or loss weight.
+
+## Radial routing: exact forward scalar, deliberately changed derivative
+
+For N queries and G genes, x=P V and g=2(x-y)/(N G). Let x0 subtract each
+prediction's gene mean and u=x0/||x0||. Split g into g_mean, g_radial and g_angular:
+g_mean=row_mean(g), g_radial=<g-g_mean,u>u, g_angular=g-g_mean-g_radial.
+These are cotangents at the current prediction, not three independent scalar losses.
+At exactly zero prediction radius, radial=0 and the remaining centered gradient is
+retained. mse_components implements this convention without changing the target.
+
+dL/d(logits)_ij = P_ij [g_i dot V_j - g_i dot x_i]. Similarity gradients additionally
+divide by the training temperature .041. Tests include FIT self-donor masking.
+The mean of raw gene MSE equals mean-error squared plus (r-a)^2/G plus
+2(ra-x0 dot y0)/G. Donor diagnostics obey r=(sum_j P_ij ||H V_j||)*coherence.
+H centers across genes, not perturbations or response-coefficient coordinates.
+
+The no-radial backward scalar is L_full-lambda*(<x,stopgrad(g_radial)>
+-stopgrad(<x,stopgrad(g_radial)>)). Its numerical forward value remains L_full;
+its derivative is intentionally not the derivative of that reported ordinary MSE.
+The norm-matched control scales only the MSE gradient by
+||J^T(g_mean+g_angular)||/||J^T g||, computed from FIT and detached. This can exceed
+one because parameter-space components can oppose; it is not clipped silently.
+The separate actual-step-norm control changes the full step learning rate after
+measuring cloned AdamW updates. Record both controls rather than equating norms.
+
+routed_state retains the ordinary five-term graph ledger and separately verifies
+the actually applied vector field. train_arm updates from FIT only. local_panel
+uses TUNE solely to evaluate identical-state forks; benchmark HOLD is scored only
+after selections and the local gate are frozen. verify replays the saved forks.
