@@ -29,7 +29,8 @@ jobs:
       - name: Reconstruct both truth matrices with verified axes
         run: |
           PRIOR=/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36276785167-1/reconstruction
-          if test -f "$PRIOR/runner_verification.json"; then
+          # QC replay also needs the normalized source; rebuild after temporary caches are cleared.
+          if test -f "$PRIOR/runner_verification.json" && test -f /dev/shm/direct_mil_truth/historical_atlas.h5ad; then
             mkdir -p "$OUT"
             cp -a "$PRIOR" "$OUT/reconstruction"
           else
