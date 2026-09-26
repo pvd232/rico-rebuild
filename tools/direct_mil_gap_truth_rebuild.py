@@ -80,7 +80,7 @@ def main(args):
     old_genes={str(g):i for i,g in enumerate(old_var["gene_id"])}
     ci=np.array([current_genes[g] for g in truth["response_gene_ids"].astype(str)])
     oi=np.array([old_genes[g] for g in truth["response_gene_ids"].astype(str)])
-    assert np.array_equal(old_var.iloc[oi]["gene_name"].astype(str),oldtruth["genes_hvg"].astype(str))
+    assert np.array_equal(old_var.index[oi].astype(str),oldtruth["genes_hvg"].astype(str))
     current_encoded=np.array([labels[str(p)] for p in current_obs["gene"].astype(str)])
     old_encoded=np.array([labels[str(p)] for p in old_obs["gene"].astype(str)])
     qc=old_obs["qc_pass_minimal"].to_numpy(bool)

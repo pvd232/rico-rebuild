@@ -8,7 +8,6 @@ from rico.experiments import direct_mil_gap_readout as ro
 from rico.domain.atlas import _mad_bounds,_mitochondrial_gene_mask,_normalize_log1p
 from direct_mil_gap_truth_rebuild import sha,write,summarize
 
-RECON=gap.ROOT/"36276254853-1"
 GCS="gs://mantra-mlfg-prod-uscentral1-8e7a/rico_gap_inputs/20260926/truth_audit/"
 def ensure(name,path,expected):
     if not path.exists():subprocess.run(["gcloud","storage","cp",GCS+name,str(path)],check=True)
@@ -17,6 +16,7 @@ def ensure(name,path,expected):
 def main(args):
     assert os.environ.get("GITHUB_ACTIONS") and platform.node()=="mantra-rico-l4-regular-2"
     args.out.mkdir(parents=True,exist_ok=False)
+    RECON=args.reconstruction
     reconstruction=json.loads((RECON/"truth_reconstruction.json").read_text())
     cache=gap.ROOT/"truth_inputs"
     qcpath=cache/"cell_qc.json"
@@ -122,4 +122,4 @@ def main(args):
     write(args.out/"runner_verification.json",{"verified":True,"exact_QC_mask_replay":True,
         "scope":"Raw normalization and QC provenance; fixed-prediction truth counterfactuals","github_run_id":os.environ["GITHUB_RUN_ID"]})
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);main(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);p.add_argument("--reconstruction",type=Path,required=True);main(p.parse_args())
