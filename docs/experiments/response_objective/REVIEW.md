@@ -413,3 +413,17 @@ The positive effect occurs in all three seeds, but the larger canonical-seed eff
 is reported rather than hidden. Means in the results are means of per-seed scores.
 The exclusion explanation records direct source filters and the 1,092 count, while
 not attributing every omitted gene to a failed criterion without the source table.
+
+### Released-733 loss panel review (J024)
+
+Code review checks: reused prepared input hash and parent summary verification;
+disjoint axes and no held-out response tensor in training dictionary; source
+teacher-contract equality; initial-weights helper reused without changes; exact
+KL trained-weight/policy/prediction parity; identical seed initialization for all
+arms; same-state inherited gradient accounting; arm ranking frozen before test
+scoring; raw per-seed predictions scored before any across-seed averaging.
+Tests reject duplicate axes, test-response-bearing dictionaries, incorrect cohort
+size, altered control weights/policy, and nonzero paired differences for a noop.
+Local scoped Ruff/Pyright and 23 split/objective tests passed. Independent replay
+and original-L4 checks remain in the Actions gate. Review is by implementing
+assistant, not a claim of independent human/second-agent approval.

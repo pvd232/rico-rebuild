@@ -686,3 +686,21 @@ includes all prescribed supervised refits and additional donors, not only memory
 33 focused tests plus four graph-invariant tests passed; scoped lint/type gates
 passed. Six selected matrices replay bitwise. Cloud snapshot a88683ece363863e30752884d403af356ce6e9e9912702e90e31edeb1589500c has 70 verified files.
 Report and exact memberships/results: PAPER_SPLITS.md and paper_splits/expanded_training/.
+
+## J024 — registered KL plus MSE on the frozen released 733/82/272 split
+
+Reuse the verified prepared dataset from run 36274213230; no upstream rebuilding
+or expanded-training members. Nine fits: KL-only and the two existing MSE-strength
+recipes (initial canonical-FIT MSE parameter-gradient norm 0.1 or 1.0 times KL),
+each with seeds 123457/123458/123459 and 180 updates. Recalibrate scalar weights
+on the 733 FIT rows only, then freeze across epochs/seeds; do not silently transfer
+the numerical lambdas from the 1427-donor experiment. Use the exact saved decoded
+Pearson teacher, observed-effect keys, Family64, shifts, validation selection grid.
+Require the KL control to reproduce saved weights, policy and both prediction
+matrices exactly before accepting an MSE comparison. Rank arms on validation only;
+score the unchanged 272 test rows after all selections. Retain the full same-state
+FIT/TUNE loss and gradient ledger. Report all seed scores and paired changes.
+Optional response-strength summaries use global-delta L2 quartiles fitted on
+released FIT, as descriptive diagnostics rather than selection inputs.
+Separately authenticate GEARS paper-era test memberships; neither equal counts
+nor common preprocessing establishes equality of perturbation identifiers.
