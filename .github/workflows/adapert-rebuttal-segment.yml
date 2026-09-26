@@ -49,11 +49,11 @@ jobs:
           test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" || exit 4
           "$ROOT/env/bin/python" -m pytest -q tools/paper_reproduction/tests/test_rebuttal_source.py
           mkdir -p "$ROOT/rebuttal_source/$EXPERIMENT/$SCOPE"
-          timeout --signal=TERM --kill-after=30 510 "$ROOT/env/bin/python" -u -m tools.paper_reproduction.rebuttal_source.train --root "$ROOT" --experiment "$EXPERIMENT" --scope "$SCOPE" --steps "$STEPS" --seconds 400 2>&1 | tee "$ROOT/rebuttal_source/$EXPERIMENT/$SCOPE/${{ github.run_id }}.log"
+          timeout --signal=TERM --kill-after=30 510 "$ROOT/env/bin/python" -u -m tools.paper_reproduction.rebuttal_source.train --root "$ROOT" --experiment "$EXPERIMENT" --scope "$SCOPE" --steps "$STEPS" --seconds 400 2>&1 | tee "$ROOT/rebuttal_source/$EXPERIMENT/$SCOPE/${{ github.run_id }}_attempt${{ github.run_attempt }}.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: adapert-rebuttal-segment-${{ github.run_id }}
+          name: adapert-rebuttal-segment-${{ github.run_id }}-attempt${{ github.run_attempt }}
           path: |
             /home/machina/paper-reproductions-20260926/rebuttal_source/${{ env.EXPERIMENT }}/${{ env.SCOPE }}/*.json
-            /home/machina/paper-reproductions-20260926/rebuttal_source/${{ env.EXPERIMENT }}/${{ env.SCOPE }}/${{ github.run_id }}.log
+            /home/machina/paper-reproductions-20260926/rebuttal_source/${{ env.EXPERIMENT }}/${{ env.SCOPE }}/${{ github.run_id }}_attempt${{ github.run_attempt }}.log
