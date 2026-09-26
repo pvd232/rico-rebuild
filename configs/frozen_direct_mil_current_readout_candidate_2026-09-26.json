@@ -1,0 +1,96 @@
+{
+  "status": "separate experimental candidate; original frozen MIL unchanged",
+  "selected_arm": "direct_control_ridge",
+  "selection_metric": "TUNE PearsonDelta",
+  "source_commit": "bffc447afa67d652189461c5a347297726039889",
+  "github_run_id": "36280677658",
+  "seed": 123460,
+  "MIL_epoch": 16,
+  "frozen_MIL_config": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
+  "MIL_checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+  "population_contract": "historical_treated_current_controls_v1",
+  "TUNE_PD": 0.3633723629550096,
+  "HOLD_PD": 0.5848159132969847,
+  "HOLD_PD_original_current_truth": 0.5754061023382024,
+  "delta_HOLD_vs_same_population_baseline": 0.0007019552847322696,
+  "control_predictor": {
+    "input": "frozen current Family64",
+    "target": "current observed FIT control20",
+    "ridge_alpha": 100.0
+  },
+  "gene_shift": {
+    "fit_input": "current observed FIT control20",
+    "target": "current FIT gene_shift",
+    "ridge_alpha": 1000.0
+  },
+  "calibration": null,
+  "route_features": null,
+  "deployment": "Family64 -> control20 ridge -> gene-shift ridge; add to frozen decoded MIL coefficients",
+  "snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "0098625c8af7ea5e68ae8184c3e54b7af4e66a84d6daf957fdbc7bd36e2cde3a",
+    "workspace": "rico_rebuild"
+  },
+  "model_artifacts": {
+    "control_predictor": {
+      "path": "experiments/direct_mil_press_graph/36280677658/models/control_predictor.npz",
+      "sha256": "ed4af08872669055323e8b2cc3862692d028867e0010f4437f1465828653d994"
+    },
+    "gene_shift": {
+      "path": "experiments/direct_mil_press_graph/36280677658/models/direct_shift.npz",
+      "sha256": "6f55af57c629cdb890194718c64fe6fb3285ed8d3a3f4994c29e8946d3107996"
+    }
+  },
+  "hold_prediction": {
+    "path": "experiments/direct_mil_press_graph/36280677658/arms/direct_control_ridge/hold.npz",
+    "sha256": "14538a9f6b8a8099eed4ab9373960cc4159116b5ee214ea9682e2efd0a0f5136"
+  },
+  "legality": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_HOLD_control_deployment_route_identical": true,
+    "TUNE_used_for_selection_only": true,
+    "archived_learned_inputs_used": false,
+    "scope": "New fitting process; immutable labels materialized separately and baseline replay is an explicit prior gate",
+    "upstream_strict_certified": true
+  },
+  "fresh_process_replay_max_error": 0.0,
+  "validation_scope": "canonical seed only; not a three-seed gain estimate",
+  "population_manifest": {
+    "contract": "historical_treated_current_controls_v1",
+    "current_control_cells": 10576,
+    "files": [
+      {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/fit.npz",
+        "rows": 1427,
+        "sha256": "f0e3aa5cb5ef09dd4be7b7a217c6146b9d0c01870e6355ea99a39ed17c59205f",
+        "split": "fit"
+      },
+      {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/tune.npz",
+        "rows": 357,
+        "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161",
+        "split": "tune"
+      },
+      {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/hold.npz",
+        "rows": 273,
+        "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3",
+        "split": "hold"
+      }
+    ],
+    "historical_treated_cells": 299694,
+    "label_materialization_only": true,
+    "no_model_access_or_selection": true,
+    "run_id": "36280677658",
+    "source_commit": "bffc447afa67d652189461c5a347297726039889",
+    "source_counterfactual_sha256": "c3ffea909d91b41188ae5dbe892e71fbc50119b97eb5d69ebc80e5d224f96780",
+    "source_means_sha256": "086dd5f0e93b1db8d80b45d7402786ac66a58c97c1183959d3a045faec412cc0",
+    "source_viper_revision": "daa91e19024e9444104241ec6727e6db22143ed056fbbb2fc92bb6bd6b881e69",
+    "user_authorized": true
+  }
+}
