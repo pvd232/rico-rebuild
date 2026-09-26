@@ -1,8 +1,5 @@
 name: AdaPert author-rebuttal source reconstruction segment
 on:
-  push:
-    branches: [experiment/paper-reproduction-20260926]
-    paths: [.github/workflows/adapert-rebuttal-segment.yml]
   workflow_dispatch:
     inputs:
       experiment:
@@ -23,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   segment:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 10
     env:
