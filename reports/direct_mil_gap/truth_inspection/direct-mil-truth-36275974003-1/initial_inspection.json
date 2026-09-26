@@ -1,0 +1,384 @@
+{
+  "github_run_id": "36275974003",
+  "source_commit": "d39d25636184412b203ba7070647482e906b7a3e",
+  "inputs": {
+    "current": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz",
+      "sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+      "arrays": {
+        "counts_fit": {
+          "shape": [
+            1427
+          ],
+          "dtype": "int64",
+          "min": 5.0,
+          "max": 1965.0,
+          "mean": 138.15767344078486
+        },
+        "counts_hold": {
+          "shape": [
+            273
+          ],
+          "dtype": "int64",
+          "min": 24.0,
+          "max": 972.0,
+          "mean": 163.58608058608058
+        },
+        "counts_tune": {
+          "shape": [
+            357
+          ],
+          "dtype": "int64",
+          "min": 4.0,
+          "max": 726.0,
+          "mean": 139.43977591036415
+        },
+        "global_delta_fit": {
+          "shape": [
+            1427,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.8411903381347656,
+          "max": 2.1704628467559814,
+          "mean": 0.002308265771716833
+        },
+        "global_delta_hold": {
+          "shape": [
+            273,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.6149520874023438,
+          "max": 1.8596367835998535,
+          "mean": 0.004045797977596521
+        },
+        "global_delta_tune": {
+          "shape": [
+            357,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.6461541652679443,
+          "max": 2.472939968109131,
+          "mean": 0.0022934647276997566
+        },
+        "perts_fit": {
+          "shape": [
+            1427
+          ],
+          "dtype": "<U10",
+          "head": [
+            "ZNF687",
+            "RPS3A",
+            "RBBP6",
+            "PELP1",
+            "SMC4",
+            "GTF3A",
+            "PSMD8",
+            "CDIPT"
+          ]
+        },
+        "perts_hold": {
+          "shape": [
+            273
+          ],
+          "dtype": "<U11",
+          "head": [
+            "ACTR8",
+            "ALG13",
+            "ANKRD11",
+            "AP2S1",
+            "ARGLU1",
+            "ARIH1",
+            "ARPC4",
+            "ATP6AP1"
+          ]
+        },
+        "perts_tune": {
+          "shape": [
+            357
+          ],
+          "dtype": "<U9",
+          "head": [
+            "GUCD1",
+            "MRPL20",
+            "NAA50",
+            "EXOSC8",
+            "CSE1L",
+            "PSMD9",
+            "TMEM199",
+            "CENPH"
+          ]
+        },
+        "response_gene_ids": {
+          "shape": [
+            5000
+          ],
+          "dtype": "<U15",
+          "head": [
+            "ENSG00000237491",
+            "ENSG00000188290",
+            "ENSG00000187608",
+            "ENSG00000176022",
+            "ENSG00000131584",
+            "ENSG00000162576",
+            "ENSG00000221978",
+            "ENSG00000224870"
+          ]
+        }
+      }
+    },
+    "historical": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/historical_inputs/historical_hold_truth.npz",
+      "sha256": "30ab233c4563a27afbb8680ca44ead200db1066da1cb6a64c0f7496e8adf1585",
+      "arrays": {
+        "genes_hvg": {
+          "shape": [
+            5000
+          ],
+          "dtype": "object",
+          "head": [
+            "LINC01409",
+            "HES4",
+            "ISG15",
+            "B3GALT6",
+            "ACAP3",
+            "MXRA8",
+            "CCNL2",
+            "MRPL20-AS1"
+          ]
+        },
+        "perts_hold": {
+          "shape": [
+            273
+          ],
+          "dtype": "object",
+          "head": [
+            "ACTR8",
+            "ALG13",
+            "ANKRD11",
+            "AP2S1",
+            "ARGLU1",
+            "ARIH1",
+            "ARPC4",
+            "ATP6AP1"
+          ]
+        },
+        "delta_all_hold": {
+          "shape": [
+            273,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.619143009185791,
+          "max": 1.9168224334716797,
+          "mean": 0.002824370749294758
+        },
+        "valid_all_hold": {
+          "shape": [
+            273
+          ],
+          "dtype": "bool",
+          "min": 1.0,
+          "max": 1.0,
+          "mean": 1.0
+        },
+        "hold_counts": {
+          "shape": [
+            273
+          ],
+          "dtype": "int64",
+          "min": 27.0,
+          "max": 992.0,
+          "mean": 169.2087912087912
+        },
+        "matched_ctrl_mean_hold": {
+          "shape": [
+            273,
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.02187320962548256,
+          "max": 5.461864471435547,
+          "mean": 0.36293506622314453
+        },
+        "train_ctrl_mean": {
+          "shape": [
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.02187320962548256,
+          "max": 5.461864471435547,
+          "mean": 0.36293506622314453
+        },
+        "global_ctrl_mean": {
+          "shape": [
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.02187320962548256,
+          "max": 5.461864471435547,
+          "mean": 0.36293506622314453
+        }
+      }
+    },
+    "historical_fit_tune": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/historical_inputs/historical_fit_tune_truth.npz",
+      "sha256": "4df4d1fd20e26f43a19c2108d6432a8597aecaee99838af09eed91f178cde5b3",
+      "arrays": {
+        "genes_hvg": {
+          "shape": [
+            5000
+          ],
+          "dtype": "object",
+          "head": [
+            "LINC01409",
+            "HES4",
+            "ISG15",
+            "B3GALT6",
+            "ACAP3",
+            "MXRA8",
+            "CCNL2",
+            "MRPL20-AS1"
+          ]
+        },
+        "perts_fit": {
+          "shape": [
+            1427
+          ],
+          "dtype": "object",
+          "head": [
+            "ZNF687",
+            "RPS3A",
+            "RBBP6",
+            "PELP1",
+            "SMC4",
+            "GTF3A",
+            "PSMD8",
+            "CDIPT"
+          ]
+        },
+        "delta_all_fit": {
+          "shape": [
+            1427,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.8010568618774414,
+          "max": 2.083669424057007,
+          "mean": 0.0017206078628078103
+        },
+        "valid_all_fit": {
+          "shape": [
+            1427
+          ],
+          "dtype": "bool",
+          "min": 1.0,
+          "max": 1.0,
+          "mean": 1.0
+        },
+        "fit_counts": {
+          "shape": [
+            1427
+          ],
+          "dtype": "int64",
+          "min": 5.0,
+          "max": 1996.0,
+          "mean": 141.93202522775053
+        },
+        "matched_ctrl_mean_fit": {
+          "shape": [
+            1427,
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.017534039914608,
+          "max": 5.515410900115967,
+          "mean": 0.36274999380111694
+        },
+        "perts_tune": {
+          "shape": [
+            357
+          ],
+          "dtype": "object",
+          "head": [
+            "GUCD1",
+            "MRPL20",
+            "NAA50",
+            "EXOSC8",
+            "CSE1L",
+            "PSMD9",
+            "TMEM199",
+            "CENPH"
+          ]
+        },
+        "delta_all_tune": {
+          "shape": [
+            357,
+            5000
+          ],
+          "dtype": "float32",
+          "min": -2.6434075832366943,
+          "max": 2.2682242393493652,
+          "mean": 0.0017928393790498376
+        },
+        "valid_all_tune": {
+          "shape": [
+            357
+          ],
+          "dtype": "bool",
+          "min": 1.0,
+          "max": 1.0,
+          "mean": 1.0
+        },
+        "tune_counts": {
+          "shape": [
+            357
+          ],
+          "dtype": "int64",
+          "min": 5.0,
+          "max": 735.0,
+          "mean": 142.75350140056022
+        },
+        "matched_ctrl_mean_tune": {
+          "shape": [
+            357,
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.01900906302034855,
+          "max": 5.489132881164551,
+          "mean": 0.36280083656311035
+        },
+        "train_ctrl_mean": {
+          "shape": [
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.02187320962548256,
+          "max": 5.461864471435547,
+          "mean": 0.36293506622314453
+        },
+        "global_ctrl_mean": {
+          "shape": [
+            5000
+          ],
+          "dtype": "float32",
+          "min": 0.02187320962548256,
+          "max": 5.461864471435547,
+          "mean": 0.36293506622314453
+        },
+        "baseline_contract": {
+          "shape": [
+            1
+          ],
+          "dtype": "object",
+          "value": [
+            "ctrl19_ot_matched_control_log1p_cp10k"
+          ]
+        }
+      }
+    }
+  }
+}
