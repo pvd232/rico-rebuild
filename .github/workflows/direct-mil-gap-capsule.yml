@@ -1,5 +1,8 @@
 name: Direct MIL baseline and result artifact capsule
 on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths: [.github/workflows/direct-mil-gap-capsule.yml]
   workflow_dispatch:
 permissions:
   contents: read
