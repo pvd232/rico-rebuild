@@ -1,0 +1,366 @@
+{
+  "ready": true,
+  "host": "mantra-rico-l4-regular-2",
+  "python": "3.12.13",
+  "torch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "gpu": "NVIDIA L4",
+  "archives": [
+    {
+      "name": "Readme.md",
+      "bytes": 987,
+      "sha256": "923d60e9198720d911022679df7ce49e46f753621dcce9e27d7217a6b16d844b",
+      "provider_checksum": "md5:f8fe2673462f5be4a818f17d38231a9d"
+    },
+    {
+      "name": "checkpoints.zip",
+      "bytes": 291708781,
+      "sha256": "11f59b13faf4b56cd8246ad95c6fa8f7da26df1ff20230ca077d6db2631a9273",
+      "provider_checksum": "md5:4058d19e14882a3bd2545b1512f1acde"
+    },
+    {
+      "name": "K562_single_cell_line.zip",
+      "bytes": 678058077,
+      "sha256": "1145286bf8c0fb45bf3e77c0eca3448250652a29aff540b03e8c915933d0ee43",
+      "provider_checksum": "md5:6be4c8239fd7e6b70d2ffe7b80c3c7bc"
+    }
+  ],
+  "cache_files": [
+    {
+      "path": "checkpoints.zip",
+      "bytes": 291708781
+    },
+    {
+      "path": "Readme.md",
+      "bytes": 987
+    },
+    {
+      "path": "K562_single_cell_line.zip",
+      "bytes": 678058077
+    },
+    {
+      "path": "checkpoints/K562_unseen_cell_gat.ckpt",
+      "bytes": 49748832
+    },
+    {
+      "path": "checkpoints/K562_unseen_pert_exphormer_mg.ckpt",
+      "bytes": 87250162
+    },
+    {
+      "path": "checkpoints/K562_unseen_pert_gat.ckpt",
+      "bytes": 91038698
+    },
+    {
+      "path": "checkpoints/K562_unseen_pert_exphormer.ckpt",
+      "bytes": 87247090
+    },
+    {
+      "path": "K562_single_cell_line/de_adata_test.h5ad",
+      "bytes": 2839201052
+    },
+    {
+      "path": "K562_single_cell_line/splits/train_test_split.pkl",
+      "bytes": 14254
+    },
+    {
+      "path": "K562_single_cell_line/splits/subgroup.pkl",
+      "bytes": 4756
+    }
+  ],
+  "source": "08d82eea86746b044cf7531f4ec8c5f60e1cb73f",
+  "checkpoints": {
+    "K562_unseen_cell_gat.ckpt": {
+      "epoch": 79,
+      "global_step": 478080,
+      "hparams": "None",
+      "state_shapes": {
+        "model.pert_model.pert_embeddings.weight": [
+          9854,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.0.lin_l.weight": [
+          256,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.0.lin_r.weight": [
+          256,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.1.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.lin_l.weight": [
+          256,
+          384
+        ],
+        "model.pert_model.gnn_layers.1.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.lin_r.weight": [
+          256,
+          384
+        ],
+        "model.pert_model.gnn_layers.1.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.2.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.lin_l.weight": [
+          256,
+          640
+        ],
+        "model.pert_model.gnn_layers.2.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.lin_r.weight": [
+          256,
+          640
+        ],
+        "model.pert_model.gnn_layers.2.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.3.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.lin_l.weight": [
+          256,
+          896
+        ],
+        "model.pert_model.gnn_layers.3.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.lin_r.weight": [
+          256,
+          896
+        ],
+        "model.pert_model.gnn_layers.3.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.out_nn.weight": [
+          64,
+          1152
+        ],
+        "model.pert_model.out_nn.bias": [
+          64
+        ],
+        "model.decoder.0.weight": [
+          512,
+          64
+        ],
+        "model.decoder.0.bias": [
+          512
+        ],
+        "model.decoder.1.weight": [
+          512
+        ],
+        "model.decoder.1.bias": [
+          512
+        ],
+        "model.decoder.1.running_mean": [
+          512
+        ],
+        "model.decoder.1.running_var": [
+          512
+        ],
+        "model.decoder.1.num_batches_tracked": [],
+        "model.decoder.4.weight": [
+          3352,
+          512
+        ],
+        "model.decoder.4.bias": [
+          3352
+        ]
+      }
+    },
+    "K562_unseen_pert_gat.ckpt": {
+      "epoch": 59,
+      "global_step": 104760,
+      "hparams": "None",
+      "state_shapes": {
+        "model.cntr_model.encoder_z.0.weight": [
+          512,
+          5000
+        ],
+        "model.cntr_model.encoder_z.0.bias": [
+          512
+        ],
+        "model.cntr_model.encoder_z.1.weight": [
+          512
+        ],
+        "model.cntr_model.encoder_z.1.bias": [
+          512
+        ],
+        "model.cntr_model.encoder_z.1.running_mean": [
+          512
+        ],
+        "model.cntr_model.encoder_z.1.running_var": [
+          512
+        ],
+        "model.cntr_model.encoder_z.1.num_batches_tracked": [],
+        "model.cntr_model.intrinsic_mean_layer.weight": [
+          64,
+          512
+        ],
+        "model.cntr_model.intrinsic_mean_layer.bias": [
+          64
+        ],
+        "model.pert_model.pert_embeddings.weight": [
+          9854,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.0.lin_l.weight": [
+          256,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.0.lin_r.weight": [
+          256,
+          128
+        ],
+        "model.pert_model.gnn_layers.0.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.1.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.lin_l.weight": [
+          256,
+          384
+        ],
+        "model.pert_model.gnn_layers.1.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.1.lin_r.weight": [
+          256,
+          384
+        ],
+        "model.pert_model.gnn_layers.1.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.2.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.lin_l.weight": [
+          256,
+          640
+        ],
+        "model.pert_model.gnn_layers.2.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.2.lin_r.weight": [
+          256,
+          640
+        ],
+        "model.pert_model.gnn_layers.2.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.att": [
+          1,
+          2,
+          128
+        ],
+        "model.pert_model.gnn_layers.3.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.lin_l.weight": [
+          256,
+          896
+        ],
+        "model.pert_model.gnn_layers.3.lin_l.bias": [
+          256
+        ],
+        "model.pert_model.gnn_layers.3.lin_r.weight": [
+          256,
+          896
+        ],
+        "model.pert_model.gnn_layers.3.lin_r.bias": [
+          256
+        ],
+        "model.pert_model.out_nn.weight": [
+          64,
+          1152
+        ],
+        "model.pert_model.out_nn.bias": [
+          64
+        ],
+        "model.decoder.0.weight": [
+          512,
+          64
+        ],
+        "model.decoder.0.bias": [
+          512
+        ],
+        "model.decoder.1.weight": [
+          512
+        ],
+        "model.decoder.1.bias": [
+          512
+        ],
+        "model.decoder.1.running_mean": [
+          512
+        ],
+        "model.decoder.1.running_var": [
+          512
+        ],
+        "model.decoder.1.num_batches_tracked": [],
+        "model.decoder.4.weight": [
+          5000,
+          512
+        ],
+        "model.decoder.4.bias": [
+          5000
+        ]
+      }
+    }
+  }
+}
