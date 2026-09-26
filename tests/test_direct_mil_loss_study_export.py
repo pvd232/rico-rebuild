@@ -9,7 +9,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tools.direct_mil_loss_study_export import export, gradient_summary, paired_bootstrap
+from tools.direct_mil_loss_study_export import (
+    export,
+    figures,
+    gradient_summary,
+    observation_identity,
+    paired_bootstrap,
+)
 
 BASELINE = Path(__file__).resolve().parents[1] / "reports/loss_study/123460_baseline"
 
@@ -89,3 +95,30 @@ def test_changed_hold_bytes_are_rejected(tmp_path: Path) -> None:
     (changed / "hold_row_scores.npz").write_bytes(b"changed observation")
     with pytest.raises(ValueError, match="HOLD bytes changed"):
         export([changed], tmp_path / "output")
+
+
+def test_resumed_observation_keeps_its_original_execution() -> None:
+    """Finalizing a resumed fit must not relabel earlier measurements as newly observed."""
+    final = {"run_id": "recovery", "source_commit": "workflow-two", "variant": "projected_gene"}
+    before = {"run_id": "original", "github_sha": "workflow-one"}
+    after = {"run_id": "recovery", "github_sha": "workflow-two"}
+    original = observation_identity(final, before)
+    resumed = observation_identity(final, after)
+    assert original["run_id"] == resumed["run_id"] == "recovery"
+    assert original["observation_run_id"] == "original"
+    assert original["observation_workflow_sha"] == "workflow-one"
+    assert resumed["observation_run_id"] == "recovery"
+    assert final == {
+        "run_id": "recovery",
+        "source_commit": "workflow-two",
+        "variant": "projected_gene",
+    }
+
+
+def test_figures_include_total_and_term_level_gradient_diagnostics(tmp_path: Path) -> None:
+    """A complete baseline renders scalar and gradient views as separate PDF/PNG figures."""
+    figures([BASELINE], tmp_path)
+    for suffix in ("weighted_terms", "weighted_gradient_norms", "term_PD_alignment"):
+        for extension in ("png", "pdf"):
+            path = tmp_path / f"123460_baseline_{suffix}.{extension}"
+            assert path.exists() and path.stat().st_size > 1000

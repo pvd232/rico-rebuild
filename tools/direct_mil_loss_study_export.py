@@ -96,6 +96,15 @@ def paired_bootstrap(differences: np.ndarray, seed: int = 20260925) -> dict[str,
     }
 
 
+def observation_identity(identity: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
+    """Keep the observing execution distinct from the execution that finalized a resumed fit."""
+    return dict(
+        identity,
+        observation_run_id=state["run_id"],
+        observation_workflow_sha=state["github_sha"],
+    )
+
+
 def export(paths: list[Path], output: Path) -> None:
     """Write analysis tables only after validating every completed run's evidence."""
     selections = [load_selection(path) for path in paths]
@@ -113,7 +122,9 @@ def export(paths: list[Path], output: Path) -> None:
         require(key not in hold_arrays, "Duplicate run identity in export")
         for state in history:
             if state["step"] > 0:
-                optimizer_row = dict(identity, step_completed=state["step"])
+                optimizer_row = dict(
+                    observation_identity(identity, state), step_completed=state["step"]
+                )
                 for name, value in state["optimizer_update"].items():
                     if isinstance(value, dict):
                         for subname, subvalue in value.items():
@@ -122,7 +133,7 @@ def export(paths: list[Path], output: Path) -> None:
                         optimizer_row[name] = value
                 optimizer_rows.append(optimizer_row)
             for split, metrics in state["evaluation"].items():
-                row = dict(identity, step=state["step"], split=split)
+                row = dict(observation_identity(identity, state), step=state["step"], split=split)
                 for name in ("gene_PearsonDelta", "response_subtotal", "total", "teacher_cosine"):
                     row[name] = metrics[name]
                 for kind in ("raw", "weighted"):
@@ -131,7 +142,9 @@ def export(paths: list[Path], output: Path) -> None:
                 scalars.append(row)
         for step in (0, 8, 32, 64):
             for split, packet in read(path / "traces" / f"{step}.json").items():
-                identity_at_step = dict(identity, step=step, split=split)
+                identity_at_step = dict(
+                    observation_identity(identity, history[step]), step=step, split=split
+                )
                 gradients.append(dict(identity_at_step, **gradient_summary(packet)))
                 for name, record in packet["parameters"].items():
                     for term, values in record["terms"].items():
@@ -254,10 +267,16 @@ def figures(paths: list[Path], output: Path) -> None:
             for term in history[0]["evaluation"]["fit"]["weighted"]:
                 values = [row["evaluation"]["fit"]["weighted"][term] for row in history]
                 axis.plot(steps, values, label=term)
+            axis.plot(
+                steps,
+                [row["evaluation"]["fit"]["total"] for row in history],
+                label="FIT total",
+                linestyle="--",
+            )
             axis.set(
                 xlabel="Completed full-FIT updates",
-                ylabel="Weighted FIT loss term",
-                title=f"{labels[variant]}: optimized terms | seed {seed}",
+                ylabel="Weighted FIT loss",
+                title=f"{labels[variant]}: terms and total | seed {seed}",
             )
             axis.set_yscale("log")
             axis.legend(fontsize=9)
@@ -284,6 +303,41 @@ def figures(paths: list[Path], output: Path) -> None:
             figure.savefig(output / f"{seed}_{variant}_response_loss.png", dpi=180)
             figure.savefig(output / f"{seed}_{variant}_response_loss.pdf")
             plt.close(figure)
+            trace_steps = [0, 8, 32, 64]
+            packets = [read(path / "traces" / f"{step}.json")["fit"] for step in trace_steps]
+            for view in ("weighted_gradient_norms", "term_PD_alignment"):
+                figure, axis = plt.subplots(figsize=(8.4, 4.5))
+                terms = list(packets[0]["global_weighted_gradient_norms"])
+                if view == "term_PD_alignment":
+                    terms.append("joint")
+                for term in terms:
+                    values = []
+                    for packet in packets:
+                        if view == "weighted_gradient_norms":
+                            value = packet["global_weighted_gradient_norms"][term]
+                        else:
+                            value = packet["gene_metric_gradient"]["alignments"][term]["cosine"]
+                        values.append(np.nan if value is None else float(value))
+                    axis.plot(trace_steps, values, marker="o", linestyle="none", label=term)
+                if view == "weighted_gradient_norms":
+                    axis.set_yscale("log")
+                    ylabel = "Weighted full-parameter gradient norm"
+                else:
+                    axis.set_ylim(-1, 1)
+                    axis.axhline(0, linewidth=0.6)
+                    ylabel = "Cosine with same-state FIT PD-loss gradient"
+                axis.set(
+                    xlabel="Completed full-FIT updates",
+                    ylabel=ylabel,
+                    title=f"{labels[variant]} | seed {seed}",
+                    xticks=trace_steps,
+                )
+                axis.legend(fontsize=8)
+                axis.grid(alpha=0.2)
+                figure.tight_layout()
+                figure.savefig(output / f"{seed}_{variant}_{view}.png", dpi=180)
+                figure.savefig(output / f"{seed}_{variant}_{view}.pdf")
+                plt.close(figure)
         for field, title in [
             ("teacher_response_norm_ratio", "Teacher / response gradient norm"),
             ("teacher_vs_PD_loss_cosine", "Teacher gradient alignment with FIT PD loss"),
