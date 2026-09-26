@@ -7,6 +7,11 @@ trained RICO asymmetric KL-only Hopfield. Canonical test Pearson Delta is
 **0.5717894190**; the three-seed mean is **0.5800991132**. All six selected
 validation/test prediction matrices replay exactly in a fresh process.
 
+The requested extension retains the same 82 validation and 272 test targets and
+adds all 970 omitted RICO targets to TRAIN (1,703 total). It gives canonical test
+PD **0.5932094827** and three-seed mean **0.5891543994**, a paired **+0.0090552862**
+mean improvement. See the training-expansion results at the end of this report.
+
 This is a split/cohort replay on RICO's canonical CP10K assay, not a reproduction
 of the native CP4000 cell preprocessing or a numerical comparison to paper tables.
 An independently certified AdaPert author membership was not recovered. Its table
@@ -115,6 +120,7 @@ This remains developmental benchmarking, not an untouched external confirmation.
 |---|---:|---:|---:|
 | Original 1427/357/273 split | 0.341997786 | 0.570767845 | 0.570064394 |
 | Released 733/82/272 membership | 0.633767286 | 0.571789419 | 0.580099113 |
+| Released VAL/TEST + all omitted targets in TRAIN, 1703/82/272 | 0.637027549 | 0.593209483 | 0.589154399 |
 
 Released test PD by seed: 0.571789419, 0.583987027, 0.584520894.
 The difference between full-test means is +0.010034719, but the test populations
@@ -183,3 +189,80 @@ provide an independent AdaPert split file. A guessed seed, matching proportions,
 or matching counts cannot certify the exact author memberships. Therefore the
 AdaPert-specific replay is unverified, rather than being presented as a second
 completed author-split experiment. No code or data access blocker remains.
+
+## Why targets were excluded, and the requested training expansion
+
+The exclusion is upstream cohort filtering, not a policy of withholding nearly
+1,000 otherwise included training examples. TxPert's official README explicitly
+states that its single-cell-line release retains strong perturbation signals and
+follows the GEARS/CausalBench preprocessing for comparison with prior work.
+The GEARS preprocessing notebook linked by TxPert applies all three conditions to
+Replogle's K562 day-6 supplementary summary table before selecting cells:
+
+- `Number of DEGs (anderson-darling) > 50`;
+- `percent knockdown <= -0.3` (the original signed field);
+- `number of cells (filtered) > 25`.
+
+The saved notebook reports 1,092 K562 perturbations passing that screen. The native
+TxPert H5AD likewise contains 1,092 treated conditions; its vocabulary filtering
+leaves the 1,087 assigned by the released manifest. Relative to RICO's 2,057-target
+universe, the accounting is 965 absent from the native cohort and five present but
+unassigned. The criteria and counts are verified, but the original supplementary
+table has not been reconstructed here to assign an exact failed criterion to every
+omitted target. It would be incorrect to describe all 970 as biologically null.
+
+Sources are pinned in `expanded_training/exclusion_sources/`: official TxPert
+README at 08d82eea; its linked `yhr91/GEARS_misc` preprocessing notebook at
+f88211870dfa89c38a2eedbd69ca1abd28a25f3c, blob 28b97458c75b61798cca1a5fde7ee8d5aaca9851.
+These filters explain a strong-signal benchmark design; they do not establish that
+removing the excluded perturbations is optimal for training a retrieval model.
+
+### Expanded-training result: 1,703 / 82 / 272
+
+Actions run 36277943726 at a5f22441e51e0a47afa52c663fb270a1531ffe9f succeeded.
+All 970 omitted targets entered TRAIN, including the five native vocabulary
+exclusions. Ordered VAL/TEST identities, global expression targets and gene axes
+were required to be exactly unchanged. TRAIN increased from 733 to 1,703 treated
+perturbations and from 117,183 to 233,679 canonical treated cells. Shared controls
+were unchanged. All response-supervised transformations were refitted with the
+same recipe; only the declared training cohort changed. The 733-training
+comparator’s frozen predictions were reused, with hashes verified before the new fits.
+
+| Seed | Released TRAIN test PD | Expanded TRAIN test PD | Paired difference |
+|---|---:|---:|---:|
+| 123457 | 0.571789419 | 0.593209483 | +0.021420064 |
+| 123458 | 0.583987027 | 0.587193189 | +0.003206162 |
+| 123459 | 0.584520894 | 0.587060527 | +0.002539633 |
+| Mean | 0.580099113 | 0.589154399 | +0.009055286 |
+
+Mean validation PD increases 0.633767286 -> 0.637027549. The same released VAL
+selects epochs 50/90/110 under the existing 180-update budget and policy grid.
+All three seeds improve on the same test set, although the canonical-seed gain
+is substantially larger than the other two. Seed-averaged per-perturbation PD
+improves for 154/272 targets; the median difference is +0.002406383.
+A paired perturbation bootstrap yields a conditional 95% interval
+[+0.000436612, +0.017413883] for the mean difference. It conditions on these fitted
+models and is not an interval over all future training seeds or research choices.
+
+The added cohort has median canonical response norm 2.562557 versus 4.546603 for
+released TRAIN. Under the fixed original-FIT thresholds, 724/970 additions (74.6%)
+are in the weaker half. Their addition nevertheless improves the fixed released
+test benchmark. This supports retaining these observations in training for this
+KL-only recipe; it does not show whether the gain comes from donor coverage,
+representation fitting, control/shift fitting, or their combination.
+
+This is the same standalone asymmetric Hopfield with observed-effect SVD64 keys,
+fixed grouped-ridge Family64 and decoder-aware Pearson KL teacher. It is not a new
+loss or architecture. The comparison now uses the same 272 test identities, unlike
+the earlier original-versus-released full-test averages. Both arms still use the
+RICO CP10K assay, so the result is not a native TxPert/AdaPert paper-table score.
+
+The 33 focused objective/split/extension tests and four existing graph-invariant
+tests passed, along with scoped Ruff and Pyright. All six selected VAL/TEST matrices
+replayed exactly. Viper Cloud snapshot
+`a88683ece363863e30752884d403af356ce6e9e9912702e90e31edeb1589500c`
+contains 70 verified files. Downloaded compact receipt hashes were checked against
+the cloud manifest before committing this report. Complete training traces, rebuilt
+inputs, weights and predictions are in the snapshot. Results, paired scores, all
+2,057 memberships and filter-source records are indexed under
+`provenance/response_objective/paper_splits/expanded_training/`.

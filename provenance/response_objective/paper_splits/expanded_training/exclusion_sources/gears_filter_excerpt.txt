@@ -1,0 +1,73 @@
+### Notebook cell 0
+import scanpy as sc
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+%matplotlib inline
+
+from scipy.sparse import csr_matrix
+
+### Notebook cell 1
+### Download raw dataset
+
+### Notebook cell 2
+adata_ess_k562 = sc.read_h5ad('/dfs/project/perturb-gnn/datasets/replogle/anndata/K562_essential_raw_singlecell_01.h5ad')
+adata_ess_rpe1 = sc.read_h5ad('/dfs/project/perturb-gnn/datasets/replogle/anndata/rpe1_raw_singlecell_01.h5ad')
+
+
+### Notebook cell 3
+### Perturbation filtering
+
+### Notebook cell 4
+supp2_ess_k562 = pd.read_excel('/dfs/project/perturb-gnn/datasets/replogle/anndata/supplement/1-s2.0-S0092867422005979-mmc2.xlsx',
+                     sheet_name='TabB_K562_day6_summary_stat')
+
+supp2_ess_rpe1 = pd.read_excel('/dfs/project/perturb-gnn/datasets/replogle/anndata/supplement/1-s2.0-S0092867422005979-mmc2.xlsx',
+                     sheet_name='TabC_RPE1_summary_statistic')
+
+
+### Notebook cell 5
+## Following replogle conditions to get strong perts
+def get_strong_perts(supp):
+    filtered = supp[supp['Number of DEGs (anderson-darling)']>50]
+    filtered = filtered[filtered['percent knockdown']<=-0.3]
+    filtered = filtered[filtered['number of cells (filtered)']>25]
+    strong_perts = filtered['genetic perturbation'].values
+    strong_perts = [s.split('_')[1] for s in strong_perts]
+    return strong_perts
+
+### Notebook cell 6
+strong_perts_ess_k562 = get_strong_perts(supp2_ess_k562)
+strong_perts_ess_rpe1 = get_strong_perts(supp2_ess_rpe1)
+
+### Notebook cell 7
+len(strong_perts_ess_k562)
+
+### Notebook cell 8
+len(strong_perts_ess_rpe1)
+
+### Notebook cell 9
+strong_perts_ess_k562 = strong_perts_ess_k562 + ['non-targeting']
+strong_perts_ess_rpe1 = strong_perts_ess_rpe1 + ['non-targeting']
+
+### Notebook cell 10
+#### Filter K562 perts
+
+### Notebook cell 11
+idx_to_keep = [v in strong_perts_ess_k562 for v in adata_ess_k562.obs['gene']]
+pert_filter_k562 = adata_ess_k562[idx_to_keep]
+
+### Notebook cell 12
+print(len(adata_ess_k562))
+print(len(adata_ess_k562.obs['gene'].unique()))
+
+### Notebook cell 13
+print(len(pert_filter_k562))
+print(len(pert_filter_k562.obs['gene'].unique()))
+
+### Notebook cell 14
+#### Filter RPE1 perts
+
+### Notebook cell 15
+idx_to_keep = [v in strong_perts_ess_rpe1 for v in adata_ess_rpe1.obs['gene']]
+pert_filter_rpe1 = adata_ess_rpe1[idx_to_keep]

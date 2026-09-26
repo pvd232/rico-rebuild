@@ -402,3 +402,14 @@ idempotence, invalid/missing/duplicate universes, unchanged evaluation and rejec
 of evaluation-donor overlap, truth drift and test-response inclusion. GPU preflight
 runs these plus the existing objective and paper-split tests before any fitting.
 Previous 733-TRAIN predictions are retained and reused as the comparison control.
+
+Expanded-TRAIN completion review: run 36277943726 passed all 33 focused tests and
+four graph-invariant tests. The six selected matrices replayed exactly. Downloaded
+summary, comparison, parity, verification, protocol and per-target score files were
+checked against their Viper Cloud manifest SHA256 entries. Summary also matches
+the independent verified.json hash. Report values are taken from those receipts.
+The overall delta equals the mean paired per-target delta to the 1e-12 check.
+The positive effect occurs in all three seeds, but the larger canonical-seed effect
+is reported rather than hidden. Means in the results are means of per-seed scores.
+The exclusion explanation records direct source filters and the 1,092 count, while
+not attributing every omitted gene to a failed criterion without the source table.

@@ -1,0 +1,197 @@
+{
+  "assay_scope": "both use RICO CP10K canonical cells/global-control PD, not native paper preprocessing",
+  "baseline": {
+    "canonical_test_PD": 0.571789419049329,
+    "mean_test_PD": 0.5800991131907297,
+    "mean_validation_PD": 0.6337672857923359,
+    "selected_epochs": [
+      180,
+      40,
+      40
+    ]
+  },
+  "bootstrap_scope": "paired perturbations; seed-averaged scores; conditional on fixed fitted models",
+  "canonical_test_delta_PD": 0.02142006368630145,
+  "cohorts": {
+    "added_train": {
+      "cells": 116496,
+      "perturbations": 970,
+      "response_norm_quantiles": [
+        0.8771660128095904,
+        2.1235818196050222,
+        2.562556723094597,
+        3.2777380138168546,
+        14.252916526523823
+      ],
+      "strength_quartile_counts": [
+        399,
+        325,
+        153,
+        93
+      ]
+    },
+    "expanded_train": {
+      "cells": 233679,
+      "perturbations": 1703,
+      "response_norm_quantiles": [
+        0.8771660128095904,
+        2.3669952267454715,
+        3.190524321223365,
+        4.748754948769252,
+        14.252916526523823
+      ],
+      "strength_quartile_counts": [
+        438,
+        442,
+        400,
+        423
+      ]
+    },
+    "released_train": {
+      "cells": 117183,
+      "perturbations": 733,
+      "response_norm_quantiles": [
+        1.4004241549718168,
+        3.425339851499843,
+        4.546603206750653,
+        5.952121255359864,
+        12.961599037458086
+      ],
+      "strength_quartile_counts": [
+        39,
+        117,
+        247,
+        330
+      ]
+    },
+    "test": {
+      "cells": 44958,
+      "perturbations": 272,
+      "response_norm_quantiles": [
+        1.7426588445399704,
+        3.263576050741131,
+        4.2271812203109285,
+        5.409445309322365,
+        10.740118305598694
+      ],
+      "strength_quartile_counts": [
+        15,
+        53,
+        99,
+        105
+      ]
+    },
+    "validation": {
+      "cells": 12953,
+      "perturbations": 82,
+      "response_norm_quantiles": [
+        1.6174665679443567,
+        3.475736302917567,
+        4.529465787639404,
+        5.578898006872366,
+        8.754159828052437
+      ],
+      "strength_quartile_counts": [
+        7,
+        13,
+        24,
+        38
+      ]
+    }
+  },
+  "comparison": "733 versus 1703 TRAIN; identical released 82 VAL and 272 TEST",
+  "expanded": {
+    "canonical_test_PD": 0.5932094827356305,
+    "mean_test_PD": 0.5891543993618247,
+    "mean_validation_PD": 0.6370275487171809,
+    "selected_epochs": [
+      50,
+      90,
+      110
+    ]
+  },
+  "mean_test_delta_PD": 0.009055286171094967,
+  "paired": {
+    "hold": {
+      "conditional_bootstrap_95": [
+        0.00043661169589241086,
+        0.01741388330628855
+      ],
+      "improved": 154,
+      "mean_delta_PD": 0.00905528617109503,
+      "median_delta_PD": 0.0024063825337999334,
+      "perturbations": 272
+    },
+    "tune": {
+      "conditional_bootstrap_95": [
+        -0.009997969754823494,
+        0.017498875080325313
+      ],
+      "improved": 41,
+      "mean_delta_PD": 0.003260262924844979,
+      "median_delta_PD": 1.8099383470027153e-05,
+      "perturbations": 82
+    }
+  },
+  "parity": {
+    "added_training_perturbations": 970,
+    "counts": {
+      "fit": 1703,
+      "hold": 272,
+      "tune": 82
+    },
+    "no_validation_or_test_donor": true,
+    "reference_dataset_sha256": "0c6e10449c3c1badfa901d1bcf9cc6b0ce154bef7785a62010b0927f0ba907cf",
+    "reference_run": "36274213230",
+    "reference_summary_sha256": "4531610a93a5982f39a450ebff55a3af96f83381c2ecd90d27cec4b71aa48a90",
+    "released_training_prefix_exact": true,
+    "validation_test_id_order_and_global_truth_exact": true
+  },
+  "reported_scales_are_descriptive_not_selection_inputs": true,
+  "same_model_seeds_budget_and_selection_grid": true,
+  "seed_results": [
+    {
+      "delta_PD": 0.004682645033397999,
+      "expanded_PD": 0.6391315176542182,
+      "released_PD": 0.6344488726208201,
+      "seed": 123457,
+      "split": "tune"
+    },
+    {
+      "delta_PD": 0.0035230463884576837,
+      "expanded_PD": 0.6344234351426945,
+      "released_PD": 0.6309003887542368,
+      "seed": 123458,
+      "split": "tune"
+    },
+    {
+      "delta_PD": 0.0015750973526792807,
+      "expanded_PD": 0.6375276933546301,
+      "released_PD": 0.635952596001951,
+      "seed": 123459,
+      "split": "tune"
+    },
+    {
+      "delta_PD": 0.021420063686301418,
+      "expanded_PD": 0.5932094827356305,
+      "released_PD": 0.571789419049329,
+      "seed": 123457,
+      "split": "hold"
+    },
+    {
+      "delta_PD": 0.0032061621012134302,
+      "expanded_PD": 0.5871931886624262,
+      "released_PD": 0.5839870265612128,
+      "seed": 123458,
+      "split": "hold"
+    },
+    {
+      "delta_PD": 0.0025396327257702217,
+      "expanded_PD": 0.5870605266874175,
+      "released_PD": 0.5845208939616472,
+      "seed": 123459,
+      "split": "hold"
+    }
+  ],
+  "supervised_preprocessing_refitted_on_expanded_train": true
+}

@@ -659,3 +659,30 @@ After all selections freeze, report per-seed and mean VAL/TEST PD with paired
 per-perturbation differences and conditional bootstrap intervals on the same 272.
 The single intended intervention is extra TRAIN data, including the resulting
 refitted representation and larger donor bank; it is not a donor-only ablation.
+
+## J023 — all omitted targets added to TRAIN; paired test gain confirmed
+
+Run 36277943726 succeeded at a5f22441e51e0a47afa52c663fb270a1531ffe9f.
+It completed the full rebuild and all three fresh 180-update KL-only fits.
+Original released TRAIN=733; expanded TRAIN=1,703 with exactly 970 additions.
+Released VAL=82 and TEST=272 remained identical in both membership and target
+values. Test responses were absent from the training dataset and did not select
+checkpoints. Identical seed-specific initial encoder parameters were verified.
+
+Mean VAL PD increases 0.633767286 -> 0.637027549. Test PD for seeds 123457/8/9:
+- original released: 0.571789419 / 0.583987027 / 0.584520894;
+- expanded training: 0.593209483 / 0.587193189 / 0.587060527.
+Mean TEST increases 0.580099113 -> 0.589154399, paired +0.009055286.
+Canonical TEST gain is +0.021420064; other seed gains are +0.003206162 and
++0.002539633. Selected epochs are 50/90/110, never using TEST for selection.
+154/272 test targets improve by seed-averaged PD; median gain +0.002406383.
+Conditional paired perturbation-bootstrap interval: [+0.000436612, +0.017413883].
+It conditions on fixed fitted models and does not represent general seed uncertainty.
+
+The new 970 targets contribute 116,496 treated cells, median response norm 2.562557
+versus 4.546603 in the 733 original training perturbations. Most additions are
+weaker-effect, but their inclusion helps this fixed test cohort. The intervention
+includes all prescribed supervised refits and additional donors, not only memory.
+33 focused tests plus four graph-invariant tests passed; scoped lint/type gates
+passed. Six selected matrices replay bitwise. Cloud snapshot a88683ece363863e30752884d403af356ce6e9e9912702e90e31edeb1589500c has 70 verified files.
+Report and exact memberships/results: PAPER_SPLITS.md and paper_splits/expanded_training/.
