@@ -1,0 +1,35 @@
+name: Released TxPert checkpoint reference measurement
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths: [.github/workflows/paper-native-reference.yml, tools/paper_reproduction/native_probe.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-reproduction-l4
+  cancel-in-progress: false
+jobs:
+  native-reference:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 30
+    env:
+      OUT: /home/machina/paper-reproductions-20260926/native_reference/${{ github.run_id }}
+      ROOT: /home/machina/paper-reproductions-20260926
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native source evaluation without retraining
+        run: |
+          test -f "$ROOT/TxPert/cache/checkpoints/K562_unseen_pert_gat.ckpt"
+          UV=$(command -v uv || echo /home/machina/.local/bin/uv)
+          test -x "$UV" || UV="$ROOT/bootstrap/bin/uv"
+          "$UV" pip install --python "$ROOT/env/bin/python" pyarrow==19.0.1
+          PYTHONPATH="$ROOT/TxPert" "$ROOT/env/bin/python" tools/paper_reproduction/native_probe.py --root "$ROOT" --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-native-reference-${{ github.run_id }}
+          path: ${{ env.OUT }}/
