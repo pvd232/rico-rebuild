@@ -1,0 +1,62 @@
+{
+  "all_combinations": [
+    "F",
+    "C",
+    "P",
+    "G",
+    "F+C",
+    "F+P",
+    "F+G",
+    "C+P",
+    "C+G",
+    "P+G",
+    "F+C+P",
+    "F+C+G",
+    "F+P+G",
+    "C+P+G",
+    "F+C+P+G"
+  ],
+  "blocks": [
+    [
+      "F",
+      "family64",
+      64
+    ],
+    [
+      "C",
+      "control64",
+      64
+    ],
+    [
+      "P",
+      "ppi112",
+      112
+    ],
+    [
+      "G",
+      "graph_genept64",
+      64
+    ]
+  ],
+  "heads": 4,
+  "identity_encoder": "sum(block widths)->256->128; direct ordered concatenation, no extra normalization",
+  "new_combinations": [
+    "F+C",
+    "F+P",
+    "F+G",
+    "C+P",
+    "C+G",
+    "P+G",
+    "F+C+P",
+    "F+C+G",
+    "F+P+G",
+    "F+C+P+G"
+  ],
+  "scope": "Teacher conditioning only; reuse5 completed arms and train10 new arms plus baseline student parity",
+  "seed": 123460,
+  "selection": "Rank all15 on TUNE before opening HOLD truth in this run; prior HOLD already seen",
+  "student_epochs": 16,
+  "teacher_epochs": 40,
+  "teacher_selection": "Original FIT LOO rule",
+  "unchanged": "Response64/selected cells,student176,objectives,batches,memory,decoder,control shift,scorer"
+}

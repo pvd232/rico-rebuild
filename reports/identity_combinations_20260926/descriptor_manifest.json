@@ -1,0 +1,242 @@
+{
+  "layouts": {
+    "C": {
+      "blocks": [
+        {
+          "name": "control64",
+          "start": 0,
+          "stop": 64
+        }
+      ],
+      "input_dim": 64
+    },
+    "C+G": {
+      "blocks": [
+        {
+          "name": "control64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "graph_genept64",
+          "start": 64,
+          "stop": 128
+        }
+      ],
+      "input_dim": 128
+    },
+    "C+P": {
+      "blocks": [
+        {
+          "name": "control64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "ppi112",
+          "start": 64,
+          "stop": 176
+        }
+      ],
+      "input_dim": 176
+    },
+    "C+P+G": {
+      "blocks": [
+        {
+          "name": "control64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "ppi112",
+          "start": 64,
+          "stop": 176
+        },
+        {
+          "name": "graph_genept64",
+          "start": 176,
+          "stop": 240
+        }
+      ],
+      "input_dim": 240
+    },
+    "F": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        }
+      ],
+      "input_dim": 64
+    },
+    "F+C": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "control64",
+          "start": 64,
+          "stop": 128
+        }
+      ],
+      "input_dim": 128
+    },
+    "F+C+G": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "control64",
+          "start": 64,
+          "stop": 128
+        },
+        {
+          "name": "graph_genept64",
+          "start": 128,
+          "stop": 192
+        }
+      ],
+      "input_dim": 192
+    },
+    "F+C+P": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "control64",
+          "start": 64,
+          "stop": 128
+        },
+        {
+          "name": "ppi112",
+          "start": 128,
+          "stop": 240
+        }
+      ],
+      "input_dim": 240
+    },
+    "F+C+P+G": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "control64",
+          "start": 64,
+          "stop": 128
+        },
+        {
+          "name": "ppi112",
+          "start": 128,
+          "stop": 240
+        },
+        {
+          "name": "graph_genept64",
+          "start": 240,
+          "stop": 304
+        }
+      ],
+      "input_dim": 304
+    },
+    "F+G": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "graph_genept64",
+          "start": 64,
+          "stop": 128
+        }
+      ],
+      "input_dim": 128
+    },
+    "F+P": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "ppi112",
+          "start": 64,
+          "stop": 176
+        }
+      ],
+      "input_dim": 176
+    },
+    "F+P+G": {
+      "blocks": [
+        {
+          "name": "family64",
+          "start": 0,
+          "stop": 64
+        },
+        {
+          "name": "ppi112",
+          "start": 64,
+          "stop": 176
+        },
+        {
+          "name": "graph_genept64",
+          "start": 176,
+          "stop": 240
+        }
+      ],
+      "input_dim": 240
+    },
+    "G": {
+      "blocks": [
+        {
+          "name": "graph_genept64",
+          "start": 0,
+          "stop": 64
+        }
+      ],
+      "input_dim": 64
+    },
+    "P": {
+      "blocks": [
+        {
+          "name": "ppi112",
+          "start": 0,
+          "stop": 112
+        }
+      ],
+      "input_dim": 112
+    },
+    "P+G": {
+      "blocks": [
+        {
+          "name": "ppi112",
+          "start": 0,
+          "stop": 112
+        },
+        {
+          "name": "graph_genept64",
+          "start": 112,
+          "stop": 176
+        }
+      ],
+      "input_dim": 176
+    }
+  },
+  "limitation": "Teacher-conditioning-only test. Student descriptors and Family64 inference cosine remain. Frozen upstream FIT representations are not fully cross-fitted; no TUNE/HOLD response labels initialize graph seeds.",
+  "normalization": "Control64 and graph64 use FIT column means/std; Family64/PPI112 retain exact frozen scaling",
+  "source_sha256": "6d121b02ede430537558329fdf4f9f3b6a1114b8e1a0dd3fe0564ba2b8eb936f"
+}
