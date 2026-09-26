@@ -1,0 +1,47 @@
+name: AdaPert first then TxPert and heterogeneous fusion
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths: [.github/workflows/adapert-first-campaign.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: paper-reproduction-l4
+  cancel-in-progress: false
+jobs:
+  reproduce-in-order:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 355
+    env:
+      ROOT: /home/machina/paper-reproductions-20260926
+      OUT: /home/machina/paper-reproductions-20260926/adapert_first/${{ github.run_id }}
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm isolated author runtime and source
+        run: |
+          test "$(git -C "$ROOT/TxPert" rev-parse HEAD)" = 08d82eea86746b044cf7531f4ec8c5f60e1cb73f
+          "$ROOT/env/bin/python" -c 'import torch; print(torch.__version__); print(torch.cuda.get_device_name())'
+          nvidia-smi
+      - name: Focused selection checks
+        run: PYTHONPATH="$GITHUB_WORKSPACE:$ROOT/TxPert" "$ROOT/env/bin/python" -m pytest tools/paper_reproduction/tests -q
+      - name: Train AdaPert then TxPert then fusion on author-native K562
+        run: |
+          mkdir -p "$OUT"
+          cp tools/paper_reproduction/*.py "$OUT/"
+          cp reports/paper_reproduction/ADAPERT_RECONSTRUCTION.md "$OUT/"
+          PYTHONPATH="$GITHUB_WORKSPACE:$ROOT/TxPert" "$ROOT/env/bin/python" -u tools/paper_reproduction/train_campaign.py --root "$ROOT" --out "$OUT" --epochs 60 --stage-seconds 6600 --total-seconds 20400 2>&1 | tee "$OUT/execution.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-first-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/**/*.npz
+            ${{ env.OUT }}/*.py
+            ${{ env.OUT }}/*.md
+            ${{ env.OUT }}/*.log
