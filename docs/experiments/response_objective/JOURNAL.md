@@ -364,3 +364,7 @@ adding the shift, and a change in TUNE-selected retrieval regime for the stronge
 MSE arm. These are exploratory observations, not preregistered confirmations.
 Freeze any subsequent internal-partition hypothesis and prediction rule before
 its fits. Preserve existing artifacts and record hashes for every consumed file.
+
+Dispatch correction: the separate new workflow was not registered on the default
+branch and returned HTTP 404 before any job existed. Reused the already registered
+workflow with an explicit ranking_audit input; no data or scientific choice changed.
