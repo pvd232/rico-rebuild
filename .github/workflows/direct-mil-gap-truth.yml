@@ -6,6 +6,7 @@ on:
       - .github/workflows/direct-mil-gap-truth.yml
       - tools/direct_mil_gap_truth_audit.py
       - tools/direct_mil_gap_truth_rebuild.py
+      - tools/direct_mil_gap_truth_cause.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,12 +26,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - name: Trace frozen truth and raw atlas metadata
-        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_truth_rebuild.py --out "$OUT"
+      - name: Verify raw QC mask and frozen prediction truth counterfactuals
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_truth_cause.py --out "$OUT"
       - name: Persist verified audit
         run: |
           mkdir -p "$OUT/code"
-          cp tools/direct_mil_gap_truth_audit.py tools/direct_mil_gap_truth_rebuild.py "$OUT/code/"
+          cp tools/direct_mil_gap_truth_audit.py tools/direct_mil_gap_truth_rebuild.py tools/direct_mil_gap_truth_cause.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
