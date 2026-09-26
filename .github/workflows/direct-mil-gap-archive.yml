@@ -11,12 +11,14 @@ jobs:
     runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
     timeout-minutes: 40
     env:
-      PYTHONPATH: ${{ github.workspace }}/src
+      PYTHONPATH: ${{ github.workspace }}/src:/home/machina/rico-gap-archive-deps
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+      - name: Install isolated archive decompressor
+        run: /home/machina/rico/.venv/bin/python -m pip install --quiet --target /home/machina/rico-gap-archive-deps zstandard==0.23.0
       - name: Stream pinned archive and verify exact descriptor objects
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_archive.py
       - uses: actions/upload-artifact@v4
