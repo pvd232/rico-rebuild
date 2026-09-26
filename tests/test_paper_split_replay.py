@@ -38,3 +38,13 @@ def test_control_validation_and_double_targets_are_rejected() -> None:
         released_partition({"train": ["A+ctrl"], "val": ["ctrl"], "test": ["B+ctrl"]})
     with pytest.raises(ValueError):
         released_partition({"train": ["A+B"], "val": ["C+ctrl"], "test": ["D+ctrl"]})
+
+
+def test_reference_aggregate_uses_loss_arm() -> None:
+    """Historical aggregate records use loss_arm, not individual fit-row arm."""
+    from rico.research.response_objective.paper_split_replay import kl_reference
+
+    row = {"loss_arm": "kl_only", "mean_hold_PD": 0.57}
+    assert kl_reference({"aggregate": [{"loss_arm": "kl_plus_mse_1p0"}, row]}) == [row]
+    with pytest.raises(ValueError):
+        kl_reference({"aggregate": []})

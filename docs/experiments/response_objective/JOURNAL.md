@@ -576,3 +576,31 @@ Report released-split TEST PD after selections and compare split counts/effect s
 This is split-only on the RICO assay, not a native CP4000/batch-control score.
 A separate AdaPert membership remains unverified; do not invent a second list or
 label a duplicate run as independent verification of AdaPert's author split.
+
+## J020 — all paper-split fits completed; finalize saved artifacts, do not retrain
+
+Run 36274213230 at 768d6e4 passed 21 scoped tests and built the new partition's
+step-1500 states, matched targets, response decoder, Family64, observed-effect
+keys, control imputer and shifts. It completed all three 180-update KL fits.
+Reporting then failed because Stage 4 aggregate receipts use loss_arm, not arm.
+The failure is after the selections_frozen marker and saved test predictions;
+it does not require another upstream build or another optimizer step.
+The repair has a named schema reader and a regression test, validates reference
+metadata before future training, and exposes an explicit completion-only phase.
+That phase reuses and verifies the already saved data/checkpoints/predictions.
+Its source/completion run identities are separate from the original training run.
+
+Additional descriptive comparison: join the two fixed test lists by identity,
+not response, giving 79 perturbations unseen by both models. Compare the frozen
+old and new predictions on those same canonical gene targets. Report both full
+benchmark means and this common-cohort comparison; neither selects a model.
+Also report a per-perturbation training-mean global-delta baseline for each split.
+Export all original/released memberships to CSV, including excluded genes.
+The original published pickle and committed JSON were checked equal, including
+order, on all three splits. Completion reporting checks that equality again.
+The native H5AD contains 499 cells from five conditions absent from the manifest:
+RPS10-NUDT3 (164), C14orf178 (143), C7orf26 (84), SEM1 (78), and FAU (30).
+No missing condition is silently reassigned to training or added to test.
+AdaPert author-list recovery remains unverified: supplied PDF links, updated
+arXiv material, and author-lab publication entries did not supply a split file.
+Count-compatible released TxPert membership remains explicitly labeled as such.

@@ -356,3 +356,23 @@ execution gates on the original L4. This is implementing-assistant review.
 AdaPert's matching counts are not promoted to proof of identical author memberships.
 Paper target proportions and later onboarding defaults are not used to fabricate
 an alleged original split. Native CP4000 and RICO CP10K scores remain distinct.
+
+### Paper replay completion repair and common-test report
+
+Observed defect: the aggregate reference reader used arm while Stage 4 persists
+loss_arm. The full data build and all three fits completed before this reporting
+exception. The repair reads the exact persisted schema and now validates it before
+future training; a focused regression test reproduces the formerly failing shape.
+Completion-only execution reads selections_frozen.json, rebuilds scores from the
+saved matrices, verifies six prediction matrices and publishes without optimizer
+updates. Original weights, policies and dataset hashes remain the authorities.
+
+Inspected paper_split_report.py and callers: both dataset hashes and every consumed
+prediction hash are checked, shared IDs are joined uniquely, and all 79 common
+cases are included without performance-based filtering. The training-mean baseline
+uses training global deltas only. Actual published pickle hash is checked before
+loading and all three lists must equal the JSON manifest including ordering.
+The common-cohort change is still a joint training/validation/preprocessing-protocol
+comparison, not a causal attribution to validation size alone. Neither test surface
+selects a model. Tests cover nonunique and empty joins plus reordered identities.
+Scoped Ruff/Pyright passed on the repaired candidate; runtime gates remain required.

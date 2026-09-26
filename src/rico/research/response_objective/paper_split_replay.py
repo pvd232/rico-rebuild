@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -31,6 +32,7 @@ KEY = "observed_effect_svd64"
 
 def run(out: Path) -> None:
     """Freeze the protocol, rebuild supervised features and fit all three seeds."""
+    kl_reference(read(PARENT / "summary.json"))
     out.mkdir(parents=True, exist_ok=False)
     write(
         out / "protocol.json",
@@ -72,6 +74,23 @@ def run(out: Path) -> None:
         )
         write(out / "progress.json", records)
     write(out / "selections_frozen.json", {"records": records, "test_scored": False})
+    score(out)
+
+
+def kl_reference(summary: dict[str, Any]) -> list[dict[str, Any]]:
+    """Read Stage 4 aggregate loss_arm, distinct from individual fit-row arm."""
+    rows = [r for r in summary["aggregate"] if r["loss_arm"] == "kl_only"]
+    if len(rows) != 1:
+        raise ValueError("Expected exactly one KL-only reference aggregate")
+    return rows
+
+
+def score(out: Path) -> None:
+    """Finalize scores from previously frozen selections without another fit."""
+    data = load_data(out / "data")
+    records = read(out / "selections_frozen.json")["records"]
+    if [r["seed"] for r in records] != list(SEEDS):
+        raise ValueError("Missing or unordered completed seeds")
     with np.load(out / "data/test_truth.npz", allow_pickle=False) as z:
         truth = z["truth"].copy()
         np.testing.assert_array_equal(z["ids"], data["ids_hold"])
@@ -93,9 +112,7 @@ def run(out: Path) -> None:
         "mean_test_PD": float(np.mean([r["test_PD"] for r in records])),
         "mean_validation_PD": float(np.mean([r["validation_PD"] for r in records])),
         "selected_epochs": [r["policy"]["epoch"] for r in records],
-        "original_reference": [
-            r for r in reference["aggregate"] if r["arm"] == "kl_only"
-        ],
+        "original_reference": kl_reference(reference),
         "adapert_author_split_verified": False,
         "native_paper_score_comparable": False,
     }
@@ -141,6 +158,9 @@ def verify(out: Path) -> None:
     write(
         out / "verified.json",
         {
+            "training_run": out.name,
+            "completion_run": os.environ["GITHUB_RUN_ID"],
+            "completion_code": os.environ["GITHUB_SHA"],
             "fresh_process": True,
             "prediction_matrices": 2 * len(rows),
             "records": checks,
@@ -164,12 +184,16 @@ def verify(out: Path) -> None:
 def main() -> None:
     """Execute the original-runner-only replay or its independent verification."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices=("run", "verify"))
+    parser.add_argument("phase", choices=("run", "verify", "complete"))
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if os.environ.get("RUNNER_NAME") != "mantra-rico-l4":
         raise RuntimeError("Original L4 runner required")
-    (run if args.phase == "run" else verify)(args.out)
+    if args.phase == "complete":
+        score(args.out)
+        verify(args.out)
+    else:
+        (run if args.phase == "run" else verify)(args.out)
 
 
 if __name__ == "__main__":
