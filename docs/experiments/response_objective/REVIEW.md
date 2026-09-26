@@ -262,3 +262,27 @@ production replication. Every selected matrix must replay exactly in a separate
 process; paired initial weights and all 181 trajectory states are enforced. Primary
 strength contrast and thresholds were registered before execution. Static checks
 pass; execution tests/replays remain pending. No outcome yet supports the hypothesis.
+
+## Ranking and fresh-confirmation execution closure
+
+Diagnostic 36265063814 / 7d0d3f1 passed its three focused arithmetic tests,
+static checks and eighteen own-policy exact CUDA replays. Confirmation
+36265835043 / b5046cd passed eighteen split/source-isolation/objective tests,
+Ruff and Pyright, and twelve exact fresh-process selected prediction replays.
+Both Actions runs are completed/success. Publication receipts report 46 and 66
+verified cloud files respectively. Local result copies are checked against their
+published SHA256 values rather than inferred from file names.
+
+Approve these bounded diagnostic and confirmation executions. This is implementing-
+assistant review, not an independent reviewer or a production-model approval.
+All six confirmation fits log 181 states and use paired initial weights; prediction
+and trajectory hashes remain bound to the original immutable outputs.
+
+Residual interpretation risks: post-selection retrospective HOLD associations,
+only one neural initialization in the three new partitions, overlapping training
+sets, fixed assay/control/OT target definitions, and a deliberately zero-shift
+confirmation. Bootstrap intervals condition on trained models and do not account
+for adaptive research history. No claim that uniform amplitude shrinkage alone
+explains a Pearson-score change is supported. No broader GNN causal diagnosis is
+approved by this comparison. New journal/equation prose and copies of verified
+receipts do not alter the code or inputs that passed either execution gate.

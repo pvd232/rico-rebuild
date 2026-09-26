@@ -399,3 +399,82 @@ quartile than the stronger half; report all bin signs, not merely that contrast.
 Thresholds come from each inner training partition. No production promotion follows
 from this diagnostic. Preserve source targets and report that controls/OT define
 fixed assay targets, whereas response-supervised feature fitting is repeated.
+
+## J016 — ranking reversal localized and strength trade-off replicated
+
+Saved-prediction diagnostic 36265063814 succeeded at 7d0d3f1. Three focused tests
+passed and all eighteen own-policy prediction matrices reproduced exactly.
+Viper snapshot: 88f71a7f0444368993decf8edc16ef17d17a25c185ff8b546ca9ce430ada9b21
+(46 verified files). Evidence: provenance/response_objective/ranking_reversal/.
+The stronger-MSE minus KL mean PD change is +0.002635676 on TUNE and
+-0.002602024 on HOLD. Before shift addition, scored against the SAME global truth,
+it is +0.001311241 and -0.002436566. Thus shift addition does not create the sign
+reversal. The absolute matched/shift-error decomposition is available only for
+TUNE: no observed matched HOLD target is present in these frozen archives.
+
+A crossed replay also excludes retrieval-policy change as the source: using the
+KL-selected policy for both checkpoints gives TUNE 0.341997786 -> 0.343690265,
+but HOLD 0.570064394 -> 0.565697927. Switching the stronger-MSE checkpoint to its
+own selected policy rescues +0.001764442 HOLD, rather than causing its decrease.
+
+| FIT-defined global-response L2 quartile | TUNE n | HOLD n | TUNE MSE-minus-KL PD | HOLD MSE-minus-KL PD |
+|---|---:|---:|---:|---:|
+| 1, weakest | 85 | 18 | +0.016214677 | +0.008749060 |
+| 2 | 102 | 50 | +0.004043733 | -0.001206214 |
+| 3 | 76 | 90 | -0.003095763 | -0.003983780 |
+| 4, strongest | 94 | 115 | -0.006537168 | -0.003904216 |
+
+The weakest quartile is 23.8% of TUNE but 6.6% of HOLD; the stronger half is
+47.6% versus 75.1%. Reweighting the TUNE binwise changes to the observed HOLD
+mix changes +0.002635676 to -0.001964623. This is descriptive standardization,
+not causal attribution, an inference-time rule, or permission to tune HOLD weights.
+
+The five largest HOLD regressions are RPS10-NUDT3, CCDC59, C14orf178, POLR1A,
+and POLR1C. Their additive contributions to the macro-mean change sum to
+-0.002196818, about 84% of the net -0.002602024. This is concentration of the
+observed net change, not a reason to exclude those perturbations. HOLD improves
+for 137/273 perturbations and its median difference is +0.00000584. The conditional
+paired-bootstrap 95% interval for the net HOLD difference includes zero:
+[-0.006299, +0.000931]. It conditions on these selected models and fixed seeds.
+
+Fresh confirmation Actions 36265835043 succeeded at b5046cd: six paired fits,
+three disjoint outer partitions, 180 updates each, all 1,427 original FIT genes
+predicted once without entering that prediction's training or inner validation.
+The two new split/source-isolation tests plus sixteen objective tests passed.
+Twelve selected inner-validation/confirmation matrices replayed exactly.
+Viper snapshot: 17dcb2537a0db112251c5658eb343dd038824a68e737c9bb0bcd6c6cca48aa20
+(66 verified files). Evidence: provenance/response_objective/strength_confirmation/.
+
+| Inner-training-defined response-norm quartile | Confirmation n | Global zero-shift PD difference | Actual matched-target PD difference |
+|---|---:|---:|---:|
+| 1, weakest | 367 | +0.009922036 | +0.009065264 |
+| 2 | 343 | +0.002641028 | +0.002373435 |
+| 3 | 367 | +0.000766196 | +0.000426146 |
+| 4, strongest | 350 | -0.008383996 | -0.008413813 |
+
+All three partitions independently show positive weakest-quartile and negative
+strongest-quartile changes. The registered weakest-versus-stronger-half contrast
+is +0.013622461, with a conditional perturbation-bootstrap interval
+[+0.010555448, +0.016915761]. These intervals condition on fitted models; folds have
+overlapping training sets and do not represent three independent datasets.
+
+The nested comparison refitted response decoder/projection, response SVD, donor-key
+SVD, raw-prior scaling, Family64 regression, and feature moments on inner training.
+Its donor bank contains only inner training. Control/OT targets remain the fixed
+assay definition. No predicted shift is supplied. This isolates the response
+component instead of silently replacing the production control predictor. The
+same trade-off appears against actual matched-response targets, not merely in
+global scoring with shifts removed. The internal confirmation is not benchmark HOLD.
+
+Overall internal PD improves +0.001327299, with conditional interval
+[-0.000135564, +0.002851912]; it is not an established overall performance gain.
+The supported diagnosis is response-strength-dependent loss trade-off plus a
+TUNE/HOLD response-strength mixture difference in this KL-versus-MSE comparison.
+It is not proof of a universal cause for every unsuccessful graph experiment.
+A smaller predicted norm alone cannot explain Pearson differences, since positive
+scalar rescaling preserves Pearson; donor-mixture direction changes also matter.
+
+Next acceptance criterion, not an executed new experiment: retain macro PD but
+require predeclared response-strength strata and fresh internal validation to
+expose strong-response losses. Do not choose evaluation weights using HOLD or
+route inference using an unseen perturbation's observed response magnitude.

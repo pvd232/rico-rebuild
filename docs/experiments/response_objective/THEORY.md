@@ -140,3 +140,30 @@ it against the sum of weighted term derivatives. Floating-point cancellation is
 reported as a normwise residual. The direct composite gradient remains the
 reference for the actual backward pass. FIT/TUNE KL and TOTAL gradient alignment
 are separate fields. See J009 and J011 for verification and empirical outcomes.
+
+## Response-strength composition and ranking reversals
+
+The retrospective comparison holds a selected checkpoint's prediction fixed.
+Write its prediction as p_i = vhat_i + shat_i. Scoring vhat_i against the same
+global Y_i before shift addition isolates whether that addition creates a ranking
+reversal. It is not a claim that Y_i is the observed matched-control response.
+Where actual matched target V_i exists, define eV_i = vhat_i - V_i and
+es_i = shat_i - (Y_i - V_i). Then global MSE = mean(eV^2) + mean(es^2)
++ 2 mean(eV * es). Pearson does not have this additive decomposition.
+These identities are implemented and tested in ranking_reversal.py.
+
+For strength bin b, let p_Tb and p_Hb be TUNE/HOLD proportions, and g_Tb and g_Hb
+the corresponding mean candidate-minus-reference PD changes. The aggregate gap is
+sum_b p_Hb*g_Hb - sum_b p_Tb*g_Tb. Its symmetric exact accounting is
+sum_b (p_Hb-p_Tb)*(g_Hb+g_Tb)/2 + sum_b (p_Hb+p_Tb)*(g_Hb-g_Tb)/2.
+These composition and within-bin terms are descriptive, not causal contributions.
+The saved composition_accounting.json verifies their sum against the observed gap.
+Thresholds use FIT global-response L2 quartiles, not DEG definitions or a chosen
+HOLD threshold. Reweighting is a diagnostic, not the benchmark scoring rule.
+
+strength_confirmation.py tests a predeclared weak-versus-strong contrast with
+fresh inner-training/validation/confirmation splits entirely inside original FIT.
+Every response-supervised feature transformation is refitted on inner training.
+Zero-shift global and actual matched-target PD are distinguished explicitly. A
+confirmation fold's actual response norm labels diagnostic strata only after
+predictions are frozen; it never becomes an inference-time feature or loss weight.
