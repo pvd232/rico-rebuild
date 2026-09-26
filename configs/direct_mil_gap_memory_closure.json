@@ -1,0 +1,56 @@
+[
+  {
+    "arm": "memory_exact_numerics",
+    "changed": [
+      "memory.ridge_whiten_teacher_smooth_exact_numerics"
+    ],
+    "frozen_student": true,
+    "train_memory": "raw",
+    "memory": "historical",
+    "memory_numerics": "historical"
+  },
+  {
+    "arm": "C17_memory_numerics",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family",
+      "training.duration",
+      "batch_seed_offset",
+      "unused_negative_draws",
+      "historical_numerics",
+      "training.coefficient_target_contract",
+      "training.original_row_order",
+      "memory.historical_floating_point_order"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "epochs": 96,
+    "curve": true,
+    "batch_seed_offset": 52,
+    "unused_negative_draws": 32,
+    "historical_numerics": true,
+    "training_targets": "historical",
+    "historical_batch_order": true,
+    "memory_numerics": "historical"
+  }
+]

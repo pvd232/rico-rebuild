@@ -77,11 +77,27 @@ def data_for(spec,args,current):
             data["similarity"]={s:torch.tensor(panel.domain_module.fit_standardize(family["fit"],v),device="cuda") for s,v in family.items()}
         data["hashes"]={**data["hashes"],str(path):base.sha(path)}
     raw_memory=data["memory"]
+    def transform_memory():
+        if not spec.get("memory_numerics"):return panel.domain_module.ridge_whiten_teacher_smooth(raw_memory.cpu().numpy(),data["keys"].cpu().numpy())
+        # Exact historical exp-before-normalization order and original raw keys.
+        import hashlib
+        value=frozen.whiten_only(raw_memory.cpu().numpy())
+        keys=data.get("teacher_raw",data["keys"]).cpu().numpy().astype(np.float32)
+        keys=keys/np.maximum(np.linalg.norm(keys,axis=1,keepdims=True),1e-8)
+        similarity=keys@keys.T;np.fill_diagonal(similarity,-1e9)
+        neighbors=np.argsort(-similarity,axis=1)[:,:4]
+        weights=np.exp(np.take_along_axis(similarity,neighbors,axis=1)).astype(np.float32)
+        weights/=np.maximum(weights.sum(axis=1,keepdims=True),1e-8)
+        value=(.7*value+.3*(weights[:,:,None]*value[neighbors]).sum(axis=1)).astype(np.float32)
+        h=hashlib.sha256();h.update(str(value.dtype).encode());h.update(json.dumps(list(value.shape),separators=(",",":")).encode());h.update(np.ascontiguousarray(value).view(np.uint8))
+        data["hashes"]={**data["hashes"],"array://historical_order_transformed_memory":h.hexdigest()}
+        print("MEMORY_NUMERICS_SHA256",h.hexdigest(),flush=True)
+        return value
     if spec.get("memory")=="historical":
-        memory=panel.domain_module.ridge_whiten_teacher_smooth(raw_memory.cpu().numpy(),data["keys"].cpu().numpy())
+        memory=transform_memory()
         data["memory"]=torch.tensor(memory,device="cuda")
     if spec.get("train_memory")=="historical":
-        value=panel.domain_module.ridge_whiten_teacher_smooth(raw_memory.cpu().numpy(),data["keys"].cpu().numpy())
+        value=transform_memory()
         data["train_memory"]=torch.tensor(value,device="cuda")
     elif spec.get("train_memory")=="raw":data["train_memory"]=raw_memory
     if spec.get("requested"):
