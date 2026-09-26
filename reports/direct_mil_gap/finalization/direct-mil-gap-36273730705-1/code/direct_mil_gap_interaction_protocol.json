@@ -1,0 +1,256 @@
+{
+  "selection": "Current global-control TUNE PD only; no HOLD-derived ordering",
+  "basis": "Descriptor has largest eligible student-input TUNE effect; training scorer and correlation removal have positive single-factor TUNE effects. Restore remaining historical dependencies in explicit mechanistic order.",
+  "cumulative_order": [
+    [
+      "C01_descriptor",
+      "student.descriptor"
+    ],
+    [
+      "C02_training_scorer",
+      "training.scorer"
+    ],
+    [
+      "C03_corr_weight",
+      "loss.correlation_zero"
+    ],
+    [
+      "C04_identity_MSE",
+      "loss.identity_MSE"
+    ],
+    [
+      "C05_teacher",
+      "teacher.keys"
+    ],
+    [
+      "C06_response_basis",
+      "coefficient_targets_and_decoder"
+    ],
+    [
+      "C07_training_memory",
+      "training.value_memory"
+    ],
+    [
+      "C08_inference_memory",
+      "inference.value_memory"
+    ],
+    [
+      "C09_inference_scorer",
+      "inference.scorer"
+    ],
+    [
+      "C10_similarity",
+      "similarity.family"
+    ],
+    [
+      "C11_duration",
+      "training.duration"
+    ]
+  ],
+  "historical_path": "Diagnostic restoration; negative intermediate steps are retained for attribution, not model promotion",
+  "duration": "All seven checkpoints; select greatest common TUNE PD and earliest tie",
+  "strict_candidate": "Rank only strict-certified single factors and predeclared strict interactions on common TUNE PD",
+  "single_factor_TUNE_ranking": [
+    {
+      "arm": "control_archived_shift",
+      "epoch": 16,
+      "tune_PD": 0.3916354587884736
+    },
+    {
+      "arm": "historical_step02_historical_readout",
+      "epoch": 16,
+      "tune_PD": 0.36555402736405573
+    },
+    {
+      "arm": "current_historical_readout",
+      "epoch": 16,
+      "tune_PD": 0.3618297211909121
+    },
+    {
+      "arm": "control_archived_predicted_FIT_ridge",
+      "epoch": 16,
+      "tune_PD": 0.35920866153878794
+    },
+    {
+      "arm": "descriptor_exact",
+      "epoch": 16,
+      "tune_PD": 0.35864197559457267
+    },
+    {
+      "arm": "descriptor_archived",
+      "epoch": 16,
+      "tune_PD": 0.35864197361485134
+    },
+    {
+      "arm": "descriptor_FIT_only_completion",
+      "epoch": 16,
+      "tune_PD": 0.3541281085184053
+    },
+    {
+      "arm": "family144_student",
+      "epoch": 16,
+      "tune_PD": 0.3536398399418809
+    },
+    {
+      "arm": "train_historical_scorer",
+      "epoch": 16,
+      "tune_PD": 0.3486262394216423
+    },
+    {
+      "arm": "control19_rebuilt_FIT",
+      "epoch": 16,
+      "tune_PD": 0.348554327745576
+    },
+    {
+      "arm": "family144_both",
+      "epoch": 16,
+      "tune_PD": 0.34836022686981866
+    },
+    {
+      "arm": "historical_shift_targets_current_controls",
+      "epoch": 16,
+      "tune_PD": 0.34820293761848775
+    },
+    {
+      "arm": "train_temperature",
+      "epoch": 16,
+      "tune_PD": 0.3480322448355219
+    },
+    {
+      "arm": "loss_correlation_zero",
+      "epoch": 16,
+      "tune_PD": 0.34800482782482195
+    },
+    {
+      "arm": "CURRENT",
+      "epoch": 16,
+      "tune_PD": 0.34798872555138527
+    },
+    {
+      "arm": "scorer_all_donors",
+      "epoch": 16,
+      "tune_PD": 0.34798872555138527
+    },
+    {
+      "arm": "duration",
+      "epoch": 16,
+      "tune_PD": 0.34798872555138527
+    },
+    {
+      "arm": "initial_archived",
+      "epoch": 16,
+      "tune_PD": 0.34798872555138527
+    },
+    {
+      "arm": "current_current",
+      "epoch": 16,
+      "tune_PD": 0.34798872555138527
+    },
+    {
+      "arm": "train_family_weight",
+      "epoch": 16,
+      "tune_PD": 0.3479799854939144
+    },
+    {
+      "arm": "train_memory_whiten_smooth",
+      "epoch": 16,
+      "tune_PD": 0.34797301284780324
+    },
+    {
+      "arm": "duration",
+      "epoch": 8,
+      "tune_PD": 0.34774305705523023
+    },
+    {
+      "arm": "duration",
+      "epoch": 32,
+      "tune_PD": 0.347002225463019
+    },
+    {
+      "arm": "historical_step02_current_readout",
+      "epoch": 16,
+      "tune_PD": 0.3465920516951531
+    },
+    {
+      "arm": "duration",
+      "epoch": 48,
+      "tune_PD": 0.34637676766806735
+    },
+    {
+      "arm": "current_FIT_only_readout",
+      "epoch": 16,
+      "tune_PD": 0.3462243353561839
+    },
+    {
+      "arm": "duration",
+      "epoch": 96,
+      "tune_PD": 0.3452085490127691
+    },
+    {
+      "arm": "duration",
+      "epoch": 64,
+      "tune_PD": 0.34482003523737426
+    },
+    {
+      "arm": "duration",
+      "epoch": 80,
+      "tune_PD": 0.3445586687605936
+    },
+    {
+      "arm": "loss_identity_MSE",
+      "epoch": 16,
+      "tune_PD": 0.34394342974135733
+    },
+    {
+      "arm": "family144_similarity",
+      "epoch": 16,
+      "tune_PD": 0.3436231742160052
+    },
+    {
+      "arm": "family_similarity_exact",
+      "epoch": 16,
+      "tune_PD": 0.34362317403775533
+    },
+    {
+      "arm": "interaction32_student",
+      "epoch": 16,
+      "tune_PD": 0.3432973771285237
+    },
+    {
+      "arm": "response_basis_archived",
+      "epoch": 16,
+      "tune_PD": 0.3429389079559773
+    },
+    {
+      "arm": "scorer_temperature",
+      "epoch": 16,
+      "tune_PD": 0.3416311347780471
+    },
+    {
+      "arm": "memory_whiten",
+      "epoch": 16,
+      "tune_PD": 0.33933350477804297
+    },
+    {
+      "arm": "memory_whiten_smooth",
+      "epoch": 16,
+      "tune_PD": 0.3392527854608561
+    },
+    {
+      "arm": "teacher_archived",
+      "epoch": 16,
+      "tune_PD": 0.33690526703213497
+    },
+    {
+      "arm": "scorer_family_weight",
+      "epoch": 16,
+      "tune_PD": 0.33451770437806466
+    },
+    {
+      "arm": "scorer_historical",
+      "epoch": 16,
+      "tune_PD": 0.33229141842148935
+    }
+  ],
+  "interaction_specs": "configs/direct_mil_gap_interactions.json"
+}

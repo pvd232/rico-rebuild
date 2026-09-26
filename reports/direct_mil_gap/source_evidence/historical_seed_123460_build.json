@@ -1,0 +1,876 @@
+{
+  "completed_utc": "2026-07-24T22:24:47.813656+00:00",
+  "conditions": {
+    "with_control_reference": {
+      "PearsonDelta": {
+        "fit": 0.47854922603455347,
+        "hold": 0.6019107380964344,
+        "tune": 0.40015995181565156
+      },
+      "control_weight": 0.125,
+      "family_weight": 12.0,
+      "inference_memory": "ridge_whiten_teacher_smooth",
+      "prediction_arrays": {
+        "coefficient_before_step03_fit": {
+          "array_sha256": "436dd6676f8c23ec86c1e3634d3edc27efde5710fcd97dea7090a3b219ff521f",
+          "dtype": "float32",
+          "shape": [
+            1427,
+            210
+          ]
+        },
+        "coefficient_before_step03_hold": {
+          "array_sha256": "321c259ddcb2ede7280882b474eb42ae1c373163c5658f8706deb771a88d7774",
+          "dtype": "float32",
+          "shape": [
+            273,
+            210
+          ]
+        },
+        "coefficient_before_step03_tune": {
+          "array_sha256": "14e87f8e9599ebdf787579d5032f3ce8506aba3963ab1a5a01cf070ffd29cafa",
+          "dtype": "float32",
+          "shape": [
+            357,
+            210
+          ]
+        },
+        "gene_after_step03_fit": {
+          "array_sha256": "c8de168f4b192bc19a4b11a2eb0cb026c91ad8c256e835fa88de334ba421e3df",
+          "dtype": "float32",
+          "shape": [
+            1427,
+            5000
+          ]
+        },
+        "gene_after_step03_hold": {
+          "array_sha256": "e00f3c89130d1ef63b73cdfa9231439fb0c45ef9d4791c0d79b695ae572806be",
+          "dtype": "float32",
+          "shape": [
+            273,
+            5000
+          ]
+        },
+        "gene_after_step03_tune": {
+          "array_sha256": "ad5617d0f40cfa79181a71675cdedfa5bb95507b21f86fbba8850c4a59a55967",
+          "dtype": "float32",
+          "shape": [
+            357,
+            5000
+          ]
+        },
+        "perturbation_PearsonDelta_fit": {
+          "array_sha256": "a3fd8c516a11fbefe8bcf898c25b5cd20e11e67b227600f8b53c3c332cfcbb9a",
+          "dtype": "float32",
+          "shape": [
+            1427
+          ]
+        },
+        "perturbation_PearsonDelta_hold": {
+          "array_sha256": "40a523f444fcd7384108157cbca47de3aa1ee6970140d69faed7bc97a6bb91b3",
+          "dtype": "float32",
+          "shape": [
+            273
+          ]
+        },
+        "perturbation_PearsonDelta_tune": {
+          "array_sha256": "bc4109a76b4997def82e8d0fadb3340fe9605e9b8adbf5c20e61fe01b5474732",
+          "dtype": "float32",
+          "shape": [
+            357
+          ]
+        }
+      },
+      "predictions": {
+        "bytes": 40112018,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/diagnostics/with_control_reference/predictions.npz",
+        "role": "coefficient_and_gene_predictions",
+        "sha256": "34797640fb776e424115396d391adbf5479e2cf9c4718ad3ea2789cbf31f8e76"
+      },
+      "proposal_meta": {
+        "device": "cuda",
+        "implementation": "gpu_topk_softmax_batched_matmul",
+        "requested_top_m": 1,
+        "selected_donor_entropy_mean": {
+          "fit": 3.3742266309562776,
+          "hold_proxy": 2.906914808098295,
+          "tune": 3.421600066021043
+        },
+        "selected_effective_donor_count_mean": {
+          "fit": 48.57701375932233,
+          "hold_proxy": 25.302643649744027,
+          "tune": 41.58555126590889
+        },
+        "selected_slot_mean": {
+          "fit": [
+            0.0
+          ],
+          "hold_proxy": [
+            0.0
+          ],
+          "tune": [
+            0.0
+          ]
+        },
+        "slot_count": 1,
+        "top_l": 1427,
+        "top_m": 1
+      },
+      "prototype": {
+        "bytes": 3813307,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+        "role": "single_query_prototype",
+        "sha256": "5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b"
+      },
+      "step03": {
+        "alpha": 1400.0,
+        "feature_dim": 246,
+        "feature_mode": "direct_coeff_route_ctrl19",
+        "fixed_gene_slope": {
+          "clip": [
+            0.75,
+            1.35
+          ],
+          "ridge": 10.0,
+          "scores": {
+            "fit_PearsonDelta": 0.47854922603455347,
+            "hold_PearsonDelta": 0.6019107380964344,
+            "tune_PearsonDelta": 0.40015995181565156
+          },
+          "slope_mean": 1.0054101943969727,
+          "slope_std": 0.007727042771875858
+        },
+        "scores": {
+          "fit_PearsonDelta": 0.47827399521242997,
+          "hold_PearsonDelta": 0.6016259480627791,
+          "tune_PearsonDelta": 0.4000465869165498
+        },
+        "scoring_function": "src/mantra/eval/eval.py::pearson_delta",
+        "shrink": 0.58
+      },
+      "step03_parameter_arrays": {
+        "gene_slopes": {
+          "array_sha256": "f86ee6e2482b9553c4b773fc94d81ce88262e49f7ac79fc85f00ea81047a1384",
+          "dtype": "float32",
+          "shape": [
+            5000
+          ]
+        },
+        "ridge_weights": {
+          "array_sha256": "2b197d18708bacc0b3571461e33519626af25329f56a9768bbbeb780b45cae16",
+          "dtype": "float32",
+          "shape": [
+            246,
+            5000
+          ]
+        }
+      },
+      "step03_parameters": {
+        "bytes": 4596654,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/diagnostics/with_control_reference/step03_parameters.npz",
+        "role": "step03_ridge_weights_and_gene_slopes",
+        "sha256": "9023e5e1abe79b36ff3df2bc94e35d26a136292bf3d18376983dd8460546c9c6"
+      }
+    },
+    "without_control": {
+      "PearsonDelta": {
+        "fit": 0.4750356451977039,
+        "hold": 0.6025499488874759,
+        "tune": 0.3982609133613595
+      },
+      "control_weight": 0.0,
+      "family_weight": 12.0,
+      "inference_memory": "ridge_whiten_teacher_smooth",
+      "prediction_arrays": {
+        "coefficient_before_step03_fit": {
+          "array_sha256": "cb1ca5abcf3402b5c508963102355f1115c143822c28118959a52f31a3637c7a",
+          "dtype": "float32",
+          "shape": [
+            1427,
+            210
+          ]
+        },
+        "coefficient_before_step03_hold": {
+          "array_sha256": "64413c66938cb17e1af6bbd696778ed339d3f0713dcf3d7192f0ccf0cc3d04a1",
+          "dtype": "float32",
+          "shape": [
+            273,
+            210
+          ]
+        },
+        "coefficient_before_step03_tune": {
+          "array_sha256": "f16882a9e841842632fd39df75ab73c5382eb35c499b062c10a9120c12e40c8f",
+          "dtype": "float32",
+          "shape": [
+            357,
+            210
+          ]
+        },
+        "gene_after_step03_fit": {
+          "array_sha256": "ef871e43330c53c5e586bb977ed4d150d9e91a3655b4004ce0115717268f6dae",
+          "dtype": "float32",
+          "shape": [
+            1427,
+            5000
+          ]
+        },
+        "gene_after_step03_hold": {
+          "array_sha256": "d050c184087ede5b34520772b5b83ac3551430b3ebe41629c1d16b9d425d029c",
+          "dtype": "float32",
+          "shape": [
+            273,
+            5000
+          ]
+        },
+        "gene_after_step03_tune": {
+          "array_sha256": "d4becb1ebb376e3159fc3dc7e6f26587d468dde990241960342f762be8e82962",
+          "dtype": "float32",
+          "shape": [
+            357,
+            5000
+          ]
+        },
+        "perturbation_PearsonDelta_fit": {
+          "array_sha256": "4964975f59325eadd20e726220f3c86d0adfabde5fe2f317705b2e17b96a6327",
+          "dtype": "float32",
+          "shape": [
+            1427
+          ]
+        },
+        "perturbation_PearsonDelta_hold": {
+          "array_sha256": "70b6d15e4fbac0812ff653a947edee06b464f416ea7d71414b00322ccb1660f1",
+          "dtype": "float32",
+          "shape": [
+            273
+          ]
+        },
+        "perturbation_PearsonDelta_tune": {
+          "array_sha256": "752a14dfdb49b35acbab4efeb28ca46a0b07eac8057bef1442699b6fdc084475",
+          "dtype": "float32",
+          "shape": [
+            357
+          ]
+        }
+      },
+      "predictions": {
+        "bytes": 40108588,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/diagnostics/without_control/predictions.npz",
+        "role": "coefficient_and_gene_predictions",
+        "sha256": "162099f69b889aac58210173f91a8c87659925b8d88daf973a46c3ec336786d8"
+      },
+      "proposal_meta": {
+        "device": "cuda",
+        "implementation": "gpu_topk_softmax_batched_matmul",
+        "requested_top_m": 1,
+        "selected_donor_entropy_mean": {
+          "fit": 3.6990923563039,
+          "hold_proxy": 3.203494463440017,
+          "tune": 3.736028594964025
+        },
+        "selected_effective_donor_count_mean": {
+          "fit": 67.79214285801739,
+          "hold_proxy": 35.48677988410433,
+          "tune": 57.05051374368641
+        },
+        "selected_slot_mean": {
+          "fit": [
+            0.0
+          ],
+          "hold_proxy": [
+            0.0
+          ],
+          "tune": [
+            0.0
+          ]
+        },
+        "slot_count": 1,
+        "top_l": 1427,
+        "top_m": 1
+      },
+      "prototype": {
+        "bytes": 3813307,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+        "role": "single_query_prototype",
+        "sha256": "5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b"
+      },
+      "step03": {
+        "alpha": 1400.0,
+        "feature_dim": 246,
+        "feature_mode": "direct_coeff_route_ctrl19",
+        "fixed_gene_slope": {
+          "clip": [
+            0.75,
+            1.35
+          ],
+          "ridge": 10.0,
+          "scores": {
+            "fit_PearsonDelta": 0.4750356451977039,
+            "hold_PearsonDelta": 0.6025499488874759,
+            "tune_PearsonDelta": 0.3982609133613595
+          },
+          "slope_mean": 1.0062037706375122,
+          "slope_std": 0.008123411796987057
+        },
+        "scores": {
+          "fit_PearsonDelta": 0.47477837538781353,
+          "hold_PearsonDelta": 0.6022362070169189,
+          "tune_PearsonDelta": 0.3981495102956613
+        },
+        "scoring_function": "src/mantra/eval/eval.py::pearson_delta",
+        "shrink": 0.58
+      },
+      "step03_parameter_arrays": {
+        "gene_slopes": {
+          "array_sha256": "38bb2fd920747f0a383f4815ab520b52e34c61c1e14199056250d6c1fd3c23d6",
+          "dtype": "float32",
+          "shape": [
+            5000
+          ]
+        },
+        "ridge_weights": {
+          "array_sha256": "db6d16dcd34034cc77161007aebf1bd08c1064b20a08cfc01e6722981b2c61dc",
+          "dtype": "float32",
+          "shape": [
+            246,
+            5000
+          ]
+        }
+      },
+      "step03_parameters": {
+        "bytes": 4596899,
+        "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/diagnostics/without_control/step03_parameters.npz",
+        "role": "step03_ridge_weights_and_gene_slopes",
+        "sha256": "67651a88712a04285bea62fa816ba0e642e3bb1e4e2b1c48271bba62c71859f9"
+      }
+    }
+  },
+  "environment": {
+    "cuda_device_count": 1,
+    "cudnn": 91002,
+    "gpu": "NVIDIA L4",
+    "numpy": "1.26.4",
+    "platform": "Linux-6.8.0-1063-gcp-x86_64-with-glibc2.35",
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:16:10) [GCC 11.2.0]",
+    "torch": "2.10.0+cu129",
+    "torch_cuda": "12.9"
+  },
+  "git": {
+    "commit": "b7c6af34f7ddda8cbcca0b961bd504c88a92655a",
+    "dirty": true,
+    "status_paths": [
+      " M data/raw/atlas/k562_gwps_essential_atlas_slim.h5ad",
+      " M experiments/v1938_sota_clean_repro/JOURNAL.md",
+      " M experiments/v1938_sota_clean_repro/data/priors/REMAINING_PRIOR_SOURCE_SEQUESTRATION_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/sources/alphagenome_interval_outputs/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/sources/alphagenome_interval_outputs/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/alphagenome/sources/alphagenome_interval_outputs/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/depmap_public_gene_effect/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/depmap_public_gene_effect/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/perturbation_vocabulary/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/perturbation_vocabulary/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/perturbation_vocabulary/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/gene_intervals/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/gene_intervals/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/jaspar_motif_database/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/jaspar_motif_database/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/esmc_checkpoint/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/esmc_checkpoint/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/esmc_checkpoint/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/esmc_checkpoint/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/uniprot_sequences/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/uniprot_sequences/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/uniprot_sequences/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/esmc/sources/uniprot_sequences/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/depmap_public_gene_effect/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/depmap_public_gene_effect/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/perturbation_vocabulary/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/perturbation_vocabulary/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/perturbation_vocabulary/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gene_family/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gene_family/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gene_family/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gene_family/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/gene_ontology/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/gene_ontology/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/string_ppi/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/go_localized_string/sources/string_ppi/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/gene_ontology_gocam_release/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/gene_ontology_gocam_release/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/perturbation_vocabulary/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/perturbation_vocabulary/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/perturbation_vocabulary/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/reactome_uniprot_mapping/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/sources/reactome_uniprot_mapping/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/joung_tfatlas/sources/published_h5ad/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/joung_tfatlas/sources/published_h5ad/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/perturbation_vocabulary/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/perturbation_vocabulary/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/perturbation_vocabulary/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/ramp_metabolite_cache/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/ramp_metabolite_cache/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/metabolomics/sources/ramp_metabolite_cache/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/msigdb_hallmark/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/msigdb_hallmark/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/msigdb_hallmark/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/sources/reactome_gene_sets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/sources/reactome_gene_sets/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/pathways_highres/sources/reactome_gene_sets/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/INTERACTION_ARCHIVE_PARITY_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/SOURCE_DIVERGENCE_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/parity/interaction_archive/ARCHIVE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ppi_union/parity/interaction_archive/ARCHIVE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/sources/uniprot_pfam_interpro/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/sources/uniprot_pfam_interpro/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/sources/uniprot_pfam_interpro/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/protein_domains/sources/uniprot_pfam_interpro/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_id_map/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_id_map/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/sources/uniprot_ptm/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/collectri/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/collectri/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/dorothea_omnipath/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/dorothea_omnipath/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/hocomoco_motif_database/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/hocomoco_motif_database/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/merged_motif_database/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/sources/merged_motif_database/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/functional_class_slice/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/functional_class_slice/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/functional_class_slice/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/rna_gene_sets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/rna_gene_sets/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/rna_gene_sets/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/sources/jensen_compartments/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/sources/jensen_compartments/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/sources/jensen_compartments/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/subcellular/sources/jensen_compartments/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/gene_intervals/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/gene_intervals/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/hocomoco_motif_database/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/hocomoco_motif_database/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/jaspar_motif_database/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/sources/jaspar_motif_database/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/DERIVED_PRIOR_BUILD.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/PRIOR_SOURCE_SET.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/parity/observed_targets/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/parity/observed_targets/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/human_protein_atlas_expression/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/human_protein_atlas_expression/RESOLVED_MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/human_protein_atlas_expression/SOURCE_IMPORT_REPORT.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/human_protein_atlas_expression/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1938_sota_clean_repro/data/priors/uniprot_pfam_interpro/MANIFEST.json",
+      " M experiments/v1938_sota_clean_repro/docs/experiments/FAMILY_IDENTITY_RAW_REBUILD_EXECUTION_PLAN.md",
+      " M experiments/v1938_sota_clean_repro/docs/provenance/PRIOR_SOURCE_PROVENANCE_RECORD_PROTOCOL_SPECV2.md",
+      " M experiments/v1938_sota_clean_repro/docs/tasks/RAW_PRIOR_SOURCE_SEQUESTRATION_PROGRESS.md",
+      " M experiments/v1938_sota_clean_repro/scripts/sequester_documented_external_prior_gap_sources.py",
+      " M experiments/v1938_sota_clean_repro/scripts/sequester_remaining_prior_sources.py",
+      " M experiments/v1938_sota_clean_repro/scripts/verify_interaction_archive_cache.py",
+      " M experiments/v1938_sota_clean_repro/src/raw_data/priors/ppi_union/__init__.py",
+      " M experiments/v1938_sota_clean_repro/tests/raw_data/test_ppi_union_ingest.py",
+      " M experiments/v1938_sota_clean_repro/tests/test_sequester_remaining_prior_sources.py",
+      " M experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/README.md",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/DERIVED_PRIOR_BUILD.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/PRIOR_SOURCE_SET.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/README.md",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/SOURCE_INDEX.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_peak_calls/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_peak_calls/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_peak_calls/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_peak_calls/SOURCE_INGEST_SPEC.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_signal_tracks/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_signal_tracks/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_signal_tracks/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/encode_signal_tracks/SOURCE_INGEST_SPEC.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/gencode_annotation/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/gencode_annotation/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/gencode_annotation/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility/sources/gencode_annotation/SOURCE_INGEST_SPEC.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/DERIVED_PRIOR_BUILD.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/PRIOR_SOURCE_SET.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/README.md",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/SOURCE_INDEX.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_peak_calls/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_peak_calls/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_peak_calls/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_peak_calls/SOURCE_INGEST_SPEC.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_signal_tracks/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_signal_tracks/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_signal_tracks/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/encode_signal_tracks/SOURCE_INGEST_SPEC.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/gencode_annotation/MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/gencode_annotation/RESOLVED_MANIFEST.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/gencode_annotation/SOURCE_IMPORT_REPORT.json",
+      " D experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin/sources/gencode_annotation/SOURCE_INGEST_SPEC.json",
+      " M experiments/v1950_alphagenome_regulatory_graph_census/scripts/build_epigenomic_prior_rows.py",
+      "?? experiments/v1938_sota_clean_repro/data/priors/PRIOR_COMPLETENESS_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/README.md",
+      "?? experiments/v1938_sota_clean_repro/data/priors/REGULATORY_PRIOR_PROMOTION_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/SPECIALIST_PRIOR_PARITY_BUILD_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/alphagenome/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/alphagenome_regulatory_tracks/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/chromatin_accessibility/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/SOURCE_DIVERGENCE_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/historical_depmap_gene_effect/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/depmap_essentiality/sources/historical_essentiality_rows/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/dna_motif/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/dna_motif/sources/historical_motif_features/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/README.md",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/parity/BIOLOGICAL_SOURCE_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/parity/PARITY_REPORT.md",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/esmc/parity/historical_inputs/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/fitness_regime/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/fitness_regime/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/depmap_public_25q3_gene_effect/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/fitness_regime/sources/k562_control_expression_atlas/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/gencode_annotation/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/gene_family/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/gene_family/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/gene_family/sources/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/go_localized_string/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/gocam_mechanistic/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/histone_chromatin/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/metabolomics/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/historical_membership_rows/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathway_hallmark/sources/historical_msigdb_hallmark/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathways_highres/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathways_highres/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathways_highres/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/pathways_highres/sources/reactome_uniprot_mapping/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/ppi_union/parity/INTERACTION_PARITY_BUILD_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/ppi_union/parity/INTERACTION_PCA_BUILD_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/ppi_union/parity/intact_source_archive/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/protein_domains/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/protein_domains/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/protein_domains/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/ptm_uniprot/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/regulatory_hocomoco_union/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/rna_biology/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/rna_biology/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/subcellular/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/subcellular/parity/derived/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/subcellular/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/tf_motif_binding/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/tissue_expression/parity/SOURCE_TO_TARGET_PARITY_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/tissue_expression/sources/historical_hgnc/",
+      "?? experiments/v1938_sota_clean_repro/data/priors/uniprot_pfam_interpro/RESOLVED_MANIFEST.json",
+      "?? experiments/v1938_sota_clean_repro/diagnostics/IMMUTABLE_FILE_DEDUPLICATION_REPORT.json",
+      "?? experiments/v1938_sota_clean_repro/diagnostics/IMMUTABLE_FILE_DEDUPLICATION_VERIFICATION.json",
+      "?? experiments/v1938_sota_clean_repro/docs/experiments/GO_PPI_ESMC_COMPLETE_UNIVERSE_REBUILD_SPEC.md",
+      "?? experiments/v1938_sota_clean_repro/docs/provenance/HISTORICAL_PRIOR_REBUILD_EVIDENCE_REVIEW.md",
+      "?? experiments/v1938_sota_clean_repro/docs/provenance/PRIOR_SOURCE_PROVENANCE_RECORD_PROTOCOL_SPECV3.md",
+      "?? experiments/v1938_sota_clean_repro/scripts/audit_prior_completeness.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/deduplicate_immutable_prior_and_model_files.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/diagnose_depmap_source_releases.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/diagnose_pathway_hallmark_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/promote_regulatory_priors.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_dna_motif_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_esmc_composite_biological_source_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_esmc_composite_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_gocam_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_historical_composite_prior_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_metabolomics_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_ppi_union_interaction_pca.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_ptm_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_regulatory_motif_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_rna_biology_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_specialist_prior_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/rebuild_tissue_expression_parity.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/refresh_local_prior_sources.py",
+      "?? experiments/v1938_sota_clean_repro/scripts/reproduce_alphagenome_regulatory_tracks.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_audit_prior_completeness.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_deduplicate_immutable_prior_and_model_files.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_diagnose_depmap_source_releases.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_diagnose_pathway_hallmark_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_promoted_regulatory_priors.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_dna_motif_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_esmc_composite_biological_source_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_esmc_composite_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_historical_composite_prior_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_metabolomics_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_specialist_prior_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_rebuild_tissue_expression_parity.py",
+      "?? experiments/v1938_sota_clean_repro/tests/test_refresh_local_prior_sources.py",
+      "?? experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/chromatin_accessibility",
+      "?? experiments/v1950_alphagenome_regulatory_graph_census/inputs/priors/histone_chromatin",
+      "?? experiments/v1952_direct_mil_control_term_ablation/diagnostics/",
+      "?? experiments/v1952_direct_mil_control_term_ablation/manifest/",
+      "?? unfinished_parity_test_code.txt"
+    ]
+  },
+  "prototype": {
+    "bytes": 3813307,
+    "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+    "role": "transformed_memory_single_query_prototype",
+    "sha256": "5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b"
+  },
+  "seed": 123460,
+  "seed_root": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460",
+  "status": "completed",
+  "teacher": {
+    "checkpoint": {
+      "bytes": 1316657,
+      "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/shared_teacher/selected_state.pt",
+      "role": "selected_teacher_state",
+      "sha256": "0370836dc51ea542111c80401894650c1e0b5e23ead48e041424ddc0d1de86cc"
+    },
+    "representation_arrays": {
+      "fit": {
+        "array_sha256": "55c3fb09eb4a84a39222c38c40f1c9628364e4371c24e4fe0f29f7c55689a377",
+        "dtype": "float32",
+        "shape": [
+          1427,
+          128
+        ]
+      },
+      "tune": {
+        "array_sha256": "d7cc0b57c244daa0c518ee8db247d99fd911a87d3af289854636482a1d5a97f3",
+        "dtype": "float32",
+        "shape": [
+          357,
+          128
+        ]
+      }
+    },
+    "representations": {
+      "bytes": 852110,
+      "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/shared_teacher/teacher_representations.npz",
+      "role": "teacher_identity_representations",
+      "sha256": "4aefd618ed6b5fb460ce08925fdbb335e9eaa8e5fd576c8e96fcdf8c84d64b06"
+    },
+    "scores": {
+      "best_epoch": 48.0,
+      "best_monitor_metric": "coeff_rowcorr",
+      "best_monitor_split": "tune",
+      "best_monitor_value": 0.8616771697998047,
+      "fit_teacher_coeff_rowcorr": 0.9051355123519897,
+      "fit_teacher_gene_PearsonDelta": 0.5875831842422485,
+      "teacher_attention_prior_weight": 0.0,
+      "teacher_conditioning_mode": "additive",
+      "teacher_effect_gene_loss_weight": 0.0,
+      "teacher_effect_gene_topk": 100.0,
+      "teacher_noneffect_huber_delta": 0.05,
+      "teacher_noneffect_huber_weight": 0.0,
+      "teacher_query_dim": 123.0,
+      "teacher_query_source": "core_response",
+      "tune_teacher_coeff_rowcorr": 0.8616771697998047,
+      "tune_teacher_gene_PearsonDelta": 0.5554702281951904
+    },
+    "selected_model_state_dict_sha256": "a6c7d889edfb30731c480d463d45afe937eb7bd307c509143b4abdfb379d3932"
+  },
+  "training": {
+    "coefficient_target": "raw_coefficients",
+    "constructor_rng": {
+      "cpu_rng_sha256": "49f1eedad5b5eb9eed1919bb4d398ccf2fc9cbf31f02dc08edb8904991c96b38",
+      "cuda_device_count": 1,
+      "cuda_rng_sha256": [
+        "574bb6b87520f0c853394c6559b85fed0cb34d652e6a79fddb95241726796517"
+      ],
+      "device": "cuda"
+    },
+    "initial_checkpoint": {
+      "bytes": 583141,
+      "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/initial_state.pt",
+      "role": "initial_student_state",
+      "sha256": "18e400e4f3d826608632daca9f0331ca9d07337c9a0dd06e1f38f04e63ab658e"
+    },
+    "seed": 123460,
+    "selected_checkpoint": {
+      "bytes": 583221,
+      "path": "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/selected_state.pt",
+      "role": "selected_student_state",
+      "sha256": "ed65b357a2b87ff8bc32ce9a4e966adebbc652107e88c3965132d53142066745"
+    },
+    "training_memory": "ridge_whiten_teacher_smooth",
+    "training_scores": {
+      "best_epoch": 96.0,
+      "best_monitor_metric": "coeff_rowcorr",
+      "best_monitor_split": "tune",
+      "best_monitor_value": 0.5389778017997742,
+      "checkpoint_selection": "monitor_best",
+      "hold_best_epoch": 96.0,
+      "hold_best_value": 0.669783890247345,
+      "hold_improved_after_selected_epoch": false,
+      "hold_last_epoch": 96.0,
+      "hold_last_value": 0.669783890247345,
+      "hold_selected_epoch_value": 0.669783890247345,
+      "hold_still_increasing_at_final_eval": true,
+      "hold_tracking_enabled": true,
+      "initial_model_state_dict_sha256": "220022d30e0d0803da4979a5dd17e1d39796ffeeb3b6c2e7cfd97def4d0367d3",
+      "input_source": "family64",
+      "monitor_history": [
+        {
+          "epoch": 1.0,
+          "fit_coeff_rowcorr": 0.5230518579483032,
+          "hold_coeff_rowcorr": 0.5924193859100342,
+          "selection_score": 0.5005775094032288,
+          "tune_coeff_rowcorr": 0.5005775094032288
+        },
+        {
+          "epoch": 8.0,
+          "fit_coeff_rowcorr": 0.5785022377967834,
+          "hold_coeff_rowcorr": 0.6425908803939819,
+          "selection_score": 0.5301745533943176,
+          "tune_coeff_rowcorr": 0.5301745533943176
+        },
+        {
+          "epoch": 16.0,
+          "fit_coeff_rowcorr": 0.5960711240768433,
+          "hold_coeff_rowcorr": 0.6530339121818542,
+          "selection_score": 0.5361928343772888,
+          "tune_coeff_rowcorr": 0.5361928343772888
+        },
+        {
+          "epoch": 24.0,
+          "fit_coeff_rowcorr": 0.6011980175971985,
+          "hold_coeff_rowcorr": 0.6564236879348755,
+          "selection_score": 0.5386785864830017,
+          "tune_coeff_rowcorr": 0.5386785864830017
+        },
+        {
+          "epoch": 32.0,
+          "fit_coeff_rowcorr": 0.6050721406936646,
+          "hold_coeff_rowcorr": 0.6601706743240356,
+          "selection_score": 0.5355725884437561,
+          "tune_coeff_rowcorr": 0.5355725884437561
+        },
+        {
+          "epoch": 40.0,
+          "fit_coeff_rowcorr": 0.6072329878807068,
+          "hold_coeff_rowcorr": 0.6630086898803711,
+          "selection_score": 0.5374965667724609,
+          "tune_coeff_rowcorr": 0.5374965667724609
+        },
+        {
+          "epoch": 48.0,
+          "fit_coeff_rowcorr": 0.6097802519798279,
+          "hold_coeff_rowcorr": 0.6644649505615234,
+          "selection_score": 0.5381137728691101,
+          "tune_coeff_rowcorr": 0.5381137728691101
+        },
+        {
+          "epoch": 56.0,
+          "fit_coeff_rowcorr": 0.6105795502662659,
+          "hold_coeff_rowcorr": 0.662483274936676,
+          "selection_score": 0.5384424924850464,
+          "tune_coeff_rowcorr": 0.5384424924850464
+        },
+        {
+          "epoch": 64.0,
+          "fit_coeff_rowcorr": 0.6137637495994568,
+          "hold_coeff_rowcorr": 0.6666465997695923,
+          "selection_score": 0.5379776358604431,
+          "tune_coeff_rowcorr": 0.5379776358604431
+        },
+        {
+          "epoch": 72.0,
+          "fit_coeff_rowcorr": 0.6141439080238342,
+          "hold_coeff_rowcorr": 0.6685545444488525,
+          "selection_score": 0.5369236469268799,
+          "tune_coeff_rowcorr": 0.5369236469268799
+        },
+        {
+          "epoch": 80.0,
+          "fit_coeff_rowcorr": 0.6151911616325378,
+          "hold_coeff_rowcorr": 0.6627432107925415,
+          "selection_score": 0.5362797975540161,
+          "tune_coeff_rowcorr": 0.5362797975540161
+        },
+        {
+          "epoch": 88.0,
+          "fit_coeff_rowcorr": 0.6164366006851196,
+          "hold_coeff_rowcorr": 0.6649321913719177,
+          "selection_score": 0.5367259979248047,
+          "tune_coeff_rowcorr": 0.5367259979248047
+        },
+        {
+          "epoch": 96.0,
+          "fit_coeff_rowcorr": 0.6174638271331787,
+          "hold_coeff_rowcorr": 0.669783890247345,
+          "selection_score": 0.5389778017997742,
+          "tune_coeff_rowcorr": 0.5389778017997742
+        }
+      ],
+      "proto_combined_graph_core_weight": 0.5,
+      "proto_combined_graph_family_weight": 0.5,
+      "proto_combined_graph_response_weight": 0.5,
+      "proto_combined_graph_weight": 0.0,
+      "proto_family_graph_temp": 0.08,
+      "proto_family_graph_topk": 32,
+      "proto_family_graph_weight": 0.0,
+      "proto_residual_mode_dim": 0,
+      "proto_residual_mode_target": "",
+      "proto_residual_mode_weight": 0.0,
+      "proto_response_graph_block_weight": 1.5,
+      "proto_response_graph_temp": 0.08,
+      "proto_response_graph_topk": 32,
+      "proto_response_graph_weight": 0.0,
+      "proto_student_value_mode": "direct_coeff",
+      "selected_model_state_dict_sha256": "b94ff41c2dd46056cfb5319bc6e7ba0fec02e6e85c0213f2c366eec4d176e802",
+      "selected_optimizer_state_dict_sha256": "4c852a5a420978e1d06a7d7061cc119dfccbb175bf4e880cd503d6d5909ac331",
+      "train_entry_torch_rng_state_sha256": "7cebdbdf709c102ef4eaeeb400189d8512a613ece3cde43f65cb3cebace48d76"
+    },
+    "variant": "transformed_training_memory"
+  },
+  "transformed_memory": {
+    "array_sha256": "520e59fa56b737d36365a161e6308b962e23537c3b6444191cef8a758b6546b6",
+    "dtype": "float32",
+    "shape": [
+      1427,
+      210
+    ]
+  }
+}

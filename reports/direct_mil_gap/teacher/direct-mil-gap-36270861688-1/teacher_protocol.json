@@ -1,0 +1,517 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_response_truth_access_before_freeze": false,
+  "batch_seed_offset": 0,
+  "classification": "Nearest legal method counterpart, not exact historical teacher reconstruction",
+  "current_inputs": {
+    "bags": {
+      "max_cells": 192,
+      "maximum": 192,
+      "mean": 118.87666433076384,
+      "minimum": 5
+    },
+    "contract": {
+      "core83": false,
+      "direct_svd_centered": false,
+      "fit_memory_key": "identity plus observed FIT response cells",
+      "hold_truth_read_during_load": false,
+      "query": "perturbation identity only",
+      "response40": false,
+      "response_basis_rotation": false,
+      "tune_hold_observed_response": false
+    },
+    "direct_svd": {
+      "aggregate_response64_rmse": 0.006136490032076836,
+      "aggregate_response64_rowcorr": 0.9987707403064934,
+      "centered": false,
+      "leading_singular_value": 59.14116542275202,
+      "rank": 64,
+      "rotated": false
+    },
+    "shift_selection": {
+      "candidates": [
+        {
+          "penalty": 0.1,
+          "tune_rowcorr": 0.60282812268555
+        },
+        {
+          "penalty": 1.0,
+          "tune_rowcorr": 0.6029275213691394
+        },
+        {
+          "penalty": 10.0,
+          "tune_rowcorr": 0.6037018200094102
+        },
+        {
+          "penalty": 100.0,
+          "tune_rowcorr": 0.6069750618307834
+        },
+        {
+          "penalty": 1000.0,
+          "tune_rowcorr": 0.6083464527501579
+        },
+        {
+          "penalty": 10000.0,
+          "tune_rowcorr": 0.57764566760669
+        },
+        {
+          "penalty": 100000.0,
+          "tune_rowcorr": 0.550725139796251
+        }
+      ],
+      "selected": {
+        "penalty": 1000.0,
+        "tune_rowcorr": 0.6083464527501579
+      }
+    },
+    "source_sha256": {
+      "ctrl19_holdout": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+      "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+      "response_target_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+      "scoring_truth": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+      "teacher_cells": "85dc6b9260a90a15ff2336a76d3a8c130eb7a138e0dd564d3746d5148c75183a",
+      "teacher_summary": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+    }
+  },
+  "differences_from_archive": [
+    "Current FIT-only response64 cell bags and Family64 conditioning retained",
+    "No historical core83/response40 conditioning or historical 210+control bag reconstruction"
+  ],
+  "history": [
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.04191116228078803,
+        "coefficient_corr_loss": 0.7084944148858389,
+        "gene_MSE": 0.0044900432306652265,
+        "total": 0.04640120516220728
+      },
+      "epoch": 1
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.024016929014275473,
+        "coefficient_corr_loss": 0.44897183279196423,
+        "gene_MSE": 0.0027205298150268695,
+        "total": 0.026737458848704893
+      },
+      "epoch": 2
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.016838081801931064,
+        "coefficient_corr_loss": 0.3586670756340027,
+        "gene_MSE": 0.00229785472038202,
+        "total": 0.019135936629027128
+      },
+      "epoch": 3
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.013714973349124193,
+        "coefficient_corr_loss": 0.286083847284317,
+        "gene_MSE": 0.002098886267049238,
+        "total": 0.015813859722887475
+      },
+      "epoch": 4
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.011526347681259116,
+        "coefficient_corr_loss": 0.2556228240331014,
+        "gene_MSE": 0.001938891354560231,
+        "total": 0.013465238967910409
+      },
+      "epoch": 5
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.010762320443366965,
+        "coefficient_corr_loss": 0.2292752613623937,
+        "gene_MSE": 0.0018756289791781455,
+        "total": 0.01263794939344128
+      },
+      "epoch": 6
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.009451768283421794,
+        "coefficient_corr_loss": 0.21774747471014658,
+        "gene_MSE": 0.0018039470111640792,
+        "total": 0.011255715352793535
+      },
+      "epoch": 7
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.008498531261769434,
+        "coefficient_corr_loss": 0.205249751607577,
+        "gene_MSE": 0.0017482744394025456,
+        "total": 0.010246805613860488
+      },
+      "epoch": 8
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.007929968414828181,
+        "coefficient_corr_loss": 0.18761087954044342,
+        "gene_MSE": 0.0016919831396080554,
+        "total": 0.00962195157383879
+      },
+      "epoch": 9
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.007058156324395289,
+        "coefficient_corr_loss": 0.1854567527770996,
+        "gene_MSE": 0.001624937984161079,
+        "total": 0.008683094172738492
+      },
+      "epoch": 10
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0067213760533680516,
+        "coefficient_corr_loss": 0.17166022956371307,
+        "gene_MSE": 0.001601160125574097,
+        "total": 0.008322536246851087
+      },
+      "epoch": 11
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.006148643034975976,
+        "coefficient_corr_loss": 0.16487517952919006,
+        "gene_MSE": 0.0015610430079201858,
+        "total": 0.007709685984688501
+      },
+      "epoch": 12
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.00571478654940923,
+        "coefficient_corr_loss": 0.1591822604338328,
+        "gene_MSE": 0.0015308258686369907,
+        "total": 0.007245612408344944
+      },
+      "epoch": 13
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.006220837104289482,
+        "coefficient_corr_loss": 0.15945187211036682,
+        "gene_MSE": 0.0015481163378960143,
+        "total": 0.007768953451886773
+      },
+      "epoch": 14
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.00534766010241583,
+        "coefficient_corr_loss": 0.16245723764101663,
+        "gene_MSE": 0.0015059340997443844,
+        "total": 0.006853594173056384
+      },
+      "epoch": 15
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.005427082961735626,
+        "coefficient_corr_loss": 0.1591770499944687,
+        "gene_MSE": 0.0015127062506508082,
+        "total": 0.00693978916388005
+      },
+      "epoch": 16
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0050925772326687975,
+        "coefficient_corr_loss": 0.15447685619195303,
+        "gene_MSE": 0.0014929654037890334,
+        "total": 0.00658554257825017
+      },
+      "epoch": 17
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004821346956305206,
+        "coefficient_corr_loss": 0.1527580072482427,
+        "gene_MSE": 0.001456053296957786,
+        "total": 0.006277400262964268
+      },
+      "epoch": 18
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004644570018475254,
+        "coefficient_corr_loss": 0.14342390994230905,
+        "gene_MSE": 0.0014572279469575733,
+        "total": 0.006101797955731551
+      },
+      "epoch": 19
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004971895347504566,
+        "coefficient_corr_loss": 0.14355372885862985,
+        "gene_MSE": 0.0014774281298741698,
+        "total": 0.006449323457976182
+      },
+      "epoch": 20
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004224034957587719,
+        "coefficient_corr_loss": 0.14695610105991364,
+        "gene_MSE": 0.001417908400374775,
+        "total": 0.005641943445273985
+      },
+      "epoch": 21
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004249792313203216,
+        "coefficient_corr_loss": 0.14075439671675363,
+        "gene_MSE": 0.0014335910770266007,
+        "total": 0.0056833833223208785
+      },
+      "epoch": 22
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004217094567138702,
+        "coefficient_corr_loss": 0.1386758784453074,
+        "gene_MSE": 0.0014258457134322573,
+        "total": 0.005642940173856914
+      },
+      "epoch": 23
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.004100983166911949,
+        "coefficient_corr_loss": 0.13730651636918387,
+        "gene_MSE": 0.0014023852806227903,
+        "total": 0.00550336844753474
+      },
+      "epoch": 24
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0040302780689671636,
+        "coefficient_corr_loss": 0.13879765073458353,
+        "gene_MSE": 0.0014149604636865358,
+        "total": 0.0054452385908613605
+      },
+      "epoch": 25
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0037279754566649594,
+        "coefficient_corr_loss": 0.13579768439133963,
+        "gene_MSE": 0.0013555949941898386,
+        "total": 0.005083570450854798
+      },
+      "epoch": 26
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0039143277681432664,
+        "coefficient_corr_loss": 0.13458403944969177,
+        "gene_MSE": 0.0013773191603831947,
+        "total": 0.005291646928526461
+      },
+      "epoch": 27
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.003794426505919546,
+        "coefficient_corr_loss": 0.13190142810344696,
+        "gene_MSE": 0.0013808754932445784,
+        "total": 0.005175302037969232
+      },
+      "epoch": 28
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0038207958762844405,
+        "coefficient_corr_loss": 0.1321858117977778,
+        "gene_MSE": 0.0013840918642623972,
+        "total": 0.005204887711443007
+      },
+      "epoch": 29
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.003502216364722699,
+        "coefficient_corr_loss": 0.1296471506357193,
+        "gene_MSE": 0.0013609802602635075,
+        "total": 0.00486319661528493
+      },
+      "epoch": 30
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.003335036560505008,
+        "coefficient_corr_loss": 0.12628839910030365,
+        "gene_MSE": 0.0013452117079092811,
+        "total": 0.004680248210206628
+      },
+      "epoch": 31
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0036483550793491304,
+        "coefficient_corr_loss": 0.13074993590513864,
+        "gene_MSE": 0.0013502092818574358,
+        "total": 0.004998564370907843
+      },
+      "epoch": 32
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0033284767026392124,
+        "coefficient_corr_loss": 0.12605671087900797,
+        "gene_MSE": 0.0013296864829802264,
+        "total": 0.004658163175918162
+      },
+      "epoch": 33
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.003193831284685681,
+        "coefficient_corr_loss": 0.12256896992524464,
+        "gene_MSE": 0.0013304988290959348,
+        "total": 0.004524330123482893
+      },
+      "epoch": 34
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.003224476745041708,
+        "coefficient_corr_loss": 0.11708155274391174,
+        "gene_MSE": 0.001316798812088867,
+        "total": 0.0045412755765331285
+      },
+      "epoch": 35
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0035446492450622222,
+        "coefficient_corr_loss": 0.12431606153647105,
+        "gene_MSE": 0.0013406963844317943,
+        "total": 0.004885345600390186
+      },
+      "epoch": 36
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0034855506964959204,
+        "coefficient_corr_loss": 0.12007277707258861,
+        "gene_MSE": 0.0013520330151853461,
+        "total": 0.004837583692278713
+      },
+      "epoch": 37
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0033095642963113883,
+        "coefficient_corr_loss": 0.12523092329502106,
+        "gene_MSE": 0.0013438037519032757,
+        "total": 0.004653367990007003
+      },
+      "epoch": 38
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0030396613389408835,
+        "coefficient_corr_loss": 0.12212718526522319,
+        "gene_MSE": 0.0013126482081133872,
+        "total": 0.0043523095664568245
+      },
+      "epoch": 39
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0029470923085076115,
+        "coefficient_corr_loss": 0.11617742975552876,
+        "gene_MSE": 0.001304843744340663,
+        "total": 0.004251936023744444
+      },
+      "epoch": 40
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0028560041003705314,
+        "coefficient_corr_loss": 0.11716930071512859,
+        "gene_MSE": 0.001309163199039176,
+        "total": 0.004165167318812261
+      },
+      "epoch": 41
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0028241256756397584,
+        "coefficient_corr_loss": 0.11190403501192729,
+        "gene_MSE": 0.0012972777476534247,
+        "total": 0.004121403403890629
+      },
+      "epoch": 42
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.002772942515245328,
+        "coefficient_corr_loss": 0.11698901653289795,
+        "gene_MSE": 0.0013016893935855478,
+        "total": 0.004074631918532153
+      },
+      "epoch": 43
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.002715757271895806,
+        "coefficient_corr_loss": 0.11102332174777985,
+        "gene_MSE": 0.001281637679009388,
+        "total": 0.003997394989710301
+      },
+      "epoch": 44
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0027728663408197463,
+        "coefficient_corr_loss": 0.11458457012971242,
+        "gene_MSE": 0.0012929032964166254,
+        "total": 0.004065769646937649
+      },
+      "epoch": 45
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.002718629431910813,
+        "coefficient_corr_loss": 0.11057883997758229,
+        "gene_MSE": 0.0012708485689169418,
+        "total": 0.003989478049334139
+      },
+      "epoch": 46
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.002718745391272629,
+        "coefficient_corr_loss": 0.11316822469234467,
+        "gene_MSE": 0.0012775443319696933,
+        "total": 0.003996289723242323
+      },
+      "epoch": 47
+    },
+    {
+      "FIT_loss": {
+        "coefficient_MSE": 0.0026789282565005124,
+        "coefficient_corr_loss": 0.11379433671633403,
+        "gene_MSE": 0.001273737473335738,
+        "total": 0.0039526657783426344
+      },
+      "epoch": 48
+    }
+  ],
+  "method": "Historical additive 4-head attention topology; raw coefficient MSE + gene MSE; 48 fixed epochs",
+  "model_seed_offset": 0,
+  "seed": 123460
+}

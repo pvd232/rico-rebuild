@@ -74,8 +74,8 @@
     "hold_PearsonDelta": 0.5747802470006634
   },
   "target": {
-    "metric": "PearsonDelta",
-    "value": 0.62,
+    "historical_nominal_HOLD": 0.6025499488874759,
+    "archived_predictions_on_current_truth": 0.596684811734316,
     "achieved": false
   },
   "production_promotion": false,
@@ -231,5 +231,24 @@
     "Repeated HOLD reporting was requested and cannot be treated as a new independent test.",
     "Archived descriptor, response basis, teacher and readout inputs are excluded from this strict candidate.",
     "No production replacement or merge has been performed."
-  ]
+  ],
+  "paired_hold_uncertainty": {
+    "bootstrap_seed": 20260926,
+    "ci95_crossed_seed_and_perturbations": [
+      -0.0006546859169146965,
+      0.0007958921999697245
+    ],
+    "ci95_perturbations_given_three_seeds": [
+      -0.00044250092871680015,
+      0.0005942640748147324
+    ],
+    "draws": 10000,
+    "limitations": "Descriptive only: three seeds, fixed teacher and split; omits selection uncertainty; repeatedly observed HOLD is not a new independent test.",
+    "mean_delta": 7.924625722278454e-05,
+    "per_seed": [
+      0.0004494971066240464,
+      0.00016528032503915219,
+      -0.00037703865999484497
+    ]
+  }
 }
