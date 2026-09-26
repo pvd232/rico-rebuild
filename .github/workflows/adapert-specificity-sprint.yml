@@ -1,0 +1,44 @@
+name: AdaPert FIT versus validation specificity sprint
+on:
+  push:
+    branches: [experiment/paper-reproduction-20260926]
+    paths:
+      - .github/workflows/adapert-specificity-sprint.yml
+      - tools/paper_reproduction/sprints/specificity_probe.py
+      - tools/paper_reproduction/tests/test_specificity_probe.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adapert-fidelity-mantra-rico-l4
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      ROOT: /home/machina/paper-reproductions-20260926
+      OUT: /home/machina/paper-reproductions-20260926/specificity_sprints/${{ github.run_id }}
+      PYTHONPATH: ${{ github.workspace }}:/home/machina/paper-reproductions-20260926/TxPert
+      OMP_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Focused prediction and reference counterexamples
+        run: '"$ROOT/env/bin/python" -m pytest -q tools/paper_reproduction/tests/test_specificity_probe.py'
+      - name: Frozen FIT versus validation specificity
+        run: |
+          set -euo pipefail
+          test "$(hostname)" = mantra-rico-l4
+          exec 9>"$ROOT/adapert-fidelity-training.lock"
+          flock -n 9 || exit 4
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)" || exit 4
+          mkdir -p "$ROOT/specificity_sprints"
+          timeout --signal=TERM 480 "$ROOT/env/bin/python" -u tools/paper_reproduction/sprints/specificity_probe.py --root "$ROOT" --out "$OUT" 2>&1 | tee "$OUT.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adapert-specificity-sprint-${{ github.run_id }}
+          path: |
+            /home/machina/paper-reproductions-20260926/specificity_sprints/${{ github.run_id }}/
+            /home/machina/paper-reproductions-20260926/specificity_sprints/${{ github.run_id }}.log
