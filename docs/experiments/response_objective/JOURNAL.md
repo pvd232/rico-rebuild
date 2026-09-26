@@ -149,3 +149,30 @@ This resumption did not repeat fits, alter loss weights, substitute artifacts,
 or produce a new score. The Stage 3 feature-regime gate remains open. The valid
 claim is a verified coefficient-source and teacher-geometry comparison with a
 measurable generalization gap, not a completed optimization of all architectures.
+
+## J006 — query-feature cross-fitting registration
+
+Stage 3 first isolates the supervised ridge in Family64. The production builder
+fits the grouped ridge on all FIT responses and returns fitted values for FIT;
+TUNE/HOLD receive predictions. We will compare the pinned in-sample query
+features with leave-one-out PRESS and deterministic five-fold query predictions.
+Only the FIT QUERY identity changes. FIT DONOR identities, observed-effect keys,
+decoder-aware teacher, predicted shifts, three seeds and 180 updates stay fixed.
+A fresh matched baseline must reproduce Stage 2 selected parameters and policies.
+
+This is CONDITIONAL cross-fitting of the supervised ridge, not full upstream
+nested cross-validation: the response decoder, response target SVD/whitening,
+source-feature scaling, output scaling and donor feature bank remain frozen.
+Five-fold prediction removes every response target in the query's fold from the
+ridge fit. PRESS removes the query's own target. Their mapping stays in one
+coordinate system; independently refitting and concatenating rotated SVD outputs
+would be an invalid feature comparison. This scope will remain in every receipt.
+
+Before scoring, test deletion against explicit refits, target-perturbation
+invariance, separate query/donor routing, and unchanged baseline replay. Record
+leverage, feature variance, prediction quality, all FIT/TUNE loss trajectories,
+and HOLD only after selecting all checkpoints. No new loss weight is introduced.
+The decision threshold remains +0.001 mean TUNE PD; report all paired HOLD scores.
+A negative result closes this ridge-only hypothesis, not every upstream feature
+path. Prepare a separate direct-loss protocol while execution runs; do not silently
+mix feature changes with objective changes.

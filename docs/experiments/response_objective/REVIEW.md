@@ -100,3 +100,31 @@ Residual risks: reused TUNE/HOLD selection, only three fixed seeds, fixed in-sam
 supervised Family64, fixed key compression, and one entropy-matching convention.
 This review does not approve a new production model or certify unseen biological
 mechanisms. The next feature-regime audit is an explicit open gate.
+
+## Stage 3 conditional query cross-fit review
+
+Base c5b2420. Scope: crossfit.py, feature_regime.py, query-only routing in study.py,
+two focused tests, workflow mode and J006. Implementing-assistant review.
+Read all new source and changed consumers after formatting. Existing loss/teacher
+implementations are not changed. Every new definition has a boundary docstring.
+
+P1 addressed: replacing family_fit would also replace donor features. The new
+query_family_fit override is separate, and a test compares both actual encoder
+input paths and TUNE inputs. Verification restores the same arm-specific query.
+P1 addressed: PRESS must refit the unpenalized intercept; the centered row-space
+solve includes its 1/n leverage contribution. Check explicit n-1 fits at minimum
+and maximum leverage; a target-mutation test verifies exclusion for both methods.
+P1 scope guard: all-FIT target SVD and normalization make this conditional ridge
+cross-fitting only. Every receipt and J006 say so; do not call it full upstream
+OOF. Five-fold and LOO separate training-size effects. Donor paths remain fixed.
+P2 numerical boundary: float64 ridge reconstruction is checked against pinned
+Family64 at max absolute error 0.002, not claimed bitwise. Actual baseline
+training must reproduce Stage 2 selected parameters/policies bitwise; the two
+fold-derived features retain the frozen all-FIT scale, not a fitted fold rescaling.
+
+Ruff scoped checks and formatting pass; Pyright reports zero errors/warnings.
+Twelve focused tests, CUDA baseline parity, prediction replay and cloud publication
+remain execution gates before acceptance. Existing research_drafts is untouched.
+Reference: scikit-learn TargetEncoder documents cross-fitting train-time supervised
+features; common-pitfalls documentation separately warns that preprocessing needs
+its own split boundary. Our conditional test deliberately does not conflate them.

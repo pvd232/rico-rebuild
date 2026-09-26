@@ -206,7 +206,24 @@ def load_data(out: Path) -> dict[str, Any]:
         if isinstance(value, Tensor):
             data[name] = value.cuda()
     data["keys"] = {name: value.cuda() for name, value in data["keys"].items()}
+    if "query_family_by_arm" in data:
+        data["query_family_by_arm"] = {
+            name: value.cuda() for name, value in data["query_family_by_arm"].items()
+        }
     return data
+
+
+def feature_arm(data: dict[str, Any], name: str) -> dict[str, Any]:
+    """Override the FIT query only, never the donor identity or unseen queries."""
+    result = dict(data)
+    if "query_family_by_arm" in data:
+        result["query_family_fit"] = data["query_family_by_arm"][name]
+        replacement = result["query_family_fit"]
+        if replacement.shape != data["family_fit"].shape or not bool(
+            torch.isfinite(replacement).all()
+        ):
+            raise ValueError("Query identity override is not aligned and finite")
+    return result
 
 
 def forward_trace(
@@ -214,7 +231,8 @@ def forward_trace(
 ) -> tuple[Tensor, dict[str, Tensor]]:
     """Return scores and named query/key activation paths, including input sensitivities."""
     tracker = EncoderTrace(model)
-    query_input = views(data["family_" + split]).detach().requires_grad_(True)
+    query_family = data.get("query_family_" + split, data["family_" + split])
+    query_input = views(query_family).detach().requires_grad_(True)
     key_input = views(data["family_fit"], key).detach().requires_grad_(True)
     tracker.phase = "query"
     query_embedding = model(query_input)
@@ -287,7 +305,7 @@ def predict(
     policy: dict[str, Any],
 ) -> Tensor:
     """Decode a query with the candidate's fixed donor features and selected policy."""
-    queries = model(views(data["family_" + split]))
+    queries = model(views(data.get("query_family_" + split, data["family_" + split])))
     keys = model(views(data["family_fit"], key))
     return (
         calibrated_weights(queries @ keys.T, policy) @ data["values"]
@@ -305,6 +323,7 @@ def run_one(
     loss_id: str = "response-loss-v0",
 ) -> dict[str, Any]:
     """Train one paired fresh encoder and stream complete same-state diagnostic rows."""
+    data = feature_arm(data, name if output_name is None else output_name)
     configure_reproducible_torch(seed, torch.device("cuda"), fast_cuda=False)
     model = HopfieldEncoder(192, 384, 128).cuda()
     initial = (
@@ -530,6 +549,7 @@ def verify(out: Path) -> None:
     summary = read(out / "summary.json")
     records = []
     for row in summary["rows"]:
+        local_data = feature_arm(data, row.get("arm", row["source"]))
         folder = out / row.get("arm", row["source"]) / str(row["seed"])
         for name, field in (
             ("checkpoint.pt", "checkpoint_sha256"),
@@ -550,7 +570,11 @@ def verify(out: Path) -> None:
             for split in ("tune", "hold"):
                 actual = (
                     predict(
-                        model, data, data["keys"][row["source"]], split, row["policy"]
+                        model,
+                        local_data,
+                        data["keys"][row["source"]],
+                        split,
+                        row["policy"],
                     )
                     .cpu()
                     .numpy()

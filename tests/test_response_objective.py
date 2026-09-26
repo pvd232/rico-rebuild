@@ -221,3 +221,44 @@ def test_teacher_reference_preserves_original_coefficients() -> None:
     assert contract["temperature"] == 0.043
     with pytest.raises(ValueError, match="Unregistered"):
         teacher(data, "control_target", 0.8)
+
+
+def test_ridge_crossfit_excludes_own_response() -> None:
+    """Deleting a response prevents it from affecting its own LOO or fold prediction."""
+    from rico.research.response_objective.crossfit import crossfit_predictions
+
+    torch.manual_seed(76)
+    x, y = torch.randn(15, 7).double(), torch.randn(15, 4).double()
+    penalty = torch.linspace(0.5, 3, 7).double()
+    old = crossfit_predictions(x, y, penalty)
+    altered = y.clone()
+    altered[3] += 10
+    new = crossfit_predictions(x, altered, penalty)
+    assert not torch.allclose(old["fitted"][3], new["fitted"][3])
+    torch.testing.assert_close(old["loo"][3], new["loo"][3], atol=1e-10, rtol=1e-10)
+    fold = old["folds"] == old["folds"][3]
+    torch.testing.assert_close(
+        old["fivefold"][fold], new["fivefold"][fold], atol=0, rtol=0
+    )
+    assert float(old["deletion_errors"].max()) < 1e-9
+
+
+def test_query_feature_override_preserves_donors() -> None:
+    """A FIT query intervention cannot change the donor input or unseen query rows."""
+    from rico.research.response_objective.study import feature_arm
+
+    data = fixture_data()
+    data["query_family_by_arm"] = {"test": data["family_fit"] + 1}
+    altered = feature_arm(data, "test")
+    assert altered["family_fit"] is data["family_fit"]
+    assert "query_family_fit" not in data
+    model = HopfieldEncoder(192, 16, 8)
+    key = torch.randn(5, 64)
+    _, original = forward_trace(model, data, key, "fit")
+    _, changed = forward_trace(model, altered, key, "fit")
+    assert torch.equal(original["key_input"], changed["key_input"])
+    assert not torch.equal(original["query_input"], changed["query_input"])
+    _, original = forward_trace(model, data, key, "tune")
+    _, changed = forward_trace(model, altered, key, "tune")
+    assert torch.equal(original["query_input"], changed["query_input"])
+    assert torch.equal(original["key_input"], changed["key_input"])
