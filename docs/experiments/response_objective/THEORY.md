@@ -109,3 +109,34 @@ Measured-gene Pearson was a separate negative comparator, not silently omitted.
 - Li et al., loss landscape visualization: https://arxiv.org/abs/1712.09913
 - Cawley and Talbot, model-selection bias: https://jmlr.org/papers/v11/cawley10a.html
 - TxPert v1, sections 2.1 and 4.1: https://arxiv.org/abs/2505.14919
+
+## Conditional cross-fitting and the residual donor path
+
+For fixed prior design X, whitened response targets T and ridge penalties Lambda,
+let Xc and Tc denote their column-centered versions. The ridge prediction is
+Fraw = H T, with H = 11^T/n + K(I+K)^(-1) and K = Xc Lambda^(-1) Xc^T.
+The leave-one-out prediction is (Fraw_i - H_ii T_i)/(1-H_ii). This deletes the
+direct self-target effect from the regression, conditional on fixed design,
+response-coordinate transform and normalization. It is not nested cross-fitting
+of every supervised preprocessing operation. An explicit deletion refit verifies
+this identity in the executable tests and at extreme leverage rows in the data.
+
+For a five-fold split, fit ridge on the complement of each fold and generate
+that fold's query features. The query-only experiment keeps the original donor
+identities. Those donors still depend on the query target through H_ji T_i.
+The stronger fold-bank experiment therefore generates every donor identity using
+the SAME complement-fitted ridge for queries in that fold. A single shared encoder
+then learns all query/fold pairs. At deployment, one all-FIT ridge and one encoder
+are used. Fixed coefficient SVD/normalization remain a declared residual boundary.
+
+## Registered direct-response loss test
+
+Loss v2 adds lambda times matched_gene_mse to the decoded-effect-neighborhood KL.
+At canonical initialization only, lambda = a ||grad KL|| / ||grad MSE||, a in
+{0.1, 1.0}; both norms are measured using FIT, then frozen. This convention sets
+an initial scale, not automatic gradient balancing or a guarantee of later balance.
+The observer independently differentiates the actual weighted scalar and checks
+it against the sum of weighted term derivatives. Floating-point cancellation is
+reported as a normwise residual. The direct composite gradient remains the
+reference for the actual backward pass. FIT/TUNE KL and TOTAL gradient alignment
+are separate fields. See J009 and J011 for verification and empirical outcomes.

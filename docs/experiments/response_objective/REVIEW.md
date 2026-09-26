@@ -183,3 +183,20 @@ fold-bank intervention. Frozen response SVD and normalization remain explicit.
 All newly changed code and test definitions were inspected. Static checks pass;
 16 objective tests, exact three-seed parent replication, and 12 independent
 prediction replays remain the execution gate. No closed nested-pipeline claim.
+
+## Stage 3 and Stage 4 execution gates closed
+
+Stage 3 / 36203231819: twelve objective tests and scoped static checks passed;
+all three in-sample controls reproduce Stage 2 weights/policies exactly; eighteen
+predictions replayed in a new process. Its summary hash and Viper publication
+receipt were checked again when collecting stage3/receipt.json.
+
+Stage 4 / 36203989308: fourteen objective tests and scoped static checks passed;
+all three KL-only controls reproduce Stage 3 weights/policies exactly; eighteen
+predictions replayed independently. Its collected summary hash matches verified.json
+and its cloud publication reports all files verified. The preceding failed test
+run is preserved in J009, not counted as a completed experimental comparison.
+
+Approve these bounded executions and evidence records. Neither outcome approves
+a performance-improving replacement or closes the full upstream cross-fit question.
+The fold-bank experiment is a separate gate with no result asserted here yet.
