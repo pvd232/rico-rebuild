@@ -25,10 +25,32 @@ for n,v in (("delta",delta),("treated",delta+ctrl)):
     print("FIT_AXIS_FINGERPRINT",n,{"absolute":float(abs(diff).max()),
           "after_gene_constant":float(abs(diff-diff.mean(0)).max())},flush=True)
 # Read only atlas var metadata through remote byte ranges; no treated-cell matrix.
-import requests,fsspec,h5py
+import requests,io,h5py
 url="https://huggingface.co/datasets/pvd232/k562-gwps-raw/resolve/c4c0363249c7770a1e3e0bd4cfcf9cc51f5f09ee/k562_gwps_essential_atlas_slim.h5ad"
 response=requests.head(url,allow_redirects=True,timeout=90);response.raise_for_status()
-with fsspec.open(response.url,"rb",block_size=1024*1024).open() as source:
+class HTTPRanges(io.RawIOBase):
+    def __init__(self):self.pos=0;self.blocks={};self.length=int(response.headers["Content-Length"])
+    def seekable(self):return True
+    def readable(self):return True
+    def tell(self):return self.pos
+    def seek(self,offset,whence=0):
+        self.pos=offset if whence==0 else self.pos+offset if whence==1 else self.length+offset
+        return self.pos
+    def read(self,n=-1):
+        n=min(n if n>=0 else self.length-self.pos,self.length-self.pos);values=[]
+        while n:
+            size=1024*1024;block=self.pos//size;offset=self.pos%size
+            if block not in self.blocks:
+                start=block*size;end=min(self.length,start+size)-1
+                r=requests.get(response.url,headers={"Range":f"bytes={start}-{end}"},timeout=90)
+                if r.status_code!=206:raise RuntimeError("Atlas range request failed")
+                self.blocks[block]=r.content
+            count=min(n,len(self.blocks[block])-offset)
+            values.append(self.blocks[block][offset:offset+count]);self.pos+=count;n-=count
+        return b"".join(values)
+    def readinto(self,b):
+        value=self.read(len(b));b[:len(value)]=value;return len(value)
+with HTTPRanges() as source:
     with h5py.File(source,"r") as h5:
         import anndata
         try:var=anndata.io.read_elem(h5["var"])
