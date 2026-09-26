@@ -84,6 +84,7 @@ def data_for(spec,args,current):
         value=frozen.whiten_only(raw_memory.cpu().numpy())
         keys=data.get("teacher_raw",data["keys"]).cpu().numpy().astype(np.float32)
         keys=keys/np.maximum(np.linalg.norm(keys,axis=1,keepdims=True),1e-8)
+        if spec.get("memory_numerics")=="historical_twice":keys=keys/np.maximum(np.linalg.norm(keys,axis=1,keepdims=True),1e-8)
         similarity=keys@keys.T;np.fill_diagonal(similarity,-1e9)
         neighbors=np.argsort(-similarity,axis=1)[:,:4]
         weights=np.exp(np.take_along_axis(similarity,neighbors,axis=1)).astype(np.float32)
