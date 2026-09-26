@@ -1,0 +1,106 @@
+{
+  "adapert_author_split_verified": false,
+  "benchmark": "TxPert released K562 membership on RICO assay",
+  "canonical_test_PD": 0.571789419049329,
+  "mean_test_PD": 0.5800991131907297,
+  "mean_validation_PD": 0.6337672857923359,
+  "native_paper_score_comparable": false,
+  "original_reference": [
+    {
+      "canonical_hold_PD": 0.5707678453644236,
+      "loss_arm": "kl_only",
+      "mean_hold_PD": 0.570064393700199,
+      "mean_tune_PD": 0.34199778617837073,
+      "selected_epochs": [
+        40,
+        40,
+        30
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "arm": "kl_only",
+      "checkpoint_sha256": "1b5ab2b0ff3c0d3c37b2b0522f2b88d6a3b271d4c4d088fefaafdacdd88f04c0",
+      "epochs_sha256": "fbe1497c8b4a410b314e75ad24aacb714ab5b8881a7431e53c548ee5fa77acd1",
+      "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+      "loss_id": "paper-split/default-KL",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 0.0
+      },
+      "policy": {
+        "epoch": 180,
+        "regime": "adaptive_moderate",
+        "topk": 800,
+        "tune_PD": 0.6344488263130188
+      },
+      "predictions_sha256": "d3eec303439147304b49e716405ef27f06cd8b2e20ce4a2151bb1853dfdf23a5",
+      "seconds": 15.073604741999588,
+      "seed": 123457,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.571789419049329,
+      "validation_PD": 0.6344488726208201
+    },
+    {
+      "arm": "kl_only",
+      "checkpoint_sha256": "eaca270a0be5f9bde1b79aa1c323a329d20666e40d0610854d96d61895ae19ea",
+      "epochs_sha256": "de2dd8741629d66f0a64fe3fe90643a27d22e0debaefd99b9b180e92c28b9b83",
+      "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+      "loss_id": "paper-split/default-KL",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 0.0
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 800,
+        "tune_PD": 0.6309003829956055
+      },
+      "predictions_sha256": "d141dec02a95712af3fffb16c69ccfa7dfdc947365e22fa8bd8e5d42e2f0ba2c",
+      "seconds": 15.41414117199929,
+      "seed": 123458,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.5839870265612128,
+      "validation_PD": 0.6309003887542368
+    },
+    {
+      "arm": "kl_only",
+      "checkpoint_sha256": "4e6a184247937198ef2ab4db04ca5757bdde8838d8053c8cff22d6f63d7e0299",
+      "epochs_sha256": "4fea38a43ed6d06cb66d63c479af144cf894590353b5e33c8554fdef66fd1674",
+      "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+      "loss_id": "paper-split/default-KL",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 0.0
+      },
+      "policy": {
+        "epoch": 40,
+        "regime": "adaptive_moderate",
+        "topk": 800,
+        "tune_PD": 0.6359525918960571
+      },
+      "predictions_sha256": "9dba0c9117c485bb040d2ac0bd1fe36aa71d29ac63c68fdad4867087821fb983",
+      "seconds": 15.016947808000623,
+      "seed": 123459,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.5845208939616472,
+      "validation_PD": 0.635952596001951
+    }
+  ],
+  "selected_epochs": [
+    180,
+    40,
+    40
+  ]
+}

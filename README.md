@@ -6,6 +6,9 @@ Start with the [research journal](docs/experiments/response_objective/JOURNAL.md
 This study explicitly separates observed-effect coefficients from matched-control
 features; historical donor-key terminology must not be read as proof of their source.
 
+For released TxPert/AdaPert split definitions, exact membership differences and the
+verified KL-only replay, see [the paper-split report](docs/experiments/response_objective/PAPER_SPLITS.md).
+
 ## Active architecture research
 
 The separate 510-fit architecture campaign is described in [ARCHITECTURE_SWEEP.md](ARCHITECTURE_SWEEP.md). The recovered frozen model below remains unchanged.

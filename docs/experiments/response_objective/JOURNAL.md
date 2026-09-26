@@ -604,3 +604,31 @@ No missing condition is silently reassigned to training or added to test.
 AdaPert author-list recovery remains unverified: supplied PDF links, updated
 arXiv material, and author-lab publication entries did not supply a split file.
 Count-compatible released TxPert membership remains explicitly labeled as such.
+
+## J021 — released paper-split replay verified and compared on common test genes
+
+Completion Actions 36275498541 succeeded at 55c12ec. It fixed only the summary
+schema reader, re-scored the already frozen outputs from training 36274213230,
+and replayed all six validation/test matrices exactly. No fits were repeated.
+The three released-test scores are 0.571789419, 0.583987027 and 0.584520894;
+mean 0.580099113. Mean released validation PD is 0.633767286. Selected epochs
+are 180/40/40 under the same default KL-only recipe and fixed 180-update budget.
+
+The 79 genes unseen under both protocols give original mean PD 0.571522830
+versus released-split mean 0.564110916, a -0.007411914 difference. Hence the
++0.010034719 change between different full-test means is not a paired model gain.
+Training-mean global-delta baselines give TUNE/TEST 0.214486/0.358325 originally,
+and 0.374274/0.355305 under released membership. The validation population changes
+substantially even for a nonlearned predictor.
+
+Replay snapshot 30adf28ce70bf54d2b58cd4e414fe4e0f4a7544f6f036a1392fd6e78715a9666
+contains 63 verified files. Comparison snapshot
+ee2d9a3c359cedf158703af9ee06d79883b7a2ecef22e0d779d85ddd7dbfe0e8 has five verified
+files, including full per-gene membership CSV and common-test scores.
+Report: PAPER_SPLITS.md. Receipts: provenance/response_objective/paper_splits/.
+The exact released author pickle and JSON lists match including ordering.
+AdaPert's v1 table/cell counts match this release; its independent author gene
+memberships remain unverified. No second certified AdaPert split is claimed.
+Scores use canonical RICO CP10K/QC/global-control semantics, not native CP4000
+or cell-eval equivalence. The new role assignment is a separate developmental
+benchmark, not an untouched re-evaluation of the old HOLD set.
