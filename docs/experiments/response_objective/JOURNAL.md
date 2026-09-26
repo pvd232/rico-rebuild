@@ -298,8 +298,17 @@ process were absent; the last epoch file update was 00:25:36 UTC. The inspected
 worker/listener logs ended without a recorded termination reason. This is not a
 completed negative experiment and no HOLD result is attributed to it.
 
-The stale Actions run was cancelled, the existing original runner restarted, and
-the unchanged source revision 57f2d44 was dispatched as 36205165940. The interrupted
+Cancellation and force-cancellation requests were submitted for the stale run.
+The existing original runner was restarted, and unchanged source revision 57f2d44
+was dispatched as 36205165940. The interrupted
 output directory is preserved. The partial seed did not save optimizer state,
 so the replacement reruns the small six-fit panel rather than claiming an exact
 resume from epoch 169. No source, loss, checkpoint policy or data changes were made.
+
+Latest dispatch check: GitHub still reports the interrupted run as in_progress,
+although its worker and trainer are gone; the replacement run is pending with no
+job yet assigned. Runner.Listener is connected and listening again. The recorded
+status is pending, not training or completed. Cancellation requests have not yet
+produced a terminal server-side state. See stage3b/dispatch_status.json. Stage 3
+and Stage 4 results above are complete and independently verified; this queue
+condition does not invalidate them. Do not infer a fold-bank score from controls.
