@@ -1,0 +1,20 @@
+{
+  "HOLD_labels_used_to_select": false,
+  "arm_selection": "Maximum TUNE PearsonDelta after all three arms; report every HOLD without selecting on HOLD",
+  "arms": [
+    "svd64",
+    "coeff210",
+    "gene5000"
+  ],
+  "base_commit": "95187fabb09db342ab848f5c9c77c2a9c8eb4f2a",
+  "baseline": "Reuse hash-pinned frozen64 teacher; retrain canonical student16 and require baseline parity",
+  "changed": "Cell input space and first response-encoder input width; per-coordinate scaling uses FIT aggregates in that space",
+  "initialization": "Common teacher weights exactly shared; new input weights initialized separately with fixed seed and width-appropriate fan-in",
+  "seed": 123460,
+  "single_seed_screen": true,
+  "student_epochs": 16,
+  "student_selection": "Fixed candidate epoch16; no new hyperparameter search",
+  "teacher_epochs": 40,
+  "teacher_selection": "FIT LOO coefficient row correlation, epochs1,5,10,...40; original frozen policy",
+  "unchanged": "Same selected FIT cells, Family64 identity, 256 hidden,128 latent,4 heads,teacher objective/optimizer/batches, student input176, student objective/optimizer/batches,raw FIT memory,decoder,control shift,scoring"
+}
