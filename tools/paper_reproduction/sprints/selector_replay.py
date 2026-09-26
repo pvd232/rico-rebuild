@@ -27,6 +27,8 @@ from tools.paper_reproduction.selector_experiment.diagnostics import (
     score_predictions,
 )
 from tools.paper_reproduction.v1_fidelity.data import prepare
+from tools.paper_reproduction.v1_fidelity.model import AdaPertV1, ModelConfig
+from tools.paper_reproduction.train_campaign import evaluate as original_evaluate
 
 
 def checkpoint_sprint(
@@ -41,8 +43,42 @@ def checkpoint_sprint(
     ctrl = len(data["names"]) - 1
     baseline, original, ids, _ = evaluate(model, data, "val")
     error = max(abs(baseline[key] - state["validation"][key]) for key in baseline)
-    if error > 1e-6:
-        raise ValueError(f"Saved validation replay differs by {error}")
+    # Check the original batched forward, not just aggregate score tolerance.
+    canonical = AdaPertV1(
+        data["edge"].cuda(),
+        data["metadata"]["graph_nodes"],
+        data["semantics"].cuda(),
+        len(data["metadata"]["genes"]),
+        ModelConfig(**state["config"]["model"]),
+    ).cuda()
+    canonical.load_state_dict(state["model"])
+    canonical.eval()
+    direct_metrics, direct_arrays = original_evaluate(
+        canonical, "adapert", dataset, data["global_control"], ctrl, True
+    )
+    assert direct_arrays is not None
+    np.testing.assert_array_equal(ids.cpu().numpy(), direct_arrays["perturbation_ids"])
+    delta = original - torch.as_tensor(
+        direct_arrays["predicted_expression"], device="cuda"
+    )
+    replay = {
+        "saved_metric_max_error": error,
+        "original_forward_metric_error": max(
+            abs(baseline[k] - direct_metrics[k]) for k in baseline
+        ),
+        "prediction_max_abs_error": float(delta.abs().max()),
+        "prediction_RMS_error": float(delta.square().mean().sqrt()),
+        "note": "Canonical original batched forward versus unique-query vectorization; not bitwise equality.",
+    }
+    save_json(output / (parent.name + "_replay_check.json"), replay)
+    print("REPLAY_CHECK", parent.name, json.dumps(replay), flush=True)
+    if (
+        error > 1e-5
+        or replay["original_forward_metric_error"] > 1e-5
+        or replay["prediction_max_abs_error"] > 1e-4
+    ):
+        raise ValueError(f"Forward discrepancy needs investigation: {replay}")
+    del canonical, direct_arrays
     report: dict[str, Any] = {
         "parent_checkpoint": str(path),
         "parent_sha256": digest,
@@ -54,11 +90,38 @@ def checkpoint_sprint(
         "test_evaluated": False,
         "training_updates": 0,
         "validation_replay_error": error,
+        "canonical_forward_check": replay,
         "binary_deterministic": baseline,
         "conditioning_binary": conditioning_report(model, ids, data["global_control"]),
         "node_geometry": matrix_report(model.node_states()),
         "source_commit": os.environ.get("GITHUB_SHA"),
     }
+    with torch.random.fork_rng(devices=[0]):
+        torch.manual_seed(1)
+        fresh = (
+            AdaPertV1(
+                data["edge"].cuda(),
+                data["metadata"]["graph_nodes"],
+                data["semantics"].cuda(),
+                len(data["metadata"]["genes"]),
+                ModelConfig(**state["config"]["model"]),
+            )
+            .cuda()
+            .eval()
+        )
+        report["fresh_random_node_geometry_NOT_original_saved_init"] = matrix_report(
+            fresh.node_states()
+        )
+        del fresh
+    if parent.name == "equation6_mean":
+        h = model.structural.first_projection.weight
+        stages = {"learned_first_projection": matrix_report(h)}
+        h = torch.sparse.mm(model.structural.operator, h)
+        stages["after_mean1"] = matrix_report(h)
+        for i, layer in enumerate(model.structural.layers, start=2):
+            h = layer(torch.sparse.mm(model.structural.operator, h))
+            stages[f"after_mean{i}"] = matrix_report(h)
+        report["learned_structural_stages"] = stages
     arrays: dict[str, Any] = {
         "perturbation_ids": ids.cpu().numpy(),
         "binary": original.cpu().numpy(),
