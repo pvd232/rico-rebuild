@@ -5,13 +5,10 @@ initial states and scorer remain fixed across arms. Only teacher update routes,
 learning rate and an explicitly named anchor differ. HOLD never selects an arm.
 """
 from __future__ import annotations
-import argparse
-import copy
 import hashlib
 import json
 import os
 import time
-from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
 import torch
