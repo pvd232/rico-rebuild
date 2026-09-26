@@ -176,3 +176,55 @@ The decision threshold remains +0.001 mean TUNE PD; report all paired HOLD score
 A negative result closes this ridge-only hypothesis, not every upstream feature
 path. Prepare a separate direct-loss protocol while execution runs; do not silently
 mix feature changes with objective changes.
+
+## J007 — next single-term ablation registered while Stage 3 executes
+
+Stage 4 may run only after Stage 3 passes replay. It will inherit the query-feature
+arm selected by mean TUNE, not by HOLD. Keep observed-effect keys, decoded-effect
+teacher, donor values, architecture, optimizer and 180-update budget unchanged.
+Compare KL alone against KL + lambda * matched-gene MSE at two strengths.
+Define lambda from the canonical seed's INITIAL FIT parameter-gradient norms:
+0.1 or 1.0 times ||grad KL|| / ||grad MSE||. Freeze those two scalar weights before
+training any arm; reuse them for all three seeds. This is an initialization-based
+scale convention, not adaptive GradNorm or a guarantee of balanced later updates.
+
+This direct decoded term avoids the predicted-shift subsystem in its training
+target. The input audit confirms that all splits use predicted control and shift
+for evaluation, but the FIT prediction heads themselves are not cross-fitted.
+KL and matched-gene MSE do not differentiate through or train that fixed shift.
+Those remaining all-FIT producers are not silently described as OOF.
+
+Extend the ledger to compare the actual weighted total gradient against backward,
+while keeping KL-gradient alignment separately named. Test composite-loss tracing
+and observer noninterference. The KL-only arm must reproduce the selected Stage 3
+checkpoint/policy exactly. Preserve the original fixed-policy diagnostic grid;
+select checkpoints and loss weight by TUNE; report all HOLD outcomes afterward.
+A failed baseline gate stops the stage. The scientific conclusion is conditional
+on this feature regime and fixed budget, not an optimized universal objective.
+
+## J008 — Stage 3 completed; ridge-only cross-fitting does not improve prediction
+
+Actions 36203231819 at 2fa36ff completed nine fits and all 18 exact prediction
+replays. The three in-sample controls reproduce Stage 2 selected parameters and
+policies exactly. Twelve focused objective tests and static checks passed.
+The Viper snapshot is fffd9f481e936ad128d33acbf6a6d41885ec32042c2ce2ab196e074f5283b014.
+Full source contracts, scored results and cloud receipts: stage3/receipt.json.
+
+| FIT query construction | Mean TUNE | Canonical HOLD | Mean HOLD |
+|---|---:|---:|---:|
+| Original in-sample | 0.341997786 | 0.570767845 | 0.570064394 |
+| Five-fold ridge prediction | 0.341978891 | 0.568503707 | 0.565997994 |
+| Leave-one-out ridge prediction | 0.340185947 | 0.569133977 | 0.567579845 |
+
+The fixed ridge has effective degrees of freedom 99.874 and median self leverage
+0.051985 (maximum 0.455055). Explicit deletion checks differ by <5e-17.
+Reconstruction of the original features differs by at most 4.20e-5. Mean feature
+axis standard deviation is 1.400 in-sample, 0.780 leave-one-out, and 0.700 five-fold.
+This establishes appreciable self-target dependence and a feature-distribution
+change. It does not establish that removing that dependence improves transfer.
+The five-fold TUNE difference is only -0.0000189; its mean HOLD loses 0.0040664.
+
+Keep in_sample for the separately registered Stage 4 loss comparison, by TUNE.
+Do not close the broader upstream feature audit: SVD, normalization, donor-side
+supervision and control prediction remain outside this conditional deletion test.
+Accept this execution gate, not a universal negative result for cross-fitting.

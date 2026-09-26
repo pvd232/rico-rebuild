@@ -262,3 +262,34 @@ def test_query_feature_override_preserves_donors() -> None:
     _, changed = forward_trace(model, altered, key, "tune")
     assert torch.equal(original["query_input"], changed["query_input"])
     assert torch.equal(original["key_input"], changed["key_input"])
+
+
+def test_composite_observer_matches_actual_backward() -> None:
+    """The ledger's weighted parameter gradient equals the multi-term backward pass."""
+    from rico.research.response_objective.study import observe
+
+    data = fixture_data()
+    model = HopfieldEncoder(192, 16, 8)
+    reference = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
+    weights = LossWeights(donor_kl=1.0, matched_gene_mse=2.3)
+    total, record, expected, _, kl_gradient = observe(
+        model,
+        data,
+        torch.randn(5, 64),
+        "fit",
+        reference,
+        {"topk": 5, "regime": "fixed_040"},
+        None,
+        weights,
+    )
+    assert all(parameter.grad is None for parameter in model.parameters())
+    total.backward()
+    gradients = [
+        parameter.grad.flatten()
+        for parameter in model.parameters()
+        if parameter.grad is not None
+    ]
+    actual = torch.cat(gradients)
+    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
+    assert not torch.equal(expected, kl_gradient)
+    assert record["terms"]["matched_gene_mse"]["weight"] == 2.3

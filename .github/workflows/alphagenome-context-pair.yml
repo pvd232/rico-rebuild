@@ -4,7 +4,7 @@ on:
     inputs:
       audit_phase:
         type: choice
-        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3]
+        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3, loss_stage4]
         default: none
       train:
         description: Run all paired fits after the verified feature bank is ready
@@ -36,10 +36,10 @@ jobs:
       - name: Dense reference, gradients, feature masks and paired invariants
         run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_pair.py
       - name: Real CUDA graph, exact starting predictions and three FIT training steps
-        if: inputs.audit_phase != 'features_stage3'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke"
       - name: Fresh-process bitwise prediction replay
-        if: inputs.audit_phase != 'features_stage3'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke" --replay
       - name: Train 33 matched fits using the completed cloud-verified bank
         if: github.event_name == 'workflow_dispatch' && inputs.train
@@ -109,6 +109,20 @@ jobs:
           python -m pyright --pythonpath /home/machina/rico/.venv/bin/python src/rico/research/response_objective tests/test_response_objective.py
           python -m pytest -q tests/test_response_objective.py
           python -u -m rico.research.response_objective.feature_regime --parent "$PARENT" --out "$OUT"
+          python -u -m rico.research.response_objective.study verify --out "$OUT"
+      - name: Registered decoded-response loss ablation
+        if: inputs.audit_phase == 'loss_stage4'
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          python -c 'import sys; print(sys.executable)'
+          OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
+          PARENT=/home/machina/rico-controlstate-stopping-experiment/response_objective/36203231819
+          python -m ruff check --select E4,E7,E9,F,I,D100,D101,D102,D103,D104,D105,D106,D107 src/rico/research/response_objective tests/test_response_objective.py
+          python -m ruff format --check src/rico/research/response_objective tests/test_response_objective.py
+          python -m pyright --pythonpath /home/machina/rico/.venv/bin/python src/rico/research/response_objective tests/test_response_objective.py
+          python -m pytest -q tests/test_response_objective.py
+          python -u -m rico.research.response_objective.prediction_loss --parent "$PARENT" --out "$OUT"
           python -u -m rico.research.response_objective.study verify --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

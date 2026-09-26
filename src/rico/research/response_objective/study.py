@@ -261,20 +261,27 @@ def observe(
     reference: Tensor,
     policy: dict[str, Any],
     graph_path: Path | None,
-) -> tuple[Tensor, dict[str, Any], Tensor, Tensor]:
+    weights: LossWeights = WEIGHTS,
+) -> tuple[Tensor, dict[str, Any], Tensor, Tensor, Tensor]:
     """Evaluate five losses and derivatives at one state without changing .grad buffers."""
     similarity, nodes = forward_trace(model, data, key, split)
     terms, boundaries, metrics = loss_terms(similarity, reference, data, split, policy)
     nodes.update(boundaries)
-    ledger, vectors = derivative_ledger(terms, nodes, WEIGHTS)
-    total = weighted_loss(terms, WEIGHTS)
+    ledger, vectors = derivative_ledger(terms, nodes, weights)
+    total = weighted_loss(terms, weights)
+    weighted_vectors = [
+        vectors[name] * weight
+        for name, weight in weights.model_dump().items()
+        if weight
+    ]
+    total_gradient = torch.stack(weighted_vectors).sum(0)
     if graph_path is not None:
         write(graph_path, graph_record({**terms, "total_loss": total}, nodes))
     raw_metrics = {
         name: value.detach().cpu().tolist() for name, value in metrics.items()
     }
     record = {"total_loss": float(total.detach()), "metrics": raw_metrics, **ledger}
-    return total, record, vectors["donor_kl"], similarity.detach()
+    return total, record, total_gradient, similarity.detach(), vectors["donor_kl"]
 
 
 @torch.no_grad()
@@ -321,6 +328,7 @@ def run_one(
     references: dict[str, Tensor] | None = None,
     output_name: str | None = None,
     loss_id: str = "response-loss-v0",
+    weights: LossWeights = WEIGHTS,
 ) -> dict[str, Any]:
     """Train one paired fresh encoder and stream complete same-state diagnostic rows."""
     data = feature_arm(data, name if output_name is None else output_name)
@@ -351,7 +359,7 @@ def run_one(
     with (folder / "epochs.jsonl").open("w") as stream:
         for epoch in range(EPOCHS + 1):
             optimizer.zero_grad(set_to_none=True)
-            fit_loss, fit_record, fit_gradient, _ = observe(
+            fit_loss, fit_record, fit_gradient, _, fit_kl_gradient = observe(
                 model,
                 data,
                 key,
@@ -359,23 +367,27 @@ def run_one(
                 refs["fit"],
                 fixed,
                 folder / "fit_graph.json" if epoch == 0 else None,
+                weights,
             )
-            tune_loss, tune_record, tune_gradient, tune_similarity = observe(
-                model,
-                data,
-                key,
-                "tune",
-                refs["tune"],
-                fixed,
-                folder / "tune_graph.json" if epoch == 0 else None,
+            tune_loss, tune_record, tune_gradient, tune_similarity, tune_kl_gradient = (
+                observe(
+                    model,
+                    data,
+                    key,
+                    "tune",
+                    refs["tune"],
+                    fixed,
+                    folder / "tune_graph.json" if epoch == 0 else None,
+                    weights,
+                )
             )
             if any(p.grad is not None for p in model.parameters()):
                 raise ValueError("Observer polluted optimizer gradient buffers")
-            denominator = fit_gradient.norm() * tune_gradient.norm()
+            denominator = fit_kl_gradient.norm() * tune_kl_gradient.norm()
             alignment = (
                 None
                 if float(denominator) == 0
-                else float(fit_gradient @ tune_gradient / denominator)
+                else float(fit_kl_gradient @ tune_kl_gradient / denominator)
             )
             if epoch == 1 or (epoch > 0 and epoch % 10 == 0):
                 policy = choose_policy(tune_similarity, data, epoch)
@@ -391,7 +403,19 @@ def run_one(
                 "tune": tune_record,
                 "FIT_TUNE_KL_gradient_cosine": alignment,
             }
-            del tune_loss, tune_gradient, tune_similarity
+            total_denominator = fit_gradient.norm() * tune_gradient.norm()
+            record["FIT_TUNE_total_gradient_cosine"] = (
+                None
+                if float(total_denominator) == 0
+                else float(fit_gradient @ tune_gradient / total_denominator)
+            )
+            del (
+                tune_loss,
+                tune_gradient,
+                tune_similarity,
+                tune_kl_gradient,
+                fit_kl_gradient,
+            )
             if epoch < EPOCHS:
                 before = torch.cat(
                     [p.detach().flatten() for p in model.parameters()]
@@ -448,6 +472,7 @@ def run_one(
             "seed": seed,
             "key_source": name,
             "loss_id": loss_id,
+            "loss_weights": weights.model_dump(),
         },
         folder / "checkpoint.pt",
     )
@@ -463,6 +488,7 @@ def run_one(
         "source": name,
         "arm": arm,
         "loss_id": loss_id,
+        "loss_weights": weights.model_dump(),
         "seed": seed,
         "policy": best,
         "seconds": time.monotonic() - start,

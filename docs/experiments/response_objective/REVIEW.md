@@ -128,3 +128,26 @@ remain execution gates before acceptance. Existing research_drafts is untouched.
 Reference: scikit-learn TargetEncoder documents cross-fitting train-time supervised
 features; common-pitfalls documentation separately warns that preprocessing needs
 its own split boundary. Our conditional test deliberately does not conflate them.
+
+## Stage 4 single-loss extension review
+
+Base 2fa36ff. New prediction_loss.py, parameterized objective weights in study.py,
+a composite-backward observer test and a separate workflow phase. Each weight is
+frozen from canonical INITIAL FIT gradients; no TUNE value is consumed by that
+calculation. Parent feature selection is explicitly the recorded mean-TUNE winner.
+No feature, teacher or donor replacement occurs inside this comparison.
+
+P1 repaired before execution: the former actual-backward check compared to KL
+alone. It now compares to the weighted sum of all active parameter gradients.
+The ledger preserves separate FIT/TUNE KL alignment and total-gradient alignment,
+so a composite objective cannot be mislabeled as a KL gradient. The new observer
+test checks a nonzero MSE weight against real model backward, not merely logits.
+Every trained checkpoint and complete receipt stores its exact scalar weights.
+
+P2: inherited spec initially carried the parent's single weight vector. Stage 4
+replaces it with explicit weights_by_arm before any fitting, preserving its own
+loss identity. New output directories reject reuse. The KL-only model must match
+the selected Stage 3 baseline byte-for-byte at the parameter and policy level.
+All changed code and tests were read after formatting. Static checks pass;
+13 objective tests, baseline parity and fresh-process replay remain runtime gates.
+This review is by the implementing assistant and is not independent peer review.
