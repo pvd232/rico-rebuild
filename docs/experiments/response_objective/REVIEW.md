@@ -330,3 +330,29 @@ Scientific outcome: the preregistered radial-specific mechanism gate failed,
 because the MSE-gradient-norm control matched or exceeded radial blocking.
 This is not approval of a new model, a universal negative result, or a new split.
 The amplitude architecture and native-82 resplitting remain outside executed scope.
+
+## Paper-membership replay review — base e2888de, task-scoped candidate
+
+Scope: paper_split_inputs.py, paper_split_audit.py, paper_split_replay.py,
+test_paper_split_replay.py and the registered workflow phase. Inspected existing
+control-state, transport, nested feature, control-imputation, shift and KL trainers.
+The candidate retains only the external/control-only priors across partitions.
+It rebuilds response decoder, Family64, keys, control cluster predictor and shifts.
+Old HOLD is explicitly reassigned only for the new benchmark. New TEST responses
+are absent from the trainable dataset; their separate archive is scored after all
+checkpoint selections. Validation targets never become donor values or ridge fits.
+Shared controls are removed from the perturbation donor vocabulary, not discarded
+from assay baselines. Condition normalization rejects split duplicates and doubles.
+Missing genes fail, rather than silently shrinking the authors' test set.
+
+Counterexamples covered: ctrl as a validation perturbation; A+ctrl versus ctrl+A
+cross-split alias; double-target condition; changed pinned manifest; held responses
+altering nested feature fitting (existing fitted_features isolation test reused).
+Reviewed mean projection versus cellwise projection: linear equivalence only;
+float32 reduction differences are declared, not bitwise-equivalence claims.
+Scoped Ruff and Pyright passed locally after explicit DataFrame narrowing and
+sequence-valued membership checks. Runtime tests and prediction replay remain
+execution gates on the original L4. This is implementing-assistant review.
+AdaPert's matching counts are not promoted to proof of identical author memberships.
+Paper target proportions and later onboarding defaults are not used to fabricate
+an alleged original split. Native CP4000 and RICO CP10K scores remain distinct.

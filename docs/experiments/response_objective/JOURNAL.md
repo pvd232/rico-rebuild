@@ -546,3 +546,33 @@ Viper Cloud snapshot 9a593ee2f43b71ed8a0a919c4a567b0e15db497267c0f9ac775f3067ea0
 contains 391 verified files. Compact receipts are indexed under
 provenance/response_objective/radial_intervention/; complete traces and fork
 checkpoints remain in the cloud snapshot. No overall model upgrade is established.
+
+## J019 — paper split audit and KL-only replay registered
+
+New task authorizes a separately named benchmark with the released paper split,
+including reassignment of old developmental HOLD members. Never evaluate an old
+model on a new test list containing its training rows and call that unseen testing.
+Freeze the released TxPert Zenodo 15420279 manifest (pickle SHA256 d05a0fe13bf24a4892a54ed8840d67c0a8322456e8a7ba50625b3ab0dd6f464c).
+Its JSON extraction is 6490a6658cbd407c28bf7a781904a21f5b3ebf5a41b7a44e0621ce4441e7224b.
+Actual entries are 734 TRAIN including ctrl, 82 validation, 272 test: 733 treated
+training perturbations. Native cells are 111770/10918/38475, exactly AdaPert v1
+Table 4. AdaPert Table 5's 733 treated training rows excludes 10691 controls.
+Count identity supports a common source but does NOT certify AdaPert author IDs.
+The supplied TxPert v1 instead states target fractions .5625/.1875/.25. Its later
+onboarding helper defaults to .65/.10/.25. Neither overrides the released lists.
+
+Primary experiment: preserve the RICO CP10K canonical cells, 5000-gene axis,
+control-only program bank and corrected four raw priors; change membership.
+New TRAIN only fits response decoder, effect coefficients' key SVD, Family64
+response target SVD/ridge and moments, control-state cluster bank/MLP and shift
+regression. VAL selects MLP checkpoint, shift ridge and Hopfield checkpoint/policy.
+Recompute step-1500 control projection and per-perturbation OT on new TRAIN+VAL.
+No old supervised coordinate transform, donor bank, or trained encoder is reused.
+The fixed linear coordinate projection is applied to perturbation means; this is
+algebraically the cellwise mean projection, not an assertion of bitwise rounding.
+Use observed-effect SVD64 keys, decoder-Pearson KL, three seeds 123457–123459,
+180 updates and the existing optimizer and validation policy grid. No MSE term.
+Report released-split TEST PD after selections and compare split counts/effect strength.
+This is split-only on the RICO assay, not a native CP4000/batch-control score.
+A separate AdaPert membership remains unverified; do not invent a second list or
+label a duplicate run as independent verification of AdaPert's author split.
