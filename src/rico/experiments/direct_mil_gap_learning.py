@@ -1,0 +1,159 @@
+"""Matched student-learning A/Bs; frozen canonical replay is a mandatory gate."""
+from __future__ import annotations
+import argparse, copy, json, os, time
+from pathlib import Path
+import numpy as np
+import torch
+import torch.nn.functional as F
+from rico.experiments import direct_mil_gap as gap
+from rico.experiments import direct_mil_gap_frozen as frozen
+from rico.experiments import direct_mil_gap_readout as readout
+panel,base=gap.panel,gap.base
+EPOCHS=(8,16,32,48,64,80,96)
+SPLITS=("fit","tune","hold")
+SPECS=(
+ {"arm":"duration","changed":["training.duration"],"epochs":96},
+ {"arm":"train_temperature","changed":["training.temperature"],"temperature":.06},
+ {"arm":"train_family_weight","changed":["training.family_weight"],"family_weight":0.},
+ {"arm":"train_historical_scorer","changed":["training.scorer"],"temperature":.06,"family_weight":0.},
+ {"arm":"loss_identity_MSE","changed":["loss.identity_cosine_to_MSE"],"identity":"mse"},
+ {"arm":"loss_correlation_zero","changed":["loss.coefficient_correlation_weight"],"corr_weight":0.},
+ {"arm":"teacher_archived","changed":["teacher.keys"],"teacher":"historical","historical_diagnostic":True},
+ {"arm":"response_basis_archived","changed":["coefficient_targets_and_decoder"],"basis":"historical","historical_diagnostic":True},
+)
+
+def data_for(spec,args,current):
+    data={**current,"legacy":dict(current["legacy"]),"shifts":dict(current["shifts"])}
+    with np.load(args.stack/"response_target_bundle.npz",allow_pickle=False) as z:
+        target={s:np.asarray(z["coefficient_targets_"+s],np.float32) for s in ("fit","tune")}
+    data["teacher_tune"]=None
+    if spec.get("teacher")=="historical" or spec.get("basis")=="historical":
+        ix,gi=readout.old_indices(current)
+        manifest=panel.read_json("configs/direct_mil_gap_historical_inputs.json")
+        for row in manifest["files"]:
+            if base.sha(readout.ROOT/row["role"])!=row["sha256"]:raise RuntimeError("Archived input hash mismatch")
+        data["hashes"]={**data["hashes"],**{str(readout.ROOT/r["role"]):r["sha256"] for r in manifest["files"]}}
+        if spec.get("teacher")=="historical":
+            data["keys"]=F.normalize(torch.tensor(readout.field("historical_identity.npz","teacher_z_fit")[ix["fit"]],device="cuda"),dim=1)
+            data["teacher_tune"]=torch.tensor(readout.field("historical_identity.npz","teacher_z_tune")[ix["tune"]],device="cuda")
+        if spec.get("basis")=="historical":
+            target={s:readout.field("historical_coefficients.npz","C_"+s).astype(np.float32)[ix[s]] for s in ("fit","tune")}
+            data["memory"]=torch.tensor(target["fit"],device="cuda")
+            data["decoder"]=readout.field("historical_coefficients.npz","W").astype(np.float32)[gi]
+    data["targets"]={s:torch.tensor(v,device="cuda") for s,v in target.items()}
+    return data
+
+def terms(model,data,split,spec,idx=None):
+    q,z,zfit=panel.representations(model,"aligned_legacy",data,split,idx)
+    logits=F.normalize(q,dim=1)@data["keys"].T/spec.get("temperature",.2)
+    logits=logits+spec.get("family_weight",4.)*(F.normalize(z,dim=1)@F.normalize(zfit,dim=1).T)
+    if split=="fit":
+        ids=torch.arange(len(q),device="cuda") if idx is None else idx
+        logits=logits.clone();logits[torch.arange(len(q),device="cuda"),ids]=-torch.inf
+    prediction=torch.softmax(logits,1)@data["memory"]
+    target=data["targets"][split] if idx is None else data["targets"][split][idx]
+    mse=F.mse_loss(prediction,target)
+    corr=1-base.rowcorr_t(prediction,target).mean()
+    key=data["keys"] if split=="fit" else data["teacher_tune"]
+    if key is not None:
+        teacher=key if idx is None else key[idx]
+        identity=F.mse_loss(q,teacher) if spec.get("identity")=="mse" else 1-F.cosine_similarity(q,teacher,dim=1).mean()
+    else: identity=torch.full((),float("nan"),device="cuda")
+    loss=mse+spec.get("corr_weight",.2)*corr+identity
+    return loss,mse,corr,identity
+
+@torch.no_grad()
+def checkpoint(model,data,spec,epoch,history,folder):
+    folder.mkdir(parents=True)
+    torch.save({"state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()},"epoch":epoch,"spec":spec},folder/"model.pt")
+    pred,diag=frozen.predict(model,data,.2,4.,data["memory"])
+    for s in SPLITS:np.savez_compressed(folder/(s+".npz"),**pred[s])
+    align=float(F.cosine_similarity(torch.tensor(pred["fit"]["student_query"],device="cuda"),data["keys"],dim=1).mean())
+    row={"arm":spec["arm"],"changed_components":spec["changed"],"epoch":epoch,"retrained":True,
+         "checkpoint":str(folder/"model.pt"),"checkpoint_sha256":base.sha(folder/"model.pt"),
+         "hold_prediction_sha256":base.sha(folder/"hold.npz"),
+         "tune_PD":float(panel.pearson_delta(pred["tune"]["gene_delta"],data["truth_tune"])),
+         "coefficient_row_correlation":{s:float(panel.pearson_rows(pred[s]["coefficients"],data["targets"][s].cpu().numpy()).mean()) for s in ("fit","tune")},
+         "teacher_alignment_fit":align,
+         "teacher_alignment_tune":None if data["teacher_tune"] is None else float(F.cosine_similarity(torch.tensor(pred["tune"]["student_query"],device="cuda"),data["teacher_tune"],dim=1).mean()),
+         "collapse":panel.collapse_statistics(model,"aligned_legacy",data),"retrieval":diag,"history":history.copy(),
+         "input_artifact_hashes":data["hashes"],"source_commit":os.environ["GITHUB_SHA"],"github_run_id":os.environ["GITHUB_RUN_ID"],
+         "historical_diagnostic":spec.get("historical_diagnostic",False),
+         "legality":{"FIT_used_for_fitting":True,"TUNE_used_for_selection_only":True,"FIT_plus_TUNE_refit":False,
+                    "HOLD_response_truth_access_before_freeze":False,"upstream_strict_certified":not spec.get("historical_diagnostic",False)}}
+    base.write_json(folder/"tune_result.json",row)
+    print("GAP_LEARNING_TUNE",json.dumps({k:row[k] for k in ("arm","epoch","tune_PD","coefficient_row_correlation")}),flush=True)
+    return row
+
+def train(spec,args,data):
+    model=gap.pinned.initialize("baseline",123460,data["device"])
+    optimizer=torch.optim.AdamW(model.parameters(),lr=base.LR,weight_decay=base.WD,fused=True)
+    gen=torch.Generator(device="cuda").manual_seed(123460+29)
+    history=[];rows=[]
+    for epoch in range(1,spec.get("epochs",16)+1):
+        model.train()
+        order=torch.randperm(len(data["memory"]),generator=gen,device="cuda")
+        logged=[]
+        for start in range(0,len(order),base.BATCH):
+            values=terms(model,data,"fit",spec,order[start:start+base.BATCH])
+            optimizer.zero_grad(set_to_none=True);values[0].backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(),base.GRAD_CLIP,error_if_nonfinite=True);optimizer.step()
+            logged.append([float(v.detach()) for v in values])
+        model.eval()
+        with torch.no_grad():
+            fit=terms(model,data,"fit",spec);tune=terms(model,data,"tune",spec)
+        entry={"epoch":epoch,"minibatch_mean":dict(zip(("total","coefficient_MSE","coefficient_corr_loss","identity_loss"),np.mean(logged,0).tolist())),
+               "fit":dict(zip(("total","coefficient_MSE","coefficient_corr_loss","identity_loss"),[float(x) for x in fit])),
+               "tune":dict(zip(("total","coefficient_MSE","coefficient_corr_loss","identity_loss"),[None if not torch.isfinite(x) else float(x) for x in tune]))}
+        history.append(entry)
+        print("GAP_LEARNING_EPOCH",json.dumps({"arm":spec["arm"],**entry}),flush=True)
+        if spec["arm"]=="duration" and epoch==16:
+            original=torch.load(gap.pinned.ORIGINAL/"runs/aligned_legacy/123460/16/model.pt",map_location="cuda",weights_only=False)["state_dict"]
+            errors={k:float((v-original[k]).abs().max()) for k,v in model.state_dict().items()}
+            base.write_json(args.out/"training_parity.json",{"max_parameter_error":max(errors.values()),"by_parameter":errors})
+            if max(errors.values())>1e-7:raise RuntimeError("Reimplemented training differs from frozen epoch16; stop")
+        if epoch==16 or (spec["arm"]=="duration" and epoch in EPOCHS):
+            rows.append(checkpoint(model,data,spec,epoch,history,args.out/"arms"/spec["arm"]/str(epoch)))
+    return rows
+
+def verify(args,current):
+    rows=panel.read_json(args.out/"results.json");errors={}
+    specs={s["arm"]:s for s in SPECS}
+    for row in rows:
+        spec=specs[row["arm"]];data=data_for(spec,args,current)
+        model=gap.pinned.initialize("baseline",123460,data["device"])
+        path=Path(row["checkpoint"])
+        if base.sha(path)!=row["checkpoint_sha256"]:raise RuntimeError("Checkpoint hash changed")
+        model.load_state_dict(torch.load(path,map_location="cuda",weights_only=False)["state_dict"])
+        pred,_=frozen.predict(model,data,.2,4.,data["memory"])
+        for s in SPLITS:
+            with np.load(path.parent/(s+".npz"),allow_pickle=False) as saved:
+                for field in ("coefficients","student_query"):
+                    e=float(np.max(np.abs(pred[s][field]-saved[field])));errors[f"{row['arm']}/{row['epoch']}/{s}/{field}"]=e
+                    if e>1e-6:raise RuntimeError("Fresh replay failed")
+    base.write_json(args.out/"runner_verification.json",{"verified":True,"max_error":max(errors.values()),"errors":errors,
+        "github_run_id":os.environ["GITHUB_RUN_ID"],"source_commit":os.environ["GITHUB_SHA"]})
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--verify",action="store_true")
+    args=p.parse_args();current=gap.context(args)
+    if args.verify:verify(args,current);return
+    gap.replay(argparse.Namespace(out=args.out/"baseline"),current)
+    base.write_json(args.out/"protocol.json",{"specs":SPECS,"fixed_epoch":16,"duration_checkpoints":EPOCHS,"duration_selection":"greatest TUNE PD, earliest tie",
+        "inference":{"temperature":.2,"family_weight":4.,"all_fit_donors":True},"seed":123460,"baseline":panel.read_json(gap.FREEZE),
+        "HOLD_response_truth_access_before_freeze":False,"all_fitting":"FIT only; archived upstreams explicitly diagnostic"})
+    rows=[]
+    for spec in SPECS: rows.extend(train(spec,args,data_for(spec,args,current)))
+    duration=max((r for r in rows if r["arm"]=="duration"),key=lambda r:r["tune_PD"])
+    base.write_json(args.out/"tune_freeze.json",{"duration_selected_epoch":duration["epoch"],"other_epochs":16,
+        "selected_by_TUNE_only":True,"hold_prediction_hashes":{f"{r['arm']}@{r['epoch']}":r["hold_prediction_sha256"] for r in rows}})
+    with np.load(current["scoring"],allow_pickle=False) as z:truth=np.asarray(z["global_delta_hold"],np.float32)
+    for r in rows:
+        with np.load(Path(r["checkpoint"]).parent/"hold.npz",allow_pickle=False) as pred:
+            pd=float(panel.pearson_delta(pred["gene_delta"],truth));q=float(panel.pearson_delta(pred["gene_delta_q_only"],truth))
+        r.update(step02_hold_PD=pd,step03_hold_PD=pd,query_only_hold_PD=q,delta_hold=pd-gap.CURRENT,
+            recovered_fraction=(pd-gap.CURRENT)/(gap.HISTORICAL-gap.CURRENT),selected=r["arm"]!="duration" or r["epoch"]==duration["epoch"])
+        print("GAP_LEARNING_HOLD",json.dumps({k:r[k] for k in ("arm","epoch","tune_PD","step02_hold_PD","delta_hold","recovered_fraction","selected")}),flush=True)
+    base.write_json(args.out/"results.json",rows)
+
+if __name__=="__main__":main()
