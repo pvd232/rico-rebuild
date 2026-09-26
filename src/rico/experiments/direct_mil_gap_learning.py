@@ -56,14 +56,28 @@ def data_for(spec,args,current):
         for s in SPLITS:np.testing.assert_array_equal(readout.field("historical_student.npz","perts_"+s).astype(str)[ix[s]],current["perts"][s])
         old={s:readout.field("historical_student.npz","student_feature_"+s).astype(np.float32)[ix[s]] for s in SPLITS}
         # The archived builder and training loader both use FIT standardization.
-        old={s:panel.domain_module.fit_standardize(old["fit"],v) for s,v in old.items()}
+        if not spec.get("descriptor_exact"):
+            old={s:panel.domain_module.fit_standardize(old["fit"],v) for s,v in old.items()}
+        if spec.get("family_FIT_only"):
+            fp=readout.ROOT/"historical_family_FIT_only.npz"
+            if base.sha(fp)!="8bb624d16fb7727f3997e241ce47868c20251844a54bc86504e64be0fbc39e7a":raise RuntimeError("FIT family hash mismatch")
+            fam={s:readout.field(fp.name,"family_"+readout.OLD[s]).astype(np.float32)[ix[s]] for s in SPLITS}
+            fam={s:panel.domain_module.fit_standardize(fam["fit"],v) for s,v in fam.items()}
+            old={s:np.concatenate([fam[s],old[s][:,144:]],1) for s in SPLITS}
+            data["hashes"]={**data["hashes"],str(fp):base.sha(fp)}
         old={s:torch.tensor(v,device="cuda") for s,v in old.items()}
         d=spec.get("descriptor")
         if d=="full":data["student_features"]=old
         if d=="family":data["student_features"]={s:torch.cat([old[s][:,:144],current["legacy"][s][:,64:]],1) for s in SPLITS}
         if d=="interaction":data["student_features"]={s:torch.cat([current["legacy"][s][:,:64],old[s][:,144:]],1) for s in SPLITS}
         if spec.get("similarity"):data["similarity"]={s:old[s][:,:144] for s in SPLITS}
+        if spec.get("similarity")=="historical_exact":
+            family={s:readout.field("historical_family.npz","family64_"+readout.OLD[s]).astype(np.float32)[ix[s]] for s in SPLITS}
+            data["similarity"]={s:torch.tensor(panel.domain_module.fit_standardize(family["fit"],v),device="cuda") for s,v in family.items()}
         data["hashes"]={**data["hashes"],str(path):base.sha(path)}
+    if spec.get("memory")=="historical":
+        memory=panel.domain_module.ridge_whiten_teacher_smooth(data["memory"].cpu().numpy(),data["keys"].cpu().numpy())
+        data["memory"]=torch.tensor(memory,device="cuda")
     if spec.get("train_memory"):
         value=panel.domain_module.ridge_whiten_teacher_smooth(data["memory"].cpu().numpy(),data["keys"].cpu().numpy())
         data["train_memory"]=torch.tensor(value,device="cuda")
@@ -93,7 +107,7 @@ def terms(model,data,split,spec,idx=None):
 def checkpoint(model,data,spec,epoch,history,folder):
     folder.mkdir(parents=True)
     torch.save({"state_dict":{k:v.detach().cpu() for k,v in model.state_dict().items()},"epoch":epoch,"spec":spec},folder/"model.pt")
-    pred,diag=frozen.predict(model,data,.2,4.,data["memory"])
+    pred,diag=frozen.predict(model,data,spec.get("inference_temperature",.2),spec.get("inference_family_weight",4.),data["memory"])
     for s in SPLITS:np.savez_compressed(folder/(s+".npz"),**pred[s])
     align=float(F.cosine_similarity(torch.tensor(pred["fit"]["student_query"],device="cuda"),data["keys"],dim=1).mean())
     row={"arm":spec["arm"],"changed_components":spec["changed"],"epoch":epoch,"retrained":not spec.get("frozen_student",False),
@@ -137,7 +151,7 @@ def initialize(spec,data):
 
 def train(spec,args,data):
     if args.resume is not None:
-        expected=EPOCHS if spec["arm"]=="duration" else (16,)
+        expected=EPOCHS if spec.get("curve",spec["arm"]=="duration") else (16,)
         source=args.resume/"arms"/spec["arm"]
         if all((source/str(e)/"tune_result.json").exists() for e in expected):
             rows=[]
@@ -181,20 +195,19 @@ def train(spec,args,data):
             errors={k:float((v-original[k]).abs().max()) for k,v in model.state_dict().items()}
             base.write_json(args.out/"training_parity.json",{"max_parameter_error":max(errors.values()),"by_parameter":errors})
             if max(errors.values())>1e-7:raise RuntimeError("Reimplemented training differs from frozen epoch16; stop")
-        if epoch==16 or (spec["arm"]=="duration" and epoch in EPOCHS):
+        if epoch==16 or (spec.get("curve",spec["arm"]=="duration") and epoch in EPOCHS):
             rows.append(checkpoint(model,data,spec,epoch,history,args.out/"arms"/spec["arm"]/str(epoch)))
     return rows
 
 def verify(args,current):
     rows=panel.read_json(args.out/"results.json");errors={}
-    specs={s["arm"]:s for s in SPECS}
     for row in rows:
-        spec=specs[row["arm"]];data=data_for(spec,args,current)
+        spec=torch.load(row["checkpoint"],map_location="cpu",weights_only=False)["spec"];data=data_for(spec,args,current)
         model=initialize(spec,data)
         path=Path(row["checkpoint"])
         if base.sha(path)!=row["checkpoint_sha256"]:raise RuntimeError("Checkpoint hash changed")
         model.load_state_dict(torch.load(path,map_location="cuda",weights_only=False)["state_dict"])
-        pred,_=frozen.predict(model,data,.2,4.,data["memory"])
+        pred,_=frozen.predict(model,data,spec.get("inference_temperature",.2),spec.get("inference_family_weight",4.),data["memory"])
         for s in SPLITS:
             with np.load(path.parent/(s+".npz"),allow_pickle=False) as saved:
                 for field in tuple(k for k in ("coefficients","student_query","gene_delta","gene_delta_q_only") if k in pred[s]):
@@ -204,8 +217,11 @@ def verify(args,current):
         "github_run_id":os.environ["GITHUB_RUN_ID"],"source_commit":os.environ["GITHUB_SHA"]})
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--verify",action="store_true");p.add_argument("--resume",type=Path)
-    args=p.parse_args();current=gap.context(args)
+    global SPECS
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--out",type=Path,required=True);p.add_argument("--verify",action="store_true");p.add_argument("--resume",type=Path);p.add_argument("--specs",type=Path)
+    args=p.parse_args()
+    if args.specs:SPECS=tuple(panel.read_json(args.specs))
+    current=gap.context(args)
     if args.verify:verify(args,current);return
     gap.replay(argparse.Namespace(out=args.out/"baseline"),current)
     base.write_json(args.out/"protocol.json",{"specs":SPECS,"fixed_epoch":16,"duration_checkpoints":EPOCHS,"duration_selection":"greatest TUNE PD, earliest tie",
@@ -220,15 +236,15 @@ def main():
             continue
         rows.extend(train(spec,args,data))
     base.write_json(args.out/"blocked_arms.json",blocked)
-    duration=max((r for r in rows if r["arm"]=="duration"),key=lambda r:r["tune_PD"])
-    base.write_json(args.out/"tune_freeze.json",{"duration_selected_epoch":duration["epoch"],"other_epochs":16,
+    selected={name:max((r for r in rows if r["arm"]==name),key=lambda r:r["tune_PD"])["epoch"] for name in {r["arm"] for r in rows}}
+    base.write_json(args.out/"tune_freeze.json",{"selected_epochs":selected,
         "selected_by_TUNE_only":True,"hold_prediction_hashes":{f"{r['arm']}@{r['epoch']}":r["hold_prediction_sha256"] for r in rows}})
     with np.load(current["scoring"],allow_pickle=False) as z:truth=np.asarray(z["global_delta_hold"],np.float32)
     for r in rows:
         with np.load(Path(r["checkpoint"]).parent/"hold.npz",allow_pickle=False) as pred:
             pd=float(panel.pearson_delta(pred["gene_delta"],truth));q=float(panel.pearson_delta(pred["gene_delta_q_only"],truth))
         r.update(step02_hold_PD=pd,step03_hold_PD=pd,query_only_hold_PD=q,delta_hold=pd-gap.CURRENT,
-            recovered_fraction=(pd-gap.CURRENT)/(gap.HISTORICAL-gap.CURRENT),selected=r["arm"]!="duration" or r["epoch"]==duration["epoch"])
+            recovered_fraction=(pd-gap.CURRENT)/(gap.HISTORICAL-gap.CURRENT),selected=r["epoch"]==selected[r["arm"]])
         print("GAP_LEARNING_HOLD",json.dumps({k:r[k] for k in ("arm","epoch","tune_PD","step02_hold_PD","delta_hold","recovered_fraction","selected")}),flush=True)
     base.write_json(args.out/"results.json",rows)
 
