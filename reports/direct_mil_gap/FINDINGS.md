@@ -6,7 +6,7 @@ Frozen CURRENT is **0.574751385138619 HOLD**, seed 123460, aligned_legacy epoch 
 
 ## Main findings
 
-**The nominal 0.027799 gap is not a comparison on identical response truth.** Perturbation membership and gene order were verified, including Ensembl-to-symbol matching against immutable atlas metadata. The truth matrices differ, with maximum absolute difference 0.559812307. At fixed historical predictions, changing the evaluation truth contributes **0.005865137**, or **21.1%** of the nominal gap. This is an evaluation difference, not a model gain, and its magnitude depends on the predictions.
+**The nominal 0.027799 gap is not a comparison on identical response truth.** Perturbation membership and gene order were verified, including Ensembl-to-symbol matching against immutable atlas metadata. The truth matrices differ, with maximum absolute difference 0.559812307. At fixed historical predictions, changing the evaluation truth contributes **0.005865137**, or **21.1%** of the nominal gap. This is an evaluation difference, not a model gain, and its magnitude depends on the predictions. The [raw-cell audit](HOLD_TRUTH_AUDIT.md) now establishes the cause: extra current QC removes 1,535 HOLD cells and 115 controls. Both truth matrices reconstruct with **0.0 error**, and applying the current cell selection to historical expression reproduces current truth within **4.77e-7**. At fixed historical predictions, restoring historical treated cells contributes **+0.011801623**, followed by **−0.005936486** from restoring historical controls; the net is **+0.005865137**. The exact frozen QC producer and every selected barcode were verified.
 
 | Frozen predictions | Current HOLD truth | Historical HOLD truth |
 |---|---:|---:|
