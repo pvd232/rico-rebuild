@@ -244,6 +244,7 @@ def train_arm(
                     metrics = evaluate(model, data, split, fixed)
                     np.savez_compressed(
                         folder / f"mixture_{split}_{epoch}.npz",
+                        allow_pickle=False,
                         **{k: v.cpu().numpy() for k, v in metrics.items()},
                     )
             if epoch < EPOCHS:
@@ -288,6 +289,7 @@ def train_arm(
     model.load_state_dict(best_state)
     np.savez_compressed(
         folder / "predictions.npz",
+        allow_pickle=False,
         **{
             split: predict(model, data, data["keys"][KEY], split, best).cpu().numpy()
             for split in ("tune", "hold")

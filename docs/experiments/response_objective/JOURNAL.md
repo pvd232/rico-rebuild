@@ -509,3 +509,9 @@ mapping gives 45 current FIT, 15 TUNE, and 22 HOLD names. Hence the stated 1702/
 split is not admissible while preserving current HOLD. Both native-82 selection-only
 and expanded-FIT arms stop at this membership gate, not at a tool-access gate.
 A new benchmark membership requires an explicit decision; no replacement set is invented.
+
+J017 preflight: run 36272060942 reached the original runner and passed Ruff,
+but Pyright rejected two typed **array mappings against NumPy’s named
+allow_pickle parameter. No study dataset or fit was created. Explicitly binding
+allow_pickle=False removes the ambiguity and also declares non-object archives.
+This is a serialization/type-boundary repair; the objective and gate are unchanged.
