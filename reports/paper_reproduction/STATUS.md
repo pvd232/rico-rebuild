@@ -13,3 +13,11 @@ The native source splits contain 734 training and 82 validation perturbations. N
 ## Outstanding work
 
 AdaPert full-predictor reconstruction and training; original TxPert full-predictor retraining; then the heterogeneous sparse fusion. No completed training score for those stages is claimed. The existing `PROTOCOL.md` governs the campaign. AdaPert source equations and supplementary implementation descriptions must be reconciled explicitly rather than claiming an exact author-code reproduction when no author implementation has been located.
+
+## 2026-09-26 08:05 UTC — AdaPert-first campaign is executing
+
+Actions `36228538641`, training source `78b333e`, runs the full AdaPert reconstruction first, then from-scratch released-architecture TxPert, then heterogeneous fusion. CPU and CUDA selector checks passed. Native data contain 111,770 training cells including controls, 10,918 validation cells and 38,475 test cells; the reconstructed measured-gene STRING graph has 4,509 nodes / 89,793 edges, matching the AdaPert appendix's statistics. Exact AdaPert data/implementation equivalence is still not claimed. See `ADAPERT_RECONSTRUCTION.md` for every declared assumption.
+
+Observed at 08:04 UTC: AdaPert training had completed 250 of 1,746 minibatches in epoch 1, loss 0.25160 after initial loss 3.39569, about 4.75 GiB GPU process memory and 93% utilization. This is training progress, not validation success. The full predictor has 7,717,768 parameters and does not use a MIL teacher or response memory. The stage limit is 60 epochs or 6,600 seconds; total native campaign limit is 20,400 seconds. Native scores cannot qualify for the 0.620 RICO target. Per-epoch model/optimizer/RNG checkpoints and validation histories are being written under `/home/machina/paper-reproductions-20260926/adapert_first/36228538641`.
+
+An eight-check hourly automation now follows actual run state, reports failures or completed stages, preserves/resumes work rather than duplicating fits, and requires native-versus-RICO score separation. Production remains unchanged.
