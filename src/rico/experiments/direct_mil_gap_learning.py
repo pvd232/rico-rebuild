@@ -42,7 +42,8 @@ def data_for(spec,args,current):
             if base.sha(readout.ROOT/row["role"])!=row["sha256"]:raise RuntimeError("Archived input hash mismatch")
         data["hashes"]={**data["hashes"],**{str(readout.ROOT/r["role"]):r["sha256"] for r in manifest["files"]}}
         if spec.get("teacher")=="historical":
-            data["keys"]=F.normalize(torch.tensor(readout.field("historical_identity.npz","teacher_z_fit")[ix["fit"]],device="cuda"),dim=1)
+            data["teacher_raw"]=torch.tensor(readout.field("historical_identity.npz","teacher_z_fit")[ix["fit"]],device="cuda")
+            data["keys"]=F.normalize(data["teacher_raw"],dim=1)
             data["teacher_tune"]=torch.tensor(readout.field("historical_identity.npz","teacher_z_tune")[ix["tune"]],device="cuda")
         if spec.get("basis")=="historical":
             target={s:readout.field("historical_coefficients.npz","C_"+s).astype(np.float32)[ix[s]] for s in ("fit","tune")}
@@ -102,7 +103,20 @@ def data_for(spec,args,current):
 
 def terms(model,data,split,spec,idx=None):
     q,z,zfit=frozen.representations(model,data,split,idx)
-    logits=F.normalize(q,dim=1)@data["keys"].T/spec.get("temperature",.2)
+    response_query=q
+    keys=data["keys"]
+    if spec.get("historical_numerics"):
+        features=data.get("student_features",data["legacy"])[split]
+        if idx is not None:features=features[idx]
+        h=model.body(features)
+        proto=F.normalize(model.proto(h).reshape(len(features),1,128),dim=2)
+        pi=torch.softmax(model.weight(h),dim=1)
+        q=F.normalize(torch.sum(pi[:,:,None]*proto,dim=1),dim=1)
+        response_query=proto[:,0]
+        keys=data.get("teacher_raw",keys)
+        logits=torch.logsumexp(torch.einsum("bkd,md->bkm",proto,keys)/spec.get("temperature",.2)+torch.log(pi.clamp_min(1e-8))[:,:,None],dim=1)
+    else:
+        logits=F.normalize(response_query,dim=1)@keys.T/spec.get("temperature",.2)
     logits=logits+spec.get("family_weight",4.)*(F.normalize(z,dim=1)@F.normalize(zfit,dim=1).T)
     if split=="fit":
         ids=torch.arange(len(q),device="cuda") if idx is None else idx
@@ -111,7 +125,7 @@ def terms(model,data,split,spec,idx=None):
     target=data["targets"][split] if idx is None else data["targets"][split][idx]
     mse=F.mse_loss(prediction,target)
     corr=1-base.rowcorr_t(prediction,target).mean()
-    key=data["keys"] if split=="fit" else data["teacher_tune"]
+    key=(data.get("teacher_raw",data["keys"]) if spec.get("historical_numerics") else data["keys"]) if split=="fit" else data["teacher_tune"]
     if key is not None:
         teacher=key if idx is None else key[idx]
         identity=F.mse_loss(q,teacher) if spec.get("identity")=="mse" else 1-F.cosine_similarity(q,teacher,dim=1).mean()
@@ -126,7 +140,7 @@ def checkpoint(model,data,spec,epoch,history,folder):
     pred,diag=frozen.predict(model,data,spec.get("inference_temperature",.2),spec.get("inference_family_weight",4.),data["memory"])
     for s in SPLITS:np.savez_compressed(folder/(s+".npz"),**pred[s])
     align=float(F.cosine_similarity(torch.tensor(pred["fit"]["student_query"],device="cuda"),data["keys"],dim=1).mean())
-    row={"arm":spec["arm"],"changed_components":spec["changed"],"epoch":epoch,"retrained":not spec.get("frozen_student",False),
+    row={"arm":spec["arm"],"seed":spec.get("seed",123460),"changed_components":spec["changed"],"epoch":epoch,"retrained":not spec.get("frozen_student",False),
          "checkpoint":str(folder/"model.pt"),"checkpoint_sha256":base.sha(folder/"model.pt"),
          "hold_prediction_sha256":base.sha(folder/"hold.npz"),
          "tune_PD":float(panel.pearson_delta(pred["tune"]["gene_delta"],data["truth_tune"])),
@@ -143,7 +157,7 @@ def checkpoint(model,data,spec,epoch,history,folder):
     return row
 
 def initialize(spec,data):
-    model=gap.pinned.initialize("baseline",123460,data["device"])
+    model=gap.pinned.initialize("baseline",spec.get("seed",123460),data["device"])
     dim=data.get("student_features",data["legacy"])["fit"].shape[1]
     if dim!=176:
         layer=model.body[0]
@@ -194,7 +208,7 @@ def train(spec,args,data):
         model,_=gap.load_model(123460,data)
         return [checkpoint(model,data,spec,16,[],args.out/"arms"/spec["arm"]/"16")]
     optimizer=torch.optim.AdamW(model.parameters(),lr=base.LR,weight_decay=base.WD,fused=True)
-    gen=torch.Generator(device="cuda").manual_seed(123460+29)
+    gen=torch.Generator(device="cuda").manual_seed(spec.get("seed",123460)+spec.get("batch_seed_offset",29))
     history=[];rows=[]
     for epoch in range(1,spec.get("epochs",16)+1):
         model.train()
@@ -202,6 +216,9 @@ def train(spec,args,data):
         logged=[]
         for start in range(0,len(order),base.BATCH):
             values=terms(model,data,"fit",spec,order[start:start+base.BATCH])
+            if spec.get("unused_negative_draws",0):
+                # Historical zero-weight ranking loss still advanced the batch RNG.
+                torch.randint(0,len(order),(len(order[start:start+base.BATCH]),spec["unused_negative_draws"]),generator=gen,device="cuda")
             optimizer.zero_grad(set_to_none=True);values[0].backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(),base.GRAD_CLIP,error_if_nonfinite=True);optimizer.step()
             logged.append([float(v.detach()) for v in values])

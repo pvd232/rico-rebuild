@@ -1,0 +1,145 @@
+[
+  {
+    "arm": "rng_batch_seed",
+    "changed": [
+      "training.batch_seed_offset"
+    ],
+    "batch_seed_offset": 52
+  },
+  {
+    "arm": "rng_unused_draws",
+    "changed": [
+      "training.unused_negative_rng_draws"
+    ],
+    "unused_negative_draws": 32
+  },
+  {
+    "arm": "rng_historical_sequence",
+    "changed": [
+      "training.batch_seed_offset",
+      "training.unused_negative_rng_draws"
+    ],
+    "batch_seed_offset": 52,
+    "unused_negative_draws": 32
+  },
+  {
+    "arm": "I_similarity_scorer",
+    "changed": [
+      "similarity.family",
+      "inference.scorer"
+    ],
+    "similarity": "historical_exact",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "frozen_student": true,
+    "historical_diagnostic": true
+  },
+  {
+    "arm": "C12_batch_seed",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family",
+      "training.duration",
+      "batch_seed_offset"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "epochs": 96,
+    "curve": true,
+    "batch_seed_offset": 52
+  },
+  {
+    "arm": "C13_batch_draws",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family",
+      "training.duration",
+      "batch_seed_offset",
+      "unused_negative_draws"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "epochs": 96,
+    "curve": true,
+    "batch_seed_offset": 52,
+    "unused_negative_draws": 32
+  },
+  {
+    "arm": "C14_numerical_order",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family",
+      "training.duration",
+      "batch_seed_offset",
+      "unused_negative_draws",
+      "historical_numerics"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "epochs": 96,
+    "curve": true,
+    "batch_seed_offset": 52,
+    "unused_negative_draws": 32,
+    "historical_numerics": true
+  }
+]
