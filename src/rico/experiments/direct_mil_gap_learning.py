@@ -81,6 +81,20 @@ def data_for(spec,args,current):
     if spec.get("train_memory"):
         value=panel.domain_module.ridge_whiten_teacher_smooth(data["memory"].cpu().numpy(),data["keys"].cpu().numpy())
         data["train_memory"]=torch.tensor(value,device="cuda")
+    if spec.get("requested"):
+        path=args.out/"requested_inputs/descriptor.npz"
+        receipt=panel.read_json(path.parent/"build.json")
+        if base.sha(path)!=receipt["descriptor_sha256"]:raise RuntimeError("Rebuilt descriptor hash mismatch")
+        with np.load(path,allow_pickle=False) as z:
+            for s in SPLITS:np.testing.assert_array_equal(z["perts_"+s].astype(str),current["perts"][s])
+            family={s:torch.tensor(z["family_"+s],device="cuda") for s in SPLITS}
+            interaction={s:torch.tensor(z["interaction_"+s],device="cuda") for s in SPLITS}
+        mode=spec["requested"]
+        if mode in ("full","family","both","interaction"):
+            data["student_features"]={s:torch.cat([family[s] if mode in ("full","family","both") else current["legacy"][s][:,:64],
+                interaction[s] if mode in ("full","interaction") else current["legacy"][s][:,64:]],1) for s in SPLITS}
+        if mode in ("similarity","both"):data["similarity"]=family
+        data["hashes"]={**data["hashes"],str(path):base.sha(path)}
     data["targets"]={s:torch.tensor(v,device="cuda") for s,v in target.items()}
     return data
 
