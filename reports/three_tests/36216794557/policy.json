@@ -1,0 +1,22 @@
+{
+  "source": "8fd8e8dfb685080269ff32217f039772d9b1e271",
+  "run_id": "36216794557",
+  "test_order": [
+    "whole-fold feature contexts",
+    "small mapping versus graph",
+    "continue selected candidate and original graph"
+  ],
+  "initial_updates": 32,
+  "extended_updates": 128,
+  "seed": 123460,
+  "folds": 5,
+  "fold_seed": 20260926,
+  "held_constant": "Frozen teacher, response/control target definitions, donor response memory, scorer, additive correction, raw graph node covariates",
+  "descriptor_rebuild": "Fold-local normalized grouped ridge with fold-local rank64 outcome projection; output reconstructed in fixed210 axes rather than globally aligned Family64. Rebuilt in-sample controls isolate this representation change.",
+  "legacy_rebuild": "K1 topology retained; input width386 (210 response descriptor+112 PPI+64 control), original width240. Historical0.575 is not a matched budget reference.",
+  "anti_leakage": "All node/control/donor descriptors for a training query come from its own excluded-fold model. Non-query labels inside frozen teacher still exist; no end-to-end crossfit claim.",
+  "extension": "All initial fits save Adam state. Continue best OOF candidate by TUNE and original graph from32 to128, no optimizer restart.",
+  "selection": "Every completed update after0 eligible; higher TUNE genePD only; earlier exact ties. HOLD never selects model/regime/budget.",
+  "validation": "Focused fold-label and vectorized-readout checks; not full independent verification suite",
+  "production_promotion": false
+}
