@@ -228,3 +228,16 @@ Keep in_sample for the separately registered Stage 4 loss comparison, by TUNE.
 Do not close the broader upstream feature audit: SVD, normalization, donor-side
 supervision and control prediction remain outside this conditional deletion test.
 Accept this execution gate, not a universal negative result for cross-fitting.
+
+## J009 — Stage 4 preflight failure and gradient-accounting repair
+
+Run 36203731993 stopped at the new test before training. Summing separately
+backpropagated FP32 term gradients differed from differentiating the weighted
+scalar by 2.94e-6 in two of 3,528 fixture entries. The old entrywise comparison
+was an inappropriate reference near cancellation; the failed receipt is retained.
+The repaired observer separately differentiates the actual weighted scalar for
+the existing per-step backward check. It ALSO logs and checks the discrepancy
+against the sum of term gradients, scaled by the sum of component norms.
+The algebraic fixture is now float64 and uses a tighter 1e-10 tolerance.
+No prediction replay tolerance or model objective has changed. Rework is subject
+to the next execution gate; no failed-run score exists.

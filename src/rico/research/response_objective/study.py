@@ -274,13 +274,32 @@ def observe(
         for name, weight in weights.model_dump().items()
         if weight
     ]
-    total_gradient = torch.stack(weighted_vectors).sum(0)
+    summed_gradient = torch.stack(weighted_vectors).sum(0)
+    parameters = [
+        value for name, value in nodes.items() if name.startswith("parameter.")
+    ]
+    direct = torch.autograd.grad(total, parameters, retain_graph=True)
+    total_gradient = torch.cat([value.reshape(-1) for value in direct]).detach()
+    error = (total_gradient - summed_gradient).norm()
+    component_norm = torch.stack([vector.norm() for vector in weighted_vectors]).sum()
+    if float(error) > 1e-5 * float(component_norm) + 1e-8:
+        raise ValueError("Term gradients disagree with the actual weighted objective")
+    accounting = {
+        "direct_vs_term_sum_norm": float(error),
+        "component_norm_sum": float(component_norm),
+        "relative_additivity_error": float(error / component_norm.clamp_min(1e-30)),
+    }
     if graph_path is not None:
         write(graph_path, graph_record({**terms, "total_loss": total}, nodes))
     raw_metrics = {
         name: value.detach().cpu().tolist() for name, value in metrics.items()
     }
-    record = {"total_loss": float(total.detach()), "metrics": raw_metrics, **ledger}
+    record = {
+        "total_loss": float(total.detach()),
+        "metrics": raw_metrics,
+        "gradient_accounting": accounting,
+        **ledger,
+    }
     return total, record, total_gradient, similarity.detach(), vectors["donor_kl"]
 
 

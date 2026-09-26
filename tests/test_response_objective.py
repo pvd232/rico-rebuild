@@ -268,14 +268,17 @@ def test_composite_observer_matches_actual_backward() -> None:
     """The ledger's weighted parameter gradient equals the multi-term backward pass."""
     from rico.research.response_objective.study import observe
 
-    data = fixture_data()
-    model = HopfieldEncoder(192, 16, 8)
+    data = {
+        name: value.double() if isinstance(value, Tensor) else value
+        for name, value in fixture_data().items()
+    }
+    model = HopfieldEncoder(192, 16, 8).double()
     reference = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
     weights = LossWeights(donor_kl=1.0, matched_gene_mse=2.3)
     total, record, expected, _, kl_gradient = observe(
         model,
         data,
-        torch.randn(5, 64),
+        torch.randn(5, 64, dtype=torch.float64),
         "fit",
         reference,
         {"topk": 5, "regime": "fixed_040"},
@@ -290,6 +293,40 @@ def test_composite_observer_matches_actual_backward() -> None:
         if parameter.grad is not None
     ]
     actual = torch.cat(gradients)
-    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
+    torch.testing.assert_close(actual, expected, rtol=1e-10, atol=1e-10)
     assert not torch.equal(expected, kl_gradient)
     assert record["terms"]["matched_gene_mse"]["weight"] == 2.3
+    assert record["gradient_accounting"]["relative_additivity_error"] < 1e-10
+
+
+def test_gradient_accounting_rejects_missing_active_term(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A ledger that omits the active MSE derivative is rejected before optimization."""
+    from rico.research.response_objective import study
+
+    original = study.derivative_ledger
+
+    def incomplete(
+        terms: dict[str, Tensor], named: dict[str, Tensor], weights: LossWeights
+    ) -> tuple[dict[str, Any], dict[str, Tensor]]:
+        """Construct a deliberately incorrect derivative report for the counterexample."""
+        record, vectors = original(terms, named, weights)
+        vectors["matched_gene_mse"] = torch.zeros_like(vectors["matched_gene_mse"])
+        return record, vectors
+
+    monkeypatch.setattr(study, "derivative_ledger", incomplete)
+    data = fixture_data()
+    model = HopfieldEncoder(192, 16, 8)
+    reference = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
+    with pytest.raises(ValueError, match="disagree"):
+        study.observe(
+            model,
+            data,
+            torch.randn(5, 64),
+            "fit",
+            reference,
+            {"topk": 5, "regime": "fixed_040"},
+            None,
+            LossWeights(matched_gene_mse=2.3),
+        )

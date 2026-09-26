@@ -151,3 +151,14 @@ the selected Stage 3 baseline byte-for-byte at the parameter and policy level.
 All changed code and tests were read after formatting. Static checks pass;
 13 objective tests, baseline parity and fresh-process replay remain runtime gates.
 This review is by the implementing assistant and is not independent peer review.
+
+## Gradient-accounting rework after Stage 4 preflight
+
+Rejected execution: c513acb / 36203731993, before any fit. Reviewed the replacement
+of the summed-term FP32 reference with autograd of the actual composite scalar.
+The per-step actual backward check retains rtol=1e-5/atol=1e-7. A separate normwise
+additivity check and recorded residual preserve the term-contribution assertion.
+Float64 tests verify algebra at 1e-10 and a deliberately missing active MSE gradient
+must fail. This is not permission to loosen prediction replay or ignore a term.
+The exact new source/test diff was inspected. Fourteen focused tests and the
+three-seed baseline replay remain gates; static checks are rerun before dispatch.
