@@ -963,3 +963,18 @@ alone. Configurations learned on the82 released validation genes have already
 used22 oldHOLD genes for selection; all transfer results remain developmental.
 The audit's source hashes, exact target-array identity checks and full memberships
 are retained in original_split_final/composition.json and composition_audit.py.
+
+## J039 — user adopts aligned original-split preset
+
+User chooses aligned_mse as the original-split go-forward preset, accepting the
+0.000784489 mean HOLD difference versus the historical lower-MSE reference in
+exchange for a common response-only donor architecture. This supersedes the
+prior recommendation to retain donor Family64 for the original split.
+Query Family64 remains; donor Family64 is zero; observed-effect decoded-white
+keys, soft teacher, and KL plus lower MSE remain exactly as scored. Original
+shift scale is 1.0, not the separately tested 0.75 transfer. Mean TUNE is
+0.339683073; canonical HOLD 0.568900262; mean HOLD 0.569312856.
+The expanded TxPert preset is unchanged (same architecture, KL-only, shift .75).
+No retraining: reuse run36295144375 and its verified cloud checkpoints.
+Acceptance index: provenance/response_objective/original_split_final/accepted.json.
+This records user preference, not a claim of statistical equivalence.

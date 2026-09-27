@@ -155,3 +155,12 @@ with results/, composition.json and composition_audit.py. The descriptive audit
 requires exact common gene axes and identical targets for shared IDs. It records
 both exclusive test cohorts, all79 shared genes and source dataset hashes.
 The audit does not change train/validation/test memberships or select candidates.
+
+## Adopted decision — supersedes the recommendation above
+
+The user adopts `aligned_mse` for the original split, prioritizing the shared
+response-only donor architecture over the 0.000784 mean HOLD difference.
+Keep the exact tested shift scale 1.0: mean TUNE 0.339683, canonical HOLD
+0.568900, mean HOLD 0.569313. The expanded TxPert preset remains unchanged.
+Exact configuration, checkpoint hashes and verified cloud references are in
+`provenance/response_objective/original_split_final/accepted.json`.

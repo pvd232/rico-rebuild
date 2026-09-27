@@ -1,0 +1,261 @@
+{
+  "schema": "rico.accepted-split-preset.v1",
+  "status": "user_adopted_go_forward",
+  "selection_basis": "User accepts the small score tradeoff to align the architecture across split protocols; not the automatic validation winner.",
+  "arm": "aligned_mse",
+  "counts": [
+    1427,
+    357,
+    273
+  ],
+  "source_run": "36295144375",
+  "source_code_commit": "040fed2",
+  "candidate": {
+    "correlation_ratio": 0,
+    "deployment_ratio": 0,
+    "donor_family_scale": 0.0,
+    "extended_retrieval": false,
+    "key_geometry": "decoded_white",
+    "key_scale": 1,
+    "mse_ratio": 0.1,
+    "name": "aligned_mse",
+    "query_weight_power": 0,
+    "settings": {
+      "epochs": 180,
+      "hidden_dim": 384,
+      "latent_dim": 128,
+      "learning_rate": 0.0002,
+      "mse_warmup_updates": 0,
+      "training_temperature": 0.041,
+      "weight_decay": 0.001
+    },
+    "teacher_multiplier": 1.4
+  },
+  "shift_scale": 1.0,
+  "canonical_seed": 123457,
+  "metrics": {
+    "canonical_test_PD": 0.5689002620400272,
+    "mean_test_PD": 0.5693128559178197,
+    "mean_validation_PD": 0.33968307344864385,
+    "selected_epochs": [
+      80,
+      70,
+      30
+    ],
+    "test_by_seed": [
+      0.5689002620400272,
+      0.5700996522556844,
+      0.5689386534577473
+    ],
+    "validation_by_seed": [
+      0.33999439679936616,
+      0.3385587279317846,
+      0.34049609561478084
+    ]
+  },
+  "loss_weights": {
+    "coefficient_mse": 0.0,
+    "deployment_correlation": 0.0,
+    "donor_kl": 1.0,
+    "global_correlation": 0.0,
+    "matched_gene_mse": 310.8566409241193
+  },
+  "selected_seed_records": [
+    {
+      "arm": "aligned_mse",
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "aligned_mse",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.041,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "checkpoint_sha256": "f4256e6cd281de6df989b70a1ec0ed0fb64fe98ebf08e3116ccd90eb393b2da5",
+      "epochs_sha256": "5f9d77e353acc3984951842a934eaec24e01a790a1a06b2e843dc888e1766119",
+      "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+      "loss_id": "original-split-final/aligned_mse",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 310.8566409241193
+      },
+      "policy": {
+        "epoch": 80,
+        "regime": "fixed_040",
+        "topk": 400,
+        "tune_PD": 0.3399944305419922
+      },
+      "predictions_sha256": "68484cddd8cb2c309b0316ae1dea1a16159fe88c090f495c4a162eee6974df94",
+      "seconds": 18.978231280998443,
+      "seed": 123457,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.5689002620400272,
+      "training_settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "validation_PD": 0.33999439679936616
+    },
+    {
+      "arm": "aligned_mse",
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "aligned_mse",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.041,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "checkpoint_sha256": "5be2fcd6e817fd16e34de680c9832cd17cfbe950affb9d14b3ddf2608aff6fff",
+      "epochs_sha256": "e92070e6d696b5cb3cb09a2bf55204a052256c5ab36864760f616a3060e9ecfe",
+      "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+      "loss_id": "original-split-final/aligned_mse",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 310.8566409241193
+      },
+      "policy": {
+        "epoch": 70,
+        "regime": "fixed_040",
+        "topk": 960,
+        "tune_PD": 0.33855873346328735
+      },
+      "predictions_sha256": "c4a920af0758a5bc03828768965f327914620baff6e99eaadd17fc6826de4639",
+      "seconds": 18.437702262999665,
+      "seed": 123458,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.5700996522556844,
+      "training_settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "validation_PD": 0.3385587279317846
+    },
+    {
+      "arm": "aligned_mse",
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "aligned_mse",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.041,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "checkpoint_sha256": "0735d99c4d24ad4f47837c165323060c043770428e885ccc25b0750e73d37f83",
+      "epochs_sha256": "7646741395d07da8580c8b643a37f360d427a388b73d60ce8a41fd5e338f0a40",
+      "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+      "loss_id": "original-split-final/aligned_mse",
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 310.8566409241193
+      },
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 800,
+        "tune_PD": 0.34049609303474426
+      },
+      "predictions_sha256": "56c87fb12b6e9b6ee19cdba5a97c86181e897a8935759eb3da2d65eea87ddc73",
+      "seconds": 18.274372024992772,
+      "seed": 123459,
+      "source": "observed_effect_svd64",
+      "test_PD": 0.5689386534577473,
+      "training_settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "validation_PD": 0.34049609561478084
+    }
+  ],
+  "checkpoint_artifacts": [
+    {
+      "bytes": 1092087,
+      "path": "experiments/response_objective/original_split_final/36295144375/aligned_mse/123457/checkpoint.pt",
+      "sha256": "f4256e6cd281de6df989b70a1ec0ed0fb64fe98ebf08e3116ccd90eb393b2da5"
+    },
+    {
+      "bytes": 1092087,
+      "path": "experiments/response_objective/original_split_final/36295144375/aligned_mse/123458/checkpoint.pt",
+      "sha256": "5be2fcd6e817fd16e34de680c9832cd17cfbe950affb9d14b3ddf2608aff6fff"
+    },
+    {
+      "bytes": 1092087,
+      "path": "experiments/response_objective/original_split_final/36295144375/aligned_mse/123459/checkpoint.pt",
+      "sha256": "0735d99c4d24ad4f47837c165323060c043770428e885ccc25b0750e73d37f83"
+    }
+  ],
+  "cloud_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "805f0cf4e530d7809b5ee89ab2c546c934306c0a56c5167fa6ab6bc8ba40aaeb",
+    "workspace": "rico_rebuild"
+  },
+  "expanded_companion_preset": "provenance/response_objective/expanded_validation_search/winner/winner.json",
+  "alignment": "Query Family64 retained; donor Family64 removed; decoded-white observed-effect keys and softer teacher shared. Split-specific loss/readout settings and fitted artifacts remain distinct.",
+  "retraining_performed": false
+}
