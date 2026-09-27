@@ -443,3 +443,17 @@ the initial audit assertion caught this boundary and was corrected without
 relaxing membership assertions. Published split proportions, later reproduction
 code, actual TxPert manifests and original figure caches are explicitly distinct.
 No recovered-paper-cache claim is made from a seed or equal cardinalities alone.
+
+
+## Expanded validation search — implementation review
+
+Separate immutable Candidate/TrainingSettings declare loss ratios, teacher/key
+scales and optimization. Existing defaults retain arithmetic; core loss accounting
+and complete same-state FIT/TUNE histories stay enabled. Explicit temperature
+policies are a research wrapper: production calibrated_weights is unchanged.
+Tests cover legacy readout bit equality, explicit softmax and gradients, immutable
+input binding, loss warmup and bounded named trials. The real-data control gate
+compares all trained tensors, retrieval policy and both saved prediction matrices.
+No training-set rebuild or test-informed parameterization occurs. Test outputs
+remain a post-ranking report. Review is by implementing assistant, not a second
+independent reviewer. Complete replay/checks are required before a result is accepted.

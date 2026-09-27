@@ -747,3 +747,22 @@ Rank objectives by mean validation PD before test scoring. Further search will
 retain the same 82 validation identities/targets, 272 test identities/targets and
 fixed upstream input producers, selecting on mean validation only. This is an
 adaptive developmental search, not an untouched confirmation or guaranteed optimum.
+
+
+## J028 — objective expansion registered after 1703 replay
+
+Expanded replay 36282149206 reproduced KL-only exactly. Mean validation is
+0.63702755 (KL), 0.63672889 (lower MSE), 0.63181897 (higher MSE); mean test is
+0.58915440 / 0.59172136 / 0.58922752. Stage B is committed before fitting:
+control, initial FIT MSE gradient ratios .01/.03/.3, global correlation ratios
+.1/.3/1, MSE .1 plus correlation .3, and fixed-policy deployment correlation .3.
+All use 1703 frozen donors, 82 fixed validation rows and 272 fixed test rows,
+three seeds and 180 updates. The same fixed-policy observer already defined the
+correlation losses; this stage activates them instead of silently changing MSE.
+Loss coefficients use canonical initial FIT derivatives only. The control must
+match the earlier expanded KL weights, policy and predictions exactly.
+Added training controls have original defaults and are stored in every checkpoint.
+No candidate selection or weight calibration consults test truth; stage rankings
+are frozen before scoring. Results will be adaptive validation results, not proof
+of unrestricted generalization or of a global maximum. The same 82 rows remain
+in validation throughout; no validation row enters optimization or donor memory.

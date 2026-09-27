@@ -1,0 +1,44 @@
+{
+  "stage": "objective_broad",
+  "reference_run": "36277943726",
+  "reference_arm": "kl_only",
+  "intent": "maximize three-seed mean VAL PD on frozen 1703/82/272; no test-based ranking",
+  "candidates": [
+    {
+      "name": "control"
+    },
+    {
+      "name": "mse_001",
+      "mse_ratio": 0.01
+    },
+    {
+      "name": "mse_003",
+      "mse_ratio": 0.03
+    },
+    {
+      "name": "mse_03",
+      "mse_ratio": 0.3
+    },
+    {
+      "name": "corr_01",
+      "correlation_ratio": 0.1
+    },
+    {
+      "name": "corr_03",
+      "correlation_ratio": 0.3
+    },
+    {
+      "name": "corr_1",
+      "correlation_ratio": 1.0
+    },
+    {
+      "name": "mse01_corr03",
+      "mse_ratio": 0.1,
+      "correlation_ratio": 0.3
+    },
+    {
+      "name": "deploy_corr03",
+      "deployment_ratio": 0.3
+    }
+  ]
+}

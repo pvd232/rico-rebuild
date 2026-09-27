@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from torch import Tensor
 from torch.nn import functional as F
 
-from rico.domain.asymmetric_calibrated import calibrated_weights
+from .retrieval import calibrated_weights
 
 
 class LossWeights(BaseModel):
@@ -95,7 +95,10 @@ def loss_terms(
             len(similarity), device=similarity.device, dtype=torch.bool
         )
         masked = similarity.masked_fill(diagonal, -1e9)
-    log_probability = F.log_softmax(masked / 0.041, dim=1)
+    temperature = float(data.get("training_temperature", 0.041))
+    if not 0 < temperature <= 2:
+        raise ValueError("Invalid training temperature")
+    log_probability = F.log_softmax(masked / temperature, dim=1)
     probability = log_probability.exp()
     deployment_probability = calibrated_weights(masked, policy)
     coefficients = probability @ data["coefficient_fit"]

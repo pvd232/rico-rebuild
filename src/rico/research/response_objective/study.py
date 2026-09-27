@@ -22,7 +22,6 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from rico.domain.asymmetric_calibrated import calibrated_weights
 from rico.domain.asymmetric_hopfield import REGIMES, TOPKS, views
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.research.architecture_sweep.io import publish, read, sha, write
@@ -36,7 +35,9 @@ from .objectives import (
     row_correlation,
     weighted_loss,
 )
+from .retrieval import calibrated_weights
 from .tracing import EncoderTrace, derivative_ledger, graph_record
+from .training_settings import TrainingSettings, scheduled_weights
 
 SOURCES = ("matched_control_svd64", "observed_effect_svd64", "identity_only")
 BUNDLE_SHA = "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
@@ -351,16 +352,17 @@ def choose_policy(
 ) -> dict[str, Any]:
     """Select only by global TUNE PD using the unchanged retrieval grid."""
     best: dict[str, Any] = {"tune_PD": -float("inf")}
-    for k in TOPKS:
-        for regime in REGIMES:
-            policy = {"epoch": epoch, "topk": k, "regime": regime[0]}
-            prediction = (
-                calibrated_weights(similarity, policy) @ data["values"]
-                + data["shift_tune"]
-            )
-            score = float(row_correlation(prediction, data["truth_tune"]).mean())
-            if score > best["tune_PD"]:
-                best = {**policy, "tune_PD": score}
+    grid = data.get("retrieval_grid")
+    if grid is None:
+        grid = [{"topk": k, "regime": r[0]} for k in TOPKS for r in REGIMES]
+    for choice in grid:
+        policy = {"epoch": epoch, **choice}
+        prediction = (
+            calibrated_weights(similarity, policy) @ data["values"] + data["shift_tune"]
+        )
+        score = float(row_correlation(prediction, data["truth_tune"]).mean())
+        if score > best["tune_PD"]:
+            best = {**policy, "tune_PD": score}
     return best
 
 
@@ -397,11 +399,13 @@ def run_one(
     output_name: str | None = None,
     loss_id: str = "response-loss-v0",
     weights: LossWeights = WEIGHTS,
+    settings: TrainingSettings = TrainingSettings(),
 ) -> dict[str, Any]:
     """Train one paired fresh encoder and stream complete same-state diagnostic rows."""
     data = feature_arm(data, name if output_name is None else output_name)
     configure_reproducible_torch(seed, torch.device("cuda"), fast_cuda=False)
-    model = HopfieldEncoder(192, 384, 128).cuda()
+    data["training_temperature"] = settings.training_temperature
+    model = HopfieldEncoder(192, settings.hidden_dim, settings.latent_dim).cuda()
     initial = (
         torch.cat([p.detach().flatten() for p in model.parameters()]).cpu().numpy()
     )
@@ -416,7 +420,10 @@ def run_one(
         refs = references
     arm = name if output_name is None else output_name
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=0.0002, weight_decay=0.001, fused=True
+        model.parameters(),
+        lr=settings.learning_rate,
+        weight_decay=settings.weight_decay,
+        fused=True,
     )
     folder = out / arm / str(seed)
     folder.mkdir(parents=True, exist_ok=False)
@@ -425,7 +432,8 @@ def run_one(
     best_state: dict[str, Tensor] = {}
     start = time.monotonic()
     with (folder / "epochs.jsonl").open("w") as stream:
-        for epoch in range(EPOCHS + 1):
+        for epoch in range(settings.epochs + 1):
+            current_weights = scheduled_weights(weights, settings, epoch)
             optimizer.zero_grad(set_to_none=True)
             fit_loss, fit_record, fit_gradient, _, fit_kl_gradient = observe(
                 model,
@@ -435,7 +443,7 @@ def run_one(
                 refs["fit"],
                 fixed,
                 folder / "fit_graph.json" if epoch == 0 else None,
-                weights,
+                current_weights,
             )
             tune_loss, tune_record, tune_gradient, tune_similarity, tune_kl_gradient = (
                 observe(
@@ -446,7 +454,7 @@ def run_one(
                     refs["tune"],
                     fixed,
                     folder / "tune_graph.json" if epoch == 0 else None,
-                    weights,
+                    current_weights,
                 )
             )
             if any(p.grad is not None for p in model.parameters()):
@@ -484,7 +492,7 @@ def run_one(
                 tune_kl_gradient,
                 fit_kl_gradient,
             )
-            if epoch < EPOCHS:
+            if epoch < settings.epochs:
                 before = torch.cat(
                     [p.detach().flatten() for p in model.parameters()]
                 ).clone()
@@ -506,7 +514,7 @@ def run_one(
                 optimizer.step()
                 after = torch.cat([p.detach().flatten() for p in model.parameters()])
                 change = after - before
-                decay = -0.0002 * 0.001 * before
+                decay = -settings.learning_rate * settings.weight_decay * before
                 record["next_update"] = {
                     "raw_gradient_norm": float(norm),
                     "clip_multiplier": min(1.0, 5.0 / (float(norm) + 1e-6)),
@@ -541,6 +549,7 @@ def run_one(
             "key_source": name,
             "loss_id": loss_id,
             "loss_weights": weights.model_dump(),
+            "training_settings": settings.model_dump(),
         },
         folder / "checkpoint.pt",
     )
@@ -557,6 +566,7 @@ def run_one(
         "arm": arm,
         "loss_id": loss_id,
         "loss_weights": weights.model_dump(),
+        "training_settings": settings.model_dump(),
         "seed": seed,
         "policy": best,
         "seconds": time.monotonic() - start,
