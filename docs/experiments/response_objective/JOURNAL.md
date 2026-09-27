@@ -732,3 +732,18 @@ These are confirmed reconstruction identities, not recovered original figure-run
 cache files. Preserve Note9's differing summary counts without silently fixing
 or using them to invent author membership. Full audit: GEARS_SPLITS.md and
 provenance/response_objective/gears_split_audit/ including executable replay.
+
+
+## J027 — expanded 1703 donor KL/MSE replay registered
+
+User requests the same three-objective comparison on frozen 1703/82/272 data,
+then sequential validation optimization. Reuse prepared inputs from 36277943726,
+SHA e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0.
+No control/OT/identity refit. Three seeds 123457/8/9, 180 updates, existing policy
+selection. MSE strengths are calibrated at canonical FIT initialization (0.1 and
+1.0 relative parameter-gradient norms), not transported numeric lambdas.
+Require KL-only exact parameter, policy and prediction parity before interpretation.
+Rank objectives by mean validation PD before test scoring. Further search will
+retain the same 82 validation identities/targets, 272 test identities/targets and
+fixed upstream input producers, selecting on mean validation only. This is an
+adaptive developmental search, not an untouched confirmation or guaranteed optimum.

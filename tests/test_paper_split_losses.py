@@ -59,3 +59,16 @@ def test_paired_score_noop():
     result = paired_summary(np.zeros(272))
     assert result["mean_delta_PD"] == 0.0
     assert result["conditional_bootstrap_95"] == [0.0, 0.0]
+
+
+def test_expanded_cohort_requires_explicit_count():
+    """Expanded inputs cannot silently pass the released-only contract."""
+    d = valid_data()
+    d["ids_fit"] += [f"E{i}" for i in range(970)]
+    d["values"] = np.zeros((1703, 5000), dtype=np.float32)
+    with pytest.raises(ValueError):
+        validate_axes(d)
+    validate_axes(d, 1703)
+    d["ids_tune"][0] = d["ids_fit"][-1]
+    with pytest.raises(ValueError):
+        validate_axes(d, 1703)

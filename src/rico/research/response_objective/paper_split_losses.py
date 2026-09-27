@@ -1,7 +1,7 @@
 """Replay KL and two FIT-gradient-calibrated MSE additions on the released split.
 
-Frozen 733/82/272 inputs and evaluation targets are shared by every arm.
-No expanded training targets, upstream refits, or test-guided choices enter here.
+Frozen released or expanded inputs and evaluation targets are shared by every arm.
+No upstream refits or test-guided choices enter the matched objective comparison.
 """
 
 from __future__ import annotations
@@ -33,15 +33,23 @@ PARENT = Path(
 DATA_SHA = "0c6e10449c3c1badfa901d1bcf9cc6b0ce154bef7785a62010b0927f0ba907cf"
 
 
-def validate_axes(data: dict[str, Any]) -> None:
+EXPANDED_PARENT = PARENT.parent / "36277943726"
+EXPANDED_DATA_SHA = "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0"
+
+
+def validate_axes(data: dict[str, Any], train_count: int = 733) -> None:
     """Require the declared disjoint treated-gene axes and FIT-only donor rows."""
     axes = [data["ids_" + s] for s in ("fit", "tune", "hold")]
-    if [len(x) for x in axes] != [733, 82, 272]:
-        raise ValueError("Expected released 733/82/272, not expanded or legacy inputs")
-    if len(set(sum(axes, []))) != 1087 or "ctrl" in sum(axes, []):
+    if train_count not in (733, 1703) or [len(x) for x in axes] != [
+        train_count,
+        82,
+        272,
+    ]:
+        raise ValueError("Input counts do not match the declared frozen cohort")
+    if len(set(sum(axes, []))) != train_count + 82 + 272 or "ctrl" in sum(axes, []):
         raise ValueError("Duplicate, overlapping, or control perturbation")
-    if data["values"].shape != (733, 5000):
-        raise ValueError("Donor values must contain exactly the 733 FIT rows")
+    if data["values"].shape != (train_count, 5000):
+        raise ValueError("Donor values must contain exactly the declared FIT rows")
     if "truth_hold" in data or "matched_hold" in data:
         raise ValueError(
             "Test response truth must remain separate from training inputs"
@@ -76,23 +84,26 @@ def paired_summary(delta: np.ndarray) -> dict[str, Any]:
     }
 
 
-def run(out: Path) -> None:
+def run(out: Path, *, expanded: bool = False) -> None:
     """Freeze the existing inputs, calibrate on FIT, and execute nine matched fits."""
-    spec = read(PARENT / "data/spec.json")
-    if sha(PARENT / "data/data.pt") != DATA_SHA or spec["dataset_sha256"] != DATA_SHA:
+    parent = EXPANDED_PARENT if expanded else PARENT
+    data_sha = EXPANDED_DATA_SHA if expanded else DATA_SHA
+    train_count = 1703 if expanded else 733
+    spec = read(parent / "data/spec.json")
+    if sha(parent / "data/data.pt") != data_sha or spec["dataset_sha256"] != data_sha:
         raise ValueError("Released prepared dataset changed")
-    if sha(PARENT / "summary.json") != read(PARENT / "verified.json")["summary_sha256"]:
+    if sha(parent / "summary.json") != read(parent / "verified.json")["summary_sha256"]:
         raise ValueError("Released reference scores are unverified")
     out.mkdir(parents=True, exist_ok=False)
     (out / "data").mkdir()
     for name in ("data.pt", "spec.json", "test_truth.npz", "splits.json"):
-        shutil.copy2(PARENT / "data" / name, out / "data" / name)
-    shutil.copy2(PARENT / "cloud_snapshot.ref.json", out / "parent_cloud.ref.json")
+        shutil.copy2(parent / "data" / name, out / "data" / name)
+    shutil.copy2(parent / "cloud_snapshot.ref.json", out / "parent_cloud.ref.json")
     data = load_data(out / "data")
-    validate_axes(data)
+    validate_axes(data, train_count)
     legacy = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
     refs, contract = teacher(data, "decoded_effect_pearson", entropy(legacy))
-    if contract != read(PARENT / "teacher_contract.json"):
+    if contract != read(parent / "teacher_contract.json"):
         raise ValueError("Teacher no longer matches the frozen KL reference")
     write(out / "teacher_contract.json", contract)
     weights, calibration = initial_weights(data, refs)
@@ -102,9 +113,9 @@ def run(out: Path) -> None:
         {
             "source_commit": os.environ["GITHUB_SHA"],
             "run_id": os.environ["GITHUB_RUN_ID"],
-            "parent_run": PARENT.name,
-            "dataset_sha256": DATA_SHA,
-            "counts": [733, 82, 272],
+            "parent_run": parent.name,
+            "dataset_sha256": data_sha,
+            "counts": [train_count, 82, 272],
             "seeds": list(SEEDS),
             "epochs": 180,
             "arms": list(ARMS),
@@ -117,7 +128,7 @@ def run(out: Path) -> None:
         },
     )
     rows = []
-    reference_rows = {r["seed"]: r for r in read(PARENT / "summary.json")["rows"]}
+    reference_rows = {r["seed"]: r for r in read(parent / "summary.json")["rows"]}
     for arm in ARMS:
         for seed in SEEDS:
             row = run_one(
@@ -128,7 +139,7 @@ def run(out: Path) -> None:
                 references=refs,
                 output_name=arm,
                 weights=weights[arm],
-                loss_id="released733/" + arm,
+                loss_id=f"frozen{train_count}/" + arm,
             )
             if (
                 row["initial_parameters_sha256"]
@@ -136,7 +147,7 @@ def run(out: Path) -> None:
             ):
                 raise ValueError("Paired encoder initialization changed")
             if arm == "kl_only":
-                a, b = PARENT / arm / str(seed), out / arm / str(seed)
+                a, b = parent / arm / str(seed), out / arm / str(seed)
                 require_same_checkpoint(
                     torch.load(
                         a / "checkpoint.pt", map_location="cpu", weights_only=True
@@ -246,7 +257,7 @@ def score(out: Path) -> None:
             "paired": paired,
             "winner_by_validation": frozen["ranking"][0],
             "fits": len(rows),
-            "strength_definition": "global delta L2; thresholds on released FIT only",
+            "strength_definition": "global delta L2; thresholds on the declared FIT only",
             "strength_thresholds": cuts.tolist(),
             "native_paper_comparability": False,
         },
@@ -304,7 +315,7 @@ def verify(out: Path) -> None:
     shutil.copytree("docs/experiments/response_objective", out / "journal")
     ref = publish(
         out,
-        "experiments/response_objective/released_733_losses/"
+        "experiments/response_objective/frozen_split_losses/"
         + os.environ["GITHUB_RUN_ID"],
     )
     print("RELEASED_LOSSES_PINNED", json.dumps(ref["snapshot"]), flush=True)
@@ -315,10 +326,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=("run", "verify"))
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--expanded", action="store_true")
     args = parser.parse_args()
     if os.environ.get("RUNNER_NAME") != "mantra-rico-l4":
         raise RuntimeError("Original L4 required")
-    (run if args.phase == "run" else verify)(args.out)
+    if args.phase == "run":
+        run(args.out, expanded=args.expanded)
+    else:
+        verify(args.out)
 
 
 if __name__ == "__main__":
