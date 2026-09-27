@@ -1,0 +1,243 @@
+{
+  "schema": "rico.direct_mil.teacher_architecture_candidate_freeze.v1",
+  "status": "FROZEN_PANEL_SELECTED_CANDIDATE",
+  "configuration": "F+C_response64_heads4_mean_pool_student176_K1_shift1000",
+  "selected_arm": "mean_pool",
+  "canonical_seed": 123460,
+  "source_commit": "914a1e5f336e281dc9180051efcdcabc4a97b719",
+  "implementation": "rico.experiments.direct_mil_teacher_architecture",
+  "run_id": "36295392891",
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36295392891",
+  "architecture": {
+    "K": 1,
+    "cluster_control_predictor_changed": false,
+    "graph": false,
+    "heads": 4,
+    "student_input_dim": 176,
+    "teacher_identity": "Family64+Control64",
+    "teacher_response": "SVD64",
+    "teacher_variant": "mean_pool"
+  },
+  "teacher": {
+    "identity_input_dim": 128,
+    "response_input_dim": 64,
+    "latent_dim": 128,
+    "heads": 4,
+    "max_cells": 192,
+    "identity": "Family64 concatenated with FIT-standardized predicted Control64",
+    "budget_epochs": 40,
+    "selection": "Maximum FIT leave-one-out coefficient correlation at epochs1/5/10/...40",
+    "canonical_selected_epoch": 15,
+    "architecture_variant": "mean_pool",
+    "pooling": "(1-g)*attention_pool + g*masked_mean; g=sigmoid(global learned scalar)",
+    "mean_share_initial": 0.1,
+    "mean_share_canonical": 0.10731260478496552
+  },
+  "student": {
+    "input": "Original Family64+PPI112",
+    "input_dim": 176,
+    "latent_dim": 128,
+    "K": 1,
+    "epochs": 16,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "gradient_clip": 5.0,
+    "loss": "coefficient_MSE + .2*(1-coefficient_corr) + (1-cos(query,teacher_key))",
+    "train_inference_scorer": "5*cos(query,teacher_key) + 4*cos(Family64_query,Family64_donor)",
+    "FIT_self_donation_excluded": true
+  },
+  "control_shift": {
+    "cluster_predictor_changed": false,
+    "penalty": 1000,
+    "beta_array": "beta_1000",
+    "fitting": "Observed FIT control20 to existing FIT gene-shift targets; unpenalized intercept",
+    "inference": "Frozen predicted cluster64 probabilities @ frozen cluster decoder, then saved shift ridge"
+  },
+  "artifacts": {
+    "student": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3",
+      "path": "experiments/direct_mil_teacher_architecture/36295392891-1/models/123460/mean_pool/student.pt",
+      "sha256": "0c48ba52a4cf5e84696952c8605e8ae887c3096805cc9c3e4057304fe826bc8f"
+    },
+    "teacher": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3",
+      "path": "experiments/direct_mil_teacher_architecture/36295392891-1/models/123460/mean_pool/teacher.pt",
+      "sha256": "7cf91fc33d9d59b7db695a6964e049055e0746c00d93154f2b320847a1b48b06"
+    },
+    "teacher_keys": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3",
+      "path": "experiments/direct_mil_teacher_architecture/36295392891-1/models/123460/mean_pool/teacher_keys.npy",
+      "sha256": "78d38045c0c7a8f69f3d13634eae2c6cf06f0cb75f4107898aac7f8d0f873788"
+    },
+    "shift_models": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3",
+      "path": "experiments/direct_mil_teacher_architecture/36295392891-1/shift_models.npz",
+      "sha256": "36ede922a3ae3b177c0f8e22bbc6cbc30122d00945383d358e16d33099b3b527"
+    }
+  },
+  "upstream_freeze": "configs/frozen_direct_mil_fc_candidate_2026-09-26.json",
+  "upstream_source_sha256": {
+    "ctrl19_holdout": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "response_target_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "scoring_truth": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "teacher_cells": "85dc6b9260a90a15ff2336a76d3a8c130eb7a138e0dd564d3746d5148c75183a",
+    "teacher_summary": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+  },
+  "evaluation_population": "Original current-treated/current-controls frozen scoring truth",
+  "scoring_truth_sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+  "selection": {
+    "rule": "Highest mean TUNE among arms improving baseline mean and winning >=2/3 paired seeds, else baseline",
+    "selected": "mean_pool",
+    "TUNE_seed_wins": 2,
+    "mean_TUNE_gain": 1.4891347565252714e-05,
+    "canonical_seed_fixed_in_advance": true,
+    "prior_HOLD_seen": true,
+    "HOLD_scored_after_selection": true,
+    "scope": "This bounded teacher panel only; F+C itself was chosen after earlier HOLD inspection",
+    "production_promotion": false
+  },
+  "canonical_metrics": {
+    "arm": "mean_pool",
+    "folder": "models/123460/mean_pool",
+    "hold_PD": 0.5775442882052594,
+    "hold_delta_vs_paired_baseline": -2.0769173702086962e-05,
+    "reused": false,
+    "seed": 123460,
+    "student_sha256": "0c48ba52a4cf5e84696952c8605e8ae887c3096805cc9c3e4057304fe826bc8f",
+    "teacher_FIT_LOO": 0.7400052547454834,
+    "teacher_epoch": 15,
+    "teacher_keys_sha256": "78d38045c0c7a8f69f3d13634eae2c6cf06f0cb75f4107898aac7f8d0f873788",
+    "teacher_parameters": 286163,
+    "teacher_sha256": "7cf91fc33d9d59b7db695a6964e049055e0746c00d93154f2b320847a1b48b06",
+    "tune_PD": 0.34967736888044404
+  },
+  "seed_confirmation": {
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "mean_metrics": {
+      "TUNE_seed_wins": 2,
+      "arm": "mean_pool",
+      "eligible": true,
+      "hold_delta_vs_baseline": -1.2065847851516764e-05,
+      "hold_mean": 0.5745160545935232,
+      "hold_sd": 0.0026225734146563795,
+      "tune_delta_vs_baseline": 1.4891347565252714e-05,
+      "tune_mean": 0.3492478633953227,
+      "tune_sd": 0.0004589313082403747
+    },
+    "rows": [
+      {
+        "arm": "mean_pool",
+        "folder": "models/123460/mean_pool",
+        "hold_PD": 0.5775442882052594,
+        "hold_delta_vs_paired_baseline": -2.0769173702086962e-05,
+        "reused": false,
+        "seed": 123460,
+        "student_sha256": "0c48ba52a4cf5e84696952c8605e8ae887c3096805cc9c3e4057304fe826bc8f",
+        "teacher_FIT_LOO": 0.7400052547454834,
+        "teacher_epoch": 15,
+        "teacher_keys_sha256": "78d38045c0c7a8f69f3d13634eae2c6cf06f0cb75f4107898aac7f8d0f873788",
+        "teacher_parameters": 286163,
+        "teacher_sha256": "7cf91fc33d9d59b7db695a6964e049055e0746c00d93154f2b320847a1b48b06",
+        "tune_PD": 0.34967736888044404
+      },
+      {
+        "arm": "mean_pool",
+        "folder": "models/123461/mean_pool",
+        "hold_PD": 0.5729863746958704,
+        "hold_delta_vs_paired_baseline": 5.580613846020722e-05,
+        "reused": false,
+        "seed": 123461,
+        "student_sha256": "4bfdb7f1a54a8f9b6c424ed91f64a5f33064726199d1466ab8be3db317c5acf4",
+        "teacher_FIT_LOO": 0.7415655851364136,
+        "teacher_epoch": 15,
+        "teacher_keys_sha256": "a7274c2715ba7a5e588f01ea08f70157a11adf572d51d625067bfed7ee990c51",
+        "teacher_parameters": 286163,
+        "teacher_sha256": "4f77d8d8b812cf35f171799ad43cd50cab29f84d81bbfad8a58a8ced9871e7e2",
+        "tune_PD": 0.3493019260622372
+      },
+      {
+        "arm": "mean_pool",
+        "folder": "models/123462/mean_pool",
+        "hold_PD": 0.5730175008794398,
+        "hold_delta_vs_paired_baseline": -7.123450831258857e-05,
+        "reused": false,
+        "seed": 123462,
+        "student_sha256": "b338e689cfac1923a091e915b50b03d009211e19283b6463a68b301bcb9a8d16",
+        "teacher_FIT_LOO": 0.7389779090881348,
+        "teacher_epoch": 10,
+        "teacher_keys_sha256": "ebed6e1a565699a141a88f93b577586ce7daa8933f33fe1c74097f8babe0d6b7",
+        "teacher_parameters": 286163,
+        "teacher_sha256": "9beeb23be0ee9c4e3c317d4aa7b88bf77016537f8be942be8276ae861fcea004",
+        "tune_PD": 0.348764295243287
+      }
+    ],
+    "paired_comparison": {
+      "HOLD_mean_delta": -1.2065847851489439e-05,
+      "HOLD_seed_deltas": [
+        -2.0769173702086962e-05,
+        5.580613846020722e-05,
+        -7.123450831258857e-05
+      ],
+      "arm": "mean_pool",
+      "crossed_seed_perturbation_ci95": [
+        -0.00010482337814475009,
+        7.952235881333164e-05
+      ]
+    },
+    "varied": "Teacher and student training RNG",
+    "fixed": "Upstream representations, cell sampling, split, control predictor and shift",
+    "matched_baseline": "Three F+C teacher/student pairs from run36290638911"
+  },
+  "target": {
+    "HOLD_PearsonDelta": 0.58,
+    "canonical_selected_achieved": false,
+    "robust_0_58_demonstrated": false
+  },
+  "verification": {
+    "canonical_hold_error": 0.0,
+    "fresh_process": true,
+    "max_error": 0.0,
+    "model_count": 12,
+    "teacher_and_student_pairs": 12,
+    "verified": true
+  },
+  "result_snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3"
+  },
+  "result_prefix": "experiments/direct_mil_teacher_architecture/36295392891-1/",
+  "report": "reports/teacher_architecture_20260927/RESULTS.md",
+  "original_candidate_unchanged": true,
+  "limitations": "Three seeds and repeatedly inspected HOLD. Tiny TUNE selection does not establish benefit. No architecture combination was tested.",
+  "practical_assessment": "Formal TUNE winner with a +0.00001489 mean gain; HOLD difference -0.00001207. No material performance gain; existing simpler F+C reference remains available and unchanged."
+}

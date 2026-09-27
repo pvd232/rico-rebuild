@@ -1,0 +1,26 @@
+{
+  "HOLD_scoring": "After saved final TUNE selection",
+  "arms": [
+    "baseline",
+    "mean_pool",
+    "film",
+    "key_projection"
+  ],
+  "baseline": "Three cached F+C teacher/student pairs, exact replay required",
+  "canonical_seed": 123460,
+  "film": "(1+gamma(F+C))*response_embedding + original_identity_embedding; gamma affine and zero initialized",
+  "fixed": "F+C descriptors, response64,4heads,176D K1 student,losses,40/16 budgets,upstream representations,shift1000 and scoring population",
+  "key_projection": "Identity-initialized bias-free 128x128 linear projection for retrieval key; coefficient head unchanged",
+  "mean_pool": "Global learned convex mean share, sigmoid(logit), initialized .1; other share is attention",
+  "new_teacher_student_pairs": 9,
+  "prior_HOLD_seen": true,
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "Highest mean TUNE among variants beating baseline mean and winning >=2/3 paired seeds, else baseline",
+  "student_epochs": 16,
+  "teacher_budget": 40,
+  "teacher_selection": "Original FIT LOO rule"
+}
