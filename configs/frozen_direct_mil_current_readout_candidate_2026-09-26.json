@@ -1,7 +1,7 @@
 {
   "status": "separate experimental candidate; original frozen MIL unchanged",
-  "selected_arm": "direct_control_ridge",
-  "selection_metric": "TUNE PearsonDelta",
+  "selected_arm": "current_control_shift_retuned",
+  "selection_metric": "TUNE PearsonDelta within the user-required existing cluster-control pipeline",
   "source_commit": "bffc447afa67d652189461c5a347297726039889",
   "github_run_id": "36280677658",
   "seed": 123460,
@@ -9,23 +9,25 @@
   "frozen_MIL_config": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
   "MIL_checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
   "population_contract": "historical_treated_current_controls_v1",
-  "TUNE_PD": 0.3633723629550096,
-  "HOLD_PD": 0.5848159132969847,
-  "HOLD_PD_original_current_truth": 0.5754061023382024,
-  "delta_HOLD_vs_same_population_baseline": 0.0007019552847322696,
+  "TUNE_PD": 0.36311692475205953,
+  "HOLD_PD": 0.5851968170946921,
+  "HOLD_PD_original_current_truth": 0.5755804468750023,
+  "delta_HOLD_vs_same_population_baseline": 0.0010828590824396578,
   "control_predictor": {
+    "kind": "unchanged frozen current cluster predictor",
     "input": "frozen current Family64",
-    "target": "current observed FIT control20",
-    "ridge_alpha": 100.0
+    "deployment": "cluster probabilities @ cluster decoder -> predicted control20",
+    "source_config": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
+    "source_stack_ctrl19_holdout_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
   },
   "gene_shift": {
     "fit_input": "current observed FIT control20",
     "target": "current FIT gene_shift",
-    "ridge_alpha": 1000.0
+    "ridge_alpha": 10000.0
   },
   "calibration": null,
   "route_features": null,
-  "deployment": "Family64 -> control20 ridge -> gene-shift ridge; add to frozen decoded MIL coefficients",
+  "deployment": "Existing cluster predictor -> predicted control20 -> retuned gene-shift ridge; add to frozen decoded MIL coefficients",
   "snapshot": {
     "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
     "kind": "gcs",
@@ -35,18 +37,14 @@
     "workspace": "rico_rebuild"
   },
   "model_artifacts": {
-    "control_predictor": {
-      "path": "experiments/direct_mil_press_graph/36280677658/models/control_predictor.npz",
-      "sha256": "ed4af08872669055323e8b2cc3862692d028867e0010f4437f1465828653d994"
-    },
     "gene_shift": {
-      "path": "experiments/direct_mil_press_graph/36280677658/models/direct_shift.npz",
-      "sha256": "6f55af57c629cdb890194718c64fe6fb3285ed8d3a3f4994c29e8946d3107996"
+      "path": "experiments/direct_mil_press_graph/36280677658/models/retuned_shift.npz",
+      "sha256": "129512fc3a44c0abe1784923433a8c315ee385f149cb1d6305a54fa9699f5063"
     }
   },
   "hold_prediction": {
-    "path": "experiments/direct_mil_press_graph/36280677658/arms/direct_control_ridge/hold.npz",
-    "sha256": "14538a9f6b8a8099eed4ab9373960cc4159116b5ee214ea9682e2efd0a0f5136"
+    "path": "experiments/direct_mil_press_graph/36280677658/arms/current_control_shift_retuned/hold.npz",
+    "sha256": "8e6e992e5f91a324a8e504990473b0a44830306f4ac6c7f6ce7e688cf3aa58ab"
   },
   "legality": {
     "FIT_plus_TUNE_refit": false,
@@ -92,5 +90,34 @@
     "source_means_sha256": "086dd5f0e93b1db8d80b45d7402786ac66a58c97c1183959d3a045faec412cc0",
     "source_viper_revision": "daa91e19024e9444104241ec6727e6db22143ed056fbbb2fc92bb6bd6b881e69",
     "user_authorized": true
+  },
+  "adoption_decision": {
+    "user_constraint": "Preserve the existing cluster-based control-state predictor; change only the final gene-shift regression",
+    "constraint_recorded_after_panel_results_review": true,
+    "not_an_unrestricted_panel_TUNE_winner": true,
+    "decision_date_UTC": "2026-09-27"
+  },
+  "unrestricted_panel_selection": {
+    "selected_arm": "direct_control_ridge",
+    "TUNE_PD": 0.3633723629550096,
+    "status": "exploratory ablation; superseded for adoption by the user architecture constraint",
+    "freeze_record": "reports/direct_mil_gap/current_readout/current-readout-36280677658-1/tune_freeze.json"
+  },
+  "frozen_control_prediction_artifacts": {
+    "fit": {
+      "path": "experiments/direct_mil_press_graph/36280677658/inputs/fit.npz",
+      "array_key": "current_control",
+      "sha256": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807"
+    },
+    "tune": {
+      "path": "experiments/direct_mil_press_graph/36280677658/inputs/tune.npz",
+      "array_key": "current_control",
+      "sha256": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+    },
+    "hold": {
+      "path": "experiments/direct_mil_press_graph/36280677658/inputs/hold.npz",
+      "array_key": "current_control",
+      "sha256": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd"
+    }
   }
 }

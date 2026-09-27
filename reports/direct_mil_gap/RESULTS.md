@@ -4,7 +4,7 @@ All model fitting, prediction, scoring and replay ran through GitHub Actions on 
 
 Frozen CURRENT is **0.574751385138619 HOLD**, seed 123460, aligned_legacy epoch 16. Original source commit: **95187fabb09db342ab848f5c9c77c2a9c8eb4f2a**. Checkpoint SHA256: **3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1**. All three original checkpoints replayed with maximum absolute array error **0.0**. The original freeze is unchanged.
 
-**Current-input follow-up:** the new FIT-only control/calibration/route16 panel uses the user-authorized historical-treated/current-controls population. Its TUNE-selected direct-control arm scores 0.584815913 HOLD versus 0.584113958 for the same-population frozen baseline. Calibration and routes lose. See [all seven results](CURRENT_READOUT_RESULTS.md); these numbers are kept separate from the original-truth decomposition below.
+**Current-input follow-up:** the new FIT-only control/calibration/route16 panel uses the user-authorized historical-treated/current-controls population. The adopted configuration retains the existing cluster control-state predictor and retunes only the gene-shift ridge to alpha 10000: TUNE 0.363116925, HOLD 0.585196817, versus HOLD 0.584113958 for the same-population frozen baseline. The unrestricted panel originally selected direct ridge by TUNE; the subsequent user constraint governs adoption, and that original selection record is preserved. Calibration and routes lose. See [all seven results](CURRENT_READOUT_RESULTS.md); these numbers are kept separate from the original-truth decomposition below.
 
 ## Main findings
 
