@@ -1,0 +1,13 @@
+{
+  "cell_conditioning": "Separate existing comparisons retain their original spectral-PPI G",
+  "global_predictor_input": "Family64 + one G64 =128; standalone PPI112 removed",
+  "interpretation": "Merged G replaces both the direct PPI112 block and the previous G in the predictor",
+  "matched_comparator": "Same128 input and initial tensors with original spectral-PPI G",
+  "new_G": "Same KNN-PPI-GNN/GenePT operator; topology and weights from frozen PPI112",
+  "new_arms": 2,
+  "seed": 123460,
+  "selection": "Rank TUNE before opening HOLD in this run; prior HOLD already seen",
+  "student_epochs": 16,
+  "teacher": "Frozen F+C teacher, response64, four heads; G absent from F+C teacher",
+  "unchanged": "Raw FIT memory, decoder, control shift, aligned loss/scorer, batches and16 epochs"
+}
