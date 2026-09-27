@@ -1,0 +1,137 @@
+{
+  "selection": "best three-seed mean validation PD; fixed 82 validation and 272 test targets",
+  "counts": [
+    1703,
+    82,
+    272
+  ],
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "canonical_seed": 123457,
+  "model_ensemble": false,
+  "candidate": {
+    "correlation_ratio": 0,
+    "deployment_ratio": 0,
+    "donor_family_scale": 0.0,
+    "extended_retrieval": false,
+    "key_geometry": "decoded_white",
+    "key_scale": 1,
+    "mse_ratio": 0,
+    "name": "response_decoded_white",
+    "query_weight_power": 0,
+    "settings": {
+      "epochs": 180,
+      "hidden_dim": 384,
+      "latent_dim": 128,
+      "learning_rate": 0.0002,
+      "mse_warmup_updates": 0,
+      "training_temperature": 0.041,
+      "weight_decay": 0.001
+    },
+    "teacher_multiplier": 1.4
+  },
+  "teacher_temperature": 0.06335456383242172,
+  "training_temperature": 0.041,
+  "shift_scale": 0.75,
+  "mean_validation_PD": 0.6414886388674166,
+  "canonical_test_PD": 0.589713648002017,
+  "mean_test_PD": 0.5898701319767562,
+  "comparison_to_expanded_KL": {
+    "tune": {
+      "baseline_mean": 0.6370275487171811,
+      "final_mean": 0.6414886388674166,
+      "mean_difference": 0.004461090150235567,
+      "seed_differences": [
+        0.003389821665922388,
+        0.0030324216144648197,
+        0.006961027170319767
+      ],
+      "improved": 44,
+      "n": 82,
+      "conditional_95_interval": [
+        -0.002853552597170565,
+        0.01278313853266519
+      ],
+      "scope": "paired perturbations conditional on selected fitted models; not corrected for adaptive validation search"
+    },
+    "hold": {
+      "baseline_mean": 0.5891543993618248,
+      "final_mean": 0.5898701319767563,
+      "mean_difference": 0.0007157326149315054,
+      "seed_differences": [
+        -0.0034958347336134787,
+        0.0032043580862941567,
+        0.002438674492113879
+      ],
+      "improved": 137,
+      "n": 272,
+      "conditional_95_interval": [
+        -0.005212031995618901,
+        0.007047641673807384
+      ],
+      "scope": "paired perturbations conditional on selected fitted models; not corrected for adaptive validation search"
+    }
+  },
+  "model_run": "36292202244",
+  "readout_run": "36292223905",
+  "model_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "7fc98245a2be33d1937d0a8bf92f7dd02e90361e8a7d858a373b60f5cba381e8",
+    "workspace": "rico_rebuild"
+  },
+  "model_prefix": "experiments/response_objective/expanded_validation_search/36292202244/",
+  "readout_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "3766523606202afe2230330ceebce909f7e2f7ae92470c3b388c1cf2a0fc9131",
+    "workspace": "rico_rebuild"
+  },
+  "readout_prefix": "experiments/response_objective/readout_calibration/36292223905/",
+  "selected_checkpoints": [
+    {
+      "seed": 123457,
+      "path": "experiments/response_objective/expanded_validation_search/36292202244/response_decoded_white/123457/checkpoint.pt",
+      "sha256": "dbb1bc334dd7fc737a02343cc9ec0374494bfcbab1ec8e62422bb13f2b4f0963",
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 960,
+        "tune_PD": 0.6423871517181396
+      }
+    },
+    {
+      "seed": 123458,
+      "path": "experiments/response_objective/expanded_validation_search/36292202244/response_decoded_white/123458/checkpoint.pt",
+      "sha256": "880d4aa0dc540a84d3742692e9d9916c8118c6f862a1fd91b5ac0b36dd316fc3",
+      "policy": {
+        "epoch": 30,
+        "regime": "fixed_040",
+        "topk": 1600,
+        "tune_PD": 0.637234628200531
+      }
+    },
+    {
+      "seed": 123459,
+      "path": "experiments/response_objective/expanded_validation_search/36292202244/response_decoded_white/123459/checkpoint.pt",
+      "sha256": "89bed96c306be500ac4aa418cb4d0c231174d7aad830ed053e634ebc15da5690",
+      "policy": {
+        "epoch": 40,
+        "regime": "fixed_040",
+        "topk": 1600,
+        "tune_PD": 0.6443858742713928
+      }
+    }
+  ],
+  "input_dataset_sha256": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0",
+  "assay": "RICO CP10K/log1p/global-control PD, not native paper scores",
+  "source_commit": "922e085da7b1de641fa4246463df39f87fac992d",
+  "study_status": "completed bounded adaptive validation search; not a production promotion or a global-optimality claim"
+}

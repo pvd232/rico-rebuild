@@ -308,3 +308,11 @@ KL-only 0.637027549 / 0.593209483 / 0.589154399; lower MSE
 replayed exactly. Details and follow-on validation-only searches are in
 `EXPANDED_VALIDATION_TUNING.md`; compact replay receipts in
 `provenance/response_objective/paper_splits/expanded_mse/`.
+
+## Expanded-donor objective follow-up
+
+The matched 1703-donor KL/MSE replay and subsequent bounded validation search
+are completed in `VALIDATION_OPTIMIZATION.md`. The final research configuration
+attains mean VAL 0.641488639 and mean TEST 0.589870132 on the unchanged released
+82/272 evaluation targets. Exact stage summaries and the Viper winner index
+are under `provenance/response_objective/expanded_validation_search/`.

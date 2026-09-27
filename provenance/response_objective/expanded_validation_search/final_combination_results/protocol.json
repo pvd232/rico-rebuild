@@ -1,0 +1,172 @@
+{
+  "assay": "canonical RICO CP10K/global-control",
+  "candidates": [
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "control",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_rms",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "response_decoded_rms",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "response_decoded_white",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "response_hidden_large",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 768,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0.03,
+      "name": "response_mse_003",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "response_mse_01",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_rms",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "response_decoded_rms_mse01",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    }
+  ],
+  "counts": [
+    1703,
+    82,
+    272
+  ],
+  "dataset_sha256": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0",
+  "reference_arm": "donor_response_only",
+  "reference_run": "36291130652",
+  "run_id": "36292202244",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "three-seed mean validation PD only",
+  "selection_source": "preceding stage mean-validation winner only; no test ranking used",
+  "source_commit": "922e085da7b1de641fa4246463df39f87fac992d",
+  "stage": "final_response_only_combinations",
+  "stopping_rule": "finish this bounded combination panel and scalar calibration, then report without another search expansion",
+  "test_read_after_stage_ranking": true
+}

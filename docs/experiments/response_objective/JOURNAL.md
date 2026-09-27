@@ -871,3 +871,37 @@ with 36291130652 donor_response_only before interpreting results. After this
 panel, apply the previously declared eight-value shift-scale calibration to
 its validation winner, then stop this optimization tranche and report. No
 further candidate generation from this panel's test results is authorized here.
+
+## J034 — final combinations and calibration completed; tranche closed
+
+Final training run 36292202244 at922e085 completed21 fits and exactly replayed
+all42 validation/test matrices. Mean-validation winner response_decoded_white
+uses donor_response_only, decoded-gene SVD64 with per-coordinate FIT scaling,
+teacher multiplier1.4 and pure KL. Mean VAL0.641335933, canonical TEST0.589795396,
+mean TEST0.590083245. Epochs30/30/40. The decoded-RMS, larger-width and added-MSE
+combinations did not beat that validation mean. No test ranking selected the arm.
+
+Final readout36292223905 at the same source revision selected common shift
+multiplier.75. Mean VAL0.641488639; canonical TEST0.589713648; mean TEST0.589870132.
+Six matrices and all eight validation grid points replay exactly. Relative to
+the original1703 KL baseline, changes are+.004461090 VAL and+.000715733 TEST.
+Validation improves in all three seeds, but paired-perturbation uncertainty and
+adaptive search do not support claiming a generalization improvement.
+
+Both Actions succeeded. Model snapshot7fc98245a2be33d1937d0a8bf92f7dd02e90361e8a7d858a373b60f5cba381e8
+has174 verified files; readout snapshot3766523606202afe2230330ceebce909f7e2f7ae92470c3b388c1cf2a0fc9131
+has16 verified files. Downloaded compact receipts match their manifest hashes.
+Consolidated results, exact winning formula and limitations are documented in
+VALIDATION_OPTIMIZATION.md. Research winner discovery is separate from production
+promotion. This bounded search is complete; no additional trials were launched.
+
+## J035 — discoverable research-winner index pinned
+
+The consolidated report and winner.json are verified in Viper Cloud snapshot
+ a58e683c8e726e91530918d2965c69b83dad9fc9048f5301683eebabbb228950.
+The winner index records exact source configuration, dataset hash, both model and
+readout snapshot references, per-seed checkpoint hashes and selected policies,
+canonical seed, achieved scores and the paired uncertainty qualification.
+The index represents three separate seed models and their mean scores, not a
+prediction ensemble. It is a research selection, not an update of production.
+Local compact receipts were checked against cloud manifest hashes before commit.
