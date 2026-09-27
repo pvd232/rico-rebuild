@@ -457,3 +457,14 @@ compares all trained tensors, retrieval policy and both saved prediction matrice
 No training-set rebuild or test-informed parameterization occurs. Test outputs
 remain a post-ranking report. Review is by implementing assistant, not a second
 independent reviewer. Complete replay/checks are required before a result is accepted.
+
+
+## Query weighting review
+
+Weights are computed exclusively from FIT global targets, clipped to [.25,4]
+relative to the FIT median, and normalized to average one. No donor is deleted
+or given a selection bonus. Optional query weights affect active training losses,
+not reported macro metrics. The default branch remains byte-level replay-gated.
+Tests verify manual row-weighted KL, finite gradients, unweighted metric reporting,
+FIT-only construction and immutable donor tensors. The reference comparison and
+all final outputs are revalidated in a fresh process.

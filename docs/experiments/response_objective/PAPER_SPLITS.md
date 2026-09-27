@@ -296,3 +296,15 @@ All 18 selected VAL/TEST matrices replayed exactly. Viper snapshot:
 `3d64afc46c04af1f3819d0b90437a377549c73d80de8a70d40f28f4d60718fd7`.
 Receipts: `provenance/response_objective/paper_splits/released_mse/`.
 Both arms retain RICO CP10K/global-control scoring, not native paper-table scoring.
+
+
+## Expanded 1703/82/272 KL plus MSE replay
+
+Run 36282149206 repeats the same matched objective comparison using the frozen
+expanded input producer 36277943726. Mean VAL / canonical TEST / mean TEST:
+KL-only 0.637027549 / 0.593209483 / 0.589154399; lower MSE
+0.636728885 / 0.594223490 / 0.591721361; higher MSE
+0.631818973 / 0.590701508 / 0.589227516. KL controls and all 18 predictions
+replayed exactly. Details and follow-on validation-only searches are in
+`EXPANDED_VALIDATION_TUNING.md`; compact replay receipts in
+`provenance/response_objective/paper_splits/expanded_mse/`.

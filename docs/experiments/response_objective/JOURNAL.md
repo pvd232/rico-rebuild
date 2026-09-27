@@ -766,3 +766,16 @@ No candidate selection or weight calibration consults test truth; stage rankings
 are frozen before scoring. Results will be adaptive validation results, not proof
 of unrestricted generalization or of a global maximum. The same 82 rows remain
 in validation throughout; no validation row enters optimization or donor memory.
+
+
+## J029 — objective gate negative; task-specific levers registered
+
+Run 36282534686 completed 27 fits and replayed all 54 predictions. KL-only retains
+best mean VAL 0.637027549 (canonical TEST 0.593209483, mean TEST 0.589154399).
+`levers.json` is constructed from that VAL winner, not the TEST ranking. It changes
+one factor at a time: teacher temperature, train temperature, key scale, learning
+rate, inference policy grid, or training-query strength weights. The latter weight
+FIT queries by clipped powers of FIT response norms while keeping all 1703 donors.
+Every reported VAL/TEST metric remains unweighted on the same exact target lists.
+No table with changed row weights is passed off as increased validation PD.
+The same control must again replay exactly after the optional weighting branch.

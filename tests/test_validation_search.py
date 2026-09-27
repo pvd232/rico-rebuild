@@ -97,3 +97,50 @@ def test_search_config_is_bounded_and_named():
             validate_config({"candidates": candidates})
     with pytest.raises(ValueError):
         Candidate.model_validate({"name": "bad", "settings": {"learning_rate": -1}})
+
+
+def test_query_weighting_retains_donors_and_uses_fit_truth_only():
+    """Response-strength weighting acts on TRAIN queries, never donor inclusion."""
+    data = {
+        "keys": {"observed_effect_svd64": torch.ones(3, 64)},
+        "values": torch.ones(3, 10),
+        "truth_fit": torch.tensor([[1.0, 0.0], [2.0, 0.0], [4.0, 0.0]]),
+    }
+    local = bind(data, Candidate(name="weighted", query_weight_power=1))
+    expected = torch.tensor([1.0, 2.0, 4.0]) / (7 / 3)
+    torch.testing.assert_close(local["row_loss_weights_fit"], expected)
+    assert local["values"] is data["values"]
+    assert "row_loss_weights_fit" not in data and "row_loss_weights_tune" not in local
+
+
+def test_weighted_objective_keeps_unweighted_reporting():
+    """Manual weighted row KL agrees and reported PD remains ordinary macro PD."""
+    from rico.research.response_objective.objectives import loss_terms, row_correlation
+
+    torch.manual_seed(3)
+    s = torch.randn(3, 3, requires_grad=True)
+    ref = torch.ones(3, 3) - torch.eye(3)
+    ref /= 2
+    data = {
+        "coefficient_fit": torch.randn(3, 2),
+        "values": torch.randn(3, 7),
+        "matched_fit": torch.randn(3, 7),
+        "shift_fit": torch.randn(3, 7),
+        "truth_fit": torch.randn(3, 7),
+        "row_loss_weights_fit": torch.tensor([0.5, 1.0, 1.5]),
+    }
+    terms, nodes, metrics = loss_terms(
+        s, ref, data, "fit", {"topk": 3, "regime": "fixed_040"}
+    )
+    expected = (
+        torch.nn.functional.kl_div(nodes["log_probability"], ref, reduction="none").sum(
+            1
+        )
+        * data["row_loss_weights_fit"]
+    ).mean()
+    torch.testing.assert_close(terms["donor_kl"], expected)
+    torch.testing.assert_close(
+        metrics["training_global_PD"],
+        row_correlation(nodes["predicted_global_delta"], data["truth_fit"]).mean(),
+    )
+    assert torch.isfinite(torch.autograd.grad(terms["donor_kl"], s)[0]).all()

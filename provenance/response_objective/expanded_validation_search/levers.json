@@ -1,0 +1,226 @@
+{
+  "stage": "retrieval_and_learning",
+  "reference_run": "36282534686",
+  "reference_arm": "control",
+  "selection_source": "objective stage winner_by_validation; no test scores used",
+  "candidates": [
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "control",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 0.5,
+      "mse_ratio": 0,
+      "name": "key_half",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 0,
+      "mse_ratio": 0,
+      "name": "key_zero",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 2,
+      "mse_ratio": 0,
+      "name": "key_double",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "teacher_sharp",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 0.7
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "teacher_soft",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "query_strength_half",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1,
+      "query_weight_power": 0.5
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "query_strength_one",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1,
+      "query_weight_power": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": true,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "wide_retrieval",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "train_cold",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.025,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "train_warm",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.065,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "lr_half",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0001,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    }
+  ]
+}

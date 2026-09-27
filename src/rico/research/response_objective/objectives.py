@@ -115,6 +115,30 @@ def loss_terms(
         "deployment_correlation": 1
         - row_correlation(deployed, data["truth_" + split]).mean(),
     }
+    query_weights = data.get("row_loss_weights_" + split)
+    if query_weights is not None:
+        if (
+            query_weights.shape != (len(similarity),)
+            or not bool(torch.isfinite(query_weights).all())
+            or not bool((query_weights > 0).all())
+        ):
+            raise ValueError("Query loss weights must be positive finite aligned rows")
+        q = query_weights.detach() / query_weights.detach().mean()
+        terms = {
+            "donor_kl": (
+                q * F.kl_div(log_probability, reference, reduction="none").sum(1)
+            ).mean(),
+            "coefficient_mse": (q * coordinate_errors.mean(1)).mean(),
+            "matched_gene_mse": (
+                q * (matched - data["matched_" + split]).square().mean(1)
+            ).mean(),
+            "global_correlation": (
+                q * (1 - row_correlation(global_delta, data["truth_" + split]))
+            ).mean(),
+            "deployment_correlation": (
+                q * (1 - row_correlation(deployed, data["truth_" + split]))
+            ).mean(),
+        }
     nodes = {
         "similarity": similarity,
         "masked_similarity": masked,
@@ -127,8 +151,14 @@ def loss_terms(
         "predicted_deployment_delta": deployed,
     }
     metrics = {
-        "training_global_PD": 1 - terms["global_correlation"],
-        "deployment_global_PD": 1 - terms["deployment_correlation"],
+        "training_global_PD": row_correlation(
+            global_delta, data["truth_" + split]
+        ).mean()
+        if query_weights is not None
+        else 1 - terms["global_correlation"],
+        "deployment_global_PD": row_correlation(deployed, data["truth_" + split]).mean()
+        if query_weights is not None
+        else 1 - terms["deployment_correlation"],
         "training_matched_PD": row_correlation(
             matched, data["matched_" + split]
         ).mean(),

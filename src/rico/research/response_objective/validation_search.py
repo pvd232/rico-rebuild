@@ -49,6 +49,7 @@ class Candidate(BaseModel):
     deployment_ratio: float = Field(default=0, ge=0, le=10)
     key_scale: float = Field(default=1, ge=0, le=10)
     teacher_multiplier: float = Field(default=1, gt=0, le=4)
+    query_weight_power: float = Field(default=0, ge=0, le=2)
     extended_retrieval: bool = False
     settings: TrainingSettings = TrainingSettings()
 
@@ -59,6 +60,13 @@ def bind(data: dict[str, Any], candidate: Candidate) -> dict[str, Any]:
     local["training_temperature"] = candidate.settings.training_temperature
     if candidate.key_scale != 1:
         local["keys"] = {KEY_SOURCE: data["keys"][KEY_SOURCE] * candidate.key_scale}
+    if candidate.query_weight_power:
+        strengths = data["truth_fit"].norm(dim=1)
+        median = strengths.median().clamp_min(1e-8)
+        weights = (
+            (strengths / median).pow(candidate.query_weight_power).clamp(0.25, 4.0)
+        )
+        local["row_loss_weights_fit"] = (weights / weights.mean()).detach()
     if candidate.extended_retrieval:
         grid = [{"topk": k, "regime": r[0]} for k in TOPKS for r in REGIMES]
         grid += [

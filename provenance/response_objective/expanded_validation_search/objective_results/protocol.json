@@ -1,0 +1,186 @@
+{
+  "assay": "canonical RICO CP10K/global-control",
+  "candidates": [
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "control",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0.01,
+      "name": "mse_001",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0.03,
+      "name": "mse_003",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0.3,
+      "name": "mse_03",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0.1,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "corr_01",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0.3,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "corr_03",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 1.0,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "corr_1",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0.3,
+      "deployment_ratio": 0,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "mse01_corr03",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0.3,
+      "extended_retrieval": false,
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "deploy_corr03",
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    }
+  ],
+  "counts": [
+    1703,
+    82,
+    272
+  ],
+  "dataset_sha256": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0",
+  "intent": "maximize three-seed mean VAL PD on frozen 1703/82/272; no test-based ranking",
+  "reference_arm": "kl_only",
+  "reference_run": "36277943726",
+  "run_id": "36282534686",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "three-seed mean validation PD only",
+  "source_commit": "a2356b95ff52d0395846d7eec867cfaee094bf11",
+  "stage": "objective_broad",
+  "test_read_after_stage_ranking": true
+}
