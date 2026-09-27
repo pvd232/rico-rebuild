@@ -1,0 +1,242 @@
+{
+  "schema": "rico.direct_mil.fc_film_spectral_single_freeze.v1",
+  "status": "FROZEN_GO_FORWARD",
+  "configuration": "F+C_FiLM_response64_heads4_student240_spectralG_K1_gain1.1_shift1000000",
+  "selected_arm": "film_single_gain1.1_shift1000000",
+  "canonical_seed": 123460,
+  "architecture": {
+    "K": 1,
+    "cluster_control_predictor_changed": false,
+    "graph": true,
+    "heads": 4,
+    "student_input_dim": 240,
+    "teacher_identity": "Family64+Control64",
+    "teacher_response": "SVD64",
+    "student_input": "Family64+standalone_PPI112+original_spectral_G64",
+    "graph_topology": "Original spectral-PPI",
+    "student_count": 1,
+    "teacher_variant": "FiLM",
+    "ensembles_permitted": false
+  },
+  "teacher": {
+    "identity_input_dim": 128,
+    "response_input_dim": 64,
+    "latent_dim": 128,
+    "heads": 4,
+    "max_cells": 192,
+    "identity": "Family64 concatenated with FIT-standardized predicted Control64",
+    "budget_epochs": 40,
+    "selection": "Maximum FIT leave-one-out coefficient correlation at epochs1/5/10/...40",
+    "canonical_selected_epoch": 15,
+    "conditioning": "(1 + gamma(Family64+Control64)) * response_embedding + identity_embedding",
+    "pooling": "Original attention pooling",
+    "mean_pool_blend": false,
+    "FiLM": true,
+    "separate_key_projection": false,
+    "gamma": "Learned Linear(128,128) initialized at zero; saved canonical teacher selected at FIT LOO epoch15",
+    "checkpoint_class": "rico.experiments.direct_mil_teacher_architecture.ArchitectureTeacher",
+    "checkpoint_arm": "film"
+  },
+  "student": {
+    "input": "Original Family64+PPI112 concatenated with learned original spectral G64",
+    "input_dim": 240,
+    "latent_dim": 128,
+    "K": 1,
+    "epochs": 16,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "gradient_clip": 5.0,
+    "loss": "coefficient_MSE + .2*(1-coefficient_corr) + (1-cos(query,teacher_key))",
+    "train_inference_scorer": "5*cos(query,teacher_key) + 4*cos(Family64_query,Family64_donor)",
+    "FIT_self_donation_excluded": true,
+    "raw_descriptor_dim": 176,
+    "graph_dim": 64,
+    "checkpoint_class": "rico.experiments.direct_mil_graph_probe.GraphStudent",
+    "checkpoint_contents": "Full GraphStudent state: student, message transform, text projection, alpha_logit",
+    "parameters": 169346,
+    "optimizer": "AdamW",
+    "count": 1
+  },
+  "control_shift": {
+    "cluster_predictor_changed": false,
+    "penalty": 1000000,
+    "beta_array": "beta_1000000",
+    "fitting": "Observed FIT control20 to existing FIT gene-shift targets; unpenalized intercept",
+    "inference": "Frozen predicted cluster64 probabilities @ frozen cluster decoder, then saved shift ridge",
+    "artifact": "artifacts.shift_models"
+  },
+  "artifacts": {
+    "shift_models": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/shift_models.npz",
+      "sha256": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8"
+    },
+    "graph_tensors": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/graph/graph_tensors.pt",
+      "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c"
+    },
+    "graph_topology_and_donors": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/graph/graph_topology_and_donors.npz",
+      "sha256": "af7c5674ca17171d7a346f6254b8c11ecc4bdd847012588fff9ff75aef8c25cf"
+    },
+    "graph_response_projection": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/graph/graph_response_projection.npz"
+    },
+    "student": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/models/film/student.pt",
+      "sha256": "bc53cd90b1eb90d4fe3db7519b7ae1ec87144262560d11000c2db0334475c60a"
+    },
+    "teacher": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/models/film/teacher.pt",
+      "sha256": "6c5c0dc42ca3b3c3257d2de27b3804365840cecc90e56f73ed272c2026c86a90"
+    },
+    "teacher_keys": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc",
+      "path": "experiments/direct_mil_spectral_blend/36304194670-1/models/film/teacher_keys.npy",
+      "sha256": "69492b35bfd37e39b110b0e73e49f35a43542749722ff81b8b18f172e7d54617"
+    }
+  },
+  "upstream_freeze": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
+  "upstream_source_sha256": {
+    "ctrl19_holdout": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "family64": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "response_target_bundle": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "scoring_truth": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "teacher_cells": "85dc6b9260a90a15ff2336a76d3a8c130eb7a138e0dd564d3746d5148c75183a",
+    "teacher_summary": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+  },
+  "evaluation_population": "Original current-treated/current-controls frozen scoring truth",
+  "scoring_truth_sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+  "selection": {
+    "method": "Best verified single-model result under explicit user prohibition of ensembles",
+    "primary_metric": "HOLD_PearsonDelta",
+    "HOLD_used_for_selection": true,
+    "TUNE_is_selection_gate": false,
+    "TUNE_role": "Diagnostic only",
+    "ensembles_permitted": false,
+    "scope": "Direct-MIL architecture stream and its go-forward baseline",
+    "supersedes_go_forward_recommendations": [
+      "configs/frozen_direct_mil_fc_spectral_058_candidate_2026-09-27.json"
+    ]
+  },
+  "canonical_metrics": {
+    "active_models": 1,
+    "config": "film1_gain1.1_r1000000",
+    "film_weight": 1.0,
+    "hold_PD": 0.5799592862339534,
+    "hold_delta_vs_frozen": 0.000781806622751291,
+    "penalty": 1000000,
+    "response_gain": 1.1,
+    "seed": 123460,
+    "tune_PD": 0.34831823781354576
+  },
+  "verification": {
+    "fresh_process": true,
+    "max_prediction_and_score_error": 0.0,
+    "single_model_score_replay_error": 0.0,
+    "all_cloud_files_verified": true,
+    "model_manifest": "reports/spectral_blend_20260927/model_manifest.json",
+    "replay_receipt": "reports/spectral_blend_20260927/runner_verification.json",
+    "cloud_receipt": "reports/spectral_blend_20260927/cloud_results.ref.json",
+    "scope": "Single-model endpoint was independently replayed in the archived blend panel"
+  },
+  "result_snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "5fa597294e81980abab753edc9af201574008cc9ab79792f33c7bbb1fa10dadc"
+  },
+  "result_prefix": "experiments/direct_mil_spectral_blend/36304194670-1/",
+  "report": "reports/DIRECT_MIL_GO_FORWARD.md",
+  "decision_date": "2026-09-27",
+  "training_source_commit": "5b2473cc255e261e00aa239c7c0eedbf1f41ea3c",
+  "training_implementation": "rico.experiments.direct_mil_spectral_teacher_combine",
+  "training_run_id": "36303929522",
+  "training_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36303929522",
+  "verified_replay_source_commit": "e91715e43dc02b0300d3abd67c9069ba2fca8fa4",
+  "verified_replay_implementation": "rico.experiments.direct_mil_spectral_blend",
+  "verified_replay_run_id": "36304194670",
+  "verified_replay_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36304194670",
+  "evaluation_record": {
+    "evaluated_seeds_for_this_configuration": [
+      123460
+    ],
+    "measurement": "HOLD-selected single-model development score",
+    "checkpoint_replayed_exactly": true
+  },
+  "supporting_reports": [
+    "reports/spectral_teacher_combine_20260927/RESULTS.md",
+    "reports/spectral_blend_20260927/RESULTS.md"
+  ],
+  "graph": {
+    "topology": "Original spectral-PPI cosine graph",
+    "ppi_neighbors": 4,
+    "positive_cosine_weight_power": 0.35,
+    "message_steps": 2,
+    "output_dim": 64,
+    "seed_donors_per_node": 16,
+    "seed_descriptor": "Family64",
+    "unknown_node_features": "GenePT64",
+    "observed_FIT_neighbors_clamped": true,
+    "FIT_query_response_excluded_entire_ego_graph_and_KNN_proxies": true,
+    "jointly_trained_with_student": true,
+    "student_epochs": 16,
+    "standalone_PPI112_retained": true,
+    "unified_PPI112_topology": false
+  },
+  "target": {
+    "HOLD_PearsonDelta": 0.58,
+    "achieved": false,
+    "remaining_gap": 4.071376604652954e-05
+  },
+  "architecture_policy": "configs/direct_mil_architecture_policy.json",
+  "active_models": 1,
+  "readout": {
+    "response_gain": 1.1,
+    "formula": "1.1 * (single_student_coefficients @ frozen_decoder.T) + control_shift",
+    "model_prediction_averaging": false
+  }
+}

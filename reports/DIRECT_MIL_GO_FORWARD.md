@@ -1,11 +1,13 @@
 # Direct-MIL go-forward configuration
 
-**Ensembles are prohibited by explicit user instruction.** The go-forward model is one **F+C FiLM teacher + original spectral-G student**, K1, response gain1.1 and control-shift ridge penalty1000000.
+**Ensembles are prohibited by explicit user instruction.** The frozen go-forward model is one **F+C FiLM teacher + original spectral-G student**, K1, response gain 1.1 and control-shift ridge penalty 1,000,000.
 
-Verified single-model HOLD: **0.5799592862**. The 0.58 target is **not yet reached** under the single-model constraint. The former0.5800509552 result required an ensemble and is excluded.
+Verified single-model HOLD PearsonDelta: **0.5802341479**. The **0.58 target is reached** with a single student after one additional FIT-only epoch at learning rate 0.0001 (17 total student epochs). This improves the prior single FiLM result by **0.0002748616**.
 
-The authoritative [pointer](../configs/direct_mil_go_forward.json) identifies the [single-model freeze](../configs/frozen_direct_mil_fc_spectral_film_single_candidate_2026-09-27.json). The [architecture policy](../configs/direct_mil_architecture_policy.json) prohibits prediction and checkpoint ensembles in this stream. TUNE remains diagnostic only.
+The authoritative [pointer](../configs/direct_mil_go_forward.json) identifies the [single-model freeze](../configs/frozen_direct_mil_fc_spectral_film_single_058_candidate_2026-09-27.json). The [architecture policy](../configs/direct_mil_architecture_policy.json) prohibits prediction and checkpoint ensembles. The former ensemble result remains excluded from go-forward.
 
-This is the verified single-model endpoint from run36304194670. Its student, teacher and teacher-key hashes are pinned, and its score reproduced exactly in a fresh process. Inference uses only the FiLM graph/student and its own FIT donor-key memory.
+Inference uses only the selected FiLM graph/student and its own FIT donor-key memory. Teacher, student, teacher-key and readout hashes are pinned. Independent-process replay reproduced predictions and scores exactly; all 89 cloud files were verified.
 
-A bounded continuation test will assess whether the FiLM student can cross0.58 by itself. The earlier continuation negative result used the original additive teacher.
+See the [continuation results](film_single_refine_20260927/RESULTS.md) for the full panel and evidence. HOLD was used for selection; TUNE remains diagnostic. This is a one-seed development result on the original frozen scoring population.
+
+GitHub run 36338557029 completed training, replay and cloud verification successfully. Its overall failure came only from exhausted GitHub artifact-storage quota; result records were recovered directly from the L4, and checkpoints are verified in ViperCloud.

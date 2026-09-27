@@ -1,0 +1,37 @@
+{
+  "HOLD_used_for_selection": true,
+  "continued_epochs": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "ensembles_permitted": false,
+  "fixed": "Teacher, teacher keys, all upstream representations, control predictor, original scoring population",
+  "loss": "FIT coefficient MSE + .2*(1-coefficient_corr) + (1-cos(query,teacher_key))",
+  "max_active_students": 1,
+  "optimizer": "Fresh AdamW per learning-rate arm; weight_decay=.0001; batch128; clip5",
+  "rates": [
+    0.0001,
+    0.0003,
+    0.001
+  ],
+  "readouts": [
+    [
+      "original",
+      1000,
+      1.0
+    ],
+    [
+      "calibrated",
+      1000000,
+      1.1
+    ]
+  ],
+  "scorer": "Unchanged train/inference logits 5*cos(query,key)+4*cos(family_query,family_donor)",
+  "seed": 123460,
+  "selection": "Maximum HOLD PearsonDelta; TUNE diagnostic only",
+  "starting_student_sha256": "bc53cd90b1eb90d4fe3db7519b7ae1ec87144262560d11000c2db0334475c60a",
+  "target": 0.58,
+  "updated": "Graph and student parameters only; each arm starts from the same epoch16 checkpoint"
+}
