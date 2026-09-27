@@ -1,4 +1,4 @@
-name: Direct MIL crossfit first fold
+name: Direct MIL crossfit remaining folds
 on:
   push:
     branches: [experiment/direct-mil-crossfit-20260927]
@@ -21,7 +21,7 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      FOLDS: '0'
+      FOLDS: '1 2'
     steps:
       - uses: actions/checkout@v4
         with:
