@@ -338,3 +338,8 @@ See [ALIGNED_POPULATION_RESULTS.md](ALIGNED_POPULATION_RESULTS.md) for all 26 ar
 ## Teacher checkpoint audit correction — 2026-09-27
 
 The actual frozen reference teacher used epoch 25; the full rebuild forced epoch 40. The original teacher function exactly reproduces the rebuilt epoch 40 state (max error 0.0), so no training-loop discrepancy was found. Matching teacher epoch 25 recovers +0.000307066 canonical HOLD, reaching 0.586701119, but remains below the Family64 reference. The reference is now confirmed at mean HOLD 0.588573651 over three seeds. TUNE selects rebuilt teacher 10, with mean TUNE 0.365223662 and mean HOLD 0.585017517. See [TEACHER_CHECKPOINT_RESULTS.md](TEACHER_CHECKPOINT_RESULTS.md) for all 15 comparisons, the checkpoint confound, and the remaining TUNE/HOLD disagreement.
+
+
+## Matched teacher cell-population result — 2026-09-27
+
+Adding the restored cells reduces mean HOLD by 0.000475968 in this matched comparison. This measures a harmful population effect conditional on the rebuilt representation and training recipe; it does not attribute every original-versus-rebuilt difference to cells. Three-seed mean HOLD: old cells 0.587000577, restored cells 0.586524609. See [TEACHER_POPULATION_RESULTS.md](TEACHER_POPULATION_RESULTS.md) for the controlled comparison and all six arms.
