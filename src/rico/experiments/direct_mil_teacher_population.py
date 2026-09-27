@@ -10,6 +10,9 @@ import os
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
+from collections import deque
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -50,8 +53,30 @@ def prepare(args):
         'feature_hashes':protocol['feature_hashes'],'source_hashes':source_hashes,'old_atlas_sha256':ATLAS_HASH})
 
 
+def _open_reader(genes):
+    global _reader, _genes
+    _reader=a.FastH5ADLoader(ATLAS).open();_genes=genes
+
+
+def _read_rows(rows):
+    # Limit each selection to avoid the loader's column-first whole-atlas path.
+    assert len(rows)<=1024 and len(rows)/_reader.n_obs<=.1
+    block=_reader.read_selected(row_idx=rows,gene_ids=_genes)
+    assert not block.missing_gene_ids
+    return block.values
+
+
+def _parallel_blocks(pool,rows):
+    pending=deque();cursor=0
+    while cursor<len(rows) or pending:
+        while cursor<len(rows) and len(pending)<8:
+            end=min(cursor+1024,len(rows));pending.append((cursor,end,pool.submit(_read_rows,rows[cursor:end])));cursor=end
+        start,end,future=pending.popleft()
+        yield start,end,future.result()
+
+
 def build_old_bags(args):
-    a.readout.guard(); _,current,arrays,_=t.context(args)
+    a.readout.guard(); current,_,arrays,_=t.context(args)
     b=load(args.out/'response64_bags.npz')
     state=load(SOURCE/'sources/control_state.npz'); summary=load(SOURCE/'sources/matched_control_residuals.npz')
     lookup={str(c):i for i,c in enumerate(state['cell_ids'])}
@@ -72,14 +97,14 @@ def build_old_bags(args):
     with a.FastH5ADLoader(ATLAS) as atlas:
         al={str(c):i for i,c in enumerate(atlas.obs_names)}
         rows=np.array([al[str(c)] for c in cellids]); control_rows=np.array([al[str(c)] for c in state['cell_ids'][cm]])
-        for start in range(0,len(rows),1024):
-            end=min(start+1024,len(rows)); block=atlas.read_selected(row_idx=rows[start:end],gene_ids=genes)
-            assert not block.missing_gene_ids
-            projected[start:end]=(torch.as_tensor(block.values,device='cuda')@pt).cpu().numpy()
-            if start%32768==0: print('OLD_FIT_PROJECTED',start,len(rows),flush=True)
-        control=atlas.read_selected(row_idx=control_rows,gene_ids=genes)
-        assert not control.missing_gene_ids
-        cp=torch.as_tensor(control.values,device='cuda')@pt
+    with ProcessPoolExecutor(max_workers=4,mp_context=get_context('spawn'),initializer=_open_reader,initargs=(genes,)) as pool:
+        for start,end,values in _parallel_blocks(pool,rows):
+            projected[start:end]=(torch.as_tensor(values,device='cuda')@pt).cpu().numpy()
+            if start%32768==0:print('OLD_FIT_PROJECTED',start,len(rows),flush=True)
+        control_values=np.concatenate([values for _,_,values in _parallel_blocks(pool,control_rows)])
+        # Keep the original one-call control matrix multiplication for parity.
+        cp=torch.as_tensor(control_values,device='cuda')@pt
+    save(args.out/'old_cell_projection_checkpoint.npz',projected=projected,control_projection=cp.cpu().numpy(),cell_ids=cellids)
     bags=np.zeros_like(b['bags']); masks=np.zeros_like(b['masks']); ids=np.full_like(b['cell_ids'],'')
     sl={str(p):i for i,p in enumerate(summary['perturbation_labels'])}; cfg=a.MatchedControlTransportConfig()
     counts=[]; shifts=[]; mean_errors=[]; ot_errors=[]; unchanged_errors=[]; unchanged=0
