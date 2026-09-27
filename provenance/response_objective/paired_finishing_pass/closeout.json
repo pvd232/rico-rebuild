@@ -1,0 +1,326 @@
+{
+  "architecture": "query [0,0,Family64]; donor [0,decoded-white observed-effect Response64,0]",
+  "assay": "RICO CP10K/log1p/global-control Pearson delta; not native paper scores",
+  "canonical_seed": 123457,
+  "counts": {
+    "expanded": [
+      1703,
+      82,
+      272
+    ],
+    "original": [
+      1427,
+      357,
+      273
+    ]
+  },
+  "execution_status": {
+    "experimental_results_unaffected": true,
+    "github_artifact_upload": "failed: repository artifact storage quota exceeded",
+    "github_workflow_overall": "failure",
+    "model_files_verified": 251,
+    "training_and_replay_step": "success",
+    "viper_publication": "success"
+  },
+  "fits": 30,
+  "model_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+    "workspace": "rico_rebuild"
+  },
+  "prediction_matrices_verified": 60,
+  "preset_scope": "one architecture and code path; separate FIT-only learned inputs, weights and validation-selected settings",
+  "presets": {
+    "expanded": {
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "baseline",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.041,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "data": {
+        "bytes": 153422775,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/data/data.pt",
+        "sha256": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0"
+      },
+      "key_transform": {
+        "bytes": 219018,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/key_geometry/baseline.npz",
+        "sha256": "bce35ae6087cb0d93442c391078385e2634049448898e4b1cce77a449923b8aa"
+      },
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 273.3104029322408
+      },
+      "metrics": {
+        "canonical_test_PD": 0.5913802206558018,
+        "mean_test_PD": 0.5915677520388308,
+        "mean_validation_PD": 0.6417388269143549,
+        "selected_epochs": [
+          30,
+          30,
+          40
+        ],
+        "test_by_seed": [
+          0.5913802206558018,
+          0.5920704928019738,
+          0.5912525426587171
+        ],
+        "validation_by_seed": [
+          0.6425546639033876,
+          0.6381243706403636,
+          0.6445374461993136
+        ]
+      },
+      "models": [
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123457/checkpoint.pt",
+            "sha256": "a8b9be94545e0d0266199536abb12201b0ae43e7845103a8b236f1934561dff4"
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "fixed_040",
+            "topk": 1200,
+            "tune_PD": 0.6425546407699585
+          },
+          "predictions": {
+            "bytes": 6612422,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123457/predictions.npz",
+            "sha256": "94a0b6fcfb73e3ed0e47fc28ffbfefc6a8d0c5e46cf5243509185c75c5c6dbef"
+          },
+          "seed": 123457
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123458/checkpoint.pt",
+            "sha256": "abfccad6392eb1eb55e9dc9507d1df37e76f67d88f27ea4ba1fe74a30b8c1be7"
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "fixed_040",
+            "topk": 1600,
+            "tune_PD": 0.6381243467330933
+          },
+          "predictions": {
+            "bytes": 6610450,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123458/predictions.npz",
+            "sha256": "c7bbc2a9e911e503039ab5b3b93c18831ad03f6415aa4c331bc7255f6b287be3"
+          },
+          "seed": 123458
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123459/checkpoint.pt",
+            "sha256": "f3a7a5eefe504fd09670de39ea4117f9260f87e4581ba2cca87f130c067bdd56"
+          },
+          "policy": {
+            "epoch": 40,
+            "regime": "fixed_040",
+            "topk": 1600,
+            "tune_PD": 0.6445373892784119
+          },
+          "predictions": {
+            "bytes": 6610467,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/baseline/123459/predictions.npz",
+            "sha256": "38568eb7492ffb9728d398afa15f96bb26eec1ea42b3005005519f28cad1990f"
+          },
+          "seed": 123459
+        }
+      ],
+      "shift_scale": 1.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+        "workspace": "rico_rebuild"
+      },
+      "source_run": "36343324983",
+      "status": "validation_selected_replacement",
+      "supersedes": {
+        "mean_validation_PD": 0.6414886388674166,
+        "path": "provenance/response_objective/expanded_validation_search/winner/winner.json",
+        "sha256": "88a66a5471ce6759aed30948f7bba26f2c38b14bf008107933b003e2a7824d55",
+        "shift_scale": 0.75
+      },
+      "teacher_temperature": 0.06335456383242172
+    },
+    "original": {
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.2,
+        "name": "mse_double",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.041,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "data": {
+        "bytes": 119251197,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/data/data.pt",
+        "sha256": "24b7cb9486f2485c4951e3abec396206c3f35a5fdb144af103da160f228b16ba"
+      },
+      "key_transform": {
+        "bytes": 219013,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/key_geometry/mse_double.npz",
+        "sha256": "f237371ab9b270fda4fcea3fc40471ae760ed67c35ca5b28d6c72983dbada739"
+      },
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 621.7132818482386
+      },
+      "metrics": {
+        "canonical_test_PD": 0.5700149069217012,
+        "mean_test_PD": 0.5693395557829272,
+        "mean_validation_PD": 0.34013943125643836,
+        "selected_epochs": [
+          70,
+          60,
+          30
+        ],
+        "test_by_seed": [
+          0.5700149069217012,
+          0.5694475311151697,
+          0.5685562293119106
+        ],
+        "validation_by_seed": [
+          0.34032873754324094,
+          0.3389937217876158,
+          0.3410958344384585
+        ]
+      },
+      "models": [
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123457/checkpoint.pt",
+            "sha256": "fb4895f716dac1137b8e6533647b399952237c168d9a084fb4d5c7e67c0d091c"
+          },
+          "policy": {
+            "epoch": 70,
+            "regime": "fixed_040",
+            "topk": 600,
+            "tune_PD": 0.34032875299453735
+          },
+          "predictions": {
+            "bytes": 11764498,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123457/predictions.npz",
+            "sha256": "0baf1c6e47400ef992ea2e86a8153c141fb2f8a1f0befea61ebbf4732422bf33"
+          },
+          "seed": 123457
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123458/checkpoint.pt",
+            "sha256": "09f20ccdd14b117ad4f0d418d440e905da71ee1967afb09fa13a9399db38d5fe"
+          },
+          "policy": {
+            "epoch": 60,
+            "regime": "fixed_040",
+            "topk": 800,
+            "tune_PD": 0.33899372816085815
+          },
+          "predictions": {
+            "bytes": 11764278,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123458/predictions.npz",
+            "sha256": "a1346c4c21bff6e7c130947d755767737389ebdaad5a666911aceed92d379e78"
+          },
+          "seed": 123458
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123459/checkpoint.pt",
+            "sha256": "c1782470690f5a5727a63ede09c743c196388313ec48f6a645d973296cce9e1b"
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "fixed_040",
+            "topk": 800,
+            "tune_PD": 0.34109583497047424
+          },
+          "predictions": {
+            "bytes": 11764622,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/mse_double/123459/predictions.npz",
+            "sha256": "ae12d142614c73b8ebb1dd580fb870bc27d7e8a219bcefd37a1f7dddff06e4f5"
+          },
+          "seed": 123459
+        }
+      ],
+      "shift_scale": 1.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+        "workspace": "rico_rebuild"
+      },
+      "source_run": "36343324983",
+      "status": "validation_selected_replacement",
+      "supersedes": {
+        "mean_validation_PD": 0.33968307344864385,
+        "path": "provenance/response_objective/original_split_final/accepted.json",
+        "sha256": "97e3fe6d521cea159ad0a0b7aaef18f3f61bc0ca6c200f0f04831cd8d78c142b",
+        "shift_scale": 1.0
+      },
+      "teacher_temperature": 0.06392106009786241
+    }
+  },
+  "schema": "rico.aligned-hopfield-split-closeout.v1",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "per-split mean validation across three seeds; no test-based replacement",
+  "source_run": "36343324983",
+  "status": "closed",
+  "targets_for_reporting_only": {
+    "expanded_mean_test_at_least_0p591": true,
+    "original_mean_test_at_least_0p570": false
+  },
+  "training_source_commit": "168dc686e8e2109724dd968103b5193e97b5e1d4"
+}

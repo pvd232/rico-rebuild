@@ -335,8 +335,9 @@ jobs:
           OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
           python -u -m rico.research.response_objective.paired_finishing_pass run --out "$OUT"
           python -u -m rico.research.response_objective.paired_finishing_pass verify --out "$OUT"
+      # The finishing pass already verifies its complete primary Viper archive.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && inputs.audit_phase != 'paired_finishing_pass'
         with:
           name: alphagenome-context-pair-${{ github.run_id }}
           path: |

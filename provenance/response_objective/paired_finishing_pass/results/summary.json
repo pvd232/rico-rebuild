@@ -1,0 +1,490 @@
+{
+  "candidate_generation_closed": true,
+  "cohorts": {
+    "expanded": {
+      "aggregate": [
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "baseline",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5913802206558018,
+          "mean_test_PD": 0.5915677520388308,
+          "mean_validation_PD": 0.6417388269143549,
+          "name": "baseline",
+          "selected_epochs": [
+            30,
+            30,
+            40
+          ],
+          "test_by_seed": [
+            0.5913802206558018,
+            0.5920704928019738,
+            0.5912525426587171
+          ],
+          "validation_by_seed": [
+            0.6425546639033876,
+            0.6381243706403636,
+            0.6445374461993136
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "teacher_less_soft",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.2
+          },
+          "canonical_test_PD": 0.5949757360146412,
+          "mean_test_PD": 0.5950186178141214,
+          "mean_validation_PD": 0.6416828924803494,
+          "name": "teacher_less_soft",
+          "selected_epochs": [
+            30,
+            30,
+            40
+          ],
+          "test_by_seed": [
+            0.5949757360146412,
+            0.5955474855182943,
+            0.5945326319094286
+          ],
+          "validation_by_seed": [
+            0.6428078204364677,
+            0.6373385195277692,
+            0.6449023374768109
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.2,
+            "name": "mse_double",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5916549903255092,
+          "mean_test_PD": 0.5919189214235502,
+          "mean_validation_PD": 0.6416445206955471,
+          "name": "mse_double",
+          "selected_epochs": [
+            30,
+            30,
+            40
+          ],
+          "test_by_seed": [
+            0.5916549903255092,
+            0.5922586454456864,
+            0.5918431284994548
+          ],
+          "validation_by_seed": [
+            0.641982015097407,
+            0.6382885615755531,
+            0.6446629854136811
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.05,
+            "name": "mse_half",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.59085283677362,
+          "mean_test_PD": 0.5910529691964254,
+          "mean_validation_PD": 0.6415802030890813,
+          "name": "mse_half",
+          "selected_epochs": [
+            30,
+            30,
+            40
+          ],
+          "test_by_seed": [
+            0.59085283677362,
+            0.5916120298111919,
+            0.5906940410044643
+          ],
+          "validation_by_seed": [
+            0.6426558880193778,
+            0.6377949149597115,
+            0.6442898062881545
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "training_warmer",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5959141545978965,
+          "mean_test_PD": 0.5952368711491661,
+          "mean_validation_PD": 0.6411991437029317,
+          "name": "training_warmer",
+          "selected_epochs": [
+            60,
+            40,
+            40
+          ],
+          "test_by_seed": [
+            0.5959141545978965,
+            0.5951767970406739,
+            0.5946196618089277
+          ],
+          "validation_by_seed": [
+            0.6432411656111364,
+            0.6367518622776678,
+            0.6436044032199908
+          ]
+        }
+      ],
+      "decision": {
+        "incumbent": {
+          "mean_validation_PD": 0.6414886388674166,
+          "path": "provenance/response_objective/expanded_validation_search/winner/winner.json",
+          "sha256": "88a66a5471ce6759aed30948f7bba26f2c38b14bf008107933b003e2a7824d55",
+          "shift_scale": 0.75
+        },
+        "incumbent_validation_PD": 0.6414886388674166,
+        "mean_validation_scores": {
+          "baseline": 0.6417388269143549,
+          "mse_double": 0.6416445206955471,
+          "mse_half": 0.6415802030890813,
+          "teacher_less_soft": 0.6416828924803494,
+          "training_warmer": 0.6411991437029317
+        },
+        "panel_winner": "baseline",
+        "panel_winner_validation_PD": 0.6417388269143549,
+        "ranking": [
+          "baseline",
+          "teacher_less_soft",
+          "mse_double",
+          "mse_half",
+          "training_warmer"
+        ],
+        "replace_incumbent": true,
+        "shift_scale_all_candidates": 1.0,
+        "test_labels_read": false
+      }
+    },
+    "original": {
+      "aggregate": [
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.2,
+            "name": "mse_double",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5700149069217012,
+          "mean_test_PD": 0.5693395557829272,
+          "mean_validation_PD": 0.34013943125643836,
+          "name": "mse_double",
+          "selected_epochs": [
+            70,
+            60,
+            30
+          ],
+          "test_by_seed": [
+            0.5700149069217012,
+            0.5694475311151697,
+            0.5685562293119106
+          ],
+          "validation_by_seed": [
+            0.34032873754324094,
+            0.3389937217876158,
+            0.3410958344384585
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "teacher_less_soft",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.2
+          },
+          "canonical_test_PD": 0.5689189834816256,
+          "mean_test_PD": 0.5693810177067403,
+          "mean_validation_PD": 0.3399531106925795,
+          "name": "teacher_less_soft",
+          "selected_epochs": [
+            70,
+            60,
+            30
+          ],
+          "test_by_seed": [
+            0.5689189834816256,
+            0.5690176941844933,
+            0.5702063754541018
+          ],
+          "validation_by_seed": [
+            0.3399703193724557,
+            0.3387244881831348,
+            0.3411645245221479
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "baseline",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5689002620400272,
+          "mean_test_PD": 0.5693128559178197,
+          "mean_validation_PD": 0.33968307344864385,
+          "name": "baseline",
+          "selected_epochs": [
+            80,
+            70,
+            30
+          ],
+          "test_by_seed": [
+            0.5689002620400272,
+            0.5700996522556844,
+            0.5689386534577473
+          ],
+          "validation_by_seed": [
+            0.33999439679936616,
+            0.3385587279317846,
+            0.34049609561478084
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.1,
+            "name": "training_warmer",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5697837420832559,
+          "mean_test_PD": 0.569913020051079,
+          "mean_validation_PD": 0.3396782125637418,
+          "name": "training_warmer",
+          "selected_epochs": [
+            70,
+            80,
+            50
+          ],
+          "test_by_seed": [
+            0.5697837420832559,
+            0.5705047323776282,
+            0.5694505856923529
+          ],
+          "validation_by_seed": [
+            0.33999964323949433,
+            0.33850812593897506,
+            0.34052686851275604
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0,
+            "deployment_ratio": 0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1,
+            "mse_ratio": 0.05,
+            "name": "mse_half",
+            "query_weight_power": 0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.041,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.568041373309997,
+          "mean_test_PD": 0.5689546520840639,
+          "mean_validation_PD": 0.3392238225063333,
+          "name": "mse_half",
+          "selected_epochs": [
+            100,
+            70,
+            30
+          ],
+          "test_by_seed": [
+            0.568041373309997,
+            0.5699338316938292,
+            0.5688887512483657
+          ],
+          "validation_by_seed": [
+            0.3395554277740177,
+            0.338135208514607,
+            0.3399808312303752
+          ]
+        }
+      ],
+      "decision": {
+        "incumbent": {
+          "mean_validation_PD": 0.33968307344864385,
+          "path": "provenance/response_objective/original_split_final/accepted.json",
+          "sha256": "97e3fe6d521cea159ad0a0b7aaef18f3f61bc0ca6c200f0f04831cd8d78c142b",
+          "shift_scale": 1.0
+        },
+        "incumbent_validation_PD": 0.33968307344864385,
+        "mean_validation_scores": {
+          "baseline": 0.33968307344864385,
+          "mse_double": 0.34013943125643836,
+          "mse_half": 0.3392238225063333,
+          "teacher_less_soft": 0.3399531106925795,
+          "training_warmer": 0.3396782125637418
+        },
+        "panel_winner": "mse_double",
+        "panel_winner_validation_PD": 0.34013943125643836,
+        "ranking": [
+          "mse_double",
+          "teacher_less_soft",
+          "baseline",
+          "training_warmer",
+          "mse_half"
+        ],
+        "replace_incumbent": true,
+        "shift_scale_all_candidates": 1.0,
+        "test_labels_read": false
+      }
+    }
+  },
+  "fits": 30
+}

@@ -1003,3 +1003,43 @@ shift, explicitly distinct from this panel's aligned-MSE baseline at shift1.0.
 Report every test outcome but do not select a preset by test or the target score.
 Stop after this panel, verify all60 prediction matrices, publish to Viper Cloud,
 and create a single closeout index with separate split-trained artifacts.
+
+## J041 — paired finishing pass completed; aligned presets closed
+
+Run36343324983 at168dc686 completed exactly30 fits and verified60 selected
+prediction matrices. All original baseline controls reproduced accepted
+aligned_mse weights/policies/predictions bitwise. Source data and key transforms
+were unchanged; independent NumPy float64 rescoring reproduced both final presets.
+Original mean-validation winner is mse_double (initial FIT gradient ratio .20):
+TUNE .340139431, canonical HOLD .570014907, mean HOLD .569339556. The original
+mean .570 target is not met; canonical .570 is met. Mean HOLD improvement versus
+the accepted aligned baseline is only .000026700.
+Expanded mean-validation winner is baseline (same aligned architecture, ratio .10):
+VAL .641738827, canonical TEST .591380221, mean TEST .591567752. This is the
+previously missing decoded-white response-only KL+lower-MSE combination.
+Both selected models use teacher multiplier1.4, training temperature .041,
+hidden384/latent128, response-only donors, and gene-shift scale1.0.
+The warmer softmax arm scores mean HOLD .569913020 on original and mean TEST
+.595236871 on expanded, but is not selected by either validation ranking.
+All alternatives remain recorded rather than promoted using test performance.
+Verified model snapshot:40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7
+contains251 files. Training/replay/publication succeeded; the overall Actions
+status is failure only because the subsequent duplicate GitHub artifact upload
+hit repository storage quota. No stored artifacts were deleted; the finishing
+phase now uses mandatory verified Viper publication without that duplicate upload.
+Current split presets: configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json.
+Full results: PAIRED_FINISHING_CLOSEOUT.md and paired_finishing_pass/closeout.json.
+No additional fits, calibrations, data changes or candidate expansion follow.
+
+## J042 — final two-split closeout index pinned
+
+The final report, closeout.json, discoverable two-split config, independent
+rescoring results and verified model-snapshot reference are pinned as five
+verified files in Viper Cloud snapshot
+4e7ec14a46b1ddf44bf9785a3f554ef154d0aedcf5ef5aba4b1de1feda0e7edf.
+The closeout index records exact selected per-seed checkpoints/policies,
+input and key-transform hashes, numerical losses, teacher temperatures, metrics,
+and the explicit GitHub duplicate-upload quota failure. Historical presets are
+retained; this current index supersedes them for the two-split aligned study.
+The original literal mean-HOLD0.570 target remains unmet; expanded mean TEST
+0.591568 is preserved. The finishing tranche is closed without further training.

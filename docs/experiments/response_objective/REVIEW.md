@@ -557,3 +557,24 @@ identity with the user-accepted original configuration, finite validation scores
 and incumbent retention on ties/regression. Both panels retain scalar shift1.0;
 no readout retuning or expanded candidate generation follows the results.
 This is implementing-assistant review, not independent external review.
+
+## Paired finishing pass review — completed
+
+Scoped Ruff/Pyright and36 focused tests passed before dispatch. The existing
+four graph-invariant tests also passed in Actions. Thirty fits completed with
+180 updates each; all60 selected matrices and stored key transforms replayed
+exactly in a fresh process. Both final selected presets were independently
+rescored with direct NumPy float64 Pearson calculations and matched exactly.
+The local compact receipts match their251-file verified model cloud manifest.
+Original validation chooses ratio .20; expanded validation chooses ratio .10.
+Both preserve the accepted response-only architecture and use shift scale1.0.
+The test-favorable warmer-softmax recipe is recorded, not selected after looking
+at test. The original mean-HOLD threshold is explicitly unmet, despite the
+canonical seed crossing .570. No statistical equivalence or global optimum claim.
+A new branch-only workflow could not be dispatched (404 before execution), so
+the registered existing workflow was used without changing the protocol. Its
+training/replay/cloud step succeeded; a later duplicate artifact upload failed
+on GitHub storage quota. No training was repeated to change the job status and
+no historical GitHub artifacts were deleted. Verified Viper is the primary
+archive; only the redundant finishing-phase GitHub upload is now skipped.
+Review scope remains implementing-assistant review, not an independent review.

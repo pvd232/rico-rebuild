@@ -1,0 +1,151 @@
+{
+  "all_candidate_shift_scales": 1.0,
+  "architecture": "query [0,0,F64]; donor [0,decoded-white observed-effect R64,0]",
+  "assay": "RICO CP10K/global-control; released memberships, not native paper-table preprocessing",
+  "candidates": [
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "baseline",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.05,
+      "name": "mse_half",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.2,
+      "name": "mse_double",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "teacher_less_soft",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.2
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "training_warmer",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.065,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    }
+  ],
+  "fits": 30,
+  "input_producers_and_splits_frozen": true,
+  "new_test_labels_access": "only after BOTH validation selections are frozen",
+  "prior_cross_protocol_exposure": "developmental; 22 original HOLD genes were released validation",
+  "run_id": "36343324983",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "separate mean validation per split; retain prior preset if better; no test-based acceptance",
+  "source_commit": "168dc686e8e2109724dd968103b5193e97b5e1d4",
+  "splits": {
+    "expanded": {
+      "counts": [
+        1703,
+        82,
+        272
+      ],
+      "data_sha": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0",
+      "incumbent": "provenance/response_objective/expanded_validation_search/winner/winner.json",
+      "parent": "36277943726",
+      "teacher_file": "teacher_contract.json"
+    },
+    "original": {
+      "counts": [
+        1427,
+        357,
+        273
+      ],
+      "data_sha": "24b7cb9486f2485c4951e3abec396206c3f35a5fdb144af103da160f228b16ba",
+      "incumbent": "provenance/response_objective/original_split_final/accepted.json",
+      "parent": "36295144375",
+      "teacher_file": "base_teacher_contract.json"
+    }
+  },
+  "stopping_rule": "five recipes per split; no new candidates or scalar calibration after outcomes",
+  "updates": 180,
+  "weight_calibration": "canonical epoch-zero FIT gradient ratio per candidate and split, then fixed"
+}
