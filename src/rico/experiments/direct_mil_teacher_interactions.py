@@ -23,8 +23,8 @@ def prepare(args):
     for name in ('family.npz','response_targets.npz','response64_bags.npz','old_response64_bags.npz','teacher_inputs.npz'):
         expected={**manifest['protocol']['inputs'],**manifest['files_sha256']}
         assert c.base.sha(PARENT/name)==expected[name]
-        shutil.copyfile(PARENT/name,args.out/name)
-    for name in ('labels','teachers','arms'):shutil.copytree(PARENT/name,args.out/name)
+        os.link(PARENT/name,args.out/name)
+    for name in ('labels','teachers','arms'):shutil.copytree(PARENT/name,args.out/name,copy_function=os.link)
     for name in ('input_manifest.json','original_teacher_reconstruction.json','input_build.json','tune_freeze.json'):
         shutil.copyfile(PARENT/name,args.out/('parent_'+name))
     c.write(args.out/'protocol.json',{'phase':'three remaining coupled pairs; complete all eight teacher input combinations',
