@@ -21,7 +21,8 @@ def prepare(args):
     assert c.panel.read_json(PARENT/'cloud_results.ref.json')['all_cloud_files_verified']
     manifest=c.panel.read_json(PARENT/'input_manifest.json')
     for name in ('family.npz','response_targets.npz','response64_bags.npz','old_response64_bags.npz','teacher_inputs.npz'):
-        assert c.base.sha(PARENT/name)==manifest['files_sha256'][name]
+        expected={**manifest['protocol']['inputs'],**manifest['files_sha256']}
+        assert c.base.sha(PARENT/name)==expected[name]
         shutil.copyfile(PARENT/name,args.out/name)
     for name in ('labels','teachers','arms'):shutil.copytree(PARENT/name,args.out/name)
     for name in ('input_manifest.json','original_teacher_reconstruction.json','input_build.json','tune_freeze.json'):
