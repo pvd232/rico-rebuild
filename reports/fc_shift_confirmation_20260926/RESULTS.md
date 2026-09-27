@@ -1,6 +1,7 @@
 # F+C graph/shift comparison and seed confirmation
 
-> **Current go-forward decision (2026-09-27):** The 0.58 target was reached: **equal original/FiLM spectral-G prediction blend, response gain 1.1, shift 1,000,000 (HOLD 0.5800509552)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection below is historical.
+> **Current decision:** Ensembles are prohibited. The previous ensemble is excluded from go-forward selection. See [the authoritative single-model decision](../DIRECT_MIL_GO_FORWARD.md). Historical measurements below are retained.
+
 
 Plain F+C with the original 176D student and shift penalty 1000 remains selected by TUNE. The best canonical HOLD is 0.57970461 with appended spectral G and shift10000, but that configuration lowers TUNE. The experiment does not establish a robust 0.58 result.
 

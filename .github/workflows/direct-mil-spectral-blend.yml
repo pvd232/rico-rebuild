@@ -1,4 +1,4 @@
-name: Direct MIL spectral prediction blend sprint
+name: Archived prohibited spectral blend
 on:
   push:
     branches: [experiment/direct-mil-head-identity-20260926]
@@ -11,6 +11,8 @@ permissions:
   contents: read
 jobs:
   concat:
+    # Explicit user instruction: ensembles are banned. Historical workflow retained, disabled.
+    if: false
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 15
     env:

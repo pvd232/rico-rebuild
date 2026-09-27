@@ -1,6 +1,7 @@
 # F+C teacher architecture results — 2026-09-27
 
-> **Current go-forward decision (2026-09-27):** The 0.58 target was reached: **equal original/FiLM spectral-G prediction blend, response gain 1.1, shift 1,000,000 (HOLD 0.5800509552)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection below is historical.
+> **Current decision:** Ensembles are prohibited. The previous ensemble is excluded from go-forward selection. See [the authoritative single-model decision](../DIRECT_MIL_GO_FORWARD.md). Historical measurements below are retained.
+
 
 None of the three changes produced a material mean HOLD gain across the three paired seeds. Mean blending is effectively unchanged, FiLM has mixed seed effects, and the separate key projection lowers TUNE and HOLD in every seed.
 

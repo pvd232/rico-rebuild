@@ -1,5 +1,7 @@
 # Frozen Direct-MIL 0.58 result
 
+> **Current decision:** Ensembles are prohibited. The previous ensemble is excluded from go-forward selection. See [the authoritative single-model decision](../DIRECT_MIL_GO_FORWARD.md). Historical measurements below are retained.
+
 **HOLD Pearson Delta: 0.5800509552.** This is +0.0008734756 above the user-selected 0.5791774796 checkpoint and 0.0000509552 above the requested 0.58 threshold. TUNE is 0.3480378566, recorded diagnostically.
 
 The selected model averages the predicted response coefficients from the original F+C spectral-G student and the F+C FiLM spectral-G student with equal weights. The response gain is1.1 and the FIT-fitted control-shift ridge penalty is1000000. Both students retain K1, 240D input (Family64 + standalone PPI112 + original spectral G64), and the same aligned 5/4 scorer used during training. Both teachers use response64, latent128, four attention heads and F+C identity conditioning.

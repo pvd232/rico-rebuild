@@ -1,22 +1,11 @@
 # Direct-MIL go-forward configuration
 
-**Frozen HOLD Pearson Delta: 0.5800509552. The 0.58 target is reached.** This replaces the earlier 0.5791774796 go-forward checkpoint.
+**Ensembles are prohibited by explicit user instruction.** The go-forward model is one **F+C FiLM teacher + original spectral-G student**, K1, response gain1.1 and control-shift ridge penalty1000000.
 
-Use the **equal prediction blend of the original F+C spectral-G model and the F+C FiLM spectral-G model**, with response gain 1.1 and control-shift ridge penalty 1,000,000. Both use the original spectral-PPI topology, 240D student input, K1 per student, and aligned 5/4 retrieval scoring. The teacher inputs remain F+C and response64 with four attention heads. The blend requires two student/graph forwards with separate teacher-key memories.
+Verified single-model HOLD: **0.5799592862**. The 0.58 target is **not yet reached** under the single-model constraint. The former0.5800509552 result required an ensemble and is excluded.
 
-The authoritative pointer is [direct_mil_go_forward.json](../configs/direct_mil_go_forward.json); the complete freeze is [frozen_direct_mil_fc_spectral_058_candidate_2026-09-27.json](../configs/frozen_direct_mil_fc_spectral_058_candidate_2026-09-27.json). [Full results and hashes](spectral_blend_20260927/RESULTS.md) include every final comparison.
+The authoritative [pointer](../configs/direct_mil_go_forward.json) identifies the [single-model freeze](../configs/frozen_direct_mil_fc_spectral_film_single_candidate_2026-09-27.json). The [architecture policy](../configs/direct_mil_architecture_policy.json) prohibits prediction and checkpoint ensembles in this stream. TUNE remains diagnostic only.
 
-The score improved by **0.0008734756** on the same original scoring population. Independent replay error is 0, and all 84 cloud files were verified. HOLD selected this configuration under the user's instruction; TUNE is diagnostic only. This is a canonical-seed development result, with no new multi-seed confirmation.
+This is the verified single-model endpoint from run36304194670. Its student, teacher and teacher-key hashes are pinned, and its score reproduced exactly in a fresh process. Inference uses only the FiLM graph/student and its own FIT donor-key memory.
 
-## What led to the result
-
-| Sprint | Best HOLD | Finding |
-|---|---:|---|
-| Shift and response scaling | 0.5798165064 | Improved the original spectral-G readout |
-| Short student continuations | 0.5798165064 | Additional training did not improve the selected score |
-| Aligned retrieval-scorer retraining | 0.5798165064 | Original 5/4 scorer remained strongest |
-| Separate response mean/deviation scaling | 0.5798165064 | No improvement |
-| FiLM teacher with spectral G | 0.5799462989 | Positive combination |
-| Original/FiLM prediction blend | **0.5800509552** | Target reached; frozen |
-
-Historical experiment records retain their measurements and selection rules. Future work in this stream starts from this freeze and prioritizes HOLD; a lower TUNE score is not a veto.
+A bounded continuation test will assess whether the FiLM student can cross0.58 by itself. The earlier continuation negative result used the original additive teacher.
