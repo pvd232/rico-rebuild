@@ -521,3 +521,19 @@ Test scoring follows persisted validation selection; verification replays all36
 matrices in a fresh process before immutable cloud publication. Preflight found a
 NumPy keyword-expansion stub conflict; the archival arbitrary-key call is typed
 explicitly without changing numerical computation. User draft files are untouched.
+
+## Original-split final replay — completed review
+
+Exact KL and lower-MSE control parity passed on the L4, not only CPU mocks.
+All36 selected predictions replayed, and all160 snapshot files verified. Readout
+beta=.75 is reported as fixed transfer, not a fitted original-split winner. The
+result reverses the portability assumption for donor Family64 removal; report
+that negative transfer rather than overwrite the old model or change selection.
+The comparison audit confirms both test strength histograms, identical shared
+truth arrays and model-specific scores on the79 common unseen perturbations.
+A separate fixed456-common-TRAIN mean is explicitly descriptive, not a competing
+optimized model. Cross-protocol exposure of22 original-HOLD genes during prior
+released validation selection is disclosed. The diagnostic report/source/records
+are verified in snapshot b41f9a8f096b2e9c551e6568ab3984ba7dbcdf30acb9d7b69349a38304642eef.
+Report publication uses an archived copy of the existing publication helper after
+an active-checkout package import was unavailable; no model fitting was repeated.

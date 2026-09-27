@@ -1,0 +1,172 @@
+{
+  "fixed_shift_transfer": [
+    {
+      "arm": "aligned_kl",
+      "fixed_before_replay": true,
+      "hold_by_seed": [
+        0.5666981538474736,
+        0.5689126413063721,
+        0.5681389088931972
+      ],
+      "mean_hold_PD": 0.5679165680156809,
+      "mean_tune_PD": 0.33814052887156437,
+      "shift_scale": 0.75,
+      "tune_by_seed": [
+        0.33868607291372776,
+        0.3370738115897554,
+        0.33866170211121
+      ]
+    },
+    {
+      "arm": "aligned_mse",
+      "fixed_before_replay": true,
+      "hold_by_seed": [
+        0.568692769422088,
+        0.5697716735724333,
+        0.5686805207078655
+      ],
+      "mean_hold_PD": 0.569048321234129,
+      "mean_tune_PD": 0.33931819135339253,
+      "shift_scale": 0.75,
+      "tune_by_seed": [
+        0.33968343296097164,
+        0.33819437220198234,
+        0.34007676889722377
+      ]
+    }
+  ],
+  "paired": {
+    "aligned_kl_minus_response_only_kl": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          6.705584783472604e-05,
+          0.008105983416865355
+        ],
+        "improved": 124,
+        "mean_delta_PD": 0.004056674055913611,
+        "median_delta_PD": -0.0007276486649079686,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          -0.0024073552025625296,
+          0.0023611336899686756
+        ],
+        "improved": 191,
+        "mean_delta_PD": 3.4552220833627586e-05,
+        "median_delta_PD": 0.0003599237027065577,
+        "n": 357
+      }
+    },
+    "aligned_mse_minus_aligned_kl": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          -1.7711063964047665e-05,
+          0.002238323192266161
+        ],
+        "improved": 170,
+        "mean_delta_PD": 0.0011169851857576625,
+        "median_delta_PD": 0.0007191502017938797,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          0.0004859484768858538,
+          0.0019511529554246626
+        ],
+        "improved": 242,
+        "mean_delta_PD": 0.0012263937256245339,
+        "median_delta_PD": 0.0009763820478379907,
+        "n": 357
+      }
+    },
+    "kl_plus_mse_0p1_minus_kl_only": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          -0.0024610640237296933,
+          0.002010703071570668
+        ],
+        "improved": 153,
+        "mean_delta_PD": 3.295157495743695e-05,
+        "median_delta_PD": 0.00036435430851441036,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          0.0007982982420211286,
+          0.00269172642371626
+        ],
+        "improved": 222,
+        "mean_delta_PD": 0.0017471237561419654,
+        "median_delta_PD": 0.0009031454023467796,
+        "n": 357
+      }
+    },
+    "response_only_kl_minus_kl_only": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          -0.01160895389531333,
+          -0.0004280060539574795
+        ],
+        "improved": 143,
+        "mean_delta_PD": -0.005925197024050666,
+        "median_delta_PD": 0.00033178490264780997,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          -0.00634216491388039,
+          -0.0009621492989678117
+        ],
+        "improved": 162,
+        "mean_delta_PD": -0.0035756586761850322,
+        "median_delta_PD": -0.0007904684129731443,
+        "n": 357
+      }
+    },
+    "response_only_mse_minus_kl_plus_mse_0p1": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          -0.012294703727654436,
+          -0.0002887025830591683
+        ],
+        "improved": 143,
+        "mean_delta_PD": -0.006178527462105145,
+        "median_delta_PD": 0.00044835740527249257,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          -0.007545852770819782,
+          -0.0017695145857841885
+        ],
+        "improved": 156,
+        "mean_delta_PD": -0.004616080856516645,
+        "median_delta_PD": -0.001402189895392536,
+        "n": 357
+      }
+    },
+    "response_only_mse_minus_response_only_kl": {
+      "hold": {
+        "conditional_bootstrap_95": [
+          -0.0009061002439275929,
+          0.000482076196032314
+        ],
+        "improved": 132,
+        "mean_delta_PD": -0.00022037886309704308,
+        "median_delta_PD": -3.6539051831319114e-05,
+        "n": 273
+      },
+      "tune": {
+        "conditional_bootstrap_95": [
+          0.00022766733187065254,
+          0.0011701237204937466
+        ],
+        "improved": 233,
+        "mean_delta_PD": 0.0007067015758103549,
+        "median_delta_PD": 0.000658385243054375,
+        "n": 357
+      }
+    }
+  }
+}

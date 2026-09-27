@@ -925,3 +925,41 @@ ranking is saved before original HOLD truth is loaded. A fixed beta=.75 readout
 is reported separately for aligned arms, not reselected on original validation.
 No production checkpoint is overwritten. The same query biological identity and
 measured donor values are preserved when donor-side Family64 is zeroed.
+
+## J037 — original-split final panel completed; removal is not portable for free
+
+Actions36295144375 succeeded at040fed2,18 fits and36 matrices replayed exactly.
+Original KL and lower-MSE reference parameters/policies/predictions match exactly.
+Mean TUNE/HOLD: KL .341997786/.570064394; lower MSE .343744910/.570097345.
+Removing donor Family64 gives KL .338422128/.564139197 and lower MSE
+.339128829/.563918818. Aligned decoded-white/soft-teacher response-only gives
+KL .338456680/.568195871 and lower MSE .339683073/.569312856. Canonical HOLD
+for those six arms is .570767845/.568641896/.562850224/.562754933/.566889859/.568900262.
+Thus the requested donor-identity removal was tested, not silently assumed to
+improve the original split. Exact lower-MSE replay does not reproduce expanded
+TEST .591721 on the original273 targets. No production model was overwritten.
+
+Fixed transferred shift beta=.75 further lowers aligned KL/MSE mean HOLD to
+.567916568/.569048321. Do not retune it to rescue the result. Record one shared
+implementation with explicit per-split artifacts and presets; current evidence
+does not justify forcing the expanded validation winner into the original model.
+All35 scoped/invariant tests passed, all160 files verified in Viper snapshot
+805f0cf4e530d7809b5ee89ab2c546c934306c0a56c5167fa6ab6bc8ba40aaeb.
+Report: ORIGINAL_SPLIT_FINAL.md; compact authenticated receipts in
+provenance/response_objective/original_split_final/results/.
+
+## J038 — independently recomputed test-composition accounting
+
+Original273 and released272 TEST share79 genes, with194/193 exclusive genes and
+Jaccard16.95%. Fixed original-FIT strength cuts show75.1% versus75.0% in the
+stronger half, and median norms4.415909 versus4.227181. Canonical cell medians
+141 versus140. A fixed456-common-TRAIN mean predictor scores .357163/.354609,
+so the release is not generically easier by that check. On shared79, originalKL,
+released733KL,expanded1703KL and expanded lowerMSE score .571523/.564111/.562070/.566165.
+Higher full-test averages therefore conceal nonuniform cohort gains. Expanded
+training adds970 versus released733 but, versus original1427, replaces200 oldFIT
+with476 other targets. The larger training bank cannot be interpreted from count
+alone. Configurations learned on the82 released validation genes have already
+used22 oldHOLD genes for selection; all transfer results remain developmental.
+The audit's source hashes, exact target-array identity checks and full memberships
+are retained in original_split_final/composition.json and composition_audit.py.

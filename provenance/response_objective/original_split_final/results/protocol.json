@@ -1,0 +1,152 @@
+{
+  "assay": "RICO CP10K log1p global-control PD",
+  "calibration": "initial canonical FIT-only parameter-gradient ratio; fixed thereafter",
+  "candidates": [
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 1,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "kl_only",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 1,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "kl_plus_mse_0p1",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "response_only_kl",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "coefficient_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "response_only_mse",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0,
+      "name": "aligned_kl",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "aligned_mse",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.041,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    }
+  ],
+  "counts": [
+    1427,
+    357,
+    273
+  ],
+  "expanded_supervised_inputs_imported": false,
+  "fixed_transfer_readout": 0.75,
+  "parent_dataset_sha256": "dbbf82a696dff49c406840edcee90d6ffb12670addcac63450cba0855e9f4378",
+  "parent_run": "36203989308",
+  "readout_scale_selected_on_original_TUNE": false,
+  "run_id": "36295144375",
+  "same_original_upstream_data_all_arms": true,
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "per-seed original TUNE policies then mean TUNE rank",
+  "source_commit": "040fed2e18402fb9218bf4ae0c22f3cc30aedad8",
+  "updates": 180
+}
