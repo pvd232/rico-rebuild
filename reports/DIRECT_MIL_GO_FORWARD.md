@@ -13,3 +13,5 @@ See the [continuation results](film_single_refine_20260927/RESULTS.md) for the f
 GitHub run 36338557029 completed training, replay and cloud verification successfully. Its overall failure came only from exhausted GitHub artifact-storage quota; result records were recovered directly from the L4, and checkpoints are verified in ViperCloud.
 
 A subsequent [retrieval-plus-residual ablation](retrieval_residual_20260927/RESULTS.md) did not improve the freeze. The best correction arm scored HOLD 0.566202; removing the explicit Family64 score reached 0.552009 with retrieval alone and 0.542274 with correction. The original single-model receipt and pointer remain authoritative.
+
+The [learned retrieval metric panel](learned_metric_20260927/RESULTS.md) retained HOLD 0.580209 with two learned score strengths, while the best unified metric scored 0.579832. The original-scorer continuation control reached 0.580270; the tiny one-seed development change was not promoted. Candidate-specific receipts are saved, and the original freeze and pointer remain authoritative.

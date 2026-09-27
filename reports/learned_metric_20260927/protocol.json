@@ -1,0 +1,27 @@
+{
+  "arms": [
+    "scales_only",
+    "metric_only",
+    "metric_joint",
+    "student_control"
+  ],
+  "donor_gradients": "Both query and donor pass through the same live W; no detach of transformed donor keys",
+  "ensembles_permitted": false,
+  "epochs": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "fixed": "Teacher and raw keys; raw FIT donor values; descriptors; graph topology; decoder; controls; gain1.1 ridge1e6; scoring population",
+  "identity": "Original 128D query/key coordinates, not transformed 192D retrieval coordinates",
+  "initial_projection": "diag(sqrt(5)*I128,2*I64); temperature1/9",
+  "loss": "raw coefficient MSE +0.2*(1-corr)+1-cos(q128,k128)+0.1*||W-W0||F^2/||W0||F^2",
+  "max_active_students": 1,
+  "optimizer": "Fresh AdamW; encoder LR1e-4 WD1e-4; all scorer parameters LR1e-3 WD0; batch128 clip5",
+  "projection": "W=(diag(exp(d))+U@V.T)@W0; d=0,U=0,V seeded N(0,1/192); d,U,V trainable",
+  "rank": 8,
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; original pointer remains unchanged",
+  "self_exclusion": "FIT query masked in retrieval; pinned graph query exclusion inherited"
+}
