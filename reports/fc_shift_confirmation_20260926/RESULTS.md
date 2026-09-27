@@ -1,5 +1,7 @@
 # F+C graph/shift comparison and seed confirmation
 
+> **Current go-forward decision (2026-09-27):** The user selected **F+C + original spectral G, shift1000 (HOLD 0.57917748)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection described below is historical.
+
 Plain F+C with the original 176D student and shift penalty 1000 remains selected by TUNE. The best canonical HOLD is 0.57970461 with appended spectral G and shift10000, but that configuration lowers TUNE. The experiment does not establish a robust 0.58 result.
 
 The selected F+C reference is pinned in ../../configs/frozen_direct_mil_fc_candidate_2026-09-26.json. This records a reproducible experimental reference; the original candidate remains unchanged. It does not claim that F+C has a confirmed HOLD advantage over the original Family64 teacher.

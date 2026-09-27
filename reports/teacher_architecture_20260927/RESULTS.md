@@ -1,5 +1,7 @@
 # F+C teacher architecture results — 2026-09-27
 
+> **Current go-forward decision (2026-09-27):** The user selected **F+C + original spectral G, shift1000 (HOLD 0.57917748)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection described below is historical.
+
 None of the three changes produced a material mean HOLD gain across the three paired seeds. Mean blending is effectively unchanged, FiLM has mixed seed effects, and the separate key projection lowers TUNE and HOLD in every seed.
 
 The preregistered rule selects mean blending: mean TUNE improves by 0.0000148913 and it wins2/3 seeds. Its mean HOLD change is -0.0000120658. The selected model is pinned separately in ../../configs/frozen_direct_mil_teacher_architecture_candidate_2026-09-27.json. This formal panel selection is not evidence of a meaningful performance improvement; the earlier simpler F+C reference is unchanged.
