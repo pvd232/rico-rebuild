@@ -1,0 +1,54 @@
+name: Direct MIL spectral calibration sprint
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_spectral_calibration.py
+      - tools/publish_spectral_calibration.py
+      - .github/workflows/direct-mil-spectral-calibration.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  concat:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run bounded 18-readout HOLD calibration
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="/home/machina/rico-controlstate-stopping-experiment/spectral_calibration/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 180 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_spectral_calibration run --out "$OUT"
+      - name: Replay all weights and readouts in a fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 120 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_spectral_calibration verify --out "$ABLATION_OUT"
+      - name: Persist and verify ViperCloud checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 180 /home/machina/rico/.venv/bin/python -u tools/publish_spectral_calibration.py --out "$ABLATION_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spectral-calibration-results
+          path: ${{ env.ABLATION_OUT }}/**/*.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: spectral-calibration-recovery
+          path: ${{ env.ABLATION_OUT }}
+          if-no-files-found: warn
