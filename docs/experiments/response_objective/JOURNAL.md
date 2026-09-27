@@ -1079,3 +1079,30 @@ Run36345943162 at94395ee completed on the original L4. All20 scoped/invariant te
 Archived59 older GitHub artifact ZIPs byte-for-byte against GitHub SHA256/size, published and verified63 archive objects in Viper snapshot ced5be32f8ec99cfb18b36a1f56237446ea485b9cd485c0e08e4bcb0398ee695, then deleted only those59 artifact IDs (allHTTP204). Reclaimed13,422,051,863 bytes; fresh inventory221 artifacts/62,020,217 bytes. No runs, logs, workflows, branches or primary model data deleted. Full crosswalk, inventory and recovery instructions:provenance/maintenance/github_artifact_cleanup_2026-09-27/.
 
 Actual Actions compute/replay/Viper persistence work. The optional tiny GitHub upload still hit quota after deletion; continue-on-error step conclusions are not upload proof, and the run artifact API is empty. Do not claim native uploads have recovered before a successful upload is observed. GitHub documents6–12h accounting refresh. This does not block the tested primary Viper pipeline. No additional training or candidate search was performed.
+
+## J045 — frozen warmer-stack donor-source retest registered
+
+User requests the earlier observed-effect/control/identity donor comparison on
+our agreed warmer-softmax stack, reporting every validation and HOLD outcome
+without treating microscopic TUNE differences as decisive. This is a new bounded
+ablation; the accepted presets and split memberships remain unchanged.
+
+Three trained sources on original1427/357/273 and expanded1703/82/272, three seeds,
+180 updates each: observed effect, actual matched-control baseline, identity-only.
+Observed/control keys receive separate FIT-only decoded-white SVD64 transforms.
+Queries retain Family64. Only the explicitly labeled identity-only comparator
+restores donor Family64 while zeroing its coefficient block. An additional
+untrained full-donor-mean null represents the otherwise identical all-zero keys.
+
+Teacher distributions remain based on observed effects; donor values remain
+measured matched-gene responses. Training temperature .065, teacher multiplier1.4,
+optimizer, response/control/shift inputs and policy grid remain fixed. To isolate
+source effects, the frozen NUMERICAL KL+MSE weights stay identical across sources
+within each split. Initial per-term gradients and implied .10-ratio weights are
+reported as diagnostics only; source-specific recalibration is NOT applied.
+
+All eighteen checkpoint/policy choices are frozen before new test scoring.
+Observed-source controls must reproduce the accepted weights, policies and
+predictions exactly. No automatic model promotion or cross-split partition
+migration. All arms and paired outcomes will be reported; primary artifacts
+are verified in Viper and compact receipts uploaded to GitHub.

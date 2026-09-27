@@ -4,7 +4,7 @@ on:
     inputs:
       audit_phase:
         type: choice
-        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3, loss_stage4, donor_features_stage3b, ranking_audit, strength_confirmation, radial_intervention, paper_split_replay, paper_split_report, paper_split_complete, paper_train_expanded, paper_split_losses, expanded_split_losses, expanded_validation_search, expanded_readout_calibration, original_split_final, paired_finishing_pass, frozen_warmer_smoke]
+        options: [none, diagnose, active, coefficient_stage1, geometry_stage2, features_stage3, loss_stage4, donor_features_stage3b, ranking_audit, strength_confirmation, radial_intervention, paper_split_replay, paper_split_report, paper_split_complete, paper_train_expanded, paper_split_losses, expanded_split_losses, expanded_validation_search, expanded_readout_calibration, original_split_final, paired_finishing_pass, frozen_warmer_smoke, frozen_source_retest]
         default: none
       search_config:
         type: string
@@ -42,10 +42,10 @@ jobs:
       - name: Dense reference, gradients, feature masks and paired invariants
         run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_pair.py
       - name: Real CUDA graph, exact starting predictions and three FIT training steps
-        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded' && inputs.audit_phase != 'paper_split_losses' && inputs.audit_phase != 'expanded_split_losses' && inputs.audit_phase != 'expanded_validation_search' && inputs.audit_phase != 'expanded_readout_calibration' && inputs.audit_phase != 'original_split_final' && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded' && inputs.audit_phase != 'paper_split_losses' && inputs.audit_phase != 'expanded_split_losses' && inputs.audit_phase != 'expanded_validation_search' && inputs.audit_phase != 'expanded_readout_calibration' && inputs.audit_phase != 'original_split_final' && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke' && inputs.audit_phase != 'frozen_source_retest'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke"
       - name: Fresh-process bitwise prediction replay
-        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded' && inputs.audit_phase != 'paper_split_losses' && inputs.audit_phase != 'expanded_split_losses' && inputs.audit_phase != 'expanded_validation_search' && inputs.audit_phase != 'expanded_readout_calibration' && inputs.audit_phase != 'original_split_final' && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke'
+        if: inputs.audit_phase != 'features_stage3' && inputs.audit_phase != 'loss_stage4' && inputs.audit_phase != 'donor_features_stage3b' && inputs.audit_phase != 'radial_intervention' && inputs.audit_phase != 'paper_split_replay' && inputs.audit_phase != 'paper_split_report' && inputs.audit_phase != 'paper_split_complete' && inputs.audit_phase != 'paper_train_expanded' && inputs.audit_phase != 'paper_split_losses' && inputs.audit_phase != 'expanded_split_losses' && inputs.audit_phase != 'expanded_validation_search' && inputs.audit_phase != 'expanded_readout_calibration' && inputs.audit_phase != 'original_split_final' && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke' && inputs.audit_phase != 'frozen_source_retest'
         run: /home/machina/rico/.venv/bin/python -u -m rico.research.ag_context_pair.preflight --root "$ROOT/smoke" --replay
       - name: Train 33 matched fits using the completed cloud-verified bank
         if: github.event_name == 'workflow_dispatch' && inputs.train
@@ -335,6 +335,28 @@ jobs:
           OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
           python -u -m rico.research.response_objective.paired_finishing_pass run --out "$OUT"
           python -u -m rico.research.response_objective.paired_finishing_pass verify --out "$OUT"
+      - name: Retest donor sources on both frozen warmer-softmax split presets
+        if: inputs.audit_phase == 'frozen_source_retest'
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          python -m ruff check --select E4,E7,E9,F,I,D100,D101,D102,D103,D104,D105,D106,D107 src/rico/research/response_objective/frozen_source_retest.py tests/test_frozen_source_retest.py
+          python -m pytest -q tests/test_frozen_source_retest.py tests/test_key_geometry.py tests/test_paired_finishing_pass.py tests/test_validation_search.py
+          OUT=/home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
+          python -u -m rico.research.response_objective.frozen_source_retest run --out "$OUT"
+          python -u -m rico.research.response_objective.frozen_source_retest verify --out "$OUT"
+      - name: Upload compact donor-source audit receipt
+        if: inputs.audit_phase == 'frozen_source_retest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-source-retest-${{ github.run_id }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}/summary.json
+            /home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}/verified.json
+            /home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}/cloud_snapshot.ref.json
+          retention-days: 7
+          if-no-files-found: error
       - name: Verify and pin frozen warmer-softmax presets
         if: inputs.audit_phase == 'frozen_warmer_smoke'
         timeout-minutes: 10
@@ -355,7 +377,7 @@ jobs:
           if-no-files-found: error
       # The finishing pass already verifies its complete primary Viper archive.
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke'
+        if: always() && inputs.audit_phase != 'paired_finishing_pass' && inputs.audit_phase != 'frozen_warmer_smoke' && inputs.audit_phase != 'frozen_source_retest'
         with:
           name: alphagenome-context-pair-${{ github.run_id }}
           path: |

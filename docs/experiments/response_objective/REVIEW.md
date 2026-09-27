@@ -578,3 +578,24 @@ on GitHub storage quota. No training was repeated to change the job status and
 no historical GitHub artifacts were deleted. Verified Viper is the primary
 archive; only the redundant finishing-phase GitHub upload is now skipped.
 Review scope remains implementing-assistant review, not an independent review.
+
+## Frozen warmer-stack source retest review (J045)
+
+Scope: new frozen_source_retest module/tests and existing workflow dispatch phase.
+No changes to the shared forward pass, training loop, objective or frozen config.
+Reviewed donor-source aliases so checkpoint key_source records the actual arm,
+not the old internal observed-key transport label. Observed/control comparisons
+must not replace coefficient_fit, teacher references, measured values or shifts.
+Original control coefficients authenticate the original response bundle; expanded
+controls use actual saved OT control_means and the centered-decoder ridge1e-3 map.
+Both are axis-checked against unchanged FIT values/decoder and independently
+compressed on FIT. No observed validation controls become inputs or fit statistics.
+Identity-only explicitly restores donor Family64, rather than silently labeling
+all-zero keys identity-only. Zero-information readout uses a uniform full bank,
+not arbitrary top-k tie breaking. Numeric MSE weights are frozen across sources;
+initial-gradient ratios will reveal any source-dependent optimization scaling.
+Tests cover source separation, exact observed bind, control projection, independent
+transform replay, identity-only routing, unknown-source rejection and recipe lock.
+Both cohort checkpoint choices are frozen before test scoring. No automatic
+promotion from small validation differences. This is implementing-assistant
+review, not a claim of independent external review.
