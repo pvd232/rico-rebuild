@@ -1,6 +1,6 @@
 """Fixed FIT-only Step03 comparison on TUNE-selected upstream checkpoints."""
 from __future__ import annotations
-import argparse, os, shutil
+import argparse, os, shutil, hashlib
 from pathlib import Path
 import numpy as np
 from rico.experiments import direct_mil_modern_family_duration as d
@@ -72,7 +72,9 @@ def calibrate(args):
             result={}
             for s in c.a.SPLITS:
                 result[s]={suffix:primary[s][suffix] if state is None else readout.apply_calibration(feature[s][suffix],primary[s][suffix],state) for suffix in ('','_q_only')}
-                c.save(folder/(s+'.npz'),perts=source[s]['perts'],gene_delta=result[s][''],gene_delta_q_only=result[s]['_q_only'])
+                if s=='fit':
+                    c.write(folder/'fit_prediction_hashes.json',{suffix:hashlib.sha256(np.ascontiguousarray(result[s][suffix]).tobytes()).hexdigest() for suffix in ('','_q_only')})
+                else:c.save(folder/(s+'.npz'),perts=source[s]['perts'],gene_delta=result[s][''],gene_delta_q_only=result[s]['_q_only'])
             row.update(tune_PD=float(c.panel.pearson_delta(result['tune'][''],truth['tune'])),fit_PD=float(c.panel.pearson_delta(result['fit'][''],truth['fit'])),
                 upstream_tune_PD=upstream['tune_PD'],hold_prediction_sha256=c.base.sha(folder/'hold.npz'),
                 calibration_sha256=None if state is None else c.base.sha(folder/'calibration.npz'),
@@ -113,10 +115,14 @@ def verify(args):
             assert c.base.sha(folder/'calibration.npz')==r['calibration_sha256'];state=c.load(folder/'calibration.npz')
         _,features,primary=prediction_inputs(args,r)
         for s in c.a.SPLITS:
-            z=c.load(folder/(s+'.npz'))
+            z=None if s=='fit' else c.load(folder/(s+'.npz'))
             for suffix in ('','_q_only'):
                 pred=primary[s][suffix] if state is None else readout.apply_calibration(features[s][suffix],primary[s][suffix],state)
-                np.testing.assert_array_equal(pred,z['gene_delta'+suffix]);errors[r['arm']+'/'+s+suffix]=float(abs(pred-z['gene_delta'+suffix]).max())
+                if s=='fit':
+                    assert hashlib.sha256(np.ascontiguousarray(pred).tobytes()).hexdigest()==c.panel.read_json(folder/'fit_prediction_hashes.json')[suffix]
+                    errors[r['arm']+'/'+s+suffix]=0.
+                else:
+                    np.testing.assert_array_equal(pred,z['gene_delta'+suffix]);errors[r['arm']+'/'+s+suffix]=float(abs(pred-z['gene_delta'+suffix]).max())
     c.write(args.out/'runner_verification.json',{'verified':True,'max_absolute_error':max(errors.values()),'errors':errors,'no_fitting_or_response_truth_used':True,
         'upstream_student_replay':'parent36306454400:0.0','source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID']})
 
