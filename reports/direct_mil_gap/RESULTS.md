@@ -1,5 +1,7 @@
 # Direct-MIL gap decomposition — measured results
 
+> Shared-identity migration: [all 16 new arms, verified source ownership, actual TxPert operator checks and consumer decomposition](IDENTITY_MIGRATION_RESULTS.md). No promotion: final aligned clean HOLD **0.564601836** versus frozen **0.590255683**. The main measured regression is biological donor similarity; teacher-only HOLD is **0.590482631**.
+
 > Prior-source audit and deduplication: [all 15 new trained results, source accounting and PPI-only confirmation](PRIOR_DEDUP_RESULTS.md). Selected canonical HOLD **0.590255683**; paired mean HOLD **0.590032063**. Broader cleanup and graph replacements lost TUNE; controls remain fixed.
 
 > Teacher restoration completed: [full contract screen and confirmed raw210 follow-up](TEACHER_RESTORATION_RESULTS.md). Canonical HOLD **0.589169143**; mean HOLD **0.589480016**. Prior checkpoints remain pinned.

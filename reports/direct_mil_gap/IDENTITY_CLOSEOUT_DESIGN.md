@@ -1,5 +1,7 @@
 # Closing the perturbation-identity contract
 
+> Implementation update: the approved design, including the curated non-Joung GRN, has now been tested. See [the complete 16-arm results and verified source receipts](IDENTITY_MIGRATION_RESULTS.md). This document preserves the original design discussion; it is not the current score report.
+
 This document records a design decision, not a completed numerical experiment. The objective is a coherent, reproducible identity with competitive HOLD performance. Small TUNE changes are not treated as a veto on structural cleanup. FIT remains the only source of fitted response supervision; controls, response210 basis, donor responses, decoder and gene shift retain their existing contracts.
 
 ## What the latest graph test actually established
@@ -23,7 +25,7 @@ The whole stack scored TUNE 0.359344051 / HOLD 0.588050241. This is 0.001118902 
 | Component | Source ownership |
 |---|---|
 | Non-graph encoder | Protein sequence/ESM; gene-family/domain/localization annotations excluding any GO columns assigned to the graph; Reactome annotations. AlphaGenome, when included, remains five separately identified assay modalities. |
-| Heterogeneous graph encoder | Physical PPI, GO-derived relationships, and CORUM co-complex relationships with explicit edge types and source provenance. Start from the actual pinned TxPert graph module/port; document RICO source substitutions. |
+| Heterogeneous graph encoder | Physical PPI, GO-derived relationships, CORUM/ComplexPortal co-complex relationships, and curated non-Joung DoRothEA/CollecTRI GRN with explicit edge types and source provenance. Start from the actual pinned TxPert graph module/port; document RICO source substitutions. |
 | Excluded independent inputs | PPI PCA append or diffusion copy alongside a PPI graph; separate GO PCA when GO is assigned to graph edges; mixed PPI/Joung/family-restart descriptors; RNA imputation through a second opaque shared embedding. |
 
 This source allocation is a proposed clean closure design, not a claim it already achieves 0.588050. Moving GO out of the tested non-graph arm requires retraining. Semantic correlation between different biological resources is expected; duplicate ingestion or unrecorded reuse of the same artifact is the defect to remove. Deduplicate repeated endpoint records within each relation and retain multi-source provenance instead of claiming independent experimental evidence for repeated database records.

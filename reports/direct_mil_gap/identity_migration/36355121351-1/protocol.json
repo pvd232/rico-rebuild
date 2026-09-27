@@ -1,0 +1,31 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "common_identity": "Identical64-D vectors for teacher conditioning, student input and biological similarity",
+  "fixed": "Response basis, donors, targets, cluster controls, ctrl19/control20, gene shift and scoring/loss budgets",
+  "github_run_id": "36355121351",
+  "linear_graph_definition": "Regularized learned fusion of typed neighbor profiles with non-graph attributes; this is not a TxPert GNN result.",
+  "modes": [
+    "linear_nongraph",
+    "linear_graph",
+    "neighbor_nongraph",
+    "neighbor_graph"
+  ],
+  "neighbor_graph_definition": "Same pinned author ExphormerMG operators, now180 FIT response-neighbor updates followed by ridge response projection.",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "fa8e26dee1b1ea6b442134eb87c043f99718d366c50fb6f4bb65ceac85a389d9",
+    "workspace": "rico_rebuild"
+  },
+  "projection": "FIT-only block-width-normalized ridge into frozen whitened response64 frame; no old biological embeddings",
+  "reason": "Direct neural coefficient objective overfit and compressed identity stable rank to5..6; retain clean sources and probe regularization.",
+  "source_commit": "49275ddeffdd705a351fa212105c45e088c24674",
+  "source_contract_unchanged": true,
+  "student": "64->256->256->128; clean deterministic first-layer initialization, all other original parameters retained",
+  "teacher": "Current raw210 bags and original64-D teacher architecture/init; FIT10epochs"
+}

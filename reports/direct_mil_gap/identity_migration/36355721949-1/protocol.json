@@ -1,0 +1,25 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "frozen": "All source arrays, shared identity, teacher keys, response basis/donors/decoder, control state and gene shift",
+  "github_run_id": "36355721949",
+  "heads": {
+    "decoded_response_geometry": "FIT-derived Gram square root exactly represents row-centered decoded-gene similarity in64 dimensions",
+    "response_coefficient_geometry": "Additionally undo response singular-value whitening; orthonormal basis preserves coefficient-space cosine",
+    "unstandardized_response64": "Undo FIT predicted-coordinate variance equalization; retain centered whitened true-response64 frame"
+  },
+  "no_legacy_identity": true,
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "c2c0510a147f51a92d8e292442990d449e961ef0f387eeeff998a6031a25c343",
+    "workspace": "rico_rebuild"
+  },
+  "screen": "Three frozen-student heads, fixed temperature0.2 and weight4; choose by TUNE then retrain only winner with aligned training/inference",
+  "shared_identity": "Parent linear_graph64, unchanged for all consumers; only an explicit similarity head changes",
+  "source_commit": "385fda635d7a518e6741f798a4da9ffb0cdcbacf"
+}

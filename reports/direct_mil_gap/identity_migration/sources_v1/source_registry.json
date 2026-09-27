@@ -1,0 +1,101 @@
+{
+  "FIT_response_labels_used_for_source_build": false,
+  "GO_note": "Same top20 incoming policy as TxPert; rebuilt RICO GO annotations, not original author GO bytes",
+  "GRN_conflicting_pairs": 0,
+  "GRN_note": "General regulatory prior, not measured K562-specific regulatory activity",
+  "excluded": [
+    "Joung",
+    "PPI PCA append",
+    "old Family64",
+    "old Family144",
+    "AlphaGenome",
+    "RNA-only annotation subsets"
+  ],
+  "features": {
+    "domain": {
+      "coverage": 2014,
+      "shape": [
+        2057,
+        2467
+      ]
+    },
+    "family": {
+      "coverage": 1787,
+      "shape": [
+        2057,
+        676
+      ]
+    },
+    "localization": {
+      "coverage": 2040,
+      "shape": [
+        2057,
+        6
+      ]
+    },
+    "reactome": {
+      "coverage": 1684,
+      "shape": [
+        2057,
+        1680
+      ]
+    },
+    "sequence": {
+      "coverage": 2039,
+      "shape": [
+        2057,
+        960
+      ]
+    }
+  },
+  "features_sha256": "ea61fcbde4716ca8629ac97566a86f9a2c41b12d4d65f4b00c0da6ba8c4a428b",
+  "github_run_id": "36354176239",
+  "global_identifier_repair_applied": true,
+  "graph_scope": "2057 target nodes; external priors on all nodes, FIT response supervision only",
+  "node_count": 2057,
+  "population_contract": "historical_treated_current_controls_v1",
+  "ppi_top20_ranking": "Number of distinct providers, then canonical row; not an independent-experiment count",
+  "relations": {
+    "complex_portal": {
+      "edges": 30
+    },
+    "corum": {
+      "edges": 37748
+    },
+    "go": {
+      "edges": 40334
+    },
+    "grn_activation": {
+      "edges": 319
+    },
+    "grn_repression": {
+      "edges": 74
+    },
+    "grn_unsigned": {
+      "edges": 480
+    },
+    "ppi": {
+      "edges": 36252
+    }
+  },
+  "relations_sha256": "64bbd79e81d726757739eb07d214ff1eb13c158a9db487f9dc8675fb19a31ca0",
+  "schema_version": 1,
+  "source_commit": "fa10b5f90749cbe0322d60c9aee271b7d431c884",
+  "source_ownership": {
+    "complex_portal": "Globally resolved ComplexPortal co-complex evidence",
+    "corum": "Full raw CORUM complexes with 2..200 globally identified members",
+    "domain": "UniProt Pfam annotations only; no duplicate InterPro block",
+    "family": "All HGNC gene-group memberships",
+    "go": "UniProt GO annotation Jaccard, top20 incoming, graph only",
+    "grn": "DoRothEA + CollecTRI merged TF-target evidence; sign conflicts retained as unsigned",
+    "localization": "ComPPI compartment annotations",
+    "ppi": "Globally resolved BioGRID/IntAct/HuRI/APID/ComPPI physical records, merged once",
+    "reactome": "All human pathway memberships",
+    "sequence": "Reviewed UniProt + externally pretrained ESMC300M"
+  },
+  "split_sizes": [
+    1427,
+    357,
+    273
+  ]
+}

@@ -34,6 +34,7 @@ def initialize(mode,data,seed):
 
 def prepare(args):
     d.b.guard();args.out.mkdir(parents=True)
+    (args.out/'code').mkdir()
     assert c.panel.read_json(PARENT/'runner_verification.json')['maximum_absolute_error']==0.
     cloud=c.panel.read_json(PARENT/'cloud_results.ref.json');assert cloud['all_cloud_files_verified']
     c.write(args.out/'protocol.json',{'source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID'],
