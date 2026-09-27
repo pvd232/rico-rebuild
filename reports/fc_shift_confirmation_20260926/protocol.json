@@ -1,0 +1,35 @@
+{
+  "checkpoint": "Always canonical seed 123460; never pick a seed on HOLD",
+  "confirmation": "Only screen winner versus plain_r1000 on two new paired teacher/student seeds; upstream fixed",
+  "new_HOLD_scoring": "Only after final TUNE selection",
+  "prior_HOLD_seen": true,
+  "promotion": "Winner must improve mean TUNE and win TUNE in >=2/3 paired seeds; otherwise baseline",
+  "screen": {
+    "plain_r1000": [
+      "plain",
+      1000
+    ],
+    "plain_r10000": [
+      "plain",
+      10000
+    ],
+    "spectral_r1000": [
+      "spectral",
+      1000
+    ],
+    "spectral_r10000": [
+      "spectral",
+      10000
+    ]
+  },
+  "screen_selection": "Highest canonical-seed TUNE; ties retain earlier simpler config",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "student_epochs": 16,
+  "teacher_epochs": 40,
+  "truth": "Original current-treated/current-controls frozen scoring truth; no population change",
+  "unchanged": "Cluster control predictor, F+C teacher conditioning, response64, four heads, K1, aligned scorer"
+}
