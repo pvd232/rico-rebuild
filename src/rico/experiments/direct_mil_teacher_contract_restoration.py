@@ -295,11 +295,44 @@ def joint(args):
 def evaluate(args):
     n.evaluate(args)
 
+def confirm(args):
+    b.guard()
+    selection = c.panel.read_json('configs/direct_mil_teacher_contract_confirmation_2026-09-27.json')
+    parent = Path(args.confirm)
+    mode = selection['selected']
+    assert parent.name == selection['github_run_id'] + '-1'
+    canonical = next(r for r in c.panel.read_json(parent/'results.json') if r['variant']==mode)
+    folder = parent/'teachers'/mode
+    assert c.base.sha(folder/'keys.npz') == canonical['teacher_keys_sha256']
+    assert c.base.sha(folder/'teacher.pt') == canonical['teacher_checkpoint_sha256']
+    assert c.base.sha(folder/'bags.npz') == canonical['teacher_bags_sha256']
+    assert c.base.sha(folder/'query.npz') == canonical['teacher_query_sha256']
+    args.out.mkdir(parents=True,exist_ok=False)
+    data = data_for(folder)
+    truth = {k:c.load(R/'labels'/(k+'.npz'))['gene_delta'] for k in ('fit','tune')}
+    rows=[]
+    s.SPECS[mode]={}
+    for seed in (123461,123462):
+        model,history=s.train(data,mode,seed)
+        row=s.record(args,model,data,mode,seed,truth,history)
+        row.update({key:canonical[key] for key in ('changed_components','teacher_checkpoint_sha256','teacher_keys_sha256','teacher_bags_sha256','teacher_query_sha256')})
+        rows.append(row)
+    c.write(args.out/'tune_records.json',rows)
+    freeze(args.out,rows)
+    pin=c.panel.read_json(PIN)
+    mean=float(np.mean([canonical['tune_PD']]+[r['tune_PD'] for r in rows]))
+    result=c.panel.read_json(args.out/'tune_freeze.json')
+    result.update(selected=mode if mean>pin['metrics']['mean_TUNE'] else 'reference',
+                  mean_TUNE={mode:mean,'reference':pin['metrics']['mean_TUNE']},
+                  promotion_gate_passed=mean>pin['metrics']['mean_TUNE'],
+                  canonical_selection=selection)
+    c.write(args.out/'tune_freeze.json',result)
+
 def verify(args):
-    args.confirm = None
     n.verify(args)
+    parent = Path(args.confirm) if args.confirm else args.out
     for row in c.panel.read_json(args.out/'results.json'):
-        folder = args.out/'teachers'/row['variant']
+        folder = parent/'teachers'/row['variant']
         z = c.load(folder/'bags.npz')
         q = c.load(folder/'query.npz')['query']
         model = n.teacher_model(z['bags'].shape[-1],q.shape[1])
@@ -313,9 +346,10 @@ def verify(args):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('phase',choices=('prepare','single','joint','evaluate','verify'))
+    parser.add_argument('phase',choices=('prepare','single','joint','confirm','evaluate','verify'))
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--inputs')
+    parser.add_argument('--confirm')
     args=parser.parse_args()
     globals()[args.phase](args)
 
