@@ -286,6 +286,10 @@ def single(args):
     train_phase(args, SINGLE)
 
 def joint(args):
+    parent = Path(args.inputs)
+    assert c.panel.read_json(parent/'runner_verification.json')['verified']
+    assert c.panel.read_json(parent/'teacher_verification.json')['verified']
+    assert {r['variant'] for r in c.panel.read_json(parent/'results.json')} == set(SINGLE)
     train_phase(args, JOINT)
 
 def evaluate(args):
