@@ -1,5 +1,7 @@
 # Direct-MIL gap decomposition — measured results
 
+> Prior-source audit and deduplication: [all 15 new trained results, source accounting and PPI-only confirmation](PRIOR_DEDUP_RESULTS.md). Selected canonical HOLD **0.590255683**; paired mean HOLD **0.590032063**. Broader cleanup and graph replacements lost TUNE; controls remain fixed.
+
 > Teacher restoration completed: [full contract screen and confirmed raw210 follow-up](TEACHER_RESTORATION_RESULTS.md). Canonical HOLD **0.589169143**; mean HOLD **0.589480016**. Prior checkpoints remain pinned.
 
 > September27 teacher-input continuation: [all probes, seed confirmations and promoted response210 candidate](TEACHER_PROBE_RESULTS.md). Canonical HOLD **0.589303211**; three-seed mean HOLD **0.588972465**.

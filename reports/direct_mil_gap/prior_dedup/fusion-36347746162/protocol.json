@@ -1,0 +1,42 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_truth_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "descriptor": "Unique-source fused256 -> FIT-only ridge response210 (penalty0.5,scale20000) -> exact FIT PCA144; frozen interaction32 appended",
+  "fixed": "Teacher keys and Family64 similarity/conditioning; response basis/donors/targets/decoder; cluster controls and gene shift; student scoring/loss/epoch.",
+  "fusion_architecture": "Current SharedEncoder per-token LayerNorm/Linear256/GELU/Linear256, attention pooling, residual fusion256; explicit masking of unavailable modalities added",
+  "fusion_epochs": 180,
+  "fusion_seed": 51,
+  "github_run_id": "36347746162",
+  "optional_tokens": [
+    "alphagenome.ATAC",
+    "alphagenome.CHIP_HISTONE",
+    "alphagenome.CHIP_TF",
+    "alphagenome.CAGE",
+    "alphagenome.RNA_SEQ"
+  ],
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "1d985e91931a485a26d0f0d4e31454fb9df5102316ceab36d62bb0394e390df9",
+    "workspace": "rico_rebuild"
+  },
+  "source_commit": "7c73f4233396a2c5684f7690553221a6e868a78d",
+  "structured_tokens": [
+    "GO256",
+    "ESMC256",
+    "HGNC_RNA_annotations",
+    "Reactome_RNA_annotations"
+  ],
+  "student_epoch": 16,
+  "student_seed": 123460,
+  "supervision": "Same FIT response-neighbor objective as current shared encoder: top96 cosine neighbors, target temperature0.2, training temperature0.1, covariance penalty0.01",
+  "unique_paths": "Each source enters fusion once, with no source-bypass concatenation, GO-derived RNA subset, PPI input, mixed diffusion, or RNA imputation. Physical PPI appears only in interaction32.",
+  "variants": [
+    "fusion_no_ag",
+    "fusion_with_ag"
+  ]
+}

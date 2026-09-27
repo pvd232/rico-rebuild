@@ -124,7 +124,7 @@ def prepare(args):
         'refit_needed':False,'interpretation':'Naming GO/PPI/ESM separately at unchanged penalties changes no ridge calculation or predictions.',
         'inherited_scores':records})
     c.write(args.out/'protocol.json',{'arms':ARMS,'source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID'],
-        'root_config':str(PIN),'student_seed':123460,'student_epoch':16,'teacher_fixed':str(TEACHER),
+        'root_config':str(PIN),'canonical_student_seed':123460,'student_epoch':16,'teacher_fixed':str(TEACHER),
         'fixed':'Teacher keys, Family64 similarity, response basis/targets/donor values, decoder, scorer, losses, controls and gene shift.',
         'dedup_scope':'New student descriptor only. Existing Family64 similarity and teacher conditioning stay fixed to isolate its effect.',
         'selection':'Maximum canonical TUNE; confirm a positive candidate with paired seeds123461/123462; no minimum improvement cutoff.',
