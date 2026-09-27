@@ -61,6 +61,7 @@ def base_data():
 def restore_builder(out):
     from viper.gcs import GcsProvider
     from viper.references import GcsStageResultSnapshotRef
+    BUILDER.mkdir(parents=True,exist_ok=True)
     provider = GcsProvider(BUILDER, 'mantra-mlfg-prod-uscentral1-8e7a')
     snap = GcsStageResultSnapshotRef(kind='gcs',bucket='mantra-mlfg-prod-uscentral1-8e7a',
         prefix='viper',owner='pvd232',workspace='rico_rebuild',revision=BUILDER_REV)
