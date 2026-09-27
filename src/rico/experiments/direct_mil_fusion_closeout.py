@@ -149,7 +149,10 @@ def metric_terms(head,b,targets,idx=None):
     target=targets['fit'] if idx is None else targets['fit'][idx]
     kl=F.kl_div(F.log_softmax(logits,1),target,reduction='batchmean')
     source=b['fit'] if idx is None else b['fit'][idx]
-    anchor=(1-F.cosine_similarity(z,F.normalize(head.base(source),dim=1),dim=1)).mean()
+    anchor_base=head.base(source)
+    if hasattr(head,'anchor_metric'):
+        anchor_base=F.linear(anchor_base,head.anchor_metric)
+    anchor=(1-F.cosine_similarity(z,F.normalize(anchor_base,dim=1),dim=1)).mean()
     return kl,anchor
 
 
