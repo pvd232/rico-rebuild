@@ -144,13 +144,16 @@ def attention_diagnostic(model,source,device):
     return {"FIT_bags":n,"heads":model.heads,"normalized_attention_entropy_by_head":entropy_by_head.cpu().tolist(),
         "attention_pattern_pairwise_cosine_mean":mean}
 
-def train_teacher(arm, bag_np, source, out, device, factory):
+def train_teacher(arm, bag_np, source, out, device, factory, *, allow_response_input_change=False):
     start=time.monotonic();base.seed_all(SEED)
     model=factory(bag_np.shape[-1]).to(device)
     # Confirm input widening did not reinitialize common attention/MLP parameters.
     base.seed_all(SEED);reference=PrivilegedTeacher(64,128)
     for name,value in reference.state_dict().items():
-        if name!="identity_query.0.weight" or value.shape==model.state_dict()[name].shape:
+        allowed = {"identity_query.0.weight"}
+        if allow_response_input_change:
+            allowed.add("response_encoder.0.weight")
+        if name not in allowed or value.shape==model.state_dict()[name].shape:
             torch.testing.assert_close(value,model.state_dict()[name].cpu(),rtol=0,atol=0)
     del reference
     opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)

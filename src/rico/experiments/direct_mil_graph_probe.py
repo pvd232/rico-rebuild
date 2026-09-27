@@ -34,7 +34,7 @@ TEXT = base.EXP / "genept_text_probe/36149256095-1/text_preprocessing.npz"
 
 
 def build_query_graph(feat, perts, coefficients, family_path, ppi_path, catalog_path,
-                      text_path, out, device):
+                      text_path, out, device, *, ppi_features_by_split=None):
     """For every root, remove its response from every local KNN seed.
 
     A root has four children and sixteen grandchildren. Duplicate nodes retain
@@ -59,7 +59,17 @@ def build_query_graph(feat, perts, coefficients, family_path, ppi_path, catalog_
     if len(np.unique(all_rows)) != len(catalog.genes) or len(all_rows) != len(catalog.genes):
         raise ValueError("Split rows must partition the graph catalog")
     n, nf = len(catalog.genes), len(indices["fit"])
-    pm = F.normalize(torch.as_tensor(np.asarray(ppi.matrix, np.float32), device=device), dim=1)
+    if ppi_features_by_split is None:
+        ppi_matrix = torch.as_tensor(np.asarray(ppi.matrix, np.float32), device=device)
+    else:
+        width = ppi_features_by_split["fit"].shape[1]
+        ppi_matrix = torch.empty((n, width), dtype=torch.float32, device=device)
+        for split in SPLITS:
+            block = torch.as_tensor(ppi_features_by_split[split], dtype=torch.float32, device=device)
+            if block.shape != (len(indices[split]), width) or not torch.isfinite(block).all():
+                raise ValueError("Invalid alternative PPI node features")
+            ppi_matrix[indices[split]] = block
+    pm = F.normalize(ppi_matrix, dim=1)
     sim = pm @ pm.T
     sim.fill_diagonal_(-torch.inf)
     pval, nbr = torch.topk(sim, k=4, dim=1)
