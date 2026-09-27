@@ -1,5 +1,7 @@
 # Shared biological identity: implementation and measured results
 
+> Follow-up: [learned-fusion closeout](FUSION_CLOSEOUT_RESULTS.md) preserves the original 0.588050 source support, tests learned similarity and actual joint fine-tuning, and records all 18 new arms. No promotion.
+
 The source-owned identity and its dependent teacher/student were implemented and tested through GitHub Actions on **mantra-rico-l4, NVIDIA L4**. Sixteen experimental arms completed. Every completed arm has a fresh-process replay with maximum array error **0.0**, and all published Viper files were verified.
 
 **No new production candidate is promoted.** The frozen reference remains HOLD **0.590255683**. The final TUNE-selected, aligned similarity-head arm reaches **0.564601836**. The main measured regression comes from replacing the biological donor-similarity geometry; changing teacher conditioning alone preserves performance.

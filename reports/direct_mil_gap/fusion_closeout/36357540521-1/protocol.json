@@ -1,0 +1,48 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "arms": [
+    "shared_fixed",
+    "shared_metric",
+    "shared_neighbor_metric"
+  ],
+  "common_identity": "Exact learned fusion256 + existing physical interaction32; student FIT ridge/PCA144 plus append32 is an explicit head",
+  "fixed": [
+    "controls and ctrl19/control20",
+    "gene shift",
+    "response basis",
+    "FIT donor values and targets",
+    "decoder",
+    "inference and training T0.2/weight4"
+  ],
+  "github_run_id": "36357540521",
+  "joint_followup": "Only after the head screen: short gradient-based fusion fine-tuning, refreshing affected teacher keys before final freeze",
+  "loss": "Coefficient MSE1 + coefficient correlation0.2 + student teacher cosine1; learned metric has cosine drift anchor0.05; neighbor arm additionally0.05 FIT response-neighbor KL",
+  "neighbor_target": "FIT gene_delta cosine top96, target temperature0.2, metric temperature0.1; excludes self",
+  "reference_HOLD": 0.5880502408712037,
+  "reference_TUNE": 0.35934405117351026,
+  "root_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "09fb7ea6cce762c44bd0038aa3e6ec48ec4d99aa39b46ce74bdbf74f5d572185",
+    "workspace": "rico_rebuild"
+  },
+  "screen": "Three frozen-student similarity block scales0,0.5,1 with archived teacher are diagnostic only; TUNE picks scale before shared teacher training",
+  "similarity_head": "Linear288->288 initialized identity; same query/donor map; both blocks normalized before metric",
+  "source_commit": "8cd44e2c7f09c7a5b45e5aec553875175c1a9efe",
+  "source_ownership": [
+    "GO256 once in fusion",
+    "ESMC256 once in fusion",
+    "HGNC_RNA64 once in fusion",
+    "Reactome_RNA147 once in fusion",
+    "Physical PPI only in append32"
+  ],
+  "source_qualification": "Exact pinned0.588050 source contract in this comparison; known later global identifier corrections are isolated follow-up requirements, not silently folded into the root",
+  "student_epochs": 16,
+  "support": "Retain original GO vocabulary and12360-column PPI source support; no target-only/top20 graph replacement",
+  "teacher": "FIT raw210 bags10epochs; conditioning consumes exact student176 head from shared identity; no old Family64"
+}
