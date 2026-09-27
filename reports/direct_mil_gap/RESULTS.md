@@ -1,5 +1,7 @@
 # Direct-MIL gap decomposition — measured results
 
+> Teacher restoration completed: [full contract screen and confirmed raw210 follow-up](TEACHER_RESTORATION_RESULTS.md). Canonical HOLD **0.589169143**; mean HOLD **0.589480016**. Prior checkpoints remain pinned.
+
 > September27 teacher-input continuation: [all probes, seed confirmations and promoted response210 candidate](TEACHER_PROBE_RESULTS.md). Canonical HOLD **0.589303211**; three-seed mean HOLD **0.588972465**.
 
 > September27 final continuation: [modern-source historical descriptor, teacher interaction, checkpoint/readout tests and selected strict candidate](MODERN_DESCRIPTOR_RESULTS.md). Full120-row table and source-to-prediction provenance are included.

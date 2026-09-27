@@ -1,5 +1,7 @@
 # FIT cross-fitting and teacher-input probes
 
+> Teacher restoration completed: [full contract screen and confirmed raw210 follow-up](TEACHER_RESTORATION_RESULTS.md). Canonical HOLD **0.589169143**; mean HOLD **0.589480016**. Prior checkpoints remain pinned.
+
 > September27 teacher-input continuation: [all probes, seed confirmations and promoted response210 candidate](TEACHER_PROBE_RESULTS.md). Canonical HOLD **0.589303211**; three-seed mean HOLD **0.588972465**.
 
 All experiments ran through GitHub Actions on `mantra-rico-l4` (NVIDIA L4). Metrics here use the adopted historical-treated/current-controls evaluation population unless explicitly marked otherwise. The cluster control predictor, control descriptors, control-program bank, and alpha10000 gene shift remained frozen.
