@@ -39,12 +39,14 @@ jobs:
       - name: Install isolated pure-Python PyG operator dependency
         run: |
           mkdir -p "$DEPS"
-          uv pip install --python /home/machina/rico/.venv/bin/python --target "$DEPS" --no-deps 'torch-geometric==2.7.0' 'xxhash==3.6.0'
+          uv pip install --python /home/machina/rico/.venv/bin/python --target "$DEPS" --no-deps 'torch-geometric==2.7.0' 'xxhash==3.6.0' 'psutil==7.0.0'
           echo "PYTHONPATH=$DEPS:$PYTHONPATH" >> "$GITHUB_ENV"
       - name: Verify root replay, author operator parity and source contract
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train prepare --out "$OUT"
       - name: Train matched complete non-graph and graph identities
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train train --out "$OUT"
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train train --out "$OUT" | tee "$OUT/training.log"
       - name: Evaluate frozen HOLD predictions
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train evaluate --out "$OUT"
       - name: Fresh-process encoder teacher and student replay
