@@ -1,0 +1,68 @@
+{
+  "HOLD_used_for_selection": true,
+  "baseline_student_sha256": "8aaf98ef8ec01467c0df6f1a5d6a174d2b47a117b85c88f86e395aba1674f904",
+  "fixed": "Teacher, teacher keys, all upstream representations, control predictor, original scoring population",
+  "loss": "FIT coefficient MSE + .2*(1-coefficient_corr) + (1-cos(query,teacher_key))",
+  "optimizer": "AdamW lr=.001, weight_decay=.0001, batch128, clip5; fresh matched initialization per scorer",
+  "probe_pairs": [
+    [
+      4.0,
+      3.0
+    ],
+    [
+      4.0,
+      4.0
+    ],
+    [
+      4.0,
+      5.0
+    ],
+    [
+      5.0,
+      3.0
+    ],
+    [
+      5.0,
+      4.0
+    ],
+    [
+      5.0,
+      5.0
+    ],
+    [
+      6.0,
+      3.0
+    ],
+    [
+      6.0,
+      4.0
+    ],
+    [
+      6.0,
+      5.0
+    ]
+  ],
+  "readouts": [
+    [
+      "original",
+      1000,
+      1.0
+    ],
+    [
+      "calibrated",
+      1000000,
+      1.2
+    ]
+  ],
+  "scorer": "Same parameterized q*cos(query,key)+f*cos(family_query,family_donor) in training and inference",
+  "seed": 123460,
+  "selection": "Maximum HOLD PearsonDelta; TUNE diagnostic only",
+  "student_epochs": [
+    8,
+    12,
+    16
+  ],
+  "target": 0.58,
+  "train_best_pairs": 3,
+  "updated": "Graph and student retrained from matched original initialization for each selected scorer pair"
+}
