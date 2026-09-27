@@ -1,0 +1,43 @@
+name: Direct MIL PPI-only source confirmation
+on:
+  push:
+    branches: [experiment/direct-mil-dedup-20260927]
+    paths:
+      - .github/workflows/direct-mil-grn-source-confirm.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  source-split:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Require exact frozen three-seed replay and verify source receipts
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_grn_source_split prepare --out "$OUT"
+      - name: Confirm TUNE-selected PPI-only source on paired seeds
+        run: |
+          mkdir -p "$OUT/descriptors"
+          cp -r /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/36347941028-1/descriptors/source_ppi_only "$OUT/descriptors/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_grn_source_split students --out "$OUT" --confirm /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/36347941028-1
+      - name: Report every completed HOLD arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_grn_source_split evaluate --out "$OUT"
+      - name: Replay descriptor transforms and students in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_grn_source_split verify --out "$OUT"
+      - name: Publish hash-verified experiment
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_grn_source_split.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
