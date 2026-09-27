@@ -978,3 +978,28 @@ The expanded TxPert preset is unchanged (same architecture, KL-only, shift .75).
 No retraining: reuse run36295144375 and its verified cloud checkpoints.
 Acceptance index: provenance/response_objective/original_split_final/accepted.json.
 This records user preference, not a claim of statistical equivalence.
+
+## J040 — final paired finishing pass registered
+
+User authorizes the five-recipe closing panel on original1427/357/273 and
+expanded1703/82/272. All recipes use [0,0,F64] queries and [0,R64,0] donors,
+observed-effect decoded-white keys, hidden384/latent128, and180 updates with
+seeds123457/123458/123459. Freeze all upstream tensors and both split manifests.
+Baseline: MSE initial FIT gradient ratio .1, teacher multiplier1.4, training
+softmax temperature .041. One-factor alternatives: MSE ratio .05, MSE ratio .2,
+teacher multiplier1.2, or training temperature .065. Exactly30 fits total.
+Each candidate/split calibrates its numerical MSE coefficient on initial
+canonical FIT derivatives; freeze that coefficient across all seeds and epochs.
+All candidate shift scales remain1.0; no new scalar calibration is authorized.
+Original baseline must exactly reproduce user-adopted aligned_mse from36295144375.
+The expanded baseline supplies the previously missing decoded-white+lower-MSE
+combination. Both cohorts freeze their validation rankings before either new
+TEST label array is opened. Existing historical test outcomes remain research
+history; this is not an untouched external confirmation.
+Select separately using unweighted mean validation PD across three seeds. Compare
+the best new recipe with each existing preset's validation mean; retain the
+existing preset on a tie or regression. The expanded incumbent uses KL and .75
+shift, explicitly distinct from this panel's aligned-MSE baseline at shift1.0.
+Report every test outcome but do not select a preset by test or the target score.
+Stop after this panel, verify all60 prediction matrices, publish to Viper Cloud,
+and create a single closeout index with separate split-trained artifacts.

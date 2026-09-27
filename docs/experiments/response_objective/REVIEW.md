@@ -537,3 +537,23 @@ released validation selection is disclosed. The diagnostic report/source/records
 are verified in snapshot b41f9a8f096b2e9c551e6568ab3984ba7dbcdf30acb9d7b69349a38304642eef.
 Report publication uses an archived copy of the existing publication helper after
 an active-checkout package import was unavailable; no model fitting was repeated.
+
+## Paired finishing pass review — pre-execution
+
+Reviewed new paired_finishing_pass.py as an isolated orchestration layer. No
+changes to the encoder, loss equations, optimizer update, donor values or existing
+input producers. Reuses Candidate/bind/calibrate/run_one and their tested gradient
+accounting. Both training and inference remove only donor Family64 and use the
+same reconstructed FIT-only decoded-white key map. Serialized maps are checked
+again during independent inference replay.
+Source data, source summary verification, isolated test targets and parent cloud
+receipts are authenticated before fitting. Original baseline has a parameter,
+policy and prediction bitwise-parity gate against the accepted checkpoint. All
+candidate initializations are paired. Exact two-stage selection barrier prevents
+new test truth from informing either panel ranking. This does not erase prior
+cross-protocol development exposure.
+Tests cover exactly30 fits, fixed architecture, one changed lever per alternative,
+identity with the user-accepted original configuration, finite validation scores
+and incumbent retention on ties/regression. Both panels retain scalar shift1.0;
+no readout retuning or expanded candidate generation follows the results.
+This is implementing-assistant review, not independent external review.

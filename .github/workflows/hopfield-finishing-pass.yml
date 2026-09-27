@@ -1,0 +1,51 @@
+name: Close aligned Hopfield two-split finishing pass
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: alphagenome-context-pair
+  cancel-in-progress: false
+jobs:
+  finish:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/response_objective/${{ github.run_id }}
+    steps:
+      - name: Enforce authorized original L4
+        run: test "$RUNNER_NAME" = mantra-rico-l4
+      - uses: actions/checkout@v4
+      - name: Static review and focused regression checks
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          FILES="src/rico/research/response_objective/paired_finishing_pass.py tests/test_paired_finishing_pass.py"
+          python -m ruff check --select E4,E7,E9,F,I,D100,D101,D102,D103,D104,D105,D106,D107 $FILES
+          python -m ruff format --check $FILES
+          python -m pyright --pythonpath /home/machina/rico/.venv/bin/python $FILES
+          python -m pytest -q tests/test_paired_finishing_pass.py tests/test_key_geometry.py tests/test_original_split_final.py tests/test_validation_search.py tests/test_response_objective.py
+      - name: Thirty paired fits and validation-only selection
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          python -u -m rico.research.response_objective.paired_finishing_pass run --out "$OUT"
+      - name: Fresh-process prediction replay and verified Viper Cloud publication
+        run: |
+          set -euo pipefail
+          source /home/machina/rico/.venv/bin/activate
+          python -u -m rico.research.response_objective.paired_finishing_pass verify --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-finishing-pass-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/original/*.json
+            ${{ env.OUT }}/expanded/*.json
+          retention-days: 90
