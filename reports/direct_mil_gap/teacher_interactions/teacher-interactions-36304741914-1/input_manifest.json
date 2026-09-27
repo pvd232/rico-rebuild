@@ -1,0 +1,224 @@
+{
+  "files_sha256": {
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+    "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+    "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+    "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "old_response64_bags.npz": "73542d2a1057fe9b555756b557cb530babecc5427bf5a664186c1800f834d418",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+    "teacher_inputs.npz": "c71cedc0a357c0ff0fac1e78b3ea5944cd683b3c85bc9c575b231ad8ca456876"
+  },
+  "protocol": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_used_for_selection_only": true,
+    "github_run_id": "36304741914",
+    "new_specs": {
+      "old_identity_projection": [
+        0,
+        0,
+        1
+      ],
+      "old_identity_targets": [
+        0,
+        1,
+        0
+      ],
+      "old_projection_targets": [
+        1,
+        0,
+        0
+      ]
+    },
+    "one": "rebuilt restored-response component",
+    "parent_mean_TUNE": {
+      "old_identity": 0.363850343862151,
+      "old_projection": 0.3646663077058896,
+      "old_targets": 0.3647802296253588,
+      "original_replay": 0.36456543117140344,
+      "rebuilt_archived_residuals": 0.364629415621934,
+      "rebuilt_recomputed_residuals": 0.3646293834396137
+    },
+    "parent_viper": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "c96b6b289a3abc558095c1b576d68c0668ada9d6b8ac7570b656611cb5b68880",
+      "workspace": "rico_rebuild"
+    },
+    "path_basis": "prior screen mean TUNE effects; targets then projection then identity, declared before new HOLD evaluation",
+    "phase": "three remaining coupled pairs; complete all eight teacher input combinations",
+    "predeclared_restoration_path": [
+      "rebuilt_archived_residuals",
+      "old_targets",
+      "old_projection_targets",
+      "original_replay"
+    ],
+    "selection": "mean TUNE PD across paired student seeds; fixed teacher epoch25 and student epoch16",
+    "source_commit": "712f6a6f8bd34e09b5ddeeb0aa417fb878db55c8",
+    "spec_fields": [
+      "teacher_identity",
+      "teacher_response_projection_and_normalization",
+      "teacher_coefficients_decoder_and_gene_targets"
+    ],
+    "zero": "original modern frozen teacher component"
+  },
+  "teacher_checkpoints": {
+    "old_identity_projection": {
+      "FIT_selected_return_ignored": true,
+      "checkpoint_sha256": "37e0265873ed475bdb1722946d5d2254b61eb5dfadab5de8698ab39a6a1571c2",
+      "epoch": 25,
+      "keys_sha256": "075ff32fd2ab0c02cc9387ff3f7e5feb604ee96248339d6787cf91c47a6dfffd",
+      "original_function_metadata": {
+        "best_epoch": 25,
+        "fit_loo_coeff_rowcorr": 0.7472901344299316,
+        "history": [
+          {
+            "epoch": 1,
+            "fit_loo_coeff_rowcorr": 0.7106198072433472,
+            "loss": 1.9485604961713154
+          },
+          {
+            "epoch": 5,
+            "fit_loo_coeff_rowcorr": 0.7444504499435425,
+            "loss": 1.7266076977054279
+          },
+          {
+            "epoch": 10,
+            "fit_loo_coeff_rowcorr": 0.7462896704673767,
+            "loss": 1.6695122222105663
+          },
+          {
+            "epoch": 15,
+            "fit_loo_coeff_rowcorr": 0.7462235689163208,
+            "loss": 1.6223684748013814
+          },
+          {
+            "epoch": 20,
+            "fit_loo_coeff_rowcorr": 0.7460933923721313,
+            "loss": 1.6633676787217457
+          },
+          {
+            "epoch": 25,
+            "fit_loo_coeff_rowcorr": 0.7472901344299316,
+            "loss": 1.5650184353192647
+          }
+        ]
+      },
+      "spec": [
+        0,
+        0,
+        1
+      ]
+    },
+    "old_identity_targets": {
+      "FIT_selected_return_ignored": true,
+      "checkpoint_sha256": "1b1a222332bdf2aaaeb3e8138eb9b9278b3224ab07911017db1bdebe5642ed99",
+      "epoch": 25,
+      "keys_sha256": "de0bba7f848c1e51701fb5ed26ceae1d7ead198006500ceb94872db817e478c3",
+      "original_function_metadata": {
+        "best_epoch": 15,
+        "fit_loo_coeff_rowcorr": 0.7396842837333679,
+        "history": [
+          {
+            "epoch": 1,
+            "fit_loo_coeff_rowcorr": 0.6973387598991394,
+            "loss": 1.9559468726317089
+          },
+          {
+            "epoch": 5,
+            "fit_loo_coeff_rowcorr": 0.7361895442008972,
+            "loss": 1.7306694785753887
+          },
+          {
+            "epoch": 10,
+            "fit_loo_coeff_rowcorr": 0.7392781376838684,
+            "loss": 1.666734938820203
+          },
+          {
+            "epoch": 15,
+            "fit_loo_coeff_rowcorr": 0.7396842837333679,
+            "loss": 1.6195182899634044
+          },
+          {
+            "epoch": 20,
+            "fit_loo_coeff_rowcorr": 0.7368921637535095,
+            "loss": 1.6642730136712391
+          },
+          {
+            "epoch": 25,
+            "fit_loo_coeff_rowcorr": 0.7385508418083191,
+            "loss": 1.5623474419116974
+          }
+        ]
+      },
+      "spec": [
+        0,
+        1,
+        0
+      ]
+    },
+    "old_projection_targets": {
+      "FIT_selected_return_ignored": true,
+      "checkpoint_sha256": "56715c3a9e9f7b9876e461b5d31c11fc3d0f82b04d4015fcf05d6cdf0fe9ae1d",
+      "epoch": 25,
+      "keys_sha256": "39a9d96d42435faa883cc90f4eaddcaf5eb526967f892de1f285421e55a73b22",
+      "original_function_metadata": {
+        "best_epoch": 25,
+        "fit_loo_coeff_rowcorr": 0.7370617985725403,
+        "history": [
+          {
+            "epoch": 1,
+            "fit_loo_coeff_rowcorr": 0.6962466239929199,
+            "loss": 1.954773485660553
+          },
+          {
+            "epoch": 5,
+            "fit_loo_coeff_rowcorr": 0.7338073253631592,
+            "loss": 1.7258420338233311
+          },
+          {
+            "epoch": 10,
+            "fit_loo_coeff_rowcorr": 0.7364347577095032,
+            "loss": 1.6563871453205745
+          },
+          {
+            "epoch": 15,
+            "fit_loo_coeff_rowcorr": 0.7369017601013184,
+            "loss": 1.6113458971182506
+          },
+          {
+            "epoch": 20,
+            "fit_loo_coeff_rowcorr": 0.7369635105133057,
+            "loss": 1.652307043472926
+          },
+          {
+            "epoch": 25,
+            "fit_loo_coeff_rowcorr": 0.7370617985725403,
+            "loss": 1.5499199231465657
+          }
+        ]
+      },
+      "spec": [
+        1,
+        0,
+        0
+      ]
+    }
+  }
+}

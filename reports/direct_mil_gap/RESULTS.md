@@ -1,5 +1,8 @@
 # Direct-MIL gap decomposition — measured results
 
+> September27 continuation: [resolved rebuilt-teacher regression](TEACHER_RESOLUTION_RESULTS.md), including all teacher-input interactions, paired teacher seeds and coordinate-frame diagnostics. Scores in that continuation use the adopted treated/control evaluation population.
+
+
 All model fitting, prediction, scoring and replay ran through GitHub Actions on **mantra-rico-l4-regular-2, NVIDIA L4**. New-arm selection is TUNE-only. No experiment ran on the local terminal.
 
 Frozen CURRENT is **0.574751385138619 HOLD**, seed 123460, aligned_legacy epoch 16. Original source commit: **95187fabb09db342ab848f5c9c77c2a9c8eb4f2a**. Checkpoint SHA256: **3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1**. All three original checkpoints replayed with maximum absolute array error **0.0**. The original freeze is unchanged.
