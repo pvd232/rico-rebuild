@@ -1,6 +1,6 @@
 # F+C teacher architecture results — 2026-09-27
 
-> **Current go-forward decision (2026-09-27):** The user selected **F+C + original spectral G, shift1000 (HOLD 0.57917748)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection described below is historical.
+> **Current go-forward decision (2026-09-27):** The 0.58 target was reached: **equal original/FiLM spectral-G prediction blend, response gain 1.1, shift 1,000,000 (HOLD 0.5800509552)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection below is historical.
 
 None of the three changes produced a material mean HOLD gain across the three paired seeds. Mean blending is effectively unchanged, FiLM has mixed seed effects, and the separate key projection lowers TUNE and HOLD in every seed.
 
@@ -76,7 +76,7 @@ Effective cell count is1/sum(pool_weight^2), divided by valid bag size for the f
 - Actions: https://github.com/pvd232/rico-rebuild/actions/runs/36295392891 (success; L4 job3m58s).
 - Initialization/zero-gate forward error:0. Cell-permutation maximum error:1.7881393e-7. Masked-padding maximum error:0. All new parameters received nonzero finite probe gradients.
 - Changing the key projection altered keys and left coefficient predictions exactly unchanged in the preflight.
-- Independent-process replay regenerated all12 teacher/student pairs and all saved prediction fields with maximum error0. All three baseline scores reproduced exactly.
+- Independent-process replay regenerated all12 teacher/student pairs and all saved prediction fields with maximum error 0. All three baseline scores reproduced exactly.
 - Scoring truth SHA256: `cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66` (same original current-treated/current-controls population).
 - ViperCloud revision: `c4a6f5da85ba05d5a3325243d7de0a4eb0f347b810d7e03715167a0c58bdfeb3`.
 - Cloud prefix: `experiments/direct_mil_teacher_architecture/36295392891-1/`.

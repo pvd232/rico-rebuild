@@ -1,40 +1,22 @@
 # Direct-MIL go-forward configuration
 
-Decision recorded 2026-09-27: **F+C teacher + original spectral G appended to the student, shift ridge penalty 1000**, selected explicitly by the user. **HOLD Pearson Delta: 0.5791774796.** TUNE is recorded as a diagnostic and does not gate the go-forward choice.
+**Frozen HOLD Pearson Delta: 0.5800509552. The 0.58 target is reached.** This replaces the earlier 0.5791774796 go-forward checkpoint.
 
-The authoritative pointer is [direct_mil_go_forward.json](../configs/direct_mil_go_forward.json). The complete immutable freeze is [frozen_direct_mil_fc_spectral_candidate_2026-09-27.json](../configs/frozen_direct_mil_fc_spectral_candidate_2026-09-27.json).
+Use the **equal prediction blend of the original F+C spectral-G model and the F+C FiLM spectral-G model**, with response gain 1.1 and control-shift ridge penalty 1,000,000. Both use the original spectral-PPI topology, 240D student input, K1 per student, and aligned 5/4 retrieval scoring. The teacher inputs remain F+C and response64 with four attention heads. The blend requires two student/graph forwards with separate teacher-key memories.
 
-## Architecture
+The authoritative pointer is [direct_mil_go_forward.json](../configs/direct_mil_go_forward.json); the complete freeze is [frozen_direct_mil_fc_spectral_058_candidate_2026-09-27.json](../configs/frozen_direct_mil_fc_spectral_058_candidate_2026-09-27.json). [Full results and hashes](spectral_blend_20260927/RESULTS.md) include every final comparison.
 
-| Component | Selected configuration |
-|---|---|
-| Teacher cell identity | Family64 + FIT-standardized predicted Control64 |
-| Teacher response input | Response64 |
-| Teacher | Latent128, four attention heads, up to 192 FIT cells; original additive conditioning and attention pooling |
-| Student input | Family64 + standalone PPI112 + original spectral G64 = 240D |
-| G | Original spectral-PPI KNN–PPI–GNN/GenePT graph; top4 neighbors, two message steps, KNN16 seeds |
-| Student training | K1; graph and student trained jointly for 16 epochs |
-| Control shift | Original cluster predictor; ridge penalty **1000**, saved array `beta_1000` |
-| Canonical seed | 123460 |
+The score improved by **0.0008734756** on the same original scoring population. Independent replay error is 0, and all 84 cloud files were verified. HOLD selected this configuration under the user's instruction; TUNE is diagnostic only. This is a canonical-seed development result, with no new multi-seed confirmation.
 
-## Pinned result and checkpoint
+## What led to the result
 
-| Metric | Value |
-|---|---:|
-| HOLD Pearson Delta | 0.5791774796 |
-| HOLD change versus plain F+C / shift1000 | +0.0016124222 |
-| TUNE Pearson Delta, diagnostic only | 0.3480774938 |
+| Sprint | Best HOLD | Finding |
+|---|---:|---|
+| Shift and response scaling | 0.5798165064 | Improved the original spectral-G readout |
+| Short student continuations | 0.5798165064 | Additional training did not improve the selected score |
+| Aligned retrieval-scorer retraining | 0.5798165064 | Original 5/4 scorer remained strongest |
+| Separate response mean/deviation scaling | 0.5798165064 | No improvement |
+| FiLM teacher with spectral G | 0.5799462989 | Positive combination |
+| Original/FiLM prediction blend | **0.5800509552** | Target reached; frozen |
 
-This is the existing canonical checkpoint. Its graph/student state SHA256 is `8aaf98ef8ec01467c0df6f1a5d6a174d2b47a117b85c88f86e395aba1674f904`. The saved `student.pt` contains the full `GraphStudent` state, including learned graph modules.
-
-- Training source: `7babc7a0a9b30f0f1f5f30484e8e7bbf57b0a6f0`; [run 36281523593](https://github.com/pvd232/rico-rebuild/actions/runs/36281523593).
-- Verified replay source: `167c9b83d414403ab7f4ff954b53c2df9590d8ca`; [run 36290638911](https://github.com/pvd232/rico-rebuild/actions/runs/36290638911).
-- ViperCloud revision: `2827527824bf6ac4baf07e119b35625c06b543683ac5d0c5cf374377e09ee341`.
-- Checkpoint path: `experiments/direct_mil_fc_shift_confirmation/36290638911-1/models/123460/fc_graph_spectral/student.pt`.
-- Full teacher, teacher keys, graph assets, shift coefficients, and upstream hashes are pinned in the freeze.
-
-The saved independent-process replay reproduced the selected predictions and scores exactly (maximum error 0). All 98 files in the cloud snapshot were verified. This configuration has one evaluated canonical seed; the earlier plain F+C three-seed statistics belong to that separate model.
-
-## Decision precedence
-
-This is the baseline for subsequent work in the Direct-MIL architecture stream. It supersedes earlier recommendations for plain F+C and the teacher mean-pooling candidate. Historical experiment files retain their original measurements and panel selection rules. Future go-forward comparisons in this stream prioritize HOLD; a lower TUNE score is not a veto.
+Historical experiment records retain their measurements and selection rules. Future work in this stream starts from this freeze and prioritizes HOLD; a lower TUNE score is not a veto.

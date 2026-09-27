@@ -1,6 +1,6 @@
 # F+C graph/shift comparison and seed confirmation
 
-> **Current go-forward decision (2026-09-27):** The user selected **F+C + original spectral G, shift1000 (HOLD 0.57917748)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection described below is historical.
+> **Current go-forward decision (2026-09-27):** The 0.58 target was reached: **equal original/FiLM spectral-G prediction blend, response gain 1.1, shift 1,000,000 (HOLD 0.5800509552)**. TUNE is diagnostic only. See [the authoritative decision](../DIRECT_MIL_GO_FORWARD.md). The panel selection below is historical.
 
 Plain F+C with the original 176D student and shift penalty 1000 remains selected by TUNE. The best canonical HOLD is 0.57970461 with appended spectral G and shift10000, but that configuration lowers TUNE. The experiment does not establish a robust 0.58 result.
 
@@ -19,7 +19,7 @@ The 10000 penalty improves HOLD by 0.00069659 for plain F+C and by 0.00052713 wi
 
 ## Three-seed F+C variability
 
-Because baseline won the screen, the bounded follow-up trained only its two additional teacher/student pairs. Canonical seed123460 was reused. This is a variability check of the retained configuration, not a multi-seed confirmation of the graph or shift challengers.
+Because baseline won the screen, the bounded follow-up trained only its two additional teacher/student pairs. Canonical seed 123460 was reused. This is a variability check of the retained configuration, not a multi-seed confirmation of the graph or shift challengers.
 
 | Seed | TUNE | HOLD | Teacher selected epoch | Teacher FIT LOO correlation |
 |---|---:|---:|---:|---:|

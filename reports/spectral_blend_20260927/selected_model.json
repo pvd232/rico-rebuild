@@ -1,0 +1,41 @@
+{
+  "HOLD_used_for_selection": true,
+  "canonical_metrics": {
+    "active_models": 2,
+    "config": "film0.5_gain1.1_r1000000",
+    "film_weight": 0.5,
+    "hold_PD": 0.5800509551980872,
+    "hold_delta_vs_frozen": 0.0008734755868851085,
+    "penalty": 1000000,
+    "response_gain": 1.1,
+    "seed": 123460,
+    "tune_PD": 0.34803785661507053
+  },
+  "configuration": "film0.5_gain1.1_r1000000",
+  "models": [
+    {
+      "arm": "baseline",
+      "folder": "models/baseline",
+      "model": "spectral",
+      "seed": 123460,
+      "student_sha256": "8aaf98ef8ec01467c0df6f1a5d6a174d2b47a117b85c88f86e395aba1674f904",
+      "teacher_arm": "baseline",
+      "teacher_keys_sha256": "9f7a60b36a3458412accdbbe91af7f78f6e960782ecb0cb9c57ec5924e0fc27a",
+      "teacher_sha256": "3de3b9ea0dc9e1bf029c1a4f9fd7fcf4de52b0db938ec84643b0f97dc1665542"
+    },
+    {
+      "arm": "film",
+      "folder": "models/film",
+      "model": "spectral",
+      "seed": 123460,
+      "student_sha256": "bc53cd90b1eb90d4fe3db7519b7ae1ec87144262560d11000c2db0334475c60a",
+      "teacher_arm": "film",
+      "teacher_keys_sha256": "69492b35bfd37e39b110b0e73e49f35a43542749722ff81b8b18f172e7d54617",
+      "teacher_sha256": "6c5c0dc42ca3b3c3257d2de27b3804365840cecc90e56f73ed272c2026c86a90"
+    }
+  ],
+  "readout_parameters": "selected/readout_parameters.npz",
+  "readout_parameters_sha256": "e3e2cef54c18f43f490bb91382919a9bb77d2effbda9632afd7510d159fa492b",
+  "scoring_truth_sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+  "selection": "HOLD; explicit user direction"
+}
