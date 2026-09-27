@@ -1,0 +1,23 @@
+{
+  "parent_run": "36358868545",
+  "context_sha256": "2afe2d1409858d8b543c96d975c18c147b80b6bd6d2996152afd8cecc801907b",
+  "donors": 1427,
+  "key_rank_after_centering": 128,
+  "svd_relative_cutoff": 1e-08,
+  "method": "Center each donor-score row; project Family64 cosine scores onto the centered teacher-key column space. Report squared residual Frobenius norm divided by squared centered Family64 score norm. No responses or scoring truth used.",
+  "splits": {
+    "fit": {
+      "family_logit_variance_outside_key_span": 0.19084023026599978,
+      "median_row_outside_fraction": 0.1992767275530885
+    },
+    "tune": {
+      "family_logit_variance_outside_key_span": 0.19635105928028834,
+      "median_row_outside_fraction": 0.20903749053748197
+    },
+    "hold": {
+      "family_logit_variance_outside_key_span": 0.19654452136532066,
+      "median_row_outside_fraction": 0.21735452256008608
+    }
+  },
+  "limitations": "Projection allows unrestricted query vectors, so this is a lower bound on score approximation error with fixed keys, not a bound on response prediction or PearsonDelta. FIT includes its diagonal; HOLD and TUNE donors are all FIT."
+}
