@@ -24,6 +24,7 @@ from rico.domain.asymmetric_hopfield import REGIMES, TOPKS
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.research.architecture_sweep.io import publish, read, sha, write
 
+from .control_reuse import reuse_control
 from .key_geometry import KeyGeometry, build_key_geometry
 from .objectives import LossWeights, donor_reference, loss_terms
 from .paper_split_losses import (
@@ -242,17 +243,30 @@ def run(out: Path, config_path: Path) -> None:
             )
         write(out / "loss_calibration.json", calibration)
         for seed in SEEDS:
-            row = run_one(
-                out,
-                local,
-                KEY_SOURCE,
-                seed,
-                references=refs,
-                output_name=candidate.name,
-                weights=weights,
-                settings=candidate.settings,
-                loss_id="expanded-validation-search/" + candidate.name,
-            )
+            reused = config.get("reuse_control_run")
+            if candidate.name == "control" and reused is not None:
+                if not isinstance(reused, str) or not reused.isdigit():
+                    raise ValueError("Reused control run must be numeric")
+                row = reuse_control(
+                    EXPANDED_PARENT.parent / reused,
+                    out,
+                    seed,
+                    candidate.model_dump(),
+                    weights.model_dump(),
+                    EXPANDED_DATA_SHA,
+                )
+            else:
+                row = run_one(
+                    out,
+                    local,
+                    KEY_SOURCE,
+                    seed,
+                    references=refs,
+                    output_name=candidate.name,
+                    weights=weights,
+                    settings=candidate.settings,
+                    loss_id="expanded-validation-search/" + candidate.name,
+                )
             row["candidate"] = candidate.model_dump()
             if candidate.name == "control":
                 a = reference / config.get("reference_arm", "kl_only") / str(seed)

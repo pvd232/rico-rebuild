@@ -1,0 +1,97 @@
+{
+  "stage": "soft_teacher_and_key_geometry_resumed",
+  "reference_run": "36283211653",
+  "reference_arm": "teacher_soft",
+  "selection_source": "preceding stage winner_by_validation; test scores are reporting only",
+  "candidates": [
+    {
+      "name": "control",
+      "teacher_multiplier": 1.4
+    },
+    {
+      "name": "teacher_two",
+      "teacher_multiplier": 2.0
+    },
+    {
+      "name": "teacher_three",
+      "teacher_multiplier": 3.0
+    },
+    {
+      "name": "teacher_four",
+      "teacher_multiplier": 4.0
+    },
+    {
+      "name": "soft_key_double",
+      "teacher_multiplier": 1.4,
+      "key_scale": 2.0
+    },
+    {
+      "name": "soft_train_warm",
+      "teacher_multiplier": 1.4,
+      "settings": {
+        "training_temperature": 0.065
+      }
+    },
+    {
+      "name": "soft_mse_small",
+      "teacher_multiplier": 1.4,
+      "mse_ratio": 0.03
+    },
+    {
+      "name": "soft_mse_ramp",
+      "teacher_multiplier": 1.4,
+      "mse_ratio": 0.1,
+      "settings": {
+        "mse_warmup_updates": 60
+      }
+    },
+    {
+      "name": "key_coefficient_rms",
+      "teacher_multiplier": 1.4,
+      "key_geometry": "coefficient_rms"
+    },
+    {
+      "name": "key_decoded_white",
+      "teacher_multiplier": 1.4,
+      "key_geometry": "decoded_white"
+    },
+    {
+      "name": "key_decoded_rms",
+      "teacher_multiplier": 1.4,
+      "key_geometry": "decoded_rms"
+    },
+    {
+      "name": "donor_identity_half",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.5
+    },
+    {
+      "name": "donor_response_only",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0
+    },
+    {
+      "name": "hidden_small",
+      "teacher_multiplier": 1.4,
+      "settings": {
+        "hidden_dim": 128
+      }
+    },
+    {
+      "name": "hidden_large",
+      "teacher_multiplier": 1.4,
+      "settings": {
+        "hidden_dim": 768
+      }
+    },
+    {
+      "name": "latent_small",
+      "teacher_multiplier": 1.4,
+      "settings": {
+        "latent_dim": 32
+      }
+    }
+  ],
+  "reuse_control_run": "36290460680",
+  "interruption": "Source run received cancellation; retain complete controls and repeat incomplete fit."
+}

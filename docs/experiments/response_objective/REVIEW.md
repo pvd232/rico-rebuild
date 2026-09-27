@@ -487,3 +487,19 @@ Reference parity must reproduce teacher_soft from run 36283211653 in all seeds.
 The observer's same-state loss/gradient ledger and fresh-process replay remain
 mandatory. No default settings or production artifacts are modified by a trial.
 This is implementing-assistant code review, not independent external review.
+
+### Interrupted-run recovery and readout calibration review
+
+The recovery helper only accepts a complete control matching dataset bytes,
+full candidate configuration, objective weights, seed and each artifact digest.
+Epochs must span zero through the declared budget without gaps. After copying,
+the existing reference parity checks still execute; no failed check is bypassed.
+The interrupted incomplete trial remains untouched and is repeated in a new run.
+
+Readout calibration reconstructs the parent's validation-selected candidate,
+including key transforms and donor-only scaling, and first checks beta=1 against
+saved predictions exactly. A single scalar is selected across seeds using only
+validation scores. Test truth is read after a persisted selection marker. The
+separate replay reconstructs the entire selection curve and six predictions.
+The calibration can improve the final prediction without improving donor learning;
+those outcomes must be reported separately. This is implementing-assistant review.

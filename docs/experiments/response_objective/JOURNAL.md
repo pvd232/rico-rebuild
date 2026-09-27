@@ -806,3 +806,43 @@ The optional donor Family64 scale does not change query identities, donor gene
 values or shift estimates. No graph encoder or validation-label input is added.
 Each selected key projection, scale, model settings and epoch ledger is retained.
 This remains adaptive validation optimization on 82 repeatedly used targets.
+
+## J031 — registered final readout calibration after representation search
+
+After refinement run 36290460680, use ONLY that stage's mean-validation winner.
+No new optimizer steps: keep each seed's parameters and selected retrieval policy
+fixed, and test the existing prediction y_hat = W V + beta * predicted_shift.
+One common beta is selected across all three seeds from the predeclared sequence
+[1, .75, 1.25, .5, 1.5, .25, 2, 0]. Exact ties favor beta=1. Validation remains
+the ordinary mean Pearson Delta across all 82 rows; no response-strength weighting.
+Test truth is loaded only after scalar selection. The eight-value grid is fixed
+before the refinement stage's test scores are read. This is readout calibration,
+not a newly learned response encoder or an independent amplitude predictor.
+
+Require exact reconstruction of all parent predictions at beta=1, including the
+new key geometry and donor-only feature scale. A separate process reconstructs
+the full validation curve, selected scalar, and all six final prediction matrices.
+Record the parent snapshot and checkpoint/source hashes, calibration grid, curve,
+and output hashes. A common scalar does not use unseen observed control states.
+Report any gain separately from the trained-model gain, including final test PD.
+
+## J032 — retain completed controls after interrupted refinement
+
+Run 36290460680 passed 31 focused tests and completed all three control fits,
+reproducing teacher_soft from 36283211653. During the first teacher_two fit,
+the runner recorded KeyboardInterrupt and 'The operation was canceled'. The
+run stopped at 03:08:40Z; no numerical exception was recorded. The reason for
+the cancellation is not established. The original runner remains online.
+
+refinement_resume.json retains exactly the same sixteen candidates and budgets.
+Its three complete control fits are copied only after dataset/configuration,
+artifact-hash and complete-epoch checks, then the existing checkpoint/prediction
+parity gate is applied. Forty-five remaining fits are run; only the interrupted
+incomplete fit is repeated. Old files are not deleted or overwritten. The final
+readout calibration in J031 uses this successful continuation's validation winner,
+not an unverified partial result from the interrupted source.
+
+New tests reject altered prediction bytes and hash-consistent incomplete histories.
+Readout tests confirm exact beta=1 arithmetic, no mutation, shared-seed selection,
+tie handling, and invalid-input rejection. Local type preflight found and fixed
+the NumPy allow_pickle keyword ambiguity before dispatch; no objective changed.
