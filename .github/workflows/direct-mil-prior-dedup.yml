@@ -1,0 +1,42 @@
+name: Direct MIL prior deduplication
+on:
+  push:
+    branches: [experiment/direct-mil-dedup-20260927]
+    paths:
+      - .github/workflows/direct-mil-prior-dedup.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  dedup:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Require exact frozen three-seed replay and verify source receipts
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_prior_dedup prepare --out "$OUT"
+      - name: Build three declared FIT-only descriptors
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_prior_dedup build --out "$OUT"
+      - name: Train matched students and freeze TUNE selection
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_prior_dedup students --out "$OUT"
+      - name: Report every completed HOLD arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_prior_dedup evaluate --out "$OUT"
+      - name: Replay descriptor transforms and students in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_prior_dedup verify --out "$OUT"
+      - name: Publish hash-verified experiment
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_prior_dedup.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
