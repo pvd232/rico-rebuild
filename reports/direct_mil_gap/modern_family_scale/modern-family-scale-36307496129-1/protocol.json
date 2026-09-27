@@ -1,0 +1,50 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "changed": "Separate family similarity and its inference weight only; student queries/teacher/coefficients/control path fixed",
+  "descriptor_build_run": "36305782968",
+  "descriptor_sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+  "descriptor_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "5e683c9f8e97ccb00b8ee265e63c97c9b26fd91c02553f7907e64f7ed6d700c2",
+    "workspace": "rico_rebuild"
+  },
+  "fixed": "teacher keys, response basis/decoder/donors/targets, controls/ctrl19/gene shift, scoring, loss, training duration",
+  "github_run_id": "36307496129",
+  "rationale": "At canonical seed, current family logit std0.678 vs new144 std0.343 and new64 std0.521. Test nearest simple spread-matched weights8 and6, plus historical12. Fixed before scores.",
+  "reference": "response-aligned rebuilt current Family64 with original modern teacher; canonical HOLD0.588776314907619",
+  "selection": "mean TUNE across paired seeds; all HOLD after frozen configuration/prediction hashes",
+  "source_commit": "920ed32a42bbf59bd965ef98775f44e4a4b03b12",
+  "student_epoch": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "training_inference_alignment": "diagnostic inference-only test; prior training remains current family/weight4. Any winning setting requires aligned student confirmation before production adoption",
+  "variants": {
+    "current": {},
+    "family144_weight12": {
+      "family_weight": 12.0,
+      "frozen_student": true,
+      "similarity": true
+    },
+    "family144_weight8": {
+      "family_weight": 8.0,
+      "frozen_student": true,
+      "similarity": true
+    },
+    "family64_weight6": {
+      "family_weight": 6.0,
+      "frozen_student": true,
+      "similarity": true,
+      "similarity_rank": 64
+    }
+  },
+  "width_policy": "historical matched initialization: family-only uses256 input, copies first64/oldPPI weights with added80 family columns initially zero; interaction-only uses96 input; full176 retains canonical initial state"
+}

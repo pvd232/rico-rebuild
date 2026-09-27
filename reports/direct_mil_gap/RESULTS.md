@@ -1,5 +1,7 @@
 # Direct-MIL gap decomposition — measured results
 
+> September27 final continuation: [modern-source historical descriptor, teacher interaction, checkpoint/readout tests and selected strict candidate](MODERN_DESCRIPTOR_RESULTS.md). Full120-row table and source-to-prediction provenance are included.
+
 > September27 continuation: [resolved rebuilt-teacher regression](TEACHER_RESOLUTION_RESULTS.md), including all teacher-input interactions, paired teacher seeds and coordinate-frame diagnostics. Scores in that continuation use the adopted treated/control evaluation population.
 
 

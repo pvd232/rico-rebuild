@@ -1,0 +1,45 @@
+{
+  "FIT_only": true,
+  "GRN_observed_rows": 2057,
+  "HOLD_response_truth_accessed": false,
+  "RNA_FIT_completion_rows": 1051,
+  "RNA_observed_rows": 1558,
+  "TUNE_response_fitting": false,
+  "append_width": 32,
+  "descriptor_sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+  "family_width": 144,
+  "legality_changes": [
+    "FIT-only shared-response supervision, PCA, standardization, grouped ridge and missing-row completion",
+    "New annotation versions and physical PPI replace old annotation/STRING inputs",
+    "RNA rescue learns from the rebuilt FIT-only shared embedding, not the old FIT+TUNE shared checkpoint",
+    "Corrected 769-column sequence composite excludes the historical accidental extra GRN coordinate"
+  ],
+  "names": [
+    "shared_AG97",
+    "GO_PPI_ESM769",
+    "RNA128",
+    "PPI_Joung_source256",
+    "interaction256"
+  ],
+  "penalties": [
+    0.5,
+    0.75,
+    0.5,
+    0.75,
+    0.25
+  ],
+  "predicted_coefficient_rowcorr": {
+    "fit": 0.7028188617183411,
+    "tune": 0.5817463800167176
+  },
+  "ridge_scale": 20000.0,
+  "source_blocks_sha256": "baaeeef391129e854d13146a5b0dc7481599829df026eb2fbd361dd5d6bbad9d",
+  "total_student_width": 176,
+  "widths": [
+    97,
+    769,
+    128,
+    256,
+    256
+  ]
+}
