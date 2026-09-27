@@ -1,0 +1,35 @@
+name: Direct MIL crossfit restore and exact baseline
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-crossfit-restore.yml
+      - tools/direct_mil_crossfit_restore.py
+      - src/rico/experiments/direct_mil_crossfit_baseline.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  baseline:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Restore exact pinned baseline and modern source artifacts
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_crossfit_restore.py --out "$OUT"
+      - name: Replay all three selected students in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_baseline --out "$OUT"
+      - name: Persist verified receipts outside exhausted Actions artifact quota
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
