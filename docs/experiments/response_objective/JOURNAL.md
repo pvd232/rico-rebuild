@@ -905,3 +905,23 @@ canonical seed, achieved scores and the paired uncertainty qualification.
 The index represents three separate seed models and their mean scores, not a
 prediction ensemble. It is a research selection, not an update of production.
 Local compact receipts were checked against cloud manifest hashes before commit.
+
+## J036 — original-split lower-MSE and donor-key alignment registered
+
+User requests final replay on original 1427/357/273 and removal of donor Family64.
+Six configurations, each three seeds and 180 updates: exact original KL control,
+exact original lower-MSE control, response-only donors with KL or lower MSE,
+and the latest decoded-white response-only/soft-teacher design with KL or lower
+MSE. This is a fixed transfer panel, not a new hyperparameter sweep. Original
+prepared dataset is authenticated against dbbf82a696dff49c406840edcee90d6ffb12670addcac63450cba0855e9f4378
+from run36203989308. No expanded-trained checkpoint, response basis, Family64,
+control/shift predictor or donor bank is transferred to original HOLD.
+
+Per-coordinate key standardization, projection and teacher entropy calibration
+are fit on original FIT; multiplier1.4 is transferred as a design setting in the
+aligned pair. Lower MSE uses initial FIT gradient ratio0.1. Exact controls preserve
+historical coefficient arithmetic. Original TUNE selects checkpoints/policies;
+ranking is saved before original HOLD truth is loaded. A fixed beta=.75 readout
+is reported separately for aligned arms, not reselected on original validation.
+No production checkpoint is overwritten. The same query biological identity and
+measured donor values are preserved when donor-side Family64 is zeroed.

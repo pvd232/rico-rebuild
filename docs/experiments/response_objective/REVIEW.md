@@ -503,3 +503,21 @@ validation scores. Test truth is read after a persisted selection marker. The
 separate replay reconstructs the entire selection curve and six predictions.
 The calibration can improve the final prediction without improving donor learning;
 those outcomes must be reported separately. This is implementing-assistant review.
+
+## Original-split final replay — preflight review
+
+Implementing-assistant review: isolate a driver rather than mutate expanded
+input constants. Confirm disjoint original axes, exactly1427 donor values,
+absence of HOLD truth in training tensors and equality of removed query aliases.
+Discard inactive control-derived key bank from the derived dataset; only observed
+effect keys are consumed. Donor identity override uses the same shared bind,
+forward and prediction functions already covered by donor-key tests. Same-state
+FIT/TUNE five-term derivative ledger remains active for every epoch.
+Historical KL and low-MSE arms require exact weights, policy and predictions.
+New low-MSE weights use original FIT-only calibration after the representation
+change; do not reuse expanded numerical lambda. Readout beta=.75 is an explicitly
+fixed transferred secondary statistic, not an original-split optimization result.
+Test scoring follows persisted validation selection; verification replays all36
+matrices in a fresh process before immutable cloud publication. Preflight found a
+NumPy keyword-expansion stub conflict; the archival arbitrary-key call is typed
+explicitly without changing numerical computation. User draft files are untouched.
