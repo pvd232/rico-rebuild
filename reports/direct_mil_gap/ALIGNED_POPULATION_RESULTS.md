@@ -115,3 +115,8 @@ Old-population projected OT mean replay: maximum error 0.000005722046. Restored 
 - Rebuild protocol: [ALIGNED_POPULATION_PROTOCOL.md](ALIGNED_POPULATION_PROTOCOL.md).
 
 The fully aligned candidate is recorded separately from immutable earlier candidates. Its small mean-TUNE advantage does not establish a robust improvement, and the teacher-stage regression remains a measured unresolved problem. The original old student was a useful comparator, not carried into this newly trained response-path candidate.
+
+
+## Teacher checkpoint audit correction — 2026-09-27
+
+The actual frozen reference teacher used epoch 25; the full rebuild forced epoch 40. The original teacher function exactly reproduces the rebuilt epoch 40 state (max error 0.0), so no training-loop discrepancy was found. Matching teacher epoch 25 recovers +0.000307066 canonical HOLD, reaching 0.586701119, but remains below the Family64 reference. The reference is now confirmed at mean HOLD 0.588573651 over three seeds. TUNE selects rebuilt teacher 10, with mean TUNE 0.365223662 and mean HOLD 0.585017517. See [TEACHER_CHECKPOINT_RESULTS.md](TEACHER_CHECKPOINT_RESULTS.md) for all 15 comparisons, the checkpoint confound, and the remaining TUNE/HOLD disagreement.
