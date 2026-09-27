@@ -14,7 +14,7 @@ def digest(p):
 def main():
  p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);a=p.parse_args()
  assert os.environ.get('GITHUB_ACTIONS')=='true' and platform.node()=='mantra-rico-l4'
- a.out.mkdir(parents=True,exist_ok=True);provider=GcsProvider(ROOT,BUCKET);records=[]
+ a.out.mkdir(parents=True,exist_ok=True);ROOT.mkdir(parents=True,exist_ok=True);provider=GcsProvider(ROOT,BUCKET);records=[]
  for run,rev,folder in SOURCES:
   snap=GcsStageResultSnapshotRef(kind='gcs',bucket=BUCKET,prefix='viper',owner='pvd232',workspace='rico_rebuild',revision=rev)
   prefix='experiments/direct_mil_press_graph/'+run+'/'
