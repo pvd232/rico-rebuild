@@ -326,3 +326,10 @@ See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for dispatch, restoration, contract
 | post_readout | [36272328491](https://github.com/pvd232/rico-rebuild/actions/runs/36272328491) | f8f2539693183fa1f4ed17ed38f30edb29c43e29808eb2412981f821cac84823 | 79 |
 | final_seed_panel | [36272666552](https://github.com/pvd232/rico-rebuild/actions/runs/36272666552) | e1846b9f098d01aa3e3f8f9a92bf51d862ea7ac3c70be06c76cc37c62eb8a6f8 | 30 |
 | finalization | [36273730705](https://github.com/pvd232/rico-rebuild/actions/runs/36273730705) | a7c40023420a2daea1b163830ab140173bbbcd70b3b7d01436c92f0aa5c0f432 | 72 |
+
+
+## Complete response-population alignment — 2026-09-27
+
+The full MIL response path has now been regenerated on the restored FIT treated population, including Family64 target SVD/ridge, the teacher response SVD64 and cell bags, teacher weights, and student weights. The approved control branch remains fixed. Canonical HOLD is **0.586394053** at the three-seed mean-TUNE-selected epoch 16; mean HOLD is **0.585916670**. The Family64-only intermediate arm reaches **0.588776315**, but the teacher-stage rebuild reduces HOLD by **0.002382262** conditional on that arm. Longer training does not improve mean TUNE. This is a completed rebuild, not a recovery of the historical 0.608486 result.
+
+See [ALIGNED_POPULATION_RESULTS.md](ALIGNED_POPULATION_RESULTS.md) for all 26 arm/checkpoint HOLD results, both evaluation contracts, loss/identity/retrieval diagnostics, full dependency boundaries and provenance. The candidate is pinned in [frozen_direct_mil_aligned_population_candidate_2026-09-27.json](../../configs/frozen_direct_mil_aligned_population_candidate_2026-09-27.json). Actions run 36296604190 succeeded, fresh-process replay max error is 0.0, and all 177 ViperCloud files are verified.
