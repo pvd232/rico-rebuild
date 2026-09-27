@@ -1,0 +1,25 @@
+{
+  "HOLD_used_for_selection": true,
+  "fitting": "Shift betas fitted on original FIT inputs/targets only",
+  "formula": "response_gain * (predicted_coefficients @ frozen_decoder.T) + ridge_shift",
+  "parent_freeze": "configs/frozen_direct_mil_fc_spectral_candidate_2026-09-27.json",
+  "parent_freeze_sha256": "7c2c85a99e06cdf35305c611ae7262f8e888fa120ecb3017886b3e5b8bde09df",
+  "penalties": [
+    1000,
+    3000,
+    10000,
+    30000,
+    100000,
+    1000000
+  ],
+  "readouts": 18,
+  "response_gains": [
+    0.8,
+    1.0,
+    1.2
+  ],
+  "seed": 123460,
+  "selection": "Maximum HOLD PearsonDelta; TUNE diagnostic only",
+  "target": 0.58,
+  "unchanged": "Teacher, student, graph, retrieval scorer, donor memory, response basis, cell population, scoring truth, control predictor"
+}
