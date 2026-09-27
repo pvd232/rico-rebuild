@@ -30,12 +30,13 @@ def students(args):
                       'probe_teacher_keys': c.base.sha(keypath),
                       'probe_bags': c.base.sha(keypath.parent / 'bags.npz')}
     truth = {split: c.load(b.ROOT / 'labels' / (split + '.npz'))['gene_delta'] for split in ('fit', 'tune')}
-    s.SPECS[MODE] = ['teacher.cell_information.response_complement146']
+    s.SPECS[MODE] = {}
     rows = []
     for seed in (123461, 123462):
         model, history = s.train(data, MODE, seed, epochs=16)
         row = s.record(args, model, data, MODE, seed, truth, history)
-        row.update(teacher_checkpoint_sha256=pin['teacher']['checkpoint_sha256'],
+        row.update(changed_components=['teacher.cell_information.response_complement146'],
+                   teacher_checkpoint_sha256=pin['teacher']['checkpoint_sha256'],
                    teacher_keys_sha256=pin['teacher']['keys_sha256'])
         rows.append(row)
     c.write(args.out / 'tune_records.json', rows)
