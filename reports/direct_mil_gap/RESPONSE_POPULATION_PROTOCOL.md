@@ -48,3 +48,7 @@ FIT fitting only; TUNE selection only; no FIT+TUNE refit. A separate data-only p
 - Preserved original archived coefficients for baseline and population differences in the old basis. A newly fitted decoder always travels with newly encoded values.
 - Declared the small interaction set before HOLD; no descriptor or teacher reconstruction is hidden inside these arms.
 - Syntax validation is local only. All numerical parity checks and experiments execute on the authorized Actions runner.
+
+## Three-seed confirmation, declared after the canonical screen
+
+Canonical run36291627460 completed successfully with a TUNE improvement. Confirm the unchanged baseline, the rebuilt-basis frozen student, and the rebuilt-basis retrained student at seeds123461/123462, reusing seed123460 results. These two response recipes are the canonical TUNE leaders and differ only in whether the student is relearned. Keep all response arrays and hyperparameters fixed; do not rebuild the SVD for each student seed. Independently verify no-change training parity against each original frozen seed checkpoint. Select among this declared set by mean TUNE across all three seeds, freeze the ranking and prediction hashes, then evaluate additional-seed HOLD. No new parameter search and no descriptor or control fitting is permitted. This follow-up is a robustness comparison, not a new single-factor discovery sweep.
