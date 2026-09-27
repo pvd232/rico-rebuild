@@ -272,7 +272,7 @@ def forward_trace(
     folded = data.get("fold_donor_family") if split == "fit" else None
     assignment = data.get("query_fold_assignment") if folded is not None else None
     if folded is None:
-        key_family, key_response = data["family_fit"], key
+        key_family, key_response = data.get("donor_family_fit", data["family_fit"]), key
     else:
         key_family = folded.reshape(-1, 64)
         key_response = key.repeat(len(folded), 1)
@@ -379,7 +379,7 @@ def predict(
     folded = data.get("fold_donor_family") if split == "fit" else None
     assignment = data.get("query_fold_assignment") if folded is not None else None
     if folded is None:
-        keys = model(views(data["family_fit"], key))
+        keys = model(views(data.get("donor_family_fit", data["family_fit"]), key))
     else:
         keys = model(views(folded.reshape(-1, 64), key.repeat(len(folded), 1)))
     similarity = fold_similarity(queries, keys, assignment)

@@ -24,6 +24,7 @@ from rico.domain.asymmetric_hopfield import REGIMES, TOPKS
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 from rico.research.architecture_sweep.io import publish, read, sha, write
 
+from .key_geometry import KeyGeometry, build_key_geometry
 from .objectives import LossWeights, donor_reference, loss_terms
 from .paper_split_losses import (
     EXPANDED_DATA_SHA,
@@ -34,7 +35,7 @@ from .paper_split_losses import (
 )
 from .prediction_loss import KEY_SOURCE
 from .ranking_reversal import correlation
-from .study import forward_trace, load_data, predict, run_one
+from .study import array_sha, forward_trace, load_data, predict, run_one
 from .teacher_geometry import entropy, probabilities, teacher
 from .training_settings import TrainingSettings
 
@@ -49,6 +50,8 @@ class Candidate(BaseModel):
     deployment_ratio: float = Field(default=0, ge=0, le=10)
     key_scale: float = Field(default=1, ge=0, le=10)
     teacher_multiplier: float = Field(default=1, gt=0, le=4)
+    key_geometry: KeyGeometry = "coefficient_white"
+    donor_family_scale: float = Field(default=1, ge=0, le=4)
     query_weight_power: float = Field(default=0, ge=0, le=2)
     extended_retrieval: bool = False
     settings: TrainingSettings = TrainingSettings()
@@ -58,8 +61,21 @@ def bind(data: dict[str, Any], candidate: Candidate) -> dict[str, Any]:
     """Return a shallow copy with explicit transforms; never mutate frozen inputs."""
     local = dict(data)
     local["training_temperature"] = candidate.settings.training_temperature
+    key = data["keys"][KEY_SOURCE]
+    if candidate.key_geometry != "coefficient_white":
+        transformed, transform = build_key_geometry(
+            data["coefficient_fit"].cpu().numpy(),
+            data["decoder"].cpu().numpy(),
+            candidate.key_geometry,
+        )
+        key = torch.from_numpy(transformed).to(key.device)
+        local["key_transform_arrays"] = transform
     if candidate.key_scale != 1:
-        local["keys"] = {KEY_SOURCE: data["keys"][KEY_SOURCE] * candidate.key_scale}
+        key = key * candidate.key_scale
+    if candidate.key_scale != 1 or candidate.key_geometry != "coefficient_white":
+        local["keys"] = {KEY_SOURCE: key}
+    if candidate.donor_family_scale != 1:
+        local["donor_family_fit"] = data["family_fit"] * candidate.donor_family_scale
     if candidate.query_weight_power:
         strengths = data["truth_fit"].norm(dim=1)
         median = strengths.median().clamp_min(1e-8)
@@ -213,6 +229,17 @@ def run(out: Path, config_path: Path) -> None:
             local, base_refs, contract["temperature"], candidate.teacher_multiplier
         )
         weights, calibration[candidate.name] = calibrate(local, refs, candidate)
+        calibration[candidate.name]["key_bank_sha256"] = array_sha(
+            local["keys"][KEY_SOURCE].cpu().numpy()
+        )
+        if "key_transform_arrays" in local:
+            folder = out / "key_geometry"
+            folder.mkdir(exist_ok=True)
+            np.savez_compressed(
+                folder / (candidate.name + ".npz"),
+                key=local["keys"][KEY_SOURCE].cpu().numpy(),
+                **local["key_transform_arrays"],
+            )
         write(out / "loss_calibration.json", calibration)
         for seed in SEEDS:
             row = run_one(

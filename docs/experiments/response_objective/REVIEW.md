@@ -468,3 +468,22 @@ not reported macro metrics. The default branch remains byte-level replay-gated.
 Tests verify manual row-weighted KL, finite gradients, unweighted metric reporting,
 FIT-only construction and immutable donor tensors. The reference comparison and
 all final outputs are revalidated in a fresh process.
+
+### Soft-teacher/key refinement review
+
+Reviewed the existing uncommitted key_geometry/study/validation_search changes
+before registration. No matched-control coefficient is consumed. The decoded
+metric factor is constructed with eigenvalue square roots and satisfies L L.T=G;
+projecting C L therefore preserves full decoded centered-gene inner products
+before SVD truncation. Zero-variance dimensions have the declared epsilon floor.
+The default branch still reads the original frozen key bytes without recomputing
+SVD; a unit test separately verifies coefficient_white reproduces legacy keys.
+
+Donor identity overrides are consumed in both forward_trace and predict. A new
+forward-versus-prediction test checks numerical equality and separately inspects
+query/key slices, preventing the prior failure of modifying only one consumer.
+All added key transforms are fitted on FIT rows only and saved in provenance.
+Reference parity must reproduce teacher_soft from run 36283211653 in all seeds.
+The observer's same-state loss/gradient ledger and fresh-process replay remain
+mandatory. No default settings or production artifacts are modified by a trial.
+This is implementing-assistant code review, not independent external review.

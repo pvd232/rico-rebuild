@@ -779,3 +779,30 @@ FIT queries by clipped powers of FIT response norms while keeping all 1703 donor
 Every reported VAL/TEST metric remains unweighted on the same exact target lists.
 No table with changed row weights is passed off as increased validation PD.
 The same control must again replay exactly after the optional weighting branch.
+
+## J030 — completed lever search and registered refinement
+
+Run 36283211653 completed 36 fits (12 candidates, three seeds). Softer teacher
+(multiplier 1.4) wins by mean validation 0.637902021 versus control 0.637027549;
+its canonical/mean test scores are 0.591840579/0.589482310. Test scores were
+opened only after the stage ranking was frozen. Key scale 2 and training
+softmax temperature .065 also give small validation improvements separately.
+The completed run is pinned in Viper snapshot
+29b7fbc393febbcf7e19b9ec6b98a3852c9b0fe4aea50f3d35f431e263ea5543.
+
+Refinement is registered in refinement.json before fitting: 16 candidates,
+three seeds and 180 updates on the same frozen 1703/82/272 inputs. The control
+must exactly reproduce the preceding teacher_soft model, policy and predictions.
+Test labels cannot affect candidate ranking. Interventions: softer teachers,
+combinations with key scale/train temperature, small or ramped MSE, key geometry,
+donor-only identity weighting, and encoder dimensions. All reported validation
+means remain unweighted across all 82 targets, then averaged across three seeds.
+
+New key geometry uses ONLY observed FIT effect coefficients. Decoded keys use
+C L, where L L.T = B_center.T B_center, then uncentered FIT SVD64. Independent
+coordinate scaling is compared with common RMS scaling, keeping aggregate key
+energy comparable. These are training inputs, not replacement decoder values.
+The optional donor Family64 scale does not change query identities, donor gene
+values or shift estimates. No graph encoder or validation-label input is added.
+Each selected key projection, scale, model settings and epoch ledger is retained.
+This remains adaptive validation optimization on 82 repeatedly used targets.
