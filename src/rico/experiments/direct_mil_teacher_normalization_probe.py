@@ -10,20 +10,21 @@ from rico.experiments import direct_mil_modern_family_screen as s
 c=b.c;R=b.ROOT
 MODES=('sampled_valid_cells','historical_padding_inclusive')
 
-def teacher_model(cell_dim):
+def teacher_model(cell_dim,identity_dim=64):
  c.base.seed_all(123460);model=c.a.PrivilegedTeacher(64,128).to('cuda')
- if cell_dim!=64:
-  old=model.response_encoder[0]
-  with torch.random.fork_rng(devices=[]):replacement=torch.nn.Linear(cell_dim,old.out_features)
+ for module,width in ((model.response_encoder,cell_dim),(model.identity_query,identity_dim)):
+  if width==64:continue
+  old=module[0]
+  with torch.random.fork_rng(devices=[]):replacement=torch.nn.Linear(width,old.out_features)
   replacement=replacement.to('cuda')
   with torch.no_grad():
    replacement.weight.zero_();replacement.weight[:,:64].copy_(old.weight);replacement.bias.copy_(old.bias)
-  model.response_encoder[0]=replacement
+  module[0]=replacement
  return model
 
-def fit_teacher(bags,masks,out):
- out.mkdir(parents=True,exist_ok=True);a=c.load(R/'response_targets.npz');fam=c.load(R/'family.npz')['family_fit'];t=lambda x:torch.as_tensor(x,device='cuda')
- model=teacher_model(bags.shape[2]);opt=torch.optim.AdamW(model.parameters(),lr=c.base.LR,weight_decay=c.base.WD,fused=True)
+def fit_teacher(bags,masks,out,identity_override=None):
+ out.mkdir(parents=True,exist_ok=True);a=c.load(R/'response_targets.npz');fam=c.load(R/'family.npz')['family_fit'] if identity_override is None else identity_override;t=lambda x:torch.as_tensor(x,device='cuda')
+ model=teacher_model(bags.shape[2],fam.shape[1]);opt=torch.optim.AdamW(model.parameters(),lr=c.base.LR,weight_decay=c.base.WD,fused=True)
  identity=t(fam);bag=t(bags);mask=t(masks);coeff=t(a['rebuilt_fit']);mean=t(a['rebuilt_fit'].mean(0,keepdims=True));std=t(np.maximum(a['rebuilt_fit'].std(0,keepdims=True),1e-6));z=(coeff-mean)/std;decoder=t(a['decoder_rebuilt']);matched=t(a['matched_restored_fit']);n=len(coeff);rng=torch.Generator(device='cuda').manual_seed(123551);history=[]
  def forward():
   kk=[];pp=[]

@@ -59,6 +59,9 @@ def students(args):
  old=n.MODES;n.MODES=MODES
  try:n.students(args)
  finally:n.MODES=old
+ rows=c.panel.read_json(args.out/'tune_records.json')
+ for r in rows:r['changed_components']=['teacher.cell_information.'+r['variant']]
+ c.write(args.out/'tune_records.json',rows)
 
 def evaluate(args):n.evaluate(args)
 
