@@ -6,6 +6,8 @@ The unrestricted seven-arm panel originally selected direct control ridge by TUN
 
 Executed on the NVIDIA L4 through [Actions run 36280677658](https://github.com/pvd232/rico-rebuild/actions/runs/36280677658), commit `bffc447afa67d652189461c5a347297726039889`. No MIL retraining or local experiment occurred. The [protocol](CURRENT_READOUT_PROTOCOL.md) was committed before execution.
 
+**Response-population follow-up:** retaining the cluster predictor and retuned shift, rebuilding only the FIT response basis and donor values raises canonical HOLD to **0.587778635**; three-seed mean HOLD is **0.587511881**, a paired gain of **+0.002492376**. Mean TUNE selects the original student checkpoint over retraining. Family64, PPI112, teacher keys and ctrl19 remain fixed. See [the seven-arm decomposition and three-seed confirmation](RESPONSE_POPULATION_RESULTS.md).
+
 ## All seven arms
 
 Primary TUNE and HOLD use the same authorized population definition. The last column scores the identical predictions against the original current truth for continuity; selection uses primary TUNE only. Calibration fits the new population's FIT targets. Upstream coefficient targets, response basis, descriptors, teacher, memory and control-shift training targets remain frozen current inputs.
