@@ -38,3 +38,10 @@ Teacher training uses the original 40-epoch budget as a fixed endpoint. This avo
 Raw response expression read by the builder is FIT only. The historical H5AD download is opaque until FIT rows are selected. TUNE labels are used for diagnostics and checkpoint selection only; no FIT+TUNE refit. HOLD labels enter only a separate evaluation process after all predictions and TUNE rankings have been persisted. The already published immutable baseline replay is the sole pre-existing HOLD exception.
 
 Record source commit, Actions run ID, input hashes, teacher/student hashes, selected epoch, prediction hashes and Viper receipt. Require fresh-process byte parity of teacher keys and all saved predictions. All numerical execution occurs in GitHub Actions on mantra-rico-l4-regular-2.
+
+
+## Recovery from metadata serialization failure
+
+Run 36295964634 completed baseline replay, exact Family64 parity, and the full FIT response64/cell-matching reconstruction. Old OT projected means differed by at most 5.7220458984375e-6 and restored target means by 3.680586814880371e-6. It stopped before teacher training because two pandas string axes were saved as NumPy object arrays and the strict loader rejected them.
+
+The continuation pins the completed Family64 and bag artifact hashes, converts only those two known string axes to Unicode, verifies all numerical arrays are byte-identical, and reruns baseline replay. No numerical reconstruction is repeated or approximated. The continuation's provenance records both the builder commit/run and training commit/run. The original `prepare` and `build` entry points remain available for an entirely fresh reconstruction; future builds write the corrected Unicode axes directly.

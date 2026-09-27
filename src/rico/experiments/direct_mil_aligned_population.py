@@ -159,7 +159,7 @@ def response_cells(args, current, arrays):
     fitset=set(current['perts']['fit'].tolist())
     selected=np.flatnonzero(obs['gene'].astype(str).isin(fitset).to_numpy() & obs['qc_pass_minimal'].to_numpy(bool))
     assert len(selected)==202537
-    cellids=obs.index[selected].astype(str).to_numpy(); labels=obs.iloc[selected]['gene'].astype(str).to_numpy()
+    cellids=np.asarray(obs.index[selected],dtype=str); labels=np.asarray(obs.iloc[selected]['gene'],dtype=str)
     sl={str(c):i for i,c in enumerate(state['cell_ids'])}
     shared=np.array([sl.get(str(c),-1) for c in cellids]); missing=np.flatnonzero(shared<0)
     assert len(missing)==5386
@@ -301,6 +301,48 @@ def build(args):
     teacher(args,current,arrays,fam)
     write(args.out/'build_complete.json',{'source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID'],
           'files_sha256':{str(p.relative_to(args.out)):base.sha(p) for p in args.out.glob('*.npz')}})
+
+
+
+def resume(args):
+    """Reuse completed numerical construction; repair our own pinned metadata."""
+    readout.guard()
+    source=gap.ROOT/'36295964634-1'
+    expected={'family.npz':'e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8',
+              'response64_bags.npz':'990db9bef49a404c89b52117f60ab0adc9693ec472d61a7bd93f727dfdbc466d',
+              'response_targets.npz':TARGETS_HASH}
+    for name,digest in expected.items(): assert base.sha(source/name)==digest
+    shutil.copytree(source,args.out)
+    # Only this exact artifact was produced by the preceding audited Actions
+    # run. Its two pandas string axes were accidentally serialized as object
+    # arrays. Convert them once to Unicode; all numeric arrays remain exact.
+    with np.load(source/'response64_bags.npz',allow_pickle=True) as z:
+        numeric={}; converted={}
+        for name in z.files:
+            a=z[name]
+            if a.dtype.hasobject:
+                assert name in ('fit_cell_ids','fit_cell_labels')
+                assert all(isinstance(v,str) for v in a.ravel())
+                converted[name]=np.asarray(a,dtype=str)
+            else: numeric[name]=a
+    save(args.out/'response64_bags.npz',**numeric,**converted)
+    repaired=load(args.out/'response64_bags.npz')
+    for name,a in numeric.items(): np.testing.assert_array_equal(a,repaired[name])
+    original,current,_=pop.load_current(args)
+    gap.replay(argparse.Namespace(out=args.out/'baseline_resume'),original)
+    atlas=gap.ROOT/'truth_inputs/K562_essential_slim_log1p.h5ad'
+    expected_atlas='9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b'
+    assert base.sha(atlas)==expected_atlas
+    write(args.out/'resume_provenance.json',{'builder_run':'36295964634',
+        'builder_source_commit':'2588e2919d2a7e3b3755ebb2d38976e183a82885',
+        'source_artifact_hashes':expected,'repair':'Two cell-label arrays converted from object dtype to Unicode; all numerical arrays byte-identical',
+        'numeric_max_error':0.,'repaired_bags_sha256':base.sha(args.out/'response64_bags.npz'),
+        'current_control_atlas_sha256':expected_atlas,
+        'training_source_commit':os.environ['GITHUB_SHA'],'training_run':os.environ['GITHUB_RUN_ID']})
+    arrays=load(args.out/'response_targets.npz'); f=load(args.out/'family.npz')
+    teacher(args,current,arrays,{s:f['family_'+s] for s in SPLITS})
+    write(args.out/'build_complete.json',{'source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID'],
+        'upstream_builder_run':'36295964634','files_sha256':{str(p.relative_to(args.out)):base.sha(p) for p in args.out.glob('*.npz')}})
 
 
 def data_for(args,current,arrays,variant):
@@ -446,7 +488,7 @@ def verify(args):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('phase',choices=('prepare','build','students','evaluate','verify')); p.add_argument('--out',type=Path,required=True)
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('phase',choices=('prepare','build','resume','students','evaluate','verify')); p.add_argument('--out',type=Path,required=True)
     args=p.parse_args(); readout.guard()
     globals()[args.phase](args)
 

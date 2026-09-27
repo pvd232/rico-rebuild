@@ -26,10 +26,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - name: Restore hash-pinned data and frozen control artifacts
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population prepare --out "$OUT"
-      - name: Replay root and rebuild Family64, response64, FIT teacher bags and teacher
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population build --out "$OUT"
+      - name: Resume verified response features and train the teacher
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population resume --out "$OUT"
       - name: Retrain students and freeze three-seed TUNE selection
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population students --out "$OUT"
       - name: Report HOLD for every completed arm and checkpoint
