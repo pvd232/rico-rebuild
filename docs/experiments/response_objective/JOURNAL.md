@@ -1106,3 +1106,23 @@ Observed-source controls must reproduce the accepted weights, policies and
 predictions exactly. No automatic model promotion or cross-split partition
 migration. All arms and paired outcomes will be reported; primary artifacts
 are verified in Viper and compact receipts uploaded to GitHub.
+
+## J046 — frozen donor-source retest completed
+
+Actions36356509411 atd1c4cd5 completed18 fits and36 exact fresh-process prediction
+replays; all6 observed-source controls reproduce the frozen warmer models.
+Original mean TUNE/HOLD: observed .339678213/.569913020; matched controls
+.335696323/.565210673; identity-only .341614581/.568859686. Expanded mean VAL/TEST:
+observed .641199144/.595236871; matched controls .636163047/.588371499;
+identity-only .636771343/.589084452. Canonical original/expanded HOLD for observed
+is .569783742/.595914155, controls .563024455/.587748522, identity .568557476/.591193009.
+Observed beats both alternatives on test in all three seeds on both protocols.
+We do not promote identity-only on its small original-TUNE gain. No preset changed.
+The exact frozen numerical loss stays fixed within each split; per-source initial
+gradients are retained in loss_contract.json, not used to retune loss strength.
+
+Viper snapshot699b16d6a3b3d98f97928435a958f022318cfc4294db45388e5b6783748f8b83
+contains189 verified files. Native GitHub artifact10943849253 uploaded successfully;
+downloaded summary/verification hashes match Viper. Twenty-five L4 tests passed.
+Report:FROZEN_SOURCE_RETEST.md. Compact receipts:provenance/response_objective/
+frozen_source_retest/results/. Frozen recipe SHA256 remains6c0520e2fc1f25f8cf7b0115551ca9713d8fe4943c2ee29d79e3d57018e2345f.

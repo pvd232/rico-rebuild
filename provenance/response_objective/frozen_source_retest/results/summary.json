@@ -1,0 +1,1308 @@
+{
+  "automatic_promotion": false,
+  "cohorts": {
+    "expanded": {
+      "aggregate": [
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5959141545978965,
+          "mean_test_PD": 0.5952368711491661,
+          "mean_validation_PD": 0.6411991437029317,
+          "name": "observed_effect",
+          "selected_epochs": [
+            60,
+            40,
+            40
+          ],
+          "test_by_seed": [
+            0.5959141545978965,
+            0.5951767970406739,
+            0.5946196618089277
+          ],
+          "validation_by_seed": [
+            0.6432411656111364,
+            0.6367518622776678,
+            0.6436044032199908
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5911930086324461,
+          "mean_test_PD": 0.5890844521340269,
+          "mean_validation_PD": 0.636771343252673,
+          "name": "identity_only",
+          "selected_epochs": [
+            50,
+            80,
+            90
+          ],
+          "test_by_seed": [
+            0.5911930086324461,
+            0.5877758875166651,
+            0.5882844602529699
+          ],
+          "validation_by_seed": [
+            0.6388016388237209,
+            0.6351398814997515,
+            0.6363725094345467
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5877485215921934,
+          "mean_test_PD": 0.5883714985107286,
+          "mean_validation_PD": 0.6361630469225074,
+          "name": "matched_control",
+          "selected_epochs": [
+            70,
+            140,
+            80
+          ],
+          "test_by_seed": [
+            0.5877485215921934,
+            0.589019092881983,
+            0.5883468810580091
+          ],
+          "validation_by_seed": [
+            0.6366739350018522,
+            0.6358512816322455,
+            0.6359639241334243
+          ]
+        }
+      ],
+      "fits": 9,
+      "model_selection_test_access": false,
+      "rows": [
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "9362e8a3afd669c0dd2aba24ae61fa17ccb6c51a56997e7fe4bdee173f920a83",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "27ec81e92a068df113dd272627d9832d2447588645535b08bccf54db6866043c",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/expanded/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 60,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6432411670684814
+          },
+          "predictions_sha256": "9c1366b007904b825a9b7e04f984dbb9acf440f79aa7932538390d26c18d6dd1",
+          "seconds": 21.467605384001217,
+          "seed": 123457,
+          "source": "observed_effect",
+          "test_PD": 0.5959141545978965,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6432411656111364
+        },
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "af4b67c7edb1b9a0e4729455cb8b7924b2e804d51cff6352261faeb760eec6b7",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "004eaf86ac6ba4fbcf8f40a408b0a0fb8cda5a77d07697a5a16ee63b4573ff0b",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/expanded/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 40,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6367518305778503
+          },
+          "predictions_sha256": "0a4ff79772ca1dc1fca265f4e00a57bbd5d84a189601c20c51148ea243223c22",
+          "seconds": 20.453588958000182,
+          "seed": 123458,
+          "source": "observed_effect",
+          "test_PD": 0.5951767970406739,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6367518622776678
+        },
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "8fa2a32557c43ab89aa15d6cd8f6487857a17698aeb0dd70148ec7aaf9061f8d",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "173bebe215d200f5f4c72aba4669625e45750744177271cfc210845db1007d88",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/expanded/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 40,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6436043381690979
+          },
+          "predictions_sha256": "8afd3c0071706f8825d7f671772ec88019f5fab6fd289826c2f61b7974a621a2",
+          "seconds": 20.207870430000185,
+          "seed": 123459,
+          "source": "observed_effect",
+          "test_PD": 0.5946196618089277,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6436044032199908
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "1f06216dbe021ea545cf6bcc174747fedac72d452fc4e706ab4be533ff22135f",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "26d8623b139be05c1f07d88c158fe99dc118ff8d614cdad8de242af58187ef23",
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/expanded/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 70,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6366738677024841
+          },
+          "predictions_sha256": "3e28d8fce199fd9dac91749fb59877b7fa4f2e01be213bbe31fe2cc251df91f5",
+          "seconds": 21.480564730001788,
+          "seed": 123457,
+          "source": "matched_control",
+          "test_PD": 0.5877485215921934,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6366739350018522
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "9ded6bc31fa63870ed442d0c483c675e026b6aa69ac68fff7ece0b3025a9fc23",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "cab81967fa0c15f77c3d434d5545869dff406b6b5d784570f4542812bea42434",
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/expanded/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 140,
+            "regime": "fixed_040",
+            "topk": 1600,
+            "tune_PD": 0.635851263999939
+          },
+          "predictions_sha256": "eca063119346908972c1b70e7d9d5b7dc1269e72d0dc62d83c5957f5a26f44c5",
+          "seconds": 20.189556787001493,
+          "seed": 123458,
+          "source": "matched_control",
+          "test_PD": 0.589019092881983,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6358512816322455
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "3aa198fc840d9493d4843ab69b3e3afc83eb4bac32ac7bb457ef23d58aa38e01",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "6351fb41dd5437de16aad22f2b8b28571fd9117fad34705b4faf404862f97639",
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/expanded/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 80,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6359638571739197
+          },
+          "predictions_sha256": "9433b56188a94991b6cadd8e2ae1589b60ea3d8a8bc05c82eed20a667771aa0b",
+          "seconds": 20.127828346998285,
+          "seed": 123459,
+          "source": "matched_control",
+          "test_PD": 0.5883468810580091,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6359639241334243
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "d179aa957cc85456f9949020296b802697cd7ff69b4adca669cf00c03ec999d7",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "27b91207e14ccf16e690ca7d14680ae74055f934f281a0083873ff634045a825",
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/expanded/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 50,
+            "regime": "fixed_070",
+            "topk": 600,
+            "tune_PD": 0.6388015747070312
+          },
+          "predictions_sha256": "96a1a5bffa9eea4660555437aef707151210284544893ceff6a1924e2b76f6c7",
+          "seconds": 21.432882656998117,
+          "seed": 123457,
+          "source": "identity_only",
+          "test_PD": 0.5911930086324461,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6388016388237209
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "32e13c4097e6c8d1f41c2bfc2220ed86891f87a4303b7f5414f0ccaa88003d40",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "9bdb275a333901a0283c0c0f2fab1fc4328c6a9bb55f90a7d0a499436b964dac",
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/expanded/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 80,
+            "regime": "fixed_070",
+            "topk": 800,
+            "tune_PD": 0.6351398825645447
+          },
+          "predictions_sha256": "c896d7aa219c0a8515a4e9a4d3827b0a922e83547aa5644a16b9e78ed2175def",
+          "seconds": 20.146814700001414,
+          "seed": 123458,
+          "source": "identity_only",
+          "test_PD": 0.5877758875166651,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6351398814997515
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "a4e8b8c9d4589f79e700b3d0d71b1d7000a3d10838ad0280ea359135ae44e008",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "3e036684dd5d7bab1ae91e65846d120ef75659cad30d2f3a9c84111cd4fb0f83",
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/expanded/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 363.24571337811034
+          },
+          "policy": {
+            "epoch": 90,
+            "regime": "fixed_070",
+            "topk": 960,
+            "tune_PD": 0.636372447013855
+          },
+          "predictions_sha256": "959f2fbe512f0ea75532c80199f72b383291b0989aa6347974913c65f0f6f4ea",
+          "seconds": 20.138779438999336,
+          "seed": 123459,
+          "source": "identity_only",
+          "test_PD": 0.5882844602529699,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.6363725094345467
+        }
+      ],
+      "winner_by_validation": "observed_effect"
+    },
+    "original": {
+      "aggregate": [
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5685574756843913,
+          "mean_test_PD": 0.5688596858575785,
+          "mean_validation_PD": 0.34161458093553826,
+          "name": "identity_only",
+          "selected_epochs": [
+            30,
+            30,
+            30
+          ],
+          "test_by_seed": [
+            0.5685574756843913,
+            0.5696968450811658,
+            0.5683247368071783
+          ],
+          "validation_by_seed": [
+            0.34164798207291686,
+            0.34119743568192046,
+            0.3419983250517776
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5697837420832559,
+          "mean_test_PD": 0.569913020051079,
+          "mean_validation_PD": 0.3396782125637418,
+          "name": "observed_effect",
+          "selected_epochs": [
+            70,
+            80,
+            50
+          ],
+          "test_by_seed": [
+            0.5697837420832559,
+            0.5705047323776282,
+            0.5694505856923529
+          ],
+          "validation_by_seed": [
+            0.33999964323949433,
+            0.33850812593897506,
+            0.34052686851275604
+          ]
+        },
+        {
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "canonical_test_PD": 0.5630244549928399,
+          "mean_test_PD": 0.5652106729343833,
+          "mean_validation_PD": 0.33569632338679406,
+          "name": "matched_control",
+          "selected_epochs": [
+            150,
+            130,
+            130
+          ],
+          "test_by_seed": [
+            0.5630244549928399,
+            0.5674074661504424,
+            0.5652000976598678
+          ],
+          "validation_by_seed": [
+            0.33783411945884406,
+            0.3348561589368732,
+            0.3343986917646651
+          ]
+        }
+      ],
+      "fits": 9,
+      "model_selection_test_access": false,
+      "rows": [
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "a1ec57f4df5d06ee8d9f84f5409650b3da9c97d70aa798103722457a856fa203",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "0c3ee300b609606eab797eb25d36c756f8257dac2cad9341eb5a940df0366f63",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/original/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 70,
+            "regime": "fixed_055",
+            "topk": 600,
+            "tune_PD": 0.33999964594841003
+          },
+          "predictions_sha256": "7c166a4fa10beaf613b2b0ec2e619beefd1a114626aa8f645b3411928b0a4e36",
+          "seconds": 19.421696323002834,
+          "seed": 123457,
+          "source": "observed_effect",
+          "test_PD": 0.5697837420832559,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.33999964323949433
+        },
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "4de3ab6e70c1a25974835648228f18291f0f519482de4624fcebaec988ee0dd6",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "f60e81b7648ecf2b1cf09593fb1837d203462558c65ca38a4a625eb25e8e4dd4",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/original/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 80,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.33850812911987305
+          },
+          "predictions_sha256": "c076687cecba5ac97d567e06b11346046cd29c6cc4a73b4c2bb563912c342852",
+          "seconds": 18.61209940399931,
+          "seed": 123458,
+          "source": "observed_effect",
+          "test_PD": 0.5705047323776282,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.33850812593897506
+        },
+        {
+          "arm": "observed_effect",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "observed_effect",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "51120d72c98fb88679f34dd3443e22ee188c84876a02ef58277b05ebebf11e8c",
+          "donor_key_source": "observed_effect",
+          "epochs_sha256": "277eab4733ffd98031931c19be52dd5816b994dec7ac6343f446e60eef290cae",
+          "frozen_control_exact": true,
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/original/observed_effect",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 50,
+            "regime": "fixed_055",
+            "topk": 960,
+            "tune_PD": 0.34052687883377075
+          },
+          "predictions_sha256": "af0c43edafccce0568f624ac818dbefc6e87858ef3872057e06d810d424dfaaa",
+          "seconds": 18.471399561,
+          "seed": 123459,
+          "source": "observed_effect",
+          "test_PD": 0.5694505856923529,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.34052686851275604
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "9e7af75f65e392b764cb632f5e0f6777cb71104a7a738ab02b11da2828f69e66",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "276b1c0ffd2a2f02a0071f5d1e33751be87a5cb71b97ba7188dd4df99d633652",
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/original/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 150,
+            "regime": "fixed_055",
+            "topk": 800,
+            "tune_PD": 0.33783411979675293
+          },
+          "predictions_sha256": "1468fd27cce8b15aca494431f999e70108d9772c1444e66dd75ea886c09ed068",
+          "seconds": 19.265859677001572,
+          "seed": 123457,
+          "source": "matched_control",
+          "test_PD": 0.5630244549928399,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.33783411945884406
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "e950c893e85c0b98b885896cc53a580c6c6ce50671e6dfc3728e74298ad05e0a",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "20efdf81a1356aa9891840cb7e7c00ddc633d9c66ef3b4bcd06c77a2b217bed6",
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/original/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 130,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.33485615253448486
+          },
+          "predictions_sha256": "36fc126f71403b0cf474cb8aad255dfb6157df3cb4a163b26b6a89ca2e235c54",
+          "seconds": 18.64832051999838,
+          "seed": 123458,
+          "source": "matched_control",
+          "test_PD": 0.5674074661504424,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.3348561589368732
+        },
+        {
+          "arm": "matched_control",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 0.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "matched_control",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "8254c73eccf1f56868ac54b1850626296b904bae97fba50a120d86767638f835",
+          "donor_key_source": "matched_control",
+          "epochs_sha256": "a09b64c89d5fb4b802427e1b062a7068249db7ea107cb32e553811e2e6dda896",
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/original/matched_control",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 130,
+            "regime": "fixed_055",
+            "topk": 960,
+            "tune_PD": 0.33439871668815613
+          },
+          "predictions_sha256": "3b5a245c01cbf90ddb4000027311abcaab607d2fdc716ab62ec62ef6dffcb0d6",
+          "seconds": 18.589011852000112,
+          "seed": 123459,
+          "source": "matched_control",
+          "test_PD": 0.5652000976598678,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.3343986917646651
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "100f45a74d40b1aa3342a031e2a5ba9f5537daf28739e18efac120c9e80966e8",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "3f553f6dd438b76a4793619597fd27e16bf540ee80f4853ba3bcaf8af41ef0df",
+          "initial_parameters_sha256": "2882e480de245d49f50513f1924d5ff5ea1cae895801de3af3aef79220aa73ce",
+          "loss_id": "frozen-source-retest/original/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "adaptive_current",
+            "topk": 960,
+            "tune_PD": 0.3416479825973511
+          },
+          "predictions_sha256": "e1a8dd9a6d887ef4cbc1cf82c128eec6839cf7cf54e9ba05216136cfaed1812b",
+          "seconds": 19.292086814999493,
+          "seed": 123457,
+          "source": "identity_only",
+          "test_PD": 0.5685574756843913,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.34164798207291686
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "d148d2526d6f3029f8c97e210937a639b5e2315f5de0c3fb55921da498083acd",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "ed0c9cb6d72f498e61a4d89830e1aace64a1972c1837af267aea03073ca0525a",
+          "initial_parameters_sha256": "2984ad97b0d86a3f347a00f1d91a95ed3b11acaf12acf80bfc3183e10c67bd4a",
+          "loss_id": "frozen-source-retest/original/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "adaptive_current",
+            "topk": 960,
+            "tune_PD": 0.3411974310874939
+          },
+          "predictions_sha256": "fd736f895900ac35c0f8563612cf99cd933bb1219134f8bb6e0e80d64d6478b5",
+          "seconds": 18.582277841000177,
+          "seed": 123458,
+          "source": "identity_only",
+          "test_PD": 0.5696968450811658,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.34119743568192046
+        },
+        {
+          "arm": "identity_only",
+          "candidate": {
+            "correlation_ratio": 0.0,
+            "deployment_ratio": 0.0,
+            "donor_family_scale": 1.0,
+            "extended_retrieval": false,
+            "key_geometry": "decoded_white",
+            "key_scale": 1.0,
+            "mse_ratio": 0.1,
+            "name": "identity_only",
+            "query_weight_power": 0.0,
+            "settings": {
+              "epochs": 180,
+              "hidden_dim": 384,
+              "latent_dim": 128,
+              "learning_rate": 0.0002,
+              "mse_warmup_updates": 0,
+              "training_temperature": 0.065,
+              "weight_decay": 0.001
+            },
+            "teacher_multiplier": 1.4
+          },
+          "checkpoint_sha256": "7ea54d89e6f3706836625170f91de476b5d09547a5232f62b06c4daea0ad9d46",
+          "donor_key_source": "identity_only",
+          "epochs_sha256": "bcb4cda6ff68a15ef2cbcfd8e0f855c53ea094451143182f5f54e3624aa1d93e",
+          "initial_parameters_sha256": "84f0d3904f154845f50480ee89dc49748c2f481d586e0a090c59c03d425ad3cd",
+          "loss_id": "frozen-source-retest/original/identity_only",
+          "loss_weights": {
+            "coefficient_mse": 0.0,
+            "deployment_correlation": 0.0,
+            "donor_kl": 1.0,
+            "global_correlation": 0.0,
+            "matched_gene_mse": 402.59780088224966
+          },
+          "policy": {
+            "epoch": 30,
+            "regime": "adaptive_current",
+            "topk": 800,
+            "tune_PD": 0.3419983386993408
+          },
+          "predictions_sha256": "b42e910391aceb0faf41c59d1eb25f9e505f7cafeb6e782195aa8757d57fd775",
+          "seconds": 18.573543167000025,
+          "seed": 123459,
+          "source": "identity_only",
+          "test_PD": 0.5683247368071783,
+          "training_settings": {
+            "epochs": 180,
+            "hidden_dim": 384,
+            "latent_dim": 128,
+            "learning_rate": 0.0002,
+            "mse_warmup_updates": 0,
+            "training_temperature": 0.065,
+            "weight_decay": 0.001
+          },
+          "validation_PD": 0.3419983250517776
+        }
+      ],
+      "winner_by_validation": "identity_only"
+    }
+  },
+  "fits": 18
+}
