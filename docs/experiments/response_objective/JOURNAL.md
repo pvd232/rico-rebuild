@@ -846,3 +846,28 @@ New tests reject altered prediction bytes and hash-consistent incomplete histori
 Readout tests confirm exact beta=1 arithmetic, no mutation, shared-seed selection,
 tie handling, and invalid-input rejection. Local type preflight found and fixed
 the NumPy allow_pickle keyword ambiguity before dispatch; no objective changed.
+
+## J033 — refinement completed; final bounded combinations registered
+
+Continuation 36291130652 completed 48 seed/configuration fits, including three
+reused authenticated controls and 45 new fits. All 96 prediction matrices were
+replayed and 336 files pinned in snapshot cf04e742e6a325974a1b66732dc337245c33592611990183405c07718959c2e5.
+Mean-validation winner donor_response_only removes only donor Family64 while
+retaining observed-effect keys and query Family64. Mean VAL is 0.640351804,
+canonical TEST 0.590567815, mean TEST 0.589513085. Teacher remains multiplier1.4.
+Decoded-RMS keys and hidden width768 gave smaller independent validation gains.
+
+Readout run 36291187378 selected one common predicted-shift scale beta=.75,
+mean VAL 0.640503320, canonical TEST 0.590494474, mean TEST 0.589294670.
+Six predictions replayed; snapshot 0bd489ebcc1032f5165c62dfb9c1283c2be9f3239f1acbd2c4d415d249ba7ae2 has16 verified files.
+The scalar's small gain is readout calibration, not improved donor learning.
+
+final_combinations.json fixes seven candidates around the uncalibrated
+response-only donor winner: exact control, decoded RMS or white key geometry,
+hidden width768, MSE gradient ratios .03/.1, and decoded RMS with MSE .1.
+All three seeds,180 updates,1703/82/272 frozen input rows and targets unchanged.
+Selection uses three-seed mean validation only. Require exact control parity
+with 36291130652 donor_response_only before interpreting results. After this
+panel, apply the previously declared eight-value shift-scale calibration to
+its validation winner, then stop this optimization tranche and report. No
+further candidate generation from this panel's test results is authorized here.

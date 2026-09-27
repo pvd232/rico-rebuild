@@ -1,0 +1,53 @@
+{
+  "stage": "final_response_only_combinations",
+  "reference_run": "36291130652",
+  "reference_arm": "donor_response_only",
+  "selection_source": "preceding stage mean-validation winner only; no test ranking used",
+  "stopping_rule": "finish this bounded combination panel and scalar calibration, then report without another search expansion",
+  "candidates": [
+    {
+      "name": "control",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0
+    },
+    {
+      "name": "response_decoded_rms",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "key_geometry": "decoded_rms"
+    },
+    {
+      "name": "response_decoded_white",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "key_geometry": "decoded_white"
+    },
+    {
+      "name": "response_hidden_large",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "settings": {
+        "hidden_dim": 768
+      }
+    },
+    {
+      "name": "response_mse_003",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "mse_ratio": 0.03
+    },
+    {
+      "name": "response_mse_01",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "mse_ratio": 0.1
+    },
+    {
+      "name": "response_decoded_rms_mse01",
+      "teacher_multiplier": 1.4,
+      "donor_family_scale": 0.0,
+      "key_geometry": "decoded_rms",
+      "mse_ratio": 0.1
+    }
+  ]
+}
