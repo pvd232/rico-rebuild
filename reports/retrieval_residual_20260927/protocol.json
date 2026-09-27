@@ -1,0 +1,37 @@
+{
+  "arms": {
+    "family0_residual": [
+      0.0,
+      true
+    ],
+    "family0_retrieval": [
+      0.0,
+      false
+    ],
+    "family4_residual": [
+      4.0,
+      true
+    ],
+    "family4_retrieval": [
+      4.0,
+      false
+    ]
+  },
+  "correction": "concat(normalized_query128, FIT-standardized_retrieved210)->Linear128->SiLU->LayerNorm->Linear210; last layer zero; output multiplied by FIT coefficient std",
+  "ensembles_permitted": false,
+  "epochs": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "fixed": "Original scoring population, frozen teacher/keys, raw FIT values, input features, graph topology, decoder, response gain1.1, shift ridge1e6",
+  "loss": "L(final)+0.25*L(retrieved)+identity_cosine+0.01*mean(delta_z^2); L=MSE(raw_coeff)+0.2*(1-corr)",
+  "max_active_students": 1,
+  "optimizer": "Fresh AdamW; encoder LR1e-4, head and log-temperature LR1e-3; WD1e-4 except temperature0; batch128; clip5",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; preserve original go-forward until reviewed",
+  "self_exclusion": "FIT query excluded in retrieval and in pinned graph seeds",
+  "starting_student_sha256": "94d2bd79998f71c8b99e027709df8190d2f0bf2892219cde093ab1293d4b9c04",
+  "temperature": "0.2*exp(learned_offset), initialized at0.2 for every arm"
+}
