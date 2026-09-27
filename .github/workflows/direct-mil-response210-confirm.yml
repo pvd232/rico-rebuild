@@ -1,0 +1,39 @@
+name: Direct MIL response210 promoted seed confirmation
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-response210-confirm.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  confirmation:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/${{ github.run_id }}-${{ github.run_attempt }}
+      PARENT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36338248321-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirm the promoted teacher with two fixed student seeds
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm students --out "$OUT" --confirm "$PARENT"
+      - name: Report HOLD for the two frozen students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm evaluate --out "$OUT" --confirm "$PARENT"
+      - name: Replay predictions in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm verify --out "$OUT" --confirm "$PARENT"
+      - name: Pin verified seed confirmation
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_response210_confirm.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
