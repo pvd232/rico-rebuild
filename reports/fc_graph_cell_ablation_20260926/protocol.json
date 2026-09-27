@@ -1,0 +1,22 @@
+{
+  "arms": [
+    "fc_baseline",
+    "fc_graph_spectral",
+    "fc_graph_ppi112",
+    "fc_control_cells",
+    "fc_response_control_cells"
+  ],
+  "cell_change": "Control-program coefficients per selected FIT cell, alone or appended to response64",
+  "cell_default": "Response64",
+  "graph_change": "Same cosine top4/power.35/two-step operator; substitute exact frozen PPI112 node vectors for spectral-PPI vectors",
+  "graph_matching": "Identical graph/student initial state, batches and aligned objective; both use fixed F+C teacher keys",
+  "graph_student_input": "Original176 + learned graph64; graph and student trained jointly",
+  "heads": 4,
+  "scope": "Two separate ablations; graph-student and cell-control changes are not combined",
+  "seed": 123460,
+  "selection": "Freeze TUNE ranking before opening HOLD truth; earlier HOLD has been seen",
+  "student_epochs": 16,
+  "teacher_epochs": 40,
+  "teacher_identity": "F+C,128->256->128",
+  "teacher_selection": "Original FIT LOO rule"
+}
