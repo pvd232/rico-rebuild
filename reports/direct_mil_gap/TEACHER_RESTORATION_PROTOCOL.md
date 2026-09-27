@@ -47,3 +47,7 @@ Keep current deterministic constructor seeding and batch RNG across comparisons;
 After these fixed arms, confirm only the best TUNE-positive candidate on student seeds123461/123462 with its exact teacher frozen. Do not widen a negative branch. Report all HOLD scores, including negative arms. Three seeds refer to student initialization only, not independent teacher fits.
 
 Every numerical phase runs in GitHub Actions on mantra-rico-l4. FIT-only fitting=yes; FIT+TUNE refit=no; no HOLD responses enter fitting; freeze predictions before new-arm HOLD scoring. Keep source/Actions/Viper references, input and checkpoint hashes, per-term losses, identity/alignment and donor diagnostics. Preserve the old and adopted evaluation-truth scores separately.
+
+## Final constructor diagnostic
+
+After the nine fixed arms, the full coupled recipe was negative. Final implementation review identified a remaining deliberate difference: those comparisons shared the modern constructor and batch RNG. One additional diagnostic uses the historical cell-first constructor with all input columns randomly initialized under a clean seed123460, and the recorded historical batch seed123460. It uses the same reconstructed raw230/core124 inputs, historical loss and48 epochs. This closes the constructor/RNG explanation for the failed full-contract arm; it does not reproduce the student constructor-seeding bug. It was added after the original screen, not retroactively described as one of its nine predeclared arms. No further constructor grid is authorized by this protocol.

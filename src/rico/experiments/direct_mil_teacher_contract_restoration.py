@@ -10,6 +10,7 @@ from rico.config import ResponseBlockConfig
 from rico.domain.archive import response_blocks as blocks
 from rico.experiments import direct_mil_teacher_normalization_probe as n
 from rico.experiments import direct_mil_modern_family_screen as s
+from rico.experiments.direct_mil_gap_teacher import Teacher as HistoricalTeacher
 
 b, c, R = n.b, n.c, n.R
 PARENT = R.parent.parent / 'direct_mil_crossfit/36338248321-1'
@@ -28,6 +29,17 @@ JOINT = {
     'full_inputs_current10': ('historical230', 'core84_response40', 'current', 10),
     'full_contract48': ('historical230', 'core84_response40', 'historical', 48),
 }
+
+class HistoricalTeacherAdapter(HistoricalTeacher):
+    """Keep the historical cell-first constructor and adapt argument order only."""
+    def forward(self, query, bags, masks):
+        return super().forward(bags, masks, query)
+
+def make_teacher(cell_dim, query_dim, historical_init=False):
+    if historical_init:
+        c.base.seed_all(123460)
+        return HistoricalTeacherAdapter(cell_dim, query_dim).to('cuda')
+    return n.teacher_model(cell_dim, query_dim)
 
 def tensor(x):
     return torch.as_tensor(x, device='cuda')
@@ -182,11 +194,11 @@ def prepare(args):
         'scope': 'Exact promoted baseline replay; input-only preparation', 'source_commit': os.environ['GITHUB_SHA'], 'github_run_id': os.environ['GITHUB_RUN_ID']})
     print('CONTRACT_INPUTS_READY', orth_error, roundtrip_error, flush=True)
 
-def fit_teacher(folder, objective, epochs, check_epoch10=False):
+def fit_teacher(folder, objective, epochs, check_epoch10=False, historical_init=False):
     z = c.load(folder / 'bags.npz')
     q = c.load(folder / 'query.npz')['query']
     a = c.load(R / 'response_targets.npz')
-    model = n.teacher_model(z['bags'].shape[-1], q.shape[1])
+    model = make_teacher(z['bags'].shape[-1], q.shape[1], historical_init)
     opt = torch.optim.AdamW(model.parameters(), lr=c.base.LR, weight_decay=c.base.WD, fused=True)
     query, bags, masks = tensor(q), tensor(z['bags']), tensor(z['masks'])
     coeff = tensor(a['rebuilt_fit'])
@@ -194,7 +206,7 @@ def fit_teacher(folder, objective, epochs, check_epoch10=False):
     std = tensor(np.maximum(a['rebuilt_fit'].std(0, keepdims=True), 1e-6))
     target_z = (coeff - mean) / std
     decoder, matched = tensor(a['decoder_rebuilt']), tensor(a['matched_restored_fit'])
-    rng = torch.Generator(device='cuda').manual_seed(123551)
+    rng = torch.Generator(device='cuda').manual_seed(123460 if historical_init else 123551)
     history = []
     def infer():
         return torch.cat([model(query[j:j+256], bags[j:j+256], masks[j:j+256])[0]
@@ -256,7 +268,8 @@ def train_phase(args, specs):
         folder.mkdir(parents=True, exist_ok=False)
         os.link(inputs/(bag+'.npz'), folder/'bags.npz')
         os.link(inputs/(query+'.npz'), folder/'query.npz')
-        fit_teacher(folder, objective, epochs, check_epoch10=mode=='current_objective48')
+        historical_init = mode=='full_contract_clean_historical_rng'
+        fit_teacher(folder, objective, epochs, check_epoch10=mode=='current_objective48', historical_init=historical_init)
         data = data_for(folder)
         s.SPECS[mode] = {}
         model, history = s.train(data, mode, 123460)
@@ -264,6 +277,8 @@ def train_phase(args, specs):
         row.update(changed_components={'teacher_bag':bag, 'teacher_query':query, 'teacher_objective':objective, 'teacher_epochs':epochs},
                    teacher_checkpoint_sha256=c.base.sha(folder/'teacher.pt'), teacher_keys_sha256=c.base.sha(folder/'keys.npz'),
                    teacher_bags_sha256=c.base.sha(folder/'bags.npz'),teacher_query_sha256=c.base.sha(folder/'query.npz'))
+        if historical_init:
+            row['changed_components'].update(teacher_initialization='clean_historical_cell_first_constructor',teacher_batch_seed=123460)
         rows.append(row)
         c.write(args.out/'tune_records.json',rows)
     freeze(args.out, rows)
@@ -291,6 +306,9 @@ def joint(args):
     assert c.panel.read_json(parent/'teacher_verification.json')['verified']
     assert {r['variant'] for r in c.panel.read_json(parent/'results.json')} == set(SINGLE)
     train_phase(args, JOINT)
+
+def historical_rng(args):
+    train_phase(args, {'full_contract_clean_historical_rng': ('historical230','core84_response40','historical',48)})
 
 def evaluate(args):
     n.evaluate(args)
@@ -335,7 +353,7 @@ def verify(args):
         folder = parent/'teachers'/row['variant']
         z = c.load(folder/'bags.npz')
         q = c.load(folder/'query.npz')['query']
-        model = n.teacher_model(z['bags'].shape[-1],q.shape[1])
+        model = make_teacher(z['bags'].shape[-1],q.shape[1], row['variant']=='full_contract_clean_historical_rng')
         model.load_state_dict(torch.load(folder/'teacher.pt',map_location='cuda',weights_only=False)['state_dict'])
         model.eval()
         with torch.no_grad():
@@ -346,7 +364,7 @@ def verify(args):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('phase',choices=('prepare','single','joint','confirm','evaluate','verify'))
+    parser.add_argument('phase',choices=('prepare','single','joint','historical_rng','confirm','evaluate','verify'))
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--inputs')
     parser.add_argument('--confirm')

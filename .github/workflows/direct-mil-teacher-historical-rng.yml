@@ -1,0 +1,39 @@
+name: Direct MIL clean historical teacher constructor check
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-teacher-historical-rng.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  constructor:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/${{ github.run_id }}-${{ github.run_attempt }}
+      INPUTS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36340633240-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Fit the historical constructor and batch order with a clean deterministic seed
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration historical_rng --out "$OUT" --inputs "$INPUTS"
+      - name: Report HOLD after prediction freeze
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
+      - name: Fresh-process teacher and student replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration verify --out "$OUT"
+      - name: Pin verified constructor diagnostic
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_teacher_contract_restoration.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
