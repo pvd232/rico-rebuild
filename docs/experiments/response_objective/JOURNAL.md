@@ -704,3 +704,31 @@ Optional response-strength summaries use global-delta L2 quartiles fitted on
 released FIT, as descriptive diagnostics rather than selection inputs.
 Separately authenticate GEARS paper-era test memberships; neither equal counts
 nor common preprocessing establishes equality of perturbation identifiers.
+
+## J025 — released-733 KL+MSE variants completed
+
+Run 36280650981 at 98a9b1d completed nine 180-update fits and 18 exact prediction
+replays. KL controls reproduce the parent weights, policies and predictions.
+FIT-only gradient calibration produced lambda 481.9907208674 and 4819.9072086740.
+Released mean TEST PD is 0.580099113 (KL), 0.582431948 (lower MSE), 0.586053245
+(higher MSE); canonical TEST is 0.571789419, 0.575219694, 0.587819489 respectively.
+Each MSE variant improves all seeds on identical test targets. Higher MSE's mean
+benefit is concentrated in seed 123457; other seed gains are much smaller.
+Mean VAL is 0.633767286, 0.633718375, 0.631119866: KL remains validation-selected.
+This is not a test-based model promotion and not native paper-table evaluation.
+Viper verified snapshot: 3d64afc46c04af1f3819d0b90437a377549c73d80de8a70d40f28f4d60718fd7.
+Results and calibration are indexed in paper_splits/released_mse provenance.
+
+## J026 — GEARS published protocol and exact code-defined memberships
+
+Primary paper Fig.2 uses five splits; Supplementary Note10 uses 75% train+val,
+25% test, then 90/10 within train+val. Executing the authored DataSplitter at
+seed1 on released1087 genes exactly reproduces TxPert's entire 733/82/272 lists
+as gene sets. Applying the same code before five native vocabulary exclusions,
+on1092 genes, yields737/82/273; its TEST exactly equals original RICO HOLD273.
+Those two TEST sets intersect in79 genes. Seeds2..5 match neither complete set.
+The paper-repo and PyPI0.1.1 implementations agree for all10 universe/seed cases.
+These are confirmed reconstruction identities, not recovered original figure-run
+cache files. Preserve Note9's differing summary counts without silently fixing
+or using them to invent author membership. Full audit: GEARS_SPLITS.md and
+provenance/response_objective/gears_split_audit/ including executable replay.

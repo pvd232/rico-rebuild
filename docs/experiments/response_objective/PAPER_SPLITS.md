@@ -266,3 +266,33 @@ the cloud manifest before committing this report. Complete training traces, rebu
 inputs, weights and predictions are in the snapshot. Results, paired scores, all
 2,057 memberships and filter-source records are indexed under
 `provenance/response_objective/paper_splits/expanded_training/`.
+
+## KL plus MSE on released 733/82/272: completed
+
+Run 36280650981 at 98a9b1d used the frozen prepared inputs from 36274213230,
+not the expanded 1703-training dataset. All nine fits ran 180 updates; KL controls
+reproduced the prior trained weights, selected policies and predictions exactly.
+The existing FIT-only initial parameter-gradient calibration gave MSE weights
+481.9907208674 and 4819.9072086740. They make the initial canonical FIT MSE gradient
+10% or 100% of KL's norm, respectively, and remain fixed across seeds and epochs.
+These are the same calibration recipes as before, not the old numerical lambdas.
+
+| Loss | Mean VAL PD | Canonical TEST PD | Mean TEST PD | Mean TEST change |
+|---|---:|---:|---:|---:|
+| KL-only | 0.633767286 | 0.571789419 | 0.580099113 | reference |
+| KL + lower MSE | 0.633718375 | 0.575219694 | 0.582431948 | +0.002332835 |
+| KL + higher MSE | 0.631119866 | 0.587819489 | 0.586053245 | +0.005954132 |
+
+All three seeds improve TEST for each MSE strength. Higher-MSE seed improvements
+are +0.016030070, +0.000179900, +0.001652425; the canonical seed dominates its mean.
+Lower-MSE seed gains are +0.003430275, +0.002055244, +0.001512985.
+The lower/higher terms improve seed-averaged per-perturbation TEST PD for 183/272
+and 157/272 targets. Conditional paired-bootstrap intervals are respectively
+[+0.001571086, +0.003178965] and [+0.002919325, +0.008984480]. These condition on
+the fitted models and do not measure all future-seed or adaptive-research uncertainty.
+Validation still ranks KL-only first; lower MSE is nearly tied, higher MSE is worse.
+Thus TEST gains are reported outcomes, not justification for selecting by TEST.
+All 18 selected VAL/TEST matrices replayed exactly. Viper snapshot:
+`3d64afc46c04af1f3819d0b90437a377549c73d80de8a70d40f28f4d60718fd7`.
+Receipts: `provenance/response_objective/paper_splits/released_mse/`.
+Both arms retain RICO CP10K/global-control scoring, not native paper-table scoring.

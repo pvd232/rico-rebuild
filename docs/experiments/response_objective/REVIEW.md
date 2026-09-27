@@ -427,3 +427,19 @@ size, altered control weights/policy, and nonzero paired differences for a noop.
 Local scoped Ruff/Pyright and 23 split/objective tests passed. Independent replay
 and original-L4 checks remain in the Actions gate. Review is by implementing
 assistant, not a claim of independent human/second-agent approval.
+
+### Completed released-loss and GEARS membership review
+
+Run 36280650981 passed the scoped checks, restored the prior KL control exactly,
+and replayed all 18 prediction matrices in a fresh process. All loss variants use
+the same immutable 733-row donor library and observed-response-derived keys.
+Validation ranking is retained even though TEST favors added MSE. The result is
+not selected or described as the expanded 1703-donor model.
+
+The GEARS comparison executes the inspected authored splitter rather than a
+handwritten surrogate and cross-checks both pinned implementations on 10 cases.
+Native condition labels require suffix normalization before comparing gene names;
+the initial audit assertion caught this boundary and was corrected without
+relaxing membership assertions. Published split proportions, later reproduction
+code, actual TxPert manifests and original figure caches are explicitly distinct.
+No recovered-paper-cache claim is made from a seed or equal cardinalities alone.
