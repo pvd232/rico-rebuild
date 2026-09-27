@@ -1,5 +1,7 @@
 # Learned unique-source fusion: completed closeout
 
+> Subsequent user-requested probe: [release or replace ridge and use direct cosine similarity](PROJECTION_PROBE_RESULTS.md). Eight new completed results; no promotion.
+
 The requested shared-identity and learned-similarity trial is complete. **No promotion.** The exact fusion reference replays at **0.588050241 HOLD**. The strongest TUNE-ranked eligible new arm reaches **0.580412382 HOLD / 0.355360828 TUNE**, a **−0.007637859** HOLD change. Its encoder is frozen and its learned diagonal similarity uses the physical-PPI coordinates. Actual joint encoder/student/similarity fine-tuning was tested separately and reached **0.573482385 HOLD** at its best TUNE checkpoint (+2 epochs).
 
 These are material regressions, not a decision based on tiny TUNE differences. The previous frozen PPI-source candidate remains **0.590255683 canonical HOLD / 0.590032063 three-student-seed mean**. No production configuration was changed. The simpler Family64+PPI112 fallback remains archived at **0.588776315 canonical / 0.588573651 three-seed mean**; it was not newly replayed or silently promoted in this tranche. Its known separate teacher-conditioning and duplicated-PPI paths remain qualifications.

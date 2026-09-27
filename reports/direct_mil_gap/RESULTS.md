@@ -1,5 +1,7 @@
 # Direct-MIL gap decomposition — measured results
 
+> Projection-release follow-up: [all eight plain-cosine and matched fixed/unfrozen/nonlinear results](PROJECTION_PROBE_RESULTS.md). At16 epochs HOLD is **0.568013 / 0.554942 / 0.539274**. Fixed/unfrozen start identically; all replays pass at0.0. No promotion.
+
 > Learned-fusion closeout: [all 18 new arms, actual joint encoder fine-tuning, the corrected learned similarity head and exact replay](FUSION_CLOSEOUT_RESULTS.md). No promotion: strongest eligible TUNE arm HOLD **0.580412382**, versus exactly replayed fusion **0.588050241** and previous frozen **0.590255683**. The old fusion result still depended on separate Family64 similarity.
 
 > Shared-identity migration: [all 16 new arms, verified source ownership, actual TxPert operator checks and consumer decomposition](IDENTITY_MIGRATION_RESULTS.md). No promotion: final aligned clean HOLD **0.564601836** versus frozen **0.590255683**. The main measured regression is biological donor similarity; teacher-only HOLD is **0.590482631**.
