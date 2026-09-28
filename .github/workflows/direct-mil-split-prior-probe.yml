@@ -1,9 +1,15 @@
 name: Direct MIL intact interactions and non-interaction prior ablations
 on:
-  push:
-    branches: [experiment/direct-mil-identity-20260927]
-    paths: [.github/workflows/direct-mil-split-prior-probe.yml]
   workflow_dispatch:
+    inputs:
+      modes:
+        description: Comma-separated prior probe modes
+        required: true
+        default: split_balanced_learned,split_go_learned,split_domain_learned,split_reactome_learned
+      confirm:
+        description: Confirm base and GO over three seeds
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -14,6 +20,8 @@ jobs:
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 25
     env:
+      CONFIRM_SEEDS: ${{ inputs.confirm }}
+      SPLIT_PRIOR_MODES: ${{ inputs.modes }}
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
       OPENBLAS_NUM_THREADS: '1'
@@ -57,6 +65,7 @@ jobs:
             ${{ env.OUT }}/identity_contract.json
             ${{ env.OUT }}/source_registry.json
             ${{ env.OUT }}/sequence_source_receipts.json
+            ${{ env.OUT }}/annotation_source_receipts.json
             ${{ env.OUT }}/initialization_checks/*.json
             ${{ env.OUT }}/family_builder_replay.json
             ${{ env.OUT }}/selected_root_replay.json
