@@ -17,4 +17,4 @@ Use [fresh_candidate.json](fresh_candidate.json) for an unambiguous source/check
 
 Source:e716f052e10e7a2c01cd49796afc33a4068e1b12. Run36364079584 succeeded. All25checkpoints, FIT probabilities/query targets/hints/scales and initializations replayed exactly; loss and every parameter gradient matched the previous implementation when hint weight was zero. Forward hooks changed no predictions. All165cloud files verified; revision:4d3d704918dfd053ec0be392ff3f8f0d843c23e4cae500164a30bf7a70a3d617.
 
-The recipe is now being checked under a different fresh initialization, with epoch96 fixed in advance. Same development HOLD population, not an independent test. No ensembles; original freeze/pointer unchanged.
+The fixed-recipe second initialization reached HOLD0.579167195 at epoch96, below0.58. Initialization sensitivity remains; a final paired stronger-hint continuation is being evaluated. Same development HOLD population, not an independent test. No ensembles; original freeze/pointer unchanged.

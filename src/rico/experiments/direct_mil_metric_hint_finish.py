@@ -1,0 +1,319 @@
+"""Paired stronger-hint continuation of two independently initialized models."""
+from __future__ import annotations
+
+import argparse
+import platform
+import shutil
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from rico.experiments import direct_mil_metric_hint_confirm as confirmation
+
+hint = confirmation.hint
+broad, aligned, fresh, kl, metric = hint.broad, hint.aligned, hint.fresh, hint.kl, hint.metric
+parent, base, prior, panel = hint.parent, hint.base, hint.prior, hint.panel
+SEED, GAIN, PENALTY = hint.SEED, hint.GAIN, hint.PENALTY
+make_model = confirmation.make_model
+capture, oracle_targets, hint_loss, loss_terms = hint.capture, hint.oracle_targets, hint.hint_loss, hint.loss_terms
+BASE_CONFIG = hint.BASE_CONFIG
+EPOCHS = (8, 16, 32, 64)
+PREVIOUS = base.EXP / "metric_hint_fresh/36364079584-1"
+ARMS = {
+    "seed1_hints10": dict(continued=True, hint_weight=10., lr=.0003, architecture="dense_orthogonal",
+        origin="metric_hint_fresh/36364079584-1", path="training_states/fresh_hints1_e96.pt", config="fresh_hints1_e96", report="metric_hint_fresh_20260927"),
+    "seed2_hints10": dict(continued=True, hint_weight=10., lr=.0003, architecture="dense_orthogonal_seed2",
+        origin="metric_hint_confirm/36364657948-1", path="training_states/fresh_hints1_seed2_e96.pt", config="fresh_hints1_seed2_e96", report="metric_hint_confirm_20260927"),
+}
+EXPECTED_CHECKPOINTS = 11
+
+
+def run(out):
+    out.mkdir(parents=True, exist_ok=False)
+    for name in ("checkpoints", "predictions", "training_states"):
+        (out / name).mkdir()
+    policy = panel.read_json(Path("configs/direct_mil_architecture_policy.json"))
+    if policy["ensembles_permitted"] or policy["max_active_students"] != 1:
+        raise RuntimeError("Single-model policy mismatch")
+    context, graph, truth, shifts, decoder = parent.setup(out)
+    fresh.compare_previous(context, out)
+    if base.sha(Path(hint.__file__)) != base.sha(PREVIOUS / "code/src/rico/experiments/direct_mil_metric_hint_fresh.py"):
+        raise RuntimeError("Hint objective source changed")
+    origins = {}
+    for label, config in ARMS.items():
+        origin = base.EXP / config["origin"]
+        manifest = panel.read_json(origin / "model_manifest.json")
+        if manifest != panel.read_json(Path("reports") / config["report"] / "model_manifest.json"):
+            raise RuntimeError("Origin differs from committed receipt")
+        path = origin / config["path"]
+        if base.sha(path) != manifest["files_sha256"][config["path"]]:
+            raise RuntimeError("Origin optimizer checkpoint drift")
+        target = "resume_" + label + ".pt"
+        shutil.copyfile(path, out / target)
+        result = panel.read_json(origin / "results.json")
+        row = next(r for r in result["rows"] if r["config"] == config["config"])
+        origins[label] = dict(origin=config["origin"], checkpoint=config["path"], local_path=target,
+                              sha256=base.sha(path), metrics=row)
+    base.write_json(out / "continuation_origins.json", origins)
+    for name in ("results.json", "runner_verification.json", "cloud_results.ref.json"):
+        shutil.copyfile(PREVIOUS / name, out / ("hint_control_" + name))
+    second_origin = base.EXP / ARMS["seed2_hints10"]["origin"]
+    shutil.copyfile(second_origin / "confirmation_initial_state.pt", out / "confirmation_initial_state.pt")
+    initial = torch.load(out / "parent_student.pt", map_location="cpu", weights_only=True)["state_dict"]
+    frozen = make_model(context, "frozen", "warm", initial).eval()
+    targets, hints, hint_scales = oracle_targets(frozen, context, graph)
+    bank = kl.reference_bank(frozen, context, graph)
+    torch.save(parent.cpu_tree(targets), out / "fit_oracle_targets.pt")
+    torch.save(parent.cpu_tree(hints), out / "fit_oracle_hints.pt")
+    torch.save(parent.cpu_tree(hint_scales), out / "fit_hint_scales.pt")
+    torch.save(parent.cpu_tree(bank), out / "fit_kl_reference.pt")
+    scales = torch.load(PREVIOUS / "fit_augmentation_scales.pt", map_location=context["memory"].device, weights_only=True)
+    shutil.copyfile(PREVIOUS / "fit_augmentation_scales.pt", out / "fit_augmentation_scales.pt")
+    with torch.no_grad():
+        baseline_weights = {s: frozen(context, graph, s, torch.arange(len(context["features"][s]), device=context["memory"].device))["weights"] for s in ("tune", "hold")}
+    np.savez_compressed(out / "baseline_weights.npz", **{s: v.cpu().numpy() for s, v in baseline_weights.items()})
+    base.write_json(out / "protocol.json", {
+        "arms": ARMS, "phase_checkpoints": [0, *EPOCHS], "phase_epochs": 64, "total_epochs": 160,
+        "continuation": "Restore each fresh model's epoch96 weights, AdamW moments and both RNGs; never restore the historical trained predictor into the learner",
+        "changed": "Hint weight1 to10; continuation LR3e-4 for32epochs then1e-4 for32epochs",
+        "unchanged": "Query/KL losses, five normalized hints, broad1 FIT augmentation, inputs, readout and frozen training oracle",
+        "rationale": "Second initialization scored0.579167. FIT-only coverage diagnosis found full-rank blocks and no near-constant feature coordinates, so augmentation is unchanged. Test whether stronger function matching reduces initialization sensitivity.",
+        "comparison_endpoint": "Both seeds at absolute epoch160; intermediate checkpoints are diagnostic",
+        "training_data": "FIT only, no HOLD/TUNE inputs in optimizer steps",
+        "scope": "Two trajectories originally initialized fresh, with a fixed response teacher/upstream and old-predictor distillation supervision; single models, no ensemble",
+        "optimizer": "Existing AdamW moments retained, encoder WD1e-4 scorer WD0, real batch128, clip5",
+        "selection": "Adaptive HOLD development experiment; original freeze unchanged"})
+    rows, records, errors, history, training_files = [], [], {}, [], []
+    original = fresh.checkpoint(out, frozen, context, graph, truth, shifts, decoder, baseline_weights,
+                                "frozen", "frozen", "warm", 0., 0, records, rows)
+    metric.check(errors, "parent/hold", rows[0]["hold_PD"], metric.CANONICAL_HOLD, 2e-6)
+    for split in ("tune", "hold"):
+        with np.load(parent.PARENT / "selected" / (split + ".npz"), allow_pickle=False) as saved:
+            for field in ("coefficients", "gene_delta"):
+                metric.check(errors, "parent/" + split + "/" + field, original[split][field], saved[field], 2e-6)
+    for architecture, filename in (("dense", "fresh_initial_state.pt"), ("dense_orthogonal", "orthogonal_initial_state.pt")):
+        model = make_model(context, architecture, "fresh")
+        actual = parent.cpu_tree(model.state_dict())
+        previous = torch.load(PREVIOUS / filename, map_location="cpu", weights_only=True)
+        if actual.keys() != previous.keys() or any(not torch.equal(actual[name], previous[name]) for name in actual):
+            raise RuntimeError("Fresh initialization differs from previous panel")
+        torch.save(actual, out / filename)
+    model = make_model(context, "dense_orthogonal", "fresh")
+    idx = torch.arange(128, device=context["memory"].device)
+    with capture(model.encoder) as captured:
+        with_hooks = model(context, graph, "fit", idx, exclude_self=True)
+    without_hooks = model(context, graph, "fit", idx, exclude_self=True)
+    metric.check(errors, "hooks/prediction_parity", with_hooks["coefficients"].detach().cpu().numpy(), without_hooks["coefficients"].detach().cpu().numpy(), 0.)
+    noise_a = torch.Generator(device=context["memory"].device).manual_seed(SEED + 620)
+    noise_b = torch.Generator(device=context["memory"].device).manual_seed(SEED + 620)
+    previous_loss, _, _ = broad.loss_terms(model, frozen, context, graph, idx, targets, scales, noise_a, BASE_CONFIG, 97)
+    current_loss, _ = loss_terms(model, frozen, context, graph, idx, targets, hints, hint_scales, scales, noise_b, 0.)
+    metric.check(errors, "continuation/loss_parity", current_loss.detach().cpu().numpy(), previous_loss.detach().cpu().numpy(), 1e-12)
+    parameters = list(model.named_parameters())
+    old_grad = torch.autograd.grad(previous_loss, [p for _, p in parameters], allow_unused=True)
+    new_grad = torch.autograd.grad(current_loss, [p for _, p in parameters], allow_unused=True)
+    for (name, _), left, right in zip(parameters, old_grad, new_grad, strict=True):
+        if left is None or right is None:
+            if left is not None or right is not None:
+                raise RuntimeError("Continuation gradient path mismatch: " + name)
+        else:
+            metric.check(errors, "continuation/gradient/" + name, left.cpu().numpy(), right.cpu().numpy(), 1e-6)
+    hint_only = hint_loss(captured, {name: value[idx] for name, value in hints.items()}, hint_scales)
+    hint_only.backward()
+    gradients = {"encoder": metric.gradient_norm(model.encoder.parameters()), "gnn_message": metric.gradient_norm(model.encoder.msg.parameters()),
+                 "genept": metric.gradient_norm(model.encoder.text_projection.parameters()), "mixing": metric.gradient_norm([model.encoder.alpha_logit])}
+    if any(p.grad is not None for p in frozen.parameters()):
+        raise RuntimeError("Oracle received gradients")
+    base.write_json(out / "preflight.json", {"errors": errors, "hint_gradient_norms": gradients,
+        "targets_detached": True, "fresh_initialization_matches_previous": True,
+        "continuation_sha256": {label: value["sha256"] for label, value in origins.items()}})
+    del model, with_hooks, without_hooks, previous_loss, current_loss, hint_only
+    for label, config in ARMS.items():
+        model = make_model(context, config["architecture"], "fresh")
+        scorer = [p for name, p in model.named_parameters() if not name.startswith("encoder.")]
+        optimizer = torch.optim.AdamW([
+            {"params": model.encoder.parameters(), "lr": config["lr"], "weight_decay": .0001},
+            {"params": scorer, "lr": config["lr"], "weight_decay": 0.}], fused=True)
+        shuffle = torch.Generator(device=context["memory"].device).manual_seed(SEED + 29)
+        noise = torch.Generator(device=context["memory"].device).manual_seed(SEED + 620)
+        offset = 96 if config["continued"] else 0
+        if config["continued"]:
+            # Freshly load each branch so Adam moment tensors cannot be shared
+            # and mutated by the preceding continuation branch.
+            resume = torch.load(out / origins[label]["local_path"], map_location=context["memory"].device, weights_only=True)
+            model.load_state_dict(resume["model"])
+            optimizer.load_state_dict(resume["optimizer"])
+            shuffle.set_state(resume["shuffle_state"].cpu())
+            noise.set_state(resume["noise_state"].cpu())
+        fresh.checkpoint(out, model, context, graph, truth, shifts, decoder, baseline_weights,
+                         label, config["architecture"], "fresh", 1., offset, records, rows)
+        rows[-1].update(starting_student_epochs=offset, phase_epochs=0, hint_weight=config["hint_weight"])
+        if config["continued"]:
+            previous_row = origins[label]["metrics"]
+            metric.check(errors, "continuation/" + label, rows[-1]["hold_PD"], previous_row["hold_PD"], 1e-12)
+        for phase_epoch in range(1, 65):
+            lr = .0003 if phase_epoch <= 32 else .0001
+            for group in optimizer.param_groups:
+                group["lr"] = lr
+            order = torch.randperm(len(context["memory"]), generator=shuffle, device=context["memory"].device)
+            model.train()
+            sums, count = np.zeros(7, np.float64), 0
+            for start in range(0, len(order), 128):
+                idx = order[start:start + 128]
+                loss, terms = loss_terms(model, frozen, context, graph, idx, targets, hints, hint_scales, scales, noise, config["hint_weight"])
+                if not torch.isfinite(loss) or float(terms["donor_kl"].detach()) < -1e-10:
+                    raise RuntimeError("Nonfinite loss or invalid KL")
+                optimizer.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
+                optimizer.step()
+                sums += len(idx) * np.asarray([float(loss.detach())] + [float(v.detach()) for v in terms.values()])
+                count += len(idx)
+            epoch = offset + phase_epoch
+            history.append({"arm": label, "epoch": epoch, "phase_epoch": phase_epoch, "lr": lr, "hint_weight": config["hint_weight"],
+                **dict(zip(("total", "identity", "donor_kl", "augmentation_identity", "augmentation_kl", "real_hint", "augmentation_hint"), (sums / count).tolist(), strict=True))})
+            if phase_epoch in EPOCHS:
+                fresh.checkpoint(out, model, context, graph, truth, shifts, decoder, baseline_weights,
+                                 label, config["architecture"], "fresh", 1., epoch, records, rows)
+                rows[-1].update(starting_student_epochs=offset, phase_epochs=phase_epoch, hint_weight=config["hint_weight"])
+                path = "training_states/" + label + "_e" + str(epoch) + ".pt"
+                torch.save({"model": parent.cpu_tree(model.state_dict()), "optimizer": optimizer.state_dict(), "epoch": epoch,
+                            "shuffle_state": shuffle.get_state(), "noise_state": noise.get_state(), "arm": label}, out / path)
+                training_files.append(path)
+                base.write_json(out / "progress.json", {"rows": rows, "history": history})
+        del model, optimizer
+        torch.cuda.empty_cache()
+    if len(rows) != EXPECTED_CHECKPOINTS:
+        raise RuntimeError("Incomplete panel")
+    best = max(rows, key=lambda row: row["hold_PD"])
+    record = next(r for r in records if r["config"] == best["config"])
+    (out / "selected").mkdir()
+    shutil.copyfile(out / record["path"], out / "selected/student.pt")
+    for split in ("tune", "hold"):
+        shutil.copyfile(out / "predictions" / (best["config"] + "_" + split + ".npz"), out / "selected" / (split + ".npz"))
+    required = ["inference_context.pt", "evaluation_arrays.npz", "baseline_weights.npz", "fit_kl_reference.pt",
+                "fit_oracle_targets.pt", "fit_oracle_hints.pt", "fit_hint_scales.pt", "fit_augmentation_scales.pt",
+                "fresh_initial_state.pt", "orthogonal_initial_state.pt", "confirmation_initial_state.pt", "continuation_origins.json",
+                *[item["local_path"] for item in origins.values()],
+                "graph/graph_tensors.pt", "teacher.pt", "teacher_keys.npy", "shift_models.npz", "readout_parameters.npz",
+                "parent_student.pt", "selected/student.pt", *training_files]
+    base.write_json(out / "model_manifest.json", {"checkpoints": records, "files_sha256": {name: base.sha(out / name) for name in required}})
+    base.write_json(out / "results.json", {"rows": rows, "history": history, "best_observed": best, "frozen_baseline": rows[0],
+        "best_per_arm": {arm: max((r for r in rows if r["arm"] == arm and r["phase_epochs"] > 0), key=lambda r: r["hold_PD"]) for arm in ARMS},
+        "final_per_arm": {arm: next(r for r in rows if r["arm"] == arm and r["student_epochs"] == 160) for arm in ARMS},
+        "canonical_hold_error": abs(rows[0]["hold_PD"] - metric.CANONICAL_HOLD), "HOLD_used_for_selection": True,
+        "selection_scope": "Fresh inference distillation and exact continuation, fixed teacher/upstream, FIT-only optimizer inputs"})
+    base.write_json(out / "selected_model.json", {"canonical_metrics": best, "checkpoint": "selected/student.pt",
+        "checkpoint_sha256": base.sha(out / "selected/student.pt"), "checkpoint_factory": "rico.experiments.direct_mil_metric_hint_finish.make_model",
+        "active_models": 1, "ensembles_permitted": False, "status": "EXPERIMENTAL; original go-forward unchanged"})
+    base.write_json(out / "run_checks.json", errors)
+    prior.emit("COMPLETE", best)
+
+
+def verify(out):
+    device = torch.device("cuda")
+    manifest = panel.read_json(out / "model_manifest.json")
+    result = panel.read_json(out / "results.json")
+    preflight = panel.read_json(out / "run_checks.json")
+    errors = {}
+    for name, digest in manifest["files_sha256"].items():
+        if base.sha(out / name) != digest:
+            raise RuntimeError("Artifact drift: " + name)
+    context = torch.load(out / "inference_context.pt", map_location=device, weights_only=True)
+    graph = torch.load(out / "graph/graph_tensors.pt", map_location=device, weights_only=True)
+    with np.load(out / "evaluation_arrays.npz", allow_pickle=False) as z:
+        truth = {s: z["truth_" + s] for s in ("tune", "hold")}
+        shifts = {s: z["shift_" + s] for s in ("tune", "hold")}
+        decoder = z["decoder"]
+    with np.load(out / "baseline_weights.npz", allow_pickle=False) as z:
+        baseline_weights = {s: torch.tensor(z[s], device=device) for s in ("tune", "hold")}
+    with np.load(out / "readout_parameters.npz", allow_pickle=False) as p, np.load(out / "shift_models.npz", allow_pickle=False) as z:
+        if float(p["response_gain"]) != GAIN:
+            raise RuntimeError("Gain drift")
+        for split in ("tune", "hold"):
+            x = np.asarray(z["predicted_control_" + split], np.float64)
+            deployed = np.asarray(np.concatenate((x, np.ones((len(x), 1))), 1) @ p["beta"], np.float32)
+            metric.check(errors, "shift/" + split, deployed, shifts[split])
+    for record in manifest["checkpoints"]:
+        path = out / record["path"]
+        if base.sha(path) != record["sha256"]:
+            raise RuntimeError("Checkpoint drift")
+        payload = torch.load(path, map_location=device, weights_only=True)
+        model = make_model(context, payload["architecture"], payload["initialization"])
+        model.load_state_dict(payload["state_dict"])
+        metrics, predictions = metric.evaluate(model, context, graph, truth, shifts, decoder, baseline_weights)
+        row = next(r for r in result["rows"] if r["config"] == record["config"])
+        for field, value in metrics.items():
+            metric.check(errors, record["config"] + "/" + field, value, row[field])
+        for split in ("tune", "hold"):
+            with np.load(out / "predictions" / (record["config"] + "_" + split + ".npz"), allow_pickle=False) as saved:
+                for field, value in predictions[split].items():
+                    metric.check(errors, record["config"] + "/" + split + "/" + field, value, saved[field])
+            if row["config"] == result["best_observed"]["config"]:
+                with np.load(out / "selected" / (split + ".npz"), allow_pickle=False) as saved:
+                    metric.check(errors, "selected/" + split, predictions[split]["gene_delta"], saved["gene_delta"])
+                if record["sha256"] != manifest["files_sha256"]["selected/student.pt"]:
+                    raise RuntimeError("Selected checkpoint drift")
+        del model
+    if len(result["rows"]) != EXPECTED_CHECKPOINTS or any(r["active_models"] != 1 for r in result["rows"]):
+        raise RuntimeError("Incomplete panel or ensemble")
+    initial = torch.load(out / "parent_student.pt", map_location="cpu", weights_only=True)["state_dict"]
+    frozen = make_model(context, "frozen", "warm", initial)
+    actual_bank = kl.reference_bank(frozen, context, graph)
+    saved_bank = torch.load(out / "fit_kl_reference.pt", map_location=device, weights_only=True)
+    for field in actual_bank:
+        metric.check(errors, "reference/" + field, actual_bank[field].cpu().numpy(), saved_bank[field].cpu().numpy(), 1e-12)
+    fresh = make_model(context, "dense", "fresh")
+    saved_fresh = torch.load(out / "fresh_initial_state.pt", map_location="cpu", weights_only=True)
+    for name, value in fresh.state_dict().items():
+        metric.check(errors, "fresh_initial/" + name, value.cpu().numpy(), saved_fresh[name].numpy(), 0.)
+    orthogonal = make_model(context, "dense_orthogonal")
+    saved_orthogonal = torch.load(out / "orthogonal_initial_state.pt", map_location="cpu", weights_only=True)
+    for name, value in orthogonal.state_dict().items():
+        metric.check(errors, "orthogonal_initial/" + name, value.cpu().numpy(), saved_orthogonal[name].numpy(), 0.)
+    targets = torch.load(out / "fit_oracle_targets.pt", map_location=device, weights_only=True)
+    for start in range(0, len(context["memory"]), 128):
+        idx = torch.arange(start, min(start + 128, len(context["memory"])), device=device)
+        with torch.no_grad():
+            actual = frozen(context, graph, "fit", idx, exclude_self=True)
+        metric.check(errors, "oracle/query/" + str(start), actual["query"].cpu().numpy(), targets["query"][idx].cpu().numpy(), 0.)
+        finite = torch.isfinite(actual["logits"])
+        if not torch.equal(finite, torch.isfinite(targets["logits"][idx])):
+            raise RuntimeError("Oracle self-exclusion drift")
+        metric.check(errors, "oracle/logits/" + str(start), actual["logits"][finite].cpu().numpy(), targets["logits"][idx][finite].cpu().numpy(), 0.)
+    _, actual_hints, actual_scales = oracle_targets(frozen, context, graph)
+    saved_hints = torch.load(out / "fit_oracle_hints.pt", map_location=device, weights_only=True)
+    saved_scales = torch.load(out / "fit_hint_scales.pt", map_location=device, weights_only=True)
+    for name in actual_hints:
+        metric.check(errors, "hints/" + name, actual_hints[name].cpu().numpy(), saved_hints[name].cpu().numpy(), 0.)
+        metric.check(errors, "hint_scale/" + name, actual_scales[name].cpu().numpy(), saved_scales[name].cpu().numpy(), 0.)
+    origins = panel.read_json(out / "continuation_origins.json")
+    for label, origin in origins.items():
+        original_manifest = panel.read_json(base.EXP / origin["origin"] / "model_manifest.json")
+        if base.sha(out / origin["local_path"]) != original_manifest["files_sha256"][origin["checkpoint"]]:
+            raise RuntimeError("Continuation source mismatch")
+    second = make_model(context, "dense_orthogonal_seed2")
+    saved_second = torch.load(out / "confirmation_initial_state.pt", map_location="cpu", weights_only=True)
+    for name, value in second.state_dict().items():
+        metric.check(errors, "confirmation_initial/" + name, value.cpu().numpy(), saved_second[name].numpy(), 0.)
+    base.write_json(out / "runner_verification.json", {"verified": True, "fresh_process": True, "kl_reference_verified": True, "fresh_initialization_verified": True, "orthogonal_initialization_verified": True, "oracle_targets_verified": True, "oracle_hints_verified": True, "continuation_state_verified": True, "second_initialization_verified": True,
+        "max_error": max(errors.values()), "max_initialization_or_parent_error": max(preflight.values()),
+        "model_count": len(manifest["checkpoints"]), "canonical_hold_error": result["canonical_hold_error"], "errors": errors})
+    prior.emit("VERIFIED", {"max_error": max(errors.values()), "models": len(manifest["checkpoints"])})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("phase", choices=("run", "verify"))
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    if platform.node() != "mantra-rico-l4" or not torch.cuda.is_available():
+        raise RuntimeError("Authorized L4 required")
+    torch.set_num_threads(1)
+    metric.reference.set_seed(SEED)
+    (run if args.phase == "run" else verify)(args.out)
+
+
+if __name__ == "__main__":
+    main()

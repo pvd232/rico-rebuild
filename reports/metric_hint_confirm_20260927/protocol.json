@@ -1,0 +1,26 @@
+{
+  "active_models": 1,
+  "arm": "fresh_hints1_seed2",
+  "checkpoints": [
+    0,
+    8,
+    16,
+    32,
+    64,
+    96
+  ],
+  "encoder_seed": 125267,
+  "ensembles_permitted": false,
+  "epochs": 96,
+  "first_encoder_seed": 124267,
+  "first_orthogonal_seed": 124367,
+  "fixed": "Response teacher, prior predictor used for distillation, donor data, descriptors, graph construction/seeds and readout",
+  "objective": "Unchanged hint.loss_terms with hint_weight1 and broad1 FIT-only augmentation; no copied trained inference weights",
+  "optimizer": "Fresh AdamW; encoder WD1e-4 scorer WD0; both LRs1e-3/3e-4/1e-4 in32epoch stages; real batch128; clip5",
+  "orthogonal_seed": 125367,
+  "primary_endpoint": "HOLD at fixed epoch96; no checkpoint selection for this confirmation",
+  "scope": "Change only initial student/GNN weights and orthogonal matrix; same recipe, batches, synthetic-input RNG and frozen oracle as fresh_hints1",
+  "training_splits": [
+    "fit"
+  ]
+}
