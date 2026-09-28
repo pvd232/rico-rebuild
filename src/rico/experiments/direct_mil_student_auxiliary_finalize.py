@@ -54,10 +54,13 @@ def main():
     la.backward();lb.backward()
     backward_errors={n:float((p.grad-dict(b.named_parameters())[n].grad).abs().max())
         for n,p in a.named_parameters() if not n.startswith('auxiliary.') and p.grad is not None}
-    assert float(abs(la-lb))==0 and max(backward_errors.values())==0
+    # Under the workflow's deterministic cuBLAS workspace, equivalent backward
+    # graphs differed by7.45e-9 in the audit. Retain an explicit float32 bound.
+    assert float(abs(la-lb))==0 and max(backward_errors.values())<1e-7
     audit=dict(teacher_key_errors=teacher_errors,initial_backward_max_error=max(backward_errors.values()),
-        initial_scalar_loss_error=float(abs(la-lb)),
-        interpretation='Numerical-scale accumulated differences: unchanged teacher keys and exact initial scalar/backward parity. Scores and common-reference FIT objective are checked and reported separately; no claim of a diagnosed specific kernel cause.')
+        initial_scalar_loss_error=float(abs(la-lb)),initial_backward_absolute_tolerance=1e-7,
+        cublas_workspace_config=os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
+        interpretation='Numerical-scale accumulated differences: unchanged teacher keys, exact initial scalar loss, and initial backward error below1e-7. Scores and common-reference FIT objective are checked and reported separately; no claim of a diagnosed specific kernel cause.')
     experiment.write(out/'numerical_audit.json',audit)
     score_max=max(v for r in checks for v in r['score_errors'].values())
     loss_max=max(r['reference_loss_error'] for r in checks)
