@@ -1,0 +1,62 @@
+name: Direct MIL broad fresh inference sprint
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_metric_broad_fresh.py
+      - tools/publish_metric_broad_fresh.py
+      - .github/workflows/direct-mil-metric-broad-fresh.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metric:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run seven fresh broad distillation arms
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="/home/machina/rico-controlstate-stopping-experiment/metric_broad_fresh/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 900 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_broad_fresh run --out "$OUT"
+      - name: Replay every checkpoint in a fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 240 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_broad_fresh verify --out "$ABLATION_OUT"
+      - name: Persist and verify ViperCloud artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 600 /home/machina/rico/.venv/bin/python -u tools/publish_metric_broad_fresh.py --out "$ABLATION_OUT"
+      - name: Write result summary
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ.get("ABLATION_OUT", "/nonexistent"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+              for name in ("results.json", "runner_verification.json", "cloud_results.ref.json"):
+                  path = root / name
+                  if path.exists():
+                      obj = json.loads(path.read_text())
+                      if name == "results.json":
+                          obj = {k: obj[k] for k in ("best_observed", "best_per_arm", "canonical_hold_error")}
+                      elif name == "runner_verification.json":
+                          obj.pop("errors", None)
+                      print("### " + name + "\n\n```json\n" + json.dumps(obj, indent=2) + "\n```\n", file=stream)
+                      print(name, json.dumps(obj), flush=True)
+          PYCODE

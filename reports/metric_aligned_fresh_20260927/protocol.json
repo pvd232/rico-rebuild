@@ -1,0 +1,76 @@
+{
+  "active_models": 1,
+  "aligned_identity": "Replace response-teacher key target with the frozen epoch17 student's actual query. Both identity and KL targets then come from the same predictor.",
+  "arms": {
+    "gaussian_original_long": {
+      "architecture": "dense",
+      "augmentation": 0.0,
+      "identity": "cell_teacher",
+      "response": 1.0,
+      "warmup": 0
+    },
+    "orthogonal_aligned": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.0,
+      "identity": "frozen_student",
+      "response": 1.0,
+      "warmup": 0
+    },
+    "orthogonal_augmented": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.1,
+      "identity": "frozen_student",
+      "response": 0.0,
+      "warmup": 0
+    },
+    "orthogonal_distill": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.0,
+      "identity": "frozen_student",
+      "response": 0.0,
+      "warmup": 0
+    },
+    "orthogonal_original_long": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.0,
+      "identity": "cell_teacher",
+      "response": 1.0,
+      "warmup": 0
+    },
+    "orthogonal_staged": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.1,
+      "identity": "frozen_student",
+      "response": 0.0,
+      "warmup": 16
+    },
+    "orthogonal_staged_response": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.1,
+      "identity": "frozen_student",
+      "response": 0.25,
+      "warmup": 16
+    }
+  },
+  "augmentation": "Only FIT inputs: independent noise at0.1coordinate SD on descriptors and unknown-node graph seed/text; observed nodes and graph topology/weights preserved. Frozen student supplies synthetic targets; no observed-response target on synthetic rows.",
+  "augmented_loss": "0.5*(real identity+augmented identity)+0.5*(real KL+augmented KL)+response_weight*real response loss; nonaugmented arms use real identity+real KL+response_weight*real response loss",
+  "checkpoints": [
+    0,
+    8,
+    16,
+    32,
+    64,
+    96
+  ],
+  "ensembles_permitted": false,
+  "epochs": 96,
+  "kl_weight": 1.0,
+  "optimizer": "Fresh AdamW; both encoder/scorer LR1e-3 epochs1-32,3e-4 epochs33-64,1e-4 epochs65-96; encoder WD1e-4, scorer WD0; batch128 clip5",
+  "orthogonal_initialization": "Fresh matrix sampled by seeded QR. W^T W=I, neutral equal-block geometry, no old5/4weights. Temperature initially1/9, learned.",
+  "response_loss": "Raw coefficient MSE+0.2*(1-correlation)",
+  "scope": "All student/GNN/metric weights start fresh. Response teacher, raw memory, descriptors, graph construction/seeds and readout remain fixed.",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; single seed; original freeze unchanged",
+  "staging": "First16epochs only aligned query distillation, with metric/temperature receiving no gradient; then joint objective to96epochs",
+  "training_data": "FIT only. No HOLD/TUNE features, responses, predictions or oracle targets enter optimizer steps."
+}
