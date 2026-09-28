@@ -1,0 +1,170 @@
+{
+  "root_identity_file": "shared_identity.npz (baseline replay and primitive PPI112 extraction only)",
+  "scope": "Each variant has one saved common identity for student, teacher biological input and donor similarity.",
+  "variants": {
+    "drop_append_diagnostic": {
+      "FIT_only_response_supervision": true,
+      "PPI_deduplicated": false,
+      "PPI_entry_points": [
+        "ppi_spectral",
+        "PPI/Joung source (internal duplication retained)"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "940dfdd7ae9b40f3da53c4f541fe9da9722a93ab72c3919627b171f274fd96ae",
+        "hold": "e70cd1bc01f49ba17a2a949ab50b22a28ef280b44651d479d30b5a84680e1971",
+        "tune": "feabc476a14a7d9cf7a56625db672d05c47816284e9f1dfff6ba394c06f0e14f"
+      },
+      "config": null,
+      "mixed_PPI_Joung_removed": false,
+      "mode": "drop_append_diagnostic",
+      "response_supervision": "Direct centered FIT SVD64 of restored response210; same pinned basis/mean/scale as shared-family root.",
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "grn_ppr_src": "d8218adf93467e8240eee085c3f13d156f397cddcd296fec3fce1f386e59fa58",
+        "ppi_spectral": "74fc0662700bbe72caf5e3649f79ba01717898a2a7833c59b5d60bd0bd0dac5a"
+      },
+      "source_blocks": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "split_identity_note": null,
+      "width": 64
+    },
+    "physical_family64": {
+      "FIT_only_response_supervision": true,
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "9ee625faa3d4799997676380ded3ce6b50f7055ee71294f86a1faa7d012b2114",
+        "hold": "a6a5ac63ebf29b1b5e07dacf969e5dfae2dcaea26bf01c028b9ada3eaf204bce",
+        "tune": "b249218b82c805b75cc25bf03bf67ab1f5b70e6a2899f03bc320bc067196bab5"
+      },
+      "config": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "mixed_PPI_Joung_removed": true,
+      "mode": "physical_family64",
+      "response_supervision": "Direct centered FIT SVD64 of restored response210; same pinned basis/mean/scale as shared-family root.",
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "split_identity_note": null,
+      "width": 64
+    },
+    "spectral_family64": {
+      "FIT_only_response_supervision": true,
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "ppi_spectral"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "7c60c53862a964dae524020794c504dca9c4a52a2561da509881a7193b49b477",
+        "hold": "a69cb26d2c1c304a38640c9d78dbb00f4080dce106697858ec72f49bee498178",
+        "tune": "ecc5e7296582edcd055888965cfc8e2268a465e334d4256b7aa5ccc48dc09767"
+      },
+      "config": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "ppi_spectral": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "ppi_spectral",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "mixed_PPI_Joung_removed": true,
+      "mode": "spectral_family64",
+      "response_supervision": "Direct centered FIT SVD64 of restored response210; same pinned basis/mean/scale as shared-family root.",
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "ppi_spectral": "74fc0662700bbe72caf5e3649f79ba01717898a2a7833c59b5d60bd0bd0dac5a"
+      },
+      "source_blocks": [
+        "gene_family",
+        "ppi_spectral",
+        "corum"
+      ],
+      "split_identity_note": null,
+      "width": 64
+    },
+    "split_identity176": {
+      "FIT_only_response_supervision": true,
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "1afe70a16a214617f8940c3d9fcf9c444dcc3ce44fd39c2c23d6fd80b2032460",
+        "hold": "4bcce4b438502f11bd1f8da7d783713795e61302864d0cd08b3e51bafcfdae50",
+        "tune": "800a10582d64a0e43f564b9efe7dc5b2d66738c8f2dca6d54c8bdc84fc265177"
+      },
+      "config": {
+        "PPI_component_scale": 1.0,
+        "non_PPI_family_sources": [
+          "gene_family",
+          "corum"
+        ],
+        "ridge_scale": 100000.0
+      },
+      "mixed_PPI_Joung_removed": true,
+      "mode": "split_identity176",
+      "response_supervision": "Direct centered FIT SVD64 of restored response210; same pinned basis/mean/scale as shared-family root.",
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "corum",
+        "physical_ppi112"
+      ],
+      "split_identity_note": "PPI112 is a single component of one shared176 input to teacher, student and similarity; the accompanying64 is fitted from gene_family+CORUM only.",
+      "width": 176
+    }
+  }
+}
