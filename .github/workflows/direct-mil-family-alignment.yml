@@ -1,0 +1,56 @@
+name: Direct MIL matched Family64 alignment closure
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-family-alignment.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  alignment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_family_alignment/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Restore pinned artifacts and replay both alignment directions exactly
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment prepare --out "$OUT"
+      - name: Train only the missing two student seeds and freeze mean TUNE selection
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment train --out "$OUT" | tee "$OUT/training.log"
+      - name: Report HOLD for every arm and both complete three-seed alignments
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment evaluate --out "$OUT"
+      - name: Fresh-process replay of nine students and both pinned teacher outputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment verify --out "$OUT"
+      - name: Publish verified artifacts and exact implementation
+        run: |
+          cp src/rico/experiments/direct_mil_family_alignment.py "$OUT/code/"
+          cp .github/workflows/direct-mil-family-alignment.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: family-alignment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/results.json
+            ${{ env.OUT }}/summary.json
+            ${{ env.OUT }}/results.md
+            ${{ env.OUT }}/protocol.json
+            ${{ env.OUT }}/baseline_replay.json
+            ${{ env.OUT }}/tune_freeze.json
+            ${{ env.OUT }}/source_receipts.json
+            ${{ env.OUT }}/runner_verification.json
+            ${{ env.OUT }}/cloud_results.ref.json
+          if-no-files-found: warn
