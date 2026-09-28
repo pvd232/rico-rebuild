@@ -29,6 +29,8 @@ RECIPES = {
     'teacher125': {'identity_weight': 1.25},
     'corr035': {'corr_weight': .35},
     'lr075': {'lr': .00075},
+    'residual025': {'residual_update_multiplier': .25},
+    'residual4': {'residual_update_multiplier': 4.},
 }
 BASE_HOLD = {123460: .5893856183652314, 123461: .5879463838348576,
              123462: .5873357555639217}
@@ -104,6 +106,8 @@ def prepare(args):
         scorer_grid=SCORERS if args.kind == 'screen' else [(args.temperature,args.family_weight)],
         training_seeds=[123460] if args.kind == 'screen' else SEEDS,
         confirmation_epochs=args.epochs,
+        weight_average_windows=args.average_windows,
+        residual_update_rule='For the student first-layer residual112 columns only, multiply the complete AdamW parameter update by the specified factor. The same fixed176 identity and initializer remain unchanged. This is an explicit per-column effective learning rate, not a claim of full affine optimizer invariance.',
         canonical_baseline_epochs=[12,14,15,16,17,18,20,24],
         other_screen_epochs=[12,16,20,24],
         training='Fresh deterministic random student and similarity head with the previously verified affine coordinate correction. FIT observed coefficients and fixed FIT-response teacher keys are the supervision. No old student predictions are targets.',
@@ -119,8 +123,9 @@ def prepare(args):
 
 
 def record(args, model, raw, ctx, recipe, seed, epoch, temperature, weight,
-           checkpoint, history, retrained):
-    config=f'{recipe}_e{epoch}_t{number(temperature)}_f{number(weight)}'
+           checkpoint, history, retrained, averaged_epochs=None):
+    tag=f'e{epoch}' if averaged_epochs is None else 'swa'+'_'.join(map(str,averaged_epochs))
+    config=f'{recipe}_{tag}_t{number(temperature)}_f{number(weight)}'
     arm=f'{config}_s{seed}'
     folder=args.out/'arms'/arm
     folder.mkdir(parents=True)
@@ -133,6 +138,7 @@ def record(args, model, raw, ctx, recipe, seed, epoch, temperature, weight,
     row={
         'arm':arm,'config':config,'recipe':recipe,'seed':seed,'ensemble':False,
         'student_epoch':epoch,'temperature':temperature,'family_weight':weight,
+        'weight_averaged':averaged_epochs is not None,'checkpoint_epochs':averaged_epochs,
         'training_temperature':spec.get('temperature',.2),
         'training_family_weight':spec.get('family_weight',4.),
         'training_scoring_matches_inference':temperature==spec.get('temperature',.2) and weight==spec.get('family_weight',4.),
@@ -190,7 +196,14 @@ def run(args):
                     opt.zero_grad(set_to_none=True)
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(model.parameters(),c.base.GRAD_CLIP,error_if_nonfinite=True)
+                    multiplier=spec.get('residual_update_multiplier',1.)
+                    if multiplier != 1.:
+                        before=model.student.body[0].weight[:,64:].detach().clone()
                     opt.step()
+                    if multiplier != 1.:
+                        with torch.no_grad():
+                            current=model.student.body[0].weight[:,64:]
+                            current.copy_(before+multiplier*(current-before))
                 model.eval()
                 history.append({'epoch':epoch,**loss_log(model,ctx,spec)})
                 if recipe=='baseline' and epoch==16:
@@ -207,6 +220,14 @@ def run(args):
                     duplicate=args.kind=='screen' and recipe=='baseline' and epoch==16
                     if not duplicate:
                         rows.append(record(args,model,raw,ctx,recipe,seed,epoch,args.temperature,args.family_weight,checkpoint,history,True))
+            for window in args.average_windows:
+                states=[torch.load(args.out/'checkpoints'/recipe/f's{seed}'/f'e{ep}.pt',map_location='cpu',weights_only=True)['state_dict'] for ep in window]
+                averaged={key:torch.stack([state[key] for state in states]).mean(0) for key in states[0]}
+                model.load_state_dict(averaged,strict=True)
+                model.eval()
+                checkpoint=args.out/'checkpoints'/recipe/f's{seed}'/('swa'+'_'.join(map(str,window))+'.pt')
+                torch.save({'state_dict':averaged,'epoch':None,'checkpoint_epochs':window,'seed':seed,'recipe':recipe,'spec':spec,'weight_averaged':True},checkpoint)
+                rows.append(record(args,model,raw,ctx,recipe,seed,None,args.temperature,args.family_weight,checkpoint,history,True,window))
             c.write(args.out/'training_histories'/f'{recipe}_s{seed}.json',history)
             c.write(args.out/'metrics_before_HOLD.json',rows)
             c.write(args.out/'training_parity.json',parity)
@@ -281,10 +302,14 @@ def main():
     parser.add_argument('--epochs',default='16,20,24')
     parser.add_argument('--temperature',type=float,default=.25)
     parser.add_argument('--family-weight',type=float,default=5.)
+    parser.add_argument('--average-windows',default='')
     args=parser.parse_args()
     args.recipes=args.recipes.split(',')
     assert set(args.recipes)<=set(RECIPES)
     args.epochs=[int(x) for x in args.epochs.split(',')]
+    args.average_windows=[[int(e) for e in window.split(':')] for window in args.average_windows.split(';') if window]
+    assert not args.average_windows or args.kind=='confirm'
+    assert all(set(window)<=set(args.epochs) and len(window)>1 for window in args.average_windows)
     assert args.epochs and min(args.epochs)>0 and max(args.epochs)<=32
     c.base.seed_all(123460)
     c.a.frozen.representations=h.representations

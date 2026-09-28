@@ -1,8 +1,5 @@
 name: Direct MIL single-PPI finishing sweep
 on:
-  push:
-    branches: [experiment/direct-mil-identity-20260927]
-    paths: [.github/workflows/direct-mil-single-ppi-finish.yml]
   workflow_dispatch:
     inputs:
       kind:
@@ -21,6 +18,9 @@ on:
       family_weight:
         type: string
         default: '5.0'
+      average_windows:
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -42,20 +42,21 @@ jobs:
       EPOCHS: ${{ inputs.epochs || '16,20,24' }}
       TEMPERATURE: ${{ inputs.temperature || '0.25' }}
       FAMILY_WEIGHT: ${{ inputs.family_weight || '5.0' }}
+      AVERAGE_WINDOWS: ${{ inputs.average_windows || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
       - name: Restore verified inputs and replay immutable clean baseline
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish prepare --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish prepare --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Frozen scorer refinements and fresh FIT-only training probes
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish run --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish run --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS" | tee "$OUT/training.log"
       - name: Score every frozen arm and separate canonical from confirmed results
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish evaluate --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish evaluate --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Fresh-process standalone replay of every arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish verify --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish verify --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Publish verified provenance snapshot
         run: |
           cp src/rico/experiments/direct_mil_single_ppi_finish.py "$OUT/code/"
