@@ -69,9 +69,16 @@ def data_for(out):
     return data
 
 
+def verify(args):
+    g.verify(args)
+    receipt=c.panel.read_json(args.out/'runner_verification.json')
+    receipt['graph_construction_checks']='Raw target feature and Family64 parity; all17281 pinned spectral context nodes retained with original top4 cap; explicit FIT self exclusion; literal two-hop/factored operator comparison.'
+    c.write(args.out/'runner_verification.json',receipt)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('phase',choices=('prepare','build','train','evaluate','verify'));parser.add_argument('--out',type=Path,required=True)
     args=parser.parse_args();c.base.seed_all(123460)
     g.graph_support=support;g.data_for=data_for;g.ARMS=('learned_message',)
-    (prepare if args.phase=='prepare' else getattr(g,args.phase))(args)
+    (prepare if args.phase=='prepare' else verify if args.phase=='verify' else getattr(g,args.phase))(args)
 if __name__=='__main__':main()

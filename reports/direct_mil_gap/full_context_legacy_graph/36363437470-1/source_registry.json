@@ -1,0 +1,146 @@
+{
+  "FIT_response_used_for_source_build": false,
+  "all_perturbation_rows_retained": true,
+  "blocks": {
+    "complex_neighbors": {
+      "coverage": 1124,
+      "edges_to_all_genes": 50214,
+      "edges_to_target_genes": 37752,
+      "shape": [
+        2057,
+        2292
+      ],
+      "support_columns_outside_target_genes": 1226,
+      "target_rows_with_external_neighbors": 1016
+    },
+    "domain": {
+      "coverage": 2014,
+      "shape": [
+        2057,
+        2467
+      ]
+    },
+    "family": {
+      "coverage": 1787,
+      "shape": [
+        2057,
+        676
+      ]
+    },
+    "go_annotations": {
+      "coverage": 2021,
+      "shape": [
+        2057,
+        5625
+      ]
+    },
+    "localization": {
+      "coverage": 2040,
+      "shape": [
+        2057,
+        6
+      ]
+    },
+    "physical_neighbors": {
+      "coverage": 2049,
+      "edges_to_all_genes": 553967,
+      "edges_to_target_genes": 185430,
+      "shape": [
+        2057,
+        17237
+      ],
+      "support_columns_outside_target_genes": 15223,
+      "target_rows_with_external_neighbors": 2045
+    },
+    "reactome": {
+      "coverage": 1684,
+      "shape": [
+        2057,
+        1680
+      ]
+    },
+    "regulatory_neighbors": {
+      "coverage": 1312,
+      "directed_pairs": 11141,
+      "roles": "One source block with typed incoming/outgoing columns; no repeated GRN embedding.",
+      "shape": [
+        2057,
+        5521
+      ],
+      "sign_conflicts": 1
+    },
+    "sequence": {
+      "coverage": 2039,
+      "shape": [
+        2057,
+        960
+      ]
+    }
+  },
+  "global_catalog_size": 45054,
+  "global_identifier_policy": "Approved HGNC symbols take precedence; aliases and UniProt accessions must be globally unique.",
+  "graph_method": "Complete typed neighbor profiles and GO memberships, fused by FIT response ridge. This experiment is not a neural graph/TxPert result.",
+  "no_unverified_embedding_cache": true,
+  "physical_provider_receipts": [
+    {
+      "globally_resolved_records": 1192017,
+      "provider": "biogrid",
+      "target_incident_records": 531254
+    },
+    {
+      "globally_resolved_records": 616126,
+      "provider": "intact",
+      "target_incident_records": 213413
+    },
+    {
+      "globally_resolved_records": 51745,
+      "provider": "huri",
+      "target_incident_records": 9857
+    },
+    {
+      "globally_resolved_records": 1117976,
+      "provider": "apid",
+      "target_incident_records": 455232
+    },
+    {
+      "globally_resolved_records": 1519,
+      "provider": "complex_portal",
+      "target_incident_records": 138
+    },
+    {
+      "globally_resolved_records": 246555,
+      "provider": "comppi_interactions",
+      "target_incident_records": 104922
+    }
+  ],
+  "raw_rebuild": [
+    "GO memberships",
+    "CORUM memberships and neighbors",
+    "curated regulatory neighbors"
+  ],
+  "schema_version": 2,
+  "source_blocks_sha256": "fc1e270461642a58f267876828d62acefaee5b91b5424ad6b1737bfb2b666449",
+  "source_duplication_policy": "A prior has one feature-block entry; provider overlap is merged by edge. No PPI PCA append, PPI diffusion, GO copy, old learned biological vector, or AlphaGenome.",
+  "source_entries": {
+    "complex_neighbors": "CORUM + ComplexPortal co-complex neighbor union",
+    "domain": "Pfam",
+    "family": "HGNC groups",
+    "go_annotations": "UniProt GO memberships",
+    "localization": "ComPPI localizations",
+    "physical_neighbors": "BioGRID, IntAct, HuRI, APID, ComPPI physical edges merged to one binary neighbor matrix",
+    "reactome": "Reactome",
+    "regulatory_neighbors": "DoRothEA + CollecTRI merged directed, signed evidence",
+    "sequence": "UniProt sequences / ESMC300M"
+  },
+  "top_k_pruning": false,
+  "verified_derivative_reuse": [
+    "Globally resolved physical/ComplexPortal edges",
+    "HGNC/Pfam/ComPPI/Reactome primitive features",
+    "Pinned ESMC sequence features with verified global mapping"
+  ],
+  "verified_source_vipers": [
+    "e4b07ba4132bb7814f74832cb7fb6596733ae6e598e54746476297b269ca72f4",
+    "53f6b760e3d12032aa5ea744699fe40944a0c11ef9e1a40a89d42ed74a039ccc",
+    "044dfd263b89289e349c6646279192c8f200a56ad2cc09114708b623aa352b7a"
+  ]
+}

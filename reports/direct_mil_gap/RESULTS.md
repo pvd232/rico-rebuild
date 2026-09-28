@@ -364,3 +364,14 @@ Adding the restored cells reduces mean HOLD by 0.000475968 in this matched compa
 ## Coherent identity closeout (2026-09-28)
 
 The source-disjoint graph/non-graph candidate now uses one identical176-D biological identity for student, rebuilt teacher conditioning and similarity. Canonical HOLD is **0.574782**; the three-student-seed mean is **0.575720**. It is a verified coherent reference, with0.0 replay error, and does not restore the mixed baseline's approximately0.59 performance. No production pin was overwritten. [Complete44-evaluation results and source ownership](COHERENT_IDENTITY_RESULTS.md).
+
+
+## 2026-09-28: full-support response-seeded graph and matched Family64 alignment
+
+[Complete results, all15 arm rows, matched-epoch controls, limitations and provenance](FULL_SUPPORT_GRAPH_AND_FAMILY_ALIGNMENT.md).
+
+Old branch, paired three-seed means: mixed reference HOLD **0.588573651**; student/similarity aligned to the old teacher Family64 **0.587605222**; teacher conditioning aligned to rebuilt student Family64 **0.587368579**. The last is the exact mean-TUNE winner by only0.000115286. Seven archived arms replayed exactly; only two missing student seeds were trained. Same four primitive priors underlie both Family64 versions; their response-fitted geometry differs. Original teacher response cells/frame remain old in this isolated conditioning comparison.
+
+Full physical graph retained20,138 genes and2,213,544 directed edges without pruning. Canonical HOLD at epochs8/16: fixed messages **0.575339994 /0.573247710**, learned messages **0.575262055 /0.573041379**. The compatibility run preserved original spectral-top4 on17,281 genes: **0.575566817 /0.573064967**. Canonical clean reference epoch8 is0.574781731; epoch16 is0.572634269. The maximum-TUNE graph arm is learned physical epoch16. This is a small graph effect, not restoration near0.59; no higher-HOLD epoch was promoted.
+
+Actions **36362694967**, **36362795476**, **36363437470** succeeded; every completed arm has zero-error fresh-process prediction replay and verified Viper archives. Controls, ctrl19, gene shift, response basis/values/targets and decoder stayed fixed within comparisons. No production pin changed. Deduplication remains explicitly deferred. One inherited verifier-description phrase in the spectral receipt is corrected in the report/errata; numerical checks and archived predictions are unchanged.
