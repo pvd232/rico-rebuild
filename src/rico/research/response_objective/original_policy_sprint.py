@@ -109,7 +109,12 @@ def restored_data(out, cfg, parent, split):
     with np.load(
         local_path(out, parent, preset["key_transform"]), allow_pickle=False
     ) as z:
-        saved_key = z["key"].copy()
+        # Apply the saved FIT transform; never refit its SVD, mean or scale.
+        coefficients = data["coefficient_fit"].cpu().numpy()
+        projected = (coefficients @ z["metric_map"]) @ z["projection"]
+        saved_key = (0.25 * (0.8 * (projected - z["mean"]) / z["scale"])).astype(
+            np.float32
+        )
         assert saved_key.shape == (len(data["ids_fit"]), 64)
         assert np.isfinite(saved_key).all()
         assert {"metric_map", "projection", "mean", "scale"} <= set(z.files)
@@ -166,7 +171,7 @@ def restore(out):
                 provider,
                 snapshot,
                 item,
-                download=item["path"].endswith("checkpoint.pt"),
+                download=False,
             )
             authenticated.append(item)
         configure_reproducible_torch(123457, DEVICE, fast_cuda=False)

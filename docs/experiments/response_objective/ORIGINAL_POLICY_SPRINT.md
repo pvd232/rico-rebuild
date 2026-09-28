@@ -21,8 +21,8 @@ single-seed performance and ensemble performance separately. Known baseline test
 scores and historical test exposure are acknowledged; this is development work,
 not an untouched external evaluation.
 
-Code review: no bind() or SVD call; the saved observed-effect key array is loaded directly from the authenticated
-transform archive, without recomputing preprocessing.
+Code review: no bind() or SVD call; observed-effect keys are reconstructed by applying the saved metric map,
+projection, mean and scale. These transforms are never fitted again.
 The data, transforms, policies and checkpoint loss weights must match the parent.
 Expanded artifacts are authenticated and replayed in their own split only.
 The only optimization criterion is the existing float64 TUNE Pearson evaluator.
