@@ -1,0 +1,77 @@
+{
+  "source_commit": "89900266457baf53dc9ea59f6a6d4e674fe6c3f5",
+  "files": {
+    "family64": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+      "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+    },
+    "response_target_bundle": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+      "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    },
+    "ctrl19_holdout": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+      "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+    },
+    "scoring_truth": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz",
+      "sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66"
+    },
+    "teacher_summary": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/teacher1500/build_matched_control_residuals/matched_control_residuals/responses/matched_control_residuals.npz",
+      "sha256": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+    },
+    "teacher_cells": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/teacher1500/build_matched_control_residuals/matched_control_residual_cells/responses/matched_control_residual_cells.npy",
+      "sha256": "85dc6b9260a90a15ff2336a76d3a8c130eb7a138e0dd564d3746d5148c75183a"
+    },
+    "features": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz",
+      "sha256": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69"
+    },
+    "fc_identity": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/film_single_refine/36338557029-1/fc_identity.npz",
+      "sha256": "59edbc46a8ed59eb298a0826c96c11aa92affb5b02306c7751aa5e1418d6af53"
+    },
+    "graph_tensors": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/film_single_refine/36338557029-1/graph/graph_tensors.pt",
+      "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c"
+    },
+    "graph_topology_and_donors": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/film_single_refine/36338557029-1/graph/graph_topology_and_donors.npz",
+      "sha256": "af7c5674ca17171d7a346f6254b8c11ecc4bdd847012588fff9ff75aef8c25cf"
+    },
+    "shift_models": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/film_single_refine/36338557029-1/shift_models.npz",
+      "sha256": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8"
+    },
+    "readout_parameters": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/film_single_refine/36338557029-1/selected/readout_parameters.npz",
+      "sha256": "e9cf76476fdfd8969cccabdad47dff8cd7be4eb1e811258e0be5f9deab1c9aad"
+    }
+  },
+  "host": "mantra-rico-l4",
+  "gpu": "NVIDIA L4",
+  "torch": "2.14.0+cu130",
+  "fresh_scope": "FiLM response teacher, full GraphStudent including GNN, shared metric, temperature",
+  "fixed_scope": "FIT-derived response basis, biological descriptors, control predictor/readout, graph construction/seeds",
+  "old_model_checkpoint_or_targets_read": false,
+  "fit_perturbations": 1427,
+  "selected_fit_cells": 169637,
+  "training_input_keys": [
+    "features",
+    "graph",
+    "memory",
+    "identity",
+    "bag",
+    "mask",
+    "decoder",
+    "matched",
+    "mean",
+    "std"
+  ],
+  "training_splits": [
+    "fit"
+  ],
+  "fit_graph_query_response_excluded": true
+}
