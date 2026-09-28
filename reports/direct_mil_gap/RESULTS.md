@@ -360,3 +360,7 @@ The actual frozen reference teacher used epoch 25; the full rebuild forced epoch
 ## Matched teacher cell-population result — 2026-09-27
 
 Adding the restored cells reduces mean HOLD by 0.000475968 in this matched comparison. This measures a harmful population effect conditional on the rebuilt representation and training recipe; it does not attribute every original-versus-rebuilt difference to cells. Three-seed mean HOLD: old cells 0.587000577, restored cells 0.586524609. See [TEACHER_POPULATION_RESULTS.md](TEACHER_POPULATION_RESULTS.md) for the controlled comparison and all six arms.
+
+## Coherent identity closeout (2026-09-28)
+
+The source-disjoint graph/non-graph candidate now uses one identical176-D biological identity for student, rebuilt teacher conditioning and similarity. Canonical HOLD is **0.574782**; the three-student-seed mean is **0.575720**. It is a verified coherent reference, with0.0 replay error, and does not restore the mixed baseline's approximately0.59 performance. No production pin was overwritten. [Complete44-evaluation results and source ownership](COHERENT_IDENTITY_RESULTS.md).

@@ -1,0 +1,265 @@
+{
+  "candidate": "graph_separate_e8",
+  "cloud_prefix": "experiments/direct_mil_press_graph/36361226459/",
+  "common_identity_contract": {
+    "biological_similarity": "same identity for every split; cosine",
+    "no_duplicate_PPI_entry": true,
+    "no_old_biological_embedding": true,
+    "no_old_teacher_keys": true,
+    "no_unverified_learned_cache": true,
+    "student": "all identity coordinates",
+    "teacher_conditioning": "same exact FIT identity rows"
+  },
+  "evaluation_truth": {
+    "files": [
+      {
+        "bytes": 55041510,
+        "path": "experiments/direct_mil_press_graph/36307344349/labels/fit.npz",
+        "sha256": "f0e3aa5cb5ef09dd4be7b7a217c6146b9d0c01870e6355ea99a39ed17c59205f"
+      },
+      {
+        "bytes": 10610138,
+        "path": "experiments/direct_mil_press_graph/36307344349/labels/hold.npz",
+        "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3"
+      },
+      {
+        "bytes": 13794726,
+        "path": "experiments/direct_mil_press_graph/36307344349/labels/tune.npz",
+        "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161"
+      }
+    ],
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "fixed": [
+    "restored FIT response basis",
+    "FIT donor coefficient values",
+    "response targets",
+    "cluster control predictor",
+    "ctrl19/control20",
+    "gene-shift regression",
+    "decoder"
+  ],
+  "github_run_id": "36361226459",
+  "identity_mode": "graph_separate",
+  "identity_width": 176,
+  "implementation": {
+    "module": "rico.experiments.direct_mil_coherent_graph_confirm",
+    "prepare": "Assert parent source hashes and same-identity contracts; restore pinned source derivatives",
+    "training": "FIT-only source transforms and teacher, TUNE-selected epoch8/scorer, fixed cluster control path",
+    "verify": "Fresh-process source transforms, teacher keys and complete saved predictions"
+  },
+  "input_artifact_hashes": {
+    "bags.npz": "b22ffea29aeadbc4954419f7fd0cdc60f14b370ec44879e59fbe67ae498809e0",
+    "biological_identity": "d2d818c303cd1b42c18d744388f213019c2caca6cfab18703cb7fa2592e74b3c",
+    "decoder.npz": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+    "graph_pca": "5f64f12f56511b6fa4f2f21cbb3116c2b1f079794b36e05c57b34e0b5a4a7f2e",
+    "response64_frame.npz": "b4f5f609d761c218cc52d6d45b15fdc0cf2a799774cdb3ab26e383d1cadfe448",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+    "ridge": "d1d64d7a00cf8d4bde14042f6ca69ab2987807afc0dd3de9adb85f9328e37411",
+    "shifts.npz": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+    "source_blocks": "fc1e270461642a58f267876828d62acefaee5b91b5424ad6b1737bfb2b666449",
+    "source_registry": "8e3a96f18ebad6a4d307d88915ac239f935773d8bd340935ac563d9aef43b1af",
+    "teacher": "a3d94023e3955661f2c01cae22c1b3600b174913341dba159bb570cea1928599",
+    "teacher_keys": "18199abcb387cf62127adce10e96565d015b2c83155ab5091010504958cc63c6",
+    "teacher_query": "ad92990d8aa1d860546ac82a133c54b544d7b24716bf79cd3f08d1a28dff18a6"
+  },
+  "legality": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_used_for_selection_only": true
+  },
+  "metrics": {
+    "canonical_HOLD": 0.5747817307733776,
+    "canonical_TUNE": 0.35698501533570315,
+    "delta_canonical_HOLD": -0.015473952159884785,
+    "mean_HOLD": 0.5757197792475894,
+    "mean_TUNE": 0.3570726367896635,
+    "same_population_reference_canonical_HOLD": 0.5902556829332624
+  },
+  "paths": {
+    "decoder": "fixed/decoder.npz",
+    "gene_shifts": "fixed/shifts.npz",
+    "graph_PCA": "identities/graph_separate/graph_pca.npz",
+    "identity": "identities/graph_separate/identity.npz",
+    "response_frame": "fixed/response64_frame.npz",
+    "response_targets": "fixed/response_targets.npz",
+    "ridge": "identities/graph_separate/ridge.npz",
+    "source_blocks": "inputs/source_blocks.npz",
+    "source_registry": "source_registry.json",
+    "teacher": "teachers/graph_separate/teacher.pt",
+    "teacher_keys": "teachers/graph_separate/keys.npz",
+    "teacher_query": "teachers/graph_separate/query.npz"
+  },
+  "per_seed": {
+    "123460": {
+      "HOLD_PD": 0.5747817307733776,
+      "HOLD_prediction_path": "arms/graph_separate_e8_s123460/hold.npz",
+      "HOLD_prediction_sha256": "1805a37eed12dc8e0c2114c4844fcbaa98dc15ed5f8f82d317eeb70f412c92e0",
+      "TUNE_PD": 0.35698501533570315,
+      "arm": "graph_separate_e8_s123460",
+      "checkpoint_path": "arms/graph_separate_e8_s123460/model.pt",
+      "checkpoint_sha256": "e627345f89bec3756ffddbb148908682d6adccd2210689b35d9bc5dd6ed07f34",
+      "query_only_HOLD_PD": 0.5436669565763829
+    },
+    "123461": {
+      "HOLD_PD": 0.576258875649353,
+      "HOLD_prediction_path": "arms/graph_separate_e8_s123461/hold.npz",
+      "HOLD_prediction_sha256": "2128415e6eb989f3fdf1f989b286a6434121f951dde07237b907a534a1ed1765",
+      "TUNE_PD": 0.35663869757415056,
+      "arm": "graph_separate_e8_s123461",
+      "checkpoint_path": "arms/graph_separate_e8_s123461/model.pt",
+      "checkpoint_sha256": "2143b5cc498c54c377140230134e581d1ef00e953cfdac2d38ca0019c49a7068",
+      "query_only_HOLD_PD": 0.5460909644276057
+    },
+    "123462": {
+      "HOLD_PD": 0.5761187313200379,
+      "HOLD_prediction_path": "arms/graph_separate_e8_s123462/hold.npz",
+      "HOLD_prediction_sha256": "fd78599cf46bb3918b2392487103092fe78154cf4ae12d9bd1780b3c821bf3d5",
+      "TUNE_PD": 0.3575941974591368,
+      "arm": "graph_separate_e8_s123462",
+      "checkpoint_path": "arms/graph_separate_e8_s123462/model.pt",
+      "checkpoint_sha256": "8d064104189f5ed76ab4a1b081ef64325f22153d16ab1918a250e33512fe8006",
+      "query_only_HOLD_PD": 0.5451256879389805
+    }
+  },
+  "population_contract": "historical_treated_current_controls_v1",
+  "production_pin_replaced": false,
+  "replay_max_absolute_error": 0.0,
+  "schema_version": 1,
+  "scorer": {
+    "FIT_donors": 1427,
+    "FIT_self_excluded": true,
+    "family_weight": 4.0,
+    "temperature": 0.2,
+    "training_matches_inference": true
+  },
+  "selection_context": {
+    "additional_seed_HOLD_truth_opened_before_prediction_freeze": false,
+    "architecture": "Requested disjoint graph/non-graph design",
+    "canonical_HOLD_known_before_architecture_packaging": true,
+    "epoch_and_scorer": "TUNE-only within the requested architecture",
+    "global_maximum_TUNE": false
+  },
+  "snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "a521fb609dd155af06599bf3f9a1cba48af8b78732c48e306fc95c9386ac4bd1",
+    "workspace": "rico_rebuild"
+  },
+  "source_allocation": {
+    "response_supervised64": [
+      "family",
+      "domain",
+      "localization",
+      "reactome",
+      "sequence"
+    ],
+    "unsupervised_graph112": [
+      "physical_neighbors",
+      "go_annotations",
+      "complex_neighbors",
+      "regulatory_neighbors"
+    ]
+  },
+  "source_ancestry": [
+    {
+      "arms": 6,
+      "bytes": 1022400925,
+      "github_run_id": "36360348028",
+      "replay_max_absolute_error": 0.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "4a9653d5b6605d481199d92b4be331409caac01c8f816008dee0e418e6598545",
+        "workspace": "rico_rebuild"
+      },
+      "source_commit": "af901e22567e3e7fef55e892a45e81f574957c33",
+      "verified_cloud_files": 349
+    },
+    {
+      "arms": 4,
+      "bytes": 727743891,
+      "github_run_id": "36360601436",
+      "replay_max_absolute_error": 0.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "a8ac667ec063f3195b03b8b0539f03a22c8bf20f635260a83f4e5fd658897baa",
+        "workspace": "rico_rebuild"
+      },
+      "source_commit": "3cab27a92b071a2c5221014c2a63b86990c94bb3",
+      "verified_cloud_files": 61
+    },
+    {
+      "arms": 31,
+      "bytes": 1674277758,
+      "github_run_id": "36360797584",
+      "replay_max_absolute_error": 0.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "76b082bac3a21ff13880224166378fa9614ccaa31acec2c1289f66234ae3be54",
+        "workspace": "rico_rebuild"
+      },
+      "source_commit": "f9774d92261514ee1c41255506f0b97ffb287ea0",
+      "verified_cloud_files": 209
+    },
+    {
+      "arms": 3,
+      "bytes": 536351197,
+      "github_run_id": "36361226459",
+      "replay_max_absolute_error": 0.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "a521fb609dd155af06599bf3f9a1cba48af8b78732c48e306fc95c9386ac4bd1",
+        "workspace": "rico_rebuild"
+      },
+      "source_commit": "533a9f1ec9eafcda207cecdae5c44469047e5334",
+      "verified_cloud_files": 48
+    }
+  ],
+  "source_commit": "533a9f1ec9eafcda207cecdae5c44469047e5334",
+  "source_ownership": {
+    "complex_neighbors": "CORUM + ComplexPortal co-complex neighbor union",
+    "domain": "Pfam",
+    "family": "HGNC groups",
+    "go_annotations": "UniProt GO memberships",
+    "localization": "ComPPI localizations",
+    "physical_neighbors": "BioGRID, IntAct, HuRI, APID, ComPPI physical edges merged to one binary neighbor matrix",
+    "reactome": "Reactome",
+    "regulatory_neighbors": "DoRothEA + CollecTRI merged directed, signed evidence",
+    "sequence": "UniProt sequences / ESMC300M"
+  },
+  "status": "verified_coherent_investigation_candidate",
+  "teacher_checkpoint_sha256": "a3d94023e3955661f2c01cae22c1b3600b174913341dba159bb570cea1928599",
+  "teacher_keys_sha256": "18199abcb387cf62127adce10e96565d015b2c83155ab5091010504958cc63c6",
+  "training": {
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "selection": "Requested graph/non-graph architecture; within-architecture epoch/scorer selected on TUNE. Canonical HOLD was already known before packaging; additional-seed predictions froze before their HOLD evaluation.",
+    "student_epoch": 8,
+    "teacher_epochs": 10
+  }
+}
