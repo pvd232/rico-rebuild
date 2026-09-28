@@ -1,0 +1,76 @@
+{
+  "arms": {
+    "reference_t123462_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123462,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123462_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123462,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "matrix_lr003_t123462_s123460": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123462,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "matrix_lr003_t123462_s123461": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123462,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "settings": {
+    "reference": {
+      "penalty": 0.1,
+      "matrix_rate": 0.1,
+      "temperature_rate": 0.1
+    },
+    "matrix_lr003": {
+      "penalty": 0.1,
+      "matrix_rate": 0.03,
+      "temperature_rate": 0.1
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128, weight1 through5, linear to.1 at15; fixed cell bags; teacher frozen during student training",
+  "student_alignment_weight": 1.0,
+  "reconstruction": {
+    "ridge": 0.01,
+    "weight": 0.1,
+    "scope": "Exact affine full-FIT decoder, ordinary graph; training only"
+  },
+  "donor_withholding": 0.2,
+  "metric": "Shared full192x192, identity initialization, same live matrix on queries and donors",
+  "initial_temperature": 0.115,
+  "student_lr": "1e-3 through8,3e-4 through16,1e-4 through32",
+  "rates_relative_to_student": true,
+  "fixed_temperature": "Zero learning rate, zero weight decay; gradient retained in global norm for matched clipping",
+  "diagnostics": "Every epoch: raw/weighted losses, student and W gradient probes, singular spectrum, block energies, donor entropy/concentration",
+  "confirmation_gate": "Mean HOLD gain>=.0002, >=3/4 paired wins, worst HOLD decline<=.0001 before third-teacher confirmation",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "host": "mantra-rico-l4-regular-2",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA L4",
+  "purpose": "Third-teacher confirmation of matrix LR ratio0.03 versus0.1",
+  "selection_source": "Initial metric screen: mean HOLD gain0.000442765556166 across four pairs; all four positive",
+  "initial_training_run": "36483787217",
+  "screen_recovery_run": "36485176161",
+  "confirmation_success": "Both new student-seed HOLD differences positive; pool all six paired outcomes, report TUNE and every endpoint",
+  "best_epoch_selection": false
+}
