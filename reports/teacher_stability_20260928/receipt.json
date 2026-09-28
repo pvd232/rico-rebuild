@@ -1,0 +1,187 @@
+{
+  "schema": "rico.direct_mil.teacher_stability.v1",
+  "executed_source_commit": "99d04c9b89b3e20638853a477e5faa464d1f8934",
+  "github_run": "36394074348",
+  "github_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36394074348",
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "54aa9b4b7a3097eea705727010ad7f8d57d7d53a748a04bfc861470a4622ac0f"
+  },
+  "artifact_prefix": "experiments/direct_mil_teacher_stability/36394074348-1/",
+  "primary_endpoint": "All16 at fixed teacher15/student16",
+  "factory": "rico.experiments.direct_mil_teacher_stability.make_model(device,mode,teacher_seed,student_seed)",
+  "old_predictor_supervision": false,
+  "ensembles_permitted": false,
+  "frozen_pointer_unchanged": true,
+  "verification": {
+    "models": 48,
+    "max_error": 0.0,
+    "all_cloud_files_verified": true
+  },
+  "endpoints": [
+    {
+      "config": "control_t123460_s123460_student16",
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "hold_PD": 0.5796298467228108,
+      "tune_PD": 0.3484034354369698,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/control_t123460_s123460_student16.pt",
+      "sha256": "69bc771abb9e3666bd9ec0a9054287177eff79c600689a374279c95857cc7cd2"
+    },
+    {
+      "config": "control_t123460_s123461_student16",
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "hold_PD": 0.5787907595457239,
+      "tune_PD": 0.34946985416886706,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/control_t123460_s123461_student16.pt",
+      "sha256": "62642284059526744cb816495466520e93ba5e270acb39296b8d3970db7c11fd"
+    },
+    {
+      "config": "control_t123461_s123460_student16",
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "hold_PD": 0.5757622655346855,
+      "tune_PD": 0.34822102012353384,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/control_t123461_s123460_student16.pt",
+      "sha256": "f99c0758806bcd7335e396e51fbd62b3d01cddf1afad980551c5c88a8c619ccb"
+    },
+    {
+      "config": "control_t123461_s123461_student16",
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "hold_PD": 0.5748489305080595,
+      "tune_PD": 0.35011739344482745,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/control_t123461_s123461_student16.pt",
+      "sha256": "1366292eb46647059361d1484d3cfb0f13d34d8a4d4135f56b073db6cc4936c7"
+    },
+    {
+      "config": "rotate_t123460_s123460_student16",
+      "mode": "rotate",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "hold_PD": 0.5769401926060311,
+      "tune_PD": 0.3480616136558079,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/rotate_t123460_s123460_student16.pt",
+      "sha256": "39508a73b49618578bbfbc720d6dddfd6de78f7ccbed625d9a5996f6bd21f66f"
+    },
+    {
+      "config": "rotate_t123460_s123461_student16",
+      "mode": "rotate",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "hold_PD": 0.5798720966977463,
+      "tune_PD": 0.34903056834531726,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/rotate_t123460_s123461_student16.pt",
+      "sha256": "c038341d6ea25f51bbd2ede7ef06de9cfbb246f81868513d958c39630c6ef548"
+    },
+    {
+      "config": "rotate_t123461_s123460_student16",
+      "mode": "rotate",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "hold_PD": 0.5756675828491575,
+      "tune_PD": 0.3486703642485694,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/rotate_t123461_s123460_student16.pt",
+      "sha256": "d3b233387e7c7d8e574f97375d1554d46241eb1eeba0f8e82a6c5510d467cefb"
+    },
+    {
+      "config": "rotate_t123461_s123461_student16",
+      "mode": "rotate",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "hold_PD": 0.5781072910428854,
+      "tune_PD": 0.34931076093700814,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/rotate_t123461_s123461_student16.pt",
+      "sha256": "43f46cf71fee343a0b9b0bea4ccce7e07f8a0bf30e207246219d56311b1ced52"
+    },
+    {
+      "config": "response_kl01_t123460_s123460_student16",
+      "mode": "response_kl01",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "hold_PD": 0.5795905578594367,
+      "tune_PD": 0.3490232432186153,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl01_t123460_s123460_student16.pt",
+      "sha256": "b89218ca21a4da3c9c0278c489aa9edf3fdfcd76d1be6b48867d4ce14fd80379"
+    },
+    {
+      "config": "response_kl01_t123460_s123461_student16",
+      "mode": "response_kl01",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "hold_PD": 0.5776063147515367,
+      "tune_PD": 0.350199865520266,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl01_t123460_s123461_student16.pt",
+      "sha256": "fcaae8f29983757abdef411d70b910de748c6528ce42805ed7a427f0ab5f7646"
+    },
+    {
+      "config": "response_kl01_t123461_s123460_student16",
+      "mode": "response_kl01",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "hold_PD": 0.5767600578669081,
+      "tune_PD": 0.34832867090774844,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl01_t123461_s123460_student16.pt",
+      "sha256": "408d1c601274006761264df4f19500f3e31751cf1d0665ef779051b63c3501ce"
+    },
+    {
+      "config": "response_kl01_t123461_s123461_student16",
+      "mode": "response_kl01",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "hold_PD": 0.5767900594389138,
+      "tune_PD": 0.3502830465750358,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl01_t123461_s123461_student16.pt",
+      "sha256": "622e6c9818e5623083ec234223d07ab1143b631b303df511ea7abed65ff4b8f5"
+    },
+    {
+      "config": "response_kl1_t123460_s123460_student16",
+      "mode": "response_kl1",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "hold_PD": 0.5780775866166379,
+      "tune_PD": 0.34905081863735066,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl1_t123460_s123460_student16.pt",
+      "sha256": "c20ca27835f86141362d8c808a02a91bd7f9288b1867e821f1de177cff09cc13"
+    },
+    {
+      "config": "response_kl1_t123460_s123461_student16",
+      "mode": "response_kl1",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "hold_PD": 0.5754352449081206,
+      "tune_PD": 0.3494290239541785,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl1_t123460_s123461_student16.pt",
+      "sha256": "1bddbfafcaadd40c17d1d68cc0cc62b43df7d38d2da3f4279b42811975f4ee7f"
+    },
+    {
+      "config": "response_kl1_t123461_s123460_student16",
+      "mode": "response_kl1",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "hold_PD": 0.5754581217901954,
+      "tune_PD": 0.34770230341180974,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl1_t123461_s123460_student16.pt",
+      "sha256": "f27c58921b7538534cfc6ba3dd26afa83626c728288fd3a3b2fad22b7febeece"
+    },
+    {
+      "config": "response_kl1_t123461_s123461_student16",
+      "mode": "response_kl1",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "hold_PD": 0.5754741603628861,
+      "tune_PD": 0.34787822867902213,
+      "checkpoint": "experiments/direct_mil_teacher_stability/36394074348-1/checkpoints/response_kl1_t123461_s123461_student16.pt",
+      "sha256": "81bcecda2758f70cdebbd9f6ea39df4cfaace68e0446c1620c1767a91b85a878"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "arms": {
+    "control_t123460_s123460": {
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "control_t123460_s123461": {
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "control_t123461_s123460": {
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "control_t123461_s123461": {
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    },
+    "rotate_t123460_s123460": {
+      "mode": "rotate",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "rotate_t123460_s123461": {
+      "mode": "rotate",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "rotate_t123461_s123460": {
+      "mode": "rotate",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "rotate_t123461_s123461": {
+      "mode": "rotate",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    },
+    "response_kl01_t123460_s123460": {
+      "mode": "response_kl01",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "response_kl01_t123460_s123461": {
+      "mode": "response_kl01",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "response_kl01_t123461_s123460": {
+      "mode": "response_kl01",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "response_kl01_t123461_s123461": {
+      "mode": "response_kl01",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    },
+    "response_kl1_t123460_s123460": {
+      "mode": "response_kl1",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "response_kl1_t123460_s123461": {
+      "mode": "response_kl1",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "response_kl1_t123461_s123460": {
+      "mode": "response_kl1",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "response_kl1_t123461_s123461": {
+      "mode": "response_kl1",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 16,
+  "temperature_initial": 0.115,
+  "primary_endpoint": "All16 at student16; no best-HOLD checkpoint selection",
+  "secondary_endpoint": "Matched student8",
+  "teacher_objective": "Existing measured-FIT reconstruction+LOO retrieval, plus0/0.1/1 times KL(observed standardized response donor distribution || teacher distribution)",
+  "rotate": "Post-training orthogonal rotation toward FIT response SVD128; all teacher pairwise cosine similarities preserved",
+  "student_objective": "Unchanged raw coefficient MSE+0.2 correlation+cosine alignment+0.1 metric Gram regularization",
+  "old_predictor_supervision": false,
+  "HOLD_TUNE_training_targets": false,
+  "HOLD_previously_used_for_development": true,
+  "fresh_scope": "Teacher, student/GNN, metric; fixed upstream biological/preprocessing inputs",
+  "joint_updates": 0,
+  "ensembles_permitted": false
+}
