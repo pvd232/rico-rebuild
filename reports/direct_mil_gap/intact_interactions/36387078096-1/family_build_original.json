@@ -1,0 +1,38 @@
+{
+  "centered_response_SVD": true,
+  "config": {
+    "compute_device": "cuda",
+    "dimensions": 64,
+    "penalties": {
+      "corum": 1.0,
+      "gene_family": 1.0,
+      "grn_ppr_src": 1.0,
+      "ppi_spectral": 0.125
+    },
+    "refit_scope": "fit_only",
+    "ridge_scale": 100000.0,
+    "schema_version": 2,
+    "source_names": [
+      "gene_family",
+      "ppi_spectral",
+      "grn_ppr_src",
+      "corum"
+    ],
+    "target_mode": "direct_whiten_svd64"
+  },
+  "response_basis_fitted_on": "FIT only",
+  "sources_sha256": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+    "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+    "/home/machina/rico/inputs/regenerated/gene_catalog.json": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
+    "/home/machina/rico/inputs/regenerated/priors/corum.npz": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab",
+    "/home/machina/rico/inputs/regenerated/priors/gene_family.npz": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6"
+  },
+  "use": "MIL student input and family similarity; frozen control predictor retains its own original input branch",
+  "widths": {
+    "corum": 128,
+    "gene_family": 8810,
+    "grn_ppr_src": 256,
+    "ppi_spectral": 128
+  }
+}

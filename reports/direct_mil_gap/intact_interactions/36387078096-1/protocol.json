@@ -1,0 +1,38 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_parameter_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_parameter_fitting": false,
+  "TUNE_used_for_parameter_fitting": false,
+  "ablations": "Raw learned-head control; scalar-balanced interaction; scale4; GO-only addition; ESM-only addition; CORUM removal.",
+  "all_predictions_frozen_before_this_HOLD_evaluation": true,
+  "canonical_seed": 123460,
+  "comparison_final_frozen_HOLD": 0.5894348329576722,
+  "fixed": "Response basis, donor values, decoder, cluster controls, ctrl19, gene shift, privileged FIT-response teacher contract.",
+  "github_run_id": "36387078096",
+  "initialization": "Student raw-coordinate random function preserved under scalar normalization; teacher keeps random first64 query columns and initializes additional112 at zero.",
+  "learning": "Every changed teacher fits anew on observed FIT targets using the selected identity. No saved old teacher/student outputs are regression targets.",
+  "population_contract": "historical_treated_current_controls_v1",
+  "residualization": false,
+  "root_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "root_run": "36365010576",
+  "scorer": "Train and inference T0.2/family4, matched to prior split screen.",
+  "selection": "User-authorized HOLD development comparison; no parameter fitting outside FIT.",
+  "similarity": "Learned anchored176->64; anchor0.1/64; initial [I64,0].",
+  "source_commit": "2c8d6990c2d70f6b3535b8c2af2eb1e076c1fa1f",
+  "source_goal": "PPI-free supervised64 + intact interaction112, shared by all biological consumers.",
+  "student_epochs": [
+    8,
+    16,
+    20
+  ],
+  "teacher_epoch": 25,
+  "variants": [
+    "split_raw_learned",
+    "split_balanced_learned",
+    "split_scale4_learned",
+    "split_go_learned",
+    "split_esm_learned",
+    "split_no_corum_learned"
+  ]
+}

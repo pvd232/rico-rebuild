@@ -1,0 +1,338 @@
+{
+  "external_receipts": {
+    "files": [
+      {
+        "bytes": 14014522,
+        "file": "external_sequence/primitive_features.npz",
+        "sha256": "498075865c90cc3c2dbf8d6c2897de8be2aac2d360b52fca6455b8b833c5c097",
+        "source": "experiments/direct_mil_press_graph/36305782968/primitive_features.npz"
+      },
+      {
+        "bytes": 1234,
+        "file": "external_sequence/primitive_build.json",
+        "sha256": "d749c02821a7cfc6cfa66b01fd4a5788382849013bd013d7e656d5888d35867e",
+        "source": "experiments/direct_mil_press_graph/36305782968/primitive_build.json"
+      }
+    ],
+    "not_used": [
+      "PPI256",
+      "sequence_composite",
+      "shared_AG",
+      "RNA_completion",
+      "AlphaGenome"
+    ],
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "5e683c9f8e97ccb00b8ee265e63c97c9b26fd91c02553f7907e64f7ed6d700c2",
+      "workspace": "rico_rebuild"
+    },
+    "source": "Modern refreshed UniProt sequences, pinned ESMC300M model; no response supervision in source embedding. FIT-only PCA on covered FIT sequences.",
+    "used": "Independent GO256 and ESM256 plus their coverage indicators; each in a separate arm."
+  },
+  "old_model_predictions_used_as_targets": false,
+  "primitive_provenance": {
+    "centered_response_SVD": true,
+    "config": {
+      "compute_device": "cuda",
+      "dimensions": 64,
+      "penalties": {
+        "corum": 1.0,
+        "gene_family": 1.0,
+        "grn_ppr_src": 1.0,
+        "ppi_spectral": 0.125
+      },
+      "refit_scope": "fit_only",
+      "ridge_scale": 100000.0,
+      "schema_version": 2,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "target_mode": "direct_whiten_svd64"
+    },
+    "response_basis_fitted_on": "FIT only",
+    "sources_sha256": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "/home/machina/rico/inputs/regenerated/gene_catalog.json": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
+      "/home/machina/rico/inputs/regenerated/priors/corum.npz": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab",
+      "/home/machina/rico/inputs/regenerated/priors/gene_family.npz": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6"
+    },
+    "use": "MIL student input and family similarity; frozen control predictor retains its own original input branch",
+    "widths": {
+      "corum": 128,
+      "gene_family": 8810,
+      "grn_ppr_src": 256,
+      "ppi_spectral": 128
+    }
+  },
+  "variants": {
+    "split_balanced_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "af70ccdb3ad31edc4c2da3a00be9964f9f9310eb1f51ac618b9bc55dcab0d70b",
+        "hold": "0949553445de8d768e3b6a39a04c31936b97dedad99df6d352e6f63addf2ae3e",
+        "tune": "ba5fac6b4db49d078969d6089be195e6cc44656f6072aacf219782f2000c6731"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 0.21411062249903337,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_balanced_learned",
+      "non_interaction_sources": [
+        "gene_family",
+        "corum"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    },
+    "split_esm_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "7e4b96c89ae70964006d6511572a93285bded0f19291c8a3a036b4d4d93b895a",
+        "hold": "27f03ac9e6db8a2162511bb119bc406c63fdefd99939f082a265731cd8cf66b7",
+        "tune": "e68bf0ff5eb10963f1c6dbb7245a86d42902a17450da586d0e23f3760bdb4504"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 0.21411062249903337,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_esm_learned",
+      "non_interaction_sources": [
+        "gene_family",
+        "corum",
+        "esm257"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "esm257": 1.0,
+          "gene_family": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "corum",
+          "esm257"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "esm257": "f027a2ce95aa487b7a031792cf1b3cab14cc40adc2d7438cd0c62b4068a9bf0d",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    },
+    "split_go_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "0c44f338d33a448d38c60661f444fed6c6f5c8a3ce07c3fab7a4addc0cddf6e0",
+        "hold": "15a29e1f404639f15390095d355f98be0c849ddd577b04cb676d8314ad03dfe6",
+        "tune": "38dd04f86942f2373f0d4a544df87a91cec95349ef0ba59876a43723ae55de66"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 0.21411062249903337,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_go_learned",
+      "non_interaction_sources": [
+        "gene_family",
+        "corum",
+        "go257"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "go257": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "corum",
+          "go257"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "go257": "496fa53c079fc13a0cf4e6a98e507726b435cc50ad9b2110ab1c2e24c2f2a892",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    },
+    "split_no_corum_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "93d60f7fb5d2091c259a648551f4154233f87e6b6318886c852a175afa12d8ed",
+        "hold": "569f1a92236e8225be483853408f2359a1417b4e9b6e56f84c59fe9ddf8251ae",
+        "tune": "88b08ceced51c07650b90ad209881ba45ff6d524d58394b7f906d27659beff6c"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 0.21411062249903337,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_no_corum_learned",
+      "non_interaction_sources": [
+        "gene_family"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "gene_family": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    },
+    "split_raw_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "1afe70a16a214617f8940c3d9fcf9c444dcc3ce44fd39c2c23d6fd80b2032460",
+        "hold": "4bcce4b438502f11bd1f8da7d783713795e61302864d0cd08b3e51bafcfdae50",
+        "tune": "800a10582d64a0e43f564b9efe7dc5b2d66738c8f2dca6d54c8bdc84fc265177"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 1.0,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_raw_learned",
+      "non_interaction_sources": [
+        "gene_family",
+        "corum"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    },
+    "split_scale4_learned": {
+      "PPI_deduplicated": true,
+      "array_sha256": {
+        "fit": "61a1743f9817acf18aba04447c14235359eb8b7ebde0eea4950d2da50b694c36",
+        "hold": "c9641fa13ce7a246b40c9f2395ca4acdbe060f75aa4b77ceaf44cd264eb5184a",
+        "tune": "e937910167e09ae7cf60271f0c266af31ae37b117d92383807234a0a8e292b54"
+      },
+      "initializer": "Same seeded random function on [noninteraction64,intact interaction112]; scalar coordinate correction only; no pretrained predictions",
+      "interaction_FIT_RMS": 4.6704828949087505,
+      "interaction_scalar": 0.8564424899961335,
+      "interaction_sources": "Pinned full interaction union; not STRING-only",
+      "mode": "split_scale4_learned",
+      "non_interaction_sources": [
+        "gene_family",
+        "corum"
+      ],
+      "residualization": false,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity": "learned176->64 initialized [I64,0], anchor0.1/64",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_overlap_caveat": "CORUM can overlap Complex Portal biologically. GO can overlap gene-family biology; neither is a PPI composite.",
+      "width": 176
+    }
+  }
+}
