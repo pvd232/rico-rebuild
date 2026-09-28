@@ -1,0 +1,7 @@
+# Requested donor withholding plus calibrated ridge update
+
+User request, September 28: update the ridge and retain donor withholding. A ridge change with auxiliary weight zero has no training effect. Therefore this tests the actual combination: 20% donor withholding plus exact affine reconstruction with ridge 0.01 and objective weight 0.1.
+
+Run four fresh student trajectories: teachers 123460/123461 crossed with students 123460/123461. Full 128D teacher anchor fades 1 through epoch 5 to 0.1 at 15; teacher freezes. Student alignment weight 1; student 32 primary, 16 secondary. Fresh teacher/student/GNN/metric initialization; observed FIT response supervision only. No historical predictor targets or initial weights. Full ordinary FIT graph is used for the auxiliary objective; donor-masked graph is used for retrieval and alignment. Deployment uses the original complete memory, with no auxiliary decoder or masking.
+
+Compare with the previous donor-only panel (run 36403626930), requiring exact hash matches for newly trained teacher keys and fixed input tensors. Historical metrics are opened only after training. Replay every saved checkpoint in a new process and verify all cloud artifacts. Report both HOLD and TUNE. HOLD remains adaptive development data. No epoch selection, ensembles or change to the older frozen checkpoint receipt. The previous screen gate does not govern this explicitly requested combination.
