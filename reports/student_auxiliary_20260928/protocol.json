@@ -1,0 +1,115 @@
+{
+  "arms": {
+    "baseline_t123460_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "baseline_t123460_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "baseline_t123461_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "baseline_t123461_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "reconstruct_t123460_s123460": {
+      "variant": "reconstruct",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reconstruct_t123460_s123461": {
+      "variant": "reconstruct",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "reconstruct_t123461_s123460": {
+      "variant": "reconstruct",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reconstruct_t123461_s123461": {
+      "variant": "reconstruct",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "align_fade_t123460_s123460": {
+      "variant": "align_fade",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "align_fade_t123460_s123461": {
+      "variant": "align_fade",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "align_fade_t123461_s123460": {
+      "variant": "align_fade",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "align_fade_t123461_s123461": {
+      "variant": "align_fade",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "combined_t123460_s123460": {
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "combined_t123460_s123461": {
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "combined_t123461_s123460": {
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "combined_t123461_s123461": {
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128, weight1 through5 then linear to0.1 by15, measured FIT response SVD",
+  "auxiliary": "Linear128->210 on normalized student query; standardized observed FIT coefficient MSE, weight0.1 when active; never used at inference",
+  "student_alignment": "Weight1 through16; late-decay variants linearly reduce to0.1 at32",
+  "logging": "Every epoch: raw/weighted minibatch and full-FIT losses; fixed FIT128 shared-student gradient norms and cosines before clipping",
+  "fit_reference_loss": "Legacy full-alignment loss without auxiliary; actual objective in logs",
+  "fresh_scope": "Teacher, student/GNN, metric and auxiliary head; fixed inputs retained",
+  "old_predictor_supervision": false,
+  "joint_updates": 0,
+  "ensembles": false,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false
+}
