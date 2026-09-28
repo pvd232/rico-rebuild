@@ -1,0 +1,36 @@
+{
+  "arms": {
+    "metric_joint_kl01": [
+      "metric_joint",
+      0.1
+    ],
+    "metric_joint_kl1": [
+      "metric_joint",
+      1.0
+    ],
+    "metric_only_kl01": [
+      "metric_only",
+      0.1
+    ],
+    "metric_only_kl1": [
+      "metric_only",
+      1.0
+    ]
+  },
+  "ensembles_permitted": false,
+  "epochs": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "kl_direction": "KL(reference || learned)",
+  "loss": "raw coefficient MSE+0.2*(1-coefficient correlation)+1-cos(q128,k128)+lambda*donor_KL",
+  "matrix_proximity_weight": 0.0,
+  "max_active_students": 1,
+  "metric": "Unchanged normalized192D shared projection; positive diagonal plus rank8 update; temperature learned",
+  "optimizer": "Same as preceding panel: fresh AdamW encoder LR1e-4 WD1e-4; scorer LR1e-3 WD0; batch128 clip5",
+  "reference": "Fixed frozen epoch17 student's FIT self-excluded donor probabilities; no gradients or refresh",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; original freeze unchanged"
+}

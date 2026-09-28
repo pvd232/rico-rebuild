@@ -1,0 +1,99 @@
+{
+  "schema": "direct_mil_unified_metric_kl_candidate.v1",
+  "status": "VERIFIED_EXPERIMENTAL_CANDIDATE_ORIGINAL_FREEZE_UNCHANGED",
+  "selected_config": "metric_joint_kl1_e4",
+  "canonical_metrics": {
+    "hold_PD": 0.5802621806898725,
+    "tune_PD": 0.3490109705650525
+  },
+  "source_commit": "38b0e3be967b601da57e1504cf418764773c5794",
+  "run_id": "36360627277",
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36360627277",
+  "checkpoint_class": "rico.experiments.direct_mil_learned_metric.LearnedMetricStudent",
+  "constructor_arm": "metric_joint",
+  "active_models": 1,
+  "ensembles_permitted": false,
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "2770745b2cd0789fdd68f1e2e675f636ab6f7da214f441ee941379f9d0bf8ab2"
+  },
+  "prefix": "experiments/direct_mil_metric_kl/36360627277-1/",
+  "artifacts": {
+    "selected/student.pt": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/selected/student.pt",
+      "sha256": "db7ab8aeb4416bb87a0ebbb8afe906989f6db22480a8f178645f665df048f6fb"
+    },
+    "inference_context.pt": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/inference_context.pt",
+      "sha256": "2afe2d1409858d8b543c96d975c18c147b80b6bd6d2996152afd8cecc801907b"
+    },
+    "graph/graph_tensors.pt": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/graph/graph_tensors.pt",
+      "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c"
+    },
+    "readout_parameters.npz": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/readout_parameters.npz",
+      "sha256": "e9cf76476fdfd8969cccabdad47dff8cd7be4eb1e811258e0be5f9deab1c9aad"
+    },
+    "shift_models.npz": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/shift_models.npz",
+      "sha256": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8"
+    },
+    "evaluation_arrays.npz": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/evaluation_arrays.npz",
+      "sha256": "c6091da73714e8c0b239d1e34ef6d097d5b63bc890610bbf3fbf2887e30700dd"
+    },
+    "teacher_keys.npy": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/teacher_keys.npy",
+      "sha256": "69492b35bfd37e39b110b0e73e49f35a43542749722ff81b8b18f172e7d54617"
+    },
+    "teacher.pt": {
+      "path": "experiments/direct_mil_metric_kl/36360627277-1/teacher.pt",
+      "sha256": "6c5c0dc42ca3b3c3257d2de27b3804365840cecc90e56f73ed272c2026c86a90"
+    }
+  },
+  "original_checkpoint_path": "experiments/direct_mil_metric_kl/36360627277-1/checkpoints/metric_joint_kl1_e4.pt",
+  "parent_freeze": "configs/frozen_direct_mil_fc_spectral_film_single_058_candidate_2026-09-27.json",
+  "parent_freeze_sha256": "f536214d58ca3d8cad4df8a15eaa701f671a2e30cdf5875b0522ffe080bf389d",
+  "architecture": {
+    "teacher": "Parent F+C FiLM, original response64 and four heads, frozen",
+    "student": "Original spectral-G GraphStudent, continued jointly for four epochs",
+    "retrieval_query": "normalize(W @ concat(normalize(q128),normalize(Family64_query)))",
+    "retrieval_key": "normalize(W @ concat(frozen_teacher_key128,normalize(Family64_donor)))",
+    "score": "dot(query192,key192)/learned_positive_temperature",
+    "separate_fixed_family_cosine_logit": false,
+    "metric_dimension": 192,
+    "metric_update_rank": 8,
+    "projection": "W=(diag(exp(d))+U@V.T)@W0",
+    "temperature": 0.11058610677719116,
+    "donor_values": "Fixed raw FIT response coefficients,210D",
+    "response_gain": 1.1,
+    "control_shift_ridge": 1000000
+  },
+  "training": {
+    "seed": 123460,
+    "initial_student_epochs": 17,
+    "continued_epochs": 4,
+    "total_student_epochs": 21,
+    "kl_weight": 1.0,
+    "kl_direction": "KL(frozen FIT donor distribution || learned distribution)",
+    "matrix_proximity_weight": 0.0,
+    "reference_used_at_inference": false,
+    "reference_path": "experiments/direct_mil_metric_kl/36360627277-1/fit_kl_reference.pt",
+    "reference_sha256": "a1cb89bc62815c935859a1d0d8fbdf0243cfd25936f137f2de1d0456c4dbf0b4",
+    "old_scorer_role": "Initialization and fixed training reference; the deployed scorer is a learned shared192D metric",
+    "selection": "HOLD development selection; TUNE diagnostic; one seed"
+  },
+  "verification": {
+    "fresh_process": true,
+    "checkpoint_replay_max_error": 0.0,
+    "kl_reference_replay_max_error": 0.0,
+    "cloud_files_verified": 103,
+    "all_cloud_files_verified": true
+  },
+  "interpretation": "Baseline-level performance with a unified learned scorer. No meaningful gain established over the original or continuation control."
+}
