@@ -1,0 +1,318 @@
+"""Response-supervised coordinate and neighborhood stabilization of fresh teachers.
+
+Four matched variants, two teacher seeds and two student seeds. All targets come
+from observed FIT coefficients; no historical model provides training targets.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import itertools
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+from rico.experiments import direct_mil_seed_cross as cross
+
+prior, core, base = cross.prior, cross.core, cross.base
+sha, write, emit, cpu = cross.sha, cross.write, cross.emit, cross.cpu
+SEEDS = cross.SEEDS
+MODES = {"control": 0., "rotate": 0., "response_kl01": .1, "response_kl1": 1.}
+ARMS = {f"{mode}_t{t}_s{s}": dict(mode=mode,teacher_seed=t,student_seed=s)
+        for mode in MODES for t in SEEDS for s in SEEDS}
+
+
+class CoordinateTeacher(nn.Module):
+    def __init__(self, encoder, rotate):
+        super().__init__()
+        self.encoder = encoder
+        self.rotate = rotate
+        self.register_buffer("rotation",torch.eye(128,device=next(encoder.parameters()).device))
+
+    def forward(self, identity, bag, mask):
+        keys, coeff = self.encoder(identity,bag,mask)
+        return (keys @ self.rotation if self.rotate else keys), coeff
+
+
+def make_model(device, mode, teacher_seed, student_seed):
+    assert mode in MODES
+    model = cross.make_model(device,teacher_seed,student_seed)
+    model.teacher = CoordinateTeacher(model.teacher,mode=="rotate")
+    return model
+
+
+def response_targets(fit, out=None):
+    c = ((fit["memory"]-fit["mean"])/fit["std"]).detach().cpu().numpy().astype(np.float64)
+    _, singular, vt = np.linalg.svd(c,full_matrices=False)
+    basis = vt[:128].T
+    pivot = np.argmax(np.abs(basis),axis=0)
+    sign = np.sign(basis[pivot,np.arange(basis.shape[1])]);sign[sign==0]=1.
+    basis = basis*sign
+    coordinates = c @ basis
+    coordinates /= np.maximum(np.linalg.norm(coordinates,axis=1,keepdims=True),1e-12)
+    x = F.normalize(torch.tensor(c,dtype=torch.float32,device=fit["memory"].device),dim=1)
+    logits = x @ x.T / .1
+    logits.fill_diagonal_(-torch.inf)
+    probabilities = logits.softmax(1).detach()
+    assert float(probabilities.diag().max())==0 and torch.isfinite(probabilities).all()
+    if out:
+        np.savez_compressed(out/"canonical_response_coordinates.npz",basis=basis,coordinates=coordinates,
+                            standardized_coefficient_mean=fit["mean"].cpu().numpy(),standardized_coefficient_std=fit["std"].cpu().numpy())
+        write(out/"response_targets.json",{
+            "source":"Actual observed FIT210 donor coefficients, standardized with FIT mean/std",
+            "probability_target":"softmax(cosine(standardized FIT coefficient rows)/0.1), self masked",
+            "coordinate_target":"Top128 FIT-only right singular vectors with deterministic sign convention; normalized projected rows",
+            "svd_energy_fraction":float(np.sum(singular[:128]**2)/np.sum(singular**2)),
+            "historical_predictor_used":False,"TUNE_HOLD_responses_used":False})
+    return torch.tensor(coordinates,dtype=torch.float32,device=x.device), probabilities
+
+
+def response_kl(logits, target, idx):
+    # Self logits are -inf and target mass is zero there. Explicitly mask log p
+    # before multiplication so 0*(-inf) cannot generate NaN gradients.
+    logp = logits.log_softmax(1).scatter(1,idx[:,None],0.)
+    expected = target[idx]
+    return (expected*(expected.clamp_min(1e-30).log()-logp)).sum(1).mean()
+
+
+def teacher_loss(model,fit,bank,idx,target,weight):
+    c,mean,std=(fit[k] for k in ("memory","mean","std"))
+    keys,pred_z=model.teacher(fit["identity"][idx],fit["bag"][idx],fit["mask"][idx])
+    logits=((keys@bank.T)/.1).scatter(1,idx[:,None],-torch.inf)
+    retr=logits.softmax(1)@c
+    parts={"direct_coeff":F.mse_loss(pred_z,(c[idx]-mean)/std),
+           "direct_gene":F.mse_loss((pred_z*std+mean)@fit["decoder"].T,fit["matched"][idx]),
+           "retrieval_coeff":F.mse_loss((retr-mean)/std,(c[idx]-mean)/std),
+           "retrieval_corr":.2*(1-base.rowcorr_t(retr,c[idx]).mean())}
+    total=sum(parts.values())
+    divergence=response_kl(logits,target,idx)
+    if weight:total=total+weight*divergence
+    return total,dict(parts,response_kl=divergence)
+
+
+@torch.no_grad()
+def bank_statistics(model,fit,target):
+    model.eval();stats,keys=cross.teacher_diagnostics(model,fit)
+    idx=torch.arange(len(keys),device=keys.device)
+    logits=keys@keys.T/.1;logits.fill_diagonal_(-torch.inf)
+    stats["observed_response_donor_KL"]=float(response_kl(logits,target,idx))
+    return stats,keys
+
+
+def preflight(fit, device):
+    small=core.tiny_fit(fit)
+    _,target=response_targets(small)
+    # Tiny FIT SVD has fewer than128 coordinates; coordinate rotation itself is
+    # checked below with a full-rank orthogonal matrix independent of that SVD.
+    a=make_model(device,"control",SEEDS[0],SEEDS[0])
+    b=cross.make_model(device,SEEDS[0],SEEDS[0])
+    a.eval();b.eval()
+    with torch.no_grad():
+        ka,pa=core.teacher_outputs(a,small);kb,pb=core.teacher_outputs(b,small)
+    torch.testing.assert_close(ka,kb,atol=0,rtol=0);torch.testing.assert_close(pa,pb,atol=0,rtol=0)
+    idx=torch.arange(len(ka),device=device)
+    live,_=a.teacher(small["identity"],small["bag"],small["mask"])
+    logits=((live@ka.T)/.1).scatter(1,idx[:,None],-torch.inf)
+    loss=response_kl(logits,target,idx);loss.backward()
+    assert torch.isfinite(loss) and core.grad_norm(a.teacher.parameters())>0
+    assert all(p.grad is None or torch.isfinite(p.grad).all() for p in a.parameters())
+    rng=np.random.default_rng(31);rot=np.linalg.qr(rng.normal(size=(128,128)))[0].astype(np.float32)
+    rotated=ka@torch.tensor(rot,device=device)
+    error=float((ka@ka.T-rotated@rotated.T).abs().max())
+    assert error<1e-6
+    return {"control_teacher_matches_existing_factory":True,"response_KL_gradient_reaches_teacher":True,
+            "self_mask_finite_gradient_verified":True,"orthogonal_rotation_gram_error":error,
+            "target_source":"Observed FIT responses only","old_predictor_supervision":False}
+
+
+def train_teacher(model,fit,target,folder,seed,mode):
+    folder.mkdir(parents=True)
+    torch.save(cpu(model.teacher.state_dict()),folder/"initial_state.pt")
+    opt=torch.optim.AdamW(model.teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
+    generator=torch.Generator(device=fit["memory"].device).manual_seed(prior.SEED+91)
+    history=[]
+    for epoch in range(1,16):
+        model.eval()
+        with torch.no_grad():bank,_=core.teacher_outputs(model,fit)
+        model.train();order=torch.randperm(len(bank),generator=generator,device=bank.device)
+        sums={}
+        for start in range(0,len(bank),128):
+            idx=order[start:start+128]
+            loss,parts=teacher_loss(model,fit,bank,idx,target,MODES[mode])
+            opt.zero_grad(set_to_none=True);loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.teacher.parameters(),5.,error_if_nonfinite=True);opt.step()
+            for k,v in parts.items():sums[k]=sums.get(k,0.)+len(idx)*float(v.detach())
+        if epoch==1 or epoch%5==0:
+            stats,keys=bank_statistics(model,fit,target)
+            row=dict(seed=seed,mode=mode,epoch=epoch,training={k:v/len(bank) for k,v in sums.items()},**stats)
+            history.append(row);emit("TEACHER",row)
+    state=copy.deepcopy(cpu(model.teacher.state_dict()))
+    torch.save(dict(state_dict=state,teacher_seed=seed,mode=mode,epoch=15),folder/"epoch15.pt")
+    np.save(folder/"keys.npy",keys.cpu().numpy())
+    write(folder/"training.json",dict(history=history,selected_epoch=15,selection="Fixed in advance",old_predictor_supervision=False))
+    return state
+
+
+def rotate_teacher(model,fit,coordinates,folder):
+    folder.mkdir(parents=True)
+    with torch.no_grad():
+        # Read underlying key before coordinate rotation.
+        model.teacher.rotate=False;keys,_=core.teacher_outputs(model,fit);model.teacher.rotate=True
+        x=keys.cpu().numpy().astype(np.float64);y=coordinates.cpu().numpy().astype(np.float64)
+        u,_,vt=np.linalg.svd(x.T@y,full_matrices=False)
+        rotation=(u@vt).astype(np.float32)
+        model.teacher.rotation.copy_(torch.tensor(rotation,device=keys.device))
+        rotated,_=core.teacher_outputs(model,fit)
+        error=float((keys@keys.T-rotated@rotated.T).abs().max())
+        assert error<1e-6
+    stats={"method":"Orthogonal Procrustes against normalized FIT standardized-response SVD128 coordinates",
+           "gram_max_abs_error":error,"old_predictor_target":False,
+           "mean_cosine_to_response_coordinates":float((rotated*coordinates).sum(1).mean())}
+    state=copy.deepcopy(cpu(model.teacher.state_dict()))
+    torch.save(dict(state_dict=state,epoch=15),folder/"epoch15.pt")
+    np.save(folder/"keys.npy",rotated.cpu().numpy());write(folder/"rotation.json",stats)
+    return state
+
+
+def save(out,model,opt,fit,context,graph,truth,shifts,decoder,arm,epoch,rows,records):
+    name=f"{arm}_student{epoch}";path="checkpoints/"+name+".pt";config=ARMS[arm]
+    torch.save(dict(state_dict=cpu(model.state_dict()),optimizer=cpu(opt.state_dict()),config=config,student_epoch=epoch),out/path)
+    metrics,predictions,keys=cross.evaluate(model,fit,context,graph,truth,shifts,decoder)
+    expected=np.load(out/"teachers"/config["mode"]/str(config["teacher_seed"])/"keys.npy")
+    np.testing.assert_array_equal(keys,expected)
+    for split,value in predictions.items():np.savez_compressed(out/"predictions"/(name+"_"+split+".npz"),**value)
+    row=dict(config=name,arm=arm,student_epoch=epoch,active_models=1,**config,**metrics)
+    rows.append(row);records.append(dict(config=name,path=path,sha256=sha(out/path)));emit("CHECKPOINT",row)
+
+
+def comparison(rows,epoch):
+    selected=[r for r in rows if r["student_epoch"]==epoch]
+    lookup={(r['mode'],r['teacher_seed'],r['student_seed']):r for r in selected}
+    result={}
+    for mode in MODES:
+        rr=[r for r in selected if r['mode']==mode]
+        result[mode]={"mean_HOLD":float(np.mean([r['hold_PD'] for r in rr])),
+                      "worst_HOLD":min(r['hold_PD'] for r in rr),"best_HOLD":max(r['hold_PD'] for r in rr),
+                      "mean_TUNE":float(np.mean([r['tune_PD'] for r in rr])),
+                      "teacher_seed_gaps":{str(s):lookup[mode,SEEDS[1],s]['hold_PD']-lookup[mode,SEEDS[0],s]['hold_PD'] for s in SEEDS},
+                      "paired_HOLD_change_from_control":[dict(teacher_seed=t,student_seed=s,difference=lookup[mode,t,s]['hold_PD']-lookup['control',t,s]['hold_PD']) for t in SEEDS for s in SEEDS]}
+    return dict(student_epoch=epoch,rows=selected,summary=result)
+
+
+def geometry_summary(out):
+    result={}
+    for mode in MODES:
+        a,b=[np.load(out/"teachers"/mode/str(s)/"keys.npy").astype(np.float64) for s in SEEDS]
+        mask=~np.eye(len(a),dtype=bool);ga=a@a.T;gb=b@b.T
+        x=ga[mask];y=gb[mask]
+        u,_,vt=np.linalg.svd(a.T@b,full_matrices=False)
+        np.fill_diagonal(ga,-np.inf);np.fill_diagonal(gb,-np.inf)
+        ix=np.argsort(ga,axis=1)[:,-16:];iy=np.argsort(gb,axis=1)[:,-16:]
+        result[mode]={"gram_correlation":float(np.corrcoef(x,y)[0,1]),
+                      "raw_mean_cosine":float(np.sum(a*b,1).mean()),
+                      "procrustes_mean_cosine":float(np.sum((a@(u@vt))*b,1).mean()),
+                      "top16_overlap":float(np.mean([len(set(i)&set(j))/16 for i,j in zip(ix,iy)]))}
+    return result
+
+
+def run(out):
+    out.mkdir(parents=True,exist_ok=False)
+    for name in ("teachers","checkpoints","predictions"):(out/name).mkdir()
+    torch.backends.mha.set_fastpath_enabled(False);device=torch.device("cuda")
+    fit,context,graph,truth,shifts,decoder=prior.load_inputs(out,device)
+    coordinates,target=response_targets(fit,out)
+    checks=preflight(fit,device);write(out/"preflight.json",checks);emit("PREFLIGHT",checks)
+    write(out/"protocol.json",dict(arms=ARMS,teacher_epochs=15,student_epochs=16,temperature_initial=.115,
+        primary_endpoint="All16 at student16; no best-HOLD checkpoint selection",secondary_endpoint="Matched student8",
+        teacher_objective="Existing measured-FIT reconstruction+LOO retrieval, plus0/0.1/1 times KL(observed standardized response donor distribution || teacher distribution)",
+        rotate="Post-training orthogonal rotation toward FIT response SVD128; all teacher pairwise cosine similarities preserved",
+        student_objective="Unchanged raw coefficient MSE+0.2 correlation+cosine alignment+0.1 metric Gram regularization",
+        old_predictor_supervision=False,HOLD_TUNE_training_targets=False,HOLD_previously_used_for_development=True,
+        fresh_scope="Teacher, student/GNN, metric; fixed upstream biological/preprocessing inputs",joint_updates=0,ensembles_permitted=False))
+    states={}
+    for mode in ("control","response_kl01","response_kl1"):
+        for seed in SEEDS:
+            model=make_model(device,mode,seed,SEEDS[0])
+            states[mode,seed]=train_teacher(model,fit,target,out/"teachers"/mode/str(seed),seed,mode)
+            del model
+    for seed in SEEDS:
+        model=make_model(device,"rotate",seed,SEEDS[0]);model.teacher.load_state_dict(states["control",seed])
+        states["rotate",seed]=rotate_teacher(model,fit,coordinates,out/"teachers/rotate"/str(seed));del model
+    write(out/"teacher_geometry.json",geometry_summary(out))
+    rows,records,history=[],[],[]
+    for arm,c in ARMS.items():
+        mode,t,s=(c[k] for k in ("mode","teacher_seed","student_seed"))
+        model=make_model(device,mode,t,s);torch.save(cpu(model.state_dict()),out/("initial_"+arm+".pt"))
+        model.teacher.load_state_dict(states[mode,t]);model.teacher.requires_grad_(False);model.eval()
+        with torch.no_grad():keys,_=core.teacher_outputs(model,fit)
+        scorer=[p for n,p in model.named_parameters() if not n.startswith(("teacher.","student."))]
+        opt=torch.optim.AdamW([dict(params=model.student.parameters(),weight_decay=.0001),dict(params=scorer,weight_decay=0.)],lr=.001,fused=True)
+        generator=torch.Generator(device=device).manual_seed(prior.SEED+29)
+        save(out,model,opt,fit,context,graph,truth,shifts,decoder,arm,0,rows,records)
+        for epoch in range(1,17):
+            lr=.001 if epoch<=8 else .0003;opt.param_groups[0]['lr']=lr;opt.param_groups[1]['lr']=.1*lr
+            model.train();model.teacher.eval();order=torch.randperm(len(keys),generator=generator,device=device);total=0.
+            for start in range(0,len(order),128):
+                idx=order[start:start+128];loss,_=prior.student_terms(model,fit,keys,idx)
+                opt.zero_grad(set_to_none=True);loss.backward()
+                assert all(p.grad is None for p in model.teacher.parameters())
+                torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);opt.step()
+                total+=len(idx)*float(loss.detach())
+            history.append(dict(arm=arm,epoch=epoch,minibatch_loss=total/len(keys),lr=lr))
+            if epoch in (8,16):
+                assert cross.equal_state(cpu(model.teacher.state_dict()),states[mode,t])
+                save(out,model,opt,fit,context,graph,truth,shifts,decoder,arm,epoch,rows,records)
+                write(out/"progress.json",dict(rows=rows,history=history))
+        del model,opt
+    reference=json.loads(Path("reports/seed_cross_20260928/results.json").read_text());anchors=[]
+    for row in rows:
+        if row['mode']!='control':continue
+        old=next(r for r in reference['rows'] if r['teacher_seed']==row['teacher_seed'] and r['teacher_epoch']==15 and r['student_seed']==row['student_seed'] and r['student_epoch']==row['student_epoch'])
+        err=max(abs(row[k]-old[k]) for k in ('hold_PD','tune_PD','temperature','fit_loss'))
+        assert err<1e-7,(row['config'],err)
+        anchors.append(dict(config=row['config'],max_error=err))
+    write(out/"anchor_verification.json",dict(verified=True,max_error=max(x['max_error'] for x in anchors),rows=anchors))
+    write(out/"results.json",dict(rows=rows,history=history,primary=comparison(rows,16),secondary=comparison(rows,8),
+          no_old_predictor_supervision=True,HOLD_used_for_checkpoint_selection=False))
+    write(out/"model_manifest.json",dict(checkpoints=records,files_sha256={str(p.relative_to(out)):sha(p) for p in out.rglob('*') if p.is_file()}))
+    emit("COMPLETE",comparison(rows,16)['summary'])
+
+
+def verify(out):
+    torch.backends.mha.set_fastpath_enabled(False);device=torch.device('cuda')
+    manifest=json.loads((out/'model_manifest.json').read_text());results=json.loads((out/'results.json').read_text())
+    for name,digest in manifest['files_sha256'].items():assert sha(out/name)==digest,name
+    fit,context,graph,truth,shifts,decoder=core.load_saved(out,device);errors={}
+    for arm,c in ARMS.items():
+        model=make_model(device,**c)
+        initial=torch.load(out/('initial_'+arm+'.pt'),map_location=device,weights_only=True)
+        assert cross.equal_state(model.state_dict(),initial)
+    for rec in manifest['checkpoints']:
+        payload=torch.load(out/rec['path'],map_location=device,weights_only=True);c=payload['config']
+        model=make_model(device,**c);model.load_state_dict(payload['state_dict'])
+        metrics,predictions,keys=cross.evaluate(model,fit,context,graph,truth,shifts,decoder)
+        row=next(r for r in results['rows'] if r['config']==rec['config'])
+        expected=np.load(out/'teachers'/c['mode']/str(c['teacher_seed'])/'keys.npy')
+        errors[row['config']+'/keys']=float(np.abs(keys-expected).max())
+        for field,value in metrics.items():errors[row['config']+'/'+field]=abs(value-row[field])
+        for split in ('tune','hold'):
+            with np.load(out/'predictions'/(row['config']+'_'+split+'.npz'),allow_pickle=False) as z:
+                for field,value in predictions[split].items():errors[row['config']+'/'+split+'/'+field]=float(np.abs(value-z[field]).max())
+    assert max(errors.values())<=1e-6
+    write(out/'runner_verification.json',dict(verified=True,fresh_process=True,fresh_initialization_verified=True,
+          no_old_predictor_supervision=True,teacher_frozen_verified=True,response_target_verified=True,
+          model_count=len(manifest['checkpoints']),max_error=max(errors.values()),errors=errors))
+    emit('VERIFIED',dict(models=len(manifest['checkpoints']),max_error=max(errors.values())))
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command',choices=('run','verify'));parser.add_argument('--out',type=Path,required=True)
+    args=parser.parse_args();globals()[args.command](args.out)
+
+
+if __name__=='__main__':main()
