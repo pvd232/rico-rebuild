@@ -1,5 +1,10 @@
 name: Direct MIL low-rank metric
 on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_metric_lowrank.py
+      - .github/workflows/direct-mil-metric-lowrank.yml
   workflow_dispatch:
     inputs:
       confirm_ranks:
