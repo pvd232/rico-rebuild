@@ -1,0 +1,38 @@
+{
+  "arms": {
+    "raw_align": {
+      "standardized_student": false,
+      "alignment": 1.0
+    },
+    "standard_align": {
+      "standardized_student": true,
+      "alignment": 1.0
+    },
+    "standard_response": {
+      "standardized_student": true,
+      "alignment": 0.0
+    }
+  },
+  "seed": 124267,
+  "checkpoints_steps": [
+    0,
+    20,
+    40,
+    80
+  ],
+  "fresh_scope": "Teacher, student/GNN, shared192D metric and temperature",
+  "fixed_scope": "Biological descriptors, response basis, graph construction/seeds, control predictor/readout",
+  "objective": "Teacher direct standardized coefficient/gene reconstruction + teacher self-excluded retrieval standardized coefficient MSE/correlation + student self-excluded response coefficient/gene MSE/correlation + optional live within-run teacher/student cosine alignment",
+  "no_old_predictor": "No old model weights, keys, probabilities, query targets or hidden activations are loaded. No KL to any previous model.",
+  "gradient": "Full current FIT key bank; exact recomputed teacher vector-Jacobian products, one optimizer step after all gradients. Both query and donor paths learn.",
+  "optimizer": "Full FIT batch, AdamW LR1e-3 steps1-60 then3e-4 steps61-80; teacher/student WD1e-4, scorer WD0; clip5",
+  "metric_initialization": "Fresh random orthogonal192x192, neutral block geometry, learned temperature initialized0.1; no fixed Family64 logit",
+  "training_splits": [
+    "fit"
+  ],
+  "HOLD_used_for_development_selection": true,
+  "response_gain": 1.1,
+  "shift_penalty": 1000000,
+  "ensembles_permitted": false,
+  "reference_hold_reported": 0.5802341478686899
+}
