@@ -1,0 +1,13 @@
+# Diagnostic-driven teacher response-cell bootstrap
+
+The graph screen found same-perturbation half-bag key cosine near0.68 and FIT LOO correlation loss near0.02, clearly exceeding its resampling criteria. Response-coordinate median reliability was0.85 with no axes below0.5, so the reliability-scaling arm is not pursued.
+
+Run two fresh teachers123460/123461 and two fresh students123460/123461 per teacher. Preserve the entire current recipe: full128 anchor1 through5 fading to0.1 at15, teacher freezes, student32, random donor withholding20%, reconstruction ridge0.01 and weight0.1, original spectral G, full student alignment1, and all observed response targets. No new consistency loss, old predictor supervision, ensembles, or joint updates.
+
+At each teacher epoch draw a new bag with replacement from the complete available FIT response-cell pool. Keep the original per-perturbation bag size min(N,192). Sampling with replacement is intentional: most perturbations have fewer than192 cells, so without-replacement full-size sampling would only reorder their identical bags. The fixed response basis, coefficient encoder and normalization are reused. Hash-verify source residuals and cell labels; verify canonical selected-cell reprojection within1e-4; save the FIT pool, exact source-row draws, RNG seeds and every-epoch losses.
+
+Refresh the detached teacher bank at the beginning of each epoch using that epoch's sampled bags, and use the same bags for live minibatches. Canonical fixed bags are used for per-epoch reported diagnostics, final frozen teacher keys and all student training/inference. This is one teacher and one student at deployment, with no key-bank averaging.
+
+Repeat the identical five half-bag sensitivity diagnostics after training. Compare both representation stability and deployed HOLD/TUNE scores with the previously verified current recipe; fixed teacher15/student32 endpoints,16 secondary. Historical metrics are comparison-only. This intervention tests stochastic cell sampling and access to all available FIT cells together; it does not isolate those two contributions. Half-bag sensitivity alone does not prove full-bag predictions were unreliable. HOLD remains adaptive development data.
+
+Code review: sampling stays inside each perturbation's verified FIT rows, keeps counts/masks unchanged, adds no extra loss, and preserves projection arithmetic. The temporary teacher-training callback is restored immediately after the run. Standard independent checkpoint replay validates canonical keys, inference predictions, component losses and analytic readouts. No baseline retraining is needed for this targeted follow-up because its unchanged recipe has just reproduced exactly in the graph screen.
