@@ -375,3 +375,20 @@ Old branch, paired three-seed means: mixed reference HOLD **0.588573651**; stude
 Full physical graph retained20,138 genes and2,213,544 directed edges without pruning. Canonical HOLD at epochs8/16: fixed messages **0.575339994 /0.573247710**, learned messages **0.575262055 /0.573041379**. The compatibility run preserved original spectral-top4 on17,281 genes: **0.575566817 /0.573064967**. Canonical clean reference epoch8 is0.574781731; epoch16 is0.572634269. The maximum-TUNE graph arm is learned physical epoch16. This is a small graph effect, not restoration near0.59; no higher-HOLD epoch was promoted.
 
 Actions **36362694967**, **36362795476**, **36363437470** succeeded; every completed arm has zero-error fresh-process prediction replay and verified Viper archives. Controls, ctrl19, gene shift, response basis/values/targets and decoder stayed fixed within comparisons. No production pin changed. Deduplication remains explicitly deferred. One inherited verifier-description phrase in the spectral receipt is corrected in the report/errata; numerical checks and archived predictions are unchanged.
+
+
+## Shared Family64 candidate: 2026-09-28
+
+The student prefix, teacher biological conditioning and donor similarity now share the exact rebuilt Family64. The selected candidate is epoch 20 with the original training/inference scorer (T=0.2, family weight=4), pinned PPI112, original loss, and unchanged cluster controls/ctrl19/gene shift. Teacher privileged response preprocessing remains pinned; source deduplication remains deferred.
+
+| Configuration | Mean TUNE PD | Canonical HOLD PD | Mean HOLD PD |
+|---|---:|---:|---:|
+| Shared rebuilt Family64, epoch 16 baseline | 0.364680717 | 0.589432728 | 0.587368579 |
+| **Selected shared Family64, epoch 20** | **0.364306066** | **0.590445924** | **0.587622034** |
+| Numerical-best scorer-only setting, epoch 16 | 0.365489577 | 0.589251743 | 0.587667240 |
+
+The canonical seed reaches 0.59; the three-seed mean does not. The mean advantage of the scorer-only setting is just 0.000045206, so the final choice retains the simpler matched scorer. A practical tie rule was applied after inspecting the screens. Slower learning, weaker teacher matching, checkpoint averaging and one FIT-only response-amplitude scalar did not recover a meaningful further gain. All 108 completed arm/seed rows and their HOLD values are reported in [SHARED_FAMILY_TUNING.md](SHARED_FAMILY_TUNING.md), with full diagnostic/provenance receipts.
+
+HOLD-guided development selection is explicitly authorized for this tranche. All parameter fitting remains FIT-only; no FIT+TUNE refit. Exact fresh-process prediction replay: maximum error 0.0 in all three Actions runs. This is a shared biological identity candidate, not a new deduplicated source stack or an untouched-test claim.
+
+Candidate: [frozen_direct_mil_shared_family_candidate_2026-09-28.json](../../configs/frozen_direct_mil_shared_family_candidate_2026-09-28.json).

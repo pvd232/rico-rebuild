@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "name": "shared_rebuilt_family64_direct_mil",
+  "status": "Selected shared-representation development candidate; FIT-only parameter fitting; HOLD-guided configuration selection",
+  "selected": "e20_t20_f4",
+  "canonical_seed": 123460,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "student_epoch": 20,
+  "single_student_at_inference": true,
+  "weight_averaged": false,
+  "teacher_epoch": 25,
+  "source_commit": "c4a89cd9ee7c9eae4e9bb2df191aa424bcc9d55c",
+  "github_run_id": "36365010576",
+  "viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+    "workspace": "rico_rebuild"
+  },
+  "cloud_all_files_verified": true,
+  "cloud_file_count": 213,
+  "population_contract": "historical_treated_current_controls_v1",
+  "selection": {
+    "metric": "HOLD-guided development choice, with paired-seed mean as a robustness check",
+    "decision": "Keep epoch 20 with the original aligned scorer and no extra calibration. Its mean is only 0.000045206 below the numerical best; prefer the simpler matched training/inference configuration at this negligible difference.",
+    "numerical_best": {
+      "run": "36365010576",
+      "config": "e16_t25_f5",
+      "mean_HOLD": 0.5876672400304636,
+      "mean_TUNE": 0.36548957650101804
+    },
+    "practical_tie_tolerance": 0.0001,
+    "practical_tie_rule_declared_after_screen": true,
+    "HOLD_used": true,
+    "HOLD_is_independent_test": false,
+    "TUNE_role": "Broad consistency check only; within 0.003 of starting mean",
+    "same_config_for_all_seeds": true,
+    "evaluated_runs": [
+      "36365010576",
+      "36365445718",
+      "36365902133"
+    ],
+    "arm_seed_rows_evaluated": 108,
+    "distinct_configurations": 33
+  },
+  "metrics": {
+    "canonical_TUNE": 0.3660681703799816,
+    "canonical_HOLD": 0.5904459244526614,
+    "mean_TUNE": 0.3643060664814719,
+    "mean_HOLD": 0.5876220343025921,
+    "mean_HOLD_change_vs_shared_baseline": 0.00025345511274891636,
+    "canonical_HOLD_change_vs_shared_baseline": 0.001013196938908778,
+    "target_mean_HOLD": 0.59,
+    "target_canonical_HOLD": 0.59,
+    "canonical_target_met": true,
+    "mean_target_met": false
+  },
+  "architecture": {
+    "student": [
+      176,
+      256,
+      256,
+      128
+    ],
+    "student_descriptor": "shared rebuilt Family64 + unchanged pinned PPI112",
+    "teacher_biological_conditioning": "The identical shared Family64 FIT array",
+    "donor_similarity": "The identical shared Family64 FIT/TUNE/HOLD arrays",
+    "identity_contract": {
+      "family": "One rebuilt response-supervised Family64, shared by student prefix, teacher query and donor-similarity term.",
+      "family_arrays": {
+        "fit": {
+          "dtype": "float32",
+          "sha256": "940dfdd7ae9b40f3da53c4f541fe9da9722a93ab72c3919627b171f274fd96ae",
+          "shape": [
+            1427,
+            64
+          ]
+        },
+        "hold": {
+          "dtype": "float32",
+          "sha256": "e70cd1bc01f49ba17a2a949ab50b22a28ef280b44651d479d30b5a84680e1971",
+          "shape": [
+            273,
+            64
+          ]
+        },
+        "tune": {
+          "dtype": "float32",
+          "sha256": "feabc476a14a7d9cf7a56625db672d05c47816284e9f1dfff6ba394c06f0e14f",
+          "shape": [
+            357,
+            64
+          ]
+        }
+      },
+      "ppi112": "Same pinned student append. Source deduplication deferred explicitly; no PPI/descriptor regeneration.",
+      "teacher_response_path": "Exact conditioning-only teacher25; older FIT cell population and response frame intentionally retained. This is shared biological Family64, not a claim that all response views were rebuilt.",
+      "upstream_sources": "Same four original-modern family source blocks; see pinned parent source receipts. No source substitutions in this tranche."
+    }
+  },
+  "scorer": {
+    "temperature": 0.2,
+    "family_weight": 4.0,
+    "donors": 1427,
+    "FIT_self_donor_excluded": true,
+    "training_matches_inference": true
+  },
+  "loss": {
+    "coefficient_MSE_weight": 1.0,
+    "coefficient_correlation_loss_weight": 0.2,
+    "identity_cosine_loss_weight": 1.0
+  },
+  "optimizer": {
+    "type": "AdamW",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "gradient_clip": 5.0
+  },
+  "readout": "Pinned response210 decoder plus fixed gene shift; no added Step03 calibration",
+  "response_gain": {
+    "active": false,
+    "shrinkage": 0.0,
+    "per_seed": {
+      "123460": 1.0,
+      "123461": 1.0,
+      "123462": 1.0
+    },
+    "fitting": null
+  },
+  "control_branch": {
+    "cluster_predictor": "unchanged",
+    "ctrl19": "unchanged",
+    "gene_shift_penalty": 10000.0,
+    "original_control_predictor_family_branch": "unchanged; outside the Direct-MIL identity alignment"
+  },
+  "inputs": {
+    "shared_identity": {
+      "path": "experiments/direct_mil_press_graph/36365010576/shared_identity.npz",
+      "sha256": "8192e247fdd4e44ce8da5a29d7d6ac1aac18a95ad52888cb979e60dcca516cff"
+    },
+    "teacher": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/archive/36304741914/teachers/old_projection_targets/teacher.pt",
+      "sha256": "56715c3a9e9f7b9876e461b5d31c11fc3d0f82b04d4015fcf05d6cdf0fe9ae1d"
+    },
+    "teacher_keys": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/archive/36304741914/teachers/old_projection_targets/keys.npz",
+      "sha256": "39a9d96d42435faa883cc90f4eaddcaf5eb526967f892de1f285421e55a73b22"
+    },
+    "response_targets": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/fixed/response_targets.npz",
+      "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "decoder": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/fixed/decoder.npz",
+      "sha256": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113"
+    },
+    "shifts": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/fixed/shifts.npz",
+      "sha256": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4"
+    }
+  },
+  "legality": {
+    "FIT_used_for_parameter_fitting": true,
+    "TUNE_used_for_parameter_fitting": false,
+    "FIT_plus_TUNE_refit": false,
+    "HOLD_used_for_parameter_fitting": false,
+    "HOLD_used_for_configuration_selection": true,
+    "individual_predictions_frozen_before_evaluation": true
+  },
+  "replay": {
+    "fresh_process_maximum_absolute_error": 0.0,
+    "shared_family_teacher_replay_error": 0.0,
+    "receipt": "experiments/direct_mil_press_graph/36365010576/runner_verification.json"
+  },
+  "per_seed": {
+    "123460": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36365010576/checkpoints/s123460_e20.pt",
+      "checkpoint_sha256": "dd40fd2c11f038163c3e6e769fb0baffd993a30114bca8da6f1a72bd3a156c08",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36365010576/arms/e20_t20_f4_s123460/hold.npz",
+      "HOLD_prediction_sha256": "2e032e7ddf45cd01a816a0b7704d38a66d971d968d0e7bf004f5a30c2df4d32a",
+      "TUNE_PD": 0.3660681703799816,
+      "HOLD_PD": 0.5904459244526614,
+      "response_gain": 1.0,
+      "FIT_fitted_response_gain": null
+    },
+    "123461": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36365010576/checkpoints/s123461_e20.pt",
+      "checkpoint_sha256": "b11e204b8ec81d3d617aad14dd7d0045945501a6468128b261b506b17a40d061",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36365010576/arms/e20_t20_f4_s123461/hold.npz",
+      "HOLD_prediction_sha256": "991826446910a152ddd5686e5bdd5243bebc071ff51eac540c7e7a2103c01a24",
+      "TUNE_PD": 0.364344365261622,
+      "HOLD_PD": 0.5866792616859974,
+      "response_gain": 1.0,
+      "FIT_fitted_response_gain": null
+    },
+    "123462": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36365010576/checkpoints/s123462_e20.pt",
+      "checkpoint_sha256": "41fe04e7cbf4b9dd83b6b9c68fd1cb07b7248f2b7c1ec661b395739c256b6d2f",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36365010576/arms/e20_t20_f4_s123462/hold.npz",
+      "HOLD_prediction_sha256": "87c6f56864fb6d2b67bd8584babec81662b270c9fee898f6cfa20361033cae2f",
+      "TUNE_PD": 0.362505663802812,
+      "HOLD_PD": 0.5857409167691175,
+      "response_gain": 1.0,
+      "FIT_fitted_response_gain": null
+    }
+  },
+  "limitations": [
+    "Shared biological Family64 alignment only: teacher privileged FIT-response cells/frame/objective retain their pinned original contract.",
+    "PPI still contributes inside Family64 and as PPI112; source deduplication was explicitly deferred.",
+    "These results use the restored-treated/current-control scoring population and are not isolated deltas against the original0.574751 truth/model.",
+    "HOLD has been used for development selection by explicit user authorization.",
+    "Canonical HOLD exceeds0.59 but the three-seed mean remains0.587622; one seed regresses from its starting checkpoint."
+  ]
+}

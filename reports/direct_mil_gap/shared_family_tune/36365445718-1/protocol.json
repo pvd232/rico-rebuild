@@ -1,0 +1,87 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_truth_seen_before_final_candidate_selection": true,
+  "HOLD_used_in_gradient_or_regression_fitting": false,
+  "TUNE_guardrail_floor": 0.36168071714574224,
+  "TUNE_used_for_fitting": false,
+  "checkpoint_curve": {
+    "lr_half": [
+      16,
+      24,
+      32
+    ],
+    "teacher_half": [
+      12,
+      16,
+      20,
+      24
+    ],
+    "teacher_quarter": [
+      12,
+      16,
+      20,
+      24
+    ]
+  },
+  "curve_training": "From the same original seed initialization; change only learning rate or teacher-cosine weight. AdamW wd0.0001, batch128, clip5, same aligned scorer T0.2/family4.",
+  "fixed": "Shared Family64, PPI112, teacher weights/keys, all1427 FIT donors/values, response basis/targets/decoder, cluster predictor, ctrl19 and gene shift.",
+  "github_run_id": "36365445718",
+  "individual_predictions_frozen_before_HOLD_scoring": true,
+  "loss_weights": {
+    "coefficient_MSE": 1.0,
+    "coefficient_correlation": 0.2,
+    "teacher_cosine": 1.0
+  },
+  "parent_run": "36362694967",
+  "parent_viper_revision": "3751cb612642daa27b1784b69c2b73f546ee38269335fc0ea8e17e246c55f4b1",
+  "previous_screen_run": "36365010576",
+  "previous_screen_viper_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "regularization_curves": {
+    "lr_half": {
+      "epochs": [
+        16,
+        24,
+        32
+      ],
+      "identity_weight": 1.0,
+      "lr": 0.0005
+    },
+    "teacher_half": {
+      "epochs": [
+        12,
+        16,
+        20,
+        24
+      ],
+      "identity_weight": 0.5,
+      "lr": 0.001
+    },
+    "teacher_quarter": {
+      "epochs": [
+        12,
+        16,
+        20,
+        24
+      ],
+      "identity_weight": 0.25,
+      "lr": 0.001
+    }
+  },
+  "scorer_grid": [
+    [
+      0.2,
+      4.0
+    ]
+  ],
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "User-authorized maximum paired mean HOLD with mean TUNE >=0.361680717; same config for all three seeds. All individual predictions frozen before this evaluation.",
+  "selection_uses_HOLD": true,
+  "source_commit": "7d038950558cfd924f08264800005e77bf35182c",
+  "weight_average": "Equal arithmetic average of one seed trajectory at epochs16,20,24; produces one student with unchanged inference cost, not a multi-model prediction ensemble."
+}
