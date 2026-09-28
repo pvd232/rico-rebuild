@@ -1,0 +1,83 @@
+{
+  "active_models": 1,
+  "aligned_identity": "Replace response-teacher key target with the frozen epoch17 student's actual query. Both identity and KL targets then come from the same predictor.",
+  "arms": {
+    "canonical_alt_broad05": {
+      "architecture": "dense_orthogonal_canonical_alt",
+      "augmentation": 0.5,
+      "identity": "frozen_student",
+      "repeats": 4,
+      "response": 0.0,
+      "warmup": 0
+    },
+    "canonical_broad05": {
+      "architecture": "dense_orthogonal_canonical",
+      "augmentation": 0.5,
+      "identity": "frozen_student",
+      "repeats": 4,
+      "response": 0.0,
+      "warmup": 0
+    },
+    "canonical_broad1": {
+      "architecture": "dense_orthogonal_canonical",
+      "augmentation": 1.0,
+      "identity": "frozen_student",
+      "repeats": 4,
+      "response": 0.0,
+      "warmup": 0
+    },
+    "canonical_local": {
+      "architecture": "dense_orthogonal_canonical",
+      "augmentation": 0.1,
+      "identity": "frozen_student",
+      "repeats": 1,
+      "response": 0.0,
+      "warmup": 0
+    },
+    "canonical_original": {
+      "architecture": "dense_orthogonal_canonical",
+      "augmentation": 0.0,
+      "identity": "cell_teacher",
+      "repeats": 1,
+      "response": 1.0,
+      "warmup": 0
+    },
+    "random_broad05": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 0.5,
+      "identity": "frozen_student",
+      "repeats": 4,
+      "response": 0.0,
+      "warmup": 0
+    },
+    "random_broad1": {
+      "architecture": "dense_orthogonal",
+      "augmentation": 1.0,
+      "identity": "frozen_student",
+      "repeats": 4,
+      "response": 0.0,
+      "warmup": 0
+    }
+  },
+  "augmentation": "Only FIT inputs: declared coordinate-SD noise on descriptors and unknown-node graph seed/text; observed nodes/topology/weights preserved. Repeats1 or4 per config; fixed oracle supplies synthetic targets; no observed-response target for synthetic rows.",
+  "augmented_loss": "0.5*(real identity+augmented identity)+0.5*(real KL+augmented KL)+response_weight*real response loss; nonaugmented arms use real identity+real KL+response_weight*real response loss",
+  "checkpoints": [
+    0,
+    8,
+    16,
+    32,
+    64,
+    96
+  ],
+  "ensembles_permitted": false,
+  "epochs": 96,
+  "kl_weight": 1.0,
+  "optimizer": "Fresh AdamW; both encoder/scorer LR1e-3 epochs1-32,3e-4 epochs33-64,1e-4 epochs65-96; encoder WD1e-4, scorer WD0; batch128 clip5",
+  "orthogonal_initialization": "Fresh matrix sampled by seeded QR. W^T W=I, neutral equal-block geometry, no old5/4weights. Temperature initially1/9, learned.",
+  "response_loss": "Raw coefficient MSE+0.2*(1-correlation)",
+  "scope": "Fresh inference weights; canonical residual initialization uses identity GNN message, zero GenePT and zero graph input block with mixing0.38. No trained inference weights loaded. Teacher/upstream/readout fixed.",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; single seed; original freeze unchanged",
+  "staging": "No warmup: all selected arms train jointly from initialization for96epochs",
+  "training_data": "FIT only. No HOLD/TUNE features, responses, predictions or oracle targets enter optimizer steps."
+}
