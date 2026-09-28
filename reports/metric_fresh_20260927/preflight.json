@@ -1,0 +1,63 @@
+{
+  "checks": {
+    "dense_fresh": {
+      "gradient_norms": {
+        "dense_projection": 0.7114900350570679,
+        "donor_projection_output": 0.16454610228538513,
+        "encoder": 1.9497294425964355,
+        "genept_projection": 0.0714343711733818,
+        "gnn_alpha": 0.0003987528325524181,
+        "gnn_message": 0.02712833881378174,
+        "query_projection_output": 0.3125227987766266,
+        "temperature": 0.6715541481971741
+      },
+      "initial_hold": 0.5265603837021172,
+      "initial_kl": 0.8455638708504569
+    },
+    "dense_warm": {
+      "gradient_norms": {
+        "dense_projection": 0.004966309759765863,
+        "donor_projection_output": 0.006519931834191084,
+        "encoder": 0.2053641676902771,
+        "genept_projection": 0.01988510973751545,
+        "gnn_alpha": 0.00028813054086640477,
+        "gnn_message": 0.0032946981955319643,
+        "query_projection_output": 0.007681647315621376,
+        "temperature": 0.01805812120437622
+      },
+      "initial_hold": 0.5802341518877774,
+      "initial_kl": 4.1837356370681734e-13
+    },
+    "rank8_warm": {
+      "gradient_norms": {
+        "donor_projection_output": 0.006519931834191084,
+        "encoder": 0.2053641676902771,
+        "genept_projection": 0.01988510973751545,
+        "gnn_alpha": 0.00028813054086640477,
+        "gnn_message": 0.0032946981955319643,
+        "projection_diagonal": 0.0019741137512028217,
+        "projection_left": 0.002336164005100727,
+        "query_projection_output": 0.007681647315621376,
+        "temperature": 0.01805812120437622
+      },
+      "initial_hold": 0.5802341518877774,
+      "initial_kl": 4.1837356370681734e-13
+    }
+  },
+  "fresh_all_linear_weights_differ_from_trained_parent": true,
+  "fresh_graph_input_randomized": true,
+  "fresh_initial_state_sha256": "fedf1cf789acfc66c43e44daf669732236480af058f6a572f7a7272cae4a2e1b",
+  "parity_errors": {
+    "initial/dense_warm/hold": 1.430511474609375e-06,
+    "initial/dense_warm/tune": 1.430511474609375e-06,
+    "initial/rank8_warm/hold": 1.430511474609375e-06,
+    "initial/rank8_warm/tune": 1.430511474609375e-06,
+    "parent/hold/coefficients": 0.0,
+    "parent/hold/gene_delta": 0.0,
+    "parent/hold_score": 0.0,
+    "parent/tune/coefficients": 0.0,
+    "parent/tune/gene_delta": 0.0,
+    "reference/previous/log_probabilities": 0.0,
+    "reference/previous/probabilities": 0.0
+  }
+}

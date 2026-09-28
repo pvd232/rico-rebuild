@@ -1,0 +1,69 @@
+{
+  "anneal": "KL1 epochs1-8; linearly reduce to zero over epochs9-16; zero epochs17-24",
+  "arms": {
+    "fresh_dense_anneal": {
+      "architecture": "dense",
+      "epochs": 24,
+      "initialization": "fresh",
+      "kl": 1.0
+    },
+    "fresh_dense_kl0": {
+      "architecture": "dense",
+      "epochs": 24,
+      "initialization": "fresh",
+      "kl": 0.0
+    },
+    "fresh_dense_kl1": {
+      "architecture": "dense",
+      "epochs": 24,
+      "initialization": "fresh",
+      "kl": 1.0
+    },
+    "warm_dense_kl1": {
+      "architecture": "dense",
+      "epochs": 8,
+      "initialization": "warm",
+      "kl": 1.0
+    },
+    "warm_rank8_kl10": {
+      "architecture": "rank8",
+      "epochs": 8,
+      "initialization": "warm",
+      "kl": 10.0
+    },
+    "warm_rank8_kl3": {
+      "architecture": "rank8",
+      "epochs": 8,
+      "initialization": "warm",
+      "kl": 3.0
+    }
+  },
+  "dense_projection": "Unconstrained192x192 shared W; normalize both projections; positive learned temperature initially1/9",
+  "ensembles_permitted": false,
+  "fixed_scope": "Teacher and teacher FIT keys, donor values, upstream descriptors, graph topology/seeds, decoder, predicted controls and readout",
+  "fresh_checkpoints": [
+    0,
+    4,
+    8,
+    16,
+    24
+  ],
+  "fresh_initialization_pairing": "All fresh arms start with bit-identical model parameters and use identical minibatch orders",
+  "fresh_initialization_seed": 124267,
+  "fresh_scope": "Reset all student/GNN Linear modules; standard LayerNorm reset; alpha N(0,.1); shared W iid N(0,1/192). No trained inference weights loaded.",
+  "kl_direction": "KL(reference||learned)",
+  "loss": "raw coefficient MSE+0.2*(1-correlation)+1-cos(q128,teacher_key128)+lambda*donor_KL",
+  "matrix_proximity_weight": 0.0,
+  "max_active_students": 1,
+  "optimizer": "Fresh AdamW batch128 clip5; encoder WD1e-4 scorer WD0; warm encoder LR1e-4 scorer LR1e-3; fresh both LR1e-3 epochs1-16 then1e-4 epochs17-24",
+  "reference": "Original frozen epoch17 FIT self-excluded probabilities; detached and never refreshed",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; single seed; original freeze unchanged",
+  "warm_checkpoints": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "warm_dense_projection": "diag(sqrt(5)*I128,2*I64), exactly reproduces original logits; dense capacity control"
+}
