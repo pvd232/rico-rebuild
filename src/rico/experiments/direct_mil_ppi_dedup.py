@@ -134,7 +134,11 @@ def train_teacher(out,mode):
             super().__init__(64,latent_dim)
             if identity_dim!=64:
                 with torch.random.fork_rng(devices=[0]):
-                    torch.manual_seed(123471);self.identity_query[0]=nn.Linear(identity_dim,self.identity_query[0].out_features)
+                    torch.manual_seed(123471);previous=self.identity_query[0];expanded=nn.Linear(identity_dim,previous.out_features)
+                    if globals().get('PRESERVE_QUERY_CORE',False):
+                        with torch.no_grad():
+                            expanded.weight.zero_();expanded.weight[:,:64].copy_(previous.weight);expanded.bias.copy_(previous.bias)
+                    self.identity_query[0]=expanded
             self.observed_epoch=0;self.capture_pending=False
         def train(self,mode=True):
             result=super().train(mode)
