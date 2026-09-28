@@ -1,0 +1,137 @@
+{
+  "schema": "rico.direct_mil.seed_cross_diagnostic.v1",
+  "date": "2026-09-28",
+  "executed_source_commit": "239514fcc52ff882a49dec9b12f4a5b9e182e0dd",
+  "github_run": "36392816309",
+  "github_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36392816309",
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "e190e4cba0300dd22009c449c2de093cffcdbd2ac07ec2f1e6a424dca648467e"
+  },
+  "artifact_prefix": "experiments/direct_mil_seed_cross/36392816309-1/",
+  "primary_endpoint": "All eight teacher-seed x teacher-epoch x student-seed combinations at student epoch16",
+  "joint_updates": 0,
+  "HOLD_used_for_checkpoint_selection": false,
+  "HOLD_previously_used_for_development": true,
+  "old_predictor_supervision": false,
+  "fresh_teachers_retrained_in_this_run": true,
+  "factory": "rico.experiments.direct_mil_seed_cross.make_model(device,teacher_seed,student_seed)",
+  "verification": {
+    "checkpoints_replayed": 40,
+    "max_replay_error": 0.0,
+    "max_anchor_error": 0.0,
+    "all_cloud_files_verified": true
+  },
+  "endpoint_artifacts": [
+    {
+      "config": "t123460_e15_s123460_student16",
+      "teacher_seed": 123460,
+      "teacher_epoch": 15,
+      "student_seed": 123460,
+      "HOLD_PearsonDelta": 0.5796298467228108,
+      "TUNE_PearsonDelta": 0.3484034354369698,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123460_e15_s123460_student16.pt",
+      "checkpoint_sha256": "16009145643da18feea2a173f714d1d9cc01249d9c239bfaa640ba7f50a58442",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123460/keys_epoch15.npy",
+      "teacher_keys_sha256": "d2d8dc8b4d15e25a3527bf6c9356520609a3effbf52223ca3f8bc0c4c6b718ce"
+    },
+    {
+      "config": "t123460_e15_s123461_student16",
+      "teacher_seed": 123460,
+      "teacher_epoch": 15,
+      "student_seed": 123461,
+      "HOLD_PearsonDelta": 0.5787907595457239,
+      "TUNE_PearsonDelta": 0.34946985416886706,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123460_e15_s123461_student16.pt",
+      "checkpoint_sha256": "29c7bde011477c3dbd14f089ffabd4b11fccb662e46bc52695e148c2fa750b81",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123460/keys_epoch15.npy",
+      "teacher_keys_sha256": "d2d8dc8b4d15e25a3527bf6c9356520609a3effbf52223ca3f8bc0c4c6b718ce"
+    },
+    {
+      "config": "t123460_e30_s123460_student16",
+      "teacher_seed": 123460,
+      "teacher_epoch": 30,
+      "student_seed": 123460,
+      "HOLD_PearsonDelta": 0.5785767050785529,
+      "TUNE_PearsonDelta": 0.3480291781431502,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123460_e30_s123460_student16.pt",
+      "checkpoint_sha256": "3848bf74c770331c22af9b48844793c6ca21a1023accef79520fe36a6449238e",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123460/keys_epoch30.npy",
+      "teacher_keys_sha256": "a7685e43d9003ed7bca74d2e8bd87d9e10123351a45883839172377ce15d0acf"
+    },
+    {
+      "config": "t123460_e30_s123461_student16",
+      "teacher_seed": 123460,
+      "teacher_epoch": 30,
+      "student_seed": 123461,
+      "HOLD_PearsonDelta": 0.57787723771096,
+      "TUNE_PearsonDelta": 0.3485242554612104,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123460_e30_s123461_student16.pt",
+      "checkpoint_sha256": "01b55df3dcdd1a04885d6ed34c0e50622c4744994ee6035691c99710eff03ac2",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123460/keys_epoch30.npy",
+      "teacher_keys_sha256": "a7685e43d9003ed7bca74d2e8bd87d9e10123351a45883839172377ce15d0acf"
+    },
+    {
+      "config": "t123461_e15_s123460_student16",
+      "teacher_seed": 123461,
+      "teacher_epoch": 15,
+      "student_seed": 123460,
+      "HOLD_PearsonDelta": 0.5757622655346855,
+      "TUNE_PearsonDelta": 0.34822102012353384,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123461_e15_s123460_student16.pt",
+      "checkpoint_sha256": "db94a5d843b9e0ac226cb429eae5ae7e702fed3631e596d0ec20e65bd73b16f3",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123461/keys_epoch15.npy",
+      "teacher_keys_sha256": "5a55a480d0f40bdc59867be79b323035ba545f6b2e531b358809cc7a0cf6bc2a"
+    },
+    {
+      "config": "t123461_e15_s123461_student16",
+      "teacher_seed": 123461,
+      "teacher_epoch": 15,
+      "student_seed": 123461,
+      "HOLD_PearsonDelta": 0.5748489305080595,
+      "TUNE_PearsonDelta": 0.35011739344482745,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123461_e15_s123461_student16.pt",
+      "checkpoint_sha256": "69f8b4d6379364f8b4e83ab154ad7929b170be222fe3c5811adddbf7d57ce466",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123461/keys_epoch15.npy",
+      "teacher_keys_sha256": "5a55a480d0f40bdc59867be79b323035ba545f6b2e531b358809cc7a0cf6bc2a"
+    },
+    {
+      "config": "t123461_e30_s123460_student16",
+      "teacher_seed": 123461,
+      "teacher_epoch": 30,
+      "student_seed": 123460,
+      "HOLD_PearsonDelta": 0.5748860360210896,
+      "TUNE_PearsonDelta": 0.34708818313198325,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123461_e30_s123460_student16.pt",
+      "checkpoint_sha256": "14e41de7134ba4a5955366110cdd8af2153152ed4bf4a63025582a58bbb20b7b",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123461/keys_epoch30.npy",
+      "teacher_keys_sha256": "28c7af6ad38ca4f6691681e958ae240aafddbcf6fccd77b706fa36658449428b"
+    },
+    {
+      "config": "t123461_e30_s123461_student16",
+      "teacher_seed": 123461,
+      "teacher_epoch": 30,
+      "student_seed": 123461,
+      "HOLD_PearsonDelta": 0.5738343775763551,
+      "TUNE_PearsonDelta": 0.34964904205308456,
+      "checkpoint": "experiments/direct_mil_seed_cross/36392816309-1/checkpoints/t123461_e30_s123461_student16.pt",
+      "checkpoint_sha256": "3d769f0f0ca28dbfea61c11fea1aae97d327aa8ecfaee102c9a552cfb3b863d1",
+      "teacher_keys": "experiments/direct_mil_seed_cross/36392816309-1/teachers/123461/keys_epoch30.npy",
+      "teacher_keys_sha256": "28c7af6ad38ca4f6691681e958ae240aafddbcf6fccd77b706fa36658449428b"
+    }
+  ],
+  "fixed_input_sha256": {
+    "fit_inputs.pt": "8c06a429f6c5955685501b40541c54a7910e2352011c1d9de7c40962abdf3129",
+    "inference_context.pt": "189873cfca1e54a358043e710b5dabbf411ec467dfb251d5a085815e9d583422",
+    "graph_tensors.pt": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c",
+    "evaluation_arrays.npz": "c6091da73714e8c0b239d1e34ef6d097d5b63bc890610bbf3fbf2887e30700dd",
+    "shift_models.npz": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8",
+    "readout_parameters.npz": "e9cf76476fdfd8969cccabdad47dff8cd7be4eb1e811258e0be5f9deab1c9aad"
+  },
+  "frozen_go_forward_unchanged": true,
+  "ensembles_permitted": false
+}

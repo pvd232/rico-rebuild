@@ -41,3 +41,7 @@ HOLD was repeatedly used for development and checkpoint selection at the user's 
 | [fresh_regularized](fresh_regularized_20260927/RESULTS.md) | c304508ebf1b4c67087d5f73441d614a592bbdf2196e28d6e3a9de20dfc53643 | 40 |
 
 For continued work, start from the authoritative receipt and the executed source rather than any report describing prior-predictor distillation. The best fresh checkpoint is available for analysis, but it has not replaced the frozen0.5802341478686899 baseline.
+
+## Crossed seed diagnostic follow-up
+
+The controlled eight-arm diagnostic identifies teacher initialization as the largest contributor to the observed HOLD sensitivity (mean paired effect−0.003886), followed by teacher epoch15→30 (−0.000964) and student initialization (−0.000876). Both original curves reproduced exactly; all students stopped at16 epochs. See [the full crossed diagnostic](seed_cross_20260928/RESULTS.md) and [its exact receipt](seed_cross_20260928/receipt.json). This follow-up does not change the frozen go-forward or the previously pinned best-fresh checkpoint.

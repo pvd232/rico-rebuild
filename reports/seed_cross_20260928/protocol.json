@@ -1,0 +1,67 @@
+{
+  "arms": {
+    "t123460_e15_s123460": {
+      "teacher_seed": 123460,
+      "teacher_epoch": 15,
+      "student_seed": 123460
+    },
+    "t123460_e15_s123461": {
+      "teacher_seed": 123460,
+      "teacher_epoch": 15,
+      "student_seed": 123461
+    },
+    "t123460_e30_s123460": {
+      "teacher_seed": 123460,
+      "teacher_epoch": 30,
+      "student_seed": 123460
+    },
+    "t123460_e30_s123461": {
+      "teacher_seed": 123460,
+      "teacher_epoch": 30,
+      "student_seed": 123461
+    },
+    "t123461_e15_s123460": {
+      "teacher_seed": 123461,
+      "teacher_epoch": 15,
+      "student_seed": 123460
+    },
+    "t123461_e15_s123461": {
+      "teacher_seed": 123461,
+      "teacher_epoch": 15,
+      "student_seed": 123461
+    },
+    "t123461_e30_s123460": {
+      "teacher_seed": 123461,
+      "teacher_epoch": 30,
+      "student_seed": 123460
+    },
+    "t123461_e30_s123461": {
+      "teacher_seed": 123461,
+      "teacher_epoch": 30,
+      "student_seed": 123461
+    }
+  },
+  "teacher_epochs": [
+    15,
+    30
+  ],
+  "student_epochs": 16,
+  "primary_endpoint": "All eight runs at student epoch16, without HOLD-based checkpoint selection",
+  "secondary_endpoint": "Matched student epoch8 and learning curves at4/8/12/16",
+  "temperature_initial": 0.115,
+  "metric_initial": "Identity192; all metric parameters learn",
+  "teacher_shuffle_seed": 123551,
+  "student_shuffle_seed": 123489,
+  "student_lr": "0.001 epochs1-8,0.0003 epochs9-16; metric LR0.1 times student LR",
+  "teacher_training": "Two fresh 30-epoch observed-FIT-response trajectories; retain fixed epochs15 and30",
+  "student_training": "Eight fresh student/GNN/metric trajectories, with the corresponding same-run teacher frozen",
+  "joint_updates": 0,
+  "old_predictor_supervision": false,
+  "training_splits": [
+    "fit"
+  ],
+  "HOLD_TUNE_used_to_select_checkpoint": false,
+  "HOLD_previously_used_for_development": true,
+  "ensembles_permitted": false,
+  "fixed_inputs": "Same verified upstream inputs as fresh_response36367378440; no change to other model streams"
+}
