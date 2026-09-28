@@ -1,0 +1,108 @@
+{
+  "schema": "direct_mil_metric_candidate.v2",
+  "status": "VERIFIED_EXPERIMENTAL_CANDIDATE_ORIGINAL_FREEZE_UNCHANGED",
+  "selected_config": "fresh_dense_kl1_e24",
+  "canonical_metrics": {
+    "active_models": 1,
+    "architecture": "dense",
+    "arm": "fresh_dense_kl1",
+    "config": "fresh_dense_kl1_e24",
+    "cross_block_relative_norm": 0.6853782534599304,
+    "experiment_epochs": 24,
+    "family_input_column_rms": 1.0741482973098755,
+    "hold_PD": 0.5777620284692124,
+    "hold_delta_vs_frozen": -0.002472119399477446,
+    "hold_effective_donors": 208.3298797607422,
+    "hold_kl_from_frozen": 0.09283312410116196,
+    "hold_top10_overlap": 0.7842491269111633,
+    "hold_weight_total_variation": 0.1428636908531189,
+    "initialization": "fresh",
+    "kl_weight": 1.0,
+    "penalty": 1000000,
+    "projection_relative_change": 0.24356716871261597,
+    "response_gain": 1.1,
+    "response_input_column_rms": 0.9772612452507019,
+    "seed": 123460,
+    "student_epochs": 24,
+    "temperature": 0.11404905468225479,
+    "trainable_parameters": 206211,
+    "tune_PD": 0.3473113976018593,
+    "tune_effective_donors": 279.3836364746094,
+    "tune_kl_from_frozen": 0.09587029367685318,
+    "tune_top10_overlap": 0.742577075958252,
+    "tune_weight_total_variation": 0.1525627225637436
+  },
+  "source_commit": "81583c9dbc07f9428fac8b6970843af279cbf126",
+  "run_id": "36361914830",
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36361914830",
+  "checkpoint_factory": "rico.experiments.direct_mil_metric_fresh.make_model",
+  "factory_arguments": {
+    "architecture": "dense",
+    "initialization": "fresh"
+  },
+  "load": "Construct with saved inference_context on target device, then load checkpoint[state_dict]; no trained parent needed for inference.",
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "21238f5a2bd9b23a2783dc8e55722fd99ca2432fa7ddb046b7a4f67371c80ffd"
+  },
+  "prefix": "experiments/direct_mil_metric_fresh/36361914830-1/",
+  "checkpoint": {
+    "path": "experiments/direct_mil_metric_fresh/36361914830-1/checkpoints/fresh_dense_kl1_e24.pt",
+    "sha256": "3a190d87cdd5440720d27c39b912c6884bed1030d55583d3902074de5ad55fc3"
+  },
+  "artifacts": {
+    "inference_context.pt": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/inference_context.pt",
+      "sha256": "2afe2d1409858d8b543c96d975c18c147b80b6bd6d2996152afd8cecc801907b"
+    },
+    "graph/graph_tensors.pt": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/graph/graph_tensors.pt",
+      "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c"
+    },
+    "readout_parameters.npz": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/readout_parameters.npz",
+      "sha256": "e9cf76476fdfd8969cccabdad47dff8cd7be4eb1e811258e0be5f9deab1c9aad"
+    },
+    "shift_models.npz": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/shift_models.npz",
+      "sha256": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8"
+    },
+    "teacher_keys.npy": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/teacher_keys.npy",
+      "sha256": "69492b35bfd37e39b110b0e73e49f35a43542749722ff81b8b18f172e7d54617"
+    },
+    "teacher.pt": {
+      "path": "experiments/direct_mil_metric_fresh/36361914830-1/teacher.pt",
+      "sha256": "6c5c0dc42ca3b3c3257d2de27b3804365840cecc90e56f73ed272c2026c86a90"
+    }
+  },
+  "active_models": 1,
+  "ensembles_permitted": false,
+  "inference": "Single shared192D normalized query/donor metric and learned temperature; weighted raw210D donor coefficients; gain1.1, pinned decoder and control shift.",
+  "separate_fixed_family_cosine_logit": false,
+  "Family64_remains_input": true,
+  "fresh_scope": "Student MLP, GNN message/GenePT projection/mixing and dense metric reset; teacher, graph construction/seeds, descriptors and readout fixed.",
+  "old_scorer_role": "Frozen FIT donor-distribution KL training reference; no trained inference weights loaded",
+  "training_reference_used_at_inference": false,
+  "reference": {
+    "path": "experiments/direct_mil_metric_fresh/36361914830-1/fit_kl_reference.pt",
+    "sha256": "a1cb89bc62815c935859a1d0d8fbdf0243cfd25936f137f2de1d0456c4dbf0b4"
+  },
+  "verification": {
+    "canonical_hold_error": 0.0,
+    "fresh_initialization_verified": true,
+    "fresh_process": true,
+    "kl_reference_verified": true,
+    "max_error": 0.0,
+    "max_initialization_or_parent_error": 1.430511474609375e-06,
+    "model_count": 28,
+    "verified": true
+  },
+  "all_cloud_files_verified": true,
+  "cloud_file_count": 142,
+  "selection": "HOLD development ranking; one seed; not an independent test estimate; original go-forward unchanged"
+}
