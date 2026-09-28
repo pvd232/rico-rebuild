@@ -1,0 +1,263 @@
+{
+  "assay": "RICO CP10K/log1p/global-control Pearson delta; not native paper scores",
+  "device": "mps",
+  "ensemble_weights": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+  ],
+  "note": "Mean across three seeds and a deployed three-model ensemble are distinct metrics.",
+  "original_parent_preset": {
+    "candidate": {
+      "correlation_ratio": 0,
+      "deployment_ratio": 0,
+      "donor_family_scale": 0.0,
+      "extended_retrieval": false,
+      "key_geometry": "decoded_white",
+      "key_scale": 1,
+      "mse_ratio": 0.1,
+      "name": "training_warmer",
+      "query_weight_power": 0,
+      "settings": {
+        "epochs": 180,
+        "hidden_dim": 384,
+        "latent_dim": 128,
+        "learning_rate": 0.0002,
+        "mse_warmup_updates": 0,
+        "training_temperature": 0.065,
+        "weight_decay": 0.001
+      },
+      "teacher_multiplier": 1.4
+    },
+    "data": {
+      "bytes": 119251197,
+      "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/data/data.pt",
+      "sha256": "24b7cb9486f2485c4951e3abec396206c3f35a5fdb144af103da160f228b16ba"
+    },
+    "key_transform": {
+      "bytes": 219013,
+      "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/key_geometry/training_warmer.npz",
+      "sha256": "f237371ab9b270fda4fcea3fc40471ae760ed67c35ca5b28d6c72983dbada739"
+    },
+    "loss_weights": {
+      "coefficient_mse": 0.0,
+      "deployment_correlation": 0.0,
+      "donor_kl": 1.0,
+      "global_correlation": 0.0,
+      "matched_gene_mse": 402.59780088224966
+    },
+    "metrics": {
+      "canonical_test_PD": 0.5697837420832559,
+      "mean_test_PD": 0.569913020051079,
+      "mean_validation_PD": 0.3396782125637418,
+      "selected_epochs": [
+        70,
+        80,
+        50
+      ],
+      "test_by_seed": [
+        0.5697837420832559,
+        0.5705047323776282,
+        0.5694505856923529
+      ],
+      "validation_by_seed": [
+        0.33999964323949433,
+        0.33850812593897506,
+        0.34052686851275604
+      ]
+    },
+    "models": [
+      {
+        "checkpoint": {
+          "bytes": 1092087,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123457/checkpoint.pt",
+          "sha256": "2d0fa10e02023ee7db3576770ed7f0690455644af26a684e9a9d155c955b961d"
+        },
+        "policy": {
+          "epoch": 70,
+          "regime": "fixed_055",
+          "topk": 600,
+          "tune_PD": 0.33999964594841003
+        },
+        "predictions": {
+          "bytes": 11766622,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123457/predictions.npz",
+          "sha256": "7c166a4fa10beaf613b2b0ec2e619beefd1a114626aa8f645b3411928b0a4e36"
+        },
+        "seed": 123457
+      },
+      {
+        "checkpoint": {
+          "bytes": 1092087,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123458/checkpoint.pt",
+          "sha256": "4c1875109666c485c6f2d0a2f3dc5d173b11e0261eb4a23b984460b900e29197"
+        },
+        "policy": {
+          "epoch": 80,
+          "regime": "fixed_055",
+          "topk": 1600,
+          "tune_PD": 0.33850812911987305
+        },
+        "predictions": {
+          "bytes": 11764333,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123458/predictions.npz",
+          "sha256": "c076687cecba5ac97d567e06b11346046cd29c6cc4a73b4c2bb563912c342852"
+        },
+        "seed": 123458
+      },
+      {
+        "checkpoint": {
+          "bytes": 1092087,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123459/checkpoint.pt",
+          "sha256": "aaac8a078716d4ebc15431ba4008a1255955d6489a51ff524c34ecc276e2f157"
+        },
+        "policy": {
+          "epoch": 50,
+          "regime": "fixed_055",
+          "topk": 960,
+          "tune_PD": 0.34052687883377075
+        },
+        "predictions": {
+          "bytes": 11764735,
+          "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123459/predictions.npz",
+          "sha256": "af0c43edafccce0568f624ac818dbefc6e87858ef3872057e06d810d424dfaaa"
+        },
+        "seed": 123459
+      }
+    ],
+    "selection_basis": "Explicit user adoption of training_warmer on both splits after seeing validation and test results; not the automatic validation winner. Checkpoints within each seed remain those selected by validation in the registered panel.",
+    "shift_scale": 1.0,
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+      "workspace": "rico_rebuild"
+    },
+    "source_run": "36343324983",
+    "status": "user_adopted_go_forward",
+    "supersedes": {
+      "candidate": "mse_double",
+      "commit": "2dcc0db",
+      "metrics": {
+        "canonical_test_PD": 0.5700149069217012,
+        "mean_test_PD": 0.5693395557829272,
+        "mean_validation_PD": 0.34013943125643836,
+        "selected_epochs": [
+          70,
+          60,
+          30
+        ],
+        "test_by_seed": [
+          0.5700149069217012,
+          0.5694475311151697,
+          0.5685562293119106
+        ],
+        "validation_by_seed": [
+          0.34032873754324094,
+          0.3389937217876158,
+          0.3410958344384585
+        ]
+      }
+    },
+    "teacher_temperature": 0.06392106009786241
+  },
+  "parent_config_sha256": "6c0520e2fc1f25f8cf7b0115551ca9713d8fe4943c2ee29d79e3d57018e2345f",
+  "parent_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+    "workspace": "rico_rebuild"
+  },
+  "results": [
+    {
+      "ensemble_test_PD": 0.5719426444096215,
+      "ensemble_validation_PD": 0.3411626685340914,
+      "index": 0,
+      "mean_test_PD": 0.5699130228326985,
+      "mean_validation_PD": 0.33967821420393135,
+      "policy": null,
+      "predictions": {
+        "bytes": 35294988,
+        "path": "predictions_0.npz",
+        "sha256": "1f21684ab4af8db2fb65e948afe503ad36ee1c1030bf7699f52f2c70669ea08b"
+      },
+      "test_by_seed": [
+        0.5697837414701398,
+        0.5705047360705046,
+        0.5694505909574512
+      ],
+      "validation_by_seed": [
+        0.3399996434222427,
+        0.3385081277697879,
+        0.34052687141976334
+      ]
+    },
+    {
+      "ensemble_test_PD": 0.5719051924266074,
+      "ensemble_validation_PD": 0.3412241808281063,
+      "index": 26,
+      "mean_test_PD": 0.5698944170386991,
+      "mean_validation_PD": 0.33968864116805014,
+      "policy": {
+        "regime": "explicit_fixed",
+        "temperature": 0.0575,
+        "topk": 600
+      },
+      "predictions": {
+        "bytes": 35296274,
+        "path": "predictions_26.npz",
+        "sha256": "fbb08fd1e00d2aae1603a26a5e3e640b45ab39f8c758ea858a74a1847e04364c"
+      },
+      "test_by_seed": [
+        0.569965372014628,
+        0.570369544971918,
+        0.5693483341295512
+      ],
+      "validation_by_seed": [
+        0.34004019433548566,
+        0.33840698376255174,
+        0.3406187454061128
+      ]
+    },
+    {
+      "ensemble_test_PD": 0.5721475431197607,
+      "ensemble_validation_PD": 0.3410861979113477,
+      "index": 29,
+      "mean_test_PD": 0.5702439031986786,
+      "mean_validation_PD": 0.3397257444431383,
+      "policy": {
+        "regime": "explicit_fixed",
+        "temperature": 0.0575,
+        "topk": 1200
+      },
+      "predictions": {
+        "bytes": 35289320,
+        "path": "predictions_29.npz",
+        "sha256": "449c384ddfc1b76165d93cd613fd1786d1f3bdf5a680ee0761be9777009d382b"
+      },
+      "test_by_seed": [
+        0.5704122465907704,
+        0.5706741851951048,
+        0.5696452778101606
+      ],
+      "validation_by_seed": [
+        0.3399936728451404,
+        0.33863088925366075,
+        0.3405526712306138
+      ]
+    }
+  ],
+  "retrained": false,
+  "run_id": "local_mps_20260928",
+  "schema": "rico.frozen-original-policy-sprint.v1",
+  "selected": {
+    "ensemble_procedure": 26,
+    "single_seed_procedure": 29
+  },
+  "shift_scale": 1.0,
+  "source_sha": "08f09fa9042741ee918c518315b9586f7cf70126"
+}
