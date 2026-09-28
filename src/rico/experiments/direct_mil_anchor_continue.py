@@ -115,9 +115,9 @@ def run(out):
         assert manifest == json.loads((source/'model_manifest.json').read_text())
         result = json.loads((report/'results.json').read_text())
         assert result == json.loads((source/'results.json').read_text())
-        for f in out.glob('*'):
-            if f.name in manifest['files_sha256']:
-                assert sha(f) == manifest['files_sha256'][f.name], f
+        input_names = json.loads((out/'input_reuse.json').read_text())['files']
+        for name in input_names:
+            assert sha(out/name) == manifest['files_sha256'][name], name
         for n in ('model_manifest.json', 'results.json', 'runner_verification.json', 'cloud_results.ref.json'):
             dest = out/'parents'/run_id/n
             dest.parent.mkdir(exist_ok=True)
