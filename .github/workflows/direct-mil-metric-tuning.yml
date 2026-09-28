@@ -1,0 +1,63 @@
+name: Direct MIL learned metric tuning
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_metric_tuning.py
+      - .github/workflows/direct-mil-metric-tuning.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metric:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 45
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Train matched metric penalty, matrix rate, and temperature panels
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="/home/machina/rico-controlstate-stopping-experiment/metric_tuning/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning run --out "$OUT"
+      - name: Replay every checkpoint in a fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 600 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning verify --out "$ABLATION_OUT"
+      - name: Persist and verify ViperCloud artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 600 /home/machina/rico/.venv/bin/python -u tools/publish_varpro_episodic.py --out "$ABLATION_OUT"
+      - name: Export verified report JSON
+        run: python3 tools/export_direct_mil_report.py --out "$ABLATION_OUT"
+      - name: Write result summary
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ.get("ABLATION_OUT", "/nonexistent"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+              for name in ("results.json", "runner_verification.json", "cloud_results.ref.json"):
+                  path = root / name
+                  if path.exists():
+                      obj = json.loads(path.read_text())
+                      if name == "results.json":
+                          obj = {k: obj[k] for k in ("primary", "no_old_predictor_supervision", "HOLD_used_for_checkpoint_selection")}
+                      elif name == "runner_verification.json":
+                          obj.pop("errors", None)
+                      print("### " + name + "\n\n```json\n" + json.dumps(obj, indent=2) + "\n```\n", file=stream)
+                      print(name, json.dumps(obj), flush=True)
+          PYCODE
