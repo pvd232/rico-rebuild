@@ -1,0 +1,46 @@
+{
+  "arms": {
+    "diagonal_t012": {
+      "architecture": "diagonal",
+      "temperature": 0.12,
+      "noise": 0.0
+    },
+    "full_t012": {
+      "architecture": "full",
+      "temperature": 0.12,
+      "noise": 0.0
+    },
+    "full_t016": {
+      "architecture": "full",
+      "temperature": 0.16,
+      "noise": 0.0
+    },
+    "full_t012_noise005": {
+      "architecture": "full",
+      "temperature": 0.12,
+      "noise": 0.05
+    }
+  },
+  "seed": 123460,
+  "metric_proximity_weight": 0.1,
+  "stages": "Fresh response teacher40minibatch epochs/FIT-only selection; fresh student+metric20minibatch epochs; full joint16current-bank steps",
+  "teacher_pretrain": "Original raw-key LOO reconstruction objective, trained from scratch here; no previous model targets",
+  "student_loss": "Raw coefficient MSE +0.2*(1-corr) + cosine alignment to this run's freshly learned teacher +0.1*||W^T W-I||F^2/192",
+  "joint_loss": "Student loss plus teacher direct reconstruction and shared-metric LOO response reconstruction; current keys and all model parts learn",
+  "student_lr": "0.001 epochs1-8,0.0003 epochs9-16,0.0001 epochs17-20; metric LR is one tenth of student LR",
+  "joint_lr": {
+    "teacher": 1e-05,
+    "student": 0.0001,
+    "metric": 0.0001
+  },
+  "metric_initial": "Identity geometry, equal response/family contribution, learned temperature starts0.12 or0.16; no old5/4 initialization",
+  "augmentation": "Noise0.05 FIT coordinate SD in one arm; real observed response targets, clean donors and keys; no prior-model synthetic targets",
+  "fresh_scope": "All teacher/student/GNN/metric weights; canonical graph zero/identity initialization is fresh, not pretrained",
+  "fixed_scope": "Same verified upstream biological/data/preprocessing inputs as preceding fresh run",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles_permitted": false,
+  "HOLD_used_for_development_selection": true
+}
