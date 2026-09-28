@@ -1,0 +1,545 @@
+{
+  "status": "Verified research experiment; frozen go-forward unchanged",
+  "github_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36397380149",
+  "executed_source": "8cdd36cd2a20ef94e415079d8f9e6568c9d05983",
+  "cloud": {
+    "snapshot": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "65b83df26816e123f974936829dbdefa0d6475cfa0dbdb4bf2da9937b2554e02"
+    },
+    "prefix": "experiments/direct_mil_anchor_fade/36397380149-1/",
+    "files": 180,
+    "bytes": 931416818,
+    "all_cloud_files_verified": true
+  },
+  "factory": "rico.experiments.direct_mil_anchor_fade.make_model",
+  "factory_arguments": "device, mode, teacher_seed, student_seed",
+  "loading": "Read checkpoint config, construct factory, load state_dict, eval(); use pinned inputs and teacher keys",
+  "initialization": "Fresh teacher, student/GNN, metric for every matched trajectory",
+  "historical_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "primary_endpoint": 16,
+  "secondary_endpoint": 32,
+  "HOLD_used_for_checkpoint_selection": false,
+  "HOLD_previously_used_for_development": true,
+  "checkpoints_replayed": 40,
+  "replay_max_error": 0.0,
+  "input_provenance": "input_manifest.json, input_reuse.json and model_manifest.json",
+  "endpoints": [
+    {
+      "metrics": {
+        "config": "coordinate1_t123460_s123460_student16",
+        "arm": "coordinate1_t123460_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "tune_PD": 0.34877147281387705,
+        "tune_effective_donors": 329.7577209472656,
+        "hold_PD": 0.5777031844982231,
+        "hold_effective_donors": 239.7459259033203,
+        "temperature": 0.11387921124696732,
+        "fit_loss": 0.3433515429496765,
+        "fit_student_coeff": 0.017247341573238373,
+        "fit_student_corr": 0.0650206133723259,
+        "fit_alignment": 0.2605745792388916,
+        "fit_metric_geometry_penalty": 0.0005090109189040959,
+        "metric_geometry_deviation": 0.0713450014591217
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123460_s123460_student16",
+        "path": "checkpoints/coordinate1_t123460_s123460_student16.pt",
+        "sha256": "a5758a86a9d1eb9ad97edfc912ac6c1e8f7249028a1b260ed6e21efdaa09b308"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123460_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123460/keys.npy",
+      "teacher_key_sha256": "0ab4dc9b4fefb110eadbadc7c271d3fe592f3b9a3f8ea47edba8e5042b1a0c2a"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123460_s123460_student32",
+        "arm": "coordinate1_t123460_s123460",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "tune_PD": 0.34871787052819403,
+        "tune_effective_donors": 332.11181640625,
+        "hold_PD": 0.5783313760685171,
+        "hold_effective_donors": 240.79978942871094,
+        "temperature": 0.11366405338048935,
+        "fit_loss": 0.30944472551345825,
+        "fit_student_coeff": 0.016887595877051353,
+        "fit_student_corr": 0.06361562013626099,
+        "fit_alignment": 0.22829461097717285,
+        "fit_metric_geometry_penalty": 0.000646879430860281,
+        "metric_geometry_deviation": 0.08042881637811661
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123460_s123460_student32",
+        "path": "checkpoints/coordinate1_t123460_s123460_student32.pt",
+        "sha256": "b8e093b6f22861d14e166359d590d9c1ab3724676d0f15a61cf6a41593253518"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123460_s123460_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123460/keys.npy",
+      "teacher_key_sha256": "0ab4dc9b4fefb110eadbadc7c271d3fe592f3b9a3f8ea47edba8e5042b1a0c2a"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123460_s123461_student16",
+        "arm": "coordinate1_t123460_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "tune_PD": 0.3499157165476689,
+        "tune_effective_donors": 334.2013854980469,
+        "hold_PD": 0.5788738461250216,
+        "hold_effective_donors": 242.19822692871094,
+        "temperature": 0.11388425529003143,
+        "fit_loss": 0.3443281352519989,
+        "fit_student_coeff": 0.017252841964364052,
+        "fit_student_corr": 0.0651359111070633,
+        "fit_alignment": 0.26142948865890503,
+        "fit_metric_geometry_penalty": 0.0005098945694044232,
+        "metric_geometry_deviation": 0.07140690088272095
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123460_s123461_student16",
+        "path": "checkpoints/coordinate1_t123460_s123461_student16.pt",
+        "sha256": "97d22ea364b81d0cdc038c25ff4dffa0c61e946f720f60661c8f2b02590235b3"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123460_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123460/keys.npy",
+      "teacher_key_sha256": "0ab4dc9b4fefb110eadbadc7c271d3fe592f3b9a3f8ea47edba8e5042b1a0c2a"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123460_s123461_student32",
+        "arm": "coordinate1_t123460_s123461",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "tune_PD": 0.3498699292135854,
+        "tune_effective_donors": 335.9359436035156,
+        "hold_PD": 0.5791315652037538,
+        "hold_effective_donors": 243.1605987548828,
+        "temperature": 0.11366889625787735,
+        "fit_loss": 0.3109622597694397,
+        "fit_student_coeff": 0.016897879540920258,
+        "fit_student_corr": 0.06375069916248322,
+        "fit_alignment": 0.22966843843460083,
+        "fit_metric_geometry_penalty": 0.0006452635279856622,
+        "metric_geometry_deviation": 0.08032829314470291
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123460_s123461_student32",
+        "path": "checkpoints/coordinate1_t123460_s123461_student32.pt",
+        "sha256": "58c875d5c2359f45f82577a66de05996b1f4cbed45bf4bf7c9ba1307a85af043"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123460_s123461_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123460/keys.npy",
+      "teacher_key_sha256": "0ab4dc9b4fefb110eadbadc7c271d3fe592f3b9a3f8ea47edba8e5042b1a0c2a"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123461_s123460_student16",
+        "arm": "coordinate1_t123461_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "tune_PD": 0.3484058231809619,
+        "tune_effective_donors": 328.294677734375,
+        "hold_PD": 0.5777519300834016,
+        "hold_effective_donors": 239.2708282470703,
+        "temperature": 0.11388307064771652,
+        "fit_loss": 0.3428128957748413,
+        "fit_student_coeff": 0.017323089763522148,
+        "fit_student_corr": 0.06488517671823502,
+        "fit_alignment": 0.26009875535964966,
+        "fit_metric_geometry_penalty": 0.0005058622336946428,
+        "metric_geometry_deviation": 0.07112398743629456
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123461_s123460_student16",
+        "path": "checkpoints/coordinate1_t123461_s123460_student16.pt",
+        "sha256": "7f3e7c3f8969101691aa0ad53060b058faa33f1849bcf8628e3ae965778a43ec"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123461_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123461/keys.npy",
+      "teacher_key_sha256": "bb7537ac26ed59fef5412a18073f95cf5c765b6661eb5262058987e318844937"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123461_s123460_student32",
+        "arm": "coordinate1_t123461_s123460",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "tune_PD": 0.3482055671784402,
+        "tune_effective_donors": 330.4774169921875,
+        "hold_PD": 0.5780842826444845,
+        "hold_effective_donors": 241.10159301757812,
+        "temperature": 0.11366819590330124,
+        "fit_loss": 0.30891910195350647,
+        "fit_student_coeff": 0.016968073323369026,
+        "fit_student_corr": 0.06349896639585495,
+        "fit_alignment": 0.22780615091323853,
+        "fit_metric_geometry_penalty": 0.0006459187134169042,
+        "metric_geometry_deviation": 0.08036906272172928
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123461_s123460_student32",
+        "path": "checkpoints/coordinate1_t123461_s123460_student32.pt",
+        "sha256": "9cac6857c2ef6cf9973a8fb62a35c0ddf142b066e346dc842353b439d5478c25"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123461_s123460_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123461/keys.npy",
+      "teacher_key_sha256": "bb7537ac26ed59fef5412a18073f95cf5c765b6661eb5262058987e318844937"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123461_s123461_student16",
+        "arm": "coordinate1_t123461_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "tune_PD": 0.3494491737400693,
+        "tune_effective_donors": 332.09063720703125,
+        "hold_PD": 0.5786366932571667,
+        "hold_effective_donors": 241.58090209960938,
+        "temperature": 0.11388282477855682,
+        "fit_loss": 0.34314125776290894,
+        "fit_student_coeff": 0.017293781042099,
+        "fit_student_corr": 0.06492803245782852,
+        "fit_alignment": 0.26040858030319214,
+        "fit_metric_geometry_penalty": 0.0005108671612106264,
+        "metric_geometry_deviation": 0.07147496938705444
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123461_s123461_student16",
+        "path": "checkpoints/coordinate1_t123461_s123461_student16.pt",
+        "sha256": "dd61fd0753e4128b1f734b5489628a02fb354a9101880ee4554fa2119f284fee"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123461_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123461/keys.npy",
+      "teacher_key_sha256": "bb7537ac26ed59fef5412a18073f95cf5c765b6661eb5262058987e318844937"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123461_s123461_student32",
+        "arm": "coordinate1_t123461_s123461",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "tune_PD": 0.3492803220962921,
+        "tune_effective_donors": 333.4689636230469,
+        "hold_PD": 0.5785521981180846,
+        "hold_effective_donors": 242.57492065429688,
+        "temperature": 0.11366724967956543,
+        "fit_loss": 0.30963054299354553,
+        "fit_student_coeff": 0.01694512367248535,
+        "fit_student_corr": 0.06352939456701279,
+        "fit_alignment": 0.22850430011749268,
+        "fit_metric_geometry_penalty": 0.0006517090951092541,
+        "metric_geometry_deviation": 0.08072850108146667
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123461_s123461_student32",
+        "path": "checkpoints/coordinate1_t123461_s123461_student32.pt",
+        "sha256": "6b8d0c1d0b3214812adb0d570357bbe4b6ee419a909abcda1d844801af4859f7"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/coordinate1_t123461_s123461_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/coordinate1/123461/keys.npy",
+      "teacher_key_sha256": "bb7537ac26ed59fef5412a18073f95cf5c765b6661eb5262058987e318844937"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123460_s123460_student16",
+        "arm": "fade10_t123460_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "tune_PD": 0.3488092179840491,
+        "tune_effective_donors": 311.848876953125,
+        "hold_PD": 0.5783361412475485,
+        "hold_effective_donors": 229.39892578125,
+        "temperature": 0.11388328671455383,
+        "fit_loss": 0.3149627447128296,
+        "fit_student_coeff": 0.01710737682878971,
+        "fit_student_corr": 0.06421350687742233,
+        "fit_alignment": 0.23315930366516113,
+        "fit_metric_geometry_penalty": 0.0004825460782740265,
+        "metric_geometry_deviation": 0.0694655328989029
+      },
+      "checkpoint": {
+        "config": "fade10_t123460_s123460_student16",
+        "path": "checkpoints/fade10_t123460_s123460_student16.pt",
+        "sha256": "54c54e9ab9cade1f9682486b1b8170a63755eeeebf0310fac434f8a7f589dca3"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123460_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123460/keys.npy",
+      "teacher_key_sha256": "228ae7cd64c6e6b4e08cd5373922f0443d002a7071d28479a2f80400a951c8f0"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123460_s123460_student32",
+        "arm": "fade10_t123460_s123460",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "tune_PD": 0.3485989024129059,
+        "tune_effective_donors": 313.8804931640625,
+        "hold_PD": 0.5790082735882973,
+        "hold_effective_donors": 231.26419067382812,
+        "temperature": 0.11367134004831314,
+        "fit_loss": 0.2840036153793335,
+        "fit_student_coeff": 0.016719749197363853,
+        "fit_student_corr": 0.06272226572036743,
+        "fit_alignment": 0.20396405458450317,
+        "fit_metric_geometry_penalty": 0.0005975483800284564,
+        "metric_geometry_deviation": 0.0773012563586235
+      },
+      "checkpoint": {
+        "config": "fade10_t123460_s123460_student32",
+        "path": "checkpoints/fade10_t123460_s123460_student32.pt",
+        "sha256": "cfa205644e9eb423c28b2fa60aec7a5cd640138bd11d895283646666c129931f"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123460_s123460_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123460/keys.npy",
+      "teacher_key_sha256": "228ae7cd64c6e6b4e08cd5373922f0443d002a7071d28479a2f80400a951c8f0"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123460_s123461_student16",
+        "arm": "fade10_t123460_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "tune_PD": 0.35006752059527985,
+        "tune_effective_donors": 316.5096435546875,
+        "hold_PD": 0.5788566125513265,
+        "hold_effective_donors": 233.16566467285156,
+        "temperature": 0.11388624459505081,
+        "fit_loss": 0.31457725167274475,
+        "fit_student_coeff": 0.017097068950533867,
+        "fit_student_corr": 0.06431218236684799,
+        "fit_alignment": 0.23268330097198486,
+        "fit_metric_geometry_penalty": 0.0004847072996199131,
+        "metric_geometry_deviation": 0.06962092220783234
+      },
+      "checkpoint": {
+        "config": "fade10_t123460_s123461_student16",
+        "path": "checkpoints/fade10_t123460_s123461_student16.pt",
+        "sha256": "fbba460f11a3633ea5a0bf92e124a3543e152719ce1de23cb6b3053a9fcbec6d"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123460_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123460/keys.npy",
+      "teacher_key_sha256": "228ae7cd64c6e6b4e08cd5373922f0443d002a7071d28479a2f80400a951c8f0"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123460_s123461_student32",
+        "arm": "fade10_t123460_s123461",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "tune_PD": 0.3500211735848607,
+        "tune_effective_donors": 318.0720520019531,
+        "hold_PD": 0.5791906668478631,
+        "hold_effective_donors": 234.8242645263672,
+        "temperature": 0.11367277801036835,
+        "fit_loss": 0.2842404842376709,
+        "fit_student_coeff": 0.01669350638985634,
+        "fit_student_corr": 0.06284485012292862,
+        "fit_alignment": 0.20410168170928955,
+        "fit_metric_geometry_penalty": 0.0006004645838402212,
+        "metric_geometry_deviation": 0.07748964428901672
+      },
+      "checkpoint": {
+        "config": "fade10_t123460_s123461_student32",
+        "path": "checkpoints/fade10_t123460_s123461_student32.pt",
+        "sha256": "596c9d57adab11338d22504ac112285e6ebf0be0085cf728e453c98290bb6742"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123460_s123461_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123460/keys.npy",
+      "teacher_key_sha256": "228ae7cd64c6e6b4e08cd5373922f0443d002a7071d28479a2f80400a951c8f0"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123461_s123460_student16",
+        "arm": "fade10_t123461_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "tune_PD": 0.34798075204686635,
+        "tune_effective_donors": 310.9507141113281,
+        "hold_PD": 0.577949363967714,
+        "hold_effective_donors": 229.1457977294922,
+        "temperature": 0.1138877123594284,
+        "fit_loss": 0.31431692838668823,
+        "fit_student_coeff": 0.017147814854979515,
+        "fit_student_corr": 0.06405919790267944,
+        "fit_alignment": 0.23264449834823608,
+        "fit_metric_geometry_penalty": 0.0004654369840864092,
+        "metric_geometry_deviation": 0.06822293996810913
+      },
+      "checkpoint": {
+        "config": "fade10_t123461_s123460_student16",
+        "path": "checkpoints/fade10_t123461_s123460_student16.pt",
+        "sha256": "ebd91dec86f18fe9008b807b3c0cc90ac899b99cf36c1785355ece1a509a97b6"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123461_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123461/keys.npy",
+      "teacher_key_sha256": "ac094593b4abae01b7b31c501ff7b2da1ee5f5cf72e408688406e33b3f163045"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123461_s123460_student32",
+        "arm": "fade10_t123461_s123460",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "tune_PD": 0.34758367879195423,
+        "tune_effective_donors": 313.1502380371094,
+        "hold_PD": 0.5782653396995862,
+        "hold_effective_donors": 231.20289611816406,
+        "temperature": 0.11367608606815338,
+        "fit_loss": 0.28346678614616394,
+        "fit_student_coeff": 0.016767898574471474,
+        "fit_student_corr": 0.0625593289732933,
+        "fit_alignment": 0.20355933904647827,
+        "fit_metric_geometry_penalty": 0.0005802164669148624,
+        "metric_geometry_deviation": 0.07617194205522537
+      },
+      "checkpoint": {
+        "config": "fade10_t123461_s123460_student32",
+        "path": "checkpoints/fade10_t123461_s123460_student32.pt",
+        "sha256": "007720849db72b256caba04e58f507ba6beec6e9797cc4b4a670ada953d1b1a1"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123461_s123460_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123461/keys.npy",
+      "teacher_key_sha256": "ac094593b4abae01b7b31c501ff7b2da1ee5f5cf72e408688406e33b3f163045"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123461_s123461_student16",
+        "arm": "fade10_t123461_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "tune_PD": 0.3498266860938972,
+        "tune_effective_donors": 314.4978942871094,
+        "hold_PD": 0.5785725384853447,
+        "hold_effective_donors": 233.1973876953125,
+        "temperature": 0.11388912051916122,
+        "fit_loss": 0.31411638855934143,
+        "fit_student_coeff": 0.017107240855693817,
+        "fit_student_corr": 0.06407338380813599,
+        "fit_alignment": 0.2324603796005249,
+        "fit_metric_geometry_penalty": 0.00047538275248371065,
+        "metric_geometry_deviation": 0.06894800812005997
+      },
+      "checkpoint": {
+        "config": "fade10_t123461_s123461_student16",
+        "path": "checkpoints/fade10_t123461_s123461_student16.pt",
+        "sha256": "1b1d48dae99fc8397eab2acb885db545af5709e361b7d9e3dbcf3aae1a8a3709"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123461_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123461/keys.npy",
+      "teacher_key_sha256": "ac094593b4abae01b7b31c501ff7b2da1ee5f5cf72e408688406e33b3f163045"
+    },
+    {
+      "metrics": {
+        "config": "fade10_t123461_s123461_student32",
+        "arm": "fade10_t123461_s123461",
+        "student_epoch": 32,
+        "active_models": 1,
+        "mode": "fade10",
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "tune_PD": 0.3497366111833699,
+        "tune_effective_donors": 316.19537353515625,
+        "hold_PD": 0.5783220637424097,
+        "hold_effective_donors": 235.45204162597656,
+        "temperature": 0.1136753261089325,
+        "fit_loss": 0.2836988866329193,
+        "fit_student_coeff": 0.016712035983800888,
+        "fit_student_corr": 0.06256017833948135,
+        "fit_alignment": 0.20383352041244507,
+        "fit_metric_geometry_penalty": 0.0005931469495408237,
+        "metric_geometry_deviation": 0.07701603323221207
+      },
+      "checkpoint": {
+        "config": "fade10_t123461_s123461_student32",
+        "path": "checkpoints/fade10_t123461_s123461_student32.pt",
+        "sha256": "addf5c42d85591d2da43d07b70ce34212389eb734a6cf7c6ffa2505e0e191aff"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123461_s123461_student32.pt",
+      "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123461/keys.npy",
+      "teacher_key_sha256": "ac094593b4abae01b7b31c501ff7b2da1ee5f5cf72e408688406e33b3f163045"
+    }
+  ],
+  "descriptive_best_student32_endpoint_not_promoted": {
+    "metrics": {
+      "config": "fade10_t123460_s123461_student32",
+      "arm": "fade10_t123460_s123461",
+      "student_epoch": 32,
+      "active_models": 1,
+      "mode": "fade10",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "tune_PD": 0.3500211735848607,
+      "tune_effective_donors": 318.0720520019531,
+      "hold_PD": 0.5791906668478631,
+      "hold_effective_donors": 234.8242645263672,
+      "temperature": 0.11367277801036835,
+      "fit_loss": 0.2842404842376709,
+      "fit_student_coeff": 0.01669350638985634,
+      "fit_student_corr": 0.06284485012292862,
+      "fit_alignment": 0.20410168170928955,
+      "fit_metric_geometry_penalty": 0.0006004645838402212,
+      "metric_geometry_deviation": 0.07748964428901672
+    },
+    "checkpoint": {
+      "config": "fade10_t123460_s123461_student32",
+      "path": "checkpoints/fade10_t123460_s123461_student32.pt",
+      "sha256": "596c9d57adab11338d22504ac112285e6ebf0be0085cf728e453c98290bb6742"
+    },
+    "cloud_checkpoint": "experiments/direct_mil_anchor_fade/36397380149-1/checkpoints/fade10_t123460_s123461_student32.pt",
+    "teacher_key_path": "experiments/direct_mil_anchor_fade/36397380149-1/teachers/fade10/123460/keys.npy",
+    "teacher_key_sha256": "228ae7cd64c6e6b4e08cd5373922f0443d002a7071d28479a2f80400a951c8f0"
+  }
+}

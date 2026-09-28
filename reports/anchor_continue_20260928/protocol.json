@@ -1,0 +1,88 @@
+{
+  "arms": {
+    "control_t123460_s123460": {
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "control_t123460_s123461": {
+      "mode": "control",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "control_t123461_s123460": {
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "control_t123461_s123461": {
+      "mode": "control",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    },
+    "control_t123462_s123460": {
+      "mode": "control",
+      "teacher_seed": 123462,
+      "student_seed": 123460
+    },
+    "control_t123462_s123461": {
+      "mode": "control",
+      "teacher_seed": 123462,
+      "student_seed": 123461
+    },
+    "coordinate1_t123460_s123460": {
+      "mode": "coordinate1",
+      "teacher_seed": 123460,
+      "student_seed": 123460
+    },
+    "coordinate1_t123460_s123461": {
+      "mode": "coordinate1",
+      "teacher_seed": 123460,
+      "student_seed": 123461
+    },
+    "coordinate1_t123461_s123460": {
+      "mode": "coordinate1",
+      "teacher_seed": 123461,
+      "student_seed": 123460
+    },
+    "coordinate1_t123461_s123461": {
+      "mode": "coordinate1",
+      "teacher_seed": 123461,
+      "student_seed": 123461
+    },
+    "coordinate1_t123462_s123460": {
+      "mode": "coordinate1",
+      "teacher_seed": 123462,
+      "student_seed": 123460
+    },
+    "coordinate1_t123462_s123461": {
+      "mode": "coordinate1",
+      "teacher_seed": 123462,
+      "student_seed": 123461
+    }
+  },
+  "teacher_epochs": 15,
+  "student_start_epoch": 16,
+  "student_end_epoch": 32,
+  "saved_student_epochs": [
+    16,
+    20,
+    24,
+    28,
+    32
+  ],
+  "primary_endpoint": 32,
+  "secondary_endpoint": 24,
+  "continuation_lr": 0.0001,
+  "metric_lr": 1e-05,
+  "optimizer": "Resume AdamW moments; no reset",
+  "shuffle": "Recreate prior.SEED+29 generator and advance through the exact first16 permutations",
+  "supervision": "Measured FIT responses plus the same response-supervised teacher from the original fresh run",
+  "initialization": "Resume hash-pinned fresh response-supervised checkpoints; not a new initialization",
+  "old_predictor_supervision": false,
+  "joint_updates": 0,
+  "teacher_frozen": true,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "ensembles": false
+}

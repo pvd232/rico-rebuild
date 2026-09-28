@@ -63,3 +63,7 @@ The first panel screened unchanged teacher, orthogonal coordinate rotation, and 
 All 108 saved checkpoints across these three panels reproduced keys, predictions and scores exactly in fresh processes. Every cloud file was individually hash-verified. Matched control trajectories reproduced the earlier crossed-seed diagnostic exactly; the generalized third-seed model factory reproduced all four known initial parameter states before using the new seed.
 
 The current evidence supports coordinate anchoring as a research starting point for more stable fresh training. It does not justify replacing the frozen 0.580234 reference. There is no ensemble and no change to configs/direct_mil_go_forward.json.
+
+## Student continuation and fading-anchor follow-up
+
+Both follow-up experiments are complete and verified. Constant-anchor continuation to student32 improved six-run mean HOLD to0.578418. On four matched runs, fading the teacher anchor from1 to0.1 reached mean HOLD0.578697 and best HOLD0.579191 at student32, with mean TUNE0.348985. The target0.58 remains unmet; the original frozen pointer is unchanged. See [the full comparison and exact model receipts](ANCHOR_CONTINUATION_AND_FADE_2026-09-28.md).
