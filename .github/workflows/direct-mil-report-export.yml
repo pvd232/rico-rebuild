@@ -1,0 +1,20 @@
+name: Direct MIL export verified report metadata
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - .github/workflows/direct-mil-report-export.yml
+      - tools/export_direct_mil_report.py
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Export verified report JSON
+        run: python3 tools/export_direct_mil_report.py --out /home/machina/rico-controlstate-stopping-experiment/student_auxiliary/36399465518-1
