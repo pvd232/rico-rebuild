@@ -1,0 +1,67 @@
+name: Direct MIL single-PPI sequence and basis probes
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-ppi-dedup-sequence.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  alignment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ppi_dedup_sequence/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay frozen root and rebuild one-PPI identities
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_sequence prepare --out "$OUT"
+      - name: FIT-only aligned teachers and short student curves
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_sequence train --out "$OUT" | tee "$OUT/training.log"
+      - name: Canonical development screen
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_sequence evaluate --out "$OUT"
+      - name: Exact replay of every configuration and shared teacher inputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_sequence verify --out "$OUT"
+      - name: Publish verified artifacts and exact implementation
+        run: |
+          cp src/rico/experiments/direct_mil_ppi_dedup_sequence.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_ppi_dedup_heads.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_ppi_dedup_residual.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_shared_family_tune.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_ppi_dedup.py "$OUT/code/"
+          cp .github/workflows/direct-mil-ppi-dedup-sequence.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ppi-dedup-sequence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/results.json
+            ${{ env.OUT }}/summary.json
+            ${{ env.OUT }}/protocol.json
+            ${{ env.OUT }}/baseline_replay.json
+            ${{ env.OUT }}/prediction_freeze.json
+            ${{ env.OUT }}/identity_contract.json
+            ${{ env.OUT }}/source_registry.json
+            ${{ env.OUT }}/sequence_source_receipts.json
+            ${{ env.OUT }}/initialization_checks/*.json
+            ${{ env.OUT }}/family_builder_replay.json
+            ${{ env.OUT }}/selected_root_replay.json
+            ${{ env.OUT }}/family_build_original.json
+            ${{ env.OUT }}/root_source_receipts.json
+            ${{ env.OUT }}/source_receipts.json
+            ${{ env.OUT }}/runner_verification.json
+            ${{ env.OUT }}/cloud_results.ref.json
+          if-no-files-found: warn
