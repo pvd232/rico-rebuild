@@ -186,8 +186,10 @@ def recovery_parity(out,fit,episode,device):
     return dict(reference='reference_t123460_s123460_student24_to32',replayed_epochs=8,model_state_max_error=0.,optimizer_state_max_error=0.)
 
 
-def run(out,resume=False):
+def run(out,resume=False,historical_reference=True):
     exp.RIDGE=.01
+    if not historical_reference:
+        assert not resume and all(t not in exp.TEACHERS for t in TEACHERS)
     if not resume:
         out.mkdir(parents=True,exist_ok=False)
         for n in ('teachers','checkpoints','predictions','logs','readouts'):(out/n).mkdir()
@@ -273,7 +275,7 @@ def run(out,resume=False):
             history.append(dict(arm=arm,**row));write(out/'logs'/(arm+'.json'),dict(arm=arm,config=config,epochs=logs))
             if epoch in exp.SAVE_EPOCHS:write(out/'progress.json',dict(rows=rows))
         emit('ARM_COMPLETE',dict(arm=arm,seconds=time.monotonic()-started,hold=rows[-1]['hold_PD'],tune=rows[-1]['tune_PD'],metric=logs[-1]['metric']))
-        if v=='reference':
+        if v=='reference' and historical_reference:
             # Fail early if this runner cannot reproduce the pinned control.
             reference=json.loads(Path('reports/donor_ridge_combined_20260928/results.json').read_text())
             for row in (r for r in rows if r['arm']==arm):
@@ -282,11 +284,12 @@ def run(out,resume=False):
         del model,opt
     reference=json.loads(Path('reports/donor_ridge_combined_20260928/results.json').read_text());anchors=[]
     for row in rows:
-        if row['variant']!='reference':continue
+        if row['variant']!='reference' or not historical_reference:continue
         old=next(z for z in reference['rows'] if all(z[k]==row[k] for k in ('teacher_seed','student_seed','student_epoch')))
         score=max(abs(row[k]-old[k]) for k in ('hold_PD','tune_PD','temperature'));loss=abs(row['fit_reference_loss']-old['fit_reference_loss'])
         assert score<1e-7 and loss<1e-6,(row['config'],score,loss);anchors.append(dict(config=row['config'],score_error=score,reference_loss_error=loss))
-    write(out/'anchor_verification.json',dict(verified=True,max_score_error=max(x['score_error'] for x in anchors),max_reference_loss_error=max(x['reference_loss_error'] for x in anchors),rows=anchors))
+    write(out/'anchor_verification.json',dict(verified=True,max_score_error=max([x['score_error'] for x in anchors]+[0.]),max_reference_loss_error=max([x['reference_loss_error'] for x in anchors]+[0.]),rows=anchors,
+        historical_score_reference_available=historical_reference,scope='Historical combined reference reproduction' if historical_reference else 'Fresh within-run third-teacher comparison; no historical combined score exists for this teacher'))
     write(out/'results.json',dict(rows=rows,primary=engine.summary(rows,32),secondary=engine.summary(rows,16),no_old_predictor_supervision=True,HOLD_used_for_checkpoint_selection=False))
     for name in CODE:
         path=out/'code'/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(name,path)

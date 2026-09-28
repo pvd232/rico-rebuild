@@ -12,6 +12,11 @@ on:
         required: false
         default: ""
         type: string
+      confirm_rate:
+        description: Confirm slower matrix rate with teacher seed123462
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: read
 jobs:
@@ -32,22 +37,29 @@ jobs:
         shell: bash
         env:
           RESUME_OUT: ${{ inputs.resume_out }}
+          CONFIRM_RATE: ${{ inputs.confirm_rate }}
         run: |
           set -euo pipefail
           OUT="/home/machina/rico-controlstate-stopping-experiment/metric_tuning/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           MODE=()
+          MODULE="rico.experiments.direct_mil_metric_tuning"
+          if [[ "$CONFIRM_RATE" == "true" ]]; then
+            [[ -z "$RESUME_OUT" ]]
+            MODULE="rico.experiments.direct_mil_metric_rate_confirm"
+          fi
           if [[ -n "$RESUME_OUT" ]]; then
             [[ "$RESUME_OUT" =~ ^/home/machina/rico-controlstate-stopping-experiment/metric_tuning/[0-9]+-[0-9]+$ ]]
             OUT="$RESUME_OUT"
             MODE=(--resume)
           fi
           echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
-          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning run --out "$OUT" "${MODE[@]}"
+          echo "ABLATION_MODULE=$MODULE" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m "$MODULE" run --out "$OUT" "${MODE[@]}"
       - name: Replay every checkpoint in a fresh process
         shell: bash
         run: |
           set -euo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 600 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning verify --out "$ABLATION_OUT"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 600 /home/machina/rico/.venv/bin/python -u -m "$ABLATION_MODULE" verify --out "$ABLATION_OUT"
       - name: Persist and verify ViperCloud artifacts
         shell: bash
         run: |
