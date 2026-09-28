@@ -1,0 +1,1760 @@
+{
+  "arm": "varpro_t123461_s123461",
+  "config": {
+    "variant": "varpro",
+    "teacher_seed": 123461,
+    "student_seed": 123461,
+    "anchor_dims": 128
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {},
+      "full_fit": {
+        "retrieval_coefficient": 0.02617214433848858,
+        "retrieval_correlation_raw": 0.42810529470443726,
+        "retrieval_correlation_weighted": 0.08562105894088745,
+        "alignment_raw": 0.9833307862281799,
+        "alignment_weighted": 0.9833307862281799,
+        "reconstruction_raw": 0.8725811630383403,
+        "reconstruction_weighted": 0.08725811630383404,
+        "decoder_ridge_raw": 0.007469884906316141,
+        "decoder_ridge_weighted": 0.0007469884906316141,
+        "metric_regularization": 0.0,
+        "total": 1.183129111065828
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.05085811764001846,
+          "alignment": 0.6041131615638733,
+          "reconstruction": 0.2735145688056946
+        },
+        "weighted_norms": {
+          "response": 0.05085811764001846,
+          "alignment": 0.6041131615638733,
+          "reconstruction": 0.02735145688056946
+        },
+        "cosine": {
+          "alignment_vs_response": 0.6141864061355591,
+          "reconstruction_vs_response": 0.021802645176649094,
+          "alignment_vs_reconstruction": 0.07137344777584076
+        },
+        "combined_shared_norm": 0.6390988230705261
+      },
+      "mean_preclip_global_gradient_norm": 0.0,
+      "clipped_minibatch_fraction": 0.0,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.8725811630383403,
+        "ridge_penalty": 0.007469884906316141,
+        "fivefold_fit_mse": 1.0797962202803597,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 125.24678959264342,
+        "normal_equation_max_error": 2.688821387764051e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 1,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.023601984802291538,
+        "retrieval_correlation_raw": 0.40403043325747656,
+        "retrieval_correlation_weighted": 0.0808060879139693,
+        "alignment_raw": 0.7901994255596554,
+        "alignment_weighted": 0.7901994255596554,
+        "reconstruction_raw": 0.8647676281623804,
+        "reconstruction_weighted": 0.08647676281623803,
+        "decoder_ridge_raw": 0.00946437960798874,
+        "decoder_ridge_weighted": 0.000946437960798874,
+        "metric_regularization": 8.41273410247938e-06,
+        "total": 0.9820391114267544
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.021767541766166687,
+        "retrieval_correlation_raw": 0.3842102289199829,
+        "retrieval_correlation_weighted": 0.0768420472741127,
+        "alignment_raw": 0.5949362516403198,
+        "alignment_weighted": 0.5949362516403198,
+        "reconstruction_raw": 0.8539398306204145,
+        "reconstruction_weighted": 0.08539398306204145,
+        "decoder_ridge_raw": 0.012679015065495234,
+        "decoder_ridge_weighted": 0.0012679015065495236,
+        "metric_regularization": 2.4557937649660744e-05,
+        "total": 0.7802322600110958
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.019763978198170662,
+          "alignment": 0.2486497461795807,
+          "reconstruction": 0.2670547068119049
+        },
+        "weighted_norms": {
+          "response": 0.019763978198170662,
+          "alignment": 0.2486497461795807,
+          "reconstruction": 0.02670547068119049
+        },
+        "cosine": {
+          "alignment_vs_response": 0.5094823837280273,
+          "reconstruction_vs_response": 0.048957981169223785,
+          "alignment_vs_reconstruction": 0.12369539588689804
+        },
+        "combined_shared_norm": 0.26387956738471985
+      },
+      "mean_preclip_global_gradient_norm": 0.44103844960530597,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 2,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.021437094779195656,
+        "retrieval_correlation_raw": 0.3811663282694479,
+        "retrieval_correlation_weighted": 0.07623326718368643,
+        "alignment_raw": 0.5591306711880578,
+        "alignment_weighted": 0.5591306711880578,
+        "reconstruction_raw": 0.8476601519188292,
+        "reconstruction_weighted": 0.08476601519188291,
+        "decoder_ridge_raw": 0.014392672052446705,
+        "decoder_ridge_weighted": 0.0014392672052446704,
+        "metric_regularization": 4.1072527592985084e-05,
+        "total": 0.7430474032503965
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.020610349252820015,
+        "retrieval_correlation_raw": 0.3745236396789551,
+        "retrieval_correlation_weighted": 0.07490473240613937,
+        "alignment_raw": 0.5044477581977844,
+        "alignment_weighted": 0.5044477581977844,
+        "reconstruction_raw": 0.8396456099077622,
+        "reconstruction_weighted": 0.08396456099077622,
+        "decoder_ridge_raw": 0.015922422988349616,
+        "decoder_ridge_weighted": 0.0015922422988349618,
+        "metric_regularization": 6.701191159663722e-05,
+        "total": 0.6855866294538568
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.015340900979936123,
+          "alignment": 0.1962616890668869,
+          "reconstruction": 0.2701476812362671
+        },
+        "weighted_norms": {
+          "response": 0.015340900979936123,
+          "alignment": 0.1962616890668869,
+          "reconstruction": 0.02701476812362671
+        },
+        "cosine": {
+          "alignment_vs_response": 0.515681266784668,
+          "reconstruction_vs_response": 0.05574612691998482,
+          "alignment_vs_reconstruction": 0.16116014122962952
+        },
+        "combined_shared_norm": 0.21058058738708496
+      },
+      "mean_preclip_global_gradient_norm": 0.25937068710724515,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 3,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.02027728360540481,
+        "retrieval_correlation_raw": 0.3723846866521454,
+        "retrieval_correlation_weighted": 0.0744769388304654,
+        "alignment_raw": 0.4854992963086498,
+        "alignment_weighted": 0.4854992963086498,
+        "reconstruction_raw": 0.8349275422832981,
+        "reconstruction_weighted": 0.0834927542283298,
+        "decoder_ridge_raw": 0.01623106207139564,
+        "decoder_ridge_weighted": 0.001623106207139564,
+        "metric_regularization": 8.908511554513462e-05,
+        "total": 0.6654584727554745
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.019648779183626175,
+        "retrieval_correlation_raw": 0.3666985034942627,
+        "retrieval_correlation_weighted": 0.07333970069885254,
+        "alignment_raw": 0.4473838210105896,
+        "alignment_weighted": 0.4473838210105896,
+        "reconstruction_raw": 0.8289594319001866,
+        "reconstruction_weighted": 0.08289594319001867,
+        "decoder_ridge_raw": 0.01626449163711451,
+        "decoder_ridge_weighted": 0.001626449163711451,
+        "metric_regularization": 0.000119579337479081,
+        "total": 0.6250142713400888
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.01512579619884491,
+          "alignment": 0.18935230374336243,
+          "reconstruction": 0.2756355404853821
+        },
+        "weighted_norms": {
+          "response": 0.01512579619884491,
+          "alignment": 0.18935230374336243,
+          "reconstruction": 0.02756355404853821
+        },
+        "cosine": {
+          "alignment_vs_response": 0.49750784039497375,
+          "reconstruction_vs_response": 0.05935494974255562,
+          "alignment_vs_reconstruction": 0.18711578845977783
+        },
+        "combined_shared_norm": 0.20419439673423767
+      },
+      "mean_preclip_global_gradient_norm": 0.24316649263103804,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 4,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.019435901736505147,
+        "retrieval_correlation_raw": 0.3647403446376616,
+        "retrieval_correlation_weighted": 0.07294807024430627,
+        "alignment_raw": 0.43494936725687294,
+        "alignment_weighted": 0.43494936725687294,
+        "reconstruction_raw": 0.8254661606290316,
+        "reconstruction_weighted": 0.08254661606290319,
+        "decoder_ridge_raw": 0.016008047544916925,
+        "decoder_ridge_weighted": 0.001600804754491693,
+        "metric_regularization": 0.00014120845148844362,
+        "total": 0.611621964543246
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.018985280767083168,
+        "retrieval_correlation_raw": 0.3590608239173889,
+        "retrieval_correlation_weighted": 0.07181216776371002,
+        "alignment_raw": 0.4030401110649109,
+        "alignment_weighted": 0.4030401110649109,
+        "reconstruction_raw": 0.8204760507850016,
+        "reconstruction_weighted": 0.08204760507850017,
+        "decoder_ridge_raw": 0.015716197878530534,
+        "decoder_ridge_weighted": 0.0015716197878530534,
+        "metric_regularization": 0.00016919535119086504,
+        "total": 0.5776259778341877
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.015618023462593555,
+          "alignment": 0.1947074979543686,
+          "reconstruction": 0.27733394503593445
+        },
+        "weighted_norms": {
+          "response": 0.015618023462593555,
+          "alignment": 0.1947074979543686,
+          "reconstruction": 0.027733394503593446
+        },
+        "cosine": {
+          "alignment_vs_response": 0.45092931389808655,
+          "reconstruction_vs_response": 0.06662074476480484,
+          "alignment_vs_reconstruction": 0.17475932836532593
+        },
+        "combined_shared_norm": 0.20883403718471527
+      },
+      "mean_preclip_global_gradient_norm": 0.24429799988865852,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 5,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.018909318394797116,
+        "retrieval_correlation_raw": 0.35676684175743956,
+        "retrieval_correlation_weighted": 0.07135337107170689,
+        "alignment_raw": 0.3953706115045661,
+        "alignment_weighted": 0.3953706115045661,
+        "reconstruction_raw": 0.8159284515315618,
+        "reconstruction_weighted": 0.0815928451531562,
+        "decoder_ridge_raw": 0.015781542551479368,
+        "decoder_ridge_weighted": 0.0015781542551479373,
+        "metric_regularization": 0.00018895055055122276,
+        "total": 0.5689932476750281
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.018588481470942497,
+        "retrieval_correlation_raw": 0.3507622480392456,
+        "retrieval_correlation_weighted": 0.07015245407819748,
+        "alignment_raw": 0.3656504154205322,
+        "alignment_weighted": 0.3656504154205322,
+        "reconstruction_raw": 0.8090735099515304,
+        "reconstruction_weighted": 0.08090735099515305,
+        "decoder_ridge_raw": 0.015917222881798036,
+        "decoder_ridge_weighted": 0.0015917222881798036,
+        "metric_regularization": 0.00021414966613519937,
+        "total": 0.5371045930549088
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.016192223876714706,
+          "alignment": 0.20003384351730347,
+          "reconstruction": 0.2877747416496277
+        },
+        "weighted_norms": {
+          "response": 0.016192223876714706,
+          "alignment": 0.20003384351730347,
+          "reconstruction": 0.02877747416496277
+        },
+        "cosine": {
+          "alignment_vs_response": 0.4256318211555481,
+          "reconstruction_vs_response": 0.054279718548059464,
+          "alignment_vs_reconstruction": 0.15611523389816284
+        },
+        "combined_shared_norm": 0.2137967050075531
+      },
+      "mean_preclip_global_gradient_norm": 0.2507462563614051,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 6,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.018512762675731435,
+        "retrieval_correlation_raw": 0.34934604627399407,
+        "retrieval_correlation_weighted": 0.06986921138346154,
+        "alignment_raw": 0.3607532522355917,
+        "alignment_weighted": 0.3607532522355917,
+        "reconstruction_raw": 0.8051441591988013,
+        "reconstruction_weighted": 0.08051441591988015,
+        "decoder_ridge_raw": 0.01579129828792461,
+        "decoder_ridge_weighted": 0.001579129828792461,
+        "metric_regularization": 0.00023211645484626548,
+        "total": 0.5314608870162926
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.018175145611166954,
+        "retrieval_correlation_raw": 0.34414464235305786,
+        "retrieval_correlation_weighted": 0.06882893294095993,
+        "alignment_raw": 0.33299869298934937,
+        "alignment_weighted": 0.33299869298934937,
+        "reconstruction_raw": 0.8000483708835818,
+        "reconstruction_weighted": 0.08000483708835819,
+        "decoder_ridge_raw": 0.015611646011434837,
+        "decoder_ridge_weighted": 0.0015611646011434838,
+        "metric_regularization": 0.0002569237840361893,
+        "total": 0.5018256860137662
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.01714172028005123,
+          "alignment": 0.2027040421962738,
+          "reconstruction": 0.3012249171733856
+        },
+        "weighted_norms": {
+          "response": 0.01714172028005123,
+          "alignment": 0.2027040421962738,
+          "reconstruction": 0.030122491717338565
+        },
+        "cosine": {
+          "alignment_vs_response": 0.4024539887905121,
+          "reconstruction_vs_response": 0.037082988768815994,
+          "alignment_vs_reconstruction": 0.1723829209804535
+        },
+        "combined_shared_norm": 0.21732547879219055
+      },
+      "mean_preclip_global_gradient_norm": 0.2690662120779355,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 7,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01819392605916386,
+        "retrieval_correlation_raw": 0.34318311346437685,
+        "retrieval_correlation_weighted": 0.06863662418299149,
+        "alignment_raw": 0.33081829953043296,
+        "alignment_weighted": 0.33081829953043296,
+        "reconstruction_raw": 0.7966427504897499,
+        "reconstruction_weighted": 0.07966427504897498,
+        "decoder_ridge_raw": 0.015709690637881017,
+        "decoder_ridge_weighted": 0.0015709690637881015,
+        "metric_regularization": 0.00027474936242013017,
+        "total": 0.4991588530341843
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017911231145262718,
+        "retrieval_correlation_raw": 0.33833253383636475,
+        "retrieval_correlation_weighted": 0.06766650825738907,
+        "alignment_raw": 0.3067293167114258,
+        "alignment_weighted": 0.3067293167114258,
+        "reconstruction_raw": 0.7918507101230637,
+        "reconstruction_weighted": 0.07918507101230637,
+        "decoder_ridge_raw": 0.01571712680431885,
+        "decoder_ridge_weighted": 0.001571712680431885,
+        "metric_regularization": 0.00030051861540414393,
+        "total": 0.4733643533872573
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.01740560121834278,
+          "alignment": 0.20958034694194794,
+          "reconstruction": 0.300457239151001
+        },
+        "weighted_norms": {
+          "response": 0.01740560121834278,
+          "alignment": 0.20958034694194794,
+          "reconstruction": 0.0300457239151001
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3910125195980072,
+          "reconstruction_vs_response": 0.05050251632928848,
+          "alignment_vs_reconstruction": 0.19608303904533386
+        },
+        "combined_shared_norm": 0.22473236918449402
+      },
+      "mean_preclip_global_gradient_norm": 0.2615535259246826,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 8,
+      "lr": 0.001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017921438770918223,
+        "retrieval_correlation_raw": 0.3375072461704984,
+        "retrieval_correlation_weighted": 0.06750145020941044,
+        "alignment_raw": 0.3061773689292742,
+        "alignment_weighted": 0.3061773689292742,
+        "reconstruction_raw": 0.7884873993571154,
+        "reconstruction_weighted": 0.07884873993571156,
+        "decoder_ridge_raw": 0.01578814627153178,
+        "decoder_ridge_weighted": 0.0015788146271531783,
+        "metric_regularization": 0.00031929477700032294,
+        "total": 0.47234711208231495
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017648369073867798,
+        "retrieval_correlation_raw": 0.33280277252197266,
+        "retrieval_correlation_weighted": 0.06656055897474289,
+        "alignment_raw": 0.2834120988845825,
+        "alignment_weighted": 0.2834120988845825,
+        "reconstruction_raw": 0.7821028574127267,
+        "reconstruction_weighted": 0.07821028574127267,
+        "decoder_ridge_raw": 0.01613685792211469,
+        "decoder_ridge_weighted": 0.0016136857922114693,
+        "metric_regularization": 0.0003468115464784205,
+        "total": 0.44779181554288355
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.017792893573641777,
+          "alignment": 0.21811135113239288,
+          "reconstruction": 0.3208555281162262
+        },
+        "weighted_norms": {
+          "response": 0.017792893573641777,
+          "alignment": 0.21811135113239288,
+          "reconstruction": 0.03208555281162262
+        },
+        "cosine": {
+          "alignment_vs_response": 0.35509154200553894,
+          "reconstruction_vs_response": 0.031040621921420097,
+          "alignment_vs_reconstruction": 0.1665107011795044
+        },
+        "combined_shared_norm": 0.23246663808822632
+      },
+      "mean_preclip_global_gradient_norm": 0.27028170973062515,
+      "clipped_minibatch_fraction": 0.0,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.7821028574127267,
+        "ridge_penalty": 0.01613685792211469,
+        "fivefold_fit_mse": 1.0365912968745457,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 184.0853107568359,
+        "normal_equation_max_error": 5.898059818321144e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 9,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017657352881617034,
+        "retrieval_correlation_raw": 0.33258985717061024,
+        "retrieval_correlation_weighted": 0.06651797236975207,
+        "alignment_raw": 0.2827204364366939,
+        "alignment_weighted": 0.2827204364366939,
+        "reconstruction_raw": 0.7812116245124343,
+        "reconstruction_weighted": 0.07812116245124343,
+        "decoder_ridge_raw": 0.0161159430978456,
+        "decoder_ridge_weighted": 0.0016115943097845602,
+        "metric_regularization": 0.00035338666808978116,
+        "total": 0.44698190488025075
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017562132328748703,
+        "retrieval_correlation_raw": 0.33111631870269775,
+        "retrieval_correlation_weighted": 0.06622326374053955,
+        "alignment_raw": 0.274625301361084,
+        "alignment_weighted": 0.274625301361084,
+        "reconstruction_raw": 0.780237142972924,
+        "reconstruction_weighted": 0.0780237142972924,
+        "decoder_ridge_raw": 0.015994247809818247,
+        "decoder_ridge_weighted": 0.0015994247809818247,
+        "metric_regularization": 0.0003621458599809557,
+        "total": 0.43839601295675323
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.018607452511787415,
+          "alignment": 0.20988349616527557,
+          "reconstruction": 0.3241405189037323
+        },
+        "weighted_norms": {
+          "response": 0.018607452511787415,
+          "alignment": 0.20988349616527557,
+          "reconstruction": 0.03241405189037323
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3689861297607422,
+          "reconstruction_vs_response": 0.029635019600391388,
+          "alignment_vs_reconstruction": 0.18109211325645447
+        },
+        "combined_shared_norm": 0.2254546731710434
+      },
+      "mean_preclip_global_gradient_norm": 0.2631072166065375,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 10,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01757042131634049,
+        "retrieval_correlation_raw": 0.331130600802616,
+        "retrieval_correlation_weighted": 0.06622612172739023,
+        "alignment_raw": 0.2742242712028894,
+        "alignment_weighted": 0.2742242712028894,
+        "reconstruction_raw": 0.7795813123566544,
+        "reconstruction_weighted": 0.07795813123566546,
+        "decoder_ridge_raw": 0.015900646534239112,
+        "decoder_ridge_weighted": 0.0015900646534239109,
+        "metric_regularization": 0.0003680436202251831,
+        "total": 0.4379370645045278
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017514776438474655,
+        "retrieval_correlation_raw": 0.329531729221344,
+        "retrieval_correlation_weighted": 0.0659063458442688,
+        "alignment_raw": 0.2667064666748047,
+        "alignment_weighted": 0.2667064666748047,
+        "reconstruction_raw": 0.7780691895611662,
+        "reconstruction_weighted": 0.07780691895611663,
+        "decoder_ridge_raw": 0.0158839988962991,
+        "decoder_ridge_weighted": 0.0015883998896299102,
+        "metric_regularization": 0.0003762399428524077,
+        "total": 0.4298991509475684
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.01903303898870945,
+          "alignment": 0.21136565506458282,
+          "reconstruction": 0.3283297121524811
+        },
+        "weighted_norms": {
+          "response": 0.01903303898870945,
+          "alignment": 0.21136565506458282,
+          "reconstruction": 0.032832971215248107
+        },
+        "cosine": {
+          "alignment_vs_response": 0.35257488489151,
+          "reconstruction_vs_response": 0.033969439566135406,
+          "alignment_vs_reconstruction": 0.19353732466697693
+        },
+        "combined_shared_norm": 0.22733484208583832
+      },
+      "mean_preclip_global_gradient_norm": 0.2682075264553229,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 11,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017543147594133456,
+        "retrieval_correlation_raw": 0.3293496435057808,
+        "retrieval_correlation_weighted": 0.06586993070607763,
+        "alignment_raw": 0.26703632813529193,
+        "alignment_weighted": 0.26703632813529193,
+        "reconstruction_raw": 0.7771547841737042,
+        "reconstruction_weighted": 0.07771547841737045,
+        "decoder_ridge_raw": 0.015899753840624885,
+        "decoder_ridge_weighted": 0.0015899753840624884,
+        "metric_regularization": 0.0003822626096802452,
+        "total": 0.4301371260060847
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01745438203215599,
+        "retrieval_correlation_raw": 0.32776933908462524,
+        "retrieval_correlation_weighted": 0.06555386632680893,
+        "alignment_raw": 0.2600950002670288,
+        "alignment_weighted": 0.2600950002670288,
+        "reconstruction_raw": 0.7757405915883059,
+        "reconstruction_weighted": 0.07757405915883059,
+        "decoder_ridge_raw": 0.01589996698632837,
+        "decoder_ridge_weighted": 0.0015899966986328371,
+        "metric_regularization": 0.00039105230825953186,
+        "total": 0.422658351931377
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.01910756155848503,
+          "alignment": 0.21606166660785675,
+          "reconstruction": 0.33292603492736816
+        },
+        "weighted_norms": {
+          "response": 0.01910756155848503,
+          "alignment": 0.21606166660785675,
+          "reconstruction": 0.03329260349273682
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3401931822299957,
+          "reconstruction_vs_response": 0.030627254396677017,
+          "alignment_vs_reconstruction": 0.18430069088935852
+        },
+        "combined_shared_norm": 0.23163649439811707
+      },
+      "mean_preclip_global_gradient_norm": 0.2589872603615125,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 12,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017447930365832184,
+        "retrieval_correlation_raw": 0.32758901866065426,
+        "retrieval_correlation_weighted": 0.06551780456386,
+        "alignment_raw": 0.260015090320523,
+        "alignment_weighted": 0.260015090320523,
+        "reconstruction_raw": 0.7747430645137161,
+        "reconstruction_weighted": 0.07747430645137161,
+        "decoder_ridge_raw": 0.015898123042228693,
+        "decoder_ridge_weighted": 0.0015898123042228697,
+        "metric_regularization": 0.0003976444837161795,
+        "total": 0.4224425891582205
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017359428107738495,
+        "retrieval_correlation_raw": 0.32631349563598633,
+        "retrieval_correlation_weighted": 0.06526269763708115,
+        "alignment_raw": 0.25327837467193604,
+        "alignment_weighted": 0.25327837467193604,
+        "reconstruction_raw": 0.7737133852373568,
+        "reconstruction_weighted": 0.07737133852373568,
+        "decoder_ridge_raw": 0.015829148852457484,
+        "decoder_ridge_weighted": 0.0015829148852457486,
+        "metric_regularization": 0.00040703071863390505,
+        "total": 0.41526177904374706
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.020125266164541245,
+          "alignment": 0.22109933197498322,
+          "reconstruction": 0.3390277624130249
+        },
+        "weighted_norms": {
+          "response": 0.020125266164541245,
+          "alignment": 0.22109933197498322,
+          "reconstruction": 0.033902776241302494
+        },
+        "cosine": {
+          "alignment_vs_response": 0.34548407793045044,
+          "reconstruction_vs_response": 0.02854238636791706,
+          "alignment_vs_reconstruction": 0.18796658515930176
+        },
+        "combined_shared_norm": 0.23742540180683136
+      },
+      "mean_preclip_global_gradient_norm": 0.2576311230659485,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 13,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017361162445744854,
+        "retrieval_correlation_raw": 0.3262793121424771,
+        "retrieval_correlation_weighted": 0.06525586456707833,
+        "alignment_raw": 0.25370180828218786,
+        "alignment_weighted": 0.25370180828218786,
+        "reconstruction_raw": 0.7733646099213073,
+        "reconstruction_weighted": 0.07733646099213072,
+        "decoder_ridge_raw": 0.015726603055775598,
+        "decoder_ridge_weighted": 0.0015726603055775602,
+        "metric_regularization": 0.00041418439447511046,
+        "total": 0.41564214805534627
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017278384417295456,
+        "retrieval_correlation_raw": 0.32460445165634155,
+        "retrieval_correlation_weighted": 0.06492089480161667,
+        "alignment_raw": 0.24684888124465942,
+        "alignment_weighted": 0.24684888124465942,
+        "reconstruction_raw": 0.7722975322726597,
+        "reconstruction_weighted": 0.07722975322726598,
+        "decoder_ridge_raw": 0.015683503735040884,
+        "decoder_ridge_weighted": 0.0015683503735040884,
+        "metric_regularization": 0.00042384708649478853,
+        "total": 0.4082701089680491
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02058658003807068,
+          "alignment": 0.2253892868757248,
+          "reconstruction": 0.3462059497833252
+        },
+        "weighted_norms": {
+          "response": 0.02058658003807068,
+          "alignment": 0.2253892868757248,
+          "reconstruction": 0.034620594978332524
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3325817883014679,
+          "reconstruction_vs_response": 0.02810809388756752,
+          "alignment_vs_reconstruction": 0.2093082070350647
+        },
+        "combined_shared_norm": 0.24251939356327057
+      },
+      "mean_preclip_global_gradient_norm": 0.27368631586432457,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 14,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017284331612221076,
+        "retrieval_correlation_raw": 0.3246079629003876,
+        "retrieval_correlation_weighted": 0.06492159335489614,
+        "alignment_raw": 0.24731532021177008,
+        "alignment_weighted": 0.24731532021177008,
+        "reconstruction_raw": 0.770702124059015,
+        "reconstruction_weighted": 0.0770702124059015,
+        "decoder_ridge_raw": 0.01581190965869452,
+        "decoder_ridge_weighted": 0.0015811909658694522,
+        "metric_regularization": 0.0004302815441947728,
+        "total": 0.40860292791830655
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017217546701431274,
+        "retrieval_correlation_raw": 0.32348036766052246,
+        "retrieval_correlation_weighted": 0.06469607353210449,
+        "alignment_raw": 0.24111008644104004,
+        "alignment_weighted": 0.24111008644104004,
+        "reconstruction_raw": 0.7686775871283685,
+        "reconstruction_weighted": 0.07686775871283685,
+        "decoder_ridge_raw": 0.015946898847382138,
+        "decoder_ridge_weighted": 0.001594689884738214,
+        "metric_regularization": 0.0004400197067297995,
+        "total": 0.4019261865622052
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02052576281130314,
+          "alignment": 0.22340427339076996,
+          "reconstruction": 0.3492242991924286
+        },
+        "weighted_norms": {
+          "response": 0.02052576281130314,
+          "alignment": 0.22340427339076996,
+          "reconstruction": 0.03492242991924286
+        },
+        "cosine": {
+          "alignment_vs_response": 0.32979002594947815,
+          "reconstruction_vs_response": 0.00761433457955718,
+          "alignment_vs_reconstruction": 0.15306934714317322
+        },
+        "combined_shared_norm": 0.2386927753686905
+      },
+      "mean_preclip_global_gradient_norm": 0.27478615939617157,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 15,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017228114805703156,
+        "retrieval_correlation_raw": 0.3232063530371919,
+        "retrieval_correlation_weighted": 0.06464127205787376,
+        "alignment_raw": 0.2419207600254067,
+        "alignment_weighted": 0.2419207600254067,
+        "reconstruction_raw": 0.7681961616462025,
+        "reconstruction_weighted": 0.07681961616462026,
+        "decoder_ridge_raw": 0.015905697928698344,
+        "decoder_ridge_weighted": 0.0015905697928698343,
+        "metric_regularization": 0.0004481990932323464,
+        "total": 0.40264853370990017
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017138663679361343,
+        "retrieval_correlation_raw": 0.3215140700340271,
+        "retrieval_correlation_weighted": 0.06430281698703766,
+        "alignment_raw": 0.23562824726104736,
+        "alignment_weighted": 0.23562824726104736,
+        "reconstruction_raw": 0.7677159885067502,
+        "reconstruction_weighted": 0.07677159885067503,
+        "decoder_ridge_raw": 0.01580581624966157,
+        "decoder_ridge_weighted": 0.0015805816249661571,
+        "metric_regularization": 0.0004593183402903378,
+        "total": 0.3958812031692752
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.021200692281126976,
+          "alignment": 0.22599859535694122,
+          "reconstruction": 0.35787680745124817
+        },
+        "weighted_norms": {
+          "response": 0.021200692281126976,
+          "alignment": 0.22599859535694122,
+          "reconstruction": 0.03578768074512482
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3181731402873993,
+          "reconstruction_vs_response": 0.01915144920349121,
+          "alignment_vs_reconstruction": 0.1948750913143158
+        },
+        "combined_shared_norm": 0.24297301471233368
+      },
+      "mean_preclip_global_gradient_norm": 0.27466483414173126,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 16,
+      "lr": 0.0003,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017158173931829147,
+        "retrieval_correlation_raw": 0.32150675278070845,
+        "retrieval_correlation_weighted": 0.0643013519794271,
+        "alignment_raw": 0.23616051611235364,
+        "alignment_weighted": 0.23616051611235364,
+        "reconstruction_raw": 0.7664717973128995,
+        "reconstruction_weighted": 0.07664717973128994,
+        "decoder_ridge_raw": 0.015861571949975842,
+        "decoder_ridge_weighted": 0.0015861571949975844,
+        "metric_regularization": 0.000467026728878748,
+        "total": 0.39632040441005717
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017083080485463142,
+        "retrieval_correlation_raw": 0.32029294967651367,
+        "retrieval_correlation_weighted": 0.06405859440565109,
+        "alignment_raw": 0.2296697497367859,
+        "alignment_weighted": 0.2296697497367859,
+        "reconstruction_raw": 0.7646649180351074,
+        "reconstruction_weighted": 0.07646649180351074,
+        "decoder_ridge_raw": 0.015965515180888578,
+        "decoder_ridge_weighted": 0.001596551518088858,
+        "metric_regularization": 0.0004782062896993011,
+        "total": 0.38935268160246816
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02198156900703907,
+          "alignment": 0.2312716394662857,
+          "reconstruction": 0.36340802907943726
+        },
+        "weighted_norms": {
+          "response": 0.02198156900703907,
+          "alignment": 0.2312716394662857,
+          "reconstruction": 0.036340802907943726
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3297135829925537,
+          "reconstruction_vs_response": 0.012203970924019814,
+          "alignment_vs_reconstruction": 0.15130263566970825
+        },
+        "combined_shared_norm": 0.2473975121974945
+      },
+      "mean_preclip_global_gradient_norm": 0.27517037093639374,
+      "clipped_minibatch_fraction": 0.0,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.7646649180351074,
+        "ridge_penalty": 0.015965515180888578,
+        "fivefold_fit_mse": 1.0282716094756694,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 183.10538462826813,
+        "normal_equation_max_error": 5.377642775528102e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 17,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017087431816408996,
+        "retrieval_correlation_raw": 0.32032713634448196,
+        "retrieval_correlation_weighted": 0.06406542840501857,
+        "alignment_raw": 0.22987969792966836,
+        "alignment_weighted": 0.22987969792966836,
+        "reconstruction_raw": 0.7643065822185846,
+        "reconstruction_weighted": 0.07643065822185847,
+        "decoder_ridge_raw": 0.015982252412952116,
+        "decoder_ridge_weighted": 0.0015982252412952119,
+        "metric_regularization": 0.0004809038195252933,
+        "total": 0.3895423509898736
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01705917902290821,
+        "retrieval_correlation_raw": 0.31976503133773804,
+        "retrieval_correlation_weighted": 0.06395300477743149,
+        "alignment_raw": 0.22753149271011353,
+        "alignment_weighted": 0.22753149271011353,
+        "reconstruction_raw": 0.7640031523983787,
+        "reconstruction_weighted": 0.07640031523983787,
+        "decoder_ridge_raw": 0.01596066201507791,
+        "decoder_ridge_weighted": 0.0015960662015077913,
+        "metric_regularization": 0.00048469286412000656,
+        "total": 0.38702476851104783
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02210325188934803,
+          "alignment": 0.22897039353847504,
+          "reconstruction": 0.3659404218196869
+        },
+        "weighted_norms": {
+          "response": 0.02210325188934803,
+          "alignment": 0.22897039353847504,
+          "reconstruction": 0.03659404218196869
+        },
+        "cosine": {
+          "alignment_vs_response": 0.3146932125091553,
+          "reconstruction_vs_response": 0.008718928322196007,
+          "alignment_vs_reconstruction": 0.15756891667842865
+        },
+        "combined_shared_norm": 0.24514295160770416
+      },
+      "mean_preclip_global_gradient_norm": 0.2726892667512099,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 18,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017061124223570933,
+        "retrieval_correlation_raw": 0.31966601265170147,
+        "retrieval_correlation_weighted": 0.06393320381004408,
+        "alignment_raw": 0.22754333536359256,
+        "alignment_weighted": 0.22754333536359256,
+        "reconstruction_raw": 0.7638855592250391,
+        "reconstruction_weighted": 0.0763885559225039,
+        "decoder_ridge_raw": 0.015926357314569286,
+        "decoder_ridge_weighted": 0.0015926357314569285,
+        "metric_regularization": 0.00048766073936592596,
+        "total": 0.3870065167282202
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01702777110040188,
+        "retrieval_correlation_raw": 0.3191260099411011,
+        "retrieval_correlation_weighted": 0.06382520496845245,
+        "alignment_raw": 0.22539418935775757,
+        "alignment_weighted": 0.22539418935775757,
+        "reconstruction_raw": 0.7637712290290234,
+        "reconstruction_weighted": 0.07637712290290234,
+        "decoder_ridge_raw": 0.015877846072064307,
+        "decoder_ridge_weighted": 0.0015877846072064308,
+        "metric_regularization": 0.000491777784191072,
+        "total": 0.38470385037166577
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.022082185372710228,
+          "alignment": 0.22571848332881927,
+          "reconstruction": 0.3693966269493103
+        },
+        "weighted_norms": {
+          "response": 0.022082185372710228,
+          "alignment": 0.22571848332881927,
+          "reconstruction": 0.036939662694931034
+        },
+        "cosine": {
+          "alignment_vs_response": 0.28872811794281006,
+          "reconstruction_vs_response": 0.006841552909463644,
+          "alignment_vs_reconstruction": 0.17482265830039978
+        },
+        "combined_shared_norm": 0.24208621680736542
+      },
+      "mean_preclip_global_gradient_norm": 0.2678466973205407,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 19,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.017029001621611695,
+        "retrieval_correlation_raw": 0.31900375588590146,
+        "retrieval_correlation_weighted": 0.06380075243965429,
+        "alignment_raw": 0.22556913337593906,
+        "alignment_weighted": 0.22556913337593906,
+        "reconstruction_raw": 0.7636691797737039,
+        "reconstruction_weighted": 0.0763669179773704,
+        "decoder_ridge_raw": 0.01584841498795152,
+        "decoder_ridge_weighted": 0.0015848414987951523,
+        "metric_regularization": 0.0004948810690974121,
+        "total": 0.3848455286187549
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016998624429106712,
+        "retrieval_correlation_raw": 0.31855571269989014,
+        "retrieval_correlation_weighted": 0.06371114403009415,
+        "alignment_raw": 0.22340357303619385,
+        "alignment_weighted": 0.22340357303619385,
+        "reconstruction_raw": 0.7632372281734984,
+        "reconstruction_weighted": 0.07632372281734984,
+        "decoder_ridge_raw": 0.015858295035740908,
+        "decoder_ridge_weighted": 0.0015858295035740908,
+        "metric_regularization": 0.0004990466986782849,
+        "total": 0.38252192066618457
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02232532761991024,
+          "alignment": 0.2286103218793869,
+          "reconstruction": 0.37168246507644653
+        },
+        "weighted_norms": {
+          "response": 0.02232532761991024,
+          "alignment": 0.2286103218793869,
+          "reconstruction": 0.03716824650764466
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2847830057144165,
+          "reconstruction_vs_response": 0.006652512587606907,
+          "alignment_vs_reconstruction": 0.17310094833374023
+        },
+        "combined_shared_norm": 0.24495357275009155
+      },
+      "mean_preclip_global_gradient_norm": 0.27533895149827003,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 20,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01701447077111172,
+        "retrieval_correlation_raw": 0.3186046553393219,
+        "retrieval_correlation_weighted": 0.0637209324639998,
+        "alignment_raw": 0.223600558242183,
+        "alignment_weighted": 0.223600558242183,
+        "reconstruction_raw": 0.762803836367386,
+        "reconstruction_weighted": 0.0762803836367386,
+        "decoder_ridge_raw": 0.015883434355756735,
+        "decoder_ridge_weighted": 0.0015883434355756733,
+        "metric_regularization": 0.000502246428294448,
+        "total": 0.3827069339289009
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01699139177799225,
+        "retrieval_correlation_raw": 0.3181918263435364,
+        "retrieval_correlation_weighted": 0.0636383667588234,
+        "alignment_raw": 0.22148585319519043,
+        "alignment_weighted": 0.22148585319519043,
+        "reconstruction_raw": 0.762275505456366,
+        "reconstruction_weighted": 0.07622755054563661,
+        "decoder_ridge_raw": 0.01590802742176733,
+        "decoder_ridge_weighted": 0.0015908027421767331,
+        "metric_regularization": 0.0005065110744908452,
+        "total": 0.3804404927417013
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.022416677325963974,
+          "alignment": 0.22741322219371796,
+          "reconstruction": 0.3712928295135498
+        },
+        "weighted_norms": {
+          "response": 0.022416677325963974,
+          "alignment": 0.22741322219371796,
+          "reconstruction": 0.03712928295135498
+        },
+        "cosine": {
+          "alignment_vs_response": 0.28779172897338867,
+          "reconstruction_vs_response": 0.0015718970680609345,
+          "alignment_vs_reconstruction": 0.1540529429912567
+        },
+        "combined_shared_norm": 0.24317950010299683
+      },
+      "mean_preclip_global_gradient_norm": 0.27381809304157895,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 21,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016997120768019763,
+        "retrieval_correlation_raw": 0.31818037318782366,
+        "retrieval_correlation_weighted": 0.06363607635532298,
+        "alignment_raw": 0.22171846627353703,
+        "alignment_weighted": 0.22171846627353703,
+        "reconstruction_raw": 0.7621169288032547,
+        "reconstruction_weighted": 0.07621169288032546,
+        "decoder_ridge_raw": 0.01589335317955549,
+        "decoder_ridge_weighted": 0.0015893353179555494,
+        "metric_regularization": 0.0005093963108072482,
+        "total": 0.38066209007221485
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016962740570306778,
+        "retrieval_correlation_raw": 0.3176892399787903,
+        "retrieval_correlation_weighted": 0.0635378509759903,
+        "alignment_raw": 0.21962445974349976,
+        "alignment_weighted": 0.21962445974349976,
+        "reconstruction_raw": 0.7618433046165748,
+        "reconstruction_weighted": 0.07618433046165748,
+        "decoder_ridge_raw": 0.015877767294190964,
+        "decoder_ridge_weighted": 0.0015877767294190965,
+        "metric_regularization": 0.0005135796964168549,
+        "total": 0.37841075307845146
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.022570915520191193,
+          "alignment": 0.2303519994020462,
+          "reconstruction": 0.37181803584098816
+        },
+        "weighted_norms": {
+          "response": 0.022570915520191193,
+          "alignment": 0.2303519994020462,
+          "reconstruction": 0.03718180358409882
+        },
+        "cosine": {
+          "alignment_vs_response": 0.28784632682800293,
+          "reconstruction_vs_response": 0.005204483401030302,
+          "alignment_vs_reconstruction": 0.1580287218093872
+        },
+        "combined_shared_norm": 0.24629835784435272
+      },
+      "mean_preclip_global_gradient_norm": 0.2771449958284696,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 22,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016963361285381496,
+        "retrieval_correlation_raw": 0.3176723621320958,
+        "retrieval_correlation_weighted": 0.06353447403035635,
+        "alignment_raw": 0.2199730049837028,
+        "alignment_weighted": 0.2199730049837028,
+        "reconstruction_raw": 0.7614349510308455,
+        "reconstruction_weighted": 0.07614349510308453,
+        "decoder_ridge_raw": 0.015891565406718412,
+        "decoder_ridge_weighted": 0.0015891565406718413,
+        "metric_regularization": 0.0005169862821096451,
+        "total": 0.37872048050344115
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01693054847419262,
+        "retrieval_correlation_raw": 0.317196249961853,
+        "retrieval_correlation_weighted": 0.0634392499923706,
+        "alignment_raw": 0.21789979934692383,
+        "alignment_weighted": 0.21789979934692383,
+        "reconstruction_raw": 0.761029914694214,
+        "reconstruction_weighted": 0.0761029914694214,
+        "decoder_ridge_raw": 0.01589085264324413,
+        "decoder_ridge_weighted": 0.001589085264324413,
+        "metric_regularization": 0.0005214440752752125,
+        "total": 0.3764831276446955
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02295667678117752,
+          "alignment": 0.23069234192371368,
+          "reconstruction": 0.3749120533466339
+        },
+        "weighted_norms": {
+          "response": 0.02295667678117752,
+          "alignment": 0.23069234192371368,
+          "reconstruction": 0.037491205334663394
+        },
+        "cosine": {
+          "alignment_vs_response": 0.282462477684021,
+          "reconstruction_vs_response": 0.0049196882173419,
+          "alignment_vs_reconstruction": 0.16795283555984497
+        },
+        "combined_shared_norm": 0.24709725379943848
+      },
+      "mean_preclip_global_gradient_norm": 0.2800501585006714,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 23,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01693640804125783,
+        "retrieval_correlation_raw": 0.31719490971361414,
+        "retrieval_correlation_weighted": 0.06343898249720892,
+        "alignment_raw": 0.2182546329398045,
+        "alignment_weighted": 0.2182546329398045,
+        "reconstruction_raw": 0.7606894411805885,
+        "reconstruction_weighted": 0.07606894411805885,
+        "decoder_ridge_raw": 0.015903337124186623,
+        "decoder_ridge_weighted": 0.0015903337124186629,
+        "metric_regularization": 0.0005247611501081191,
+        "total": 0.3768140618048263
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016903996467590332,
+        "retrieval_correlation_raw": 0.3167272210121155,
+        "retrieval_correlation_weighted": 0.06334544718265533,
+        "alignment_raw": 0.21611452102661133,
+        "alignment_weighted": 0.21611452102661133,
+        "reconstruction_raw": 0.7602541859237992,
+        "reconstruction_weighted": 0.07602541859237993,
+        "decoder_ridge_raw": 0.015919436844915494,
+        "decoder_ridge_weighted": 0.0015919436844915496,
+        "metric_regularization": 0.0005290664848871529,
+        "total": 0.37451039268191605
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02324550226330757,
+          "alignment": 0.22966797649860382,
+          "reconstruction": 0.3784385323524475
+        },
+        "weighted_norms": {
+          "response": 0.02324550226330757,
+          "alignment": 0.22966797649860382,
+          "reconstruction": 0.03784385323524475
+        },
+        "cosine": {
+          "alignment_vs_response": 0.28007394075393677,
+          "reconstruction_vs_response": -0.002085884101688862,
+          "alignment_vs_reconstruction": 0.15333980321884155
+        },
+        "combined_shared_norm": 0.24570758640766144
+      },
+      "mean_preclip_global_gradient_norm": 0.27592548603812855,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 24,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016909153903583253,
+        "retrieval_correlation_raw": 0.3166739364228386,
+        "retrieval_correlation_weighted": 0.06333478844053025,
+        "alignment_raw": 0.21646516199452775,
+        "alignment_weighted": 0.21646516199452775,
+        "reconstruction_raw": 0.7599515816339766,
+        "reconstruction_weighted": 0.07599515816339765,
+        "decoder_ridge_raw": 0.015928501090333794,
+        "decoder_ridge_weighted": 0.0015928501090333794,
+        "metric_regularization": 0.0005322699728744926,
+        "total": 0.3748293838641074
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01687895506620407,
+        "retrieval_correlation_raw": 0.31620603799819946,
+        "retrieval_correlation_weighted": 0.06324120610952377,
+        "alignment_raw": 0.2144031524658203,
+        "alignment_weighted": 0.2144031524658203,
+        "reconstruction_raw": 0.7595095901270665,
+        "reconstruction_weighted": 0.07595095901270665,
+        "decoder_ridge_raw": 0.015942757661243645,
+        "decoder_ridge_weighted": 0.0015942757661243645,
+        "metric_regularization": 0.000536533014383167,
+        "total": 0.37260506472916366
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.023398252204060555,
+          "alignment": 0.23156097531318665,
+          "reconstruction": 0.3806607723236084
+        },
+        "weighted_norms": {
+          "response": 0.023398252204060555,
+          "alignment": 0.23156097531318665,
+          "reconstruction": 0.03806607723236084
+        },
+        "cosine": {
+          "alignment_vs_response": 0.26670658588409424,
+          "reconstruction_vs_response": -0.0080301184207201,
+          "alignment_vs_reconstruction": 0.14892812073230743
+        },
+        "combined_shared_norm": 0.24722111225128174
+      },
+      "mean_preclip_global_gradient_norm": 0.2766702063381672,
+      "clipped_minibatch_fraction": 0.0,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.7595095901270665,
+        "ridge_penalty": 0.015942757661243645,
+        "fivefold_fit_mse": 1.0250703917065112,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 182.97483730997456,
+        "normal_equation_max_error": 5.898059818321144e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 25,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01689495927162766,
+        "retrieval_correlation_raw": 0.3162271439319068,
+        "retrieval_correlation_weighted": 0.06324543015275623,
+        "alignment_raw": 0.21478304657471622,
+        "alignment_weighted": 0.21478304657471622,
+        "reconstruction_raw": 0.7590436070454598,
+        "reconstruction_weighted": 0.075904360704546,
+        "decoder_ridge_raw": 0.015979231909614696,
+        "decoder_ridge_weighted": 0.00159792319096147,
+        "metric_regularization": 0.0005395925148506404,
+        "total": 0.37296531036346103
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016861969605088234,
+        "retrieval_correlation_raw": 0.3157663345336914,
+        "retrieval_correlation_weighted": 0.06315326690673828,
+        "alignment_raw": 0.21269935369491577,
+        "alignment_weighted": 0.21269935369491577,
+        "reconstruction_raw": 0.7585560119743009,
+        "reconstruction_weighted": 0.0758556011974301,
+        "decoder_ridge_raw": 0.016004299751365827,
+        "decoder_ridge_weighted": 0.0016004299751365828,
+        "metric_regularization": 0.0005437468644231558,
+        "total": 0.3707143703392079
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.023742465302348137,
+          "alignment": 0.23158182203769684,
+          "reconstruction": 0.38299286365509033
+        },
+        "weighted_norms": {
+          "response": 0.023742465302348137,
+          "alignment": 0.23158182203769684,
+          "reconstruction": 0.038299286365509035
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2811685800552368,
+          "reconstruction_vs_response": -0.0002692292910069227,
+          "alignment_vs_reconstruction": 0.1463509202003479
+        },
+        "combined_shared_norm": 0.24768568575382233
+      },
+      "mean_preclip_global_gradient_norm": 0.2781754670043786,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 26,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016870269205972042,
+        "retrieval_correlation_raw": 0.3157998403637411,
+        "retrieval_correlation_weighted": 0.06315996918172041,
+        "alignment_raw": 0.21303759443233627,
+        "alignment_weighted": 0.21303759443233627,
+        "reconstruction_raw": 0.7585030267964915,
+        "reconstruction_weighted": 0.07585030267964912,
+        "decoder_ridge_raw": 0.015976237420280894,
+        "decoder_ridge_weighted": 0.0015976237420280896,
+        "metric_regularization": 0.00054684741303916,
+        "total": 0.3710626055873056
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016838332638144493,
+        "retrieval_correlation_raw": 0.3152945637702942,
+        "retrieval_correlation_weighted": 0.06305891275405884,
+        "alignment_raw": 0.21091580390930176,
+        "alignment_weighted": 0.21091580390930176,
+        "reconstruction_raw": 0.7582824137132788,
+        "reconstruction_weighted": 0.07582824137132788,
+        "decoder_ridge_raw": 0.015957668069410805,
+        "decoder_ridge_weighted": 0.0015957668069410806,
+        "metric_regularization": 0.0005511511117219925,
+        "total": 0.3687882309432378
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.023950181901454926,
+          "alignment": 0.2326641082763672,
+          "reconstruction": 0.3868091404438019
+        },
+        "weighted_norms": {
+          "response": 0.023950181901454926,
+          "alignment": 0.2326641082763672,
+          "reconstruction": 0.03868091404438019
+        },
+        "cosine": {
+          "alignment_vs_response": 0.26369941234588623,
+          "reconstruction_vs_response": -0.003443444613367319,
+          "alignment_vs_reconstruction": 0.16108255088329315
+        },
+        "combined_shared_norm": 0.2490667849779129
+      },
+      "mean_preclip_global_gradient_norm": 0.2860620642701785,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 27,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01684094162771417,
+        "retrieval_correlation_raw": 0.31529038781123975,
+        "retrieval_correlation_weighted": 0.06305807849787796,
+        "alignment_raw": 0.21119729262928738,
+        "alignment_weighted": 0.21119729262928738,
+        "reconstruction_raw": 0.7579933048952117,
+        "reconstruction_weighted": 0.07579933048952117,
+        "decoder_ridge_raw": 0.01597580945252888,
+        "decoder_ridge_weighted": 0.0015975809452528887,
+        "metric_regularization": 0.000554537746708412,
+        "total": 0.3690477598835935
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016819076612591743,
+        "retrieval_correlation_raw": 0.3149169087409973,
+        "retrieval_correlation_weighted": 0.06298338621854782,
+        "alignment_raw": 0.20927053689956665,
+        "alignment_weighted": 0.20927053689956665,
+        "reconstruction_raw": 0.7574371469729793,
+        "reconstruction_weighted": 0.07574371469729793,
+        "decoder_ridge_raw": 0.016020564370265698,
+        "decoder_ridge_weighted": 0.0016020564370265698,
+        "metric_regularization": 0.0005590987857431173,
+        "total": 0.36697785311979814
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.023949017748236656,
+          "alignment": 0.23228225111961365,
+          "reconstruction": 0.3887033760547638
+        },
+        "weighted_norms": {
+          "response": 0.023949017748236656,
+          "alignment": 0.23228225111961365,
+          "reconstruction": 0.03887033760547638
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2583468556404114,
+          "reconstruction_vs_response": -0.009470908902585506,
+          "alignment_vs_reconstruction": 0.14527425169944763
+        },
+        "combined_shared_norm": 0.24803130328655243
+      },
+      "mean_preclip_global_gradient_norm": 0.2821809686720371,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 28,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016826355078642028,
+        "retrieval_correlation_raw": 0.3149585723876953,
+        "retrieval_correlation_weighted": 0.06299171544292964,
+        "alignment_raw": 0.20973529966878324,
+        "alignment_weighted": 0.20973529966878324,
+        "reconstruction_raw": 0.7572685829926767,
+        "reconstruction_weighted": 0.07572685829926766,
+        "decoder_ridge_raw": 0.016013990864202285,
+        "decoder_ridge_weighted": 0.0016013990864202285,
+        "metric_regularization": 0.0005622530297637925,
+        "total": 0.36744387689340596
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01679619401693344,
+        "retrieval_correlation_raw": 0.31451481580734253,
+        "retrieval_correlation_weighted": 0.06290296465158463,
+        "alignment_raw": 0.20766115188598633,
+        "alignment_weighted": 0.20766115188598633,
+        "reconstruction_raw": 0.7569956437808142,
+        "reconstruction_weighted": 0.07569956437808142,
+        "decoder_ridge_raw": 0.01600901539839578,
+        "decoder_ridge_weighted": 0.001600901539839578,
+        "metric_regularization": 0.0005667038494721055,
+        "total": 0.3652274676326274
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.024212568998336792,
+          "alignment": 0.23332418501377106,
+          "reconstruction": 0.3916413187980652
+        },
+        "weighted_norms": {
+          "response": 0.024212568998336792,
+          "alignment": 0.23332418501377106,
+          "reconstruction": 0.039164131879806524
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2614342272281647,
+          "reconstruction_vs_response": -0.019123749807476997,
+          "alignment_vs_reconstruction": 0.13803793489933014
+        },
+        "combined_shared_norm": 0.24899926781654358
+      },
+      "mean_preclip_global_gradient_norm": 0.2831477237244447,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 29,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016800742304003483,
+        "retrieval_correlation_raw": 0.3145084071593762,
+        "retrieval_correlation_weighted": 0.0629016821101026,
+        "alignment_raw": 0.20806039758052705,
+        "alignment_weighted": 0.20806039758052705,
+        "reconstruction_raw": 0.7568476812178451,
+        "reconstruction_weighted": 0.07568476812178451,
+        "decoder_ridge_raw": 0.016002465242351445,
+        "decoder_ridge_weighted": 0.0016002465242351447,
+        "metric_regularization": 0.0005700220336361586,
+        "total": 0.36561786668430757
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01677596941590309,
+        "retrieval_correlation_raw": 0.3140866160392761,
+        "retrieval_correlation_weighted": 0.06281732767820358,
+        "alignment_raw": 0.2059720754623413,
+        "alignment_weighted": 0.2059720754623413,
+        "reconstruction_raw": 0.7564119317133338,
+        "reconstruction_weighted": 0.07564119317133339,
+        "decoder_ridge_raw": 0.016021605927512547,
+        "decoder_ridge_weighted": 0.0016021605927512548,
+        "metric_regularization": 0.0005744583904743195,
+        "total": 0.36338319961216814
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02479105442762375,
+          "alignment": 0.235991969704628,
+          "reconstruction": 0.395129531621933
+        },
+        "weighted_norms": {
+          "response": 0.02479105442762375,
+          "alignment": 0.235991969704628,
+          "reconstruction": 0.039512953162193304
+        },
+        "cosine": {
+          "alignment_vs_response": 0.28102755546569824,
+          "reconstruction_vs_response": -0.008649871684610844,
+          "alignment_vs_reconstruction": 0.1524735987186432
+        },
+        "combined_shared_norm": 0.2529485821723938
+      },
+      "mean_preclip_global_gradient_norm": 0.2974532792965571,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 30,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016784251909689962,
+        "retrieval_correlation_raw": 0.314072236032359,
+        "retrieval_correlation_weighted": 0.06281444782778861,
+        "alignment_raw": 0.206405233401223,
+        "alignment_weighted": 0.206405233401223,
+        "reconstruction_raw": 0.7560786319025136,
+        "reconstruction_weighted": 0.07560786319025138,
+        "decoder_ridge_raw": 0.01603328997635672,
+        "decoder_ridge_weighted": 0.0016033289976356722,
+        "metric_regularization": 0.0005777136262551279,
+        "total": 0.36379284056972777
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01675298437476158,
+        "retrieval_correlation_raw": 0.3136376738548279,
+        "retrieval_correlation_weighted": 0.06272753328084946,
+        "alignment_raw": 0.20448458194732666,
+        "alignment_weighted": 0.20448458194732666,
+        "reconstruction_raw": 0.7555742167995405,
+        "reconstruction_weighted": 0.07555742167995405,
+        "decoder_ridge_raw": 0.016057320068330667,
+        "decoder_ridge_weighted": 0.0016057320068330668,
+        "metric_regularization": 0.0005820864462293684,
+        "total": 0.36171036342647217
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.02464677207171917,
+          "alignment": 0.23455221951007843,
+          "reconstruction": 0.39750051498413086
+        },
+        "weighted_norms": {
+          "response": 0.02464677207171917,
+          "alignment": 0.23455221951007843,
+          "reconstruction": 0.03975005149841309
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2571987807750702,
+          "reconstruction_vs_response": -0.020585406571626663,
+          "alignment_vs_reconstruction": 0.13943558931350708
+        },
+        "combined_shared_norm": 0.25047093629837036
+      },
+      "mean_preclip_global_gradient_norm": 0.28996483733256656,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 31,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.016760794518968402,
+        "retrieval_correlation_raw": 0.3137774233143064,
+        "retrieval_correlation_weighted": 0.06275548555150096,
+        "alignment_raw": 0.20499717316263275,
+        "alignment_weighted": 0.20499717316263275,
+        "reconstruction_raw": 0.7549976357250694,
+        "reconstruction_weighted": 0.07549976357250696,
+        "decoder_ridge_raw": 0.01611201944103045,
+        "decoder_ridge_weighted": 0.0016112019441030456,
+        "metric_regularization": 0.0005852025331499886,
+        "total": 0.3622096168375426
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.0167306587100029,
+        "retrieval_correlation_raw": 0.31327134370803833,
+        "retrieval_correlation_weighted": 0.0626542717218399,
+        "alignment_raw": 0.20297634601593018,
+        "alignment_weighted": 0.20297634601593018,
+        "reconstruction_raw": 0.7545307834234556,
+        "reconstruction_weighted": 0.07545307834234556,
+        "decoder_ridge_raw": 0.016135140094639167,
+        "decoder_ridge_weighted": 0.0016135140094639168,
+        "metric_regularization": 0.0005894251517020166,
+        "total": 0.3600172916811857
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.024970747530460358,
+          "alignment": 0.23031210899353027,
+          "reconstruction": 0.39726579189300537
+        },
+        "weighted_norms": {
+          "response": 0.024970747530460358,
+          "alignment": 0.23031210899353027,
+          "reconstruction": 0.03972657918930054
+        },
+        "cosine": {
+          "alignment_vs_response": 0.2577315866947174,
+          "reconstruction_vs_response": -0.03397896885871887,
+          "alignment_vs_reconstruction": 0.10775792598724365
+        },
+        "combined_shared_norm": 0.24518223106861115
+      },
+      "mean_preclip_global_gradient_norm": 0.27942292392253876,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 32,
+      "lr": 0.0001,
+      "alignment_weight": 1.0,
+      "reconstruction_weight": 0.1,
+      "minibatch": {
+        "retrieval_coefficient": 0.01673356280091056,
+        "retrieval_correlation_raw": 0.31326699361319965,
+        "retrieval_correlation_weighted": 0.06265339987860247,
+        "alignment_raw": 0.20341399080200304,
+        "alignment_weighted": 0.20341399080200304,
+        "reconstruction_raw": 0.7544550796732253,
+        "reconstruction_weighted": 0.07544550796732255,
+        "decoder_ridge_raw": 0.016113729421454667,
+        "decoder_ridge_weighted": 0.0016113729421454667,
+        "metric_regularization": 0.000592119525057494,
+        "total": 0.3604499547599915
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016690576449036598,
+        "retrieval_correlation_raw": 0.3127732276916504,
+        "retrieval_correlation_weighted": 0.06255465000867844,
+        "alignment_raw": 0.20131605863571167,
+        "alignment_weighted": 0.20131605863571167,
+        "reconstruction_raw": 0.7542768892575674,
+        "reconstruction_weighted": 0.07542768892575674,
+        "decoder_ridge_raw": 0.016093838302933126,
+        "decoder_ridge_weighted": 0.0016093838302933127,
+        "metric_regularization": 0.0005960431299172342,
+        "total": 0.3581943875334243
+      },
+      "gradient_probe": {
+        "raw_norms": {
+          "response": 0.025294063612818718,
+          "alignment": 0.2364753931760788,
+          "reconstruction": 0.40212777256965637
+        },
+        "weighted_norms": {
+          "response": 0.025294063612818718,
+          "alignment": 0.2364753931760788,
+          "reconstruction": 0.04021277725696564
+        },
+        "cosine": {
+          "alignment_vs_response": 0.27048859000205994,
+          "reconstruction_vs_response": -0.019417494535446167,
+          "alignment_vs_reconstruction": 0.14601582288742065
+        },
+        "combined_shared_norm": 0.2532801032066345
+      },
+      "mean_preclip_global_gradient_norm": 0.2843664002915223,
+      "clipped_minibatch_fraction": 0.0,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.7542768892575674,
+        "ridge_penalty": 0.016093838302933126,
+        "fivefold_fit_mse": 1.021943345557237,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 183.8397683749617,
+        "normal_equation_max_error": 6.938893903907228e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    }
+  ]
+}

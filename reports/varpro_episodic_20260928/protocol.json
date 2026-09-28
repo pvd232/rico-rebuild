@@ -1,0 +1,107 @@
+{
+  "arms": {
+    "baseline_t123460_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "baseline_t123460_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "baseline_t123461_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "baseline_t123461_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "varpro_t123460_s123460": {
+      "variant": "varpro",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "varpro_t123460_s123461": {
+      "variant": "varpro",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "varpro_t123461_s123460": {
+      "variant": "varpro",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "varpro_t123461_s123461": {
+      "variant": "varpro",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "episodic_t123460_s123460": {
+      "variant": "episodic",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "episodic_t123460_s123461": {
+      "variant": "episodic",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "episodic_t123461_s123460": {
+      "variant": "episodic",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "episodic_t123461_s123461": {
+      "variant": "episodic",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128; weight1 through5, linearly to0.1 at15. Frozen for student training.",
+  "student_alignment_weight": 1.0,
+  "varpro": {
+    "weight": 0.1,
+    "ridge": 0.0001,
+    "objective": "Full-FIT standardized coefficient MSE plus ridge, analytically minimized over affine readout at every optimizer update; envelope gradient",
+    "inference_use": false
+  },
+  "episodic": {
+    "hidden_fraction": 0.2,
+    "includes_all_current_queries": true,
+    "knn": "Recompute exact top16 among surviving FIT donors for every node in the two-hop graph",
+    "clamps": "Only visible FIT responses may be clamped",
+    "inference": "Original complete FIT memory and original graph"
+  },
+  "reconstruction_scope": "Full ordinary FIT graph, including in combined arm; episodic mask governs the student retrieval/alignment minibatch",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "fixed_upstream": "FIT-derived biological descriptors, response projection, graph topology, control predictor and readout unchanged; not full upstream cross-fitting",
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "promise_rule": "Mean HOLD gain at least0.0002, at least3/4 paired wins, and worst HOLD no more than0.0001 below baseline before third-teacher confirmation",
+  "combination_rule": "Only if both single changes improve mean HOLD by at least0.0001"
+}
