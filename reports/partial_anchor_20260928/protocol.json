@@ -1,0 +1,68 @@
+{
+  "arms": {
+    "d128_baseline_t123460_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "d128_baseline_t123460_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "d128_baseline_t123461_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "d128_baseline_t123461_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "d32_baseline_t123460_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 32
+    },
+    "d32_baseline_t123460_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 32
+    },
+    "d32_baseline_t123461_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 32
+    },
+    "d32_baseline_t123461_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 32
+    }
+  },
+  "student_variant": "baseline",
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Compare full128 cosine with cosine restricted to first32 coordinates; common fading weight1 through5 then linear to0.1 by15",
+  "no_fixed_block_energy_constraint": true,
+  "energy_diagnostic": "Log mean squared norm fraction in first32 key coordinates at every teacher epoch",
+  "selection": "Student recipe fixed using preceding panel; teacher dimension comparison fixed before launch; no epoch selection",
+  "loss_logs": "Same per-epoch raw/weighted FIT loss and fixed-probe student-gradient logging as student auxiliary panel",
+  "fresh_scope": "Teacher, student/GNN, learned metric, auxiliary head; fixed inputs retained",
+  "old_predictor_supervision": false,
+  "joint_updates": 0,
+  "ensembles": false,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false
+}
