@@ -1,0 +1,60 @@
+name: Direct MIL donor confirmation and FIT ridge calibration
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_donor_ridge_confirm.py
+      - .github/workflows/direct-mil-donor-ridge-confirm.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 40
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: FIT-only decoder calibration
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="/home/machina/rico-controlstate-stopping-experiment/donor_ridge_confirm/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$ROOT"
+          echo "EXTENSION_ROOT=$ROOT" >> "$GITHUB_ENV"
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          timeout 240 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_donor_ridge_confirm calibrate --out "$ROOT/calibration.json"
+      - name: Fresh third teacher donor confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          OUT="$EXTENSION_ROOT/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-confirm"
+          PY=/home/machina/rico/.venv/bin/python
+          timeout 900 "$PY" -u -m rico.experiments.direct_mil_donor_ridge_confirm run --out "$OUT" --arm confirmation --calibration "$EXTENSION_ROOT/calibration.json"
+          timeout 300 "$PY" -u -m rico.experiments.direct_mil_donor_ridge_confirm verify --out "$OUT"
+          timeout 600 "$PY" -u tools/publish_varpro_episodic.py --out "$OUT"
+          python3 tools/export_direct_mil_report.py --out "$OUT"
+      - name: Conditional fresh reconstruction panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          RUN_RIDGE=$(python3 -c 'import json,os; print(int(json.load(open(os.environ["EXTENSION_ROOT"]+"/calibration.json"))["qualifies_for_fresh_training"]))')
+          if [ "$RUN_RIDGE" = 1 ]; then
+            OUT="$EXTENSION_ROOT/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-ridge"
+            PY=/home/machina/rico/.venv/bin/python
+            timeout 1200 "$PY" -u -m rico.experiments.direct_mil_donor_ridge_confirm run --out "$OUT" --arm ridge --calibration "$EXTENSION_ROOT/calibration.json"
+            timeout 360 "$PY" -u -m rico.experiments.direct_mil_donor_ridge_confirm verify --out "$OUT"
+            timeout 600 "$PY" -u tools/publish_varpro_episodic.py --out "$OUT"
+            python3 tools/export_direct_mil_report.py --out "$OUT"
+          else
+            echo "FIT calibration did not meet the predeclared fresh-training gate."
+          fi
