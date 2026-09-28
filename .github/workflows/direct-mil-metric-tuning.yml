@@ -6,6 +6,12 @@ on:
       - src/rico/experiments/direct_mil_metric_tuning.py
       - .github/workflows/direct-mil-metric-tuning.yml
   workflow_dispatch:
+    inputs:
+      resume_out:
+        description: Existing metric-tuning output directory to resume
+        required: false
+        default: ""
+        type: string
 permissions:
   contents: read
 jobs:
@@ -24,11 +30,19 @@ jobs:
           fetch-depth: 1
       - name: Train matched metric penalty, matrix rate, and temperature panels
         shell: bash
+        env:
+          RESUME_OUT: ${{ inputs.resume_out }}
         run: |
           set -euo pipefail
           OUT="/home/machina/rico-controlstate-stopping-experiment/metric_tuning/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          MODE=()
+          if [[ -n "$RESUME_OUT" ]]; then
+            [[ "$RESUME_OUT" =~ ^/home/machina/rico-controlstate-stopping-experiment/metric_tuning/[0-9]+-[0-9]+$ ]]
+            OUT="$RESUME_OUT"
+            MODE=(--resume)
+          fi
           echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
-          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning run --out "$OUT"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_tuning run --out "$OUT" "${MODE[@]}"
       - name: Replay every checkpoint in a fresh process
         shell: bash
         run: |

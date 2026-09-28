@@ -4,7 +4,7 @@ All nine settings use fixed cell bags, full fading anchors, random donor
 withholding and the calibrated training-only reconstruction readout.
 """
 from __future__ import annotations
-import argparse, json, math, shutil, socket, time
+import argparse, json, math, shutil, socket, time, os
 from pathlib import Path
 import numpy as np
 import torch
@@ -153,13 +153,56 @@ def preflight(fit,context,episode,device):
     return checks
 
 
-def run(out):
-    exp.RIDGE=.01;out.mkdir(parents=True,exist_ok=False)
-    for n in ('teachers','checkpoints','predictions','logs','readouts'):(out/n).mkdir()
+def advance_streams(fit,episode,order_gen,episode_gen,epochs):
+    for _ in range(epochs):
+        order=torch.randperm(len(fit['memory']),generator=order_gen,device=fit['memory'].device)
+        for start in range(0,len(order),128):episode.hide(order[start:start+128],episode_gen)
+
+
+def recovery_parity(out,fit,episode,device):
+    """Reproduce a completed reference's epochs25-32 from its saved epoch24."""
+    arm='reference_t123460_s123460'
+    payload=torch.load(out/'checkpoints'/(arm+'_student24.pt'),map_location=device,weights_only=True)
+    model=make_model(device,**payload['config']);model.load_state_dict(payload['state_dict']);model.teacher.requires_grad_(False);model.eval()
+    with torch.no_grad():keys,_=core.teacher_outputs(model,fit)
+    opt=optimizer(model,'reference');opt.load_state_dict(payload['optimizer'])
+    order_gen=torch.Generator(device=device).manual_seed(prior.SEED+29);episode_gen=torch.Generator(device=device).manual_seed(prior.SEED+6731)
+    advance_streams(fit,episode,order_gen,episode_gen,24)
+    for epoch in range(25,33):
+        model.train();model.teacher.eval()
+        for group,rate in zip(opt.param_groups,(1.,.1,.1)):group['lr']=.0001*rate
+        order=torch.randperm(len(keys),generator=order_gen,device=device)
+        for start in range(0,len(order),128):
+            idx=order[start:start+128];hidden=episode.hide(idx,episode_gen)
+            loss,_=terms(model,fit,keys,idx,'reference',epoch,episode,hidden)
+            opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);opt.step()
+    expected=torch.load(out/'checkpoints'/(arm+'_student32.pt'),map_location=device,weights_only=True)
+    assert cross.equal_state(model.state_dict(),expected['state_dict'])
+    actual_opt=opt.state_dict()
+    for key,state in expected['optimizer']['state'].items():
+        for name,value in state.items():
+            actual=actual_opt['state'][key][name]
+            assert torch.equal(actual,value) if torch.is_tensor(value) else actual==value
+    return dict(reference='reference_t123460_s123460_student24_to32',replayed_epochs=8,model_state_max_error=0.,optimizer_state_max_error=0.)
+
+
+def run(out,resume=False):
+    exp.RIDGE=.01
+    if not resume:
+        out.mkdir(parents=True,exist_ok=False)
+        for n in ('teachers','checkpoints','predictions','logs','readouts'):(out/n).mkdir()
     torch.backends.mha.set_fastpath_enabled(False);device=torch.device('cuda')
-    data=prior.load_inputs(out,device);fit,context=data[:2];episode=exp.EpisodeGraph(fit,context,out)
-    coordinates,target=fade.response_targets(fit,out)
-    checks=preflight(fit,context,episode,device);write(out/'preflight.json',checks);emit('PREFLIGHT',checks)
+    if resume:
+        assert not (out/'results.json').exists(),'Use verify for a completed run'
+        old_protocol=json.loads((out/'protocol.json').read_text());assert old_protocol['settings']==SETTINGS
+        data=core.load_saved(out,device)
+    else:data=prior.load_inputs(out,device)
+    fit,context=data[:2];episode=exp.EpisodeGraph(fit,context,out,load=resume)
+    coordinates,target=fade.response_targets(fit,None if resume else out)
+    if resume:
+        checks=json.loads((out/'preflight.json').read_text());checks['recovery_parity']=recovery_parity(out,fit,episode,device)
+    else:checks=preflight(fit,context,episode,device)
+    write(out/'preflight.json',checks);emit('PREFLIGHT',checks)
     arms={f'{v}_t{t}_s{s}':dict(variant=v,teacher_seed=t,student_seed=s,anchor_dims=128) for v in SETTINGS for t in TEACHERS for s in STUDENTS}
     write(out/'protocol.json',dict(arms=arms,settings=SETTINGS,teacher_epochs=15,student_epochs=32,primary_endpoint=32,secondary_endpoint=16,
         teacher_anchor='Full128, weight1 through5, linear to.1 at15; fixed cell bags; teacher frozen during student training',
@@ -174,18 +217,40 @@ def run(out):
         host=socket.gethostname(),torch=torch.__version__,gpu=torch.cuda.get_device_name()))
     states={}
     for t in TEACHERS:
-        model=make_model(device,'reference',t,STUDENTS[0]);states[t]=engine.train_teacher(model,fit,target,coordinates,out/'teachers'/'d128'/str(t),t,128);del model
+        if resume:states[t]=torch.load(out/'teachers'/'d128'/str(t)/'epoch15.pt',map_location='cpu',weights_only=True)['state_dict']
+        else:
+            model=make_model(device,'reference',t,STUDENTS[0]);states[t]=engine.train_teacher(model,fit,target,coordinates,out/'teachers'/'d128'/str(t),t,128);del model
     probe=torch.randperm(len(fit['memory']),generator=torch.Generator().manual_seed(prior.SEED+8701))[:128].to(device)
     write(out/'gradient_probe.json',dict(indices=probe.cpu().tolist(),scope='Fixed FIT128 and fixed hidden donors; shared-student and metric-W gradients; no optimizer updates',teacher_frozen=True))
     rows,records,history=[],[],[]
+    if resume:
+        recovery=json.loads((out/'recovery_provenance.json').read_text())
+        for name,digest in recovery['preserved_files_sha256'].items():assert sha(out/name)==digest,name
+        rows=json.loads((out/'progress.json').read_text())['rows']
+        for row in rows:
+            path='checkpoints/'+row['config']+'.pt';records.append(dict(config=row['config'],path=path,sha256=sha(out/path)))
+        recovery.update(resumed_source=os.environ.get('GITHUB_SHA'),resumed_github_run=os.environ.get('GITHUB_RUN_ID'),parity=checks['recovery_parity'])
+        write(out/'recovery_provenance.json',recovery)
     for arm,config in arms.items():
         v,t,s=(config[k] for k in ('variant','teacher_seed','student_seed'));setting=SETTINGS[v];started=time.monotonic()
-        model=make_model(device,**config);torch.save(cpu(model.state_dict()),out/('initial_'+arm+'.pt'))
+        completed=[r['student_epoch'] for r in rows if r['arm']==arm]
+        if 32 in completed:
+            emit('PRESERVED_ARM',dict(arm=arm,checkpoints=len(completed)));continue
+        model=make_model(device,**config);initial=out/('initial_'+arm+'.pt')
+        if initial.exists():assert cross.equal_state(cpu(model.state_dict()),torch.load(initial,map_location='cpu',weights_only=True))
+        else:torch.save(cpu(model.state_dict()),initial)
         model.teacher.load_state_dict(states[t]);model.teacher.requires_grad_(False);model.eval()
         with torch.no_grad():keys,_=core.teacher_outputs(model,fit)
         opt=optimizer(model,v);fixed_temperature=model.log_temperature.detach().clone()
         order_gen=torch.Generator(device=device).manual_seed(prior.SEED+29);episode_gen=torch.Generator(device=device).manual_seed(prior.SEED+6731);logs=[]
-        for epoch in range(33):
+        first_epoch=0
+        if completed:
+            last=max(completed);payload=torch.load(out/'checkpoints'/(arm+f'_student{last}.pt'),map_location=device,weights_only=True)
+            model.load_state_dict(payload['state_dict']);opt.load_state_dict(payload['optimizer'])
+            logs=json.loads((out/'logs'/(arm+'.json')).read_text())['epochs'][:last+1]
+            advance_streams(fit,episode,order_gen,episode_gen,last);first_epoch=last+1
+            emit('RESUME_ARM',dict(arm=arm,saved_epoch=last,next_epoch=first_epoch))
+        for epoch in range(first_epoch,33):
             sums={};norm_sum=0.;clip_count=0;steps=0;lr=.001 if epoch<=8 else (.0003 if epoch<=16 else .0001)
             for group,rate in zip(opt.param_groups,(1.,setting['matrix_rate'],setting['temperature_rate'])):group['lr']=lr*rate
             if epoch:
@@ -225,6 +290,8 @@ def run(out):
     write(out/'results.json',dict(rows=rows,primary=engine.summary(rows,32),secondary=engine.summary(rows,16),no_old_predictor_supervision=True,HOLD_used_for_checkpoint_selection=False))
     for name in CODE:
         path=out/'code'/name;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(name,path)
+    if resume:
+        for name,digest in recovery['preserved_files_sha256'].items():assert sha(out/name)==digest,name
     write(out/'model_manifest.json',dict(checkpoints=records,files_sha256={str(p.relative_to(out)):sha(p) for p in out.rglob('*') if p.is_file()}));emit('COMPLETE',engine.summary(rows,32)['summary'])
 
 
@@ -258,8 +325,8 @@ def verify(out):
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('command',choices=('run','verify'));p.add_argument('--out',type=Path,required=True);a=p.parse_args()
-    if a.command=='run':run(a.out)
+    p=argparse.ArgumentParser();p.add_argument('command',choices=('run','verify'));p.add_argument('--out',type=Path,required=True);p.add_argument('--resume',action='store_true');a=p.parse_args()
+    if a.command=='run':run(a.out,a.resume)
     else:verify(a.out)
 
 if __name__=='__main__':main()
