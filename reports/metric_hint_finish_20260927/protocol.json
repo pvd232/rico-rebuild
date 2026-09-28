@@ -1,0 +1,42 @@
+{
+  "arms": {
+    "seed1_hints10": {
+      "architecture": "dense_orthogonal",
+      "config": "fresh_hints1_e96",
+      "continued": true,
+      "hint_weight": 10.0,
+      "lr": 0.0003,
+      "origin": "metric_hint_fresh/36364079584-1",
+      "path": "training_states/fresh_hints1_e96.pt",
+      "report": "metric_hint_fresh_20260927"
+    },
+    "seed2_hints10": {
+      "architecture": "dense_orthogonal_seed2",
+      "config": "fresh_hints1_seed2_e96",
+      "continued": true,
+      "hint_weight": 10.0,
+      "lr": 0.0003,
+      "origin": "metric_hint_confirm/36364657948-1",
+      "path": "training_states/fresh_hints1_seed2_e96.pt",
+      "report": "metric_hint_confirm_20260927"
+    }
+  },
+  "changed": "Hint weight1 to10; continuation LR3e-4 for32epochs then1e-4 for32epochs",
+  "comparison_endpoint": "Both seeds at absolute epoch160; intermediate checkpoints are diagnostic",
+  "continuation": "Restore each fresh model's epoch96 weights, AdamW moments and both RNGs; never restore the historical trained predictor into the learner",
+  "optimizer": "Existing AdamW moments retained, encoder WD1e-4 scorer WD0, real batch128, clip5",
+  "phase_checkpoints": [
+    0,
+    8,
+    16,
+    32,
+    64
+  ],
+  "phase_epochs": 64,
+  "rationale": "Second initialization scored0.579167. FIT-only coverage diagnosis found full-rank blocks and no near-constant feature coordinates, so augmentation is unchanged. Test whether stronger function matching reduces initialization sensitivity.",
+  "scope": "Two trajectories originally initialized fresh, with a fixed response teacher/upstream and old-predictor distillation supervision; single models, no ensemble",
+  "selection": "Adaptive HOLD development experiment; original freeze unchanged",
+  "total_epochs": 160,
+  "training_data": "FIT only, no HOLD/TUNE inputs in optimizer steps",
+  "unchanged": "Query/KL losses, five normalized hints, broad1 FIT augmentation, inputs, readout and frozen training oracle"
+}
