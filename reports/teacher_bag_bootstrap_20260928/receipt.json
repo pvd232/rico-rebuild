@@ -1,0 +1,252 @@
+{
+  "status": "Diagnostic-driven research follow-up; adopted recipe unchanged",
+  "source_commit": "8be725cf625916e267f1b2d0a2578670769a45b8",
+  "github_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36409205868",
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "e35c6629a9b511c12321396b78567f0c0070af73a12b03ba659ac69f862a5fbd"
+  },
+  "prefix": "experiments/direct_mil_varpro_episodic/36409205868-1/",
+  "factory": "rico.experiments.direct_mil_varpro_episodic.make_model",
+  "training_module": "rico.experiments.direct_mil_teacher_bag_bootstrap",
+  "primary_checkpoints": [
+    {
+      "config": "combined_t123460_s123460_student32",
+      "arm": "combined_t123460_s123460",
+      "student_epoch": 32,
+      "active_models": 1,
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128,
+      "tune_PD": 0.3485362345412845,
+      "tune_effective_donors": 289.4762268066406,
+      "hold_PD": 0.5786596279649573,
+      "hold_effective_donors": 214.72283935546875,
+      "temperature": 0.11376357823610306,
+      "fit_student_coeff": 0.016809294000267982,
+      "fit_student_corr": 0.06374994665384293,
+      "fit_alignment": 0.1634257435798645,
+      "fit_metric_geometry_penalty": 0.0005192408571019769,
+      "metric_geometry_deviation": 0.07205836474895477,
+      "fit_reference_loss": 0.24450422823429108,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.897604722053698,
+        "ridge_penalty": 0.030456604973212908,
+        "fivefold_fit_mse": 0.9532186181110088,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 25.29009103260546,
+        "normal_equation_max_error": 6.938893903907228e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      },
+      "checkpoint": "experiments/direct_mil_varpro_episodic/36409205868-1/checkpoints/combined_t123460_s123460_student32.pt",
+      "checkpoint_sha256": "2395f018a132e3464777790256cb2289b6c57e9f0e5d747f07c90eb6e2588803",
+      "teacher_keys": "experiments/direct_mil_varpro_episodic/36409205868-1/teachers/d128/123460/keys.npy",
+      "teacher_keys_sha256": "02de708e615b1f057dbba7750d9c80f1cb2cd620330741e92f63bb3d1bbb59d0"
+    },
+    {
+      "config": "combined_t123460_s123461_student32",
+      "arm": "combined_t123460_s123461",
+      "student_epoch": 32,
+      "active_models": 1,
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128,
+      "tune_PD": 0.3497183481087194,
+      "tune_effective_donors": 293.0591735839844,
+      "hold_PD": 0.5786839328997798,
+      "hold_effective_donors": 216.9642791748047,
+      "temperature": 0.11376005411148071,
+      "fit_student_coeff": 0.016748681664466858,
+      "fit_student_corr": 0.06368447840213776,
+      "fit_alignment": 0.16155284643173218,
+      "fit_metric_geometry_penalty": 0.0005241163889877498,
+      "metric_geometry_deviation": 0.07239588350057602,
+      "fit_reference_loss": 0.242510125041008,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.897397046520932,
+        "ridge_penalty": 0.03047707273895259,
+        "fivefold_fit_mse": 0.9528137821157991,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 25.29858746092367,
+        "normal_equation_max_error": 6.938893903907228e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      },
+      "checkpoint": "experiments/direct_mil_varpro_episodic/36409205868-1/checkpoints/combined_t123460_s123461_student32.pt",
+      "checkpoint_sha256": "b15d358307fef0956cc596c3b51dee31a55cae9ca5fdb1af4eaa8bbbc376fdfc",
+      "teacher_keys": "experiments/direct_mil_varpro_episodic/36409205868-1/teachers/d128/123460/keys.npy",
+      "teacher_keys_sha256": "02de708e615b1f057dbba7750d9c80f1cb2cd620330741e92f63bb3d1bbb59d0"
+    },
+    {
+      "config": "combined_t123461_s123460_student32",
+      "arm": "combined_t123461_s123460",
+      "student_epoch": 32,
+      "active_models": 1,
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128,
+      "tune_PD": 0.34834308695016436,
+      "tune_effective_donors": 290.1992492675781,
+      "hold_PD": 0.5778226854757276,
+      "hold_effective_donors": 216.78831481933594,
+      "temperature": 0.1137615442276001,
+      "fit_student_coeff": 0.016819126904010773,
+      "fit_student_corr": 0.06378332525491714,
+      "fit_alignment": 0.16187536716461182,
+      "fit_metric_geometry_penalty": 0.0005198405124247074,
+      "metric_geometry_deviation": 0.072099968791008,
+      "fit_reference_loss": 0.2429976612329483,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.8978027778129317,
+        "ridge_penalty": 0.030411844274584297,
+        "fivefold_fit_mse": 0.953152658642399,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 25.27150034656174,
+        "normal_equation_max_error": 4.85722573273506e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      },
+      "checkpoint": "experiments/direct_mil_varpro_episodic/36409205868-1/checkpoints/combined_t123461_s123460_student32.pt",
+      "checkpoint_sha256": "27eeaaf0771f7068a0a20e2baac7f6145a97081867af2f7f444eb5e46b9a8790",
+      "teacher_keys": "experiments/direct_mil_varpro_episodic/36409205868-1/teachers/d128/123461/keys.npy",
+      "teacher_keys_sha256": "d4ffea9f74f820d3bf54778430d6694317abbf92e37194bbf5c9ab1712865058"
+    },
+    {
+      "config": "combined_t123461_s123461_student32",
+      "arm": "combined_t123461_s123461",
+      "student_epoch": 32,
+      "active_models": 1,
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128,
+      "tune_PD": 0.35000327325964575,
+      "tune_effective_donors": 294.437255859375,
+      "hold_PD": 0.5777346020972018,
+      "hold_effective_donors": 220.08016967773438,
+      "temperature": 0.11375655233860016,
+      "fit_student_coeff": 0.01672954298555851,
+      "fit_student_corr": 0.06372971832752228,
+      "fit_alignment": 0.1610279083251953,
+      "fit_metric_geometry_penalty": 0.0005304507212713361,
+      "metric_geometry_deviation": 0.07283204793930054,
+      "fit_reference_loss": 0.24201762676239014,
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.8975653954349367,
+        "ridge_penalty": 0.030491207205922792,
+        "fivefold_fit_mse": 0.9527929289997831,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 25.30445319157042,
+        "normal_equation_max_error": 4.163336342344337e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      },
+      "checkpoint": "experiments/direct_mil_varpro_episodic/36409205868-1/checkpoints/combined_t123461_s123461_student32.pt",
+      "checkpoint_sha256": "352106eea05e3d81f102a15a63c580a1069c95e3e3c0cb54e0e8a71daa69dbe8",
+      "teacher_keys": "experiments/direct_mil_varpro_episodic/36409205868-1/teachers/d128/123461/keys.npy",
+      "teacher_keys_sha256": "d4ffea9f74f820d3bf54778430d6694317abbf92e37194bbf5c9ab1712865058"
+    }
+  ],
+  "summary": {
+    "16": {
+      "mean_HOLD": 0.5779384240640406,
+      "mean_TUNE": 0.3492931760074263,
+      "worst_HOLD": 0.5774339608375795,
+      "best_HOLD": 0.5785123292163367,
+      "mean_HOLD_change": -0.0005782227012869345,
+      "mean_TUNE_change": 7.056905567524863e-05,
+      "HOLD_wins": 0,
+      "TUNE_wins": 2,
+      "pairs": [
+        {
+          "teacher_seed": 123460,
+          "student_seed": 123460,
+          "hold": 0.5779771614229278,
+          "tune": 0.3486870838708933,
+          "hold_change": -0.0004210533562534202,
+          "tune_change": -0.00019091729692377601
+        },
+        {
+          "teacher_seed": 123460,
+          "student_seed": 123461,
+          "hold": 0.5785123292163367,
+          "tune": 0.3498639744849417,
+          "hold_change": -0.0003920821434533206,
+          "tune_change": -0.00022598484644048566
+        },
+        {
+          "teacher_seed": 123461,
+          "student_seed": 123460,
+          "hold": 0.5774339608375795,
+          "tune": 0.3485527699165505,
+          "hold_change": -0.0006941800723486713,
+          "tune_change": 0.0004833937116704434
+        },
+        {
+          "teacher_seed": 123461,
+          "student_seed": 123461,
+          "hold": 0.5778302447793185,
+          "tune": 0.3500688757573198,
+          "hold_change": -0.000805575233092326,
+          "tune_change": 0.00021578465439481276
+        }
+      ]
+    },
+    "32": {
+      "mean_HOLD": 0.5782252121094167,
+      "mean_TUNE": 0.3491502357149535,
+      "worst_HOLD": 0.5777346020972018,
+      "best_HOLD": 0.5786839328997798,
+      "mean_HOLD_change": -0.0005950555852334005,
+      "mean_TUNE_change": 0.00011840053770265091,
+      "HOLD_wins": 0,
+      "TUNE_wins": 2,
+      "pairs": [
+        {
+          "teacher_seed": 123460,
+          "student_seed": 123460,
+          "hold": 0.5786596279649573,
+          "tune": 0.3485362345412845,
+          "hold_change": -0.0004604295324014407,
+          "tune_change": -0.0001414428650129973
+        },
+        {
+          "teacher_seed": 123460,
+          "student_seed": 123461,
+          "hold": 0.5786839328997798,
+          "tune": 0.3497183481087194,
+          "hold_change": -0.0005683343374396355,
+          "tune_change": -0.0003012168779453206
+        },
+        {
+          "teacher_seed": 123461,
+          "student_seed": 123460,
+          "hold": 0.5778226854757276,
+          "tune": 0.34834308695016436,
+          "hold_change": -0.000701331022489815,
+          "tune_change": 0.000667527983525873
+        },
+        {
+          "teacher_seed": 123461,
+          "student_seed": 123461,
+          "hold": 0.5777346020972018,
+          "tune": 0.35000327325964575,
+          "hold_change": -0.0006501274486027109,
+          "tune_change": 0.0002487339102430486
+        }
+      ]
+    }
+  },
+  "checkpoints_replayed": 20,
+  "max_replay_error": 0.0,
+  "cloud_files_verified": 175,
+  "fresh_teacher_student_metric": true,
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "full_fading_teacher_anchor": true,
+  "canonical_fixed_inference_bags": true
+}

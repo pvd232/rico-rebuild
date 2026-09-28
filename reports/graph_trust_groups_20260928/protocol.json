@@ -1,0 +1,108 @@
+{
+  "arms": {
+    "reference_t123460_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123460_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "trust_gate_t123460_s123460": {
+      "variant": "trust_gate",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "trust_gate_t123460_s123461": {
+      "variant": "trust_gate",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "trust_gate_t123461_s123460": {
+      "variant": "trust_gate",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "trust_gate_t123461_s123461": {
+      "variant": "trust_gate",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "group_mask_t123460_s123460": {
+      "variant": "group_mask",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "group_mask_t123460_s123461": {
+      "variant": "group_mask",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "group_mask_t123461_s123460": {
+      "variant": "group_mask",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "group_mask_t123461_s123461": {
+      "variant": "group_mask",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128, 1 through5, linear to.1 at15; frozen during student training",
+  "student_alignment_weight": 1.0,
+  "reconstruction": {
+    "ridge": 0.01,
+    "weight": 0.1,
+    "scope": "Exact affine full-FIT readout; ordinary complete FIT graph; no inference decoder"
+  },
+  "variants": {
+    "reference": "Current combined recipe; random20% donor masking",
+    "trust_gate": "Reference plus four-parameter node trust gate, neutral initialization",
+    "group_mask": "Reference with capped-BFS PPI group masking, same exact donor budget"
+  },
+  "gate_features": [
+    "visible_observed_neighbor_weight_fraction",
+    "normalized_neighbor_disagreement",
+    "receiver_message_cosine_mismatch",
+    "edge_weight_concentration"
+  ],
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "diagnostics": "FIT-only five half-bag splits, response64 split-half reliability, same-run teacher sensitivity",
+  "confirmation_gate": "Mean HOLD gain>=.0002 with>=3/4 paired wins and worst HOLD decline<=.0001; no automatic combination of gates and groups",
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false
+}

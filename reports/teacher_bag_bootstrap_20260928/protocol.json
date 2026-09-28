@@ -1,0 +1,64 @@
+{
+  "arms": {
+    "combined_t123460_s123460": {
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "combined_t123460_s123461": {
+      "variant": "combined",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "combined_t123461_s123460": {
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "combined_t123461_s123461": {
+      "variant": "combined",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128; weight1 through5, linearly to0.1 at15. Frozen for student training.",
+  "student_alignment_weight": 1.0,
+  "varpro": {
+    "weight": 0.1,
+    "ridge": 0.01,
+    "objective": "Full-FIT standardized coefficient MSE plus ridge, analytically minimized over affine readout at every optimizer update; envelope gradient",
+    "inference_use": false
+  },
+  "episodic": {
+    "hidden_fraction": 0.2,
+    "includes_all_current_queries": true,
+    "knn": "Recompute exact top16 among surviving FIT donors for every node in the two-hop graph",
+    "clamps": "Only visible FIT responses may be clamped",
+    "inference": "Original complete FIT memory and original graph"
+  },
+  "reconstruction_scope": "Full ordinary FIT graph, including in combined arm; episodic mask governs the student retrieval/alignment minibatch",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "fixed_upstream": "FIT-derived biological descriptors, response projection, graph topology, control predictor and readout unchanged; not full upstream cross-fitting",
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "teacher_bag_sampling": "New with-replacement bags from full available FIT pool each epoch; same original count cap192",
+  "bank_refresh": "Detached bank on same epoch sampled bags; final frozen keys on canonical fixed bags",
+  "new_consistency_loss": false,
+  "unchanged_targets": true,
+  "diagnostic_trigger": "Prior graph screen same-perturbation half-bag key cosine about.68 and FIT LOO corr drop about.02",
+  "current_reference": "reports/donor_ridge_combined_20260928/results.json",
+  "reference_parameters_loaded": false
+}
