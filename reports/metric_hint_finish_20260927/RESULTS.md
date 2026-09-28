@@ -1,5 +1,7 @@
 # Fresh unified scorer preserves 0.58 in both tested initializations
 
+**Requirement correction:** The user rejected this result as satisfying fresh response-supervised learning. These scores demonstrate imitation of the previous predictor. This is a historical distillation result, not the go-forward candidate for the corrected objective. See [the fresh response-training protocol](../direct_mil_fresh_response_protocol_2026-09-27.md).
+
 Both freshly initialized student/GNN/shared-metric trajectories exceed HOLD 0.58 at the fixed total epoch 160 endpoint. Initialization 1 is pinned as the candidate. Each checkpoint is one model; there is no ensemble or checkpoint averaging.
 
 | Model | HOLD PearsonDelta | TUNE PearsonDelta |

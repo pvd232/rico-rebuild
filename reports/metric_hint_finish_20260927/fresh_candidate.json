@@ -1,6 +1,6 @@
 {
   "schema": "direct_mil_fresh_unified_metric_candidate.v2",
-  "status": "VERIFIED_FRESH_INFERENCE_CANDIDATE_ORIGINAL_FREEZE_UNCHANGED",
+  "status": "REJECTED_FOR_FRESH_RESPONSE_TRAINING_REQUIREMENT",
   "selected_config": "seed1_hints10_e160",
   "canonical_metrics": {
     "active_models": 1,
@@ -707,5 +707,13 @@
     "initial_checkpoint_and_resume_files": "All SHA256 hashes and snapshot-relative paths are in artifacts."
   },
   "metadata_note": "The canonical_metrics.seed field is the inherited experiment base seed123460. Actual encoder and metric initialization seeds are specified in initialization and lineage.",
-  "comparison_contract_note": "comparison_contract.json is the inherited low-level context/input parity receipt from the earlier KL control. Use protocol.json and this receipt for this final phase's changed scope."
+  "comparison_contract_note": "comparison_contract.json is the inherited low-level context/input parity receipt from the earlier KL control. Use protocol.json and this receipt for this final phase's changed scope.",
+  "requirement_review": {
+    "date": "2026-09-27",
+    "user_decision": "Distillation from the previous predictor does not satisfy the requested fresh response-supervised model.",
+    "reason": "The old predictor supplied queries, donor probabilities and hidden features. No direct observed-response loss was used in the final successful student phase.",
+    "metrics_remain_valid_for": "Fresh inference-weight distillation only; not evidence of independent fresh teacher/student/metric learning.",
+    "replacement_experiment_source": "89900266457baf53dc9ea59f6a6d4e674fe6c3f5",
+    "replacement_run": "36367378440"
+  }
 }
