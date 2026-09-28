@@ -1,0 +1,40 @@
+{
+  "arms": {
+    "control_t123462_s123460": {
+      "mode": "control",
+      "teacher_seed": 123462,
+      "student_seed": 123460
+    },
+    "control_t123462_s123461": {
+      "mode": "control",
+      "teacher_seed": 123462,
+      "student_seed": 123461
+    },
+    "coordinate1_t123462_s123460": {
+      "mode": "coordinate1",
+      "teacher_seed": 123462,
+      "student_seed": 123460
+    },
+    "coordinate1_t123462_s123461": {
+      "mode": "coordinate1",
+      "teacher_seed": 123462,
+      "student_seed": 123461
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 16,
+  "temperature_initial": 0.115,
+  "primary_endpoint": "Unseen teacher123462, control vs coordinate1, both original student seeds, fixed student16; no checkpoint selection",
+  "secondary_endpoint": "Matched student8",
+  "teacher_objective": "Existing measured-FIT reconstruction+LOO retrieval, plus coordinate-anchor weight0 or1 to observed FIT response SVD128",
+  "rotate": "None",
+  "coordinate_anchor": "During teacher training:1-cos(key,normalized standardized observed FIT response projected onto fixed SVD128); weight1 fixed before seeing this teacher seed. No historical model target",
+  "confirmation": "Teacher123462 was not used to choose the anchoring recipe; no tuning or checkpoint selection on this confirmation",
+  "student_objective": "Unchanged raw coefficient MSE+0.2 correlation+cosine alignment+0.1 metric Gram regularization",
+  "old_predictor_supervision": false,
+  "HOLD_TUNE_training_targets": false,
+  "HOLD_previously_used_for_development": true,
+  "fresh_scope": "Teacher, student/GNN, metric; fixed upstream biological/preprocessing inputs",
+  "joint_updates": 0,
+  "ensembles_permitted": false
+}

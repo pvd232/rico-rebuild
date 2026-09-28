@@ -45,3 +45,7 @@ For continued work, start from the authoritative receipt and the executed source
 ## Crossed seed diagnostic follow-up
 
 The controlled eight-arm diagnostic identifies teacher initialization as the largest contributor to the observed HOLD sensitivity (mean paired effect−0.003886), followed by teacher epoch15→30 (−0.000964) and student initialization (−0.000876). Both original curves reproduced exactly; all students stopped at16 epochs. See [the full crossed diagnostic](seed_cross_20260928/RESULTS.md) and [its exact receipt](seed_cross_20260928/receipt.json). This follow-up does not change the frozen go-forward or the previously pinned best-fresh checkpoint.
+
+## Teacher stabilization follow-up (2026-09-28)
+
+Observed-response coordinate anchoring reduced teacher-seed sensitivity across three fresh teachers and two student seeds. Mean HOLD rose from 0.576843 to 0.578143; the strongest anchored score was 0.578874. The original frozen pointer remains unchanged. See [the verified comparison](TEACHER_STABILIZATION_2026-09-28.md) and [the exact research receipt](../configs/fresh_direct_mil_response_coordinate_anchor_research_2026-09-28.json).

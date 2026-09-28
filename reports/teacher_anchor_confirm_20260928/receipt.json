@@ -1,0 +1,157 @@
+{
+  "status": "Research diagnostic; no frozen go-forward replacement",
+  "github_run": "36395019174",
+  "executed_source": "238f974007f912505922a8883424e90694d11d58",
+  "factory": "rico.experiments.direct_mil_teacher_anchor_confirm.make_model",
+  "factory_arguments": "device, mode, teacher_seed, student_seed",
+  "load": "Construct factory using checkpoint config; load state_dict; eval(). Use pinned inference inputs and teacher keys.",
+  "cloud": {
+    "snapshot": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "b86269962d1b8024feb507c50cbcdf8ee1b3c60d106fccb82d8d5f2475be1b7e"
+    },
+    "prefix": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/",
+    "files": 85,
+    "bytes": 460603586,
+    "all_cloud_files_verified": true
+  },
+  "checkpoints_replayed": 12,
+  "replay_max_error": 0.0,
+  "fixed_endpoint": {
+    "teacher_epoch": 15,
+    "student_epoch": 16
+  },
+  "canonical_response_coordinates_sha256": "d8e176b21428aa18143c5ab7fc56a9f72f5ea921c52e1d3740a68229e0bae820",
+  "endpoints": [
+    {
+      "metrics": {
+        "config": "control_t123462_s123460_student16",
+        "arm": "control_t123462_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "control",
+        "teacher_seed": 123462,
+        "student_seed": 123460,
+        "tune_PD": 0.34835607715225014,
+        "tune_effective_donors": 283.938232421875,
+        "hold_PD": 0.5750658533247153,
+        "hold_effective_donors": 217.57008361816406,
+        "temperature": 0.11386457830667496,
+        "fit_loss": 0.281444787979126,
+        "fit_student_coeff": 0.01714717596769333,
+        "fit_student_corr": 0.06322529166936874,
+        "fit_alignment": 0.20056593418121338,
+        "fit_metric_geometry_penalty": 0.0005063959397375584,
+        "metric_geometry_deviation": 0.07116150110960007
+      },
+      "checkpoint": {
+        "config": "control_t123462_s123460_student16",
+        "path": "checkpoints/control_t123462_s123460_student16.pt",
+        "sha256": "20b81f1689bf573c4a597b98469025e9ebec4756563b3fcf9f154919830f1478"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/checkpoints/control_t123462_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/teachers/control/123462/keys.npy",
+      "teacher_key_sha256": "d637231025560f8595c1d2ef92b2ea342085c886cc74ee08b3df4adb953c7d91"
+    },
+    {
+      "metrics": {
+        "config": "control_t123462_s123461_student16",
+        "arm": "control_t123462_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "control",
+        "teacher_seed": 123462,
+        "student_seed": 123461,
+        "tune_PD": 0.34838268399634537,
+        "tune_effective_donors": 286.2647705078125,
+        "hold_PD": 0.5769585119244437,
+        "hold_effective_donors": 218.87997436523438,
+        "temperature": 0.11389240622520447,
+        "fit_loss": 0.2852150797843933,
+        "fit_student_coeff": 0.01711372472345829,
+        "fit_student_corr": 0.0635882169008255,
+        "fit_alignment": 0.20401734113693237,
+        "fit_metric_geometry_penalty": 0.0004957964993081987,
+        "metric_geometry_deviation": 0.07041281461715698
+      },
+      "checkpoint": {
+        "config": "control_t123462_s123461_student16",
+        "path": "checkpoints/control_t123462_s123461_student16.pt",
+        "sha256": "dc4ed03e65cce56065e3397877c04a095cd67d57357613cd56693ee588d79585"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/checkpoints/control_t123462_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/teachers/control/123462/keys.npy",
+      "teacher_key_sha256": "d637231025560f8595c1d2ef92b2ea342085c886cc74ee08b3df4adb953c7d91"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123462_s123460_student16",
+        "arm": "coordinate1_t123462_s123460",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123462,
+        "student_seed": 123460,
+        "tune_PD": 0.3485614341054865,
+        "tune_effective_donors": 327.9967346191406,
+        "hold_PD": 0.5775287306397684,
+        "hold_effective_donors": 238.928955078125,
+        "temperature": 0.11389666795730591,
+        "fit_loss": 0.34387534856796265,
+        "fit_student_coeff": 0.01726454682648182,
+        "fit_student_corr": 0.06501003354787827,
+        "fit_alignment": 0.26111191511154175,
+        "fit_metric_geometry_penalty": 0.0004888558178208768,
+        "metric_geometry_deviation": 0.06991822272539139
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123462_s123460_student16",
+        "path": "checkpoints/coordinate1_t123462_s123460_student16.pt",
+        "sha256": "7da68fd4a513b2011a046b29208a41c30c9b17cda4be92b559dfd2589785b6bc"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/checkpoints/coordinate1_t123462_s123460_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/teachers/coordinate1/123462/keys.npy",
+      "teacher_key_sha256": "a54ba478fc647e651f92a0acb4ae3c1285b7c023728b9d48af406512ad5fdc81"
+    },
+    {
+      "metrics": {
+        "config": "coordinate1_t123462_s123461_student16",
+        "arm": "coordinate1_t123462_s123461",
+        "student_epoch": 16,
+        "active_models": 1,
+        "mode": "coordinate1",
+        "teacher_seed": 123462,
+        "student_seed": 123461,
+        "tune_PD": 0.34979441586078924,
+        "tune_effective_donors": 330.3068542480469,
+        "hold_PD": 0.5783615570412693,
+        "hold_effective_donors": 239.86891174316406,
+        "temperature": 0.11389381438493729,
+        "fit_loss": 0.34374576807022095,
+        "fit_student_coeff": 0.01725202053785324,
+        "fit_student_corr": 0.06504710763692856,
+        "fit_alignment": 0.2609565854072571,
+        "fit_metric_geometry_penalty": 0.0004900628118775785,
+        "metric_geometry_deviation": 0.07000448554754257
+      },
+      "checkpoint": {
+        "config": "coordinate1_t123462_s123461_student16",
+        "path": "checkpoints/coordinate1_t123462_s123461_student16.pt",
+        "sha256": "ab4716ce4160e02d2e8015ae644784730e06b928ed7771bcd56a45b2197f2390"
+      },
+      "cloud_checkpoint": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/checkpoints/coordinate1_t123462_s123461_student16.pt",
+      "teacher_key_path": "experiments/direct_mil_teacher_anchor_confirm/36395019174-1/teachers/coordinate1/123462/keys.npy",
+      "teacher_key_sha256": "a54ba478fc647e651f92a0acb4ae3c1285b7c023728b9d48af406512ad5fdc81"
+    }
+  ],
+  "inputs": "input_manifest.json, input_reuse.json, model_manifest.json",
+  "fresh_scope": "Teacher, student/GNN, learned metric; fixed biological descriptors and FIT-derived preprocessing retained",
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false
+}
