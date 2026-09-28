@@ -63,3 +63,39 @@ The independent learned-fusion arm learns three ridge penalties with fixed-desig
 | physical_residual176_050 | 20 | 0.359714000 | 0.583078767 | -0.007367157 |
 
 The residual0.25 arm at epoch8 improves only slightly over physical_family64 (HOLD0.585009119 vs0.584850991). The next screen decouples similarity-head scaling from the information made available to the student, while all consumers continue to receive the same common176 identity.
+
+## Consumer-specific similarity heads
+
+All consumers receive one common176 identity. Similarity is an explicit linear176-to64 projection initialized [I64,0]. One arm fixes that projection; two learn it from FIT retrieval losses with a Frobenius anchor of0.1/64. Residual scales4 and1 separate student input detail from raw cosine dominance. The unit-residual learned head improves canonical HOLD to0.586711249; scale4 underperforms. Its query-only HOLD is0.538520, versus0.550547 for the physical-family64-only arm: adding teacher conditioning detail also changes the privileged donor keys, so these diagnostics motivate a controlled teacher-head test.
+
+Executed source `763e79bd7999aa5253eea7d0260916c4e4946cb3`; Actions run [36368494964](https://github.com/pvd232/rico-rebuild/actions/runs/36368494964); Viper `0596def31212544e8a44c554bc948c4168a4b7e345af15fa729d4b2c1c94cf52`. All 123 files / 696,095,503 bytes verified. All9 completed predictions and all teachers replayed with maximum absolute error0.0.
+
+| Arm | Epoch | TUNE PD | HOLD PD | Change vs root |
+|---|---:|---:|---:|---:|
+| residual4_core_similarity | 8 | 0.362015704 | 0.583603305 | -0.006842619 |
+| residual4_core_similarity | 16 | 0.361108824 | 0.585015476 | -0.005430448 |
+| residual4_core_similarity | 20 | 0.361848240 | 0.585272646 | -0.005173279 |
+| residual4_learned_similarity | 8 | 0.359760177 | 0.580395819 | -0.010050105 |
+| residual4_learned_similarity | 16 | 0.357343765 | 0.581414330 | -0.009031595 |
+| residual4_learned_similarity | 20 | 0.357917579 | 0.581385336 | -0.009060588 |
+| residual1_learned_similarity | 8 | 0.364994619 | 0.586711249 | -0.003734675 |
+| residual1_learned_similarity | 16 | 0.362167367 | 0.586649781 | -0.003796144 |
+| residual1_learned_similarity | 20 | 0.361395483 | 0.586698111 | -0.003747814 |
+
+## Coordinate-consistent initialization and independent sequence
+
+One arm preserves the initial random student function when changing from [cleanFamily64,physicalPPI112] to [cleanFamily64,orthogonalPPIresidual112]. This is an exact affine reparameterization using FIT transforms, with initial query equality checked numerically on every split. No pretrained old student parameters or predictions are used. Two separate arms add the independently rebuilt ESMC sequence PCA256 plus real availability to the fusion, at penalties0.125/0.5. These use modern refreshed UniProt sequences and the pinned ESMC300M model, never the GO/PPI/ESM composite. Sequence additions are negative and closed. The coordinate correction reaches0.589184087 HOLD and0.366566530 TUNE at epoch16; this is now the best clean canonical result, pending paired confirmation.
+
+Executed source `56f0f23f74b6c9c3314d827d74b5a8780f20f72d`; Actions run [36369314698](https://github.com/pvd232/rico-rebuild/actions/runs/36369314698); Viper `19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d`. All 131 files / 710,123,353 bytes verified. All9 completed predictions and all teachers replayed with maximum absolute error0.0.
+
+| Arm | Epoch | TUNE PD | HOLD PD | Change vs root |
+|---|---:|---:|---:|---:|
+| residual1_basis_learned | 8 | 0.366131214 | 0.586190809 | -0.004255116 |
+| residual1_basis_learned | 16 | 0.366566530 | 0.589184087 | -0.001261837 |
+| residual1_basis_learned | 20 | 0.366468406 | 0.587854257 | -0.002591667 |
+| residual1_esm0125_learned | 8 | 0.361863425 | 0.577295779 | -0.013150146 |
+| residual1_esm0125_learned | 16 | 0.360810387 | 0.577330475 | -0.013115449 |
+| residual1_esm0125_learned | 20 | 0.359686015 | 0.576634871 | -0.013811054 |
+| residual1_esm050_learned | 8 | 0.366380261 | 0.585280955 | -0.005164970 |
+| residual1_esm050_learned | 16 | 0.363760084 | 0.585098373 | -0.005347552 |
+| residual1_esm050_learned | 20 | 0.362911207 | 0.584579430 | -0.005866495 |
