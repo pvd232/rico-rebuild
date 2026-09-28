@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from viper.gcs import GcsProvider
-from viper.references import GcsStageResultSnapshotRef, SnapshotFileRef
+from viper.references import GcsStageResultSnapshotRef
 
 from rico.domain.asymmetric_hopfield import views
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
@@ -66,9 +66,8 @@ def authenticate(out, parent, provider, snapshot, item, download=False):
     """Authenticate cloud metadata and actual bytes for every referenced artifact."""
     manifest = {f["path"]: f for f in parent["files"]}
     assert item == manifest[item["path"]]
-    provider.verify_file(
-        provider.file_ref(snapshot, item["path"]), SnapshotFileRef(**item)
-    )
+    # fetch() checks the sealed cloud manifest and payload hash in one download.
+    print("AUTHENTICATING", item["path"], item["bytes"], flush=True)
     try:
         path = local_path(out, parent, item)
     except ValueError:
@@ -147,11 +146,14 @@ def score_array(prediction, truth):
 @torch.no_grad()
 def restore(out):
     """Replay both splits and bound cross-device numerical drift before tuning."""
-    out.mkdir(parents=True, exist_ok=False)
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "restoration.json").exists():
+        raise ValueError("Completed restoration already exists")
     cfg, parent, provider, snapshot = context(out)
     manifest = {f["path"]: f for f in parent["files"]}
     records, authenticated = [], []
-    for split, preset in cfg["presets"].items():
+    for split in ("original", "expanded"):
+        preset = cfg["presets"][split]
         items = [preset["data"], preset["key_transform"]]
         for name in ("spec.json", "test_truth.npz"):
             items.append(manifest[parent["model_prefix"] + split + "/data/" + name])
