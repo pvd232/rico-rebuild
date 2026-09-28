@@ -1,0 +1,77 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_parameter_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_parameter_fitting": false,
+  "TUNE_floor": 0.3593060664814719,
+  "TUNE_used_for_parameter_fitting": false,
+  "all_predictions_frozen_before_this_HOLD_evaluation": true,
+  "canonical_seed": 123460,
+  "checkpoint_refinement": "Same14/16/18 curve for both interventions; scorer remains alignedT0.2/family4.",
+  "ensemble": "Equal1/3 arithmetic mean of coefficient predictions, then the fixed decoder/control shift. All ensemble predictions frozen before HOLD scoring.",
+  "epoch16_scorer_grid": [
+    [
+      0.2,
+      4.0
+    ]
+  ],
+  "epochs": [
+    14,
+    16,
+    18
+  ],
+  "fixed": "Response210 basis, targets, donor values, decoder, cluster controls, ctrl19, gene shift; old FIT teacher cell bags/frame/objective; T0.2 and family4 scorer, student loss/optimizer.",
+  "github_run_id": "36371069099",
+  "initialization": "Same seeded student blueprint;64-wide arms copy original first64 input weights. Teacher64 init unchanged; teacher176 replaces only query input linear under seed123471, preserving every other original initialized tensor.",
+  "intervention": "Same common176, full176 teacher, corrected initial student function, original optimizer and scorer. Freeze similarity [I64,0] or increase its anchor from0.1 to1.0.",
+  "learning": "Every changed teacher fits anew on observed FIT targets using the selected identity. No saved old teacher/student outputs are regression targets.",
+  "population_contract": "historical_treated_current_controls_v1",
+  "prior_anchor": 0.1,
+  "recipes": {
+    "fixed_basis_learned": {
+      "mode": "residual1_basis_learned",
+      "revision": "19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d",
+      "run": "36369314698",
+      "teacher": "full"
+    },
+    "strong_basis_learned": {
+      "mode": "residual1_basis_learned",
+      "revision": "19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d",
+      "run": "36369314698",
+      "teacher": "full"
+    }
+  },
+  "regularization_arms": {
+    "fixed_basis_learned": null,
+    "strong_basis_learned": 1.0
+  },
+  "root_ensemble_control": "Equal-weight average of all3 frozen root coefficient predictions, with identical decoder/shift and truth hashes. No root retraining.",
+  "root_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "root_run": "36365010576",
+  "same_canonical_recipe_exact_retraining_gate": false,
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "User-authorized HOLD development selection. Compare same configuration over all3 seeds; TUNE broad floor only. Equal-weight3-seed prediction average reported separately, never confused with mean score.",
+  "source_commit": "9d8fb82e2939d25f5dc8df538744f23a1a79b593",
+  "source_goal": "One PPI entry into a shared biological identity used by teacher conditioning, student and similarity. Drop-append-only is a labeled incomplete diagnostic.",
+  "student_epochs": [
+    14,
+    16,
+    18
+  ],
+  "student_initializer": "Exact affine coordinate correction from prior probe. No pretrained model parameters used to initialize training.",
+  "teacher_epoch": 25,
+  "teacher_replay_errors": {
+    "fixed_basis_learned": 0.0,
+    "strong_basis_learned": 0.0
+  },
+  "teachers_retrained": false,
+  "training_gate_scope": "Frozen parent predictions replay exactly. New training intentionally changes similarity regularization, so parameter equality to prior trained models is not expected.",
+  "variants": [
+    "fixed_basis_learned",
+    "strong_basis_learned"
+  ]
+}

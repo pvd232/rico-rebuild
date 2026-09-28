@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "name": "single_ppi_shared_identity_direct_mil",
+  "status": "Frozen development candidate; PPI identity paths deduplicated; 0.59 target not reached",
+  "selected": "full_basis_learned_e16_t25_f5",
+  "canonical_seed": 123460,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "student_epoch": 16,
+  "teacher_epoch": 25,
+  "single_student_at_inference": true,
+  "weight_averaged": false,
+  "source_commit": "eba63c0541b196985f162b778c4d87eec16fdce8",
+  "github_run_id": "36371881842",
+  "source_commit_scope": "Standalone inference and scorer counterfactuals; separate training source below",
+  "student_training": {
+    "source_commit": "aa555d69069bea0624562545f5184a40854b413b",
+    "github_run_id": "36370247779",
+    "viper_revision": "d08c89c53b9c938461e010b74e8a18d3f871c2101815d31074730d38bb0d515a"
+  },
+  "identity_and_teacher_training": {
+    "source_commit": "56f0f23f74b6c9c3314d827d74b5a8780f20f72d",
+    "github_run_id": "36369314698",
+    "viper_revision": "19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d",
+    "identity_independently_rebuilt_in_run": "36370247779"
+  },
+  "viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "44e203f58842dfbd34796024aa05e6fa740d0b990ccec8c3f32a8d6ad5e38838",
+    "workspace": "rico_rebuild"
+  },
+  "cloud_all_files_verified": true,
+  "cloud_file_count": 255,
+  "cloud_byte_count": 1525231115,
+  "population_contract": "historical_treated_current_controls_v1",
+  "reference_candidate": "configs/frozen_direct_mil_shared_family_candidate_2026-09-28.json",
+  "reference_candidate_overwritten": false,
+  "selection": {
+    "metric": "User-authorized HOLD-guided development selection with TUNE sanity check",
+    "decision": "Highest paired three-seed mean HOLD among the tested single-student recipes; fixed recipe for every seed. Canonical seed remains 123460.",
+    "HOLD_used": true,
+    "HOLD_is_independent_test": false,
+    "same_config_for_all_seeds": true,
+    "evaluated_runs": [
+      "36367284609",
+      "36368005941",
+      "36368494964",
+      "36369314698",
+      "36369599923",
+      "36370247779",
+      "36371069099",
+      "36371881842"
+    ],
+    "candidate_result_rows_including_replays_and_ensembles": 160,
+    "additional_matched_root_ensemble_control": 1
+  },
+  "metrics": {
+    "canonical_TUNE": 0.3666996046988888,
+    "canonical_HOLD": 0.5893856183652314,
+    "mean_TUNE": 0.36579263283336844,
+    "mean_HOLD": 0.5882225859213369,
+    "canonical_HOLD_change_vs_reference": -0.0010603060874300185,
+    "mean_HOLD_change_vs_reference": 0.0006005516187448009,
+    "mean_TUNE_change_vs_reference": 0.0014865663518965344,
+    "target_HOLD": 0.59,
+    "canonical_shortfall_to_target": 0.0006143816347685682,
+    "mean_shortfall_to_target": 0.0017774140786630532,
+    "canonical_target_met": false,
+    "mean_target_met": false
+  },
+  "architecture": {
+    "student": [
+      176,
+      256,
+      256,
+      128
+    ],
+    "identity": "One joint FIT-fitted predictive64 plus FIT-orthogonal PPI residual112, shared by student, teacher biological conditioning and similarity head",
+    "active_sources": [
+      "gene_family",
+      "physical_ppi112",
+      "corum"
+    ],
+    "source_array_sha256": {
+      "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+      "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+      "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+    },
+    "identity_array_sha256": {
+      "fit": "51ecac4f0c8c755dab14d729d32b4c865ff45aeeb84c40acab821dd52bc46265",
+      "hold": "193c36d3efbc615379aacb0949183d670855976441d41904583ec51fc173dbbe",
+      "tune": "c877453024b4551706fe529e9777efd969408ac8935f348dcef8b5307061f350"
+    },
+    "source_widths": {
+      "gene_family": 8810,
+      "physical_ppi112": 112,
+      "corum": 128
+    },
+    "ridge": {
+      "compute_device": "cuda",
+      "dimensions": 64,
+      "penalties": {
+        "corum": 1.0,
+        "gene_family": 1.0,
+        "physical_ppi112": 0.125
+      },
+      "refit_scope": "fit_only",
+      "ridge_scale": 100000.0,
+      "schema_version": 2,
+      "source_names": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "target_mode": "direct_whiten_svd64"
+    },
+    "residual": {
+      "FIT_cross_covariance_max": 6.821608605405307e-15,
+      "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+      "residual_RMS": 3.793596706016356,
+      "residual_scale": 1.0
+    },
+    "residual_fit": "PPI112 minus FIT least-squares prediction from [Family64, intercept]; divide by one global FIT residual RMS",
+    "orthogonality_scope": "Linear orthogonality on FIT only, before float32 export; not independence or guaranteed out-of-sample orthogonality",
+    "source_preprocessing": "Reuse verified materialized primitives; FIT source standardization and grouped ridge; FIT response64 target basis retained; FIT output standardization",
+    "student_initialization": "Function-preserving affine reparameterization of the same seeded random student on [cleanFamily64,physicalPPI112]. No trained old weights or outputs.",
+    "teacher_biological_input": "Full shared176, no old Family64 input; fresh FIT teacher25",
+    "teacher_privileged_response_path": "Approved original FIT cell bags, response projection and target contract retained, as in the reference",
+    "similarity_head": {
+      "type": "Linear(176,64,bias=False)",
+      "initialization": "[I64,0]",
+      "learned": true,
+      "anchor_strength": 0.1,
+      "anchor_form": "strength * sum((W-W_initial)**2) / 64"
+    },
+    "catalog_sizes": {
+      "fit": 1427,
+      "tune": 357,
+      "hold": 273
+    }
+  },
+  "PPI_deduplication": {
+    "scope": "Repeated PPI embedding paths in the Direct-MIL perturbation identity",
+    "entry_points": [
+      "physical_ppi112"
+    ],
+    "PPI_outside_common_identity": false,
+    "removed": [
+      "separate spectral-PPI Family block",
+      "mixed PPI/Joung Family block",
+      "separate raw PPI student append outside the shared identity"
+    ],
+    "union_contract": "Source-specific BioGRID, IntAct, HuRI, APID, Complex Portal and ComPPI interactions, provider presence/degree and ComPPI compartment features; FIT-only PCA112",
+    "union_code": [
+      "src/rico/priors/interactions.py::build_ppi_union",
+      "src/rico/experiments/direct_mil_1500_clean_recovery.py::ppi112_features"
+    ],
+    "not_claimed": [
+      "raw edge-record deduplication across providers",
+      "statistical independence of priors",
+      "absence of biological overlap between CORUM and Complex Portal",
+      "deduplication of the fixed control predictor"
+    ],
+    "sequence_AlphaGenome_Joung_active": false,
+    "new_raw_downloads_in_this_tranche": false
+  },
+  "scorer": {
+    "training_temperature": 0.2,
+    "training_family_weight": 4.0,
+    "inference_temperature": 0.25,
+    "inference_family_weight": 5.0,
+    "training_matches_inference": false,
+    "inference_formula": "cos(student(query), FIT_teacher_key) / 0.25 + 5 * cos(metric(query_identity), metric(FIT_identity))",
+    "donors": 1427,
+    "FIT_self_donor_excluded": true
+  },
+  "loss": {
+    "coefficient_MSE_weight": 1.0,
+    "coefficient_correlation_loss_weight": 0.2,
+    "identity_cosine_loss_weight": 1.0
+  },
+  "optimizer": {
+    "type": "AdamW",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 128,
+    "gradient_clip": 5.0
+  },
+  "readout": "Pinned response210 decoder plus fixed gene shift; no added Step03 calibration",
+  "control_branch": {
+    "cluster_predictor": "unchanged",
+    "ctrl19": "unchanged",
+    "gene_shift_penalty": 10000.0,
+    "original_control_predictor_family_branch": "unchanged; outside the Direct-MIL identity alignment"
+  },
+  "inputs": {
+    "identity.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/identity.npz",
+      "sha256": "8fa9e1c2b879b534bc815c07c37b8f3fcf3d0ffe75430d7375dddcf71eb9196d"
+    },
+    "identity_residual_transform.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/identity_residual_transform.npz",
+      "sha256": "bdd0edd687e319feccb227dbefcdf1d2c1c9db17f490988ff7e25ffdec41ab71"
+    },
+    "identity_provenance.json": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/identity_provenance.json",
+      "sha256": "26ffccd235b34b768cfd83c37710af6d52678d043a87d8da562f56a00c330f61"
+    },
+    "donor_values.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/donor_values.npz",
+      "sha256": "9827b448869cb30a430fb8c25bff9dd799b449dd1077a0ccb37c8f21454941f8"
+    },
+    "decoder.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/decoder.npz",
+      "sha256": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113"
+    },
+    "control_shifts.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/control_shifts.npz",
+      "sha256": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4"
+    },
+    "teachers/full_basis_learned/teacher.pt": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/teachers/full_basis_learned/teacher.pt",
+      "sha256": "9d9a483c2d3b6a99557d9ccfa43ba267c3d017bf1958df417261bbd1b18f9cda"
+    },
+    "teachers/full_basis_learned/keys.npz": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/teachers/full_basis_learned/keys.npz",
+      "sha256": "26cb6ff68f7c38876085ba09140aa034aa51914f7064ab012a84e5c17a3bc548"
+    },
+    "teachers/full_basis_learned/metadata.json": {
+      "path": "experiments/direct_mil_press_graph/36371881842/bundle/teachers/full_basis_learned/metadata.json",
+      "sha256": "ea143e4883314afbda0d11611c0943563af21d47260a02d0455926cea7d32262"
+    }
+  },
+  "donor_value_equivalence": {
+    "source": {
+      "path": "experiments/direct_mil_press_graph/36365010576/parent/fixed/response_targets.npz",
+      "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "array": "rebuilt_fit",
+    "note": "Serving donor_values.npz repackages this unchanged array under coefficients; file hash changes due to repackaging only"
+  },
+  "evaluation_truth": {
+    "tune": {
+      "path": "experiments/direct_mil_press_graph/36371881842/source/parent/labels/tune.npz",
+      "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161"
+    },
+    "hold": {
+      "path": "experiments/direct_mil_press_graph/36371881842/source/parent/labels/hold.npz",
+      "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3"
+    }
+  },
+  "legality": {
+    "FIT_used_for_parameter_fitting": true,
+    "TUNE_used_for_parameter_fitting": false,
+    "FIT_plus_TUNE_refit": false,
+    "HOLD_used_for_parameter_fitting": false,
+    "HOLD_used_for_configuration_selection": true,
+    "individual_predictions_frozen_before_their_evaluation": true,
+    "HOLD_response_truth_access_before_final_recipe_freeze": true,
+    "HOLD_access_note": "Earlier HOLD evaluations guided subsequent probes by explicit user authorization; final HOLD is a development score"
+  },
+  "replay": {
+    "fresh_process_maximum_absolute_error": 0.0,
+    "standalone_module": "src/rico/domain/single_ppi_direct_mil.py",
+    "scope": "Standalone serving module matches all6 archived models exactly and all30 single-student plus10 equal-weight ensemble scorer rows in a fresh process. Serving inputs exclude response truth and obsolete identity/teacher artifacts.",
+    "receipt": "experiments/direct_mil_press_graph/36371881842/runner_verification.json"
+  },
+  "per_seed": {
+    "123460": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36371881842/bundle/checkpoints/full_basis_learned/s123460.pt",
+      "checkpoint_sha256": "8c345f75151b852679b7b2ab6f4958b242baae60de697b824d569f36f21628e9",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36371881842/arms/full_basis_learned_e16_t25_f5_s123460/hold.npz",
+      "HOLD_prediction_sha256": "a1b3763b4c43bfebafe146945eaa95a13d97d6019c726961b09295584df85528",
+      "TUNE_PD": 0.3666996046988888,
+      "Step02_HOLD_PD": 0.5893856183652314,
+      "Step03_HOLD_PD": 0.5893856183652314,
+      "paired_HOLD_change": -0.0010603060874300185
+    },
+    "123461": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36371881842/bundle/checkpoints/full_basis_learned/s123461.pt",
+      "checkpoint_sha256": "6c712b20c0b9aaec0da56fcfa70d59b090a695f634d1d6cd0f095535684d97a8",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36371881842/arms/full_basis_learned_e16_t25_f5_s123461/hold.npz",
+      "HOLD_prediction_sha256": "83cc0e1fa642738d712150d9b222634a06471c7f0bf29faac17b8465538e67a1",
+      "TUNE_PD": 0.3664932974729798,
+      "Step02_HOLD_PD": 0.5879463838348576,
+      "Step03_HOLD_PD": 0.5879463838348576,
+      "paired_HOLD_change": 0.0012671221488602669
+    },
+    "123462": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36371881842/bundle/checkpoints/full_basis_learned/s123462.pt",
+      "checkpoint_sha256": "90d49ed84c28f984e3d0815ac86576dddb6b1bf0e10d47c90969f55daa0315eb",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36371881842/arms/full_basis_learned_e16_t25_f5_s123462/hold.npz",
+      "HOLD_prediction_sha256": "58cd6a28191d09ae545e052fbfcf533de1e7f1d586d5fe53162c37c410005ca2",
+      "TUNE_PD": 0.3641849963282366,
+      "Step02_HOLD_PD": 0.5873357555639217,
+      "Step03_HOLD_PD": 0.5873357555639217,
+      "paired_HOLD_change": 0.0015948387948041542
+    }
+  },
+  "ensemble_diagnostic": {
+    "promoted": false,
+    "config": "core_basis_learned_e16_t20_f4",
+    "models": 3,
+    "HOLD": 0.5894287593237055,
+    "TUNE": 0.36585732058066267,
+    "matched_reference_ensemble_HOLD": 0.5896282216485205,
+    "note": "Prediction averaging is separate from mean individual scores; best clean ensemble remains below matched reference ensemble and below0.59"
+  },
+  "limitations": [
+    "Canonical HOLD is lower than the reference by0.001060306; three-seed mean improves by0.000600552. Neither selected canonical nor mean reaches0.59.",
+    "Student-seed confirmation keeps teacher and identity fixed; it is not a full upstream seed uncertainty estimate.",
+    "Shared biological identity does not mean every privileged response/control preprocessing view was rebuilt.",
+    "Serving bundle covers the pinned2057-perturbation catalog; it is not a general feature service for previously unseen genes.",
+    "Original0.574751 used a different evaluation truth/population. No recovered-gap percentage is claimed against that number here."
+  ]
+}

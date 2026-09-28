@@ -1,0 +1,184 @@
+{
+  "root_identity_file": "shared_identity.npz (baseline replay and primitive PPI112 extraction only)",
+  "scope": "Each variant has one saved common identity for student, teacher biological input and donor similarity.",
+  "variants": {
+    "residual1_basis_learned": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "51ecac4f0c8c755dab14d729d32b4c865ff45aeeb84c40acab821dd52bc46265",
+        "hold": "193c36d3efbc615379aacb0949183d670855976441d41904583ec51fc173dbbe",
+        "tune": "c877453024b4551706fe529e9777efd969408ac8935f348dcef8b5307061f350"
+      },
+      "common_encoder": "One physical PPI input; predictive64 plus FIT-orthogonal residual112. The same saved176 feeds teacher query, student and similarity head.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "residual1_basis_learned",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 1.0
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity_head": {
+        "FIT_anchor_penalty": 0.1,
+        "anchor": "0.1 * squared Frobenius distance from [I64,0] /64",
+        "form": "Linear176->64 initialized [I64,0], followed by cosine.",
+        "learned": true
+      },
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "student_initialization": "Verified affine reparameterization preserving the seeded random initial function on [cleanFamily64,physicalPPI112]; no old trained parameters.",
+      "teacher_head": "Fixed [I64,0] projection from the common176, then learned teacher query. Student sees full176; similarity is its explicitly defined fixed/learned head. No separate prior source or different Family version.",
+      "teacher_initialization": "Original64 query and complete original cell tower, unchanged random initialization.",
+      "width": 176
+    },
+    "residual1_learned_similarity": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "51ecac4f0c8c755dab14d729d32b4c865ff45aeeb84c40acab821dd52bc46265",
+        "hold": "193c36d3efbc615379aacb0949183d670855976441d41904583ec51fc173dbbe",
+        "tune": "c877453024b4551706fe529e9777efd969408ac8935f348dcef8b5307061f350"
+      },
+      "common_encoder": "One physical PPI input; predictive64 plus FIT-orthogonal residual112. The same saved176 feeds teacher query, student and similarity head.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "residual1_learned_similarity",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 1.0
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity_head": {
+        "FIT_anchor_penalty": 0.1,
+        "anchor": "0.1 * squared Frobenius distance from [I64,0] /64",
+        "form": "Linear176->64 initialized [I64,0], followed by cosine.",
+        "learned": true
+      },
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "teacher_head": "Fixed [I64,0] projection from the common176, then learned teacher query. Student sees full176; similarity is its explicitly defined fixed/learned head. No separate prior source or different Family version.",
+      "teacher_initialization": "Original64 query and complete original cell tower, unchanged random initialization.",
+      "width": 176
+    },
+    "residual4_core_similarity": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "a16298f0f4a2fb9348365331646cc2e982bb63f47f63f78b6d32731b3deb20ae",
+        "hold": "bbc1bf08db9af029e48d7d02a4d13b1994a8df4dafa161c64f0b4d399ce91f63",
+        "tune": "ec82dc95d22bdc3c3ad2475f630b1958cb9119b1896aa9e3b9dcc38a740ff409"
+      },
+      "common_encoder": "One physical PPI input; predictive64 plus FIT-orthogonal residual112. The same saved176 feeds teacher query, student and similarity head.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "residual4_core_similarity",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 4.0
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "similarity_head": {
+        "FIT_anchor_penalty": 0.0,
+        "anchor": "0.1 * squared Frobenius distance from [I64,0] /64",
+        "form": "Linear176->64 initialized [I64,0], followed by cosine.",
+        "learned": false
+      },
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "teacher_head": "Fixed [I64,0] projection from the common176, then learned teacher query. Student sees full176; similarity is its explicitly defined fixed/learned head. No separate prior source or different Family version.",
+      "teacher_initialization": "Original64 query and complete original cell tower, unchanged random initialization.",
+      "width": 176
+    }
+  }
+}

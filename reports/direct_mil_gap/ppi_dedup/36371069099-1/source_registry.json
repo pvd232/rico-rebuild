@@ -1,0 +1,174 @@
+{
+  "old_biological_model_predictions_used_as_targets": false,
+  "physical_PPI_source_count_per_identity": 1,
+  "primitive_provenance": {
+    "centered_response_SVD": true,
+    "config": {
+      "compute_device": "cuda",
+      "dimensions": 64,
+      "penalties": {
+        "corum": 1.0,
+        "gene_family": 1.0,
+        "grn_ppr_src": 1.0,
+        "ppi_spectral": 0.125
+      },
+      "refit_scope": "fit_only",
+      "ridge_scale": 100000.0,
+      "schema_version": 2,
+      "source_names": [
+        "gene_family",
+        "ppi_spectral",
+        "grn_ppr_src",
+        "corum"
+      ],
+      "target_mode": "direct_whiten_svd64"
+    },
+    "response_basis_fitted_on": "FIT only",
+    "sources_sha256": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "/home/machina/rico/inputs/regenerated/gene_catalog.json": "5b7aa2c922f5bb46eceb9dafc02621d0c4170b1f2dc16d0ad5c57a62dd4786c2",
+      "/home/machina/rico/inputs/regenerated/priors/corum.npz": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab",
+      "/home/machina/rico/inputs/regenerated/priors/gene_family.npz": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6"
+    },
+    "use": "MIL student input and family similarity; frozen control predictor retains its own original input branch",
+    "widths": {
+      "corum": 128,
+      "gene_family": 8810,
+      "grn_ppr_src": 256,
+      "ppi_spectral": 128
+    }
+  },
+  "scope": "One physical-PPI source within shared biological identity; original controls/response paths fixed.",
+  "sequence_sources_used": false,
+  "variants": {
+    "fixed_basis_learned": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "51ecac4f0c8c755dab14d729d32b4c865ff45aeeb84c40acab821dd52bc46265",
+        "hold": "193c36d3efbc615379aacb0949183d670855976441d41904583ec51fc173dbbe",
+        "tune": "c877453024b4551706fe529e9777efd969408ac8935f348dcef8b5307061f350"
+      },
+      "identity_rebuilt_from_primitive_arrays_exactly": true,
+      "mixed_PPI_Joung_removed": true,
+      "mode": "fixed_basis_learned",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 1.0
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "screen_source": {
+        "mode": "residual1_basis_learned",
+        "revision": "19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d",
+        "run": "36369314698",
+        "teacher": "full"
+      },
+      "sequence_coverage": {
+        "fit": 1427,
+        "hold": 272,
+        "tune": 356
+      },
+      "similarity_head": "Anchored learned176->64, initialized [I64,0]; same recipe as preceding best.",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "student_initialization": "Function-preserving affine reparameterization of the same seeded random student on [cleanFamily64,physicalPPI112]. No trained old weights or outputs.",
+      "width": 176
+    },
+    "strong_basis_learned": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "51ecac4f0c8c755dab14d729d32b4c865ff45aeeb84c40acab821dd52bc46265",
+        "hold": "193c36d3efbc615379aacb0949183d670855976441d41904583ec51fc173dbbe",
+        "tune": "c877453024b4551706fe529e9777efd969408ac8935f348dcef8b5307061f350"
+      },
+      "identity_rebuilt_from_primitive_arrays_exactly": true,
+      "mixed_PPI_Joung_removed": true,
+      "mode": "strong_basis_learned",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 1.0
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "screen_source": {
+        "mode": "residual1_basis_learned",
+        "revision": "19b3c0beb68dde0bd8ee9338f2d317c46b19065f5890f8f2aff37bd332687f4d",
+        "run": "36369314698",
+        "teacher": "full"
+      },
+      "sequence_coverage": {
+        "fit": 1427,
+        "hold": 272,
+        "tune": 356
+      },
+      "similarity_head": "Anchored learned176->64, initialized [I64,0]; same recipe as preceding best.",
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "student_initialization": "Function-preserving affine reparameterization of the same seeded random student on [cleanFamily64,physicalPPI112]. No trained old weights or outputs.",
+      "width": 176
+    }
+  }
+}

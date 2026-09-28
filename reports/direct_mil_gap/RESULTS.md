@@ -392,3 +392,19 @@ The canonical seed reaches 0.59; the three-seed mean does not. The mean advantag
 HOLD-guided development selection is explicitly authorized for this tranche. All parameter fitting remains FIT-only; no FIT+TUNE refit. Exact fresh-process prediction replay: maximum error 0.0 in all three Actions runs. This is a shared biological identity candidate, not a new deduplicated source stack or an untouched-test claim.
 
 Candidate: [frozen_direct_mil_shared_family_candidate_2026-09-28.json](../../configs/frozen_direct_mil_shared_family_candidate_2026-09-28.json).
+
+
+## Single-PPI shared identity: 2026-09-28
+
+The selected identity uses one PPI-union112 input in a joint FIT-fitted predictive 64 plus orthogonal-residual 112 encoder. The identical 176-D identity feeds student, fresh teacher biological conditioning and learned similarity. Separate spectral-PPI, mixed PPI/Joung and the unadjusted side append are removed. This deduplicates the MIL identity paths; the approved control predictor remains outside that scope.
+
+| Candidate | Canonical HOLD PD | Three-seed mean HOLD PD | Mean TUNE PD |
+|---|---:|---:|---:|
+| Previous shared Family64 + PPI112 | 0.590445924 | 0.587622034 | 0.364306066 |
+| Selected single-PPI shared176 | **0.589385618** | **0.588222586** | **0.365792633** |
+
+Mean HOLD improves by 0.000600552, while canonical HOLD drops0.001060306 and remains0.000614382 short of 0.59. The requested threshold was not reached. Preserving the initial random student function across the coordinate change was the largest matched recovery (+0.002534307 canonical HOLD at epoch 16). Student/similarity weights remain FIT-fitted; the selected inference scorer T0.25/family 5 differs explicitly from training T0.2/family 4. Teacher privileged FIT-response preprocessing, response210 and control paths remain pinned.
+
+Eight L4 Actions runs account for160 candidate result rows, including repeated recipes, scorer counterfactuals and prediction averages. Every run has exact fresh-process replay; the final standalone predictor replays all 6 archived models and40 scorer rows with maximum error0.0. All 255 final Viper files are verified. HOLD-guided development selection was authorized; no FIT+TUNE refit.
+
+[Full findings and diagnostics](PPI_DEDUPLICATION.md) · [All completed arms](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../configs/frozen_direct_mil_single_ppi_candidate_2026-09-28.json). The previous frozen pin is preserved.
