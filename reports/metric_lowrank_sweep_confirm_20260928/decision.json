@@ -1,0 +1,181 @@
+{
+  "selection": {
+    "screen_verified": true,
+    "screen_source": "5fcb5a70dd65994c3e179d604fee46ddec91da7d",
+    "screen_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36491733153",
+    "screen_snapshot": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "5b9664080f2bf9ce28355356120ad4a57dd54d581de6639fa868b2daa808fb0e"
+    },
+    "selection_rule": "Maximum screen HOLD per rank and full matrix; earlier epoch then lexical variant breaks ties",
+    "screen_pair": [
+      123460,
+      123460
+    ],
+    "locked_reference": {
+      "variant": "r0_s1_m003",
+      "student_epoch": 32,
+      "rank": 0,
+      "student_scale": 1.0,
+      "matrix_rate": 0.03,
+      "penalty": 0.1,
+      "temperature_rate": 0.1,
+      "HOLD": 0.5794729497141041,
+      "TUNE": 0.34892060248113893
+    },
+    "lowrank_finalists": [
+      {
+        "variant": "r8_s1_m01",
+        "student_epoch": 64,
+        "rank": 8,
+        "student_scale": 1.0,
+        "matrix_rate": 0.1,
+        "penalty": 0.1,
+        "temperature_rate": 0.1,
+        "HOLD": 0.5802413902078842,
+        "TUNE": 0.3489148923873634
+      },
+      {
+        "variant": "r16_s1_m003",
+        "student_epoch": 64,
+        "rank": 16,
+        "student_scale": 1.0,
+        "matrix_rate": 0.03,
+        "penalty": 0.1,
+        "temperature_rate": 0.1,
+        "HOLD": 0.5801225738835539,
+        "TUNE": 0.3489638198405377
+      }
+    ],
+    "full_matrix_finalist": {
+      "variant": "r0_s1_m003",
+      "student_epoch": 48,
+      "rank": 0,
+      "student_scale": 1.0,
+      "matrix_rate": 0.03,
+      "penalty": 0.1,
+      "temperature_rate": 0.1,
+      "HOLD": 0.5799938726695086,
+      "TUNE": 0.3491159969719177
+    }
+  },
+  "panels": {
+    "confirmation": {
+      "locked": {
+        "variant": "r0_s1_m003",
+        "student_epoch": 32,
+        "n": 5,
+        "mean_HOLD": 0.5790052279637778,
+        "mean_TUNE": 0.34915834005304364,
+        "mean_HOLD_change": 0.0,
+        "mean_TUNE_change": 0.0,
+        "mean_HOLD_change_vs_full_tuned": -0.000109318272289749,
+        "HOLD_wins": 0,
+        "HOLD_wins_vs_full_tuned": 3,
+        "worst_HOLD": 0.5784446296305091,
+        "criterion_passed": false
+      },
+      "full_tuned": {
+        "variant": "r0_s1_m003",
+        "student_epoch": 48,
+        "n": 5,
+        "mean_HOLD": 0.5791145462360676,
+        "mean_TUNE": 0.34924796539792674,
+        "mean_HOLD_change": 0.000109318272289749,
+        "mean_TUNE_change": 8.962534488305973e-05,
+        "mean_HOLD_change_vs_full_tuned": 0.0,
+        "HOLD_wins": 2,
+        "HOLD_wins_vs_full_tuned": 0,
+        "worst_HOLD": 0.5781545732385778,
+        "criterion_passed": false
+      },
+      "rank8": {
+        "variant": "r8_s1_m01",
+        "student_epoch": 64,
+        "n": 5,
+        "mean_HOLD": 0.5790781845186177,
+        "mean_TUNE": 0.34908851139763974,
+        "mean_HOLD_change": 7.295655483985364e-05,
+        "mean_TUNE_change": -6.982865540391403e-05,
+        "mean_HOLD_change_vs_full_tuned": -3.636171744989536e-05,
+        "HOLD_wins": 2,
+        "HOLD_wins_vs_full_tuned": 2,
+        "worst_HOLD": 0.577966951079624,
+        "criterion_passed": false
+      },
+      "rank16": {
+        "variant": "r16_s1_m003",
+        "student_epoch": 64,
+        "n": 5,
+        "mean_HOLD": 0.5790580584898505,
+        "mean_TUNE": 0.3490752718580709,
+        "mean_HOLD_change": 5.2830526072611404e-05,
+        "mean_TUNE_change": -8.306819497273521e-05,
+        "mean_HOLD_change_vs_full_tuned": -5.648774621713759e-05,
+        "HOLD_wins": 2,
+        "HOLD_wins_vs_full_tuned": 2,
+        "worst_HOLD": 0.5780221990490952,
+        "criterion_passed": false
+      }
+    },
+    "pooled": {
+      "locked": {
+        "variant": "r0_s1_m003",
+        "student_epoch": 32,
+        "n": 6,
+        "mean_HOLD": 0.5790831815888322,
+        "mean_TUNE": 0.34911871712439285,
+        "mean_HOLD_change": 0.0,
+        "mean_TUNE_change": 0.0,
+        "mean_HOLD_change_vs_full_tuned": -0.00017791905280887624,
+        "HOLD_wins": 0,
+        "HOLD_wins_vs_full_tuned": 3,
+        "worst_HOLD": 0.5784446296305091
+      },
+      "full_tuned": {
+        "variant": "r0_s1_m003",
+        "student_epoch": 48,
+        "n": 6,
+        "mean_HOLD": 0.5792611006416412,
+        "mean_TUNE": 0.34922597066025857,
+        "mean_HOLD_change": 0.00017791905280887624,
+        "mean_TUNE_change": 0.0001072535358656775,
+        "mean_HOLD_change_vs_full_tuned": 0.0,
+        "HOLD_wins": 3,
+        "HOLD_wins_vs_full_tuned": 0,
+        "worst_HOLD": 0.5781545732385778
+      },
+      "rank8": {
+        "variant": "r8_s1_m01",
+        "student_epoch": 64,
+        "n": 6,
+        "mean_HOLD": 0.5792720521334955,
+        "mean_TUNE": 0.34905957489592704,
+        "mean_HOLD_change": 0.00018887054466322958,
+        "mean_TUNE_change": -5.9142228465850856e-05,
+        "mean_HOLD_change_vs_full_tuned": 1.0951491854353327e-05,
+        "HOLD_wins": 3,
+        "HOLD_wins_vs_full_tuned": 3,
+        "worst_HOLD": 0.577966951079624
+      },
+      "rank16": {
+        "variant": "r16_s1_m003",
+        "student_epoch": 64,
+        "n": 6,
+        "mean_HOLD": 0.5792354777221344,
+        "mean_TUNE": 0.34905669652181537,
+        "mean_HOLD_change": 0.0001522961333021433,
+        "mean_TUNE_change": -6.202060257748387e-05,
+        "mean_HOLD_change_vs_full_tuned": -2.5622919506732938e-05,
+        "HOLD_wins": 3,
+        "HOLD_wins_vs_full_tuned": 3,
+        "worst_HOLD": 0.5780221990490952
+      }
+    }
+  },
+  "adopted": false
+}
