@@ -1,0 +1,13 @@
+# Fixed-recipe fresh-initialization confirmation
+
+The first fully fresh hint-weight1 model reached HOLD0.5801238875 at epoch96 and exceeded0.58 at each saved checkpoint32/64/96. Confirm the recipe with one different initialization before final reporting. The primary endpoint is fixed in advance: epoch96, with unchanged loss, data, augmentation and optimizer schedule. Earlier saved checkpoints are curve diagnostics and will not replace that endpoint.
+
+Reset every student/GNN Linear module from a new encoder seed125267, reset LayerNorm normally, and sample the mixing logit from N(0,0.1). Sample a new orthogonal192x192 metric by QR with seed125367. The first model used encoder seed124267 and metric seed124367. Both begin with temperature1/9 and no old5/4block weighting. Verify every new Linear weight differs from both the first fresh initialization and the trained historical student; verify the metric differs from the first initialization. No trained inference weights are loaded.
+
+Use the unchanged hint.loss_terms implementation with hint weight1, same frozen FIT query/hint targets and scales, and broad1 augmentation: four synthetic samples per real FIT query,1FIT coordinate-SD noise on descriptors and unknown graph seed/text; observed graph nodes and donor inputs unchanged. Same minibatch and synthetic-noise generator seeds isolate initialization as the only change. The query/GNN/metric are trained jointly. The response teacher, original predictor used for distillation, donor values, descriptors, graph construction and readout remain fixed.
+
+Train96epochs with fresh AdamW: LR1e-3/3e-4/1e-4 over three32epoch stages, encoder decay1e-4, scorer decay0, real batch128, clip5. Save initial and8/16/32/64/96 checkpoints plus original baseline:7checkpoints. Preserve optimizer/RNG states. Only FIT data enter optimization; no HOLD/TUNE oracle targets or features are used for training.
+
+Require archived source equality, committed prior manifest equality, exact input-context equality, verified target-file hashes and original baseline parity. Replay all7checkpoints and regenerate both first initializations, the new initialization, FIT oracle query targets/hints/scales and reference probabilities in a fresh process. Publish and verify all cloud files.
+
+This tests initialization sensitivity on the same development HOLD population. The recipe was selected using earlier HOLD results; this is not a new independent test set. The selected confirmation checkpoint is always epoch96 even if another saved checkpoint has a higher score. No ensembles or prediction averaging. Original authoritative freeze remains unchanged while experimental fresh candidates are pinned separately.

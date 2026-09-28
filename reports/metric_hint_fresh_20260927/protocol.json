@@ -1,0 +1,45 @@
+{
+  "arms": {
+    "continue_broad1_lr1": {
+      "continued": true,
+      "hint_weight": 0.0,
+      "lr": 0.0001
+    },
+    "continue_broad1_lr3": {
+      "continued": true,
+      "hint_weight": 0.0,
+      "lr": 0.0003
+    },
+    "fresh_hints01": {
+      "continued": false,
+      "hint_weight": 0.1,
+      "lr": 0.001
+    },
+    "fresh_hints1": {
+      "continued": false,
+      "hint_weight": 1.0,
+      "lr": 0.001
+    }
+  },
+  "augmentation": "Same FIT-only broad1 setup: four synthetic inputs per real query, noise1FIT coordinate SD; observed graph nodes/topology unchanged",
+  "continuation": "Verified random_broad1_e96: restore model, AdamW moments, shuffle RNG and augmentation RNG; two learning rates1e-4/3e-4, no reset",
+  "fixed": "Response teacher, donor keys/coefficients, upstream descriptors, graph construction/seeds, decoder and control readout",
+  "fresh_hints": "Fully random student/GNN plus random orthogonal full metric; no trained inference weights copied. Same fresh initialization as earlier panels.",
+  "fresh_lr": "1e-3 epochs1-32,3e-4 epochs33-64,1e-4 epochs65-96; continuations use their declared constant LR",
+  "hint_normalization": "Each hint MSE divided by its fixed FIT mean squared activation (min1e-4), then averaged across five layers; real and synthetic losses averaged",
+  "hint_targets": "Frozen original student's graph state64, first Linear256, LayerNorm256, second Linear256 and pre-normalization query128, captured on actual forward calls",
+  "loss": "0.5*(real query identity+synthetic identity)+0.5*(real KL+synthetic KL)+hint_weight*0.5*(real hints+synthetic hints)",
+  "optimizer": "AdamW encoder WD1e-4, scorer WD0; real batch128; clip5",
+  "phase_checkpoints": [
+    0,
+    8,
+    16,
+    32,
+    64,
+    96
+  ],
+  "phase_epochs": 96,
+  "scope": "Fresh-initialized inference distillation/continuation, not independent discovery or fresh teacher training; no HOLD/TUNE inputs in optimizer steps",
+  "seed": 123460,
+  "selection": "HOLD development ranking; TUNE diagnostic; one model; original freeze unchanged"
+}
