@@ -1,0 +1,29 @@
+{
+  "architectures": [
+    "block",
+    "diagonal",
+    "lowrank",
+    "full"
+  ],
+  "seed": 123460,
+  "metric_proximity_weight": 0.1,
+  "stages": "Fresh response teacher40minibatch epochs/FIT-only selection; fresh student+metric32minibatch epochs; full joint64current-bank steps",
+  "teacher_pretrain": "Original raw-key LOO reconstruction objective, trained from scratch here; no previous model targets",
+  "student_loss": "Raw coefficient MSE +0.2*(1-corr) + cosine alignment to this run's freshly learned teacher +0.1*||W^T W-I||F^2/192",
+  "joint_loss": "Student loss plus teacher direct reconstruction and shared-metric LOO response reconstruction; current keys and all model parts learn",
+  "student_lr": "0.001 through epoch16,0.0003 epochs17-24,0.0001 epochs25-32; both student and metric",
+  "joint_lr": {
+    "teacher": 0.0001,
+    "student": 0.0001,
+    "metric": 0.0003
+  },
+  "metric_initial": "Identity geometry, equal response/family contribution, learned temperature0.1; no old5/4 initialization",
+  "fresh_scope": "All teacher/student/GNN/metric weights; canonical graph zero/identity initialization is fresh, not pretrained",
+  "fixed_scope": "Same verified upstream biological/data/preprocessing inputs as preceding fresh run",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles_permitted": false,
+  "HOLD_used_for_development_selection": true
+}
