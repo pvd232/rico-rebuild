@@ -1,0 +1,184 @@
+{
+  "schema": "rico.direct_mil.fresh_response_research_receipt.v1",
+  "decision_date": "2026-09-28",
+  "status": "BEST_FRESH_RESPONSE_SUPERVISED_RESULT_BELOW_058_NOT_PROMOTED",
+  "purpose": "Unambiguous handoff of the best measured fresh Direct-MIL teacher/student/GNN/unified-metric experiment after rejecting old-predictor distillation.",
+  "executed_source_commit": "638785fb243bcd10130389e1499f019018ccddd1",
+  "source_repository": "https://github.com/pvd232/rico-rebuild",
+  "github_run": "36368593524",
+  "github_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36368593524",
+  "run_attempt": 1,
+  "selected_config": "full_t012_seed1_joint1",
+  "factory": "rico.experiments.direct_mil_fresh_narrow.make_model",
+  "factory_architecture": "full_t012_seed1",
+  "seed": 123460,
+  "metrics": {
+    "HOLD_PearsonDelta": 0.5796925422005266,
+    "TUNE_PearsonDelta": 0.3482709744310938
+  },
+  "reference": {
+    "config": "configs/frozen_direct_mil_fc_spectral_film_single_058_candidate_2026-09-27.json",
+    "HOLD_PearsonDelta": 0.5802341478686899,
+    "TUNE_PearsonDelta": 0.348764105754705,
+    "used_as_training_target": false,
+    "pointer_unchanged": true
+  },
+  "shortfall_to_058": 0.00030745779947338736,
+  "shortfall_to_frozen_reference": 0.000541605668163303,
+  "initialization": {
+    "teacher": "Fresh F+C FiLM teacher; random learned weights and architectural zero FiLM modulation.",
+    "student_GNN": "Fresh random MLP with canonical zero-added graph input/text projection and identity message transform. No prior trained weights.",
+    "metric": "Fresh identity 192x192 projection; equal normalized response/family blocks; learned temperature initialized to0.12. No old5/4 logit initialization."
+  },
+  "supervision": {
+    "observed_targets": "Observed FIT response coefficients and matched-control gene residuals.",
+    "teacher_alignment": "Keys produced by the newly trained response teacher in this same run.",
+    "old_predictor_weights_loaded": false,
+    "old_predictor_logits_probabilities_queries_activations_or_outputs_used_as_targets": false,
+    "prior_model_KL_or_hints": false,
+    "HOLD_TUNE_response_targets_in_optimizer": false
+  },
+  "training": {
+    "regime": "Staged fresh training followed by joint refinement, not joint optimization from the first update.",
+    "teacher": "40 minibatch epochs from fresh initialization; select epoch15 by FIT-only LOO coefficient correlation.",
+    "student_metric": "16 minibatch epochs with this same-run teacher fixed; all student/GNN/metric parameters start fresh.",
+    "joint": "All teacher/student/GNN/metric parameters then receive gradients through current live teacher keys. Selected checkpoint is after exactly one joint optimizer step; the run evaluated up to32.",
+    "selected_teacher_pretrain_epoch": 15,
+    "selected_student_epochs": 16,
+    "selected_joint_steps": 1,
+    "protocol": "reports/fresh_narrow_20260927/protocol.json"
+  },
+  "inference": {
+    "scorer": "Normalize W times concatenated normalized query128 and Family64; apply the same W to normalized teacherkey128 plus donorFamily64; cosine/learned temperature then softmax over observed FIT donors.",
+    "projection_shape": [
+      192,
+      192
+    ],
+    "learned_temperature": 0.1187722459435463,
+    "separate_fixed_family_cosine_logit": false,
+    "values": "Observed FIT210 response coefficients; convex retrieval mixture.",
+    "readout": "Fixed210-to5000 decoder, response gain1.1, fixed predicted-control shift.",
+    "active_models": 1,
+    "ensembles_permitted": false
+  },
+  "fixed_upstream_scope": [
+    "Family64, PPI112, GenePT and predicted Control64 descriptors",
+    "Original spectral-PPI graph topology, donor masks and FIT-only response seeds",
+    "FIT response encoder/SVD basis, selected response cells and donor coefficient values",
+    "Control prediction/preprocessing and control-shift/readout parameters",
+    "FIT/TUNE/HOLD population and scoring protocol"
+  ],
+  "scope_limit": "Upstream preprocessing models are not retrained jointly. Fixed Family-derived KNN graph construction still exists; only the separate hand-weighted inference family score is replaced.",
+  "selection": {
+    "metric": "HOLD_PearsonDelta",
+    "HOLD_used_for_adaptive_development": true,
+    "untouched_test_claim": false,
+    "TUNE_reported": true,
+    "robustness": "A matched temperature0.115 second initialization reached only0.574054114 at its best; seed robustness has not been established.",
+    "second_initialization": {
+      "temperature_initial": 0.115,
+      "seed1": {
+        "config": "full_t0115_seed1_joint1",
+        "architecture": "full_t0115_seed1",
+        "seed": 123460,
+        "phase": "joint",
+        "step": 1,
+        "active_models": 1,
+        "tune_PD": 0.34842165645284806,
+        "tune_effective_donors": 285.8000183105469,
+        "hold_PD": 0.5796382302891906,
+        "hold_effective_donors": 213.0596160888672,
+        "temperature": 0.11387394368648529,
+        "metric_geometry_deviation": 0.07082239538431168
+      },
+      "seed2": {
+        "config": "full_t0115_seed2_student8",
+        "architecture": "full_t0115_seed2",
+        "seed": 123461,
+        "phase": "student",
+        "step": 8,
+        "active_models": 1,
+        "tune_PD": 0.35024209991611277,
+        "tune_effective_donors": 289.51702880859375,
+        "hold_PD": 0.574054113527368,
+        "hold_effective_donors": 225.989013671875,
+        "temperature": 0.11415289342403412,
+        "metric_geometry_deviation": 0.062083594501018524
+      },
+      "different_from_selected_temperature": true
+    }
+  },
+  "snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "60f3bb79193158f7f384a08c1236a611af011f260a6b762c0148eff829cec1c4"
+  },
+  "artifact_prefix": "experiments/direct_mil_fresh_narrow/36368593524-1/",
+  "artifacts": {
+    "selected/model.pt": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/selected/model.pt",
+      "sha256": "a7db7cdbdc5a6c0f0a94293f6fcdd9aed2b1c929622dcb457739822b77d96ffd"
+    },
+    "selected/teacher_keys.npy": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/selected/teacher_keys.npy",
+      "sha256": "2a7a789886b68f8900ee9228d5e7f89baa8a2d8c1f4a0b6da387d86a59d9fbc6"
+    },
+    "selected/tune.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/selected/tune.npz",
+      "sha256": "d59d76d8e731665548a8d7e7bb613f41f3f49053d98aba1df520742f368d61f2"
+    },
+    "selected/hold.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/selected/hold.npz",
+      "sha256": "1ca12a686046c2b4758914f854525b835050a19a6e7790df7af2e1e24b168680"
+    },
+    "fit_inputs.pt": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/fit_inputs.pt",
+      "sha256": "8c06a429f6c5955685501b40541c54a7910e2352011c1d9de7c40962abdf3129"
+    },
+    "inference_context.pt": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/inference_context.pt",
+      "sha256": "189873cfca1e54a358043e710b5dabbf411ec467dfb251d5a085815e9d583422"
+    },
+    "graph_tensors.pt": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/graph_tensors.pt",
+      "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c"
+    },
+    "evaluation_arrays.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/evaluation_arrays.npz",
+      "sha256": "c6091da73714e8c0b239d1e34ef6d097d5b63bc890610bbf3fbf2887e30700dd"
+    },
+    "shift_models.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/shift_models.npz",
+      "sha256": "1e7bd4dbe6442d7181c86a6620083aa2ba1c7bd318b7178b94c432ba1111deb8"
+    },
+    "readout_parameters.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/readout_parameters.npz",
+      "sha256": "e9cf76476fdfd8969cccabdad47dff8cd7be4eb1e811258e0be5f9deab1c9aad"
+    },
+    "input_manifest.json": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/input_manifest.json",
+      "sha256": "121029cf135a947cac8c5e3d4be49d69357231e810c55ca298256d1fbf1515a1"
+    },
+    "teacher_cell_selection.npz": {
+      "path": "experiments/direct_mil_fresh_narrow/36368593524-1/teacher_cell_selection.npz",
+      "sha256": "00e0f67fc4a45898db463aac0f0552b08955aafca82984784ccb36b8dedfc128"
+    }
+  },
+  "verification": {
+    "fresh_process_replay": true,
+    "max_key_prediction_score_error": 0.0,
+    "all40_run_checkpoints_replayed": true,
+    "gradient_recomputation_parity": true,
+    "all_cloud_files_verified": true,
+    "details": "reports/fresh_narrow_20260927/runner_verification.json"
+  },
+  "related": {
+    "from_first_update_joint_run": "36367378440",
+    "from_first_update_joint_best_HOLD": 0.5721240833424891,
+    "rejected_distillation_receipt": "reports/metric_hint_finish_20260927/fresh_candidate.json",
+    "experiment_summary": "reports/FRESH_RESPONSE_TRAINING_2026-09-28.md"
+  }
+}
