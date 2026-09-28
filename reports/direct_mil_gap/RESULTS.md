@@ -408,3 +408,10 @@ Mean HOLD improves by 0.000600552, while canonical HOLD drops0.001060306 and rem
 Eight L4 Actions runs account for160 candidate result rows, including repeated recipes, scorer counterfactuals and prediction averages. Every run has exact fresh-process replay; the final standalone predictor replays all 6 archived models and40 scorer rows with maximum error0.0. All 255 final Viper files are verified. HOLD-guided development selection was authorized; no FIT+TUNE refit.
 
 [Full findings and diagnostics](PPI_DEDUPLICATION.md) · [All completed arms](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../configs/frozen_direct_mil_single_ppi_candidate_2026-09-28.json). The previous frozen pin is preserved.
+
+
+## Single-PPI finishing sweep complete: 2026-09-28
+
+Selected `residual 025_e16_t0p25_f4p5`: canonical HOLD **0.589434833**, three-seed mean HOLD **0.588506627**, mean TUNE **0.365487155**. Canonical 0.59 target met: **False**; mean 0.59 target met: **False**. All identity inputs, teacher keys, response values/decoder and controls remain fixed. There are114 additional completed arm/seed rows, all with exact standalone replay and verified Viper snapshots. FIT-only parameter fitting and authorized HOLD development selection remain explicit.
+
+[Complete finishing report](PPI_FINISHING_SWEEP.md) · [Every arm](ppi_dedup/ALL_ARMS.md) · [Frozen candidate](../../configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json).

@@ -1,5 +1,9 @@
 # PPI deduplication around the shared Family64 candidate
 
+## Finishing sweep completed
+
+The subsequent 114 evaluations are documented in [PPI_FINISHING_SWEEP.md](PPI_FINISHING_SWEEP.md). The selected finishing candidate reaches canonical HOLD **0.589434833** and three-seed mean **0.588506627**, compared with 0.589385618 /0.588222586 at the start. [Updated frozen candidate](../../configs/frozen_direct_mil_single_ppi_finishing_candidate_2026-09-28.json). The original deduplicated pin and its results below are preserved.
+
 ## Frozen outcome
 
 **PPI has one entry point in the perturbation identity. The selected single-student candidate reaches 0.589385618 canonical HOLD, short of 0.59 by 0.000614382.** Its three-seed mean is 0.588222586, a paired improvement of +0.000600552. The canonical result regresses by 0.001060306 from the starting stack. Both facts matter; this did not achieve the requested0.59 threshold.
