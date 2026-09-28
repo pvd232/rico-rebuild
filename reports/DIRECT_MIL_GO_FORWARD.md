@@ -24,4 +24,4 @@ The [nine-setting screen](METRIC_TUNING_2026-09-28.md) and [third-teacher confir
 
 HOLD remains adaptive development data. The six-pair mean is below 0.58. The old 0.580234 result used a different recipe and was a single-seed result; it is retained as [historical evidence](DIRECT_MIL_GO_FORWARD_HISTORY_THROUGH_2026-09-28.md), not the current go-forward model.
 
-No additional architectural change is included in this lock. A low-rank correction to the identity metric remains an untested capacity-control hypothesis suggested by the rate/penalty results; no improvement is claimed or experiment launched.
+A subsequent [matched low-rank metric screen](METRIC_LOWRANK_2026-09-28.md) retained the same metric rate 0.03 and geometric penalty 0.1. Rank 8 and rank 16 changed four-pair mean HOLD by only +0.000027272 and +0.000020693, respectively, with mixed paired outcomes and slight mean TUNE declines. Neither met the declared confirmation gate. All 60 checkpoints replayed exactly; the locked full-matrix receipt and both pointers remain unchanged.

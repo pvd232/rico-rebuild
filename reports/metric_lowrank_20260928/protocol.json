@@ -1,0 +1,128 @@
+{
+  "arms": {
+    "matrix_lr003_t123460_s123460": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "matrix_lr003_t123460_s123461": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "matrix_lr003_t123461_s123460": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "matrix_lr003_t123461_s123461": {
+      "variant": "matrix_lr003",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "lowrank8_t123460_s123460": {
+      "variant": "lowrank8",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "lowrank8_t123460_s123461": {
+      "variant": "lowrank8",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "lowrank8_t123461_s123460": {
+      "variant": "lowrank8",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "lowrank8_t123461_s123461": {
+      "variant": "lowrank8",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "lowrank16_t123460_s123460": {
+      "variant": "lowrank16",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "lowrank16_t123460_s123461": {
+      "variant": "lowrank16",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "lowrank16_t123461_s123460": {
+      "variant": "lowrank16",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "lowrank16_t123461_s123461": {
+      "variant": "lowrank16",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "settings": {
+    "matrix_lr003": {
+      "penalty": 0.1,
+      "matrix_rate": 0.03,
+      "temperature_rate": 0.1,
+      "rank": 0
+    },
+    "lowrank8": {
+      "penalty": 0.1,
+      "matrix_rate": 0.03,
+      "temperature_rate": 0.1,
+      "rank": 8
+    },
+    "lowrank16": {
+      "penalty": 0.1,
+      "matrix_rate": 0.03,
+      "temperature_rate": 0.1,
+      "rank": 16
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128, weight1 through5, linear to.1 at15; fixed cell bags; frozen during student training",
+  "student_alignment_weight": 1.0,
+  "reconstruction": {
+    "ridge": 0.01,
+    "weight": 0.1,
+    "scope": "Exact affine full-FIT decoder, ordinary graph; training only"
+  },
+  "donor_withholding": 0.2,
+  "metric": "W=I+UV^T for ranks8/16; learned U and V; shared queries/donors; same effective-W Gram penalty",
+  "initialization": "U=0, V orthonormal columns of private-seed CPU float64 QR; rank8 nested in rank16; frozen original I",
+  "optimizer_caveat": "Same nominal factor/full-matrix LR is not the same effective W step; matrix movement logged, no pure-capacity causal claim",
+  "initial_temperature": 0.115,
+  "student_lr": "1e-3 through8,3e-4 through16,1e-4 through32",
+  "rates_relative_to_student": true,
+  "confirmation": false,
+  "confirmation_gate": "Screen mean HOLD gain>=.0002, >=3/4 wins, worst-score decline<=.0001; then compare qualifying ranks to full on teacher123462 with both students",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "locked_receipt": "configs/frozen_direct_mil_fresh_metric_rate003_2026-09-28.json",
+  "host": "mantra-rico-l4-regular-2",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA L4"
+}
