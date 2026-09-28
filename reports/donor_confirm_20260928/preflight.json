@@ -1,0 +1,4214 @@
+{
+  "initialization_matches_prior": true,
+  "varpro_envelope_gradient_error": 8.673617379884035e-18,
+  "unmasked_graph_reconstruction_error": 0.0,
+  "hidden_response_poison_graph_error": 0.0,
+  "hidden_response_poison_prediction_error": 0.0,
+  "hidden_donor_weight_max": 0.0,
+  "auxiliary_inference_independent": true,
+  "teacher_frozen": true,
+  "hidden_fraction": 0.20042045414447784,
+  "no_old_predictor_supervision": true,
+  "upstream_limit": "Frozen supervised descriptors and response projection remain FIT-derived; masking controls graph seed and donor paths only",
+  "ridge_calibration": {
+    "source_run": 36403626930,
+    "source_path": "/home/machina/rico-controlstate-stopping-experiment/varpro_episodic/36403626930-1",
+    "source_files_sha256": {
+      "fit_inputs.pt": "8c06a429f6c5955685501b40541c54a7910e2352011c1d9de7c40962abdf3129",
+      "checkpoints/baseline_t123460_s123460_student32.pt": "89ed699a4bb59ecfc7251009a72d9ce2e1120adfdeb26e3ea544ebbf5547b73a",
+      "checkpoints/baseline_t123460_s123461_student32.pt": "b584f780c06ede6698387ffbba77db1f3a79add40b1b7b28811668810c12fa6c",
+      "checkpoints/baseline_t123461_s123460_student32.pt": "95a66d5595c4050b3aa5d16df6969d2642388301ca6fdf086fdaa918b674b190",
+      "checkpoints/baseline_t123461_s123461_student32.pt": "fe3045cbcba46b74c4b8fac6c7e84119d1f2e01a5df2827015b171455bc93709"
+    },
+    "grid": [
+      1e-06,
+      3e-06,
+      1e-05,
+      3e-05,
+      0.0001,
+      0.0003,
+      0.001,
+      0.003,
+      0.01,
+      0.03,
+      0.1,
+      0.3,
+      1.0,
+      3.0,
+      10.0
+    ],
+    "partitions": 2,
+    "folds_per_partition": 5,
+    "seed_pairs": 4,
+    "rows": [
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 1e-06,
+        "cv_mse": 1.05275670559885,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0581061848072921
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.133168306649272
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.909622608040538
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.016667182777365
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.156381391449559
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.250306066124276
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8845894820357257
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0828276709444595
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0414807440619769
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9940134078095411
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 3e-06,
+        "cv_mse": 1.0516929469773946,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0570363953293214
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1321223740039699
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9085260604058913
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0155529079889523
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1553398974677862
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2494315415216766
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8834435280332541
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0817469615928632
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0404072967580333
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9929180784231508
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 1e-05,
+        "cv_mse": 1.048208197273232,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0535336758976277
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1287026270651617
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9049302544131042
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0118989717525775
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1519268011149602
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2465663352892649
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8796929958473444
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0782063856305475
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0368862933825091
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9893317977953405
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 3e-05,
+        "cv_mse": 1.0398576478028372,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.045152602509476
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1205477185466974
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.896291930108183
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0031119555115022
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1437419475790291
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2397030694478957
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8707303271648074
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0697199466668956
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0284197832877398
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9807477125519086
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.0001,
+        "cv_mse": 1.020862510994645,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0261673775032116
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1021976285756647
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8765414500118436
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9828827961975697
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1251169986706246
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2241847019929575
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8504940515503854
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.050388937793359
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0089927269394936
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9612388136389074
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.0003,
+        "cv_mse": 0.9956731169951197,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0011762169374419
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0783680134962974
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8501314438065621
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9553509447635659
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1005160371670812
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.204186683517765
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8239505780718597
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0245754328901975
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.982764291066002
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9352729702553265
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.001,
+        "cv_mse": 0.9684847408540374,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9743574758283886
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0538573502790836
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8209921981662289
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.924273651504578
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.074584702622614
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.184359277537126
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7952031326336125
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9962830353242695
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9535148324719047
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9069521441976138
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.003,
+        "cv_mse": 0.9530840162837125,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9587884290466798
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0415191585124877
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8031200773822847
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.904735392666084
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0616511093574077
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1755532667847766
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7777094958837222
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9803280941854422
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9362307823901329
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8907087977330453
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.01,
+        "cv_mse": 0.9520327443394049,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9562838765408318
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0433960805354874
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.7986868388388788
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.8994502758006825
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0650793833128882
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1793371891250417
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7734814486569893
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9800782802212618
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9343581705709678
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8896693467471574
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.03,
+        "cv_mse": 0.9632970727146752,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9657338237149349
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0564567610800988
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8069572875555221
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9080566761984118
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.080531102804861
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.192571662360403
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7819705777368454
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9926898661941967
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9457264644686465
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9017728400011354
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.1,
+        "cv_mse": 0.9801219447791191,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9811778361413762
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0743430552054247
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8215164373752155
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9235133982001141
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.100297762015154
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2101122190182767
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7967631068478387
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0106183995860643
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9628859112212382
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9194933978362902
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 0.3,
+        "cv_mse": 0.9917498794561541,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.992169783956817
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0864651242046466
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8321035677919939
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9347369355268325
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1131205014527112
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2219934504101355
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8074913432549465
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0226545950981765
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.974709891660738
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9315584426641862
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 1.0,
+        "cv_mse": 0.9981309318759097,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9982593194336195
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0930894215853524
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8380366105906324
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9409924303381865
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1199747276982421
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2285028030013725
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8134970607471097
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.029158552080354
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9811770449964975
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9381272259113667
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 3.0,
+        "cv_mse": 1.000355799261256,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0003901697982287
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0953956268798681
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8401235183470659
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9431844134531117
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1223402746603466
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2307720414282861
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8156081730608166
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0314119000747217
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9834284366318964
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9404096038427007
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "ridge": 10.0,
+        "cv_mse": 1.0011895269931625,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0011896389682071
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0962593483339729
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8409078734298845
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.944007023592415
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1232237976408388
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.23162229709217
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8164014325818322
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0322545825660399
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9842716686367028
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9412638716193745
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 1e-06,
+        "cv_mse": 1.0556354128117174,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0573877208605669
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.142596035152825
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9177512101579451
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.011353259788991
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1554279857806709
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2575748462717091
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8879917237583368
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0817116530928301
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0454348304505223
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9986932534175254
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 3e-06,
+        "cv_mse": 1.0545440828473258,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0563205161507652
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1414378873797844
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9165588841465192
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0103075571683777
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1544050518949887
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2566188395773767
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8868131189656167
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0806535697885928
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0443197458510147
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9975740293723827
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 1e-05,
+        "cv_mse": 1.0509572721123965,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0528142447515934
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1376419891366656
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9126368759511109
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0068626635751263
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1510412973631237
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2534819736301641
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8829426778446308
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.077167855085292
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.040655584592371
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9938957985029638
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 3e-05,
+        "cv_mse": 1.0423057395930577,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0443666409829033
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1285500629458238
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9031602581066364
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9985011160437159
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.142915266322409
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.245948822454273
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8736289993466885
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.068710513904073
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0318180951040248
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9850250889047416
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.0001,
+        "cv_mse": 1.0225090897453715,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0251030580331013
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.108072752054671
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.881419082826232
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9790639230873479
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.124250429921255
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2289092141905087
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8524529243639398
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0491298199040575
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.011532203709349
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.964720641680232
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.0003,
+        "cv_mse": 0.9964451852116826,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9998872177107458
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0818848271931858
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8526726908942376
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9526658325665064
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0996318935896894
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.207109806550903
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8248745781835882
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.02304068908553
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9843842436506771
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9378510351872296
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.001,
+        "cv_mse": 0.9688306213428828,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9731940557399081
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0555770222461203
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8217462067587311
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9230126135212791
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0741558404767437
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1856857648068846
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.795719067069991
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9952739336348827
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.954596670924149
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9088718683396423
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.003,
+        "cv_mse": 0.9533283392975738,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9577804519885236
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0423211960236534
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8031162413718056
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9042676783387246
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0616950441846322
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1760365728864837
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7783765323743148
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9798052388374233
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9372007392561039
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8921882542190469
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.01,
+        "cv_mse": 0.9521047872221217,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9554920707990259
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0435927560485312
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.7982969534672897
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.8993650417441307
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0651307852712864
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1794631001400797
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.774074539687694
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.979488692217172
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9350971486777125
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8905408076146566
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.03,
+        "cv_mse": 0.9632373246535895,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9652420529873244
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0563898033014314
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8065664584082008
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9080644200516983
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0804221397201352
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1925704322980515
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7822351748391917
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9921940854236241
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9461142549501667
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9020709573111184
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.1,
+        "cv_mse": 0.9800418401519447,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9809429033238751
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0742559655044013
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8213061427726691
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9234930920880431
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1001616416442683
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2100663144276935
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7968027617487236
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0103663983673354
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9629959605568363
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9195293242982442
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 0.3,
+        "cv_mse": 0.9917087206695732,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9920729487095502
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0864253553290453
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8320197364855004
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9347181422901739
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1130492361152626
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2219684727554359
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8074897713983972
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0225497568501638
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9747354892624889
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9315631337610678
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 1.0,
+        "cv_mse": 0.9981170704748197,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9982280530227828
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0930769717903401
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.838010751950363
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.940984885678958
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1199501429289471
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.228494778292829
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8134946015903908
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.029124291669537
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9811828104933574
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9381292905840345
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 3.0,
+        "cv_mse": 1.0003510851698856,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.000379567603715
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.095391514798395
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8401149280111466
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9431817201212782
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1223318116380516
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2307693923771779
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8156071873196425
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0314002123896757
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9834301790481547
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9404105021761129
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "ridge": 10.0,
+        "cv_mse": 1.0011881061708736,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0011864417897591
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.096258123452068
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8409053044432033
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9440061981090868
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1232212335569143
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2316215091776097
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8164011215963333
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0322510491143777
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9842721740131627
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9412641704164589
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 1e-06,
+        "cv_mse": 1.0520681091822484,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0593935952256734
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1302247048026852
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9106685803691754
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0131511307648597
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.156238357980042
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2516974570365724
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8816497393564625
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0836946737850848
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.040495564661357
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9930648560521758
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 3e-06,
+        "cv_mse": 1.0510239387802267,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0583247215569587
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.129218799410465
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9095696246860668
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0120950451690576
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1552114078908413
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2508355216771816
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.88053968604666
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.082612576327151
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0394278044209697
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9920013129903539
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 1e-05,
+        "cv_mse": 1.0475966556999194,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.054820596727655
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.125925989785131
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9059611766314702
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0086201584774588
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.151838819722349
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2480007284685486
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.876902079655262
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0790630494856912
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0359209237421758
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9885086035250785
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 3e-05,
+        "cv_mse": 1.039342066930362,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.046400515019143
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1180499413113993
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8972590288666962
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0001982587572844
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1437057198427922
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2411464429802044
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8681762380464253
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0705268806819603
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0274633595852387
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.980085846073403
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.0001,
+        "cv_mse": 1.0203935641328818,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0271311660415543
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1002557608728187
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.877178697612317
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9805857588576243
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1250033893065907
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2253842460033466
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8483003098460592
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0509801567861963
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0079962970721172
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9607005704170996
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.0003,
+        "cv_mse": 0.9951992503572158,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0016501588774713
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0772316107640043
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8500728150463505
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9538417531270434
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1002046198274835
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2048249072178412
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8220600017923692
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0249888948505794
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.981892614802266
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9347866371712301
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.001,
+        "cv_mse": 0.9683477591703245,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9747922297071764
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.053683527640313
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8203332398850336
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9239663012062612
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0744942319314135
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1845832982215958
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.793980268147394
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9970290984014707
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9533127635218334
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.906833691682734
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.003,
+        "cv_mse": 0.9532612489526401,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9594293849890948
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0415765612956158
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8025194450986743
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9050837527034886
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0618918891223386
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1757010995083381
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7773161658637097
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9811734064144773
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9364775419920123
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.890948582132173
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.01,
+        "cv_mse": 0.9521376363776032,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.956687484907985
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0431430833761246
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.7983483163678122
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.8998115445432953
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0651864237775899
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1793569903664713
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7734864063618082
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9804082737270905
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9345023072550325
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.889939836884043
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.03,
+        "cv_mse": 0.9632882122452434,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9657898820013457
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.056155003865036
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8067781876866486
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9083222437128056
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0804804841862798
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1925212319838498
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7820144181208003
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9926782229704412
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9457249903027275
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9019145534576221
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.1,
+        "cv_mse": 0.9800785059674982,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9810834495715045
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0742001425465333
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8214065034570196
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9236339546250448
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1002385475498653
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2100601902917152
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7967801911961692
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0105151800929157
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9628337253479565
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9195355962252545
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 0.3,
+        "cv_mse": 0.9917058735943187,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9920832232049869
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.086397795950092
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8320304013033939
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9347609972237925
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.113078218180085
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2219483867671563
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8074795100095976
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0225715442682655
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9746576627643873
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9315559597045737
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 1.0,
+        "cv_mse": 0.9981078529650504,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9982185216678119
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0930617831034999
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.838003506834571
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9409911483777547
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1199542529816742
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2284797696373269
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8134855881392545
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0291202470147316
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9811503085845403
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9381193182192067
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 3.0,
+        "cv_mse": 1.0003465469265231,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0003744101679841
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.095385159615936
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8401107795444568
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9431825444829552
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1223321739222163
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2307628542367335
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8156030024508032
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0313971527969703
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9834178134672246
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9404057566895473
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "ridge": 10.0,
+        "cv_mse": 1.0011865567591232,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0011846484368971
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0962560482776074
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8409038412806836
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.944006280154314
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1232212059229167
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2316193525012031
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8163997099082214
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0322499163662378
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9842682697632908
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9412625632883254
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 1e-06,
+        "cv_mse": 1.0528827817746524,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0535339519337017
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1400737993909753
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.915263087600587
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0093266867372517
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.151245226846963
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2546674390433665
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8836451188281182
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0798718164285936
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0438123320555501
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9969659406986189
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 3e-06,
+        "cv_mse": 1.0518556210202727,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0525343496071242
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1390033132874489
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9141388568422442
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.008309479970725
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1503074981405976
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2537853143341913
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8825677053696939
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0788695579782455
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0427629781491767
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9958544610898857
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 1e-05,
+        "cv_mse": 1.0484694267456427,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0492416677190528
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1354830721313183
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.910431519065432
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0049509184275645
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1472128611554542
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2508833555147045
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8790167076385746
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0755555050096963
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.039299031342058
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9921959554314461
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 3e-05,
+        "cv_mse": 1.0402394561016428,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0412555531236698
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1269803342193407
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9014113445494489
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.996755460341464
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1396746826767825
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.24386832527956
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.870392086954461
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0674421373448253
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.030849334422502
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9833388513143027
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.0001,
+        "cv_mse": 1.0211259650652622,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0227927157773087
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.1074892936848701
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8803814190838627
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9775364678469899
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.122125074610629
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2277854567490296
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8503935403522898
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0483432595201831
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 1.0110353648998156
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9629421207721949
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.0003,
+        "cv_mse": 0.9955998422127533,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9982845998464019
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.081982800642108
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8520396111807184
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9513188961960527
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0987602665719334
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.206874878918245
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8237094473988875
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.022508623911025
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9840486854489949
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9360199019852549
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.001,
+        "cv_mse": 0.9684582529376765,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9722475224952393
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0558998269127287
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.821400848795611
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9219935748787532
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.074490228747218
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1860462512199328
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7950850719718365
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9949168024479154
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9544040683261197
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.907623085648606
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.003,
+        "cv_mse": 0.9533176528921743,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9573720266925945
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0427189133502888
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8031271339444682
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9036322095470948
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.062547582164851
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1766061507182692
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7781101951112995
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9796485412778824
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9371441835515724
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8917729726535835
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.01,
+        "cv_mse": 0.9521892620438452,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9553803040994086
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0438145309318307
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.7984505544283516
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.8990283426392495
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0657696573276056
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.1799348853119287
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7739998562056849
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.9793816649054397
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9350374085558879
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.8905888457580703
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.03,
+        "cv_mse": 0.963261680864666,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9651357077975707
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0564339443538269
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8066313517847292
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.907934217298282
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.0806867803518332
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.192844826605348
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7822085319062738
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.992058319356383
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9460319687492659
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.902147383996817
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.1,
+        "cv_mse": 0.9800340979740855,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9808286064067403
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0742666070653482
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8213030527953116
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9234773875166811
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1002265891502645
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2101786291236956
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.7968003201095467
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0102701664036853
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9629402430511204
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9195513508524655
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 0.3,
+        "cv_mse": 0.9916870033860904,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9919923627203538
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.086417253411663
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.831998366505488
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9347055853626822
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1130500829153704
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2219928725777214
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.807478562078498
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0224918903019877
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9746947723971023
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9315530819505856
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 1.0,
+        "cv_mse": 0.9981032848423256,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 0.9981922576846751
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0930686704066066
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8379971303357368
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9409756224032693
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1199427916758797
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2284953291941758
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8134856804060144
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.029099109999937
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9811627622856207
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9381193578968763
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 3.0,
+        "cv_mse": 1.0003453074479873,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.0003659347753704
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0953877261061027
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8401092240238722
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9431776372887887
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.122328138206939
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2307684377461439
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.815603234765312
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0313906026731987
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.983422239862615
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9404060600715269
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "ridge": 10.0,
+        "cv_mse": 1.001186224209944,
+        "folds": [
+          {
+            "partition": 0,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.001182144829219
+          },
+          {
+            "partition": 0,
+            "fold": 1,
+            "n": 286,
+            "mse": 1.0962568560655803
+          },
+          {
+            "partition": 0,
+            "fold": 2,
+            "n": 285,
+            "mse": 0.8409034470729972
+          },
+          {
+            "partition": 0,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9440048448422816
+          },
+          {
+            "partition": 0,
+            "fold": 4,
+            "n": 285,
+            "mse": 1.1232199782459997
+          },
+          {
+            "partition": 1,
+            "fold": 0,
+            "n": 286,
+            "mse": 1.2316210790512983
+          },
+          {
+            "partition": 1,
+            "fold": 1,
+            "n": 286,
+            "mse": 0.8163998100045933
+          },
+          {
+            "partition": 1,
+            "fold": 2,
+            "n": 285,
+            "mse": 1.0322480148840099
+          },
+          {
+            "partition": 1,
+            "fold": 3,
+            "n": 285,
+            "mse": 0.9842696349055046
+          },
+          {
+            "partition": 1,
+            "fold": 4,
+            "n": 285,
+            "mse": 0.9412626953800229
+          }
+        ],
+        "intercept_cv_mse": 1.0015564304086337
+      }
+    ],
+    "mean_cv_by_ridge": {
+      "1e-06": 1.0533357523418672,
+      "3e-06": 1.052279147406305,
+      "1e-05": 1.0488078879577976,
+      "3e-05": 1.0404362276069747,
+      "0.0001": 1.0212227824845401,
+      "0.0003": 0.9957293486941928,
+      "0.001": 0.9685303435762304,
+      "0.003": 0.9532478143565252,
+      "0.01": 0.9521161074957438,
+      "0.03": 0.9632710726195436,
+      "0.1": 0.9800690972181619,
+      "0.3": 0.991712869276534,
+      "1.0": 0.9981147850395263,
+      "3.0": 1.000349684701413,
+      "10.0": 1.0011876035332756
+    },
+    "selected_ridge": 0.01,
+    "selected_cv_mse": 0.9521161074957438,
+    "original_cv_mse": 1.0212227824845401,
+    "intercept_cv_mse": 1.0015564304086337,
+    "paired_intercept_wins": 4,
+    "qualifies_for_fresh_training": true,
+    "selection_rule": "Minimum mean FIT readout CV error across four baseline states and two fivefold partitions; prefer larger ridge for exact ties.",
+    "fresh_training_gate": "Stronger than 1e-4, at least .001 MSE below both fold-intercept and original ridge; beats fold-intercept in at least 3/4 states.",
+    "hold_or_tune_accessed": false,
+    "old_model_supervision": false,
+    "limitation": "Readout-only diagnostic. Student embeddings and fixed upstream preprocessing saw all FIT; this is not end-to-end cross-validation or an unbiased generalization estimate."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "arms": {
+    "baseline_t123462_s123460": {
+      "variant": "baseline",
+      "teacher_seed": 123462,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "baseline_t123462_s123461": {
+      "variant": "baseline",
+      "teacher_seed": 123462,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "episodic_t123462_s123460": {
+      "variant": "episodic",
+      "teacher_seed": 123462,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "episodic_t123462_s123461": {
+      "variant": "episodic",
+      "teacher_seed": 123462,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "teacher_anchor": "Full128; weight1 through5, linearly to0.1 at15. Frozen for student training.",
+  "student_alignment_weight": 1.0,
+  "varpro": {
+    "weight": 0.1,
+    "ridge": 0.0001,
+    "objective": "Full-FIT standardized coefficient MSE plus ridge, analytically minimized over affine readout at every optimizer update; envelope gradient",
+    "inference_use": false
+  },
+  "episodic": {
+    "hidden_fraction": 0.2,
+    "includes_all_current_queries": true,
+    "knn": "Recompute exact top16 among surviving FIT donors for every node in the two-hop graph",
+    "clamps": "Only visible FIT responses may be clamped",
+    "inference": "Original complete FIT memory and original graph"
+  },
+  "reconstruction_scope": "Full ordinary FIT graph, including in combined arm; episodic mask governs the student retrieval/alignment minibatch",
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "fixed_upstream": "FIT-derived biological descriptors, response projection, graph topology, control predictor and readout unchanged; not full upstream cross-fitting",
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "extension_arm": "confirmation",
+  "extension_protocol": "reports/direct_mil_donor_ridge_confirm_protocol_2026-09-28.md",
+  "exploratory_extension": true,
+  "original_gate_passed": false,
+  "followup_reason": "Small positive donor-withholding effect in all four original pairs; original .0002 gate was not met.",
+  "selected_ridge_provenance": "FIT-only historical baseline readout diagnostics; scalar hyperparameter only, fresh training in a separate process.",
+  "confirmation_teacher_seed": 123462
+}
