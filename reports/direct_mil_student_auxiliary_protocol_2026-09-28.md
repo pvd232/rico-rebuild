@@ -1,0 +1,11 @@
+# Student reconstruction and late alignment decay
+
+Fresh fading-anchor teachers (15 epochs, weight1 through5 then linear to0.1 at15), fresh students/GNNs and shared learned metrics. Teacher seeds123460/123461 crossed with student seeds123460/123461. All fixed biological and FIT-derived input artifacts remain unchanged.
+
+Four variants: baseline; training-only Linear128->210 reconstruction head with standardized observed FIT coefficient MSE at weight0.1; late student alignment decay; both additions. Alignment stays at1 through student16 and decays linearly to0.1 at32 in decay variants. The added head is initialized independently with student seed+701 and exists in every arm; its loss weight is0 in controls. It never participates in deployed retrieval or predictions. No ensembles or historical predictor targets.
+
+Primary endpoint32, secondary16; save0/8/16/24/32. Fixed student rates0.001 epochs1–8,0.0003 epochs9–16,0.0001 epochs17–32, metric/temperature rates one tenth. Teacher is frozen during all student training. No joint updates or best-epoch selection; HOLD remains adaptive development data.
+
+Every student epoch logs sample-weighted minibatch means and deterministic full-FIT evaluation for raw and weighted alignment, auxiliary reconstruction, retrieval coefficient and correlation losses, metric regularization and actual objective. Logs separate the raw auxiliary MSE (standardized coefficients) from the existing retrieval MSE (raw coefficients). A fixed, seeded128-query FIT probe records pre-clipping gradient norms and pairwise cosines on shared student/GNN parameters. The auxiliary head and metric are excluded from those shared gradient comparisons. Also log global pre-clipping gradient norm and clipping frequency. Every teacher epoch logs raw/weighted anchor and reconstruction/retrieval terms.
+
+Require baseline initialization/loss parity, nonzero auxiliary gradients to student and head, auxiliary-head inference independence, exact control score reproduction against run36397380149, fresh initial-state verification, frozen teacher/key equality, loss-log and prediction replay for all80 checkpoints, and individually verified cloud hashes. Frozen go-forward unchanged.
