@@ -1,0 +1,82 @@
+name: Direct MIL single-PPI finishing sweep
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-single-ppi-finish.yml]
+  workflow_dispatch:
+    inputs:
+      kind:
+        type: choice
+        options: [screen, confirm]
+        default: screen
+      recipes:
+        type: string
+        default: baseline,aligned,teacher075,teacher125,corr035,lr075
+      epochs:
+        type: string
+        default: 16,20,24
+      temperature:
+        type: string
+        default: '0.25'
+      family_weight:
+        type: string
+        default: '5.0'
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  finish:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_single_ppi_finish/${{ github.run_id }}-${{ github.run_attempt }}
+      KIND: ${{ inputs.kind || 'screen' }}
+      RECIPES: ${{ inputs.recipes || 'baseline,aligned,teacher075,teacher125,corr035,lr075' }}
+      EPOCHS: ${{ inputs.epochs || '16,20,24' }}
+      TEMPERATURE: ${{ inputs.temperature || '0.25' }}
+      FAMILY_WEIGHT: ${{ inputs.family_weight || '5.0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Restore verified inputs and replay immutable clean baseline
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish prepare --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+      - name: Frozen scorer refinements and fresh FIT-only training probes
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish run --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" | tee "$OUT/training.log"
+      - name: Score every frozen arm and separate canonical from confirmed results
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish evaluate --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+      - name: Fresh-process standalone replay of every arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish verify --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT"
+      - name: Publish verified provenance snapshot
+        run: |
+          cp src/rico/experiments/direct_mil_single_ppi_finish.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_single_ppi_release.py "$OUT/code/"
+          cp src/rico/domain/single_ppi_direct_mil.py "$OUT/code/"
+          cp .github/workflows/direct-mil-single-ppi-finish.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-ppi-finish-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/results.json
+            ${{ env.OUT }}/summary.json
+            ${{ env.OUT }}/protocol.json
+            ${{ env.OUT }}/portable_baseline_replay.json
+            ${{ env.OUT }}/prediction_freeze.json
+            ${{ env.OUT }}/training_parity.json
+            ${{ env.OUT }}/training_histories/*.json
+            ${{ env.OUT }}/source_receipts.json
+            ${{ env.OUT }}/bundle_manifest.json
+            ${{ env.OUT }}/runner_verification.json
+            ${{ env.OUT }}/cloud_results.ref.json
+          if-no-files-found: warn
