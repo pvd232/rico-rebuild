@@ -11,3 +11,5 @@ Geometry uses matched-response64 with the matched control as zero, scaled by all
 Diagnostics: selected-mean displacement and cosine to the population mean; response-magnitude/dispersion ratios; directional diversity; selection-induced changes in stratum proportions; actual cell exposure; teacher cross-half agreement and reconstruction/retrieval; student gradient and parameter norms; HOLD response-magnitude and HGNC-family error profiles. Comparisons focus on perturbations with more than 192 cells when describing selection.
 
 Review: no held-out cell access, no target or coordinate-basis refits, fixed teacher optimizer and detached full-cell key-bank refresh, unchanged student loop, full-cell replay gates. Local geometry tests pass for N=5/192/193/385/1996: deterministic views, unique IDs, correct budget and exact farthest ranking.
+
+The positive first-seed signals were followed by matched students 123461/123462 using the same saved teachers, in run 36628492055. No additional teacher training, sampling-policy tuning or readout calibration was performed.
