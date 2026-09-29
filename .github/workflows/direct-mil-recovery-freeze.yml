@@ -1,14 +1,11 @@
 name: Calibrate and freeze expanded MIL recovery
 on:
-  push:
-    branches: [experiment/direct-mil-expanded-recovery-20260929]
-    paths: [.github/workflows/direct-mil-recovery-freeze.yml]
   workflow_dispatch:
     inputs:
       parent:
         description: Verified finalist run output
         required: true
-        default: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36567101995-1
+        default: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1
 permissions:
   contents: read
 concurrency:
@@ -24,7 +21,7 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      PARENT: ${{ inputs.parent || '/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36567101995-1' }}
+      PARENT: ${{ inputs.parent || '/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1' }}
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4

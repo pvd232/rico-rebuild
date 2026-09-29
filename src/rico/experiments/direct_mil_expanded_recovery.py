@@ -1,7 +1,8 @@
 """Bounded, matched student-objective recovery on the frozen expanded frame.
 
-The teacher, historical response population, controls, axes, donor bank and
-preprocessing stay fixed. TUNE/HOLD are development sets in these experiments.
+The historical response population, controls, axes, donor bank and preprocessing
+stay fixed. Teacher changes are explicit registered arms. TUNE/HOLD are
+development sets in these experiments.
 """
 from __future__ import annotations
 
@@ -347,7 +348,7 @@ def prepare(args):
     c.write(args.out/'protocol.json',dict(source_commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],
         authoritative_population='Historical treated cells + current 5-MAD-QC controls',
         source=str(SOURCE),FIT=1703,TUNE=82,HOLD=272,arms={k:ARMS[k] for k in args.arms},seeds=args.seeds,
-        fixed='All preprocessing, full240 teacher25, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding',
+        fixed='All preprocessing, full240 teacher architecture and 25-epoch budget, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding; teacher weights and task losses vary only in registered teacher arms',
         gene_objective='Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth',
         training='Fixed 16 or 32 epochs per registered arm; same initialization, ordering, hiding streams and first16 decay as frozen recipe; epochs17-32 LR .0001; no per-epoch checkpoint selection',
         selection='TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test',
@@ -519,7 +520,10 @@ def verify(args):
         del model;gc.collect();torch.cuda.empty_cache()
     aggregate={arm:{s:dict(mean=float(np.mean([r[s+'_PD'] for r in rows if r['arm']==arm])),
         values=[r[s+'_PD'] for r in rows if r['arm']==arm]) for s in ('tune','hold')} for arm in args.arms}
-    c.write(args.out/'summary.json',dict(aggregate=aggregate,rows=rows,teacher_fixed=True,HOLD_is_untouched=False))
+    teacher_conditions=sorted({(row['configuration'].get('teacher','original'),
+        row['configuration'].get('teacher_seed',123460)) for row in rows})
+    c.write(args.out/'summary.json',dict(aggregate=aggregate,rows=rows,
+        teacher_fixed=len(teacher_conditions)==1,teacher_conditions=teacher_conditions,HOLD_is_untouched=False))
     c.write(args.out/'runner_verification.json',dict(verified=True,checkpoints_replayed=len(rows),prediction_max_error=0.,source_hashes_unchanged=True))
     recipe.emit('VERIFIED',aggregate)
 
