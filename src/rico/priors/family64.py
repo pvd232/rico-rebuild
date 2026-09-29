@@ -960,14 +960,14 @@ def _direct_svd64_coefficient_targets(
     """Project response coefficients onto one split-scoped centered SVD basis."""
     combined = np.concatenate(
         tuple(
-            np.asarray(coefficients[split], dtype=np.float64)
+            np.asarray(coefficients[split], dtype=np.float32 if refit_scope == "fit_and_tune" else np.float64)
             for split in refit_splits(refit_scope)
         ),
         axis=0,
     )
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
-    _, singular_values, vt = np.linalg.svd(centered, full_matrices=False)
+    _, singular_values, vt = np.linalg.svd(centered.astype(np.float64), full_matrices=False)
     rank = min(dimensions, vt.shape[0])
     if rank != dimensions:
         raise ValueError(
