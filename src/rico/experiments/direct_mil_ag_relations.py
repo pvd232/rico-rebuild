@@ -71,6 +71,9 @@ def build_assets(args):
         names[roots[s]]=data['perts_'+s]
         text[roots[s]]=graph['graph'][s]['text'][:,0].numpy()
     assert len(set(names))==n==2057
+    authenticated(CURATED/'features.npz','ea61fcbde4716ca8629ac97566a86f9a2c41b12d4d65f4b00c0da6ba8c4a428b',refs)
+    with np.load(CURATED/'features.npz',allow_pickle=True) as f:
+        pinned_names=dict(zip(f['names'].astype(str),f['hgnc_ids'].astype(str)))
     authenticated(HGNC_PATH,HGNC_SHA,refs)
     docs=c.panel.read_json(HGNC_PATH)['response']['docs'];exact={d['symbol']:d['hgnc_id'] for d in docs}
     aliases=defaultdict(set)
@@ -78,6 +81,7 @@ def build_assets(args):
         for v in d.get('alias_symbol',[])+d.get('prev_symbol',[]):aliases[v].add(d['hgnc_id'])
     def resolve(v):
         if v in exact:return exact[v]
+        if v in pinned_names:return pinned_names[v]
         return next(iter(aliases[v])) if len(aliases[v])==1 else None
     ids=[resolve(str(v)) for v in names];assert None not in ids and len(set(ids))==n
     axis={h:i for i,h in enumerate(ids)}

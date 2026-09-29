@@ -42,6 +42,7 @@ jobs:
           df -h /home/machina/rico-controlstate-stopping-experiment
       - name: Matched relation continuation and gradient diagnostics
         run: |
+          set -euo pipefail
           mkdir -p "$OUT/code"
           cp src/rico/domain/typed_response_graph.py src/rico/experiments/direct_mil_ag_relations.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
           [[ "$STUDENT_SEEDS" =~ ^12346[012](\ 12346[012])*$ ]] || exit 2
