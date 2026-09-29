@@ -271,7 +271,9 @@ def run(out, seed):
     coordinates, target = fade.response_targets(data['teacher'], out)
     state = engine.train_teacher(model, data['teacher'], target, coordinates, out / 'teacher', seed, 128)
     model.teacher.load_state_dict(state)
-    model.teacher.requires_grad_(False); model.eval()
+    model.teacher.requires_grad_(False)
+    model.teacher.zero_grad(set_to_none=True)
+    model.eval()
     with torch.no_grad():
         keys, _ = core.teacher_outputs(model, data['teacher'])
     opt = recipe.optimizer(model, 'matrix_lr003')

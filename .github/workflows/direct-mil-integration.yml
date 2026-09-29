@@ -8,6 +8,12 @@ on:
       - src/rico/domain/unified_direct_mil.py
       - .github/workflows/direct-mil-integration.yml
   workflow_dispatch:
+    inputs:
+      seed:
+        description: Independent teacher and student seed
+        required: true
+        default: '123460'
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -24,6 +30,7 @@ jobs:
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration/${{ github.run_id }}-${{ github.run_attempt }}
+      SEED: ${{ inputs.seed || '123460' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,9 +38,11 @@ jobs:
       - name: Verify pinned inputs and device
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_integration_audit.py
       - name: Train one integrated teacher and student
-        run: timeout 720 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration run --out "$OUT"
+        run: timeout 720 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration run --out "$OUT" --seed "$SEED"
       - name: Replay the serving bundle in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration verify --out "$OUT"
+        run: |
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration verify --out "$OUT"
+          /home/machina/rico/.venv/bin/python -u tools/verify_direct_mil_serving.py --out "$OUT"
       - name: Persist verified candidate
         run: /home/machina/rico/.venv/bin/python -u tools/publish_direct_mil_integration.py --out "$OUT"
       - uses: actions/upload-artifact@v4
