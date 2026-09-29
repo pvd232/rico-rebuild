@@ -91,7 +91,7 @@ def restore_population(out):
       'used':'Restored FIT cell IDs, labels, frozen control-program states and deterministic sampled IDs. Old response bags/projection NOT used.'})
 
 
-def build_cells(out):
+def build_cells(out, *, capture_full=False):
     import h5py
     from anndata.io import read_elem
     from rico.config import MatchedControlTransportConfig
@@ -116,6 +116,7 @@ def build_cells(out):
     np.testing.assert_allclose(c.pop.projector(a['decoder_rebuilt']).cpu().numpy(),encoder,rtol=0,atol=1e-6)
     response=a['rebuilt_fit']@basis;mean=response.mean(0,keepdims=True);std=np.maximum(response.std(0,keepdims=True),1e-6)
     pt=torch.as_tensor(mapping,device='cuda')
+    if capture_full:full_pt=torch.as_tensor(encoder,device='cuda')
     with h5py.File(raw/'historical_atlas.h5ad','r') as f:obs=read_elem(f['obs']);var=read_elem(f['var'])
     selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy()&obs['qc_pass_minimal'].to_numpy(bool))
     ids=np.asarray(obs.index[selected],dtype=str);labels=np.asarray(obs.iloc[selected]['gene'],dtype=str)
@@ -123,10 +124,14 @@ def build_cells(out):
     np.testing.assert_array_equal(ids,saved['fit_cell_ids']);np.testing.assert_array_equal(labels,saved['fit_cell_labels'])
     lookup={str(g):i for i,g in enumerate(var['gene_id'])};gi=np.array([lookup[g] for g in genes])
     projected=np.empty((len(ids),64),np.float32)
+    if capture_full:
+        full_projected=np.empty((len(ids),210),np.float32)
+        all_residual64=np.empty_like(projected);all_coeff210=np.empty_like(full_projected)
     with h5py.File(raw/'historical_atlas.h5ad','r') as f:
         for start in range(0,len(ids),1024):
             end=min(start+1024,len(ids));block=np.asarray(f['X'][selected[start:end],:],np.float32)[:,gi]
             projected[start:end]=(torch.as_tensor(block,device='cuda')@pt).cpu().numpy()
+            if capture_full:full_projected[start:end]=(torch.as_tensor(block,device='cuda')@full_pt).cpu().numpy()
             if start%32768==0:print('RESTORED_FIT_PROJECTED',start,len(ids),flush=True)
     mask=state['split_labels'].astype(str)=='control';controls=state['coefficients'][mask];assert len(controls)==10576
     both=np.concatenate([controls,saved['fit_control_states']]);white=_whiten_on_controls(both,np.arange(len(both))<len(controls),ridge=1e-4)
@@ -135,6 +140,7 @@ def build_cells(out):
     lookup={str(cid):i for i,cid in enumerate(co.index)};rows=np.array([lookup[str(cid)] for cid in state['cell_ids'][mask]])
     with FastH5ADLoader(raw/'current_atlas.h5ad') as atlas:cv=atlas.read_selected(row_idx=rows,gene_ids=tuple(genes)).values
     cp=torch.as_tensor(cv,device='cuda')@pt;sl={str(p):i for i,p in enumerate(summary['perturbation_labels'])};cfg=MatchedControlTransportConfig()
+    if capture_full:full_cp=torch.as_tensor(cv,device='cuda')@full_pt;full_errors=[]
     bags=np.zeros((1427,192,64),np.float32);masks=np.zeros((1427,192),bool);bagids=np.full_like(saved['cell_ids'],'')
     errors=[];counts=[];anchors=[]
     for j,p in enumerate(perts):
@@ -143,6 +149,12 @@ def build_cells(out):
         plan=_sinkhorn_plan(cost,tm,cm,cfg).plan;matched=(plan/plan.sum(1,keepdim=True).clamp_min(1e-30))@cp
         anchor=torch.as_tensor(summary['matched_control_means'][sl[str(p)]],device='cuda')@pt
         correction=anchor-matched.mean(0);residual=torch.as_tensor(projected[ix],device='cuda')-matched-correction
+        if capture_full:
+            full_matched=(plan/plan.sum(1,keepdim=True).clamp_min(1e-30))@full_cp
+            full_anchor=torch.as_tensor(summary['matched_control_means'][sl[str(p)]],device='cuda')@full_pt
+            full_residual=torch.as_tensor(full_projected[ix],device='cuda')-full_matched-(full_anchor-full_matched.mean(0))
+            all_residual64[ix]=residual.cpu().numpy();all_coeff210[ix]=full_residual.cpu().numpy()
+            full_errors.append(float(abs(full_residual.mean(0)-torch.as_tensor(a['rebuilt_fit'][j],device='cuda')).max()))
         expected=torch.as_tensor(response[j],device='cuda');errors.append(float(abs(residual.mean(0)-expected).max()))
         chosen=c.a._select_even_rows(np.arange(len(ix)),192);n=len(chosen)
         bags[j,:n]=((residual.cpu().numpy()[chosen]-mean)/std).astype(np.float32);masks[j,:n]=True;bagids[j,:n]=ids[ix[chosen]]
@@ -150,6 +162,14 @@ def build_cells(out):
         if j%200==0:print('RESTORED_FIT_MATCHED',j,'coefficient_mean_error',max(errors),flush=True)
     assert max(errors)<.003,max(errors)
     np.testing.assert_array_equal(masks,saved['masks']);np.testing.assert_array_equal(bagids,saved['cell_ids'])
+    if capture_full:
+        known=set(state['cell_ids'].astype(str));restored=np.array([cid not in known for cid in ids])
+        assert int(restored.sum())==5386
+        assert max(full_errors)<.003,max(full_errors)
+        c.save(out/'full_FIT_cells.npz',coefficients210=all_coeff210,residual64=all_residual64,
+          cell_ids=ids,labels=labels,restored=restored,perts_fit=perts,coefficient_encoder=encoder,
+          maximum_coefficient_mean_error=np.array(max(full_errors)))
+        print('FULL_FIT_210_READY',all_coeff210.shape,'mean_error',max(full_errors),flush=True)
     c.save(out/'aligned_teacher_inputs.npz',new_bags=bags,masks=masks,cell_ids=bagids,counts=np.array(counts),
       perts_fit=perts,fit_cell_ids=ids,fit_cell_labels=labels,coefficient_encoder=encoder,response_basis=basis,new_projection=mapping,
       new_mean=mean,new_std=std,singular_values=singular,control_anchor_corrections=np.array(anchors))
