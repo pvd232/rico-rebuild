@@ -1,0 +1,70 @@
+name: Direct MIL all-cell normalization and attention
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-all-cell-followup.yml]
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful verified teacher probe run
+        required: false
+        default: '36531836692'
+      seeds:
+        description: Comma separated student seeds
+        required: false
+        default: '123460'
+      variants:
+        description: Space separated matched arms
+        required: false
+        default: 'all_cells all_cells_fit_normalized'
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  followup:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_teacher_input_probes/${{ github.run_id }}-${{ github.run_attempt }}
+      SOURCE_RUN: ${{ inputs.source_run || '36531836692' }}
+      STUDENT_SEEDS: ${{ inputs.seeds || '123460' }}
+      VARIANTS: ${{ inputs.variants || 'all_cells all_cells_fit_normalized' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify frozen baseline and normalize every valid FIT cell
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_all_cell_followup prepare --out "$OUT"
+      - name: Measure saved384 and all-cell teachers on added cells
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_all_cell_followup attention --out "$OUT"
+      - name: Matched normalization comparison and HOLD development scoring
+        run: |
+          set -euo pipefail
+          for variant in $VARIANTS; do
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_all_cell_followup arm --out "$OUT" --variant "$variant" --seeds "$STUDENT_SEEDS" | tee "$OUT/$variant.log"
+          done
+      - name: Measure normalized all-cell teacher on added cells
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_all_cell_followup attention --out "$OUT" --variants all_cells_fit_normalized
+      - name: Fresh-process teacher and prediction replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_all_cell_followup verify --out "$OUT"
+      - name: Publish verified artifacts and code
+        run: |
+          cp src/rico/experiments/direct_mil_all_cell_followup.py src/rico/experiments/direct_mil_teacher_input_probes.py src/rico/experiments/direct_mil_intact_full_alignment.py src/rico/experiments/direct_mil_aligned_retune.py src/rico/experiments/direct_mil_aligned_finishing.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_ppi_dedup.py src/rico/experiments/direct_mil_ppi_dedup_heads.py src/rico/experiments/direct_mil_1500_clean_recovery.py src/rico/experiments/clean_mil_frozen_teacher.py "$OUT/code/"
+          cp .github/workflows/direct-mil-all-cell-followup.yml reports/direct_mil_gap/all_cell_followup/PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: all-cell-followup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/variants/*/*.json
+          if-no-files-found: warn
