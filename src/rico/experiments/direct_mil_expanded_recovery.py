@@ -10,6 +10,7 @@ import argparse
 import gc
 import json
 import os
+import shutil
 import socket
 from pathlib import Path
 
@@ -62,6 +63,24 @@ ARMS = {
     'gene02_task_teacher_t123462': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene', teacher_seed=123462),
 }
 
+# Short single-model mean-recovery sprint; the teacher and input frame are reused.
+MEAN_BASE=ARMS['gene02_task_teacher']
+ARMS.update({
+    'mean_task_e24':dict(MEAN_BASE,epochs=24),
+    'mean_task_e32':dict(MEAN_BASE,epochs=32),
+    'mean_task_mse0':dict(MEAN_BASE,mse=0.),
+    'mean_task_readout':dict(MEAN_BASE,objective_readout='frozen_gain15_shift100'),
+    'mean_task_recon_gene':dict(MEAN_BASE,reconstruction_frame='decoded_gene'),
+    'mean_task_rel_floor25':dict(MEAN_BASE,reliability_floor=.25),
+})
+CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
+
+
+def weights_for(fit,cfg,idx):
+    if not cfg.get('reliability_floor'):return fit['reliability'][idx]
+    value=cfg['reliability_floor']+(1-cfg['reliability_floor'])*fit['reliability_raw']
+    return (value/value.mean())[idx]
+
 
 class ValueCalibratedStudent(x.BalancedIdentityMetricStudent):
     """FIT-learned value strength; shared retrieval metric stays unchanged."""
@@ -100,6 +119,7 @@ def reliability(bags,fit,out):
     variance=((raw-mean[:,None]).square()*mask[:,:,None]).sum(1)/(n[:,None]-1)
     noise=variance.sum(1)/n;total=mean.square().sum(1)
     value=((total-noise).clamp_min(0)/total.clamp_min(1e-12)).float()
+    fit['reliability_raw']=value
     fit['reliability']=value/value.mean().clamp_min(1e-8)
     c.save(out/'FIT_reliability.npz',reliability=value.cpu().numpy(),normalized_weight=fit['reliability'].cpu().numpy(),
         mean_energy=total.cpu().numpy(),noise_energy=noise.cpu().numpy(),sampled_cells=n.cpu().numpy())
@@ -198,14 +218,16 @@ def row_pd(p, y):
 
 
 def prediction_terms(pred, fit, idx, cfg):
-    weight=fit['reliability'][idx] if cfg.get('reliability')=='all' else 1.
+    weight=weights_for(fit,cfg,idx) if cfg.get('reliability')=='all' else 1.
     terms = dict(coefficient=cfg['mse']*(weight*(pred-fit['memory'][idx]).square().mean(1)).mean())
     if not cfg.get('reliability'):
         terms['coefficient']=cfg['mse']*F.mse_loss(pred,fit['memory'][idx])
     if cfg['coef_corr']:
         terms['correlation'] = cfg['coef_corr']*(1-c.base.rowcorr_t(pred, fit['memory'][idx]).mean())
     if cfg['gene_corr']:
-        gene = pred@fit['decoder'].T+fit['shift'][idx]
+        if cfg.get('objective_readout'):
+            gene = 1.5*(pred@fit['decoder'].T)+fit['calibrated_shift'][idx]
+        else:gene = pred@fit['decoder'].T+fit['shift'][idx]
         terms['gene_correlation'] = cfg['gene_corr']*(weight*(1-row_pd(gene, fit['global_truth'][idx]))).mean()
         if not cfg.get('reliability'):
             terms['gene_correlation']=cfg['gene_corr']*(1-row_pd(gene,fit['global_truth'][idx]).mean())
@@ -235,11 +257,13 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     parts['metric_regularization'] = model.penalty()
     parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx], dim=1).mean())
     if cfg.get('reliability'):
-        parts['alignment']=cfg['alignment']*(fit['reliability'][idx]*(1-F.cosine_similarity(query,keys[idx],dim=1))).mean()
+        parts['alignment']=cfg['alignment']*(weights_for(fit,cfg,idx)*(1-F.cosine_similarity(query,keys[idx],dim=1))).mean()
     if cfg.get('relational'):
         parts['relational']=cfg['relational']*cfg['relational_scale']*relational_loss(model,query,features,keys,idx,hidden)
     full = model.query(features, ctx['graph']['fit'])
-    parts['reconstruction'] = .1*recipe.varpro(full, (fit['memory']-fit['mean'])/fit['std'])
+    reconstruction=(fit['memory']-fit['mean'])/fit['std']
+    if cfg.get('reconstruction_frame')=='decoded_gene':reconstruction=fit['gene_reconstruction']
+    parts['reconstruction'] = .1*recipe.varpro(full, reconstruction)
     return sum(parts.values()), parts, query, weights
 
 
@@ -365,6 +389,16 @@ def run(args):
     fit['shift']=x.tensor(ctx['shifts']['fit'])
     ft=c.load(SOURCE/'truth/fit.npz');np.testing.assert_array_equal(ft['perts'],ctx['perts']['fit'])
     fit['global_truth']=x.tensor(ft['historical'].astype(np.float32))
+    if any(arm.startswith('mean_') for arm in args.arms):
+        refs=c.panel.read_json(args.out/'input_references.json')
+        fixed=x.cloud_file(CALIBRATED,'shift_100.npz',refs['files'],'cloud_results.ref.json')
+        c.write(args.out/'input_references.json',refs)
+        calibrated=c.load(fixed);fit['calibrated_shift']=x.tensor(calibrated['fit'])
+        gram=fit['decoder'].double().T@fit['decoder'].double()/fit['decoder'].shape[0]
+        values,vectors=torch.linalg.eigh(gram)
+        target=fit['memory'].double()@(vectors*values.clamp_min(0).sqrt()[None])
+        target=target-target.mean(0)
+        fit['gene_reconstruction']=(target/target.square().mean().sqrt().clamp_min(1e-8)).float()
     definitions=family_definitions()
     idx=torch.randperm(len(keys),device='cuda',generator=torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8701))[:128]
     probe=x.model_for(SOURCE,x.SEEDS[0]); hidden=episode.hide(idx,torch.Generator(device='cuda').manual_seed(77))
@@ -377,7 +411,23 @@ def run(args):
     assert abs(float(row_pd(test,fit['global_truth'][idx]).mean())-expected)<1e-6
     del probe,a,ap,z,zp;gc.collect()
     teacher_ids=sorted({(ARMS[a]['teacher'],ARMS[a].get('teacher_seed',123460)) for a in args.arms if ARMS[a].get('teacher')})
-    teachers={key:train_reliable_teacher(args,fit,bags,*key) for key in teacher_ids}
+    teachers={}
+    for key in teacher_ids:
+        if args.teacher_cache:
+            refs=c.panel.read_json(args.out/'input_references.json')
+            parent_refs=c.panel.read_json(args.teacher_cache/'input_references.json')['files']
+            for path,sha in parent_refs.items():
+                if path in refs['files']:assert refs['files'][path]==sha,(path,'teacher input mismatch')
+            assert c.panel.read_json(args.teacher_cache/'runner_verification.json')['verified']
+            name=teacher_name(*key);dst=args.out/name;dst.mkdir()
+            for file in ('teacher.pt','keys.npz'):
+                src=x.cloud_file(args.teacher_cache,name+'/'+file,refs['files'],'cloud_results.ref.json')
+                shutil.copy2(src,dst/file)
+                assert c.base.sha(dst/file)==c.base.sha(src)
+            c.write(args.out/'input_references.json',refs)
+            teachers[key]=x.tensor(c.load(dst/'keys.npz')['keys'])
+            recipe.emit('TEACHER_REUSED',dict(mode=key[0],seed=key[1],source=str(args.teacher_cache)))
+        else:teachers[key]=train_reliable_teacher(args,fit,bags,*key)
     rows=[]
     for arm in args.arms:
         cfg=ARMS[arm].copy()
@@ -427,7 +477,7 @@ def run(args):
                     if step==0:updates=b.direct.group_stats([p.detach()-v for (_,p),v in zip(named,before)],named,groups)
                     for k,v in parts.items():sums[k]=sums.get(k,0.)+len(ix)*float(v.detach())
                 history.append(dict(epoch=epoch,lr=lr,losses={k:v/len(keys) for k,v in sums.items()},max_gradient_norm=max(norms),first_step_updates=updates))
-                if epoch in (1,8,16,32):
+                if epoch in (1,8,16,24,32):
                     diags.append(diagnostic(model,ctx,fit,keys,episode,idx,epoch,cfg))
                     recipe.emit('EPOCH',dict(arm=arm,seed=seed,epoch=epoch,losses=history[-1]['losses']))
                 c.write(folder/'history.json',history);c.write(folder/'diagnostics.json',diags)
@@ -440,6 +490,10 @@ def run(args):
             row=dict(arm=arm,seed=seed,configuration=cfg,checkpoint_sha256=c.base.sha(folder/'model.pt'),
                 teacher_keys_sha256=c.base.sha(keys_path(args.out,cfg)),
                 prediction_sha256={s:c.base.sha(folder/f'{s}.npz') for s in x.SPLITS},**scores(folder,predictions,seed,definitions))
+            if arm.startswith('mean_'):
+                row['fixed_policy']=dict(response_gain=1.5,shift_ridge=100.,temperature_multiplier=1.,
+                    **{s+'_PD':float(c.panel.pearson_delta(np.asarray(1.5*(predictions[s]['coefficients']@ctx['decoder'].T)+calibrated[s],np.float32),
+                        c.load(SOURCE/'truth'/f'{s}.npz')['historical'])) for s in ('tune','hold')})
             c.write(folder/'result.json',row);rows.append(row);c.write(args.out/'results.json',rows)
             recipe.emit('RESULT',row)
             del model,opt,predictions;gc.collect();torch.cuda.empty_cache()
@@ -533,6 +587,7 @@ def main():
     p.add_argument('phase',choices=('run','verify','calibrate'));p.add_argument('--out',type=Path,required=True)
     p.add_argument('--arms',nargs='+',choices=list(ARMS),default=list(ARMS))
     p.add_argument('--seeds',nargs='+',type=int,choices=x.SEEDS,default=[123460])
+    p.add_argument('--teacher-cache',type=Path,help='Verified input-compatible teacher run; weights are copied and authenticated')
     args=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and socket.gethostname()=='mantra-rico-l4'
     assert torch.cuda.is_available() and 'L4' in torch.cuda.get_device_name(0)

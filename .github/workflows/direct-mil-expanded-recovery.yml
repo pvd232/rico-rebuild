@@ -10,6 +10,10 @@ on:
         description: Space-separated student seeds
         default: '123460 123461 123462'
         required: true
+      teacher_cache:
+        description: Optional verified teacher run to reuse without retraining
+        default: ''
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -27,6 +31,7 @@ jobs:
       MKL_NUM_THREADS: '1'
       ARMS: ${{ inputs.arms || 'gene02_task_teacher gene02_task_teacher_t123461 gene02_task_teacher_t123462' }}
       SEEDS: ${{ inputs.seeds || '123460 123461 123462' }}
+      TEACHER_CACHE: ${{ inputs.teacher_cache }}
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +43,9 @@ jobs:
           cp src/rico/experiments/direct_mil_expanded_recovery.py .github/workflows/direct-mil-expanded-recovery.yml "$OUT/code/"
           cp src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
           cp src/rico/experiments/direct_mil_teacher_input_probes.py src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS 2>&1 | tee "$OUT/training.log"
+          extra=()
+          if [[ -n "$TEACHER_CACHE" ]]; then extra=(--teacher-cache "$TEACHER_CACHE"); fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
       - name: Fresh process replay
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
       - name: Validation readout and temperature diagnostic
