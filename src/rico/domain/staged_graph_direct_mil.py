@@ -35,7 +35,8 @@ class StagedGraphStudent(nn.Module):
         observed = graph['observed']
         seed = graph['seed']
         if self.use_text:
-            seed = seed + self.text_projection(graph['text']) * (~observed)[..., None]
+            text_mask = torch.ones_like(observed) if getattr(self, 'text_on_observed', False) else ~observed
+            seed = seed + self.text_projection(graph['text']) * text_mask[..., None]
         root, child = seed[:, 0], seed[:, 1:5]
         grandchildren = seed[:, 5:].reshape(-1, 4, 4, 64)
         alpha = self.alpha_logit.sigmoid()

@@ -41,6 +41,11 @@ ARMS = {
     'gene02_reliable_all': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all'),
     'gene02_valuegain': dict(BASE, coef_corr=0., gene_corr=.2, value_calibration='gain'),
     'gene02_valuenorm': dict(BASE, coef_corr=0., gene_corr=.2, value_calibration='norm'),
+    'gene02_mse01': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1),
+    'gene02_reliable_mse01': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all'),
+    'gene02_alltext': dict(BASE, coef_corr=0., gene_corr=.2, all_node_text=True),
+    'gene02_reliable_alltext': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all', all_node_text=True),
+    'gene02_reliable_teacher': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all', teacher='reliable'),
 }
 
 
@@ -68,6 +73,7 @@ def model_for(seed,cfg,fit):
     model=x.model_for(SOURCE,seed)
     if cfg.get('value_calibration'):
         model=ValueCalibratedStudent(model.core,fit,cfg['value_calibration'])
+    model.core.text_on_observed=cfg.get('all_node_text',False)
     return model
 
 
@@ -87,6 +93,54 @@ def reliability(bags,fit,out):
         normalization='Divide weights by FIT mean; no clipping of cells or population changes',
         caveat='Shared control anchoring can correlate cells; this is a measurement-reliability hypothesis, not independent biological replication',
         original733_mean=float(value[:733].mean()),added970_mean=float(value[733:].mean()),minimum=float(value.min()),maximum=float(value.max())))
+
+
+def train_reliable_teacher(args,fit,bags):
+    folder=args.out/'teacher_reliable';folder.mkdir()
+    c.base.seed_all(x.SEEDS[0]);model=recipe.FilmTeacher(bags)
+    coordinates=recipe.anchor_targets(fit,folder)
+    opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
+    generator=torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+91)
+    history=[];diagnostics=[]
+    def losses(bank,idx,epoch):
+        key,z=model(fit['identity'][idx],fit['bag'][idx],fit['mask'][idx])
+        mem,mean,std=fit['memory'],fit['mean'],fit['std'];w=fit['reliability'][idx]
+        logits=(key@bank.T/.1).scatter(1,idx[:,None],-torch.inf);pred=logits.softmax(1)@mem
+        fade=1. if epoch<=5 else 1.-.9*(min(epoch,15)-5)/10
+        per_row=dict(direct_coefficient=(z-(mem[idx]-mean)/std).square().mean(1),
+            direct_gene=((z*std+mean)@fit['decoder'].T-fit['matched'][idx]).square().mean(1),
+            retrieval_coefficient=((pred-mem[idx])/std).square().mean(1),
+            retrieval_correlation=.2*(1-c.base.rowcorr_t(pred,mem[idx])),
+            anchor=fade*(1-F.cosine_similarity(key,coordinates[idx],dim=1)))
+        parts={n:(w*v).mean() for n,v in per_row.items()}
+        return sum(parts.values()),parts
+    for epoch in range(1,26):
+        model.eval();bank=recipe.teacher_bank(model,fit);model.train()
+        order=torch.randperm(len(bank),device='cuda',generator=generator);sums={};norms=[]
+        for step,start in enumerate(range(0,len(bank),128)):
+            idx=order[start:start+128];loss,parts=losses(bank,idx,epoch)
+            if step==0 and epoch in (1,5,15,25):
+                named=list(model.named_parameters());params=[p for _,p in named]
+                record={}
+                for n,v in parts.items():
+                    gs=torch.autograd.grad(v,params,retain_graph=True,allow_unused=True)
+                    gs=[torch.zeros_like(p) if g is None else g for p,g in zip(params,gs)]
+                    record[n]=b.direct.group_stats(gs,named,{'teacher_all':list(range(len(params)))})
+                diagnostics.append(dict(epoch=epoch,gradients=record));c.write(folder/'diagnostics.json',diagnostics)
+            opt.zero_grad(set_to_none=True);loss.backward()
+            norms.append(float(torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)));opt.step()
+            for n,v in parts.items():sums[n]=sums.get(n,0.)+len(idx)*float(v.detach())
+        history.append(dict(epoch=epoch,losses={n:v/len(bank) for n,v in sums.items()},max_gradient_norm=max(norms)))
+        c.write(folder/'history.json',history)
+        if epoch in (1,5,15,25):recipe.emit('RELIABLE_TEACHER',history[-1])
+    model.eval();keys=recipe.teacher_bank(model,fit)
+    torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=x.SEEDS[0],epoch=25),folder/'teacher.pt')
+    c.save(folder/'keys.npz',keys=keys.cpu().numpy())
+    return keys
+
+
+def keys_path(out,cfg):
+    return (out/'teacher_reliable/keys.npz') if cfg.get('teacher')=='reliable' else SOURCE/'teacher25/keys.npz'
 
 
 def row_pd(p, y):
@@ -259,6 +313,7 @@ def run(args):
     ctx,fit,bags,episode=x.load(SOURCE)
     reliability(bags,fit,args.out)
     keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
+    base_keys=keys
     fit['shift']=x.tensor(ctx['shifts']['fit'])
     ft=c.load(SOURCE/'truth/fit.npz');np.testing.assert_array_equal(ft['perts'],ctx['perts']['fit'])
     fit['global_truth']=x.tensor(ft['historical'].astype(np.float32))
@@ -273,9 +328,11 @@ def run(args):
     expected=c.panel.pearson_delta(test.cpu().numpy(),fit['global_truth'][idx].cpu().numpy())
     assert abs(float(row_pd(test,fit['global_truth'][idx]).mean())-expected)<1e-6
     del probe,a,ap,z,zp;gc.collect()
+    reliable_keys=train_reliable_teacher(args,fit,bags) if any(ARMS[a].get('teacher')=='reliable' for a in args.arms) else None
     rows=[]
     for arm in args.arms:
         cfg=ARMS[arm].copy()
+        keys=reliable_keys if cfg.get('teacher')=='reliable' else base_keys
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=model_for(seed,cfg,fit);opt=b.optimizer(model,True)
@@ -330,6 +387,7 @@ def run(args):
             predictions=recipe.predict(model,ctx,keys)
             for s in x.SPLITS:c.save(folder/f'{s}.npz',**predictions[s])
             row=dict(arm=arm,seed=seed,configuration=cfg,checkpoint_sha256=c.base.sha(folder/'model.pt'),
+                teacher_keys_sha256=c.base.sha(keys_path(args.out,cfg)),
                 prediction_sha256={s:c.base.sha(folder/f'{s}.npz') for s in x.SPLITS},**scores(folder,predictions,seed,definitions))
             c.write(folder/'result.json',row);rows.append(row);c.write(args.out/'results.json',rows)
             recipe.emit('RESULT',row)
@@ -350,6 +408,7 @@ def calibrate(args):
     decoder=x.tensor(ctx['decoder'])
     for folder in folders:
         ref=c.panel.read_json(folder/'result.json');assert c.base.sha(folder/'model.pt')==ref['checkpoint_sha256']
+        keys=x.tensor(c.load(keys_path(args.out,ref['configuration']))['keys'])
         model=model_for(ref['seed'],ref['configuration'],fit)
         model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
         preds=recipe.predict(model,ctx,keys)
@@ -389,9 +448,16 @@ def verify(args):
     refs=c.panel.read_json(args.out/'input_references.json')['files']
     for path,sha in refs.items():assert c.base.sha(Path(path))==sha,path
     rows=c.panel.read_json(args.out/'results.json')
+    if (args.out/'teacher_reliable/teacher.pt').exists():
+        _,tf,tb,_=x.load(SOURCE);teacher=recipe.FilmTeacher(tb)
+        teacher.load_state_dict(torch.load(args.out/'teacher_reliable/teacher.pt',map_location='cpu',weights_only=True)['state_dict']);teacher.eval()
+        np.testing.assert_array_equal(recipe.teacher_bank(teacher,tf).cpu().numpy(),c.load(args.out/'teacher_reliable/keys.npz')['keys'])
+        del teacher,tf,tb;gc.collect();torch.cuda.empty_cache()
     for row in rows:
         folder=args.out/row['arm']/f"s{row['seed']}"
         assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
+        kp=keys_path(args.out,row['configuration']);assert c.base.sha(kp)==row['teacher_keys_sha256']
+        keys=x.tensor(c.load(kp)['keys'])
         model=model_for(row['seed'],row['configuration'],fit)
         model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict'])
         predictions=recipe.predict(model,ctx,keys)

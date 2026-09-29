@@ -7,7 +7,7 @@ on:
     inputs:
       arms:
         description: Space-separated registered arms
-        default: gene02_kl1 gene02_kl02_raw08 gene02_raw3
+        default: gene02_mse01 gene02_reliable_mse01 gene02_alltext gene02_reliable_alltext gene02_reliable_teacher
         required: true
       seeds:
         description: Space-separated student seeds
@@ -28,7 +28,7 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      ARMS: ${{ inputs.arms || 'gene02_kl1 gene02_kl02_raw08 gene02_raw3' }}
+      ARMS: ${{ inputs.arms || 'gene02_mse01 gene02_reliable_mse01 gene02_alltext gene02_reliable_alltext gene02_reliable_teacher' }}
       SEEDS: ${{ inputs.seeds || '123460' }}
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -39,6 +39,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/direct_mil_expanded_recovery.py .github/workflows/direct-mil-expanded-recovery.yml "$OUT/code/"
+          cp src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS 2>&1 | tee "$OUT/training.log"
       - name: Fresh process replay
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
