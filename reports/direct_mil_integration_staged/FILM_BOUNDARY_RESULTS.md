@@ -1,5 +1,9 @@
 # Restricted Family64+Control64 FiLM: small HOLD gain, lower TUNE
 
+**Latest decision:** the user subsequently restored and froze full240 FiLM.
+[Authoritative final baseline](FULL240_FINAL_BASELINE_LOCK.md).
+Earlier decisions below are preserved as history.
+
 **Subsequent user decision (2026-09-29):** restricted FiLM is now the frozen
 baseline by explicit instruction, overriding the original near-tie rule.
 [Baseline lock and explanation of the previous three-seed mean](RESTRICTED_FILM_BASELINE_LOCK.md).

@@ -1,5 +1,9 @@
 # Restricted FiLM baseline lock
 
+**Latest decision:** the user subsequently restored and froze full240 FiLM.
+[Authoritative final baseline](FULL240_FINAL_BASELINE_LOCK.md).
+Earlier decisions below are preserved as history.
+
 The user explicitly promoted restricted Family64+Control64 FiLM on 2026-09-29,
 superseding the earlier near-tie selection. The canonical go-forward pointer now
 resolves to this checkpoint. No additional training or calibration was run.
