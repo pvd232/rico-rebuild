@@ -19,7 +19,7 @@ from rico.experiments import direct_mil_expanded_recovery as r
 x,c,stage,recipe=r.x,r.c,r.stage,r.recipe
 TEACHERS=stage.ROOT/'direct_mil_expanded_recovery/36568073820-1'
 POLICY=dict(temperature_multiplier=.975,response_gain=2.,shift_ridge=100.)
-MODES=('fixed192','fixed_train_all_keys','resample192','all')
+MODES=('fixed192','fixed_train_all_keys','resample192','all','farthest192','diverse192')
 BASE_RELIABILITY=r.reliability
 
 
@@ -31,6 +31,7 @@ class CellPool:
             lookup={v:j+a for j,v in enumerate(self.data['cell_ids'][a:z])}
             self.original.append(np.array([lookup[v] for v in bags['cell_ids'][i,bags['masks'][i]]]))
         self.seen=np.zeros(len(self.values),np.int32)
+        self.geometry=None;self.farthest={};self.strata={}
 
     def use_full_statistics(self):
         # Undo only the old cell normalizer, preserving the frozen response frame.
@@ -41,6 +42,20 @@ class CellPool:
 
     def indices(self,i,mode,epoch=0):
         a,z=self.offsets[i:i+2];n=z-a
+        if n>192 and mode in ('farthest192','diverse192'):
+            self.response_geometry(i)
+            if mode=='farthest192':return self.farthest[i]
+            groups=self.strata[i];quota=np.zeros(len(groups),np.int64)
+            for _ in range(192):
+                eligible=[j for j,g in enumerate(groups) if quota[j]<len(g)]
+                j=min(eligible,key=lambda j:(quota[j],j));quota[j]+=1
+            chosen=[]
+            for j,(group,k) in enumerate(zip(groups,quota)):
+                cycle=math.ceil(len(group)/int(k))
+                rng=np.random.default_rng(np.random.SeedSequence([self.seed,i,j,epoch//cycle,859]))
+                order=rng.permutation(group);start=(epoch%cycle)*int(k)
+                chosen.append(order[(start+np.arange(k))%len(group)])
+            return np.sort(np.concatenate(chosen))
         if mode=='fixed192':return self.original[i]
         if mode=='resample192' and n>192:
             cycle=math.ceil(n/192);g=np.random.default_rng(np.random.SeedSequence([self.seed,i,epoch//cycle,771]))
@@ -51,6 +66,35 @@ class CellPool:
             order=np.random.default_rng(np.random.SeedSequence([self.seed,i,117])).permutation(n)
             return np.sort(order[::2] if mode=='halfA' else order[1::2])+a
         return np.arange(a,z)
+
+    def response_geometry(self,i):
+        if self.geometry is None:
+            d=self.data
+            raw=(d['values'].astype(np.float64)*d['normalizer_std']+d['normalizer_mean'])*d['new_std']+d['new_mean']
+            # Matched control is the zero origin; axes use all-FIT cell SD.
+            self.geometry=(raw/raw.std(0,keepdims=True).clip(1e-6)).astype(np.float32)
+        if i in self.farthest:return
+        a,z=self.offsets[i:i+2];values=self.geometry[a:z];n=len(values)
+        radius=np.square(values-values.mean(0)).sum(1)
+        self.farthest[i]=np.sort(np.argsort(-radius,kind='stable')[:min(192,n)]+a)
+        magnitude=np.linalg.norm(values,axis=1);direction=values/magnitude[:,None].clip(1e-8)
+        rank=np.empty(n,np.int64);rank[np.argsort(magnitude,kind='stable')]=np.arange(n)
+        quartile=np.minimum(3,4*rank//n)
+        # Four spherical clusters, deterministic seeded k-means++ initialization.
+        rng=np.random.default_rng(np.random.SeedSequence([self.seed,i,1931]))
+        centers=[direction[int(rng.integers(n))]]
+        for _ in range(3):
+            distance=np.maximum(0,1-(direction@np.array(centers).T).max(1))
+            j=int(rng.choice(n,p=distance/distance.sum())) if distance.sum()>1e-8 else int(rng.integers(n))
+            centers.append(direction[j])
+        centers=np.array(centers)
+        for _ in range(12):
+            labels=(direction@centers.T).argmax(1)
+            for j in range(4):
+                if np.any(labels==j):
+                    center=direction[labels==j].mean(0);centers[j]=center/max(float(np.linalg.norm(center)),1e-8)
+        labels=(direction@centers.T).argmax(1)+4*quartile
+        self.strata[i]=[np.flatnonzero(labels==j)+a for j in range(16) if np.any(labels==j)]
 
     def view(self,idx,mode,epoch=0,track=False):
         rows=[self.indices(int(i),mode,epoch) for i in idx];width=max(map(len,rows))
@@ -176,7 +220,7 @@ def prepare(args):
 def train_teacher(args,fit,bags,mode,seed):
     kind=mode.removeprefix('cell_');folder=args.out/r.teacher_name(mode,seed);folder.mkdir()
     pool=ACTIVE_POOL;pool.seen[:]=0
-    if args.cell_teacher_cache:
+    if args.cell_teacher_cache and (args.cell_teacher_cache/r.teacher_name(mode,seed)/'cell_contract.json').exists():
         parent=args.cell_teacher_cache
         assert c.panel.read_json(parent/'runner_verification.json')['verified']
         contract=c.panel.read_json(parent/r.teacher_name(mode,seed)/'cell_contract.json')
@@ -199,7 +243,7 @@ def train_teacher(args,fit,bags,mode,seed):
         c.write(folder/'source_teacher.json',dict(files=refs,teacher_seed=seed))
         shutil.copy2(src,folder/'teacher.pt')
     else:
-        assert kind in ('resample192','all')
+        assert kind in ('resample192','all','farthest192','diverse192')
         refs={};oldkeys=x.tensor(c.load(x.cloud_file(TEACHERS,r.teacher_name('gene',seed)+'/keys.npz',refs,'cloud_results.ref.json'))['keys'])
         execution_parity(model,fit,pool,oldkeys,coords,folder)
         opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
@@ -235,7 +279,8 @@ def train_teacher(args,fit,bags,mode,seed):
                 coverage=float((pool.seen>0).mean()),maximum_exposures=int(pool.seen.max()))
             history.append(row);c.write(folder/'history.json',history);c.write(folder/'diagnostics.json',diags)
             if epoch in (1,5,15,25):recipe.emit('CELL_TEACHER_EPOCH',dict(mode=kind,**row))
-        assert np.all(pool.seen>0),'Some FIT cells never contributed to teacher training'
+        if kind in ('resample192','all'):
+            assert np.all(pool.seen>0),'Some FIT cells never contributed to teacher training'
         c.save(folder/'training_cell_exposure.npz',cell_ids=pool.data['cell_ids'],exposures=pool.seen)
         torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=seed,epoch=25,mode=mode),folder/'teacher.pt')
     model.eval();key_mode='fixed192' if kind=='fixed192' else 'all'
@@ -258,6 +303,34 @@ def train_teacher(args,fit,bags,mode,seed):
 
 def register():
     for mode in MODES:r.ARMS['mean_cells_'+mode]=dict(r.MEAN_BASE,family_noise=.6,teacher='cell_'+mode)
+
+
+def sampling_diagnostics(args,pool):
+    affected=np.flatnonzero(pool.counts>192);records={}
+    for arm in args.arms:
+        mode=arm.removeprefix('mean_cells_');rows=[]
+        for i in affected:
+            pool.response_geometry(int(i));a,z=pool.offsets[i:i+2];full=pool.geometry[a:z]
+            mean=full.mean(0);scatter=np.square(full-mean).sum(1).mean()
+            groups=pool.strata[int(i)];counts=np.array([len(g) for g in groups]);proportion=counts/counts.sum()
+            for epoch in (0,12,24):
+                ids=pool.indices(int(i),mode,epoch);selected=pool.geometry[ids];mu=selected.mean(0)
+                mag=np.linalg.norm(selected,axis=1);direction=selected/mag[:,None].clip(1e-8)
+                sampled=np.array([np.isin(ids,g).sum() for g in groups],float)/len(ids)
+                paircos=(np.square(direction.sum(0)).sum()-len(ids))/(len(ids)*(len(ids)-1))
+                rows.append(dict(perturbation=str(pool.data['perts'][i]),epoch=epoch+1,N=int(pool.counts[i]),
+                    mean_shift_over_cell_SD=float(np.linalg.norm(mu-mean)/max(float(np.sqrt(scatter)),1e-8)),
+                    mean_response_cosine=float(np.dot(mu,mean)/max(float(np.linalg.norm(mu)*np.linalg.norm(mean)),1e-8)),
+                    magnitude_ratio=float(mag.mean()/max(float(np.linalg.norm(full,axis=1).mean()),1e-8)),
+                    response_dispersion_ratio=float(np.square(selected-mu).sum(1).mean()/max(float(scatter),1e-8)),
+                    directional_diversity=float(1-paircos),
+                    stratum_total_variation=float(abs(sampled-proportion).sum()/2)))
+        summary={key:float(np.mean([row[key] for row in rows])) for key in rows[0] if key not in ('perturbation','epoch','N')}
+        exposure=c.load(args.out/r.teacher_name('cell_'+mode)/'training_cell_exposure.npz')['exposures']
+        summary.update(affected_perturbations=len(affected),training_cell_coverage=float((exposure>0).mean()),
+            affected_cell_coverage=float(np.concatenate([exposure[pool.offsets[i]:pool.offsets[i+1]]>0 for i in affected]).mean()))
+        records[mode]=summary;c.write(args.out/r.teacher_name('cell_'+mode)/'sampling_profiles.json',rows)
+    c.write(args.out/'sampling_diagnostics.json',records);recipe.emit('SAMPLING_DIAGNOSTICS',records)
 
 
 def load_pool(args):
@@ -311,14 +384,18 @@ def run(args):
     register();ACTIVE_POOL,refs=load_pool(args)
     args.teacher_cache=None;r.train_reliable_teacher=train_teacher
     if args.full_cell_statistics:
-        assert all(a in ('mean_cells_all','mean_cells_resample192') for a in args.arms)
+        assert all(a in ('mean_cells_all','mean_cells_resample192','mean_cells_farthest192','mean_cells_diverse192') for a in args.arms)
         r.reliability=full_reliability
     # Preserve the existing student loop, objective, seed ordering, diagnostics and hiding.
     r.run(args)
+    if any(a in ('mean_cells_farthest192','mean_cells_diverse192') for a in args.arms):sampling_diagnostics(args,ACTIVE_POOL)
     c.write(args.out/'cell_source_references.json',refs)
     c.write(args.out/'cell_protocol.json',dict(cell_cache=str(args.cell_cache),arms=args.arms,student_seeds=args.seeds,teacher_seed=123460,
         teacher_epochs=25,student_epochs=16,policy=POLICY,Family64_noise=.6,
-        sampling='Random-permutation rotating windows, no repeats within a bag; complete population coverage within ceil(N/192) epochs',
+        sampling=dict(resample192='Rotating random windows; complete coverage within ceil(N/192) epochs',
+            farthest192='192 greatest distances from own perturbation mean in all-FIT-SD scaled response64; fixed subset',
+            diverse192='Four response magnitude rank-quartiles crossed with four spherical direction clusters; balanced without-duplicate rotating views',
+            all='All eligible FIT cells'),
         augmentation='Real-cell resampling; no synthetic gene expression or Gaussian cell noise',
         attention='Full within-bag self-attention; memory management splits perturbations, not cells',
         inference='All FIT cells for all uncapped variants, a single forward teacher representation per perturbation',
