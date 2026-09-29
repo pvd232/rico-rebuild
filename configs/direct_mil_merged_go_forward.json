@@ -1,11 +1,17 @@
 {
-  "schema": "rico.direct_mil.merged_baseline_pointer.v1",
-  "baseline_id": "direct_mil_merged_teacher25_H0p3_student16",
-  "frozen_receipt": "configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json",
-  "receipt_sha256": "0d75a7bf4087e7ad5039a99fd5c84c6b50afb83be753112cb7e2f959e44b7828",
-  "canonical_HOLD": 0.5907602484196287,
-  "canonical_TUNE": 0.36663203299193164,
-  "selection": "User-approved, HOLD-informed development baseline",
+  "baseline_id": "direct_mil_balanced304_pre_teacher25_student16",
+  "canonical_HOLD": 0.5901421284129432,
+  "canonical_TUNE": 0.3666266062642814,
+  "deployed_service": false,
+  "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+  "grouped_ridge_retained": true,
+  "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
   "recipe_frozen": true,
-  "deployed_service": false
+  "schema": "rico.direct_mil.merged_baseline_pointer.v1",
+  "selection": "User-approved, HOLD-informed development baseline; formulation selected on TUNE before its HOLD scoring",
+  "supersedes": {
+    "frozen_receipt": "configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json",
+    "receipt_sha256": "0d75a7bf4087e7ad5039a99fd5c84c6b50afb83be753112cb7e2f959e44b7828"
+  },
+  "training_scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen"
 }

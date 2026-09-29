@@ -1,0 +1,56 @@
+{
+  "baseline_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+  "baseline_receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
+  "candidate_receipt_sha256": "583677e366bd27de616ea7596d7874e56baa9754229211c4f8f91bfc7de57e85",
+  "go_forward_pointer": "configs/direct_mil_merged_go_forward.json",
+  "go_forward_pointer_sha256": "810ccad8fe761438b5cf5e28456512ce4ad2710e4445e71513aa484a0beefdbb",
+  "model_sha256": "2843bd9fcab150b1c21c2daba8142a8a323e3fc5ac1b15640007d4efbe921197",
+  "no_new_training": true,
+  "predictions": {
+    "fit": "96d4f33d25792904c99f8f50716d9462cdda84d57ca35be6fc6fb8fd82756138",
+    "hold": "7739859a5452c68dc28e3bd23f1d420845a0f94ebcad1a68fdbcc8cb85033ab4",
+    "tune": "eb0199b5d5ad617eb4ec61ba15f5fff41bbff8319f6615d3aca629e98b43b351"
+  },
+  "previous_baseline_receipt_preserved": true,
+  "prior_numerical_verification": {
+    "all176_retained": true,
+    "checkpoints_replayed": 5,
+    "frozen_screen_core_exact": true,
+    "prediction_replay_max_error": 0.0,
+    "selected_fresh_retrains": 1,
+    "selection_frozen_before_joint_and_HOLD": true,
+    "source_hashes_unchanged": true,
+    "verified": true
+  },
+  "training_boundary": {
+    "biological_feature_width": 176,
+    "fixed": [
+      "FIT-fitted grouped ridge producing Family64 from gene-family/CORUM/GO priors",
+      "cached interaction112 and GenePT source features",
+      "teacher25 and FIT donor keys",
+      "control-state model and gene-shift ridge",
+      "response coefficients/basis/decoder and donor values"
+    ],
+    "gradients_reach_grouped_ridge": false,
+    "grouped_ridge_removed": false,
+    "removed": "Separate downstream H176-to64 scorer projection, its Family-preferring anchor and optimizer group",
+    "scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen",
+    "teacher_student_joint_updates": false,
+    "trainable": [
+      "student FFN and response query",
+      "spectral graph input/message/mix parameters",
+      "unknown-node GenePT64-to64 projection",
+      "shared W304 metric",
+      "one biological log-scale ratio",
+      "retrieval temperature"
+    ],
+    "training_only_ridge_auxiliary": {
+      "name": "VarPro affine reconstruction",
+      "present": true,
+      "ridge": 0.01,
+      "solve": "Exact ridge optimum recomputed; default no-grad solve with envelope gradient through student queries",
+      "student_gradient_live": true
+    }
+  },
+  "verified": true
+}
