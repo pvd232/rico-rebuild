@@ -77,13 +77,15 @@ def record(out,model,ctx,teacher,seed,epoch,temp,weight,train_temp,train_weight,
     c.write(folder/'metrics_before_HOLD.json',row)
     print('RETUNE_FROZEN',arm,row['tune_PD'],flush=True);return row
 
-def train_curve(out,teacher,temp,weight,epochs,phase,scorer_cross=False,identity_weight=1.,metric_lr_multiplier=1.):
+def train_curve(out,teacher,temp,weight,epochs,phase,scorer_cross=False,identity_weight=1.,metric_lr_multiplier=1.,decay_after=None):
     rows=[]
     for seed in SEEDS:
         c.base.seed_all(seed);ctx=context(out,teacher);model=f.initialize(ROOT,seed)
         opt=torch.optim.AdamW([{'params':model.student.parameters(),'lr':c.base.LR},{'params':model.metric.parameters(),'lr':c.base.LR*metric_lr_multiplier}],lr=c.base.LR,weight_decay=c.base.WD,fused=True);gen=torch.Generator(device='cuda').manual_seed(seed+29);history=[]
         spec={'temperature':temp,'family_weight':weight}
         for epoch in range(1,max(epochs)+1):
+            if decay_after is not None and epoch==decay_after+1:
+                for group in opt.param_groups:group["lr"]*=.3
             model.train();order=torch.randperm(d.NF,generator=gen,device='cuda')
             for start in range(0,d.NF,c.base.BATCH):
                 terms=c.a.learning.terms(model,ctx,'fit',spec,order[start:start+c.base.BATCH]);loss=terms[0]+(identity_weight-1.)*terms[3]+model.anchor_loss();assert torch.isfinite(loss)
