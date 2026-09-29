@@ -120,6 +120,7 @@ def run(args):
         selection_sha256=selection_sha,baseline_pointer_changed=False))
     recipe.emit('READOUT_RESULT',c.panel.read_json(args.out/'summary.json'))
     export(args,row,path,ctx,keys,control,winner)
+    export_frozen_baseline(args,row,ctx,states[10000.])
 
 
 def export(args,row,path,ctx,keys,control,winner):
@@ -171,6 +172,25 @@ CUDA/library versions are not claimed bitwise equivalent.
         files={p.name:c.base.sha(p) for p in sorted(folder.iterdir()) if p.is_file()}))
 
 
+def export_frozen_baseline(args,row,ctx,beta):
+    # This experiment selected the already-frozen16 checkpoint; share immutable
+    # core/scorer/catalog bytes while preserving its original gain/shift readout.
+    assert row['checkpoint_sha256']==c.base.sha(v.BASE_MODEL)
+    source=args.out/'bundle';folder=args.out/'frozen_baseline_bundle';folder.mkdir()
+    for name in ('core.ts','scorer.pt','catalog.npz','predict.py','parent_baseline.json','README.md'):
+        os.link(source/name,folder/name)
+    c.save(folder/'readout.npz',decoder=ctx['decoder'],shift_beta=beta,
+        **{'shift_'+s:ctx['shifts'][s] for s in stage.SPLITS})
+    provenance=c.panel.read_json(source/'provenance.json')
+    provenance['calibration']=dict(gain=1.,shift_ridge=10000.,selection='Existing user-frozen baseline, unchanged')
+    c.write(folder/'provenance.json',provenance)
+    manifest=c.panel.read_json(source/'manifest.json')
+    manifest.update(response_gain=1.,control_shift_ridge=10000.,
+        status='User-frozen canonical C16; no calibration applied',
+        files={p.name:c.base.sha(p) for p in sorted(folder.iterdir()) if p.is_file()})
+    c.write(folder/'manifest.json',manifest)
+
+
 def verify(args):
     row,path=chosen(); protocol=c.panel.read_json(args.out/'protocol.json')
     for name,digest in protocol['source_hashes'].items(): assert c.base.sha(Path(name))==digest
@@ -186,6 +206,11 @@ def verify(args):
         for k,value in expected.items():
             np.testing.assert_array_equal(actual[k],value)
         errors[s]=0.
+    frozen_predictor=module.CatalogPredictor(args.out/'frozen_baseline_bundle')
+    for s in stage.SPLITS:
+        actual=frozen_predictor.predict(s)
+        for k,value in c.load(v.BASE_MODEL.parent/f'{s}.npz').items():
+            np.testing.assert_array_equal(actual[k],value)
     # Replay every readout-grid score using saved input predictions and FIT refits.
     ctx,fit,keys,episode=previous.load(); x,y,controls,hashes=shift_inputs(ctx)
     assert hashes==protocol['source_hashes']
@@ -199,6 +224,7 @@ def verify(args):
     c.write(args.out/'runner_verification.json',dict(verified=True,portable_bundle_prediction_errors=errors,
         standalone_runtime_imports_only_numpy_torch_stdlib=True,all15_readout_scores_exact=True,
         original_shift10000_replayed_exact=True,source_hashes_unchanged=True,TUNE_selection_frozen_before_HOLD=True,
+        frozen_baseline_bundle_prediction_error=0.,
         baseline_pointer_changed=False,service_deployed=False))
     recipe.emit('BUNDLE_VERIFIED',dict(prediction_errors=errors))
 
