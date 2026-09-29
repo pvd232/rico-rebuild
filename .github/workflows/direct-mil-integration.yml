@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   sprint:
-    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 20
     env:
       PYTHONPATH: ${{ github.workspace }}/src
@@ -23,14 +23,23 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
       - name: Verify pinned inputs and device
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_integration_audit.py
+      - name: Train one integrated teacher and student
+        run: timeout 720 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration run --out "$OUT"
+      - name: Replay the serving bundle in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration verify --out "$OUT"
+      - name: Persist verified candidate
+        run: /home/machina/rico/.venv/bin/python -u tools/publish_direct_mil_integration.py --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: direct-mil-integration-${{ github.run_id }}
-          path: /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/audit.json
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/audit.json
+            ${{ env.OUT }}/*.json
