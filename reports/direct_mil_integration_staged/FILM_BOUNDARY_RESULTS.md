@@ -1,5 +1,10 @@
 # Restricted Family64+Control64 FiLM: small HOLD gain, lower TUNE
 
+**Subsequent user decision (2026-09-29):** restricted FiLM is now the frozen
+baseline by explicit instruction, overriding the original near-tie rule.
+[Baseline lock and explanation of the previous three-seed mean](RESTRICTED_FILM_BASELINE_LOCK.md).
+The original experiment selection below is preserved as history.
+
 Restricting the teacher's multiplicative FiLM input to Family64+Control64
 achieves canonical HOLD0.590306112, an increase of0.000163984. TUNE declines by
 0.000461492. This is outside the declared0.00001 near-tie band, so the recorded

@@ -1,0 +1,429 @@
+{
+  "architecture": {
+    "GenePT": "FIT-preprocessed64, learned64->64 addition at unknown graph nodes only",
+    "H_anchor_absent": true,
+    "H_parameter_absent": true,
+    "biological_identity_dim": 176,
+    "biological_projection": null,
+    "biological_scaling": {
+      "anchor": null,
+      "compression": false,
+      "family_interaction_amplitude_ratio": 8.056572914123535,
+      "form": "D(a)=diag(exp(a/2)*I64,exp(-a/2)*I112); normalize(D(a)x) before shared W304",
+      "initial_ratio": 1.0,
+      "learned_parameters": 1
+    },
+    "donors": 1427,
+    "ensembles": false,
+    "family_dim": 64,
+    "gene_dim": 5000,
+    "graph": "Original two-hop top4 spectral-PPI response-message operator; observed FIT clamps; query self-excluded top16 Family64 response fallback",
+    "interaction_dim": 112,
+    "predicted_control_dim": 64,
+    "scorer": "One shared W304 on normalize(response128) concatenated with normalize(D(a)*biological176), then unit normalize and cosine/learned temperature",
+    "scorer_dimension": 304,
+    "student": "Single normalized128D query, biological176 plus learned graph64",
+    "target_coefficient_dim": 210,
+    "teacher_additive_dim": 240,
+    "teacher_additive_features": [
+      "Family64",
+      "interaction112",
+      "Control64"
+    ],
+    "teacher_attention_heads": 4,
+    "teacher_cell_cap": 192,
+    "teacher_cell_input_dim": 64,
+    "teacher_condition_dim": 240,
+    "teacher_conditioning": "Before cell self-attention/pooling: multiplicative FiLM on Family64+Control64 only; additive path on Family64+interaction112+Control64",
+    "teacher_gamma_dim": 128,
+    "teacher_gamma_features": [
+      "Family64",
+      "Control64"
+    ],
+    "teacher_key_dim": 128
+  },
+  "artifacts": {
+    "fit_prediction": {
+      "path": "experiments/direct_mil_press_graph/36556922999/restricted/arms/s123460/epoch16/fit.npz",
+      "sha256": "811f696e78bd52a44c5044c1b58a836a9c6ffd16cc164b43e86ddafa53bb6dfb",
+      "snapshot": "trained_restricted_film"
+    },
+    "hold_prediction": {
+      "path": "experiments/direct_mil_press_graph/36556922999/restricted/arms/s123460/epoch16/hold.npz",
+      "sha256": "c77f7d55ed5c744d950c686e96ae10cd33701189222534241c145b90097aeeec",
+      "snapshot": "trained_restricted_film"
+    },
+    "student": {
+      "path": "experiments/direct_mil_press_graph/36556922999/restricted/arms/s123460/epoch16/model.pt",
+      "sha256": "016383395347a1e70bb8f018227f1413300944c95f153bf8bce4b54eb8cddafd",
+      "snapshot": "trained_restricted_film"
+    },
+    "teacher": {
+      "path": "experiments/direct_mil_press_graph/36556922999/teacher25/teacher.pt",
+      "sha256": "5c34142eacc88f4b357b39d6f3ffafb5a5a2c307733bd781de477c8c9228e555",
+      "snapshot": "trained_restricted_film"
+    },
+    "teacher_keys": {
+      "path": "experiments/direct_mil_press_graph/36556922999/teacher25/keys.npz",
+      "sha256": "07e6e33b59f2c91ede083a72c53b23cb437792f66f338e93ff9a73d65a43d441",
+      "snapshot": "trained_restricted_film"
+    },
+    "tune_prediction": {
+      "path": "experiments/direct_mil_press_graph/36556922999/restricted/arms/s123460/epoch16/tune.npz",
+      "sha256": "bce91470e2baf79936e3b5fb07d74eb516fdccf1c682c03e19c10b3d45139055",
+      "snapshot": "trained_restricted_film"
+    }
+  },
+  "baseline_id": "direct_mil_balanced304_restricted_film_teacher25_student16",
+  "canonical_HOLD": 0.5903061120551993,
+  "canonical_TUNE": 0.3661651138618522,
+  "comparator": {
+    "HOLD_PD": 0.5901421284129432,
+    "TUNE_PD": 0.3666266062642814,
+    "receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+    "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87"
+  },
+  "date": "2026-09-29",
+  "delta_HOLD_vs_previous_baseline": 0.00016398364225611584,
+  "delta_TUNE_vs_previous_baseline": -0.00046149240242920886,
+  "freeze": {
+    "additional_training": false,
+    "candidate_receipt": "configs/direct_mil_film_boundary_candidate_2026-09-29.json",
+    "candidate_receipt_sha256": "a1c901aeb45d31419f951ead1edd87a4e6fd9c20154527469a4bb00ec472fab5",
+    "checkpoint_unchanged": true,
+    "independent_test": false,
+    "predictions_unchanged": true,
+    "previous_go_forward": {
+      "baseline_id": "direct_mil_balanced304_pre_teacher25_student16",
+      "canonical_HOLD": 0.5901421284129432,
+      "canonical_TUNE": 0.3666266062642814,
+      "deployed_service": false,
+      "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+      "grouped_ridge_retained": true,
+      "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
+      "recipe_frozen": true,
+      "schema": "rico.direct_mil.merged_baseline_pointer.v1",
+      "selection": "User-approved, HOLD-informed development baseline; formulation selected on TUNE before its HOLD scoring",
+      "supersedes": {
+        "frozen_receipt": "configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json",
+        "receipt_sha256": "0d75a7bf4087e7ad5039a99fd5c84c6b50afb83be753112cb7e2f959e44b7828"
+      },
+      "training_scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen"
+    },
+    "user_authorization": "User: and make this the baseline (2026-09-29 America/New_York)",
+    "verified_results_commit": "ca18ea3a71ca69f7f34f184cf5549d9dfb1877a0"
+  },
+  "github_run_id": "36556922999",
+  "historical_seed_reference": {
+    "HOLD_PD": [
+      0.5901421284129432,
+      0.5923696944674782,
+      0.5907296294212931
+    ],
+    "HOLD_mean": 0.5910804841005716,
+    "TUNE_mean": 0.36635698109495474,
+    "applies_to": "Previous full240 FiLM teacher; three student seeds with one fixed teacher",
+    "applies_to_restricted_film": false,
+    "is_ensemble": false,
+    "report": "reports/direct_mil_integration_staged/BALANCED_VALIDATION_RESULTS.md",
+    "student_seeds": [
+      123460,
+      123461,
+      123462
+    ]
+  },
+  "population": {
+    "FIT_cells": 202537,
+    "cell_normalization": "Valid sampled FIT cell moments only; padding/TUNE/HOLD excluded",
+    "controls": "Current QC controls",
+    "controls_count": 10576,
+    "sampled_valid_FIT_teacher_cells": 172232,
+    "splits": {
+      "FIT": 1427,
+      "HOLD": 273,
+      "TUNE": 357
+    },
+    "treated": "Restored historical treated pool"
+  },
+  "readout": {
+    "control_shift_ridge": 10000,
+    "formula": "coefficients @ aligned_decoder.T + fixed_control_shift",
+    "learned_temperature": 0.11385814845561981,
+    "response_gain": 1.0
+  },
+  "report": "reports/direct_mil_integration_staged/RESTRICTED_FILM_BASELINE_LOCK.md",
+  "runtime": {
+    "checkpoint_state_key": "state_dict",
+    "deployed_service": false,
+    "factory_arm": "C_balance_pre",
+    "research_factory": "rico.experiments.direct_mil_balance_probes.model_for",
+    "scope": "Pinned catalog and upstream inputs; default warm=False constructs fresh architecture then load state_dict",
+    "standalone_bundle_status": "Previous exported full240 bundles remain archived; no restricted-FiLM standalone bundle exported by this promotion",
+    "student_class": "rico.domain.balanced_identity_metric.BalancedIdentityMetricStudent",
+    "teacher_class": "rico.experiments.direct_mil_film_boundary.FamilyControlFilmTeacher",
+    "teacher_keys_artifact": "teacher_keys",
+    "teacher_keys_must_match_selected_teacher": true
+  },
+  "schema": "rico.direct_mil.balanced304_baseline.v1",
+  "selection": {
+    "adoption": "User: and make this the baseline (2026-09-29 America/New_York)",
+    "independent_test": false,
+    "method": "Explicit user promotion after reviewing both TUNE and HOLD; supersedes the prior experiment near-tie selection",
+    "previous_rule_TUNE_tolerance": 1e-05,
+    "previous_rule_overridden_by_user": true,
+    "prior_HOLD_informed_design": true,
+    "score_lift_not_required_for_architecture_goal": true,
+    "selected_arm": "restricted128_film_C_balance_pre",
+    "single_seed": true
+  },
+  "snapshots": {
+    "aligned_inputs": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "d142c7ffd42023d5df73ca3dc6c493c3a6aa74e6680983cc45e5604ed4aecd7f",
+      "workspace": "rico_rebuild"
+    },
+    "initial_direct304": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "bf09032ea2c8fea4fb98b65a9c690a2df1717cbbcd8365599e10b01b7c5aa72a",
+      "workspace": "rico_rebuild"
+    },
+    "trained_balanced304": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "dc20f11face6e9e7651dbe0602e401e495cc6bd5e7b99089ae206fe370dc4eeb",
+      "workspace": "rico_rebuild"
+    },
+    "trained_direct304": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "ea3cbbb7920ef3931036e52c2165715a8be297b8775a3962bc7f950b85e810f2",
+      "workspace": "rico_rebuild"
+    },
+    "trained_model": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "f5033f59a47a98d75582f69bf67813b6acd13bff2d743afbe571470ad7a9cf97",
+      "workspace": "rico_rebuild"
+    },
+    "trained_restricted_film": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "eba93d1dfb868249c876d945ec4cfb52cccf5486e9225587b712f587f66c7788",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "source_commit": "96f55768a154ffc362557a9e09187e00c2633fca",
+  "status": "user_approved_frozen_development_baseline",
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher_epochs": 25,
+  "teacher_seed": 123460,
+  "training": {
+    "FIT_only": true,
+    "FIT_plus_TUNE_refit": false,
+    "donor_withholding": {
+      "fraction": 0.2,
+      "include_minibatch_queries": true,
+      "scope": [
+        "retrieval",
+        "observed_graph_clamps",
+        "KNN_fallback_survivors"
+      ]
+    },
+    "reconstruction_auxiliary": {
+      "intercept_penalized": false,
+      "ridge": 0.01,
+      "solve": "float64 exact full-FIT affine readout on ordinary graph",
+      "training_only": true
+    },
+    "student_loss": "Coefficient MSE +0.2 correlation +raw cosine1 +0.1 Gram/304 +VarPro0.1; no H anchor or gate penalty",
+    "student_optimizer": {
+      "W_and_temperature_weight_decay": 0.0,
+      "batch": 128,
+      "clip": 5.0,
+      "log_ratio_lr_multiplier": 30.0,
+      "log_ratio_weight_decay": 0.0,
+      "lr_epochs1_8": 0.001,
+      "lr_epochs9_16": 0.0003,
+      "shared_matrix_lr_multiplier": 0.3,
+      "student_weight_decay": 0.0001,
+      "temperature_lr_multiplier": 0.1,
+      "type": "AdamW"
+    },
+    "teacher_anchor": "Normalized FIT-standardized response SVD128; weight1 epochs1-5, fade to0.1 by15, hold0.1 epochs16-25",
+    "teacher_fitted_in_this_run": true,
+    "teacher_optimizer": {
+      "batch": 128,
+      "clip": 5.0,
+      "lr": 0.001,
+      "type": "AdamW",
+      "weight_decay": 0.0001
+    },
+    "teacher_student_joint_updates": false
+  },
+  "training_boundary": {
+    "biological_feature_width": 176,
+    "fixed": [
+      "FIT-fitted grouped ridge producing Family64 from gene-family/CORUM/GO priors",
+      "cached interaction112 and GenePT source features",
+      "teacher25 and FIT donor keys",
+      "control-state model and gene-shift ridge",
+      "response coefficients/basis/decoder and donor values"
+    ],
+    "gradients_reach_grouped_ridge": false,
+    "grouped_ridge_removed": false,
+    "removed": "Separate downstream H176-to64 scorer projection, its Family-preferring anchor and optimizer group",
+    "scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen",
+    "teacher_student_joint_updates": false,
+    "trainable": [
+      "student FFN and response query",
+      "spectral graph input/message/mix parameters",
+      "unknown-node GenePT64-to64 projection",
+      "shared W304 metric",
+      "one biological log-scale ratio",
+      "retrieval temperature"
+    ],
+    "training_only_ridge_auxiliary": {
+      "name": "VarPro affine reconstruction",
+      "present": true,
+      "ridge": 0.01,
+      "solve": "Exact ridge optimum recomputed; default no-grad solve with envelope gradient through student queries",
+      "student_gradient_live": true
+    }
+  },
+  "upstream_files": {
+    "active/aligned_teacher_inputs.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/aligned_teacher_inputs.npz",
+      "sha256": "e3feb5e6f63e94c9af6ab87798f4fc66065dff35dd90c7efcddccb38561b87d2",
+      "snapshot": "aligned_inputs"
+    },
+    "active/identities/full_population_aligned/identity.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/identities/full_population_aligned/identity.npz",
+      "sha256": "7aaaab4a9958c55633cda087e7f3a77b22d8dcd77f144b46d70a6bd3685e363a",
+      "snapshot": "aligned_inputs"
+    },
+    "active/identities/full_population_aligned/metadata.json": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/identities/full_population_aligned/metadata.json",
+      "sha256": "0b70bce68f9abc075a4c310209de39e4ad7ae90347e47eaf89531fbae390cdb9",
+      "snapshot": "aligned_inputs"
+    },
+    "active/identities/split_go_learned/identity.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/identities/split_go_learned/identity.npz",
+      "sha256": "7aaaab4a9958c55633cda087e7f3a77b22d8dcd77f144b46d70a6bd3685e363a",
+      "snapshot": "aligned_inputs"
+    },
+    "active/identities/split_go_learned/metadata.json": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/identities/split_go_learned/metadata.json",
+      "sha256": "0b70bce68f9abc075a4c310209de39e4ad7ae90347e47eaf89531fbae390cdb9",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/fixed/decoder.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/fixed/decoder.npz",
+      "sha256": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/fixed/response_targets.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/fixed/response_targets.npz",
+      "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/fixed/shifts.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/fixed/shifts.npz",
+      "sha256": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/labels/fit.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/labels/fit.npz",
+      "sha256": "f0e3aa5cb5ef09dd4be7b7a217c6146b9d0c01870e6355ea99a39ed17c59205f",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/labels/hold.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/labels/hold.npz",
+      "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3",
+      "snapshot": "aligned_inputs"
+    },
+    "active/parent/labels/tune.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/parent/labels/tune.npz",
+      "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161",
+      "snapshot": "aligned_inputs"
+    },
+    "active/results.json": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/results.json",
+      "sha256": "0cbec72f91b00caea0a03d6592c4ce95d0a4aa6be306930b462bde894054a4fd",
+      "snapshot": "aligned_inputs"
+    },
+    "active/teachers/full_population_aligned/keys.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/teachers/full_population_aligned/keys.npz",
+      "sha256": "dcf8789179286c06eb9429f4a0292532aa21296d50f0ab63fb74eebda4960d6a",
+      "snapshot": "aligned_inputs"
+    },
+    "active/teachers/full_population_aligned/metadata.json": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/teachers/full_population_aligned/metadata.json",
+      "sha256": "d87d17e852473ffb2b362a7dad2a01b069dc90fbb735b6a449e8bc3b43fd41a7",
+      "snapshot": "aligned_inputs"
+    },
+    "active/teachers/full_population_aligned/query.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/teachers/full_population_aligned/query.npz",
+      "sha256": "901a84b15d60e408580c8b9691ebcfbf0f4fc91ae4343a9b98c5f2b7c7d8e70b",
+      "snapshot": "aligned_inputs"
+    },
+    "active/teachers/full_population_aligned/teacher.pt": {
+      "path": "experiments/direct_mil_press_graph/36539661901/active/teachers/full_population_aligned/teacher.pt",
+      "sha256": "0725b65e7e709ee48a385b90388ecc02f8c4978e16aad800dd99389bde1d4584",
+      "snapshot": "aligned_inputs"
+    },
+    "anchor_projection.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/anchor_projection.npz",
+      "sha256": "bf12b649fa3c4d6b92002ee7229fefefffab4145a253ad658b16c4aab1eed988",
+      "snapshot": "aligned_inputs"
+    },
+    "control_identity.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/control_identity.npz",
+      "sha256": "59edbc46a8ed59eb298a0826c96c11aa92affb5b02306c7751aa5e1418d6af53",
+      "snapshot": "aligned_inputs"
+    },
+    "graph/graph_tensors.pt": {
+      "path": "experiments/direct_mil_press_graph/36539661901/graph/graph_tensors.pt",
+      "sha256": "7b9a89952bd0473e746f71383f4fb296169ae3e775476653ab965e73bbfcca41",
+      "snapshot": "aligned_inputs"
+    },
+    "graph/response_projection.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/graph/response_projection.npz",
+      "sha256": "2bfaebd01e34cdfc57ecf71f0045afef91267291a7292a521830ecce7dba52d7",
+      "snapshot": "aligned_inputs"
+    },
+    "graph/topology_and_donors.npz": {
+      "path": "experiments/direct_mil_press_graph/36539661901/graph/topology_and_donors.npz",
+      "sha256": "b403e607060530ad92e1a4e78f48f6aea2af2a466cdc1ce220709bfef3b94ddf",
+      "snapshot": "aligned_inputs"
+    },
+    "normalization_contract.json": {
+      "path": "experiments/direct_mil_press_graph/36539661901/normalization_contract.json",
+      "sha256": "f27ffa19ada08444efb6d0481280e85927310c71893d1026f8251f3fe849d07f",
+      "snapshot": "aligned_inputs"
+    }
+  },
+  "verification": {
+    "additive_interaction112_retained": true,
+    "gamma_interaction112_absent": true,
+    "prediction_replay_max_error": 0.0,
+    "source_hashes_unchanged": true,
+    "student_checkpoints_replayed": 2,
+    "teacher_key_replay_error": 0.0,
+    "verified": true
+  }
+}

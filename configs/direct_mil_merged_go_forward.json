@@ -1,17 +1,18 @@
 {
-  "baseline_id": "direct_mil_balanced304_pre_teacher25_student16",
-  "canonical_HOLD": 0.5901421284129432,
-  "canonical_TUNE": 0.3666266062642814,
+  "baseline_id": "direct_mil_balanced304_restricted_film_teacher25_student16",
+  "canonical_HOLD": 0.5903061120551993,
+  "canonical_TUNE": 0.3661651138618522,
   "deployed_service": false,
-  "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+  "frozen_receipt": "configs/frozen_direct_mil_restricted_film_baseline_2026-09-29.json",
   "grouped_ridge_retained": true,
-  "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
+  "inference_bundle_status": "Restricted-FiLM checkpoint and teacher keys frozen; prior full240 standalone bundles are not this baseline",
+  "receipt_sha256": "c9e94372b0253401812d72420d1a9542765df6a112fdc5ffc38e118d45cd62c8",
   "recipe_frozen": true,
   "schema": "rico.direct_mil.merged_baseline_pointer.v1",
-  "selection": "User-approved, HOLD-informed development baseline; formulation selected on TUNE before its HOLD scoring",
+  "selection": "Explicit user-approved, HOLD-informed promotion of restricted Family64+Control64 FiLM; prior TUNE tie rule superseded",
   "supersedes": {
-    "frozen_receipt": "configs/frozen_direct_mil_merged_calibrated_baseline_2026-09-29.json",
-    "receipt_sha256": "0d75a7bf4087e7ad5039a99fd5c84c6b50afb83be753112cb7e2f959e44b7828"
+    "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+    "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87"
   },
   "training_scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen"
 }
