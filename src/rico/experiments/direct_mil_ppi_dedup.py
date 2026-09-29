@@ -120,12 +120,12 @@ def prepare(args):
         'all_predictions_frozen_before_this_HOLD_evaluation':True,'population_contract':'historical_treated_current_controls_v1'})
 
 
-def train_teacher(out,mode,*,response_frame="current",teacher_inputs_path=None):
+def train_teacher(out,mode,*,response_frame="current",teacher_inputs_path=None,teacher_epochs=25):
     folder=out/'teachers'/mode;folder.mkdir(parents=True);ident=c.load(out/'identities'/mode/'identity.npz')
     if mode=='drop_append_diagnostic':
         source=out/'parent'/s.TEACHER
         for n in ('teacher.pt','keys.npz'):shutil.copyfile(source/n,folder/n)
-        c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':25});return
+        c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':teacher_epochs});return
     response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(teacher_inputs_path or out/'parent/archive/36304741914/teacher_inputs.npz');f=response[response_frame+'_fit'];width=ident['identity_fit'].shape[1]
     assert response_frame in ('current','rebuilt')
     bags=inp['old_bags' if response_frame=='current' else 'new_bags']
@@ -147,16 +147,16 @@ def train_teacher(out,mode,*,response_frame="current",teacher_inputs_path=None):
             if mode:self.observed_epoch+=1;self.capture_pending=True
             elif getattr(self,'capture_pending',False):
                 self.capture_pending=False
-                if self.observed_epoch==25:captured['state']={k:v.detach().cpu().clone() for k,v in self.state_dict().items()}
+                if self.observed_epoch==teacher_epochs:captured['state']={k:v.detach().cpu().clone() for k,v in self.state_dict().items()}
             return result
-    c.base.PrivilegedTeacher=Observed;c.base.TEACHER_EPOCHS=25
+    c.base.PrivilegedTeacher=Observed;c.base.TEACHER_EPOCHS=teacher_epochs
     try:_,_,metadata=c.base.teacher_bank(bundle,torch.device('cuda'))
     finally:c.base.PrivilegedTeacher=original;c.base.TEACHER_EPOCHS=old_epochs
-    torch.save({'state_dict':captured['state'],'epoch':25,'identity_width':width},folder/'teacher.pt')
+    torch.save({'state_dict':captured['state'],'epoch':teacher_epochs,'identity_width':width},folder/'teacher.pt')
     model=original(width,128).cuda();model.load_state_dict(captured['state']);model.eval()
     keys,_=c.tp.teacher_forward(model,{'family_fit':ident['identity_fit']},{'bags':bags,'masks':inp['masks']})
     c.save(folder/'keys.npz',keys=keys);c.save(folder/'query.npz',query=ident['identity_fit'])
-    c.write(folder/'metadata.json',{'identity_width':width,'epoch':25,'teacher_training_metadata':metadata,'state':'Exact epoch25, original routine FIT-best return ignored.','identity_sha256':s.array_sha(ident['identity_fit']),'checkpoint_sha256':c.base.sha(folder/'teacher.pt'),'keys_sha256':c.base.sha(folder/'keys.npz')})
+    c.write(folder/'metadata.json',{'identity_width':width,'epoch':teacher_epochs,'teacher_training_metadata':metadata,'state':f'Exact epoch{teacher_epochs}, original routine FIT-best return ignored.','identity_sha256':s.array_sha(ident['identity_fit']),'checkpoint_sha256':c.base.sha(folder/'teacher.pt'),'keys_sha256':c.base.sha(folder/'keys.npz')})
     print('DEDUP_TEACHER_DONE',mode,flush=True);del model;gc.collect();torch.cuda.empty_cache()
 
 
