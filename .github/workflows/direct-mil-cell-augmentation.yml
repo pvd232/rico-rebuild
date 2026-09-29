@@ -13,9 +13,9 @@ concurrency:
   group: direct-mil-crossfit-rico-l4
   cancel-in-progress: false
 jobs:
-  prepare:
+  sprint:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
@@ -23,6 +23,7 @@ jobs:
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/${{ github.run_id }}-${{ github.run_attempt }}
+      CELL_CACHE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36624919769-1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,12 +32,14 @@ jobs:
         run: |
           nvidia-smi --query-gpu=name,memory.free --format=csv
           df -h /home/machina/rico-controlstate-stopping-experiment
-      - name: Export complete FIT cell population and verify original inputs
+      - name: Matched teacher sampling and all-cell sprint
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/direct_mil_cell_augmentation.py src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation prepare --out "$OUT" 2>&1 | tee "$OUT/prepare.log"
-      - name: Archive verified cell cache
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation run --out "$OUT" --cell-cache "$CELL_CACHE" --seeds 123460 2>&1 | tee "$OUT/training.log"
+      - name: Replay teacher keys and student predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation verify --out "$OUT" --cell-cache "$CELL_CACHE"
+      - name: Archive verified results
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

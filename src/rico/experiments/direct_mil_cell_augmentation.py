@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
+import math
 import os
 import shutil
 import socket
@@ -10,10 +12,121 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 
 from rico.experiments import direct_mil_expanded_recovery as r
 
 x,c,stage,recipe=r.x,r.c,r.stage,r.recipe
+TEACHERS=stage.ROOT/'direct_mil_expanded_recovery/36568073820-1'
+POLICY=dict(temperature_multiplier=.975,response_gain=2.,shift_ridge=100.)
+MODES=('fixed192','fixed_train_all_keys','resample192','all')
+
+
+class CellPool:
+    def __init__(self,path,bags,seed=123460):
+        self.data=c.load(path);self.values=x.tensor(self.data['values']);self.offsets=self.data['offsets']
+        self.counts=np.diff(self.offsets);self.seed=seed;self.bags=bags;self.original=[]
+        for i,(a,z) in enumerate(zip(self.offsets[:-1],self.offsets[1:])):
+            lookup={v:j+a for j,v in enumerate(self.data['cell_ids'][a:z])}
+            self.original.append(np.array([lookup[v] for v in bags['cell_ids'][i,bags['masks'][i]]]))
+        self.seen=np.zeros(len(self.values),np.int32)
+
+    def indices(self,i,mode,epoch=0):
+        a,z=self.offsets[i:i+2];n=z-a
+        if mode=='fixed192':return self.original[i]
+        if mode=='resample192' and n>192:
+            cycle=math.ceil(n/192);g=np.random.default_rng(np.random.SeedSequence([self.seed,i,epoch//cycle,771]))
+            order=g.permutation(n);start=(epoch%cycle)*192
+            return np.sort(order[(start+np.arange(192))%n]+a)
+        if mode in ('halfA','halfB'):
+            assert n>=2
+            order=np.random.default_rng(np.random.SeedSequence([self.seed,i,117])).permutation(n)
+            return np.sort(order[::2] if mode=='halfA' else order[1::2])+a
+        return np.arange(a,z)
+
+    def view(self,idx,mode,epoch=0,track=False):
+        rows=[self.indices(int(i),mode,epoch) for i in idx];width=max(map(len,rows))
+        gather=np.full((len(rows),width),-1,np.int64)
+        for i,row in enumerate(rows):
+            assert len(row)==len(np.unique(row))
+            gather[i,:len(row)]=row
+            if track:self.seen[row]+=1
+        mask=x.tensor(gather>=0);value=self.values[x.tensor(gather.clip(0))]
+        value=value*mask[:,:,None]
+        return value,mask
+
+    def chunks(self,idx,mode,epoch=0):
+        # Split perturbations, never split a cell's attention context.
+        group=[];width=0
+        for i in idx:
+            n=len(self.indices(int(i),mode,epoch));m=max(width,n)
+            if group and (len(group)+1)*m*m>4_000_000:
+                yield np.array(group);group=[];width=0
+            group.append(int(i));width=max(width,n)
+        if group:yield np.array(group)
+
+
+@torch.no_grad()
+def cell_bank(model,fit,pool,mode):
+    keys=[];coeff=[]
+    for block in pool.chunks(np.arange(len(fit['memory'])),mode):
+        bag,mask=pool.view(block,mode);key,z=model(fit['identity'][x.tensor(block)],bag,mask)
+        keys.append(key);coeff.append(z)
+    return torch.cat(keys),torch.cat(coeff)
+
+
+def teacher_terms(model,fit,bank,idx,bag,mask,coordinates,epoch):
+    key,z=model(fit['identity'][idx],bag,mask)
+    mem,mean,std=fit['memory'],fit['mean'],fit['std']
+    logits=(key@bank.T/.1).scatter(1,idx[:,None],-torch.inf);pred=logits.softmax(1)@mem
+    fade=1. if epoch<=5 else 1.-.9*(min(epoch,15)-5)/10
+    parts=dict(direct_coefficient=(z-(mem[idx]-mean)/std).square().mean(),
+        direct_gene=((z*std+mean)@fit['decoder'].T-fit['matched'][idx]).square().mean(),
+        retrieval_coefficient=((pred-mem[idx])/std).square().mean(),
+        retrieval_correlation=.2*(1-r.row_pd(pred@fit['decoder'].T+fit['shift'][idx],fit['global_truth'][idx])).mean(),
+        anchor=fade*(1-F.cosine_similarity(key,coordinates[idx],dim=1)).mean(),
+        direct_gene_correlation=.2*(1-r.row_pd((z*std+mean)@fit['decoder'].T+fit['shift'][idx],fit['global_truth'][idx])).mean())
+    return parts
+
+
+def execution_parity(model,fit,pool,keys,coordinates,folder):
+    # Dense versus accumulated gradients must describe the same per-perturbation loss.
+    ids=np.arange(8);named=list(model.named_parameters());params=[p for _,p in named];model.eval()
+    bag,mask=pool.view(ids,'all');parts=teacher_terms(model,fit,keys,x.tensor(ids),bag,mask,coordinates,1)
+    dense=torch.autograd.grad(sum(parts.values()),params,allow_unused=True)
+    total=[torch.zeros_like(p) for p in params]
+    for block in np.array_split(ids,4):
+        bag,mask=pool.view(block,'all');terms=teacher_terms(model,fit,keys,x.tensor(block),bag,mask,coordinates,1)
+        grad=torch.autograd.grad(sum(terms.values())*len(block)/len(ids),params,allow_unused=True)
+        for dst,g in zip(total,grad):
+            if g is not None:dst.add_(g)
+    diff=sum((a-b).double().square().sum() for a,b in zip(total,dense) if b is not None).sqrt()
+    norm=sum(b.double().square().sum() for b in dense if b is not None).sqrt()
+    relative=float(diff/norm.clamp_min(1e-12));assert relative<1e-4,relative
+    c.write(folder/'gradient_accumulation_parity.json',dict(relative_gradient_error=relative,threshold=1e-4,
+        per_perturbation_weighting=True,attention_sees_all_cells=True))
+
+
+@torch.no_grad()
+def teacher_diagnostics(model,fit,pool,folder,mode):
+    model.eval();allkeys,allz=cell_bank(model,fit,pool,'all');oldkeys,oldz=cell_bank(model,fit,pool,'fixed192')
+    a,az=cell_bank(model,fit,pool,'halfA');b,bz=cell_bank(model,fit,pool,'halfB')
+    idx=torch.arange(len(a),device='cuda');mem=fit['memory'];target=fit['global_truth']
+    def retrieval(q,k):return (q@k.T/.1).scatter(1,idx[:,None],-torch.inf).softmax(1)@mem
+    def head(z):return z*fit['std']+fit['mean']
+    def metric(value):return dict(coefficient_MSE=float(((value-mem)/fit['std']).square().mean()),
+        gene_PD=float(r.row_pd(value@fit['decoder'].T+fit['shift'],target).mean()))
+    result=dict(mode=mode,all_head=metric(head(allz)),capped_head=metric(head(oldz)),
+        all_retrieval=metric(retrieval(allkeys,allkeys)),capped_retrieval=metric(retrieval(oldkeys,oldkeys)),
+        cross_half_retrieval=metric(retrieval(a,b)),
+        cross_half_key_cosine=float(F.cosine_similarity(a,b,dim=1).mean()),
+        all_vs_original_key_cosine=float(F.cosine_similarity(allkeys,oldkeys,dim=1).mean()),
+        cross_half_head_standardized_RMSE=float((az-bz).square().mean().sqrt()),
+        caveat='FIT diagnostics; disjoint cells share matched-control anchoring and a frozen response frame')
+    c.save(folder/'teacher_per_perturbation.npz',perts=pool.data['perts'],
+        all_vs_original_key_cosine=F.cosine_similarity(allkeys,oldkeys,dim=1).cpu().numpy(),
+        cross_half_key_cosine=F.cosine_similarity(a,b,dim=1).cpu().numpy(),cell_counts=pool.counts)
+    c.write(folder/'teacher_diagnostics.json',result);recipe.emit('TEACHER_CELL_DIAGNOSTIC',result)
 
 
 def prepare(args):
@@ -52,9 +165,167 @@ def prepare(args):
     c.write(args.out/'runner_verification.json',result);recipe.emit('ALL_CELL_CACHE_VERIFIED',result)
 
 
+def train_teacher(args,fit,bags,mode,seed):
+    kind=mode.removeprefix('cell_');folder=args.out/r.teacher_name(mode,seed);folder.mkdir()
+    pool=ACTIVE_POOL;pool.seen[:]=0
+    c.base.seed_all(seed);model=recipe.FilmTeacher(bags,seed=seed)
+    coords=recipe.anchor_targets(fit,folder)
+    if kind in ('fixed192','fixed_train_all_keys'):
+        refs={};src=x.cloud_file(TEACHERS,r.teacher_name('gene',seed)+'/teacher.pt',refs,'cloud_results.ref.json')
+        saved=torch.load(src,map_location='cpu',weights_only=True);model.load_state_dict(saved['state_dict'])
+        c.write(folder/'source_teacher.json',dict(files=refs,teacher_seed=seed))
+        shutil.copy2(src,folder/'teacher.pt')
+    else:
+        assert kind in ('resample192','all')
+        refs={};oldkeys=x.tensor(c.load(x.cloud_file(TEACHERS,r.teacher_name('gene',seed)+'/keys.npz',refs,'cloud_results.ref.json'))['keys'])
+        execution_parity(model,fit,pool,oldkeys,coords,folder)
+        opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
+        generator=torch.Generator(device='cuda').manual_seed(seed+91);history=[];diags=[]
+        named=list(model.named_parameters());params=[p for _,p in named]
+        for epoch in range(1,26):
+            model.eval();bank,_=cell_bank(model,fit,pool,'all');model.train()
+            order=torch.randperm(len(bank),device='cuda',generator=generator).cpu().numpy();sums={};norms=[]
+            for start in range(0,len(bank),128):
+                batch=order[start:start+128];opt.zero_grad(set_to_none=True)
+                if start==0:before=[p.detach().clone() for p in params]
+                for micro,ids in enumerate(pool.chunks(batch,kind,epoch-1)):
+                    bag,mask=pool.view(ids,kind,epoch-1,track=True)
+                    parts=teacher_terms(model,fit,bank,x.tensor(ids),bag,mask,coords,epoch)
+                    if start==0 and micro==0 and epoch in (1,5,15,25):
+                        probe={}
+                        groups={'cell_encoder':[i for i,(name,p) in enumerate(named) if 'response_encoder' in name],
+                                'conditioning':[i for i,(name,p) in enumerate(named) if 'gamma' in name or 'identity_query' in name],
+                                'attention':[i for i,(name,p) in enumerate(named) if 'attn' in name],
+                                'coefficient_head':[i for i,(name,p) in enumerate(named) if 'coeff_head' in name]}
+                        for name,value in parts.items():
+                            grad=torch.autograd.grad(value,params,retain_graph=True,allow_unused=True)
+                            grad=[torch.zeros_like(p) if g is None else g for p,g in zip(params,grad)]
+                            probe[name]=r.b.direct.group_stats(grad,named,groups)
+                        diags.append(dict(epoch=epoch,perturbations=len(ids),gradient_groups=probe))
+                    (sum(parts.values())*(len(ids)/len(batch))).backward()
+                    for name,value in parts.items():sums[name]=sums.get(name,0.)+len(ids)*float(value.detach())
+                norms.append(float(torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)));opt.step()
+                if start==0:
+                    updates=r.b.direct.group_stats([p.detach()-v for p,v in zip(params,before)],named,{'teacher_all':list(range(len(params)))})
+            row=dict(epoch=epoch,losses={k:v/len(bank) for k,v in sums.items()},max_gradient_norm=max(norms),
+                first_step_updates=updates,unique_training_cells=int((pool.seen>0).sum()),total_cells=len(pool.seen),
+                coverage=float((pool.seen>0).mean()),maximum_exposures=int(pool.seen.max()))
+            history.append(row);c.write(folder/'history.json',history);c.write(folder/'diagnostics.json',diags)
+            if epoch in (1,5,15,25):recipe.emit('CELL_TEACHER_EPOCH',dict(mode=kind,**row))
+        assert np.all(pool.seen>0),'Some FIT cells never contributed to teacher training'
+        c.save(folder/'training_cell_exposure.npz',cell_ids=pool.data['cell_ids'],exposures=pool.seen)
+        torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=seed,epoch=25,mode=mode),folder/'teacher.pt')
+    model.eval();key_mode='fixed192' if kind=='fixed192' else 'all'
+    if kind=='fixed192':
+        # Preserve the baseline batching as well as its cell IDs for exact replay.
+        keys=recipe.teacher_bank(model,fit)
+        old=c.load(TEACHERS/r.teacher_name('gene',seed)/'keys.npz')['keys']
+        np.testing.assert_array_equal(keys.cpu().numpy(),old)
+    else:keys,_=cell_bank(model,fit,pool,'all')
+    c.save(folder/'keys.npz',keys=keys.cpu().numpy())
+    teacher_diagnostics(model,fit,pool,folder,kind)
+    c.write(folder/'cell_contract.json',dict(training=kind,inference=key_mode,normalization='frozen baseline valid-192 FIT moments',
+        teacher_seed=seed,teacher_epochs=25,student_reliability_weights='frozen baseline192 estimate',
+        source_cell_cache=str(args.cell_cache),source_cell_sha256=c.base.sha(args.cell_cache/'expanded/all_cells.npz')))
+    del model;gc.collect();torch.cuda.empty_cache()
+    return keys
+
+
+def register():
+    for mode in MODES:r.ARMS['mean_cells_'+mode]=dict(r.MEAN_BASE,family_noise=.6,teacher='cell_'+mode)
+
+
+def load_pool(args):
+    assert c.panel.read_json(args.cell_cache/'runner_verification.json')['verified']
+    refs={};path=x.cloud_file(args.cell_cache,'expanded/all_cells.npz',refs,'cloud_results.ref.json')
+    # Exact replay of the original capped arrays was a mandatory cache gate.
+    bags=c.load(r.SOURCE/'teacher_inputs.npz')
+    return CellPool(path,bags),refs
+
+
+def current_predictions(model,ctx,keys,shift):
+    saved=model.log_temperature.detach().clone()
+    with torch.no_grad():
+        model.log_temperature.add_(math.log(POLICY['temperature_multiplier']))
+        result=recipe.predict(model,ctx,keys)
+        model.log_temperature.copy_(saved)
+    for split in ('tune','hold'):
+        result[split]['gene_delta']=np.asarray(POLICY['response_gain']*(result[split]['coefficients']@ctx['decoder'].T)+shift[split],np.float32)
+    return result
+
+
+def run(args):
+    global ACTIVE_POOL
+    register();ACTIVE_POOL,refs=load_pool(args)
+    args.teacher_cache=None;r.train_reliable_teacher=train_teacher
+    # Preserve the existing student loop, objective, seed ordering, diagnostics and hiding.
+    r.run(args)
+    c.write(args.out/'cell_source_references.json',refs)
+    c.write(args.out/'cell_protocol.json',dict(cell_cache=str(args.cell_cache),arms=args.arms,student_seeds=args.seeds,teacher_seed=123460,
+        teacher_epochs=25,student_epochs=16,policy=POLICY,Family64_noise=.6,
+        sampling='Random-permutation rotating windows, no repeats within a bag; complete population coverage within ceil(N/192) epochs',
+        augmentation='Real-cell resampling; no synthetic gene expression or Gaussian cell noise',
+        attention='Full within-bag self-attention; memory management splits perturbations, not cells',
+        inference='All FIT cells for all uncapped variants, a single forward teacher representation per perturbation',
+        no_ensemble=True,refits='No response/prior/control refits; normalizers and reliability weights fixed',HOLD_is_untouched=False))
+    ctx,fit,_,_=x.load(r.SOURCE);shift=c.load(r.CALIBRATED/'shift_100.npz');definitions=r.family_definitions()
+    rows=c.panel.read_json(args.out/'results.json')
+    for row in rows:
+        folder=args.out/row['arm']/f"s{row['seed']}";model=r.model_for(row['seed'],row['configuration'],fit)
+        model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
+        keys=x.tensor(c.load(r.keys_path(args.out,row['configuration']))['keys'])
+        predictions=current_predictions(model,ctx,keys,shift);dst=folder/'current_policy';dst.mkdir()
+        for s in ('tune','hold'):c.save(dst/f'{s}.npz',**predictions[s])
+        row['current_policy']=dict(POLICY,**r.scores(dst,predictions,row['seed'],definitions))
+        row['current_policy_prediction_sha256']={s:c.base.sha(dst/f'{s}.npz') for s in ('tune','hold')}
+        c.write(folder/'result.json',row);recipe.emit('CURRENT_POLICY_RESULT',row)
+        del model;gc.collect();torch.cuda.empty_cache()
+    c.write(args.out/'results.json',rows)
+    means={arm:{s:float(np.mean([row['current_policy'][s+'_PD'] for row in rows if row['arm']==arm])) for s in ('tune','hold')} for arm in args.arms}
+    c.write(args.out/'summary.json',dict(means=means,rows=rows,teacher_fixed=True,policy=POLICY,prediction_averaging=False))
+    recipe.emit('CELL_AUGMENTATION_SUMMARY',means)
+
+
+@torch.no_grad()
+def verify(args):
+    pool,refs=load_pool(args);ctx,fit,bags,_=x.load(r.SOURCE);shift=c.load(r.CALIBRATED/'shift_100.npz')
+    for path,sha in c.panel.read_json(args.out/'input_references.json')['files'].items():assert c.base.sha(Path(path))==sha,path
+    for folder in sorted(args.out.glob('teacher_cell_*')):
+        meta=c.panel.read_json(folder/'cell_contract.json');model=recipe.FilmTeacher(bags,seed=meta['teacher_seed'])
+        model.load_state_dict(torch.load(folder/'teacher.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
+        keys=recipe.teacher_bank(model,fit) if meta['inference']=='fixed192' else cell_bank(model,fit,pool,'all')[0]
+        np.testing.assert_array_equal(keys.cpu().numpy(),c.load(folder/'keys.npz')['keys'])
+        del model;gc.collect();torch.cuda.empty_cache()
+    rows=c.panel.read_json(args.out/'results.json')
+    for row in rows:
+        folder=args.out/row['arm']/f"s{row['seed']}";assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
+        kp=r.keys_path(args.out,row['configuration']);assert c.base.sha(kp)==row['teacher_keys_sha256']
+        keys=x.tensor(c.load(kp)['keys']);model=r.model_for(row['seed'],row['configuration'],fit)
+        model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
+        raw=recipe.predict(model,ctx,keys);cal=current_predictions(model,ctx,keys,shift)
+        for s in ('tune','hold'):
+            saved=c.load(folder/'current_policy'/f'{s}.npz');np.testing.assert_array_equal(cal[s]['gene_delta'],saved['gene_delta'])
+            assert c.base.sha(folder/'current_policy'/f'{s}.npz')==row['current_policy_prediction_sha256'][s]
+            np.testing.assert_array_equal(raw[s]['gene_delta'],c.load(folder/f'{s}.npz')['gene_delta'])
+            score=float(c.panel.pearson_delta(saved['gene_delta'],c.load(r.SOURCE/'truth'/f'{s}.npz')['historical']))
+            assert score==row['current_policy'][s+'_PD']
+        if row['arm']=='mean_cells_fixed192':
+            old=stage.ROOT/'direct_mil_recovery_freeze/36601060911-1/candidates/mean_task_family_noise06_individual_mean'
+            for s in ('tune','hold'):
+                np.testing.assert_array_equal(cal[s]['gene_delta'],c.load(old/f"mean_task_family_noise06_s{row['seed']}_{s}.npz")['gene_delta'])
+        del model;gc.collect();torch.cuda.empty_cache()
+    c.write(args.out/'runner_verification.json',dict(verified=True,students=len(rows),teacher_count=len(list(args.out.glob('teacher_cell_*'))),
+        exact_prediction_replay_error=0.,original_fixed192_student_reproduced=True,all_cell_cache_sha256=next(iter(refs.values())),
+        no_TUNE_HOLD_cells=True,no_ensemble=True))
+    recipe.emit('CELL_REPLAY_VERIFIED',dict(students=len(rows),exact_prediction_replay_error=0.))
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('phase',choices=('prepare',))
-    p.add_argument('--out',type=Path,required=True);args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('phase',choices=('prepare','run','verify'))
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--cell-cache',type=Path)
+    p.add_argument('--arms',nargs='+',default=['mean_cells_'+m for m in MODES])
+    p.add_argument('--seeds',nargs='+',type=int,default=[123460]);args=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and socket.gethostname()=='mantra-rico-l4'
     assert torch.cuda.is_available() and 'L4' in torch.cuda.get_device_name(0)
     c.base.seed_all(123460);stage.d.PRESERVE_QUERY_CORE=True;torch.backends.mha.set_fastpath_enabled(False)
