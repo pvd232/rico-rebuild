@@ -1,0 +1,181 @@
+{
+  "arms": {
+    "reference_t123460_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123460_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "no_text_t123460_s123460": {
+      "variant": "no_text",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "no_text_t123460_s123461": {
+      "variant": "no_text",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "no_text_t123461_s123460": {
+      "variant": "no_text",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "no_text_t123461_s123461": {
+      "variant": "no_text",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "concat_t123460_s123460": {
+      "variant": "concat",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "concat_t123460_s123461": {
+      "variant": "concat",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "concat_t123461_s123460": {
+      "variant": "concat",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "concat_t123461_s123461": {
+      "variant": "concat",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "film_t123460_s123460": {
+      "variant": "film",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "film_t123460_s123461": {
+      "variant": "film",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "film_t123461_s123460": {
+      "variant": "film",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "film_t123461_s123461": {
+      "variant": "film",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "scorer_t123460_s123460": {
+      "variant": "scorer",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "scorer_t123460_s123461": {
+      "variant": "scorer",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "scorer_t123461_s123460": {
+      "variant": "scorer",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "scorer_t123461_s123461": {
+      "variant": "scorer",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "expected_saved_checkpoints": 60,
+  "save_epochs": [
+    0,
+    16,
+    32
+  ],
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "variants": [
+    "reference",
+    "no_text",
+    "concat",
+    "film",
+    "scorer"
+  ],
+  "teacher_seeds": [
+    123460,
+    123461
+  ],
+  "teacher_anchor": "Full128 weight1 through5; fade to.1 at15; teacher frozen during student training",
+  "genept": "Same fixed FIT-PCA standardized GenePT64; zero for missing text; no pretrained predictor targets",
+  "paths": {
+    "reference": "Existing additive graph-node projection",
+    "no_text": "No text path",
+    "concat": "Root GenePT64 appended after graph, before student first Linear",
+    "film": "Root GenePT64 produces gamma/beta on final student hidden state; bias-free linear",
+    "scorer": "Shared e(u,t)=normalize(Wu+At), query and donor root text; no graph/student text"
+  },
+  "replacement_contract": "Old graph text_projection module absent from no_text/concat/film/scorer; neighboring node text never consumed by replacement graph",
+  "student_lr": "1e-3 epochs1-8;3e-4 epochs9-16;1e-4 epochs17-32",
+  "matrix_lr_ratio": 0.03,
+  "temperature_lr_ratio": 0.1,
+  "metric_regularization": ".1*||W.T W-I||F^2/192 unchanged; scorer-only added text map .1*||A||F^2/192",
+  "scorer_text_lr": "Same .03 ratio as W; zero optimizer weight decay",
+  "student_text_lr": "Same student schedule/weight_decay1e-4",
+  "new_paths_initialization": "Zero added concat columns, FiLM map or scorer map; common original parameters matched",
+  "alignment_weight": 1.0,
+  "reconstruction": {
+    "ridge": 0.01,
+    "weight": 0.1,
+    "training_only": true
+  },
+  "donor_withholding": 0.2,
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "confirmation_gate": "Four-pair mean HOLD gain>=.0002, >=3/4 paired wins and worst HOLD decline<=.0001, then same fixed endpoint on third teacher/two student seeds",
+  "host": "mantra-rico-l4-regular-2",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA L4"
+}
