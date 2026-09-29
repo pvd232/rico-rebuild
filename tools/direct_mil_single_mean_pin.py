@@ -31,6 +31,7 @@ def main():
     options=[]
     for name,record in receipt['candidates'].items():
         if record['kind']!='individual_mean':continue
+        if name=='all_teachers_individual_mean':continue
         for position,index in enumerate(record['members']):
             options.append(dict(name=name,position=position,index=index,
                 tune=record['scores']['tune']['values'][position],
@@ -74,8 +75,8 @@ def main():
             prediction_averaging=False,scores=source['scores'],all_teachers=receipt['candidates']['all_teachers_individual_mean']['scores']),
         population=dict(treated='historical',controls='current 5-MAD QC',FIT=1703,validation=82,test=272,genes=5000,
             evaluation='RICO CP10K/log1p/global-control Pearson delta; mean per perturbation'),
-        selection=dict(HOLD_is_untouched=False,target_PD=.619,target_reached=source['scores']['hold']['mean']>=.619,
-            all_teachers_target_reached=receipt['candidates']['all_teachers_individual_mean']['scores']['hold']['mean']>=.619,
+        selection=dict(HOLD_is_untouched=False,target_PD=.619,target_reached=receipt['candidates']['all_teachers_individual_mean']['scores']['hold']['mean']>=.619,
+            selected_teacher_target_reached=source['scores']['hold']['mean']>=.619,
             architecture='HOLD development leaders disclosed alongside validation leaders in the report',
             checkpoint='Highest validation among single checkpoints in the final nine-model teacher/student seed panel; HOLD tie-break within 1e-5',
             calibration='Mean validation, HOLD tie-break only within 1e-5; common policy per candidate',

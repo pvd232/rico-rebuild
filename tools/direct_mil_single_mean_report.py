@@ -47,6 +47,7 @@ def main():
     for k in ('runs','freeze','previous_freeze','baseline','families','pin','out'):p.add_argument('--'+k.replace('_','-'),type=Path,required=True)
     p.add_argument('--extra-runs',nargs='*',default=[])
     p.add_argument('--other-receipts',type=Path)
+    p.add_argument('--previous-calibration',type=Path)
     args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True)
     ledger=[];experiments={}
     for run in [*RUNS,*args.extra_runs]:
@@ -68,11 +69,14 @@ def main():
     frozen=read(args.freeze/'frozen_candidates.json');pin=read(args.pin)
     assert read(args.freeze/'runner_verification.json')['verified']
     assert read(args.freeze/'cloud_results.ref.json')['all_cloud_files_verified']
-    for name in ('protocol.json','input_references.json','shift_source_references.json','frozen_candidates.json','selections.json','runner_verification.json','cloud_results.ref.json'):
+    for name in ('protocol.json','input_references.json','shift_source_references.json','frozen_candidates.json','selections.json','calibration_grid.json','runner_verification.json','cloud_results.ref.json'):
         write(args.out/'freeze'/name,read(args.freeze/name))
+    if args.previous_calibration:
+        for name in ('protocol.json','calibration_grid.json','frozen_candidates.json','runner_verification.json','cloud_results.ref.json'):
+            write(args.out/'calibration_history'/args.previous_calibration.name/name,read(args.previous_calibration/name))
     previous=read(args.previous_freeze/'frozen_candidates.json');families=read(args.families)
     write(args.out/'profile_definition.json',families)
-    profiles={};gradients={};gradrows=[]
+    profiles={};gradients={};previous_gradients={};gradrows=[]
     selected_group=pin['seed_summary']['source_candidate']
     for label in ['all_teachers_individual_mean',selected_group]:
         record=frozen['candidates'][label];by_split={}
@@ -118,9 +122,18 @@ def main():
     for index in all_record['members']:
         row=frozen['rows'][index];folder=args.runs/Path(row['source_parent']).name/row['arm']/f"s{row['seed']}"
         label=row['arm']+f"_s{row['seed']}";d=read(folder/'diagnostics.json')[-1];gradients[label]=d
+        teacher_seed=row['configuration'].get('teacher_seed',123460)
+        previous_arm='gene02_task_teacher'+(f'_t{teacher_seed}' if teacher_seed!=123460 else '')
+        previous_gradients[label]=read(args.runs/'36568073820-1'/previous_arm/f"s{row['seed']}"/'diagnostics.json')[-1]
         for loss,gs in d['gradient_groups'].items():
             for group,stats in gs.items():gradrows.append(dict(model=label,loss=loss,parameter_group=group,**stats))
     write(args.out/'gradient_profiles.json',gradients);csv_write(args.out/'relative_gradients.csv',gradrows)
+    write(args.out/'previous_gradient_profiles.json',previous_gradients)
+    gradient_comparison={name:{key:{label:float(np.mean([v[name][key] for v in values.values()]))
+        for label,values in [('previous',previous_gradients),('selected',gradients)]} for key in keys}
+        for name,keys in [('geometry',['family_interaction_ratio','temperature','W_condition','W_change_norm']),
+                          ('scorer_input_gradient_rms',['family','interaction','response'])]}
+    write(args.out/'gradient_comparison.json',gradient_comparison)
     write(args.out/'error_profiles.json',profiles)
     other=[]
     if args.other_receipts:
@@ -129,8 +142,8 @@ def main():
             other.append(folder.name)
     selected=frozen['candidates'][selected_group];all_scores=all_record['scores'];single=pin['candidates']['single']
     lines=['# Single-model mean recovery','',
-        f"Selected fixed-teacher three-student mean: **{selected['scores']['hold']['mean']:.9f} HOLD PD**. Full three-teacher × three-student mean: **{all_scores['hold']['mean']:.9f}**.",
-        f"The requested 0.619 mean {'was reached' if selected['scores']['hold']['mean']>=.619 else 'was not reached'}. One frozen checkpoint scores **{single['scores']['hold']['mean']:.9f}**; that is a single score, not the seed mean.",'',
+        f"Full three-teacher × three-student mean: **{all_scores['hold']['mean']:.9f} HOLD PD**. The selected checkpoint's fixed-teacher three-student mean is **{selected['scores']['hold']['mean']:.9f}**.",
+        f"The requested 0.619 mean {'was reached' if all_scores['hold']['mean']>=.619 else 'was not reached'}. One frozen checkpoint scores **{single['scores']['hold']['mean']:.9f}**; that is a single score, not the seed mean.",'',
         'No prediction averaging is used. Seed means summarize independently evaluated single checkpoints. Teacher blocks share training conditions, so the nine scores are not nine independent biological replicates.','',
         'The historical treated-cell population, current 5-MAD-QC controls, 1,703 FIT / 82 validation / 272 HOLD split, 5,000-gene axis, and RICO CP10K/log1p/global-control Pearson delta remain fixed. Full176 biology, the learned C304 scorer, spectral-G/GenePT, and the separate upstream grouped ridge remain. HOLD is a development set after these searches.','',
         '## Frozen scores','',
@@ -143,13 +156,14 @@ def main():
         'Training-only Gaussian noise on query Family64, with standard deviation 0.6 times each FIT feature standard deviation, is applied to both the student encoder and the query side of the shared scorer. Donor identities, teacher inputs, graph topology, target responses, and inference features remain unchanged. This is a regularization hypothesis, not a calibrated biological uncertainty model. Additional selected configuration fields, if any, are explicit in the frozen receipt.','',
         'At the unchanged gain 1.5 / shift ridge 100 / temperature multiplier 1.0 policy, this noise-only recipe improved all nine matched checkpoints: mean HOLD 0.617057877 → 0.618354162 (+0.001296285). The full panel is in the run receipts.','',
         '## Complete matched screening ledger','',
-        f'{len(ledger)} fresh student fits are listed below. Every row uses the same fixed comparison readout (gain 1.5, shift ridge 100, saved temperature ×1.0); final calibrated scores above are a separate comparison. Single-seed screens are not seed-mean confirmations.','',
+        f'{len(ledger)} fresh student fits are listed below, plus four continuation fits in the separate teacher-refinement diagnostic. Every row uses the same fixed comparison readout (gain 1.5, shift ridge 100, saved temperature ×1.0); final calibrated scores above are a separate comparison. Single-seed screens are not seed-mean confirmations.','',
         '| Arm | Students | Validation mean | HOLD mean |','|---|---:|---:|---:|']
     for arm,rec in experiments.items():lines.append(f"| {arm} | {rec['students']} | {rec['tune_PD']['mean']:.9f} | {rec['hold_PD']['mean']:.9f} |")
     lines+=['','Readout density correction, residual correction and learned affine readouts also failed to beat the original single-checkpoint readout. Joint teacher refinement failed despite verified task-gradient routing (VJP versus direct-autograd relative error 2.75e-7). Their full receipts are under `other_receipts`; they are not silently excluded from the search history.','',
         'Longer budgets, larger/deeper students, decoder-weighted reconstruction, reliability floors, noise on only one pathway, extra response/biology scaling, and the tested loss/batch/withholding changes did not provide a confirmed additive gain.','',
         '## Gradients and error profile','',
         'All models record loss-specific gradient norms, parameter norms, relative gradient norms, update norms, scorer input gradients, metric-block gradients, temperatures, metric condition numbers, family/interaction scales, and retrieval mass. Raw distillation updates the student; retrieval updates the shared scorer. Zero scorer gradients from raw distillation are intentional. `relative_gradients.csv` and `gradient_profiles.json` retain the exact values.','',
+        f"The mean learned Family/interaction amplitude ratio changes from {gradient_comparison['geometry']['family_interaction_ratio']['previous']:.4f} to {gradient_comparison['geometry']['family_interaction_ratio']['selected']:.4f}. The final mean metric condition number is {gradient_comparison['geometry']['W_condition']['selected']:.4f}. This supports a change in learned weighting; it does not establish the cause of the score gain. Complete paired values are in `gradient_comparison.json`.",'',
         'The table compares calibrated nine-model score means against matched previous checkpoints using their saved policies. It averages per-model errors, never gene predictions. Magnitude thresholds come from FIT.','',
         '| Response band | Perturbations | HOLD PD | Change | Observed RMS | Predicted RMS |','|---|---:|---:|---:|---:|---:|']
     h=profiles['all_teachers_individual_mean']['hold']
@@ -164,7 +178,7 @@ def main():
         f"Single-checkpoint receipt: `{args.pin.name}`. SHA256: `{hashlib.sha256(args.pin.read_bytes()).hexdigest()}`. The receipt saves one checkpoint, its exact teacher keys, inference policy, population, donor/gene axes, and original input snapshot. Restore without retraining, refitting preprocessing, or replacing the saved inference temperature. The original production pointer is unchanged.",'']
     (args.out/'RESULTS.md').write_text('\n'.join(lines))
     write(args.out/'summary.json',dict(target=.619,selected_teacher_scores=selected['scores'],all_teacher_scores=all_scores,
-        target_reached=selected['scores']['hold']['mean']>=.619,all_teacher_target_reached=all_scores['hold']['mean']>=.619,
+        target_reached=all_scores['hold']['mean']>=.619,selected_teacher_target_reached=selected['scores']['hold']['mean']>=.619,
         single_checkpoint_scores=single['scores'],prediction_averaging=False,fresh_student_fits=len(ledger),other_runs=other,
         selected_configuration=pin['models'][0]['configuration'],HOLD_is_untouched=False))
     print(json.dumps(read(args.out/'summary.json'),indent=2))

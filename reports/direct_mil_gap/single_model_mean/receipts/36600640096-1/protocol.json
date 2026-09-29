@@ -1,0 +1,70 @@
+{
+  "FIT": 1703,
+  "HOLD": 272,
+  "TUNE": 82,
+  "arms": {
+    "mean_task_noise06_dropout01": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "student_dropout": 0.1,
+      "teacher": "gene"
+    },
+    "mean_task_noise06_dropout02": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "student_dropout": 0.2,
+      "teacher": "gene"
+    },
+    "mean_task_noise06_interaction01": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "interaction_noise": 0.1,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "teacher": "gene"
+    },
+    "mean_task_noise06_interaction03": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "interaction_noise": 0.3,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "teacher": "gene"
+    }
+  },
+  "authoritative_population": "Historical treated cells + current 5-MAD-QC controls",
+  "fixed": "All preprocessing, full240 teacher architecture and 25-epoch budget, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding; teacher weights and task losses vary only in registered teacher arms",
+  "gene_objective": "Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth",
+  "production_pointer_changed": false,
+  "run_id": "36600640096",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test",
+  "source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded",
+  "source_commit": "167adc5a3911ddda31fd4b6b14b84b70d451ac88",
+  "target": "Expanded mean HOLD PD >=0.619 over independent single models; no ensembles",
+  "training": "Fixed budget from each arm configuration; seeded ordering and hiding streams; LR .001 epochs1-8,.0003 epochs9-16,.0001 afterward; no per-epoch checkpoint selection"
+}

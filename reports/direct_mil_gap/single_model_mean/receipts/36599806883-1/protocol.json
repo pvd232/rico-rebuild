@@ -1,0 +1,81 @@
+{
+  "FIT": 1703,
+  "HOLD": 272,
+  "TUNE": 82,
+  "arms": {
+    "mean_task_noise06_gate03": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "response_balance_rate": 0.3,
+      "teacher": "gene"
+    },
+    "mean_task_noise06_gate3": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "response_balance_rate": 3.0,
+      "teacher": "gene"
+    },
+    "mean_task_noise06_t123461": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "teacher": "gene",
+      "teacher_seed": 123461
+    },
+    "mean_task_noise06_t123462": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "family_noise": 0.6,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "teacher": "gene",
+      "teacher_seed": 123462
+    },
+    "mean_task_response_gate3": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "response_balance_rate": 3.0,
+      "teacher": "gene"
+    }
+  },
+  "authoritative_population": "Historical treated cells + current 5-MAD-QC controls",
+  "fixed": "All preprocessing, full240 teacher architecture and 25-epoch budget, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding; teacher weights and task losses vary only in registered teacher arms",
+  "gene_objective": "Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth",
+  "production_pointer_changed": false,
+  "run_id": "36599806883",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test",
+  "source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded",
+  "source_commit": "160f4412395c39f9cbef7c9ae1c13b5b92e9abdb",
+  "target": "Expanded mean HOLD PD >=0.619 over independent single models; no ensembles",
+  "training": "Fixed budget from each arm configuration; seeded ordering and hiding streams; LR .001 epochs1-8,.0003 epochs9-16,.0001 afterward; no per-epoch checkpoint selection"
+}

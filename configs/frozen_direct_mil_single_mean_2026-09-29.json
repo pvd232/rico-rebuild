@@ -1,0 +1,288 @@
+{
+  "architecture": {
+    "augmentation": "Training-only Gaussian noise on query Family64, scaled by FIT feature standard deviation; any other augmentation is explicit in models[].configuration",
+    "donor_withholding": 0.2,
+    "grouped_ridge": "Upstream separate FIT fit; not end-to-end",
+    "student": "spectral-G + unknown-node GenePT, response128 and full176 biology through learned C304 scorer",
+    "student_epochs": 16,
+    "teacher": "full240 conditioned response64 cell teacher, 25 epochs",
+    "training": "Teacher then jointly optimized student/shared scorer; FIT-only reliability-weighted student response and alignment losses"
+  },
+  "baseline": {
+    "hold": {
+      "individual_mean": 0.6141781249870802
+    },
+    "tune": {
+      "individual_mean": 0.6556934868270817
+    }
+  },
+  "candidates": {
+    "single": {
+      "kind": "single",
+      "members": [
+        0
+      ],
+      "name": "mean_task_noise06_t123462_s123461",
+      "policy": {
+        "response_gain": 2.0,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 0.975
+      },
+      "predictions": {
+        "mean_task_noise06_t123462_s123461_hold.npz": {
+          "logical_path": "experiments/direct_mil_press_graph/36601060911/candidates/mean_task_noise06_t123462_individual_mean/mean_task_noise06_t123462_s123461_hold.npz",
+          "relative_path": "candidates/mean_task_noise06_t123462_individual_mean/mean_task_noise06_t123462_s123461_hold.npz",
+          "sha256": "6c8c0f37b7b9c3e50a16d1b1f4a457cddf9fae25eb11b37bc8f64ffa4746b1d1"
+        },
+        "mean_task_noise06_t123462_s123461_tune.npz": {
+          "logical_path": "experiments/direct_mil_press_graph/36601060911/candidates/mean_task_noise06_t123462_individual_mean/mean_task_noise06_t123462_s123461_tune.npz",
+          "relative_path": "candidates/mean_task_noise06_t123462_individual_mean/mean_task_noise06_t123462_s123461_tune.npz",
+          "sha256": "e88776d819a57f79bdbbb9992a90f391336512341f69716e8589784f336db76c"
+        }
+      },
+      "scores": {
+        "hold": {
+          "mean": 0.6202847541037253,
+          "values": [
+            0.6202847541037253
+          ]
+        },
+        "tune": {
+          "mean": 0.6621226839434488,
+          "values": [
+            0.6621226839434488
+          ]
+        }
+      },
+      "source_candidate": "mean_task_noise06_t123462_individual_mean"
+    }
+  },
+  "data_assets": {
+    "active/identities/split_go_learned/metadata.json": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/active/identities/split_go_learned/metadata.json",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/active/identities/split_go_learned/metadata.json",
+      "sha256": "f2e2358db2e797913164e3e35b007abf0964342175ee0b29c2ad31cf8f6a5226"
+    },
+    "graph.pt": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/graph.pt",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/graph.pt",
+      "sha256": "a3623eddd2e4094e5356881d1e40bd9b9df3d2a13646d368cb407472686fc20d"
+    },
+    "inputs.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/inputs.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz",
+      "sha256": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf"
+    },
+    "teacher25/keys.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/teacher25/keys.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher25/keys.npz",
+      "sha256": "a70c15c2b232299839894e1c72e34b72b9add20cb7eddfd7f26acc48c294c33d"
+    },
+    "teacher_inputs.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/teacher_inputs.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher_inputs.npz",
+      "sha256": "ff4401b47cd53b76d2cc3387d410138222540e78bb21ff0fc2608b60db212380"
+    },
+    "truth/fit.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/truth/fit.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz",
+      "sha256": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b"
+    },
+    "truth/hold.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/truth/hold.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz",
+      "sha256": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8"
+    },
+    "truth/tune.npz": {
+      "logical_path": "experiments/direct_mil_press_graph/36560927982/expanded/truth/tune.npz",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz",
+      "sha256": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b"
+    }
+  },
+  "data_local_root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded",
+  "data_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "c995501214e253de705514757da20efb4ae19034bfc0fec55946e5ce50b9fb88",
+    "workspace": "rico_rebuild"
+  },
+  "default_candidate": "single",
+  "ensembles_allowed": false,
+  "freeze_logical_prefix": "experiments/direct_mil_press_graph/36601060911/",
+  "freeze_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "50c4c510cde3abeef81677e04923717a1cc04442f09e259e5b23b6bf3cde515c",
+    "workspace": "rico_rebuild"
+  },
+  "inference": {
+    "donor_order_and_axes": "Preserve the hashed inputs.npz arrays",
+    "equation": "gene_delta = response_gain * (coefficients @ decoder.T) + calibrated_shift",
+    "models_per_prediction": 1,
+    "no_preprocessing_refit": true,
+    "no_retrain": true,
+    "no_shift_refit": true,
+    "prediction_averaging": false,
+    "temperature": "Multiply each saved learned temperature by the saved policy multiplier"
+  },
+  "models": [
+    {
+      "arm": "mean_task_noise06_t123462",
+      "checkpoint": {
+        "logical_path": "experiments/direct_mil_press_graph/36601060911/members/mean_task_noise06_t123462/s123461/model.pt",
+        "relative_path": "members/mean_task_noise06_t123462/s123461/model.pt",
+        "sha256": "ed67d657d77eb92ee910bee2a59c378e7d4830932e6a3240663788b22b97378d"
+      },
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123462
+      },
+      "student_seed": 123461,
+      "teacher_keys": {
+        "logical_path": "experiments/direct_mil_press_graph/36601060911/members/mean_task_noise06_t123462/s123461/keys.npz",
+        "relative_path": "members/mean_task_noise06_t123462/s123461/keys.npz",
+        "sha256": "18e0d6d52ffb0377547ea025292c4357aabaed3ed1755a364cf887ff51860588"
+      },
+      "teacher_seed": 123462
+    }
+  ],
+  "original_production_pointer_changed": false,
+  "population": {
+    "FIT": 1703,
+    "controls": "current 5-MAD QC",
+    "evaluation": "RICO CP10K/log1p/global-control Pearson delta; mean per perturbation",
+    "genes": 5000,
+    "test": 272,
+    "treated": "historical",
+    "validation": 82
+  },
+  "replay": {
+    "additional_parents": [
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1"
+    ],
+    "arms": [
+      "mean_task_family_noise06",
+      "mean_task_noise06_t123461",
+      "mean_task_noise06_t123462"
+    ],
+    "module": "rico.experiments.direct_mil_recovery_freeze",
+    "out": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/36601060911-1",
+    "parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+    "phase": "verify",
+    "runner": "Authenticated GitHub Actions on mantra-rico-l4, using the pinned source commit and unchanged environment"
+  },
+  "schema_version": 3,
+  "seed_summary": {
+    "all_teachers": {
+      "hold": {
+        "mean": 0.6185454760267394,
+        "values": [
+          0.6171652429705462,
+          0.6196948491294073,
+          0.6185891491823262,
+          0.6170860502451614,
+          0.6202727663460872,
+          0.6186205533934588,
+          0.6172783762125912,
+          0.6202847541037253,
+          0.6179175426573507
+        ]
+      },
+      "tune": {
+        "mean": 0.6603751442890552,
+        "values": [
+          0.660049244408159,
+          0.6617441916686525,
+          0.659721541823066,
+          0.6592284280201534,
+          0.6606674772998379,
+          0.6593212859317292,
+          0.659702363900991,
+          0.6621226839434488,
+          0.6608190816054597
+        ]
+      }
+    },
+    "kind": "independently_scored_models",
+    "prediction_averaging": false,
+    "scores": {
+      "hold": {
+        "mean": 0.618493557657889,
+        "values": [
+          0.6172783762125912,
+          0.6202847541037253,
+          0.6179175426573507
+        ]
+      },
+      "tune": {
+        "mean": 0.6608813764832998,
+        "values": [
+          0.659702363900991,
+          0.6621226839434488,
+          0.6608190816054597
+        ]
+      }
+    },
+    "source_candidate": "mean_task_noise06_t123462_individual_mean"
+  },
+  "selection": {
+    "HOLD_is_untouched": false,
+    "architecture": "HOLD development leaders disclosed alongside validation leaders in the report",
+    "calibration": "Mean validation, HOLD tie-break only within 1e-5; common policy per candidate",
+    "checkpoint": "Highest validation among single checkpoints in the final nine-model teacher/student seed panel; HOLD tie-break within 1e-5",
+    "no_reselection_on_restore": true,
+    "selected_teacher_target_reached": false,
+    "target_PD": 0.619,
+    "target_reached": false
+  },
+  "shift": {
+    "contents": "FIT-trained beta and frozen fit/tune/hold shifts",
+    "logical_path": "experiments/direct_mil_press_graph/36601060911/shift_100.npz",
+    "relative_path": "shift_100.npz",
+    "sha256": "5e188455bed60dc31c72d3d96c34c029806c868a83211cd9affd596cea8b772b"
+  },
+  "source_commit": "fdf2fd3bff7d333875fe84d218829cfc32a484bf",
+  "status": "frozen_research_candidate",
+  "training_local_roots": [
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1"
+  ],
+  "training_snapshots": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "22e65793fd8f7f93d6f917d5d2e9f93503ab2fd60624e0bf44286de10cb6991b",
+      "workspace": "rico_rebuild"
+    },
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "c83c40fad4bbee3e0c8641bff0d06cdce2197db1cf9d774a910d79ca86c9c81d",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "verification": {
+    "candidates": 4,
+    "exact_prediction_replay_error": 0.0,
+    "original_production_unchanged": true,
+    "source_hashes_unchanged": true,
+    "trained_members": 9,
+    "verified": true
+  }
+}
