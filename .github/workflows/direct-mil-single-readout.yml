@@ -1,0 +1,35 @@
+name: Single-model donor readout diagnostic
+on:
+  push:
+    branches: [experiment/direct-mil-expanded-recovery-20260929]
+    paths: [.github/workflows/direct-mil-single-readout.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_single_readout/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Probe single-model readouts from verified checkpoints
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_single_readout.py .github/workflows/direct-mil-single-readout.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_readout run --out "$OUT" 2>&1 | tee "$OUT/probe.log"
+      - name: Replay single-model predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_readout verify --out "$OUT"
+      - name: Archive verified readout diagnostics
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
