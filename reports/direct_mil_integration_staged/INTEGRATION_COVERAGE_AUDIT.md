@@ -40,3 +40,16 @@ interaction in the present learned stack, not the originally proposed A recipe.
 It does not isolate Control64/FiLM/anchor individually. One matched seed; no
 teacher refit, ensemble, automatic baseline promotion or broad hyperparameter
 sweep. Preserve per-perturbation magnitude/family diagnostics and every result.
+
+## Completed followup status
+
+The bounded current-recipe2x2 is complete: HOLD interaction+0.000283291,
+with TUNE favoring teacher-only and HOLD favoring both. See
+[BALANCED_FACTORIAL_RESULTS.md](BALANCED_FACTORIAL_RESULTS.md). This closes the
+interaction question for one seed under C304, while preserving the distinct
+unmeasured original-A recipe and individual teacher factors above.
+
+Continuation/seed validation and final calibration are complete. Both frozen
+and calibrated catalog bundles replay exactly. See
+[BALANCED_FINISH_RESULTS.md](BALANCED_FINISH_RESULTS.md). The frozen canonical
+HOLD remains0.590142128 and three-student mean0.591080484;0.595 is unmet.
