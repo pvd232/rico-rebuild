@@ -1,0 +1,184 @@
+name: Score HOLD for 1500 and Cstar
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/control-state-score-1500-cstar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout workflow branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout exact 0.580 benchmark source
+        uses: actions/checkout@v4
+        with:
+          ref: 51a1c42e9a54513c953f41c37f73080c54c2d261
+          path: benchmark-src
+          fetch-depth: 1
+
+      - name: Retrain exact Hopfield and score HOLD for 1500 and Cstar
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/benchmark-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.domain.unrotated import load_cluster64_hopfield_arrays
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          CAND=EXP/"candidates"
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          construction=HopfieldConstructionConfig()
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+
+          def record_score(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          def score_one(label:str):
+              root=CAND/label
+              required=[
+                  root/"direct_response_target_bundle.npz",
+                  root/"direct_response_target_bundle.json",
+                  root/"direct_cluster64_refined.npz",
+                  root/"global_control_scoring_truth.npz",
+                  root/"tune_only_result.json",
+              ]
+              for path in required:
+                  if not path.exists():
+                      raise FileNotFoundError(path)
+
+              arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=root/"direct_cluster64_refined.npz",
+                  response_targets_path=root/"direct_response_target_bundle.npz",
+                  response_targets_metadata_path=root/"direct_response_target_bundle.json",
+              )
+              truth,truth_perts,truth_genes,bundle_id=load_global_control_scoring_truth(
+                  root/"global_control_scoring_truth.npz",
+                  root/"direct_response_target_bundle.json",
+              )
+              if not np.array_equal(arrays.perturbations["hold"],truth_perts):
+                  raise RuntimeError(f"{label}: hold perturbation order differs")
+              if not np.array_equal(arrays.genes,truth_genes):
+                  raise RuntimeError(f"{label}: gene order differs")
+
+              configure_reproducible_torch(construction.seed,torch.device("cpu"))
+              model=HopfieldEncoder(
+                  arrays.feature_dim,
+                  construction.hidden_dim,
+                  construction.latent_dim,
+              )
+              ckpt=root/"hold_score_hopfield_checkpoints"
+              model,history,_,best_epoch,_=train_v1938_encoder(
+                  model,
+                  arrays,
+                  train_cfg,
+                  device=torch.device("cuda"),
+                  record_score=record_score,
+                  checkpoint_directory=ckpt,
+              )
+              selected=max(
+                  history,
+                  key=lambda row:row["monitor_coeff_rowwise_mean_correlation"],
+              )
+
+              configure_reproducible_torch(
+                  train_cfg.seed,
+                  torch.device("cuda"),
+              )
+              preds,_,attention=predict_raw_gene_readout(
+                  model,
+                  arrays,
+                  infer_cfg,
+                  device=torch.device("cuda"),
+              )
+              score=float(pearson_delta(preds["hold"],truth))
+              np.savez_compressed(
+                  root/"hold_score_predictions.npz",
+                  predictions=np.asarray(preds["hold"],dtype=np.float32),
+                  perturbations=np.asarray(truth_perts),
+                  genes=np.asarray(truth_genes),
+              )
+              tune=json.loads((root/"tune_only_result.json").read_text())
+              out={
+                  "label":label,
+                  "pearson_delta":score,
+                  "bundle_id":bundle_id,
+                  "hopfield_selected_epoch":int(best_epoch),
+                  "hopfield_tune_coefficient_row_correlation":float(
+                      selected["monitor_coeff_rowwise_mean_correlation"]
+                  ),
+                  "previous_tune_only_hopfield_rowcorr":float(
+                      tune["hopfield_tune_coefficient_row_correlation"]
+                  ),
+                  "hold_attention_entropy_mean":float(
+                      attention["hold"]["entropy_mean"]
+                  ),
+                  "hold_effective_support_mean":float(
+                      attention["hold"]["effective_support_mean"]
+                  ),
+                  "hold_max_weight_mean":float(
+                      attention["hold"]["max_weight_mean"]
+                  ),
+              }
+              (root/"hold_score_result.json").write_text(
+                  json.dumps(out,indent=2,sort_keys=True)
+              )
+              print("HOLD_SCORE_RESULT",json.dumps(out,sort_keys=True),flush=True)
+              return out
+
+          results={}
+          for label in ("1500","cstar"):
+              results[label]=score_one(label)
+              torch.cuda.empty_cache()
+
+          out={
+              "benchmark_variant":"cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600",
+              "scores":results,
+              "delta_cstar_minus_1500":float(
+                  results["cstar"]["pearson_delta"]-results["1500"]["pearson_delta"]
+              ),
+          }
+          (EXP/"hold_scores_1500_cstar.json").write_text(
+              json.dumps(out,indent=2,sort_keys=True)
+          )
+          print("HOLD_SCORE_SUMMARY",json.dumps(out,sort_keys=True),flush=True)
+          PY
+
+      - name: Print HOLD scores
+        if: always()
+        shell: bash
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/hold_scores_1500_cstar.json 2>/dev/null || true

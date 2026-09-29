@@ -1,0 +1,47 @@
+name: Direct MIL restored treated response population
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-response-population.yml
+      - src/rico/experiments/direct_mil_response_population.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-response-population-regular-2
+  cancel-in-progress: false
+jobs:
+  population:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Materialize frozen population changes without model access
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population prepare --out "$OUT"
+      - name: Replay baseline and run donor, supervision and SVD reconstruction arms
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population run --out "$OUT"
+      - name: Verify all saved states and predictions in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population verify --out "$OUT"
+      - name: Publish verified experiment to ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_response_population.py src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_learning.py src/rico/experiments/direct_mil_gap_frozen.py src/rico/experiments/direct_mil_current_readout.py reports/direct_mil_gap/RESPONSE_POPULATION_PROTOCOL.md configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: response-population-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

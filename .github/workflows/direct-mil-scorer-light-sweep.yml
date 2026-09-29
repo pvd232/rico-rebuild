@@ -1,0 +1,35 @@
+name: Direct MIL Scorer Light Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/experiments/direct_mil_scorer_light_sweep.py"
+      - ".github/workflows/direct-mil-scorer-light-sweep.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Run scorer sweep
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_scorer_light_sweep.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_scorer_light_sweep
+# trigger

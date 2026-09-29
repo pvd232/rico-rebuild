@@ -1,0 +1,259 @@
+name: Direct MIL Input Inventory
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-input-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  l4:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Locate Direct MIL source artifacts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          for ROOT in /home/machina/MANTRA /home/machina/Developer/ChatGPT/mantra /home/machina/rico; do
+            if [ -d "$ROOT" ]; then
+              echo "=== ROOT $ROOT ==="
+              git -C "$ROOT" remote -v 2>/dev/null || true
+              git -C "$ROOT" rev-parse HEAD 2>/dev/null || true
+              for REL in \
+                experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz \
+                experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/checkpoints/weights/STEP02_MODEL_WEIGHTS.npz \
+                experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/checkpoints/weights/STEP03_RIDGE_WEIGHTS.npz \
+                experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/checkpoints/mean/STEP03_GENE_PREDICTIONS.npz \
+                experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/diagnostics/STEP03_RESULT_REPORT.json \
+                experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz \
+                experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz \
+                experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/coefficient_targets/fit_tune_response_coefficients.npz; do
+                P="$ROOT/$REL"
+                if [ -f "$P" ]; then
+                  echo "FOUND $P"
+                  stat -c '%s bytes' "$P"
+                  sha256sum "$P"
+                else
+                  echo "MISSING $P"
+                fi
+              done
+            fi
+          done
+
+      - name: Search Viper stores and host caches
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for NAME in \
+            mil_proto_identity_vectors.npz \
+            STEP02_MODEL_WEIGHTS.npz \
+            STEP03_RIDGE_WEIGHTS.npz \
+            STEP03_GENE_PREDICTIONS.npz \
+            fit_tune_response_coefficients.npz \
+            fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz \
+            hold_global_control_log1p_cp10k_gene_deltas.npz \
+            ot_matched_control_program_gene_shift.npz; do
+            echo "===== FIND $NAME ====="
+            find /home/machina -type f -name "$NAME" -print 2>/dev/null | head -100 || true
+          done
+
+          echo "===== FIND SHA student_features ====="
+          find /home/machina/rico -type f -name '*.npz' -size -2M -size +1M -print0 2>/dev/null \
+            | xargs -0 -r sha256sum \
+            | grep '^1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5 ' || true
+
+          echo "===== RICO CANONICAL INPUTS ====="
+          for P in \
+            /home/machina/rico/inputs/regenerated/response_target_bundle.npz \
+            /home/machina/rico/inputs/regenerated/global_control_scoring_truth.npz \
+            /home/machina/rico/inputs/regenerated/family64.npz \
+            /home/machina/rico/experiments/rotation_free_response_targets/response_target_bundle.npz; do
+            if [ -f "$P" ]; then
+              echo "FOUND_RICO $P"
+              stat -c '%s bytes' "$P"
+              sha256sum "$P"
+            else
+              echo "MISSING_RICO $P"
+            fi
+          done
+
+          echo "===== FIND SHA proto_identity ====="
+          find /home/machina/rico -type f -name '*.npz' -size -5M -size +3M -print0 2>/dev/null \
+            | xargs -0 -r sha256sum \
+            | grep '^5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b ' || true
+
+      - name: Resolve Direct MIL objects from signed MANTRA archive metadata
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id = "pvd232/k562-gwps-raw-v18"
+          release_revision = "51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name = "mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache = Path("/home/machina/direct-mil-archive-metadata")
+          cache.mkdir(parents=True, exist_ok=True)
+          release_path = Path(hf_hub_download(
+              repo_id=repo_id,
+              repo_type="dataset",
+              revision=release_revision,
+              filename=release_name,
+              local_dir=cache,
+              token=False,
+          ))
+          release = json.loads(release_path.read_text())
+          print("PROJECT_RELEASE", json.dumps(release, sort_keys=True))
+          control_revision = str(release["control_revision"])
+          remote_prefix = str(release["remote_prefix"])
+
+          def download_control(name: str) -> Path:
+              return Path(hf_hub_download(
+                  repo_id=repo_id,
+                  repo_type="dataset",
+                  revision=control_revision,
+                  filename=f"{remote_prefix}/control/{name}",
+                  local_dir=cache,
+                  token=False,
+              ))
+
+          fs = download_control("FILESYSTEM_MANIFEST.jsonl.zst")
+          objects = download_control("CONTENT_OBJECT_INDEX.jsonl.zst")
+          index = download_control("ARCHIVE_INDEX.json")
+          print("ARCHIVE_INDEX", index)
+
+          requested = {
+              "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/coefficient_targets/fit_tune_response_coefficients.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/control_state/ot_matched_control_program_gene_shift.npz",
+              "experiments/v1938_sota_clean_repro/inputs/gene_delta_labels/fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz",
+              "experiments/v1938_sota_clean_repro/inputs/gene_delta_labels/hold_global_control_log1p_cp10k_gene_deltas.npz",
+          }
+
+          def zstd_lines(path: Path):
+              proc = subprocess.Popen(["zstdcat", str(path)], stdout=subprocess.PIPE, text=True)
+              assert proc.stdout is not None
+              for line in proc.stdout:
+                  if line.strip():
+                      yield json.loads(line)
+              code = proc.wait()
+              if code != 0:
+                  raise RuntimeError(f"zstdcat failed: {path}")
+
+          rows = {}
+          digests = set()
+          archives = set()
+          for row in zstd_lines(fs):
+              path = str(row.get("path", ""))
+              if path in requested:
+                  rows[path] = row
+                  digests.add(str(row["content_object_sha256"]))
+                  archives.add(str(row["object_archive_id"]))
+                  print("PATH_ROW", json.dumps(row, sort_keys=True))
+          missing = requested - set(rows)
+          if missing:
+              raise RuntimeError(f"archive manifest lacks requested paths: {sorted(missing)}")
+
+          for row in zstd_lines(objects):
+              digest = str(row.get("sha256", ""))
+              if digest in digests:
+                  print("OBJECT_ROW", json.dumps(row, sort_keys=True))
+
+          archive_index = json.loads(index.read_text())
+          for archive in archive_index["archives"]:
+              if archive["archive_id"] in archives:
+                  print("ARCHIVE_ROW", json.dumps(archive, sort_keys=True))
+          for part in archive_index["parts"]:
+              if part["archive_id"] in archives:
+                  print("PART_ROW", json.dumps(part, sort_keys=True))
+          PY
+
+      - name: Inspect RICO-native Direct MIL inputs
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+
+          root = Path("/home/machina/rico")
+          paths = [
+              root / "inputs/regenerated/gene_catalog.json",
+              root / "inputs/regenerated/split_identity.npz",
+              root / "inputs/regenerated/coefficient_targets.npz",
+              root / "inputs/regenerated/global_control_scoring_truth.npz",
+              root / "inputs/regenerated/priors/gene_family.npz",
+              root / "inputs/regenerated/priors/protein_domains.npz",
+              root / "inputs/regenerated/priors/subcellular.npz",
+              root / "inputs/regenerated/priors/corum.npz",
+              root / "inputs/regenerated/priors/pathway_hallmark.npz",
+              root / "inputs/regenerated/priors/ppi_spectral.npz",
+              root / "inputs/regenerated/priors/joung_tfatlas.npz",
+          ]
+          for path in paths:
+              print("RICO_INPUT", path, "exists=", path.exists(), "bytes=", path.stat().st_size if path.exists() else None)
+              if path.suffix == ".npz" and path.exists():
+                  with np.load(path, allow_pickle=False) as z:
+                      for key in z.files:
+                          value = z[key]
+                          print(f"  {key}: shape={value.shape} dtype={value.dtype}")
+
+          bundles = sorted((root / "experiments").glob("**/response_target_bundle.npz"))
+          for path in bundles[-20:]:
+              print("RESPONSE_BUNDLE", path, path.stat().st_size)
+              with np.load(path, allow_pickle=False) as z:
+                  print("  KEYS", z.files)
+                  for key in z.files:
+                      value=z[key]
+                      if value.ndim <= 2:
+                          print(f"  {key}: shape={value.shape} dtype={value.dtype}")
+          PY
+
+      - name: Inspect Direct MIL NPZ contracts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import numpy as np
+
+          roots = [
+              Path("/home/machina/MANTRA"),
+              Path("/home/machina/Developer/ChatGPT/mantra"),
+              Path("/home/machina/rico"),
+          ]
+          rels = [
+              "experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+              "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/coefficient_targets/fit_tune_response_coefficients.npz",
+          ]
+          for root in roots:
+              for rel in rels:
+                  path = root / rel
+                  if not path.is_file():
+                      continue
+                  print(f"NPZ {path}")
+                  with np.load(path, allow_pickle=True) as z:
+                      for key in z.files:
+                          value = z[key]
+                          print(f"  {key}: shape={value.shape} dtype={value.dtype}")
+          PY

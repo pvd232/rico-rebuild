@@ -1,0 +1,38 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_parameter_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_parameter_fitting": false,
+  "TUNE_used_for_parameter_fitting": false,
+  "all_predictions_frozen_before_this_HOLD_evaluation": true,
+  "canonical_seed": 123460,
+  "first_dedup_run": "36367284609",
+  "first_dedup_viper_revision": "f2d321fc9f5a8fedcf51cdcd090817b267f18fcd1defb9c1c935b765cc7ce264",
+  "fixed": "Response210 basis, targets, donor values, decoder, cluster controls, ctrl19, gene shift; old FIT teacher cell bags/frame/objective; T0.2 and family4 scorer, student loss/optimizer.",
+  "github_run_id": "36368005941",
+  "initialization": "Original seeded student blueprint. Teacher176 preserves original random query first64 and all non-query initial parameters; only added112 columns initialize to zero and learn freely.",
+  "learning": "Every changed teacher fits anew on observed FIT targets using the selected identity. No saved old teacher/student outputs are regression targets.",
+  "new_probes": [
+    "FIT-only leave-one-perturbation-out fusion weight learning",
+    "Fixed ridge predictive64 plus FIT-orthogonal PPI residual112, scales0.25/0.50"
+  ],
+  "no_legacy_output_distillation": true,
+  "orthogonality_scope": "FIT inner product after removing intercept; OOS follows the identical fitted linear transformation. Not a claim of statistical independence or guaranteed OOS orthogonality.",
+  "population_contract": "historical_treated_current_controls_v1",
+  "root_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "root_run": "36365010576",
+  "selection": "User-authorized HOLD development screen; TUNE broad consistency check, not tiny-difference ranking. Confirm promising clean candidates over paired seeds.",
+  "source_commit": "20049add15846d33353d8bbac8b27914c8bc7a7b",
+  "source_goal": "One PPI entry into a shared biological identity used by teacher conditioning, student and similarity. Drop-append-only is a labeled incomplete diagnostic.",
+  "student_epochs": [
+    8,
+    16,
+    20
+  ],
+  "teacher_epoch": 25,
+  "variants": [
+    "physical_loo64",
+    "physical_residual176_025",
+    "physical_residual176_050"
+  ]
+}

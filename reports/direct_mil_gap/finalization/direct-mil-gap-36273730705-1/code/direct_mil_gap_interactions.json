@@ -1,0 +1,322 @@
+[
+  {
+    "arm": "I_descriptor_teacher",
+    "changed": [
+      "student.descriptor",
+      "teacher.keys"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "teacher": "historical"
+  },
+  {
+    "arm": "I_teacher_memory",
+    "changed": [
+      "teacher.keys",
+      "inference.value_memory"
+    ],
+    "teacher": "historical",
+    "memory": "historical",
+    "train_memory": "raw",
+    "historical_diagnostic": true,
+    "reuse_checkpoint": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36269764415-1/arms/teacher_archived/16/model.pt"
+  },
+  {
+    "arm": "I_descriptor_scorer",
+    "changed": [
+      "student.descriptor",
+      "inference.scorer"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "reuse_checkpoint": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36270247762-1/arms/descriptor_exact/16/model.pt"
+  },
+  {
+    "arm": "I_descriptor_teacher_memory",
+    "changed": [
+      "student.descriptor",
+      "teacher.keys",
+      "inference.value_memory"
+    ],
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "teacher": "historical",
+    "memory": "historical",
+    "train_memory": "raw",
+    "reuse_checkpoint": "arms/I_descriptor_teacher/16/model.pt"
+  },
+  {
+    "arm": "I_loss_terms",
+    "changed": [
+      "loss.identity_MSE",
+      "loss.correlation_zero"
+    ],
+    "identity": "mse",
+    "corr_weight": 0.0
+  },
+  {
+    "arm": "I_historical_training_loss",
+    "changed": [
+      "training.scorer",
+      "loss.identity_MSE",
+      "loss.correlation_zero"
+    ],
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "identity": "mse",
+    "corr_weight": 0.0
+  },
+  {
+    "arm": "I_strict_positive_training",
+    "changed": [
+      "training.scorer",
+      "loss.correlation_zero"
+    ],
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0
+  },
+  {
+    "arm": "C01_descriptor",
+    "changed": [
+      "student.descriptor"
+    ],
+    "cumulative_added_component": "student.descriptor",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "reuse_checkpoint": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36270247762-1/arms/descriptor_exact/16/model.pt"
+  },
+  {
+    "arm": "C02_training_scorer",
+    "changed": [
+      "student.descriptor",
+      "training.scorer"
+    ],
+    "cumulative_added_component": "training.scorer",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0
+  },
+  {
+    "arm": "C03_corr_weight",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero"
+    ],
+    "cumulative_added_component": "loss.correlation_zero",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0
+  },
+  {
+    "arm": "C04_identity_MSE",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE"
+    ],
+    "cumulative_added_component": "loss.identity_MSE",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse"
+  },
+  {
+    "arm": "C05_teacher",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys"
+    ],
+    "cumulative_added_component": "teacher.keys",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical"
+  },
+  {
+    "arm": "C06_response_basis",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder"
+    ],
+    "cumulative_added_component": "coefficient_targets_and_decoder",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical"
+  },
+  {
+    "arm": "C07_training_memory",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory"
+    ],
+    "cumulative_added_component": "training.value_memory",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical"
+  },
+  {
+    "arm": "C08_inference_memory",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory"
+    ],
+    "cumulative_added_component": "inference.value_memory",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "reuse_checkpoint": "arms/C07_training_memory/16/model.pt"
+  },
+  {
+    "arm": "C09_inference_scorer",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer"
+    ],
+    "cumulative_added_component": "inference.scorer",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "reuse_checkpoint": "arms/C07_training_memory/16/model.pt"
+  },
+  {
+    "arm": "C10_similarity",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family"
+    ],
+    "cumulative_added_component": "similarity.family",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "reuse_checkpoint": "arms/C07_training_memory/16/model.pt"
+  },
+  {
+    "arm": "C11_duration",
+    "changed": [
+      "student.descriptor",
+      "training.scorer",
+      "loss.correlation_zero",
+      "loss.identity_MSE",
+      "teacher.keys",
+      "coefficient_targets_and_decoder",
+      "training.value_memory",
+      "inference.value_memory",
+      "inference.scorer",
+      "similarity.family",
+      "training.duration"
+    ],
+    "cumulative_added_component": "training.duration",
+    "descriptor": "full",
+    "descriptor_exact": true,
+    "historical_diagnostic": true,
+    "temperature": 0.06,
+    "family_weight": 0.0,
+    "corr_weight": 0.0,
+    "identity": "mse",
+    "teacher": "historical",
+    "basis": "historical",
+    "train_memory": "historical",
+    "memory": "historical",
+    "inference_temperature": 0.1,
+    "inference_family_weight": 12.0,
+    "similarity": "historical_exact",
+    "epochs": 96,
+    "curve": true
+  }
+]

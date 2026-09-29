@@ -1,0 +1,305 @@
+name: Direct FIT-Only Prior Recovery Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-fit-only-prior-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Sweep direct FIT-only predictors and blends
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          from sklearn.cross_decomposition import PLSRegression
+          from sklearn.ensemble import ExtraTreesRegressor
+          from sklearn.kernel_approximation import RBFSampler
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"direct_fit_only_prior_recovery"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          truth_hold,_,_,_=load_global_control_scoring_truth(
+              ROOT/"global_control_scoring_truth.npz",
+              ROOT/"response_target_bundle.json",
+          )
+
+          with np.load(ROOT/"family64.npz",allow_pickle=False) as z:
+              fam={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+          with np.load(ROOT/"ctrl19_holdout.npz",allow_pickle=False) as z:
+              prob={
+                  "fit":np.asarray(z["cluster_probability_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["cluster_probability_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["cluster_probability_hold"],dtype=np.float32),
+              }
+              decoder=np.asarray(z["cluster_decoder"],dtype=np.float32)
+          ctrl={k:(prob[k]@decoder).astype(np.float32) for k in prob}
+
+          def std(d):
+              m=d["fit"].mean(0,keepdims=True); s=np.maximum(d["fit"].std(0,keepdims=True),1e-6)
+              return {k:((v-m)/s).astype(np.float32) for k,v in d.items()}
+          F=std(fam); P=std(prob); C=std(ctrl)
+          feat={
+              "family":F,
+              "cluster":P,
+              "family_cluster":{k:np.concatenate([F[k],P[k]],1) for k in F},
+              "all":{k:np.concatenate([F[k],P[k],C[k]],1) for k in F},
+          }
+
+          def rc(a,b):
+              a=a-a.mean(1,keepdims=True); b=b-b.mean(1,keepdims=True)
+              return np.sum(a*b,1)/np.maximum(np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1),1e-12)
+
+          # Establish legal Hopfield checkpoint by TUNE matched-gene PD, not coeff monitor.
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          device=torch.device("cuda")
+          configure_reproducible_torch(con.seed,torch.device("cpu"))
+          model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+          model,hist,_,_,_=train_v1938_encoder(
+              model,arrays,cfg,device=device,record_score=rec,checkpoint_directory=OUT/"hop_ckpts"
+          )
+          hop_candidates=[]
+          for cp in sorted((OUT/"hop_ckpts").glob("epoch-*.pt")):
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+              m.load_state_dict(payload["state_dict"]); m.to(device).eval()
+              for topk in (600,800,960,1200,1600):
+                  icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                  configure_reproducible_torch(cfg.seed,device)
+                  pred,coeff,_=predict_raw_gene_readout(m,arrays,icfg,device=device)
+                  hop_candidates.append({
+                      "epoch":int(payload["epoch"]),"topk":topk,
+                      "tune_pd":float(pearson_delta(pred["tune"],arrays.matched_delta["tune"])),
+                      "tune_pred":pred["tune"],"hold_pred":pred["hold"],
+                      "tune_coeff":coeff["tune"],"hold_coeff":coeff["hold"],
+                  })
+              del m
+          hop=max(hop_candidates,key=lambda r:r["tune_pd"])
+          print("LEGAL_HOP_BASE",json.dumps({k:v for k,v in hop.items() if not isinstance(v,np.ndarray)},sort_keys=True),flush=True)
+
+          Yc_fit=arrays.coefficient["fit"]; Yc_tune=arrays.coefficient["tune"]
+          Yg_fit=arrays.matched_delta["fit"]; Yg_tune=arrays.matched_delta["tune"]
+          decoder_resp=arrays.response_decoder
+          predictor_rows=[]
+          predictions={}
+
+          def add(name,tune_gene,hold_gene,tune_coeff=None,hold_coeff=None,meta=None):
+              row={
+                  "name":name,
+                  "tune_gene_pd":float(pearson_delta(tune_gene,Yg_tune)),
+                  "tune_gene_rowcorr":float(rc(np.asarray(tune_gene),Yg_tune).mean()),
+              }
+              if tune_coeff is not None:
+                  row["tune_coeff_rowcorr"]=float(rc(np.asarray(tune_coeff),Yc_tune).mean())
+              if meta:row.update(meta)
+              predictions[name]={
+                  "tune_gene":np.asarray(tune_gene,dtype=np.float32),
+                  "hold_gene":np.asarray(hold_gene,dtype=np.float32),
+                  "tune_coeff":None if tune_coeff is None else np.asarray(tune_coeff,dtype=np.float32),
+                  "hold_coeff":None if hold_coeff is None else np.asarray(hold_coeff,dtype=np.float32),
+                  "metrics":row,
+              }
+              predictor_rows.append(row)
+              print("DIRECT_PRIOR_ROW",json.dumps(row,sort_keys=True),flush=True)
+
+          def ridge_predict(X,Y,lams,label,target):
+              Xa=np.concatenate([X["fit"],np.ones((X["fit"].shape[0],1),dtype=np.float32)],1)
+              Xt=np.concatenate([X["tune"],np.ones((X["tune"].shape[0],1),dtype=np.float32)],1)
+              Xh=np.concatenate([X["hold"],np.ones((X["hold"].shape[0],1),dtype=np.float32)],1)
+              G=Xa.T@Xa; R=Xa.T@Y
+              for lam in lams:
+                  reg=lam*np.eye(G.shape[0],dtype=np.float32);reg[-1,-1]=0
+                  w=np.linalg.solve(G+reg,R)
+                  yield lam,(Xt@w).astype(np.float32),(Xh@w).astype(np.float32)
+
+          # Direct coefficient ridge -> decoder.
+          for fs,X in feat.items():
+              for lam,tc,hc in ridge_predict(X,Yc_fit,(1e-3,1e-2,.1,1,10,100,1e3,1e4,1e5),fs,"coeff"):
+                  add(
+                      f"coeff_ridge_{fs}_{lam:g}",
+                      tc@decoder_resp.T,
+                      hc@decoder_resp.T,
+                      tc,hc,{"method":"coeff_ridge","features":fs,"lambda":lam},
+                  )
+
+          # Direct gene ridge. Wide output is fine; solve is on feature dimension.
+          for fs in ("family","family_cluster","all"):
+              X=feat[fs]
+              for lam,tg,hg in ridge_predict(X,Yg_fit,(0.1,1,10,100,1e3,1e4,1e5),fs,"gene"):
+                  add(
+                      f"gene_ridge_{fs}_{lam:g}",tg,hg,
+                      meta={"method":"gene_ridge","features":fs,"lambda":lam},
+                  )
+
+          # KNN retrieval directly over FIT matched gene residuals.
+          def knn(X,q,Y,k,temp):
+              A=X/np.maximum(np.linalg.norm(X,axis=1,keepdims=True),1e-8)
+              B=q/np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-8)
+              S=B@A.T; k=min(k,A.shape[0])
+              I=np.argpartition(-S,kth=k-1,axis=1)[:,:k]
+              V=np.take_along_axis(S,I,axis=1)/temp
+              V-=V.max(1,keepdims=True);W=np.exp(V);W/=W.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",W,Y[I]).astype(np.float32)
+          for fs in ("family","family_cluster","all"):
+              X=feat[fs]
+              for k in (1,2,4,8,16,32,64,128):
+                  for temp in (.03,.06,.1,.18,.3,.5):
+                      tg=knn(X["fit"],X["tune"],Yg_fit,k,temp)
+                      hg=knn(X["fit"],X["hold"],Yg_fit,k,temp)
+                      add(
+                          f"gene_knn_{fs}_{k}_{temp}",tg,hg,
+                          meta={"method":"gene_knn","features":fs,"k":k,"temperature":temp},
+                      )
+
+          # PLS coefficients, then decoder.
+          for fs in ("family","family_cluster","all"):
+              X=feat[fs]
+              for nc in (8,16,32,48,64,96):
+                  nc=min(nc,X["fit"].shape[1],Yc_fit.shape[1],120)
+                  pls=PLSRegression(n_components=nc,scale=False,max_iter=1000)
+                  pls.fit(X["fit"],Yc_fit)
+                  tc=pls.predict(X["tune"]).astype(np.float32)
+                  hc=pls.predict(X["hold"]).astype(np.float32)
+                  add(
+                      f"coeff_pls_{fs}_{nc}",tc@decoder_resp.T,hc@decoder_resp.T,tc,hc,
+                      {"method":"coeff_pls","features":fs,"components":nc},
+                  )
+
+          # ExtraTrees coefficients.
+          for fs in ("family","family_cluster","all"):
+              X=feat[fs]
+              for leaf in (1,3,8):
+                  m=ExtraTreesRegressor(n_estimators=256,min_samples_leaf=leaf,random_state=123457,n_jobs=-1)
+                  m.fit(X["fit"],Yc_fit)
+                  tc=m.predict(X["tune"]).astype(np.float32);hc=m.predict(X["hold"]).astype(np.float32)
+                  add(
+                      f"coeff_extra_{fs}_{leaf}",tc@decoder_resp.T,hc@decoder_resp.T,tc,hc,
+                      {"method":"coeff_extra","features":fs,"leaf":leaf},
+                  )
+
+          # GPU MLP to coefficients, selected by TUNE coefficient corr.
+          class MLP(torch.nn.Module):
+              def __init__(self,d,w,depth,drop):
+                  super().__init__(); layers=[]; cur=d
+                  for _ in range(depth):
+                      layers += [torch.nn.Linear(cur,w),torch.nn.SiLU(),torch.nn.LayerNorm(w)]
+                      if drop: layers.append(torch.nn.Dropout(drop))
+                      cur=w
+                  layers.append(torch.nn.Linear(cur,Yc_fit.shape[1]));self.net=torch.nn.Sequential(*layers)
+              def forward(self,x):return self.net(x)
+          for fs in ("family","family_cluster","all"):
+              X=feat[fs];xf=torch.as_tensor(X["fit"],device=device);xt=torch.as_tensor(X["tune"],device=device);xh=torch.as_tensor(X["hold"],device=device)
+              yf=torch.as_tensor(Yc_fit,device=device);yt=torch.as_tensor(Yc_tune,device=device)
+              for w,d,drop,lr in ((128,1,0,1e-3),(256,1,0,1e-3),(256,2,0,5e-4),(512,2,.1,3e-4),(512,3,.1,3e-4)):
+                  torch.manual_seed(123457);m=MLP(xf.shape[1],w,d,drop).to(device);opt=torch.optim.AdamW(m.parameters(),lr=lr,weight_decay=1e-3)
+                  best=None;bs=-9
+                  for ep in range(1,401):
+                      m.train();opt.zero_grad(set_to_none=True);loss=torch.nn.functional.mse_loss(m(xf),yf);loss.backward();opt.step()
+                      if ep%10 and ep!=1:continue
+                      m.eval()
+                      with torch.no_grad():
+                          p=m(xt);a=p-p.mean(1,keepdim=True);b=yt-yt.mean(1,keepdim=True);sc=((a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)).mean().item()
+                      if sc>bs:bs=sc;best={k:v.detach().cpu().clone() for k,v in m.state_dict().items()}
+                  m.load_state_dict(best);m.eval()
+                  with torch.no_grad():tc=m(xt).cpu().numpy();hc=m(xh).cpu().numpy()
+                  add(
+                      f"coeff_mlp_{fs}_{w}_{d}_{drop}_{lr}",tc@decoder_resp.T,hc@decoder_resp.T,tc,hc,
+                      {"method":"coeff_mlp","features":fs,"width":w,"depth":d,"dropout":drop,"lr":lr},
+                  )
+                  del m,opt,best;torch.cuda.empty_cache()
+
+          # Blend every top direct predictor with legal Hopfield.
+          ranked=sorted(predictions.values(),key=lambda x:x["metrics"]["tune_gene_pd"],reverse=True)
+          blend_rows=[]
+          for pred in ranked[:30]:
+              for w in np.linspace(0,1,21):
+                  tg=(w*hop["tune_pred"]+(1-w)*pred["tune_gene"]).astype(np.float32)
+                  hg=(w*hop["hold_pred"]+(1-w)*pred["hold_gene"]).astype(np.float32)
+                  tpd=float(pearson_delta(tg,Yg_tune))
+                  row={
+                      "direct":pred["metrics"]["name"],"hop_weight":float(w),
+                      "tune_pd":tpd,
+                      "hold_pd":float(pearson_delta(hg,truth_hold)),
+                  }
+                  blend_rows.append(row)
+          # Pairwise top-direct blends too.
+          top=ranked[:12]
+          for i in range(len(top)):
+              for j in range(i+1,len(top)):
+                  for w in (.25,.5,.75):
+                      tg=w*top[i]["tune_gene"]+(1-w)*top[j]["tune_gene"]
+                      hg=w*top[i]["hold_gene"]+(1-w)*top[j]["hold_gene"]
+                      blend_rows.append({
+                          "direct":f'{top[i]["metrics"]["name"]}+{top[j]["metrics"]["name"]}',
+                          "hop_weight":None,"direct_weight":w,
+                          "tune_pd":float(pearson_delta(tg,Yg_tune)),
+                          "hold_pd":float(pearson_delta(hg,truth_hold)),
+                      })
+
+          legal_best=max(blend_rows,key=lambda r:r["tune_pd"])
+          diag_best=max(blend_rows,key=lambda r:r["hold_pd"])
+          summary={
+              "hop_legal":{"epoch":hop["epoch"],"topk":hop["topk"],"tune_pd":hop["tune_pd"],"hold_pd":float(pearson_delta(hop["hold_pred"],truth_hold))},
+              "top_direct":[r["metrics"] for r in ranked[:25]],
+              "legal_best_blend":legal_best,
+              "diagnostic_best_hold_blend":diag_best,
+              "above_058_diagnostic":[r for r in blend_rows if r["hold_pd"]>=.58],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("DIRECT_PRIOR_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/direct_fit_only_prior_recovery/summary.json 2>/dev/null || true

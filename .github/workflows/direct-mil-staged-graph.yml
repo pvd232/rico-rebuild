@@ -1,0 +1,65 @@
+name: Direct MIL staged graph integration
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-staged-graph.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  stage1:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_staged_graph/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Restore aligned baseline and replay all three saved students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph restore --out "$OUT"
+      - name: Rebuild graph seeds in the aligned FIT frame and audit self exclusion
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph build_graph --out "$OUT"
+      - name: Exact zero-addition parity and graph gradient checks
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph preflight --out "$OUT"
+      - name: Matched baseline, spectral-G and spectral-G plus GenePT
+        run: |
+          set -euo pipefail
+          for variant in baseline graph graph_genept; do
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph arm --out "$OUT" --variant "$variant" --seed 123460 | tee "$OUT/$variant-123460.log"
+          done
+      - name: Confirm positive screen across two additional student seeds
+        run: |
+          set -euo pipefail
+          CONFIRM=$(/home/machina/rico/.venv/bin/python -c 'import json,os; print(int(json.load(open(os.environ["OUT"]+"/summary.json"))["confirmation_requested"]))')
+          if [ "$CONFIRM" = 1 ]; then
+            for seed in 123461 123462; do
+              for variant in graph graph_genept; do
+                /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph arm --out "$OUT" --variant "$variant" --seed "$seed" | tee "$OUT/$variant-$seed.log"
+              done
+            done
+          fi
+      - name: Fresh-process replay and immutable input checks
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_staged_graph verify --out "$OUT"
+      - name: Publish verified artifacts and source
+        run: |
+          cp src/rico/experiments/direct_mil_staged_graph.py src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
+          cp .github/workflows/direct-mil-staged-graph.yml reports/direct_mil_integration_staged/STAGE1_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staged-graph-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/arms/*/*.json
+            ${{ env.OUT }}/graph/manifest.json
+          if-no-files-found: warn

@@ -1,0 +1,268 @@
+name: Query Fusion Simplification
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/query-fusion-simplification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compare query fusion operators
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          UNIFIED=EXP/"unified_knn_ppi_response_gnn"
+          OUT=EXP/"query_fusion_simplification"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          unified_ckpt=UNIFIED/"sequential.pt"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,unified_ckpt):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""): h.update(c)
+              return h.hexdigest()
+
+          feat,labels=frozen_descriptor_blocks(desc)
+          with np.load(family,allow_pickle=False) as z:
+              fam={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          # Recreate exact unified KNN->learned-PPI Response64 winner.
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+          fit_response=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+
+          fm=fam["fit"].mean(0,keepdims=True)
+          fs=np.maximum(fam["fit"].std(0,keepdims=True),1e-6)
+          fz={s:((fam[s]-fm)/fs).astype(np.float32) for s in fam}
+          fN=fz["fit"]/np.maximum(np.linalg.norm(fz["fit"],axis=1,keepdims=True),1e-8)
+
+          def knn_seed(query):
+              q=query/np.maximum(np.linalg.norm(query,axis=1,keepdims=True),1e-8)
+              sim=q@fN.T
+              kk=min(16,sim.shape[1])
+              ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+              sv=np.take_along_axis(sim,ni,axis=1)
+              lg=sv/.18;lg-=lg.max(1,keepdims=True)
+              ww=np.exp(lg);ww/=ww.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",ww,fit_response[ni]).astype(np.float32)
+
+          tune_knn=knn_seed(fz["tune"])
+          hold_knn=knn_seed(fz["hold"])
+
+          k=4;power=.35;n=pnorm.shape[0]
+          pi=np.empty((n,k),dtype=np.int64);pw=np.empty((n,k),dtype=np.float32)
+          rows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),rows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              pi[st:en]=ii;pw[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(pi,device=device)
+          tpw=torch.as_tensor(pw,device=device)
+          split_fit=torch.as_tensor(idx["fit"],device=device)
+
+          class UnifiedResponse(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp,steps=2):
+                  state=seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      pm=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(pm-seed))
+                  return state
+
+          g=UnifiedResponse().to(device)
+          g.load_state_dict(torch.load(unified_ckpt,map_location="cpu",weights_only=False)["state_dict"])
+          g.eval()
+
+          base=np.zeros((n,64),dtype=np.float32)
+          base[idx["fit"]]=fit_response
+          base[idx["tune"]]=tune_knn
+          base[idx["hold"]]=hold_knn
+          with torch.no_grad():
+              seed=torch.as_tensor(base,device=device)
+              clamp=torch.zeros(n,dtype=torch.bool,device=device)
+              clamp[split_fit]=True
+              out=g(seed,clamp,steps=2)
+              response={
+                  "fit":fit_response,
+                  "tune":out[torch.as_tensor(idx["tune"],device=device)].cpu().numpy().astype(np.float32),
+                  "hold":out[torch.as_tensor(idx["hold"],device=device)].cpu().numpy().astype(np.float32),
+              }
+
+          control={s:np.asarray(feat[s][:,:64],dtype=np.float32) for s in ("fit","tune","hold")}
+          family_block={s:np.asarray(feat[s][:,128:192],dtype=np.float32) for s in ("fit","tune","hold")}
+          full={s:np.concatenate([control[s],response[s],family_block[s]],axis=1).astype(np.float32) for s in ("fit","tune","hold")}
+
+          dpath=OUT/"descriptor.npz"
+          np.savez_compressed(
+              dpath,
+              feature_fit=full["fit"],feature_tune=full["tune"],feature_hold_proxy=full["hold"],
+              perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+          )
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=dpath,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          truth,_,_,_=load_global_control_scoring_truth(scoring,meta)
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          train_cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda","topk":600})
+          con=HopfieldConstructionConfig()
+
+          class LinearConcat(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.proj=nn.Linear(192,128)
+              def forward(self,x):
+                  return F.normalize(self.proj(x),dim=1)
+
+          class AdditiveFusion(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.c=nn.Linear(64,128,bias=False)
+                  self.r=nn.Linear(64,128,bias=False)
+                  self.f=nn.Linear(64,128,bias=True)
+              def forward(self,x):
+                  z=self.c(x[:,:64])+self.r(x[:,64:128])+self.f(x[:,128:192])
+                  return F.normalize(z,dim=1)
+
+          def rec(v,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(v))
+
+          constructors={
+              "current_mlp":lambda:HopfieldEncoder(192,con.hidden_dim,con.latent_dim),
+              "linear_concat":LinearConcat,
+              "additive_fusion":AdditiveFusion,
+          }
+
+          results={}
+          for name,ctor in constructors.items():
+              configure_reproducible_torch(SEED,torch.device("cpu"))
+              model=ctor()
+              ck=OUT/f"ckpt_{name}"
+              model,hist,_,_,_=train_v1938_encoder(
+                  model,arrays,train_cfg,device=device,record_score=rec,checkpoint_directory=ck
+              )
+              selected=int(max(hist,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"])["epoch"])
+              eval_rows=[]
+              for ep in sorted(set([40,90,150,180,selected])):
+                  cp=ck/f"epoch-{ep:03d}.pt"
+                  if not cp.exists(): continue
+                  payload=torch.load(cp,map_location="cpu",weights_only=False)
+                  mm=ctor()
+                  mm.load_state_dict(payload["state_dict"]);mm.to(device).eval()
+                  configure_reproducible_torch(SEED,device)
+                  pred,_,_=predict_raw_gene_readout(mm,arrays,infer_cfg,device=device)
+                  eval_rows.append({"epoch":ep,"hold_pd":float(pearson_delta(pred["hold"],truth))})
+                  del mm
+              sel=next(r for r in eval_rows if r["epoch"]==selected)
+              e150=next((r for r in eval_rows if r["epoch"]==150),None)
+              param_count=sum(p.numel() for p in model.parameters())
+              results[name]={
+                  "parameter_count":param_count,
+                  "monitor_selected_epoch":selected,
+                  "monitor_selected_hold_pd":sel["hold_pd"],
+                  "epoch150_hold_pd":None if e150 is None else e150["hold_pd"],
+                  "epoch_rows":eval_rows,
+                  "history":hist,
+              }
+              print("QUERY_FUSION_ROW",json.dumps({"name":name,**results[name]},sort_keys=True),flush=True)
+              del model;torch.cuda.empty_cache()
+
+          summary={
+              "reference_unified":0.5785236425543068,
+              "results":results,
+              "unified_response_sha256":sha256(unified_ckpt),
+              "source_commit":"${{ github.sha }}",
+              "note":"All three models consume identical [Control64, unified Response64, Family64] information and train on the exact same Hopfield coefficient-retrieval objective. Only fusion operator changes: current 192->384->384->128 MLP, single 192->128 projection, or additive Wc*C+Wr*R+Wf*F into 128D."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("QUERY_FUSION_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/query_fusion_simplification/summary.json 2>/dev/null || true

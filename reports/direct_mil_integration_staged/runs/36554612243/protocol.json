@@ -1,0 +1,30 @@
+{
+  "HOLD_is_independent_test": false,
+  "additional_student_seeds": [
+    123461,
+    123462
+  ],
+  "baseline_pointer_changed": false,
+  "canonical_seed": 123460,
+  "continuation": "Load frozen model and Adam state; regenerate and check all192 prior shuffle/withholding episodes against archived tensors; continue17-32",
+  "continuation_schedule": "Existing full-transfer32 schedule; W/temp/ratio inherit the same multipliers",
+  "diagnostics": "Same fixed FIT128 probe/mask across seeds and epochs; relative gradients/norms, first-step updates, scale trajectory, and post-selection magnitude/family errors",
+  "fitting": "FIT only",
+  "lr": {
+    "epochs17_32": 0.0001,
+    "epochs1_8": 0.001,
+    "epochs9_16": 0.0003,
+    "log_ratio_multiplier": 30.0,
+    "matrix_multiplier": 0.3,
+    "temperature_multiplier": 0.1
+  },
+  "run_id": "36554612243",
+  "seed_policy": "Two fresh students at the selected duration; no best-seed selection, ensemble, teacher refit or adaptive budget extension",
+  "selection": "Maximum canonical TUNE PD at16 versus32; exact tie favors16. Freeze duration before seed replications and new HOLD scoring.",
+  "selection_split": "TUNE",
+  "source_commit": "e76951059f9e55cc659200adf931090e3eec6115",
+  "stochastic_forward": false,
+  "teacher_epochs": 25,
+  "teacher_seed": 123460,
+  "unchanged": "C pre-normalization learned balance; full176; frozen25 teacher; graph/GenePT;20% coherent donor hiding; losses; decoder; shift10000; gain1"
+}

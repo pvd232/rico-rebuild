@@ -1,0 +1,270 @@
+name: Reproduce 0.577363 Historical PPI Hold
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/reproduce-0577363-historical-ppi-hold.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Reproduce pinned 0.577363 configuration
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP = Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT = EXP / "strict_fit_only_1500"
+          OUT = EXP / "reproduce_0577363_historical_ppi_hold"
+          PROD = Path("/home/machina/rico")
+          OUT.mkdir(parents=True, exist_ok=True)
+
+          desc_path = ROOT / "cluster64.npz"
+          family_path = ROOT / "family64.npz"
+          targets = ROOT / "response_target_bundle.npz"
+          targets_meta = ROOT / "response_target_bundle.json"
+          scoring = ROOT / "global_control_scoring_truth.npz"
+          catalog_path = PROD / "inputs/regenerated/gene_catalog.json"
+          ppi_path = PROD / "inputs/regenerated/priors/ppi_spectral.npz"
+
+          for path in (
+              desc_path, family_path, targets, targets_meta,
+              scoring, catalog_path, ppi_path,
+          ):
+              if not path.exists():
+                  raise FileNotFoundError(path)
+
+          feat, labels = frozen_descriptor_blocks(desc_path)
+          with np.load(family_path, allow_pickle=False) as z:
+              hgnc = {
+                  "fit": np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune": np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold": np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog = load_gene_catalog(catalog_path)
+          ppi = load_prior_build(ppi_path, catalog=catalog)
+          id_to_row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
+          idx = {
+              split: np.asarray([id_to_row[x] for x in hgnc[split]], dtype=np.int64)
+              for split in hgnc
+          }
+
+          # Exact descriptor state used by the 0.577363 diagnostic.
+          # FIT is the only observed response-SVD block. TUNE/HOLD inputs are the
+          # strict FIT-only proxies already present in cluster64.npz.
+          fit_svd = np.asarray(feat["fit"][:, 64:128], dtype=np.float32)
+          tune_init = np.asarray(feat["tune"][:, 64:128], dtype=np.float32)
+          hold_init = np.asarray(feat["hold"][:, 64:128], dtype=np.float32)
+
+          pmat = np.asarray(ppi.matrix, dtype=np.float32)
+          norm = np.maximum(np.linalg.norm(pmat, axis=1, keepdims=True), 1e-12)
+          pnorm = pmat / norm
+
+          # Exact historical PPI parameters.
+          k = 4
+          power = 0.35
+          alpha = 0.38
+          steps = 1
+
+          n = len(catalog.genes)
+          inds = np.empty((n, k), dtype=np.int64)
+          ws = np.empty((n, k), dtype=np.float32)
+          allrows = np.arange(n)
+          for st in range(0, n, 512):
+              en = min(st + 512, n)
+              sim = pnorm[st:en] @ pnorm.T
+              sim[np.arange(en - st), allrows[st:en]] = -np.inf
+              ii = np.argpartition(-sim, kth=k - 1, axis=1)[:, :k]
+              vv = np.take_along_axis(sim, ii, axis=1)
+              vv = np.maximum(vv, 0.0) ** power
+              vv /= np.maximum(vv.sum(1, keepdims=True), 1e-8)
+              inds[st:en] = ii
+              ws[st:en] = vv
+
+          initial = np.zeros((n, 64), dtype=np.float32)
+          initial[idx["fit"]] = fit_svd
+          initial[idx["tune"]] = tune_init
+          initial[idx["hold"]] = hold_init
+          state = initial.copy()
+          known = np.zeros(n, dtype=bool)
+          known[idx["fit"]] = True
+          for _ in range(steps):
+              msg = np.sum(ws[:, :, None] * state[inds], axis=1)
+              candidate = (1.0 - alpha) * initial + alpha * msg
+              state = np.where(known[:, None], initial, candidate).astype(np.float32)
+
+          hold_ppi = state[idx["hold"]].astype(np.float32)
+
+          # Critical parity behavior from the source run:
+          # FIT and TUNE remain the strict base descriptor; only HOLD's 64:128
+          # SVD block receives the historical PPI transformation.
+          ff = np.asarray(feat["fit"], dtype=np.float32).copy()
+          ft = np.asarray(feat["tune"], dtype=np.float32).copy()
+          fh = np.asarray(feat["hold"], dtype=np.float32).copy()
+          fh[:, 64:128] = hold_ppi
+
+          descriptor = OUT / "descriptor_exact.npz"
+          np.savez_compressed(
+              descriptor,
+              feature_fit=ff,
+              feature_tune=ft,
+              feature_hold_proxy=fh,
+              perts_fit=labels["fit"],
+              perts_tune=labels["tune"],
+              perts_hold=labels["hold"],
+          )
+
+          arrays = load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=descriptor,
+              response_targets_path=targets,
+              response_targets_metadata_path=targets_meta,
+          )
+          spec = CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          con = HopfieldConstructionConfig()
+          cfg = spec.train.model_copy(update={"device": "cuda", "epochs": 180})
+          device = torch.device("cuda")
+
+          truth, _, _, _ = load_global_control_scoring_truth(scoring, targets_meta)
+
+          def rec(v, *, epoch=None, step=None):
+              return SimpleNamespace(value=float(v))
+
+          replicate_rows = []
+          for replicate in range(2):
+              configure_reproducible_torch(con.seed, torch.device("cpu"))
+              model = HopfieldEncoder(
+                  arrays.feature_dim, con.hidden_dim, con.latent_dim
+              )
+              ck = OUT / f"checkpoints_rep{replicate}"
+              model, hist, _, _, _ = train_v1938_encoder(
+                  model,
+                  arrays,
+                  cfg,
+                  device=device,
+                  record_score=rec,
+                  checkpoint_directory=ck,
+              )
+
+              cp = ck / "epoch-150.pt"
+              if not cp.exists():
+                  raise FileNotFoundError(cp)
+              payload = torch.load(cp, map_location="cpu", weights_only=False)
+              epoch = int(payload["epoch"])
+              if epoch != 150:
+                  raise RuntimeError(f"expected epoch 150 checkpoint, got {epoch}")
+
+              selected = HopfieldEncoder(
+                  arrays.feature_dim, con.hidden_dim, con.latent_dim
+              )
+              selected.load_state_dict(payload["state_dict"])
+              selected.to(device).eval()
+
+              infer_cfg = spec.infer.model_copy(
+                  update={"device": "cuda", "topk": 600}
+              )
+              configure_reproducible_torch(cfg.seed, device)
+              predictions, _, _ = predict_raw_gene_readout(
+                  selected, arrays, infer_cfg, device=device
+              )
+              hold_pd = float(pearson_delta(predictions["hold"], truth))
+              tune_pd = float(
+                  pearson_delta(predictions["tune"], arrays.matched_delta["tune"])
+              )
+              row = {
+                  "replicate": replicate,
+                  "hold_pd": hold_pd,
+                  "tune_fake_hold_pd": tune_pd,
+                  "epoch": epoch,
+                  "topk": 600,
+                  "svd_scale": 0.8,
+                  "neighbor_count": 4,
+                  "ppi_power": 0.35,
+                  "alpha": 0.38,
+                  "steps": 1,
+                  "train_fast_cuda": bool(cfg.fast_cuda),
+                  "infer_fast_cuda": bool(infer_cfg.fast_cuda),
+                  "residual_correction_enabled": bool(
+                      infer_cfg.residual_correction_enabled
+                  ),
+                  "snr_weighting_enabled": bool(
+                      infer_cfg.snr_weighting_enabled
+                  ),
+                  "target_topk": int(cfg.target_topk),
+                  "prediction_topk": int(cfg.prediction_topk),
+              }
+              replicate_rows.append(row)
+              print("REPRO_0577363_ROW", json.dumps(row, sort_keys=True), flush=True)
+
+              del model, selected
+              torch.cuda.empty_cache()
+
+          reference = 0.577363110791144
+          summary = {
+              "target_reference_hold_pd": reference,
+              "replicates": replicate_rows,
+              "absolute_errors": [
+                  abs(r["hold_pd"] - reference) for r in replicate_rows
+              ],
+              "mean_hold_pd": float(
+                  np.mean([r["hold_pd"] for r in replicate_rows])
+              ),
+              "protocol": (
+                  "Pinned historical PPI HOLD transform k=4 alpha=0.38 "
+                  "power=0.35 steps=1; strict base FIT/TUNE unchanged; "
+                  "SVD scale 0.8; 180-epoch strict encoder; epoch 150; "
+                  "inference topk 600."
+              ),
+          }
+          (OUT / "summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n"
+          )
+          print("REPRO_0577363_SUMMARY", json.dumps(summary, sort_keys=True), flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/reproduce_0577363_historical_ppi_hold/summary.json 2>/dev/null || true

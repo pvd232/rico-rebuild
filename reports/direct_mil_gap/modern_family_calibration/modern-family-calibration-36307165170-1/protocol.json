@@ -1,0 +1,39 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_prediction_scope": "leave-self-donor-out; supervised FIT student identities, not out-of-fold",
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "calibration_settings": {
+    "ridge_alpha": 1400.0,
+    "shrink": 0.58,
+    "slope_clip": [
+      0.75,
+      1.35
+    ],
+    "slope_ridge": 10.0
+  },
+  "fixed": "upstream student/teacher/response targets/decoder; existing cluster control prediction and gene-shift alpha10000; no control fitting",
+  "github_run_id": "36307165170",
+  "modes": [
+    "none",
+    "calibration_no_routes",
+    "calibration_routes16"
+  ],
+  "parent_run": "36306454400",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "342d4987372689acc0159719c5f250c6b7049ec9c2e49ffead3811c402fb80f5",
+    "workspace": "rico_rebuild"
+  },
+  "routes": "FIT-only signed rebuilt-response-program coactivation spectral16; frozen decoder; no archived routes",
+  "selected_upstream_epochs_by_mean_TUNE": {
+    "current": 16,
+    "descriptor_student": 16
+  },
+  "selection": "mean TUNE across three paired seeds; upstream epochs selected independently before calibration; no HOLD selection",
+  "source_commit": "6f327f1b17882e7047648712a2deb1afbdd02a9d"
+}

@@ -1,0 +1,134 @@
+{
+  "artifact": {
+    "bytes": 85618979,
+    "path": "/home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/deg_assets.npz",
+    "sha256": "b25a1777527124eb4148558c5f5632b60d631ccf9d6a2275d41f5694eeb7bef4"
+  },
+  "cell_count_summary": {
+    "max": 1965,
+    "median": 116,
+    "min": 5
+  },
+  "declared_adaptation": "AdaPert does not specify its statistical test. We test FIT cell-level matched-control log1p_cp10k residuals against zero, retaining the frozen coefficient decoder's response reference.",
+  "deg_count_summary": {
+    "all_deg_perts": 0,
+    "fraction": 0.1387105816398038,
+    "max": 3050,
+    "mean": 693.5529081990189,
+    "median": 477,
+    "min": 243,
+    "zero_deg_perts": 0
+  },
+  "elapsed_seconds": 47.69303035736084,
+  "environment": {
+    "numpy": "2.5.3",
+    "python": "3.13.15",
+    "scipy": "1.18.1"
+  },
+  "fit_cells": 197151,
+  "fit_perts": 1427,
+  "hold_response_rows_used": 0,
+  "huberdelta_rule": "1.0 * pooled population standard deviation of FIT non-DEG pseudobulk matched effects",
+  "interpretation": "Training supervision labels; cells are treated as independent observations. OT matching uncertainty and biological replicate dependence are not modeled.",
+  "literature": "AdaPert section 3.4, p<.05 statistical DEG supervision",
+  "method": "two_sided_one_sample_student_t_on_matched_control_cell_residuals",
+  "multiple_testing_correction": "none",
+  "nondeg_effect_std": 0.03622370638350255,
+  "p_threshold": 0.05,
+  "response_genes": 5000,
+  "response_reference": "frozen per-treated-cell unbalanced-Sinkhorn matched controls",
+  "schema_version": 1,
+  "source_metadata": {
+    "cellwise_residuals_sha256": "8422dfe9baa1d08d79753eb8d0931050d687248e996810551d2d230ee7e18fc5",
+    "control_state_coefficients_sha256": "e81f887fd2fd8103b278fffe8f41134d68550198334b474c1b67447857e1daf1",
+    "expression_surface": "log1p_cp10k",
+    "fit_perturbation_count": 1427,
+    "matched_control_means_sha256": "c66487a40bb5e8aff328dddd0e45903ef70b119c39c0f504504cef7607893354",
+    "perturbation_count": 1784,
+    "perturbation_labels_sha256": "ba5e9d9ac1c85630a3f0251c0fd7327e0b4d74ca178e46eeb18a69373d90456a",
+    "residual_cell_count": 246931,
+    "residual_cell_ids_sha256": "f8073f4df369b507ccca4c3fd6bbbcbbdb8ba91c3e56e390fdbaf53873143621",
+    "residual_cell_perturbation_labels_sha256": "ef70d2a215c7cb8df8d8fa5668449f111011f1ede25737133918220f5fee82b8",
+    "residual_cell_split_labels_sha256": "c302e90863530ab233591ccaf53985c0ac8aa2f1238980f32d9508f6d086c45d",
+    "residuals_sha256": "b0c033a6637a06c8002d8e77ff503b0cbe397226feec7a98de4241c67dec46d4",
+    "response_gene_count": 5000,
+    "response_gene_ids_sha256": "af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a",
+    "schema_version": 1,
+    "split_labels_sha256": "d7db67ecf75c95e1d18e66c55bd5972a67812bdcc2999103ca93fa94f50369b4",
+    "transport": {
+      "control_cell_count": 10576,
+      "converged": true,
+      "convergence_tolerance": 0.00001,
+      "device": "cuda",
+      "elapsed_seconds": 351.04260950902244,
+      "epsilon": 0.5,
+      "group_count": 1784,
+      "input_transfer_bytes": 5170740560,
+      "input_transfer_count": 2,
+      "iterations": 60,
+      "marginal_relaxation": 1,
+      "maximum_column_marginal_error": 0.00506574148312211,
+      "maximum_row_marginal_error": 1.346337914466858,
+      "maximum_scaling_update": 0,
+      "method": "unbalanced_sinkhorn_ctrl19",
+      "peak_device_memory_bytes": 15465105408,
+      "perturbation_count": 1784,
+      "precision": "float32",
+      "total_transport_mass": 15129.2099609375,
+      "treated_cell_count": 246931,
+      "whitening_ridge": 0.0001
+    },
+    "treated_means_sha256": "718283a1a59228d11ebd649d54bb830d971401bd8f4a9a6f66543a81e6baeb5f",
+    "tune_perturbation_count": 357
+  },
+  "sources": {
+    "asset_builder": {
+      "bytes": 12672,
+      "path": "/home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/direct_mil_sparse_deg_assets.py",
+      "sha256": "5e968c5a8324baf63bf4be77ff3535575f3b921431b0455d70708f02b69fbb38"
+    },
+    "cell_residuals": {
+      "bytes": 4938620128,
+      "path": "/home/machina/rico-controlstate-stopping-experiment/candidates/1500/matched_control_residual_cells.npy",
+      "sha256": "85dc6b9260a90a15ff2336a76d3a8c130eb7a138e0dd564d3746d5148c75183a"
+    },
+    "response_bundle": {
+      "bytes": 73502235,
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+      "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+    },
+    "summary": {
+      "bytes": 98462568,
+      "path": "/home/machina/rico-controlstate-stopping-experiment/candidates/1500/matched_control_residuals.npz",
+      "sha256": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+    },
+    "summary_metadata": {
+      "bytes": 2085,
+      "path": "/home/machina/rico-controlstate-stopping-experiment/candidates/1500/matched_control_residuals.json",
+      "sha256": "eb7bcd590c6e2d8bae4e94da973d0aeb3d7f582d79067f27b189e769f6f8fdb8"
+    }
+  },
+  "supervised_splits": [
+    "fit"
+  ],
+  "tune_response_rows_used": 0,
+  "validation": {
+    "cell_mean_to_frozen_target_max_abs": 0.0000012382384269472163,
+    "fit_perturbation_axis_equal": true,
+    "response_gene_axis_equal": true,
+    "scipy_reference_pvalue_max_abs": 2.7755575615628914e-16,
+    "summary_to_frozen_target_max_abs": 0
+  },
+  "verified_source_digests": {
+    "cellwise_residuals": "8422dfe9baa1d08d79753eb8d0931050d687248e996810551d2d230ee7e18fc5",
+    "matched_control_means": "c66487a40bb5e8aff328dddd0e45903ef70b119c39c0f504504cef7607893354",
+    "perturbation_labels": "ba5e9d9ac1c85630a3f0251c0fd7327e0b4d74ca178e46eeb18a69373d90456a",
+    "residual_cell_ids": "f8073f4df369b507ccca4c3fd6bbbcbbdb8ba91c3e56e390fdbaf53873143621",
+    "residual_cell_perturbation_labels": "ef70d2a215c7cb8df8d8fa5668449f111011f1ede25737133918220f5fee82b8",
+    "residual_cell_split_labels": "c302e90863530ab233591ccaf53985c0ac8aa2f1238980f32d9508f6d086c45d",
+    "residuals": "b0c033a6637a06c8002d8e77ff503b0cbe397226feec7a98de4241c67dec46d4",
+    "response_gene_ids": "af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a",
+    "split_labels": "d7db67ecf75c95e1d18e66c55bd5972a67812bdcc2999103ca93fa94f50369b4",
+    "treated_means": "718283a1a59228d11ebd649d54bb830d971401bd8f4a9a6f66543a81e6baeb5f"
+  }
+}

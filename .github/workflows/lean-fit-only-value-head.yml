@@ -1,0 +1,299 @@
+name: Lean FIT-Only Value Head
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/lean-fit-only-value-head.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  value-head:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Train FIT-only value geometries and query distillation
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+          import torch.nn.functional as F
+
+          from rico.eval.metrics import pearson_delta
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"lean_fit_only_value_head"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc_path=ROOT/"cluster64.npz"
+          targets_path=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          ctrl_path=ROOT/"ctrl19_holdout.npz"
+          scoring_path=ROOT/"global_control_scoring_truth.npz"
+          for p in (desc_path,targets_path,targets_meta,ctrl_path,scoring_path):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          with np.load(desc_path,allow_pickle=False) as z:
+              full={
+                  "fit":np.asarray(z["feature_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["feature_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["feature_hold_proxy"],dtype=np.float32),
+              }
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              ctrl_tune=np.asarray(z["ctrl19_tune"],dtype=np.float32)
+              ctrl_hold=np.asarray(z["ctrl19_hold"],dtype=np.float32)
+
+          # Do not use the response-SVD proxy (cols 64:128) in the query.
+          ctrl_raw={"fit":ctrl_fit,"tune":ctrl_tune,"hold":ctrl_hold}
+          ctrl_mean=ctrl_fit.mean(axis=0,keepdims=True)
+          ctrl_std=np.maximum(ctrl_fit.std(axis=0,keepdims=True),1e-6)
+          ctrl_z={s:((ctrl_raw[s]-ctrl_mean)/ctrl_std).astype(np.float32) for s in ctrl_raw}
+          features={
+              "cluster_family":{
+                  s:np.concatenate([full[s][:,:64],full[s][:,128:192]],axis=1).astype(np.float32)
+                  for s in ("fit","tune","hold")
+              },
+              "family":{
+                  s:full[s][:,128:192].astype(np.float32)
+                  for s in ("fit","tune","hold")
+              },
+              "cluster_family_ctrl":{
+                  s:np.concatenate([full[s][:,:64],full[s][:,128:192],ctrl_z[s]],axis=1).astype(np.float32)
+                  for s in ("fit","tune","hold")
+              },
+          }
+          with np.load(targets_path,allow_pickle=False) as z:
+              matched_fit=np.asarray(z["matched_delta_fit"],dtype=np.float32)
+              matched_tune=np.asarray(z["matched_delta_tune"],dtype=np.float32)
+              shift_fit=np.asarray(z["gene_shift_fit"],dtype=np.float32)
+              shift_hold=np.asarray(z["gene_shift_hold"],dtype=np.float32)
+          with np.load(scoring_path,allow_pickle=False) as z:
+              truth_tune=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          meta=json.loads(targets_meta.read_text())
+          penalty=float(meta["hold_shift_ridge"]["selected_penalty"])
+
+          # Legal fake-HOLD TUNE shift: fit on FIT only using the already TUNE-selected penalty.
+          Xa=np.concatenate([ctrl_fit,np.ones((ctrl_fit.shape[0],1),dtype=np.float32)],axis=1)
+          Xt=np.concatenate([ctrl_tune,np.ones((ctrl_tune.shape[0],1),dtype=np.float32)],axis=1)
+          gram=Xa.T@Xa
+          reg=penalty*np.eye(gram.shape[0],dtype=np.float32); reg[-1,-1]=0
+          shift_w=np.linalg.solve(gram+reg,Xa.T@shift_fit)
+          shift_tune_pred=(Xt@shift_w).astype(np.float32)
+
+          device=torch.device("cuda")
+          torch.set_float32_matmul_precision("high")
+          D=torch.as_tensor(matched_fit,device=device)
+          D0=D-D.mean(dim=1,keepdim=True)
+          Dunit=F.normalize(D0,dim=1)
+          G=(Dunit@Dunit.T).detach()
+          n=D.shape[0]
+          eye_mask=torch.eye(n,device=device,dtype=torch.bool)
+
+          # PCA initializations are legal FIT-only and make optimization stable.
+          _,_,vt=torch.linalg.svd(D,full_matrices=False)
+
+          class ValueHead(torch.nn.Module):
+              def __init__(self,dim:int):
+                  super().__init__()
+                  self.proj=torch.nn.Linear(D.shape[1],dim,bias=False)
+                  with torch.no_grad():
+                      self.proj.weight.copy_(vt[:dim])
+              def forward(self,x):
+                  return F.normalize(self.proj(x),dim=1)
+
+          class QueryHead(torch.nn.Module):
+              def __init__(self,din:int,dout:int,width:int):
+                  super().__init__()
+                  self.net=torch.nn.Sequential(
+                      torch.nn.Linear(din,width),
+                      torch.nn.SiLU(),
+                      torch.nn.LayerNorm(width),
+                      torch.nn.Linear(width,dout),
+                  )
+              def forward(self,x):
+                  return F.normalize(self.net(x),dim=1)
+
+          def value_neighbor_loss(z,k,temp):
+              sim=z@z.T
+              sim=sim.masked_fill(eye_mask,-torch.inf)
+              idx=torch.topk(sim,k=min(k,n-1),dim=1).indices.detach()
+              sel=torch.gather(sim,1,idx)
+              w=torch.softmax(sel/temp,dim=1)
+              gin=torch.gather(G,1,idx)
+              # G[nbr,nbr] for each row, exact squared reconstruction regret
+              gnn=G[idx[:,:,None],idx[:,None,:]]
+              quad=torch.einsum("nk,nkl,nl->n",w,gnn,w)
+              lin=torch.sum(w*gin,dim=1)
+              regret=(1.0-2.0*lin+quad).mean()
+              return regret
+
+          def retrieve(q,keys,values,topk,temp):
+              sim=q@keys.T
+              k=min(int(topk),keys.shape[0])
+              top=torch.topk(sim,k=k,dim=1)
+              w=torch.softmax(top.values/float(temp),dim=1)
+              return torch.einsum("nk,nkg->ng",w,values[top.indices])
+
+          value_specs=[
+              (64,16,0.06),(64,64,0.10),
+              (128,16,0.06),(128,64,0.10),
+              (256,16,0.06),(256,64,0.10),
+          ]
+          query_sets=("cluster_family","family","cluster_family_ctrl")
+          query_widths=(256,512)
+          query_checkpoints=(20,40,60,80,120)
+          retrieval_topks=(32,64,128,256,512)
+          retrieval_temps=(0.03,0.06,0.10,0.18)
+
+          results=[]
+          value_summaries=[]
+
+          for dim,vk,vtemp in value_specs:
+              torch.manual_seed(123457)
+              vh=ValueHead(dim).to(device)
+              opt=torch.optim.AdamW(vh.parameters(),lr=3e-4,weight_decay=1e-4)
+
+              # Lean: 80 full-batch epochs.
+              trace=[]
+              for ep in range(1,81):
+                  vh.train(); opt.zero_grad(set_to_none=True)
+                  z=vh(D)
+                  loss=value_neighbor_loss(z,vk,vtemp)
+                  loss.backward()
+                  torch.nn.utils.clip_grad_norm_(vh.parameters(),5.0)
+                  opt.step()
+                  if ep in (1,20,40,60,80):
+                      trace.append({"epoch":ep,"neighbor_regret":float(loss.detach().cpu())})
+
+              vh.eval()
+              with torch.no_grad():
+                  keys=vh(D).detach()
+              value_summaries.append({
+                  "dim":dim,"neighbor_k":vk,"neighbor_temperature":vtemp,
+                  "trace":trace,
+              })
+
+              for qset in query_sets:
+                  X=features[qset]
+                  xf=torch.as_tensor(X["fit"],device=device)
+                  xt=torch.as_tensor(X["tune"],device=device)
+                  xh=torch.as_tensor(X["hold"],device=device)
+
+                  for width in query_widths:
+                      torch.manual_seed(123457)
+                      qh=QueryHead(xf.shape[1],dim,width).to(device)
+                      qopt=torch.optim.AdamW(qh.parameters(),lr=5e-4,weight_decay=1e-3)
+                      states={}
+                      for ep in range(1,121):
+                          qh.train(); qopt.zero_grad(set_to_none=True)
+                          q=qh(xf)
+                          # Direct value-coordinate distillation plus neighborhood geometry.
+                          align=(1.0-(q*keys).sum(dim=1)).mean()
+                          logits=q@keys.T/0.08
+                          target=(keys@keys.T/0.08).detach()
+                          target=target.masked_fill(eye_mask,-torch.inf)
+                          target_prob=torch.softmax(target,dim=1)
+                          kl=F.kl_div(F.log_softmax(logits,dim=1),target_prob,reduction="batchmean")
+                          qloss=align+0.25*kl
+                          qloss.backward()
+                          torch.nn.utils.clip_grad_norm_(qh.parameters(),5.0)
+                          qopt.step()
+                          if ep in query_checkpoints:
+                              states[ep]={k:v.detach().cpu().clone() for k,v in qh.state_dict().items()}
+
+                      # TUNE chooses checkpoint + retrieval settings. No HOLD touched here.
+                      best=None
+                      for ep,state in states.items():
+                          qh.load_state_dict(state); qh.eval()
+                          with torch.no_grad():
+                              qt=qh(xt)
+                          for topk in retrieval_topks:
+                              for temp in retrieval_temps:
+                                  with torch.no_grad():
+                                      pm=retrieve(qt,keys,D,topk,temp).cpu().numpy().astype(np.float32)
+                                  matched_pd=float(pearson_delta(pm,matched_tune))
+                                  global_pd=float(pearson_delta(pm+shift_tune_pred,truth_tune))
+                                  row={
+                                      "value_dim":dim,"value_k":vk,"value_temp":vtemp,
+                                      "query_set":qset,"query_width":width,
+                                      "epoch":ep,"retrieval_topk":topk,"retrieval_temp":temp,
+                                      "tune_matched_pd":matched_pd,
+                                      "tune_global_fake_hold_pd":global_pd,
+                                  }
+                                  if best is None or row["tune_global_fake_hold_pd"]>best["tune_global_fake_hold_pd"]:
+                                      best={**row,"state":state}
+                      results.append(best)
+                      print("VALUE_QUERY_LEGAL",json.dumps({k:v for k,v in best.items() if k!="state"},sort_keys=True),flush=True)
+                      del qh,qopt
+                      torch.cuda.empty_cache()
+
+              del vh,opt
+              torch.cuda.empty_cache()
+
+          legal=max(results,key=lambda r:r["tune_global_fake_hold_pd"])
+
+          # Reconstruct exactly the TUNE-selected value/query heads and score HOLD once.
+          dim=int(legal["value_dim"]); vk=int(legal["value_k"]); vtemp=float(legal["value_temp"])
+          torch.manual_seed(123457)
+          vh=ValueHead(dim).to(device)
+          opt=torch.optim.AdamW(vh.parameters(),lr=3e-4,weight_decay=1e-4)
+          for _ in range(80):
+              vh.train();opt.zero_grad(set_to_none=True)
+              z=vh(D);loss=value_neighbor_loss(z,vk,vtemp);loss.backward()
+              torch.nn.utils.clip_grad_norm_(vh.parameters(),5.0);opt.step()
+          vh.eval()
+          with torch.no_grad():keys=vh(D).detach()
+
+          X=features[legal["query_set"]]
+          xf=torch.as_tensor(X["fit"],device=device)
+          xh=torch.as_tensor(X["hold"],device=device)
+          qh=QueryHead(xf.shape[1],dim,int(legal["query_width"])).to(device)
+          qh.load_state_dict(legal.pop("state"));qh.eval()
+          with torch.no_grad():
+              qhold=qh(xh)
+              ph=retrieve(
+                  qhold,keys,D,int(legal["retrieval_topk"]),float(legal["retrieval_temp"])
+              ).cpu().numpy().astype(np.float32)
+          hold_pd=float(pearson_delta(ph+shift_hold,truth_hold))
+
+          # PCA-only key baseline with the exact same legal query procedure is implicit in epoch-0;
+          # also report simple response-space oracle ceilings for interpretation only on FIT/TUNE.
+          public_legal={k:v for k,v in legal.items()}
+          summary={
+              "protocol":"FIT trains value/query heads; TUNE selects all hypers/checkpoint; HOLD scored once",
+              "legal_winner":public_legal,
+              "hold_pearson_delta":hold_pd,
+              "value_summaries":value_summaries,
+              "candidate_count":len(results),
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("VALUE_HEAD_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/lean_fit_only_value_head/summary.json 2>/dev/null || true

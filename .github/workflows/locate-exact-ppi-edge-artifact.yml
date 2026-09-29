@@ -1,0 +1,27 @@
+name: Locate Exact PPI Edge Artifact
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/locate-exact-ppi-edge-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Locate exact edge artifact
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find /home/machina/rico -type f -name 'edges.npz' 2>/dev/null | grep -E 'ppi_union|build_ppi_union' | head -50 || true
+          find /home/machina/rico/.viper -type f -name 'edges.npz' 2>/dev/null | head -100 || true

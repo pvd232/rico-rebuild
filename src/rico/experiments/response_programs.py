@@ -58,19 +58,21 @@ def declare_response_program_experiment(
     matched_control_residuals: StageInputDraft,
     matched_control_residuals_metadata: StageInputDraft,
     response_program_panel: StageInputDraft,
+    config: ResponseProgramBankConfig | None = None,
 ) -> ExperimentDraft:
     """Compare sparse response programs with the zero-threshold ablation."""
 
+    selected = ResponseProgramBankConfig() if config is None else config
     sparse = response_program_stage(
         stage_id="build_sparse_response_program_bank",
-        config=ResponseProgramBankConfig(),
+        config=selected,
         matched_control_residuals=matched_control_residuals,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
         response_program_panel=response_program_panel,
     )
     dense = response_program_stage(
         stage_id="build_dense_response_program_ablation",
-        config=ResponseProgramBankConfig(coefficient_threshold=0.0),
+        config=selected.model_copy(update={"coefficient_threshold": 0.0}),
         matched_control_residuals=matched_control_residuals,
         matched_control_residuals_metadata=matched_control_residuals_metadata,
         response_program_panel=response_program_panel,

@@ -1,0 +1,32 @@
+{
+  "FIT_only": true,
+  "HOLD_is_independent_test": false,
+  "architecture": "Direct normalized response128 + jointly normalized full biological176 -> shared W304 -> normalize",
+  "arms": [
+    "baseline192",
+    "direct304_lr003",
+    "direct304_lr01"
+  ],
+  "diagnostics": "Each epoch fixed FIT128 and hidden mask; per-loss gradients/norms/conflicts, actual first-step updates, input/component magnitudes, singular spectrum, donor concentration and block permutation sensitivity",
+  "fixed": "Teacher keys,student/GNN initialization,raw-cosine distillation,coherent20% withholding,VarPro,all data/normalization/readout",
+  "github_run_id": "36545885541",
+  "goal": "Remove the projection/anchor while seeking parity; a positive lift is not required to justify the architecture",
+  "matrix_rates": {
+    "baseline192": 0.03,
+    "direct304_lr003": 0.03,
+    "direct304_lr01": 0.1
+  },
+  "neutral_initialization": "W=I304; initial response and total biology norms equal; no separate family/interaction weights",
+  "no_teacher_retraining": true,
+  "regularization": "0.1*||W.T W-I304||^2/304, same per-column convention as original full metric",
+  "removed": [
+    "H176->64",
+    "H Family64 initialization anchor",
+    "H optimizer group"
+  ],
+  "seed": 123460,
+  "selection": "Highest TUNE among direct304 arms at fixed16, freeze before HOLD; baseline is comparator, not architecture veto",
+  "source_commit": "5bd9010f8c6db309e8cbbda9f1649059e031709b",
+  "student_epochs": 16,
+  "teacher_epochs": 25
+}

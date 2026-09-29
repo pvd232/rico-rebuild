@@ -1,0 +1,189 @@
+name: Final Minimal RICO Stack Freeze
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/final-minimal-rico-stack-freeze.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  freeze:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Freeze final minimal stack
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import HopfieldConstructionConfig, HopfieldEncoder, configure_reproducible_torch, predict_raw_gene_readout
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"final_minimal_rico_stack_freeze"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64_gnn.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          cp=ROOT/"checkpoints"/"epoch-090.pt"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          for p in (desc,targets,meta,ctrl,cp,scoring):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              decoder=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              p_tune=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+              p_hold=np.asarray(z["cluster_probability_hold"],dtype=np.float32)
+          fit_shift=np.asarray(arrays.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays.gene_shift["tune"],dtype=np.float32)
+          pred_ctrl_tune=(p_tune@decoder).astype(np.float32)
+          pred_ctrl_hold=(p_hold@decoder).astype(np.float32)
+
+          shift_rows=[]
+          for penalty in ResponseTargetBundleConfig().ridge_penalties:
+              pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,float(penalty))
+              shift_rows.append((float(penalty),_row_correlation_mean(pred,tune_shift_truth)))
+          penalty=max(shift_rows,key=lambda x:x[1])[0]
+          hold_shift=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_hold,penalty)
+          hold_arrays=replace(
+              arrays,
+              gene_shift={**{k:np.asarray(v,dtype=np.float32).copy() for k,v in arrays.gene_shift.items()},"hold":hold_shift},
+          )
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          cfg=spec.infer.model_copy(update={
+              "device":"cuda",
+              "topk":1200,
+              "adaptive_uncertainty_enabled":True,
+              "adaptive_tau_min":0.05,
+              "adaptive_tau_max":0.40,
+              "adaptive_theta":0.70,
+              "adaptive_kappa":25.0,
+              "dual_space_enabled":False,
+              "prior_fusion_enabled":False,
+              "residual_correction_enabled":True,
+              "residual_correction_mode":"full_composite_loo",
+              "residual_ridge_lambda":2500.0,
+              "residual_weight":0.50,
+              "snr_weighting_enabled":False,
+              "iterative_steps":1,
+          })
+
+          con=HopfieldConstructionConfig()
+          payload=torch.load(cp,map_location="cpu",weights_only=False)
+          model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          model.load_state_dict(payload["state_dict"])
+          device=torch.device("cuda");model.to(device).eval()
+
+          def sha(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          frozen={
+              "source_commit":"${{ github.sha }}",
+              "family64":{
+                  "sources":["gene_family","ppi_spectral","grn_ppr_src","corum"],
+                  "ridge_scale":100000.0,
+                  "ppi_penalty_ratio":0.125,
+              },
+              "descriptor":{
+                  "blocks":["Control64","Response64","Family64"],
+                  "cluster64_scale":2.3,
+                  "response64_scale":0.8,
+                  "family64_scale":1.4,
+                  "response_knn_k":16,
+                  "response_knn_temperature":0.18,
+                  "response_gnn_ppi_k":4,
+                  "response_gnn_ppi_power":0.35,
+                  "response_gnn_steps":2,
+              },
+              "hopfield":{
+                  "query_dim":192,
+                  "hidden_dim":con.hidden_dim,
+                  "latent_dim":con.latent_dim,
+                  "checkpoint_epoch":90,
+                  "topk":1200,
+                  "adaptive_tau_min":0.05,
+                  "adaptive_tau_max":0.40,
+                  "adaptive_theta":0.70,
+                  "adaptive_kappa":25.0,
+              },
+              "gene_shift":{
+                  "fit_scope":"FIT only",
+                  "selection":"TUNE with predicted control state",
+                  "ridge_penalty":penalty,
+              },
+              "correction":{
+                  "residual_enabled":True,
+                  "mode":"full_composite_loo",
+                  "ridge_lambda":2500.0,
+                  "weight":0.50,
+                  "prior_fusion_enabled":False,
+                  "dual_space_enabled":False,
+                  "snr_weighting_enabled":False,
+              },
+              "checkpoint_sha256":sha(cp),
+          }
+          fp=OUT/"frozen_config.json";fp.write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          frozen_sha=sha(fp)
+
+          with np.load(scoring,allow_pickle=False) as z:
+              truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          configure_reproducible_torch(int(payload["seed"]),device)
+          pred,_,_=predict_raw_gene_readout(model,hold_arrays,cfg,device=device)
+          score=float(pearson_delta(pred["hold"],truth))
+          configure_reproducible_torch(int(payload["seed"]),device)
+          pred2,_,_=predict_raw_gene_readout(model,hold_arrays,cfg,device=device)
+          score2=float(pearson_delta(pred2["hold"],truth))
+          if score!=score2: raise RuntimeError((score,score2))
+
+          summary={
+              "hold_pd":score,
+              "hold_replay_pd":score2,
+              "frozen_config_sha256":frozen_sha,
+              "gene_shift_penalty":penalty,
+              "note":"Final minimal stack: 4-source Family64, Control64 + GNN-Response64 + Family64 query, adaptive Hopfield retrieval, deployment-faithful predicted gene shift, residual correction only. Prior fusion, dual-space, and SNR disabled.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("FINAL_MINIMAL_RICO_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/final_minimal_rico_stack_freeze/summary.json 2>/dev/null || true

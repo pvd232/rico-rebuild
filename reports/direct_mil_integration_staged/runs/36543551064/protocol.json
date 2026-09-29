@@ -1,0 +1,41 @@
+{
+  "HOLD_is_independent_test": false,
+  "arms": [
+    [
+      "raw1",
+      "raw",
+      1.0
+    ],
+    [
+      "metric2",
+      "metric",
+      2.0
+    ],
+    [
+      "metric1",
+      "metric",
+      1.0
+    ],
+    [
+      "raw0p5",
+      "raw",
+      0.5
+    ]
+  ],
+  "diagnostic": "Raw and metric alignment, response/biology W energy, Gram deviation and retrieval sensitivity to response permutation",
+  "fitting": "FIT only",
+  "fixed": "H0.3x,W0.03x,T0.1x,Gram/H anchors,20% coherent withholding,VarPro,graph/GenePT,all inputs and readout gain1",
+  "github_run_id": "36543551064",
+  "metric": "Exact TransferStudent.embed on both sides; frozen teacher response; live shared W and H gradients on both sides",
+  "no_architecture_sweep": true,
+  "no_teacher_retraining": true,
+  "primary": "metric2 versus raw1; raw0p5 controls initial loss scale of metric1",
+  "production_pointer_change": false,
+  "selection": "Maximum TUNE PD over four fixed16 checkpoints; exact ties prefer raw1 then metric2 then metric1 then raw0p5",
+  "source_commit": "562d036d57b77e98c6d359579e2bd324b0c86059",
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher": "Reused hash-pinned frozen teacher25 keys; no teacher update",
+  "teacher_epochs": 25,
+  "teacher_seed": 123460
+}

@@ -1,0 +1,36 @@
+name: Direct MIL crossfit remaining folds
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-crossfit-train.yml
+      - src/rico/experiments/direct_mil_crossfit_train.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  folds:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      FOLDS: '1 2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Refit supervised sources, teacher and student on each training fold
+        run: |
+          for fold in $FOLDS; do
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train descriptor --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train teacher --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train student --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train verify --fold "$fold"
+          done

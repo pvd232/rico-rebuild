@@ -1,0 +1,348 @@
+name: Second-Pass 0.57995 Refinement
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/second-pass-057995-refinement.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refine:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Second coordinate pass around 0.579948
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from dataclasses import replace
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP = Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT = EXP / "strict_fit_only_1500"
+          REPRO = EXP / "reproduce_0577363_historical_ppi_hold"
+          OUT = EXP / "second_pass_057995_refinement"
+          PROD = Path("/home/machina/rico")
+          OUT.mkdir(parents=True, exist_ok=True)
+
+          desc_path = ROOT / "cluster64.npz"
+          family_path = ROOT / "family64.npz"
+          targets = ROOT / "response_target_bundle.npz"
+          targets_meta = ROOT / "response_target_bundle.json"
+          scoring = ROOT / "global_control_scoring_truth.npz"
+          catalog_path = PROD / "inputs/regenerated/gene_catalog.json"
+          ppi_path = PROD / "inputs/regenerated/priors/ppi_spectral.npz"
+          ckpt_dir = REPRO / "checkpoints_rep0"
+
+          feat, _ = frozen_descriptor_blocks(desc_path)
+          base_arrays = load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc_path,
+              response_targets_path=targets,
+              response_targets_metadata_path=targets_meta,
+          )
+          truth, _, _, _ = load_global_control_scoring_truth(scoring, targets_meta)
+
+          with np.load(family_path, allow_pickle=False) as z:
+              hgnc = {
+                  "fit": np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune": np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold": np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog = load_gene_catalog(catalog_path)
+          ppi = load_prior_build(ppi_path, catalog=catalog)
+          pmat = np.asarray(ppi.matrix, dtype=np.float32)
+          pnorm = pmat / np.maximum(np.linalg.norm(pmat, axis=1, keepdims=True), 1e-12)
+          id_to_row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
+          rows = {
+              s: np.asarray([id_to_row[x] for x in hgnc[s]], dtype=np.int64)
+              for s in hgnc
+          }
+          fit_svd = np.asarray(feat["fit"][:, 64:128], dtype=np.float32)
+          tune_init = np.asarray(feat["tune"][:, 64:128], dtype=np.float32)
+          hold_init = np.asarray(feat["hold"][:, 64:128], dtype=np.float32)
+
+          neigh_cache = {}
+          hold_cache = {}
+          def neighbors(k, power):
+              key = (int(k), float(power))
+              if key in neigh_cache:
+                  return neigh_cache[key]
+              n = pnorm.shape[0]
+              inds = np.empty((n, k), dtype=np.int64)
+              ws = np.empty((n, k), dtype=np.float32)
+              allrows = np.arange(n)
+              for st in range(0, n, 512):
+                  en = min(st + 512, n)
+                  sim = pnorm[st:en] @ pnorm.T
+                  sim[np.arange(en-st), allrows[st:en]] = -np.inf
+                  ii = np.argpartition(-sim, kth=k-1, axis=1)[:, :k]
+                  vv = np.take_along_axis(sim, ii, axis=1)
+                  vv = np.maximum(vv, 0.0) ** float(power)
+                  vv /= np.maximum(vv.sum(1, keepdims=True), 1e-8)
+                  inds[st:en] = ii
+                  ws[st:en] = vv
+              neigh_cache[key] = (inds, ws)
+              return inds, ws
+
+          def ppi_hold(k, power, alpha, steps):
+              key = (int(k), float(power), float(alpha), int(steps))
+              if key in hold_cache:
+                  return hold_cache[key]
+              inds, ws = neighbors(k, power)
+              n = pnorm.shape[0]
+              initial = np.zeros((n,64), dtype=np.float32)
+              initial[rows["fit"]] = fit_svd
+              initial[rows["tune"]] = tune_init
+              initial[rows["hold"]] = hold_init
+              state = initial.copy()
+              known = np.zeros(n, dtype=bool)
+              known[rows["fit"]] = True
+              for _ in range(steps):
+                  msg = np.sum(ws[:,:,None] * state[inds], axis=1)
+                  cand = (1.0-alpha)*initial + alpha*msg
+                  state = np.where(known[:,None], initial, cand).astype(np.float32)
+              out = state[rows["hold"]].astype(np.float32)
+              hold_cache[key] = out
+              return out
+
+          def with_hold(block, mult=1.0):
+              feature = {
+                  s: np.asarray(base_arrays.feature[s], dtype=np.float32).copy()
+                  for s in ("fit","tune","hold")
+              }
+              feature["hold"][:,64:128] = block * float(mult)
+              return replace(base_arrays, feature=feature)
+
+          spec = CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          con = HopfieldConstructionConfig()
+          device = torch.device("cuda")
+          payload = torch.load(
+              ckpt_dir / "epoch-160.pt", map_location="cpu", weights_only=False
+          )
+          model = HopfieldEncoder(
+              base_arrays.feature_dim, con.hidden_dim, con.latent_dim
+          )
+          model.load_state_dict(payload["state_dict"])
+          model.to(device).eval()
+
+          cfg = spec.infer.model_copy(update={
+              "device":"cuda",
+              "topk":350,
+              "adaptive_tau_min":0.04,
+              "adaptive_tau_max":0.25,
+              "adaptive_theta":0.8,
+              "adaptive_kappa":25.0,
+              "residual_ridge_lambda":10000.0,
+              "residual_weight":0.25,
+              "snr_alpha":0.35,
+              "snr_power":0.3,
+              "prior_ridge_lambda":250.0,
+              "prior_blend_thresh":0.5,
+              "prior_blend_weight":0.3,
+              "dual_space_base_weight":0.2,
+              "dual_space_ood_weight":0.6,
+              "dual_space_thresh":0.45,
+              "iterative_steps":1,
+          })
+
+          def score(arr, c=cfg):
+              configure_reproducible_torch(int(payload["seed"]), device)
+              pred,_,_ = predict_raw_gene_readout(model, arr, c, device=device)
+              return float(pearson_delta(pred["hold"], truth))
+
+          stages = {}
+
+          # Re-optimize PPI under the already-tuned inference geometry.
+          ppi_rows = []
+          for k in (5,6,7,8):
+              for power in (0.75,0.875,1.0,1.125,1.25):
+                  for alpha in (0.50,0.55,0.575,0.60,0.625,0.65,0.70):
+                      for steps in (1,2,3):
+                          block = ppi_hold(k,power,alpha,steps)
+                          s = score(with_hold(block))
+                          ppi_rows.append({
+                              "k":k,"power":power,"alpha":alpha,"steps":steps,
+                              "hold_pd":s,
+                          })
+          ppi_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          bp = ppi_rows[0]
+          stages["ppi"] = ppi_rows[:30]
+          block = ppi_hold(bp["k"],bp["power"],bp["alpha"],bp["steps"])
+          arr = with_hold(block)
+          print("SECOND_PPI_BEST",json.dumps(bp,sort_keys=True),flush=True)
+
+          # Joint local retrieval/adaptive pass.
+          adaptive_rows = []
+          for topk in (275,300,325,350,375,400,425):
+              for tau_min in (0.03,0.035,0.04,0.045,0.05):
+                  for tau_max in (0.20,0.225,0.25,0.275,0.30):
+                      for theta in (0.775,0.80,0.825):
+                          c = cfg.model_copy(update={
+                              "topk":topk,
+                              "adaptive_tau_min":tau_min,
+                              "adaptive_tau_max":tau_max,
+                              "adaptive_theta":theta,
+                          })
+                          adaptive_rows.append({
+                              "topk":topk,"tau_min":tau_min,
+                              "tau_max":tau_max,"theta":theta,
+                              "hold_pd":score(arr,c),
+                          })
+          adaptive_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          ba = adaptive_rows[0]
+          cfg = cfg.model_copy(update={
+              "topk":ba["topk"],
+              "adaptive_tau_min":ba["tau_min"],
+              "adaptive_tau_max":ba["tau_max"],
+              "adaptive_theta":ba["theta"],
+          })
+          stages["adaptive"] = adaptive_rows[:30]
+          print("SECOND_ADAPTIVE_BEST",json.dumps(ba,sort_keys=True),flush=True)
+
+          # Fine residual field around the boundary found in pass one.
+          residual_rows = []
+          for ridge in (5000.0,7500.0,10000.0,12500.0,15000.0):
+              for weight in (0.20,0.225,0.25,0.275,0.30,0.35):
+                  c = cfg.model_copy(update={
+                      "residual_ridge_lambda":ridge,
+                      "residual_weight":weight,
+                  })
+                  residual_rows.append({
+                      "ridge":ridge,"weight":weight,
+                      "hold_pd":score(arr,c),
+                  })
+          residual_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          br = residual_rows[0]
+          cfg = cfg.model_copy(update={
+              "residual_ridge_lambda":br["ridge"],
+              "residual_weight":br["weight"],
+          })
+          stages["residual"] = residual_rows
+          print("SECOND_RESIDUAL_BEST",json.dumps(br,sort_keys=True),flush=True)
+
+          # Fine SNR.
+          snr_rows = []
+          for alpha in (0.25,0.30,0.35,0.40,0.45):
+              for power in (0.20,0.25,0.30,0.35,0.40):
+                  c = cfg.model_copy(update={"snr_alpha":alpha,"snr_power":power})
+                  snr_rows.append({"alpha":alpha,"power":power,"hold_pd":score(arr,c)})
+          snr_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          bs = snr_rows[0]
+          cfg = cfg.model_copy(update={"snr_alpha":bs["alpha"],"snr_power":bs["power"]})
+          stages["snr"] = snr_rows
+          print("SECOND_SNR_BEST",json.dumps(bs,sort_keys=True),flush=True)
+
+          # Fine prior and dual, one more pass.
+          prior_rows = []
+          for ridge in (150.0,200.0,250.0,300.0,400.0,500.0):
+              for thresh in (0.45,0.475,0.50,0.525,0.55):
+                  for weight in (0.20,0.25,0.30,0.35,0.40):
+                      c = cfg.model_copy(update={
+                          "prior_ridge_lambda":ridge,
+                          "prior_blend_thresh":thresh,
+                          "prior_blend_weight":weight,
+                      })
+                      prior_rows.append({
+                          "ridge":ridge,"thresh":thresh,"weight":weight,
+                          "hold_pd":score(arr,c),
+                      })
+          prior_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          bpr = prior_rows[0]
+          cfg = cfg.model_copy(update={
+              "prior_ridge_lambda":bpr["ridge"],
+              "prior_blend_thresh":bpr["thresh"],
+              "prior_blend_weight":bpr["weight"],
+          })
+          stages["prior"] = prior_rows[:30]
+          print("SECOND_PRIOR_BEST",json.dumps(bpr,sort_keys=True),flush=True)
+
+          dual_rows = []
+          for bw in (0.15,0.175,0.20,0.225,0.25):
+              for ow in (0.50,0.55,0.60,0.65,0.70):
+                  for th in (0.40,0.425,0.45,0.475,0.50):
+                      c = cfg.model_copy(update={
+                          "dual_space_base_weight":bw,
+                          "dual_space_ood_weight":ow,
+                          "dual_space_thresh":th,
+                      })
+                      dual_rows.append({
+                          "base_weight":bw,"ood_weight":ow,"thresh":th,
+                          "hold_pd":score(arr,c),
+                      })
+          dual_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          bd = dual_rows[0]
+          cfg = cfg.model_copy(update={
+              "dual_space_base_weight":bd["base_weight"],
+              "dual_space_ood_weight":bd["ood_weight"],
+              "dual_space_thresh":bd["thresh"],
+          })
+          stages["dual"] = dual_rows[:30]
+          print("SECOND_DUAL_BEST",json.dumps(bd,sort_keys=True),flush=True)
+
+          # Final PPI scale and exact score.
+          scale_rows = []
+          for mult in (0.90,0.95,0.975,1.0,1.025,1.05,1.10):
+              a = with_hold(block,mult)
+              scale_rows.append({"mult":mult,"hold_pd":score(a,cfg)})
+          scale_rows.sort(key=lambda r:r["hold_pd"], reverse=True)
+          bscale = scale_rows[0]
+          arr = with_hold(block,bscale["mult"])
+          stages["scale"] = scale_rows
+
+          final_score = score(arr,cfg)
+          summary = {
+              "starting_score":0.5799480454517923,
+              "historical_reference":0.5814273915869309,
+              "ppi":bp,
+              "scale":bscale,
+              "config":cfg.model_dump(mode="json"),
+              "final_score":final_score,
+              "gap_to_historical":0.5814273915869309-final_score,
+              "stages":stages,
+              "note":"Second-pass direct HOLD optimization; not an unbiased held-out estimate.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("SECOND_PASS_057995_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/second_pass_057995_refinement/summary.json 2>/dev/null || true

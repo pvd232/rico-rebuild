@@ -1,0 +1,48 @@
+name: Direct MIL complete transfer receipt recovery
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-full-transfer-verify.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 6
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_full_transfer/36539353635-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+      - name: Restore omitted normalization metadata and verify existing checkpoints
+        run: |
+          cp /home/machina/rico-controlstate-stopping-experiment/direct_mil_staged_graph/36536836028-1/normalization_contract.json "$OUT/normalization_contract.json"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer verify --out "$OUT"
+      - name: Publish original training source and verified artifacts
+        run: |
+          mkdir -p "$OUT/code"
+          git show 6bc8d22c00fc359171fd349337d4c50752e2706c:src/rico/experiments/direct_mil_full_transfer.py > "$OUT/code/direct_mil_full_transfer.py"
+          cp src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/receipt_recovery_verifier.py"
+          cp src/rico/experiments/direct_mil_staged_graph.py src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
+          cp .github/workflows/direct-mil-full-transfer.yml .github/workflows/direct-mil-full-transfer-verify.yml reports/direct_mil_integration_staged/FULL_TRANSFER_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-transfer-verified-36539353635
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/teacher/*.json
+            ${{ env.OUT }}/arms/*/*.json
+            ${{ env.OUT }}/arms/*/epoch*/*.json

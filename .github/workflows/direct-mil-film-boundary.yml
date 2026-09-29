@@ -1,0 +1,52 @@
+name: Direct MIL restricted Family Control FiLM
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-film-boundary.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  film:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_film_boundary/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Pin inputs and user-authorized HOLD tie-break rule
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary prepare --out "$OUT"
+      - name: Verify exact initialization and conditioning gradient boundaries
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary preflight --out "$OUT"
+      - name: One restricted-FiLM teacher25 with gradient diagnostics
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary teacher --out "$OUT"
+      - name: One matched C304 student16 and explicit selection
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary student --out "$OUT"
+      - name: Fresh-process exact teacher and student replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary verify --out "$OUT"
+      - name: Publish verified numerical artifacts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_film_boundary.py .github/workflows/direct-mil-film-boundary.yml reports/direct_mil_integration_staged/FILM_BOUNDARY_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-boundary-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/teacher25/*.json
+            ${{ env.OUT }}/restricted/arms/*/*.json
+            ${{ env.OUT }}/restricted/arms/*/epoch16/*.json
+            ${{ env.OUT }}/baseline/epoch16/*.json
+            ${{ env.OUT }}/error_profiles/*

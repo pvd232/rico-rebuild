@@ -1,0 +1,33 @@
+name: Direct MIL historical input inventory
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths: [.github/workflows/direct-mil-gap-historical.yml, tools/direct_mil_gap_historical.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify historical inputs and inspect headers
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_historical.py --out "$OUT"
+      - name: Locate already materialized exact descriptor and state
+        run: |
+          rg --files -uuu /home/machina /tmp -g 'initial_state.pt' -g 'selected_state.pt' -g '*1240821cbc*' -g '*f9f7c6c0065*' -g '*interaction_explicit_union*' -g '*fit_supervised_family*' -g '*teacher_representations*' -g '*features.npz' 2>/dev/null | rg 'family64_raw_interaction|1240821|f9f7c|initial_state|selected_state|fit_supervised_family|teacher_representations|interaction_explicit_union' > "$OUT/materialized_candidates.txt" || true
+          cat "$OUT/materialized_candidates.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-inventory-${{ github.run_id }}
+          path: ${{ env.OUT }}

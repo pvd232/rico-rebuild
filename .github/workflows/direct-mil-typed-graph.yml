@@ -1,0 +1,41 @@
+name: Direct MIL typed graph probe
+on:
+  push:
+    branches: [experiment/direct-mil-dedup-20260927]
+    paths:
+      - .github/workflows/direct-mil-typed-graph.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  typed-graph:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify source alignment and graph operators
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph prepare --out "$OUT"
+      - name: Run matched self-only PPI and signed Joung graph probes
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph train --out "$OUT"
+      - name: Report all frozen HOLD predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph evaluate --out "$OUT"
+      - name: Replay graph features and MIL predictions in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph verify --out "$OUT"
+      - name: Publish verified results
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_typed_graph.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          cp -r third_party/txpert "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

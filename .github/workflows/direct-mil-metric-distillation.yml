@@ -1,0 +1,48 @@
+name: Direct MIL shared metric distillation
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-metric-distillation.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  distillation:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_metric_distillation/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify cached frozen baseline and declare four matched students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation prepare --out "$OUT"
+      - name: Verify shared geometry, loss scale, gradient paths and donor masks
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation preflight --out "$OUT"
+      - name: Train four matched16 students and select on TUNE before HOLD
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation run --out "$OUT"
+      - name: Replay saved predictions and check immutable inputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation verify --out "$OUT"
+      - name: Publish verified patch and outcomes
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/domain/metric_distillation.py src/rico/experiments/direct_mil_metric_distillation.py src/rico/experiments/direct_mil_training_calibration.py src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/"
+          cp .github/workflows/direct-mil-metric-distillation.yml reports/direct_mil_integration_staged/METRIC_DISTILLATION_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metric-distillation-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/arms/*/*.json
+            ${{ env.OUT }}/arms/*/epoch16/*.json

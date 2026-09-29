@@ -1,0 +1,16 @@
+name: Inspect Historical Strict Summary
+on:
+  push:
+    branches: [paper/direct-mil-unified-retrieval]
+    paths: [".github/workflows/inspect-historical-strict-summary.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print historical strict summary
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/historical_semantics_strict_fit_recovery/summary.json

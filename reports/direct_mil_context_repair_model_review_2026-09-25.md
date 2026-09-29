@@ -1,0 +1,33 @@
+# Context repair model utility — completed independent review
+
+**Verdict: Approve. No utility implementation findings.** This verdict covers the constructor and selector utility below. The experiment harness, AG preprocessing, execution workflow, checkpoint publication and predictive outcomes require their separate review and runtime evidence.
+
+**Frozen boundary.** Base Git revision: `633899be002a849d2d537ab6a272946d8318a6b3`. Candidate: all 310 lines of `src/rico/experiments/direct_mil_context_repair_model.py`, SHA256 `c0449c6bfda3ebb84edbbdd83ae1faaed901197005f0b00f8ba7de323066eaaf`. The reviewer did not author or edit this implementation. The user-provided `/Users/machina/.agents/skills/code-review/SKILL.md` and its referenced review foundations were read; this is a completed independent review.
+
+The review followed the immutable model (`0b03b92cbc7760329e96645ef423311b4d2197c836374fedd1169c4b50edd007`), the original sparse panel's initialization, training, prediction and loss callers (`5821c20cec7d87406af98eb747b5004a611102fb4bbc56be105eaae74a000f46`), and `direct_mil_1500_clean_recovery.seed_all`. Every utility line, including imports, validation, CPU fallback, configuration metadata and self-tests, was inspected.
+
+## Intended change and inspected invariants
+
+`SemanticContext.forward`, lines 53–80, changes only the noise source when `sampler_noise_enabled=False`. It retains the same node/text transformations, missing-description indicator, temperature, inherited `_chunk`, strict threshold/fallback, cardinality-scaled straight-through estimator and pool normalization. Training still executes non-reentrant checkpointing with preserved RNG state. It does not switch the whole model or selector into evaluation mode to disable noise. Graph dropout therefore remains part of training. A supplied sampler is neither read nor advanced in the noise-off branch.
+
+With the switch enabled, line 65 delegates directly to the immutable forward method. `_install_selector`, lines 83–99, constructs the replacement on CPU under a CPU RNG fork, then strictly copies every parameter, temperature, chunk size and training flag. The original parameter names and ordering remain compatible with the checkpoint and optimizer callers. The CPU-device check rejects installing this temporary constructor after device placement.
+
+`_seed_reference`, lines 102–114, implements the original reference seed transition. An independent AST comparison found its executable statements exactly equal to `base.seed_all`, excluding the docstring. The utility deliberately resets the caller's global seed policy; it does not claim to preserve arbitrary pre-call RNG state. Its pairing claim concerns the state after constructing the original raw model.
+
+`initialize`, lines 117–177, always constructs that raw reference first at `seed + 23`. For AG, an additional CPU construction occurs inside an RNG fork. The shared-state key sets and tensor shapes must match; every non-`blocks.*` tensor is replaced with an exact clone from the reference, with equality checked. Thus only the modality adapters change, while fusion, graph layers, selector, context projection, student and response-map initialization remain paired. Subsequent random draws resume from the post-reference state. The AG model preserves four 32-dimensional adapter outputs and four presence flags, hence the same 132-column fusion input. Slot meanings change with the feature initializer; this is not a claim that raw and AG feature values are equivalent.
+
+The AG widths are exactly 16,384 ATAC, 1,280 histone, 81,920 RNA and 39,168 TF coordinates, totaling 138,752. No pooling or truncation occurs in this utility. The inherited model requires matching block/mask names, checks row/device alignment, masks missing values before the projection with `where`, and masks its output. Actual AG values, ordering, coverage, transformation and source identities remain loader responsibilities.
+
+When freezing the target map, lines 164–168 copy `delta_projection.weight` from the fresh paired reference and set `requires_grad=False`. They never obtain it from a learned checkpoint. No other parameters are frozen. Passing this parameter in an ordinary AdamW parameter list is compatible with the reviewed behavior: its gradient remains absent and the focused optimizer observer confirms that its value does not change.
+
+## Checkpoint configuration boundary
+
+The utility explicitly records `repair_config`: seed, raw dimensions, initializer choice, noise switch, frozen-map switch, architecture, immutable source identity and modality order. The noise switch and `requires_grad` are ordinary Python state, not `state_dict` tensors. Callers must reconstruct these settings before a strict weight load and compare the reconstructed configuration with the saved declaration.
+
+The concrete counterexample communicated to the harness reviewer is a repair checkpoint loaded into the default noise-on, trainable-map model. Evaluation prediction replay can still pass because both selectors omit Gumbel noise during evaluation and gradient flags do not affect inference. Accordingly, the separate harness review must check the saved/reconstructed switch values and the frozen map against its original paired-seed value; evaluation replay alone does not close this contract. This is a documented integration obligation, not an unreported utility approval for arbitrary checkpoint loaders.
+
+## Evidence and limits
+
+Independent local checks passed source parsing/compilation, exact source hashes, and the seed-policy AST comparison. The implementation author reported the exact candidate's CPU self-test passing on the dedicated L4 with `CUDA_VISIBLE_DEVICES=''`: 83 baseline state tensors identical; all forward fields, backward gradients and RNG consumption exactly equal when noise is enabled; noise-off train/eval selector equality on a fixed graph; nonzero selector gradient `8.32776`; no sampler consumption; the original frozen map unchanged after an actual AdamW step while the selector changed; 67 AG shared state tensors identical; subsequent CPU draws identical; and all declared AG coordinates retained. Those runtime observations supplement the complete source and caller inspection; they are not evidence of GPU performance or an improved model score.
+
+No repair hunks were requested or applied within this utility boundary. Commit the exact reviewed candidate and this receipt through the governing repository workflow. A change to these bytes, the frozen model, or the constructor contract requires another bounded review. GPU execution, full AG loading, experiment selection and publication are excluded from this approval.

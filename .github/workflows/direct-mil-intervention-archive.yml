@@ -1,0 +1,35 @@
+name: Archive unverified intervention experiment
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-intervention-archive.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 10
+    env:
+      OUT: /home/machina/rico-controlstate-stopping-experiment/intervention_panel/36191366962-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Preserve reviewed source and failure status
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"'
+          mkdir -p "$OUT/archive_source"
+          cp src/rico/experiments/direct_mil_intervention_model.py src/rico/experiments/direct_mil_intervention_panel.py src/rico/experiments/direct_mil_intervention_closeout.py "$OUT/archive_source/"
+          cp reports/direct_mil_intervention_*2026-09-25.md "$OUT/archive_source/"
+          cp tools/probe_intervention_replay.py tools/probe_intervention_localization.py "$OUT/archive_source/"
+          cp reports/direct_mil_intervention_results_2026-09-25/experiment_status.json "$OUT/experiment_status.json"
+          test -f "$OUT/runtime_localization.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unverified-intervention-36191366962
+          path: ${{ env.OUT }}/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

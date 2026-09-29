@@ -1,0 +1,57 @@
+name: Clean MIL Scorer Memory Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/experiments/clean_mil_scorer_memory_sweep.py"
+      - ".github/workflows/clean-mil-scorer-memory-sweep.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-mil-scorer-memory-sweep
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compile focused MIL scorer sweep
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_scorer_memory_sweep.py
+
+      - name: Run focused MIL scorer and value sweep
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_scorer_memory_sweep
+          rm -rf "$OUT"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_scorer_memory_sweep             2>&1 | tee /home/machina/clean_mil_scorer_memory_sweep.log
+
+      - name: Print focused sweep evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_scorer_memory_sweep
+          echo "===== SUMMARY ====="
+          cat "$OUT/summary.json" 2>/dev/null
+          echo "===== TUNE TOP ====="
+          head -300 "$OUT/tune_ranking.json" 2>/dev/null
+          echo "===== LOG TAIL ====="
+          tail -300 /home/machina/clean_mil_scorer_memory_sweep.log 2>/dev/null

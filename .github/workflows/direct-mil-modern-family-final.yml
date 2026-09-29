@@ -1,0 +1,53 @@
+name: Direct MIL final teacher descriptor readout
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-modern-family-final.yml
+      - src/rico/experiments/direct_mil_modern_family_final.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-modern-family-final-regular-2
+  cancel-in-progress: false
+jobs:
+  population:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Pin TUNE-selected rebuilt teacher and comparison protocol
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final prepare --out "$OUT"
+      - name: Build the two student inputs with the selected rebuilt teacher
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final students --out "$OUT"
+      - name: Fresh-process replay upstream students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final verify_students --out "$OUT"
+      - name: Fit fixed Step03 variants on FIT and freeze TUNE
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final calibrate --out "$OUT"
+      - name: Report HOLD for every completed arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final evaluate --out "$OUT"
+      - name: Fresh-process replay every calibration prediction
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family_final verify --out "$OUT"
+      - name: Publish verified artifacts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_modern_family_screen.py src/rico/experiments/direct_mil_modern_family_replay.py src/rico/experiments/direct_mil_modern_family.py src/rico/experiments/direct_mil_teacher_closure.py src/rico/experiments/direct_mil_modern_family_final.py src/rico/experiments/direct_mil_teacher_population.py src/rico/experiments/direct_mil_teacher_checkpoint.py src/rico/experiments/direct_mil_aligned_population.py src/rico/experiments/direct_mil_1500_clean_recovery.py src/rico/experiments/direct_mil_modern_family_calibration.py src/rico/experiments/direct_mil_current_readout.py reports/direct_mil_gap/MODERN_DESCRIPTOR_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modern-family-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

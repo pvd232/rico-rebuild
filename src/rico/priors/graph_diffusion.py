@@ -96,13 +96,22 @@ def compute_homology_restart_matrix(
     topk_vals = torch.clamp(topk_vals, min=0.0)
 
     restart_mat = torch.eye(n, dtype=torch.float32, device=device)
-    # For orphan genes, distribute restart probability to top-k homologous functional neighbors
-    for i in range(n):
-        if orphan_mask[i]:
-            val_sum = topk_vals[i].sum()
-            if val_sum > 1e-6:
-                restart_mat[i, :] = 0.0
-                restart_mat[i, topk_idx[i]] = topk_vals[i] / val_sum
+    # Update all orphan restart rows in one device operation. Avoid Python indexing
+    # of CUDA scalars, which otherwise synchronizes the host once per gene.
+    orphan_rows = torch.nonzero(orphan_mask, as_tuple=False).flatten()
+    if orphan_rows.numel() > 0:
+        orphan_values = topk_vals.index_select(0, orphan_rows)
+        orphan_indices = topk_idx.index_select(0, orphan_rows)
+        value_sums = orphan_values.sum(dim=1, keepdim=True)
+        normalized = orphan_values / value_sums.clamp_min(1.0e-6)
+        replacements = torch.zeros(
+            (orphan_rows.numel(), n), dtype=torch.float32, device=device
+        )
+        replacements.scatter_(1, orphan_indices, normalized)
+        valid = value_sums.squeeze(1) > 1.0e-6
+        existing = restart_mat.index_select(0, orphan_rows)
+        replacements = torch.where(valid[:, None], replacements, existing)
+        restart_mat.index_copy_(0, orphan_rows, replacements)
     return restart_mat
 
 
@@ -168,14 +177,15 @@ def randomized_svd_projection(
 
     q = min(dim, matrix_tensor.shape[0], matrix_tensor.shape[1])
     torch.manual_seed(seed)
-    u, s, _ = torch.svd_lowrank(matrix_tensor, q=q, niter=5)
-    res = (u[:, :q] * s[:q]).detach().cpu().numpy().astype(np.float32)
-    # Ensure consistent sign orientation
-    for col in range(res.shape[1]):
-        pivot = int(np.argmax(np.abs(res[:, col])))
-        if res[pivot, col] < 0:
-            res[:, col] *= -1
-    return res
+    u, singular, _ = torch.svd_lowrank(matrix_tensor, q=q, niter=5)
+    projected = u[:, :q] * singular[:q]
+    # Canonicalize signs before crossing the device boundary.
+    columns = torch.arange(q, device=projected.device)
+    pivots = projected.abs().argmax(dim=0)
+    signs = torch.sign(projected[pivots, columns])
+    signs = torch.where(signs == 0.0, torch.ones_like(signs), signs)
+    projected = projected * signs.unsqueeze(0)
+    return projected.detach().cpu().numpy().astype(np.float32)
 
 
 def compute_multiplex_diffusion_operators(

@@ -1,0 +1,51 @@
+name: Direct MIL remaining teacher component interactions
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-teacher-interactions.yml
+      - src/rico/experiments/direct_mil_teacher_interactions.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-teacher-interactions-regular-2
+  cancel-in-progress: false
+jobs:
+  population:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Reuse verified teacher-screen inputs and predeclare restoration path
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_interactions prepare --out "$OUT"
+      - name: Train three coupled teacher combinations
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_interactions teachers --out "$OUT"
+      - name: Train nine students and freeze full eight-corner comparison
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_interactions students --out "$OUT"
+      - name: Evaluate all arms and complete factorial accounting
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_interactions evaluate --out "$OUT"
+      - name: Fresh-process replay all predictions and teacher keys
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_interactions verify --out "$OUT"
+      - name: Publish verified artifacts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_teacher_closure.py src/rico/experiments/direct_mil_teacher_interactions.py src/rico/experiments/direct_mil_teacher_population.py src/rico/experiments/direct_mil_teacher_checkpoint.py src/rico/experiments/direct_mil_aligned_population.py src/rico/experiments/direct_mil_1500_clean_recovery.py reports/direct_mil_gap/TEACHER_INTERACTIONS_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teacher-interactions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

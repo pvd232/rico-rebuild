@@ -1,0 +1,397 @@
+name: Asymmetric Fusion Geometry Diagnostics
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/asymmetric-fusion-geometry-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Diagnose whether fusion architectures are geometrically distinct
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import itertools, json, math
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import configure_reproducible_torch
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+
+          SEEDS=(123457,123458,123459)
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"asymmetric_fusion_geometry_diagnostics"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          final_desc=ROOT/"cluster64_gnn.npz"
+          base_desc=ROOT/"cluster64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          for p in (final_desc,base_desc,targets,meta,ctrl,scoring):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=final_desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          feat_base,_=frozen_descriptor_blocks(base_desc)
+          feat_final,_=frozen_descriptor_blocks(final_desc)
+
+          R_fit_np=np.asarray(feat_base["fit"][:,64:128],dtype=np.float32)
+          F_fit_np=np.asarray(feat_final["fit"][:,128:192],dtype=np.float32)
+          F_tune_np=np.asarray(feat_final["tune"][:,128:192],dtype=np.float32)
+          coeff_np=np.asarray(arrays.coefficient["fit"],dtype=np.float32)
+          values_np=np.asarray(arrays.matched_delta["fit"],dtype=np.float32)
+          nfit=len(F_fit_np)
+
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              dec=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              pt=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+          pred_ctrl_tune=(pt@dec).astype(np.float32)
+          fit_shift=np.asarray(arrays.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays.gene_shift["tune"],dtype=np.float32)
+          shift_rows=[]
+          for lam in ResponseTargetBundleConfig().ridge_penalties:
+              p=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,float(lam))
+              shift_rows.append((float(lam),_row_correlation_mean(p,tune_shift_truth)))
+          shift_penalty=max(shift_rows,key=lambda x:x[1])[0]
+          tune_shift_np=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,shift_penalty)
+
+          with np.load(scoring,allow_pickle=False) as z:
+              tune_truth_np=np.asarray(z["global_delta_tune"],dtype=np.float32)
+
+          device=torch.device("cuda")
+          Rf=torch.as_tensor(R_fit_np,device=device)
+          Ff=torch.as_tensor(F_fit_np,device=device)
+          Ft=torch.as_tensor(F_tune_np,device=device)
+          coeff=torch.as_tensor(coeff_np,device=device)
+          values=torch.as_tensor(values_np,device=device)
+          tune_shift=torch.as_tensor(tune_shift_np,device=device)
+          tune_truth=torch.as_tensor(tune_truth_np,device=device)
+
+          def centered_l2(x):
+              y=x-x.mean(1,keepdim=True)
+              return F.normalize(y,dim=1)
+
+          def rowcorr_torch(a,b):
+              aa=a-a.mean(1,keepdim=True);bb=b-b.mean(1,keepdim=True)
+              return (aa*bb).sum(1)/(aa.norm(dim=1)*bb.norm(dim=1)).clamp_min(1e-8)
+
+          class MLP(nn.Module):
+              def __init__(self,indim:int,outdim:int=128,hidden:int=384):
+                  super().__init__()
+                  self.net=nn.Sequential(
+                      nn.Linear(indim,hidden),nn.SiLU(),nn.LayerNorm(hidden),
+                      nn.Linear(hidden,hidden),nn.SiLU(),nn.Linear(hidden,outdim)
+                  )
+              def forward(self,x):return self.net(x)
+
+          class FamilyOnly(nn.Module):
+              def __init__(self,cfg):super().__init__();self.enc=MLP(64)
+              def query(self,f):return F.normalize(self.enc(f),dim=1)
+              def key(self,r,f):return self.query(f)
+              def interaction_stats(self,r,f):
+                  return {"interaction_rms":0.0,"relative_input_rms":0.0}
+
+          class Hadamard(nn.Module):
+              def __init__(self,cfg):
+                  super().__init__();self.alpha=float(cfg["alpha"]);self.mod=nn.Linear(64,64);self.enc=MLP(64)
+                  with torch.no_grad():nn.init.eye_(self.mod.weight);nn.init.zeros_(self.mod.bias)
+              def query(self,f):return F.normalize(self.enc(f),dim=1)
+              def _interaction(self,r,f):return self.alpha*f*torch.tanh(self.mod(r))
+              def key(self,r,f):return F.normalize(self.enc(f+self._interaction(r,f)),dim=1)
+              def interaction_stats(self,r,f):
+                  z=self._interaction(r,f)
+                  return {
+                      "interaction_rms":float(z.pow(2).mean().sqrt().detach().cpu()),
+                      "relative_input_rms":float((z.pow(2).mean().sqrt()/f.pow(2).mean().sqrt().clamp_min(1e-8)).detach().cpu()),
+                  }
+
+          class Bilinear(nn.Module):
+              def __init__(self,cfg):
+                  super().__init__();self.alpha=float(cfg["alpha"]);rank=int(cfg["rank"])
+                  self.af=nn.Linear(64,rank,bias=False);self.br=nn.Linear(64,rank,bias=False);self.out=nn.Linear(rank,64,bias=False)
+                  nn.init.normal_(self.out.weight,std=.01);self.enc=MLP(64)
+              def query(self,f):return F.normalize(self.enc(f),dim=1)
+              def _interaction(self,r,f):return self.alpha*self.out(torch.tanh(self.af(f))*torch.tanh(self.br(r)))
+              def key(self,r,f):return F.normalize(self.enc(f+self._interaction(r,f)),dim=1)
+              def interaction_stats(self,r,f):
+                  z=self._interaction(r,f)
+                  return {
+                      "interaction_rms":float(z.pow(2).mean().sqrt().detach().cpu()),
+                      "relative_input_rms":float((z.pow(2).mean().sqrt()/f.pow(2).mean().sqrt().clamp_min(1e-8)).detach().cpu()),
+                  }
+
+          class FiLMAffine(nn.Module):
+              def __init__(self,cfg):
+                  super().__init__();self.alpha=float(cfg["alpha"])
+                  self.cond=nn.Sequential(nn.Linear(64,64),nn.SiLU(),nn.Linear(64,128))
+                  nn.init.zeros_(self.cond[-1].weight);nn.init.zeros_(self.cond[-1].bias)
+                  self.enc=MLP(64)
+              def query(self,f):return F.normalize(self.enc(f),dim=1)
+              def _parts(self,r,f):
+                  gam,bet=self.cond(r).chunk(2,dim=1)
+                  scale=self.alpha*torch.tanh(gam)*f
+                  shift=self.alpha*bet
+                  return scale,shift
+              def key(self,r,f):
+                  scale,shift=self._parts(r,f)
+                  return F.normalize(self.enc(f+scale+shift),dim=1)
+              def interaction_stats(self,r,f):
+                  scale,shift=self._parts(r,f);z=scale+shift
+                  return {
+                      "interaction_rms":float(z.pow(2).mean().sqrt().detach().cpu()),
+                      "relative_input_rms":float((z.pow(2).mean().sqrt()/f.pow(2).mean().sqrt().clamp_min(1e-8)).detach().cpu()),
+                      "scale_rms":float(scale.pow(2).mean().sqrt().detach().cpu()),
+                      "shift_rms":float(shift.pow(2).mean().sqrt().detach().cpu()),
+                  }
+
+          class Bridge(nn.Module):
+              def __init__(self,cfg):
+                  super().__init__();self.alpha=float(cfg["alpha"]);dr=int(cfg["dresp"]);df=128-dr
+                  self.ff=MLP(64,df,hidden=256);self.qr=MLP(64,dr,hidden=256);self.kr=MLP(64,dr,hidden=256)
+              def query(self,f):
+                  a=F.normalize(self.ff(f),dim=1);b=F.normalize(self.qr(f),dim=1)
+                  return F.normalize(torch.cat([a,math.sqrt(self.alpha)*b],1),dim=1)
+              def key(self,r,f):
+                  a=F.normalize(self.ff(f),dim=1);b=F.normalize(self.kr(r),dim=1)
+                  return F.normalize(torch.cat([a,math.sqrt(self.alpha)*b],1),dim=1)
+              def interaction_stats(self,r,f):
+                  return {"interaction_rms":float(math.sqrt(self.alpha)),"relative_input_rms":float(math.sqrt(self.alpha))}
+
+          CONFIGS=[
+              {"name":"family_only","kind":"family"},
+              {"name":"hadamard_a0.1","kind":"hadamard","alpha":0.1},
+              {"name":"hadamard_a0.25","kind":"hadamard","alpha":0.25},
+              {"name":"bilinear_r8_a0.1","kind":"bilinear","rank":8,"alpha":0.1},
+              {"name":"bilinear_r8_a0.25","kind":"bilinear","rank":8,"alpha":0.25},
+              {"name":"bilinear_r8_a0.5","kind":"bilinear","rank":8,"alpha":0.5},
+              {"name":"filmaff_a0.1","kind":"film","alpha":0.1},
+              {"name":"bridge_d64_a0.1","kind":"bridge","alpha":0.1,"dresp":64},
+          ]
+
+          def make_model(cfg):
+              if cfg["kind"]=="family":return FamilyOnly(cfg).to(device)
+              if cfg["kind"]=="hadamard":return Hadamard(cfg).to(device)
+              if cfg["kind"]=="bilinear":return Bilinear(cfg).to(device)
+              if cfg["kind"]=="film":return FiLMAffine(cfg).to(device)
+              if cfg["kind"]=="bridge":return Bridge(cfg).to(device)
+              raise ValueError(cfg)
+
+          utility=centered_l2(coeff)@centered_l2(coeff).T
+          utility.fill_diagonal_(-1e9)
+          top=torch.topk(utility,k=min(1600,nfit-1),dim=1)
+          target=torch.zeros_like(utility)
+          target.scatter_(1,top.indices,F.softmax(top.values/.043,dim=1))
+          target=target.detach()
+
+          REGIMES=[
+              ("adaptive_current",True,.055,.05,.40,.70),
+              ("adaptive_moderate",True,.055,.04,.30,.70),
+              ("fixed_035",False,.035,.05,.40,.70),
+              ("fixed_040",False,.040,.05,.40,.70),
+          ]
+          TOPKS=(400,800,960,1200,1600)
+
+          def retrieve(q,k,*,topk,adaptive,temp,tmin,tmax,theta):
+              sim=q@k.T;sel=torch.topk(sim,k=min(topk,k.shape[0]),dim=1)
+              if adaptive:
+                  mx=sel.values.max(1,keepdim=True).values
+                  tau=tmin+(tmax-tmin)*torch.sigmoid(25*(theta-mx))
+              else:
+                  tau=torch.full((sel.values.shape[0],1),temp,device=device,dtype=sel.values.dtype)
+              w=F.softmax(sel.values/tau,dim=1)
+              dense=torch.zeros_like(sim);dense.scatter_(1,sel.indices,w)
+              return dense
+
+          def train_and_select(cfg,seed):
+              configure_reproducible_torch(seed,device,fast_cuda=True)
+              model=make_model(cfg)
+              opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3,fused=True)
+              cps={}
+              for epoch in range(1,91):
+                  model.train();k=model.key(Rf,Ff);q=model.query(Ff)
+                  logits=q@k.T/.041;idx=torch.arange(nfit,device=device);logits[idx,idx]=-1e9
+                  loss=F.kl_div(F.log_softmax(logits,dim=1),target,reduction="batchmean")
+                  opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5.0);opt.step()
+                  if epoch==1 or epoch%10==0:cps[epoch]={n:t.detach().cpu().clone() for n,t in model.state_dict().items()}
+              rows=[]
+              for epoch,state in cps.items():
+                  model.load_state_dict(state);model.eval()
+                  with torch.no_grad():
+                      k=model.key(Rf,Ff);q=model.query(Ft)
+                      for topk in TOPKS:
+                          for name,adaptive,temp,tmin,tmax,theta in REGIMES:
+                              W=retrieve(q,k,topk=topk,adaptive=adaptive,temp=temp,tmin=tmin,tmax=tmax,theta=theta)
+                              pred=W@values+tune_shift
+                              score=float(rowcorr_torch(pred,tune_truth).mean().cpu())
+                              rows.append({"epoch":epoch,"topk":topk,"regime":name,"adaptive":adaptive,"temperature":temp,
+                                           "tau_min":tmin,"tau_max":tmax,"theta":theta,"tune_pd":score})
+              rows.sort(key=lambda x:x["tune_pd"],reverse=True)
+              best=rows[0];state=cps[best["epoch"]];model.load_state_dict(state);model.eval()
+              reg=next(x for x in REGIMES if x[0]==best["regime"])
+              _,adaptive,temp,tmin,tmax,theta=reg
+              with torch.no_grad():
+                  k=model.key(Rf,Ff);q=model.query(Ft)
+                  W=retrieve(q,k,topk=best["topk"],adaptive=adaptive,temp=temp,tmin=tmin,tmax=tmax,theta=theta)
+                  pred_gene=W@values+tune_shift
+                  pred_coeff=W@coeff
+                  per_pert=rowcorr_torch(pred_gene,tune_truth)
+                  zero_key=model.key(torch.zeros_like(Rf),Ff)
+                  key_cos=(k*zero_key).sum(1)
+                  displacement=(k-zero_key).norm(dim=1)
+                  sim=q@k.T
+                  top100=torch.topk(sim,k=min(100,nfit),dim=1).indices.detach().cpu().numpy()
+                  top500=torch.topk(sim,k=min(500,nfit),dim=1).indices.detach().cpu().numpy()
+                  interaction=model.interaction_stats(Rf,Ff)
+              return {
+                  "model":model,"best":best,
+                  "key":k.detach().cpu().numpy(),"query":q.detach().cpu().numpy(),
+                  "pred_gene":pred_gene.detach().cpu().numpy(),"pred_coeff":pred_coeff.detach().cpu().numpy(),
+                  "per_pert_pd":per_pert.detach().cpu().numpy(),
+                  "top100":top100,"top500":top500,
+                  "key_zero_cos_mean":float(key_cos.mean().cpu()),
+                  "key_zero_cos_p10":float(torch.quantile(key_cos,.1).cpu()),
+                  "key_displacement_mean":float(displacement.mean().cpu()),
+                  "key_displacement_p90":float(torch.quantile(displacement,.9).cpu()),
+                  "interaction":interaction,
+              }
+
+          def mean_row_cos_np(a,b):
+              an=a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-8)
+              bn=b/np.maximum(np.linalg.norm(b,axis=1,keepdims=True),1e-8)
+              return float(np.mean(np.sum(an*bn,axis=1)))
+
+          def mean_row_corr_np(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          def mean_jaccard(a,b):
+              vals=[]
+              for x,y in zip(a,b):
+                  sx=set(map(int,x));sy=set(map(int,y))
+                  vals.append(len(sx&sy)/max(1,len(sx|sy)))
+              return float(np.mean(vals))
+
+          all_seed_results={}
+          score_rows=[]
+          for seed in SEEDS:
+              seedres={}
+              for cfg in CONFIGS:
+                  res=train_and_select(cfg,seed)
+                  seedres[cfg["name"]]=res
+                  score_rows.append({"seed":seed,"name":cfg["name"],"tune_pd":res["best"]["tune_pd"],"best":res["best"],
+                                     "key_zero_cos_mean":res["key_zero_cos_mean"],
+                                     "key_displacement_mean":res["key_displacement_mean"],
+                                     "interaction":res["interaction"]})
+                  print("GEOM_MODEL",json.dumps(score_rows[-1],sort_keys=True),flush=True)
+              all_seed_results[seed]=seedres
+
+          pair_rows=[]
+          for seed in SEEDS:
+              sr=all_seed_results[seed]
+              for a,b in itertools.combinations([c["name"] for c in CONFIGS],2):
+                  A=sr[a];B=sr[b]
+                  delta=A["per_pert_pd"]-B["per_pert_pd"]
+                  pair_rows.append({
+                      "seed":seed,"a":a,"b":b,
+                      "key_cos":mean_row_cos_np(A["key"],B["key"]),
+                      "query_cos":mean_row_cos_np(A["query"],B["query"]),
+                      "top100_jaccard":mean_jaccard(A["top100"],B["top100"]),
+                      "top500_jaccard":mean_jaccard(A["top500"],B["top500"]),
+                      "pred_gene_rowcorr":mean_row_corr_np(A["pred_gene"],B["pred_gene"]),
+                      "pred_coeff_rowcorr":mean_row_corr_np(A["pred_coeff"],B["pred_coeff"]),
+                      "per_pert_pd_diff_mean":float(np.mean(delta)),
+                      "per_pert_pd_diff_sd":float(np.std(delta)),
+                      "per_pert_pd_diff_p95_abs":float(np.quantile(np.abs(delta),.95)),
+                      "per_pert_pd_diff_max_abs":float(np.max(np.abs(delta))),
+                  })
+
+          # Aggregate architecture scores and pairwise geometry over common seeds.
+          score_summary=[]
+          for cfg in CONFIGS:
+              name=cfg["name"]
+              rows=[x for x in score_rows if x["name"]==name]
+              score_summary.append({
+                  "name":name,
+                  "mean_tune_pd":float(np.mean([x["tune_pd"] for x in rows])),
+                  "std_tune_pd":float(np.std([x["tune_pd"] for x in rows])),
+                  "mean_key_zero_cos":float(np.mean([x["key_zero_cos_mean"] for x in rows])),
+                  "mean_key_displacement":float(np.mean([x["key_displacement_mean"] for x in rows])),
+                  "interaction":rows[0]["interaction"],
+              })
+          score_summary.sort(key=lambda x:x["mean_tune_pd"],reverse=True)
+
+          pair_summary=[]
+          for a,b in itertools.combinations([c["name"] for c in CONFIGS],2):
+              rows=[x for x in pair_rows if x["a"]==a and x["b"]==b]
+              pair_summary.append({
+                  "a":a,"b":b,
+                  **{k:float(np.mean([x[k] for x in rows])) for k in (
+                      "key_cos","query_cos","top100_jaccard","top500_jaccard",
+                      "pred_gene_rowcorr","pred_coeff_rowcorr","per_pert_pd_diff_sd",
+                      "per_pert_pd_diff_p95_abs","per_pert_pd_diff_max_abs"
+                  )}
+              })
+
+          # Overall indicators: are these models functionally collapsing?
+          non_family=[x for x in pair_summary if x["a"]!="family_only" and x["b"]!="family_only"]
+          diagnostics={
+              "mean_pair_key_cos_nonfamily":float(np.mean([x["key_cos"] for x in non_family])),
+              "mean_pair_query_cos_nonfamily":float(np.mean([x["query_cos"] for x in non_family])),
+              "mean_top100_jaccard_nonfamily":float(np.mean([x["top100_jaccard"] for x in non_family])),
+              "mean_top500_jaccard_nonfamily":float(np.mean([x["top500_jaccard"] for x in non_family])),
+              "mean_pred_gene_rowcorr_nonfamily":float(np.mean([x["pred_gene_rowcorr"] for x in non_family])),
+              "mean_pred_coeff_rowcorr_nonfamily":float(np.mean([x["pred_coeff_rowcorr"] for x in non_family])),
+              "median_key_displacement_nonfamily":float(np.median([x["mean_key_displacement"] for x in score_summary if x["name"]!="family_only"])),
+              "score_range_mean_tune_nonfamily":float(max(x["mean_tune_pd"] for x in score_summary if x["name"]!="family_only")-
+                                                       min(x["mean_tune_pd"] for x in score_summary if x["name"]!="family_only")),
+          }
+
+          summary={
+              "score_summary":score_summary,
+              "pair_summary":pair_summary,
+              "diagnostics":diagnostics,
+              "selection":"common FIT-only objective and common three seeds; each architecture TUNE-selects checkpoint/inference regime; HOLD not read",
+              "target_topk":1600,"target_temperature":0.043,"lr":2e-4,
+              "shift_penalty":shift_penalty,
+              "source_commit":"${{ github.sha }}",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("GEOM_FINAL",json.dumps({"score_summary":score_summary,"diagnostics":diagnostics},sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/asymmetric_fusion_geometry_diagnostics/summary.json 2>/dev/null || true

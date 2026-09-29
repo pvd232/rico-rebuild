@@ -1,0 +1,55 @@
+name: Direct MIL complete recipe transfer
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-full-transfer.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  transfer:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 18
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_full_transfer/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Reuse verified aligned artifacts and replay baseline
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer prepare --out "$OUT"
+      - name: Review masking, initialization, gradient and exact readout invariants
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer preflight --out "$OUT"
+      - name: Train one FIT-only F+C FiLM teacher with fading response anchor
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer teacher --out "$OUT"
+      - name: Matched full-recipe graph-off and graph-on students
+        run: |
+          set -euo pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer arm --out "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer arm --out "$OUT" --graph
+      - name: Verify all predictions and frozen source inputs in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_transfer verify --out "$OUT"
+      - name: Publish verified results and source to Viper
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_full_transfer.py src/rico/experiments/direct_mil_staged_graph.py src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
+          cp .github/workflows/direct-mil-full-transfer.yml reports/direct_mil_integration_staged/FULL_TRANSFER_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-transfer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/teacher/*.json
+            ${{ env.OUT }}/arms/*/*.json
+            ${{ env.OUT }}/arms/*/epoch*/*.json
+          if-no-files-found: warn

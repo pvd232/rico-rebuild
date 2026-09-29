@@ -1,0 +1,31 @@
+{
+  "HOLD": "previously observed development HOLD; no labels opened before this run's selection",
+  "arms": [
+    "early",
+    "late"
+  ],
+  "checkpoint_steps": [
+    8,
+    16,
+    32
+  ],
+  "chunk_size": 32,
+  "hidden": 128,
+  "layers": 4,
+  "loss": {
+    "coefficient_MSE": 1.0,
+    "coefficient_one_minus_corr": 0.2,
+    "teacher_identity": 1.0
+  },
+  "optimizer": {
+    "grad_clip": 5.0,
+    "lr": 0.001,
+    "weight_decay": 0.0001
+  },
+  "production_promotion": false,
+  "query_donor_consistency": "same arm and learned encoder, complete donor gradients",
+  "seed": 123460,
+  "selection": "per-arm maximum TUNE over steps 8/16/32; then arm maximum TUNE; ties prefer earliest step and late arm",
+  "teacher_memory": "frozen FIT single-cell teacher keys and 210D response coefficients",
+  "training_unit": "one exact full-FIT optimizer step; chunking bounds activation memory"
+}

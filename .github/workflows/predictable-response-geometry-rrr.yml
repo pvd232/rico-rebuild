@@ -1,0 +1,235 @@
+name: Predictable Response Geometry RRR
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/predictable-response-geometry-rrr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rrr:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: FIT-only predictable response geometry
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+          import torch.nn.functional as F
+
+          from rico.eval.metrics import pearson_delta
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"predictable_response_geometry_rrr"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc_path=ROOT/"cluster64.npz"
+          ctrl_path=ROOT/"ctrl19_holdout.npz"
+          targets_path=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          scoring_path=ROOT/"global_control_scoring_truth.npz"
+          for p in (desc_path,ctrl_path,targets_path,targets_meta,scoring_path):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          with np.load(desc_path,allow_pickle=False) as z:
+              desc={
+                  "fit":np.asarray(z["feature_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["feature_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["feature_hold_proxy"],dtype=np.float32),
+              }
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              ctrl={
+                  "fit":np.asarray(z["ctrl19_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["ctrl19_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["ctrl19_hold"],dtype=np.float32),
+              }
+          with np.load(targets_path,allow_pickle=False) as z:
+              matched_fit=np.asarray(z["matched_delta_fit"],dtype=np.float32)
+              matched_tune=np.asarray(z["matched_delta_tune"],dtype=np.float32)
+              shift_fit=np.asarray(z["gene_shift_fit"],dtype=np.float32)
+              shift_hold=np.asarray(z["gene_shift_hold"],dtype=np.float32)
+          with np.load(scoring_path,allow_pickle=False) as z:
+              truth_tune=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          meta=json.loads(targets_meta.read_text())
+          penalty=float(meta["hold_shift_ridge"]["selected_penalty"])
+
+          # Legal descriptor: Cluster64 probabilities + Family64 + predicted ctrl19.
+          cm=ctrl["fit"].mean(0,keepdims=True)
+          cs=np.maximum(ctrl["fit"].std(0,keepdims=True),1e-6)
+          ctrlz={s:((ctrl[s]-cm)/cs).astype(np.float32) for s in ctrl}
+          X={
+              s:np.concatenate(
+                  [desc[s][:,:64],desc[s][:,128:192],ctrlz[s]],axis=1
+              ).astype(np.float32)
+              for s in ("fit","tune","hold")
+          }
+          xm=X["fit"].mean(0,keepdims=True)
+          xs=np.maximum(X["fit"].std(0,keepdims=True),1e-6)
+          X={s:((X[s]-xm)/xs).astype(np.float32) for s in X}
+
+          # FIT-only TUNE shift using already-selected ridge penalty.
+          Xa=np.concatenate(
+              [ctrl["fit"],np.ones((ctrl["fit"].shape[0],1),dtype=np.float32)],1
+          )
+          Xt=np.concatenate(
+              [ctrl["tune"],np.ones((ctrl["tune"].shape[0],1),dtype=np.float32)],1
+          )
+          gram=Xa.T@Xa
+          reg=penalty*np.eye(gram.shape[0],dtype=np.float32); reg[-1,-1]=0
+          shift_w=np.linalg.solve(gram+reg,Xa.T@shift_fit)
+          shift_tune=(Xt@shift_w).astype(np.float32)
+
+          device=torch.device("cuda")
+          torch.set_float32_matmul_precision("high")
+
+          # High-rank FIT-only response PCA. We center genes on FIT only.
+          D=torch.as_tensor(matched_fit,device=device,dtype=torch.float32)
+          dmean=D.mean(0,keepdim=True)
+          Dc=D-dmean
+          # 1427 x 5000: economical SVD is cheap on L4.
+          U,S,Vh=torch.linalg.svd(Dc,full_matrices=False)
+
+          Xf=torch.as_tensor(X["fit"],device=device)
+          Xtune=torch.as_tensor(X["tune"],device=device)
+          Xhold=torch.as_tensor(X["hold"],device=device)
+          Yfit=D
+          eye_cache={}
+
+          def fit_ridge(A,B,lam):
+              p=A.shape[1]
+              if p not in eye_cache:
+                  eye_cache[p]=torch.eye(p,device=device,dtype=A.dtype)
+              return torch.linalg.solve(A.T@A+float(lam)*eye_cache[p],A.T@B)
+
+          def normalize(z):
+              return F.normalize(z,dim=1)
+
+          def retrieve(q,key,topk,temp):
+              sim=q@key.T
+              sel=torch.topk(sim,k=min(int(topk),key.shape[0]),dim=1)
+              w=torch.softmax(sel.values/float(temp),dim=1)
+              return torch.einsum("nk,nkg->ng",w,Yfit[sel.indices])
+
+          ranks=(384,640,1024)
+          qdims=(32,64,128,256)
+          ridge_lams=(0.1,1.0,10.0,100.0,1000.0)
+          topks=(32,64,128,256,512,800)
+          temps=(0.03,0.05,0.08,0.10,0.15,0.20)
+
+          results=[]
+          diagnostics=[]
+          for R in ranks:
+              C=(U[:,:R]*S[:R]).contiguous()  # FIT response coefficients
+              for lam in ridge_lams:
+                  # Descriptor -> high-rank response coefficients, FIT only.
+                  B=fit_ridge(Xf,C,lam)
+                  Chat=Xf@B
+
+                  # Predictable subspace = dominant response directions actually produced
+                  # by the legal descriptor-to-response map.
+                  _,_,Pr=torch.linalg.svd(Chat,full_matrices=False)
+
+                  for qdim in qdims:
+                      q=min(qdim,R,Pr.shape[0])
+                      P=Pr[:q].T.contiguous()  # R x q
+
+                      # Memory key uses true FIT response projected into predictable subspace.
+                      key=normalize(C@P)
+
+                      # Query uses only legal descriptor predictions projected through same P.
+                      qt=normalize((Xtune@B)@P)
+                      qh=normalize((Xhold@B)@P)
+
+                      # How well is this key actually predictable on FIT?
+                      qfit=normalize(Chat@P)
+                      predictability=float((qfit*key).sum(1).mean().detach().cpu())
+
+                      best=None
+                      for topk in topks:
+                          for temp in temps:
+                              with torch.no_grad():
+                                  pt=retrieve(qt,key,topk,temp).cpu().numpy().astype(np.float32)
+                              matched_pd=float(pearson_delta(pt,matched_tune))
+                              global_pd=float(pearson_delta(pt+shift_tune,truth_tune))
+                              row={
+                                  "response_rank":R,
+                                  "key_dim":q,
+                                  "ridge_lambda":lam,
+                                  "topk":topk,
+                                  "temperature":temp,
+                                  "fit_key_predictability":predictability,
+                                  "tune_matched_pd":matched_pd,
+                                  "tune_global_fake_hold_pd":global_pd,
+                              }
+                              if best is None or global_pd>best["tune_global_fake_hold_pd"]:
+                                  best={**row,"hold_query":qh.detach().cpu()}
+                      results.append(best)
+                      diagnostics.append({k:v for k,v in best.items() if k!="hold_query"})
+                      print(
+                          "RRR_LEGAL",
+                          json.dumps({k:v for k,v in best.items() if k!="hold_query"},sort_keys=True),
+                          flush=True,
+                      )
+
+          legal=max(results,key=lambda r:r["tune_global_fake_hold_pd"])
+
+          # Reconstruct legal winner and score HOLD exactly once.
+          R=int(legal["response_rank"])
+          q=int(legal["key_dim"])
+          lam=float(legal["ridge_lambda"])
+          C=(U[:,:R]*S[:R]).contiguous()
+          B=fit_ridge(Xf,C,lam)
+          Chat=Xf@B
+          _,_,Pr=torch.linalg.svd(Chat,full_matrices=False)
+          P=Pr[:q].T.contiguous()
+          key=normalize(C@P)
+          qh=normalize((Xhold@B)@P)
+          with torch.no_grad():
+              ph=retrieve(
+                  qh,key,int(legal["topk"]),float(legal["temperature"])
+              ).cpu().numpy().astype(np.float32)
+          hold_pd=float(pearson_delta(ph+shift_hold,truth_hold))
+
+          public={k:v for k,v in legal.items() if k!="hold_query"}
+          summary={
+              "protocol":"FIT-only response PCA and descriptor-to-response regression; TUNE selects R/q/ridge/retrieval; HOLD scored once",
+              "legal_winner":public,
+              "hold_pearson_delta":hold_pd,
+              "candidate_count":len(results),
+              "strict_reference_best_diagnostic":0.5743218584658379,
+              "first_value_head_hold":0.5637221376286664,
+              "metric_distill_hold":0.5405599430483062,
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("RRR_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/predictable_response_geometry_rrr/summary.json 2>/dev/null || true

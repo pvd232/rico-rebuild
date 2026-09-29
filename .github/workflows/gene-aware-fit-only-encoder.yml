@@ -1,0 +1,159 @@
+name: Gene-Aware FIT-Only Encoder Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/gene-aware-fit-only-encoder.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Sweep FIT-only gene-aware objectives
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+          )
+          from rico.domain.hopfield.training import centered_l2, topk_distribution
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"gene_aware_fit_only_encoder"
+          OUT.mkdir(parents=True,exist_ok=True)
+          device=torch.device("cuda")
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          truth_hold,_,_,_=load_global_control_scoring_truth(
+              ROOT/"global_control_scoring_truth.npz",
+              ROOT/"response_target_bundle.json",
+          )
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+
+          X=torch.as_tensor(arrays.feature["fit"],device=device)
+          C=torch.as_tensor(arrays.coefficient["fit"],device=device)
+          G=torch.as_tensor(arrays.matched_delta["fit"],device=device)
+          utility=centered_l2(C)@centered_l2(C).T
+          utility.fill_diagonal_(-1e9)
+
+          def corr_loss(pred,target):
+              a=pred-pred.mean(1,keepdim=True)
+              b=target-target.mean(1,keepdim=True)
+              corr=(a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)
+              return 1-corr.mean()
+
+          configs=[]
+          for target_topk in (400,800,1200,1600):
+              for coeff_w,gene_mse_w,gene_corr_w in (
+                  (0,0,0),
+                  (.1,0,0),(.5,0,0),(1,0,0),
+                  (0,.01,0),(0,.05,0),(0,.1,0),(0,.25,0),
+                  (0,0,.01),(0,0,.05),(0,0,.1),(0,0,.25),
+                  (.1,.05,.05),(.25,.1,.1),(.5,.1,.1),
+              ):
+                  configs.append((target_topk,coeff_w,gene_mse_w,gene_corr_w))
+
+          rows=[]
+          for ci,(target_topk,coeff_w,gene_mse_w,gene_corr_w) in enumerate(configs):
+              configure_reproducible_torch(123457,device,fast_cuda=True)
+              torch.manual_seed(123457)
+              model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim).to(device)
+              opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3,fused=True)
+              target=topk_distribution(utility,target_topk,0.043).detach()
+              checkpoints=[]
+              for epoch in range(1,181):
+                  model.train()
+                  emb=model(X)
+                  logits=emb@emb.T/0.041
+                  logits.fill_diagonal_(-1e9)
+                  W=torch.softmax(logits,1)
+                  predC=W@C
+                  kl=torch.nn.functional.kl_div(torch.nn.functional.log_softmax(logits,1),target,reduction="batchmean")
+                  coeff_loss=corr_loss(predC,C) if coeff_w else torch.zeros((),device=device)
+                  if gene_mse_w or gene_corr_w:
+                      predG=W@G
+                      gene_mse=torch.nn.functional.mse_loss(predG,G)
+                      gene_corr=corr_loss(predG,G)
+                  else:
+                      gene_mse=torch.zeros((),device=device);gene_corr=torch.zeros((),device=device)
+                  loss=kl+coeff_w*coeff_loss+gene_mse_w*gene_mse+gene_corr_w*gene_corr
+                  opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5);opt.step()
+                  if epoch==1 or epoch%10==0:
+                      checkpoints.append((epoch,{k:v.detach().cpu().clone() for k,v in model.state_dict().items()}))
+              best=None
+              for epoch,state in checkpoints:
+                  m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  m.load_state_dict(state);m.to(device).eval()
+                  for topk in (800,1200,1600):
+                      icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                      configure_reproducible_torch(123457,device,fast_cuda=True)
+                      pred,coeff,_=predict_raw_gene_readout(m,arrays,icfg,device=device)
+                      tune_pd=float(pearson_delta(pred["tune"],arrays.matched_delta["tune"]))
+                      if best is None or tune_pd>best["tune_pd"]:
+                          best={
+                              "epoch":epoch,"topk":topk,"tune_pd":tune_pd,
+                              "hold_pd":float(pearson_delta(pred["hold"],truth_hold)),
+                          }
+                  del m
+              row={
+                  "target_topk":target_topk,
+                  "coeff_corr_weight":coeff_w,
+                  "gene_mse_weight":gene_mse_w,
+                  "gene_corr_weight":gene_corr_w,
+                  **best,
+              }
+              rows.append(row)
+              print("GENE_AWARE_ROW",json.dumps(row,sort_keys=True),flush=True)
+              del model,opt,target,checkpoints
+              torch.cuda.empty_cache()
+
+          legal=max(rows,key=lambda r:r["tune_pd"])
+          diag=max(rows,key=lambda r:r["hold_pd"])
+          summary={
+              "candidate_count":len(rows),
+              "legal_best":legal,
+              "diagnostic_best":diag,
+              "above_058_diagnostic":[r for r in rows if r["hold_pd"]>=.58],
+              "top_by_tune":sorted(rows,key=lambda r:r["tune_pd"],reverse=True)[:20],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("GENE_AWARE_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/gene_aware_fit_only_encoder/summary.json 2>/dev/null || true

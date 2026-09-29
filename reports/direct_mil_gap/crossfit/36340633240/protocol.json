@@ -1,0 +1,47 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_fitting": false,
+  "arms": {
+    "cell_control20": {
+      "teacher_bag": "response230",
+      "teacher_epochs": 10,
+      "teacher_objective": "current",
+      "teacher_query": "family64"
+    },
+    "control_tail64": {
+      "teacher_bag": "response210",
+      "teacher_epochs": 10,
+      "teacher_objective": "current",
+      "teacher_query": "family_tail64"
+    },
+    "current_objective48": {
+      "teacher_bag": "response210",
+      "teacher_epochs": 48,
+      "teacher_objective": "current",
+      "teacher_query": "family64"
+    },
+    "historical_objective10": {
+      "teacher_bag": "response210",
+      "teacher_epochs": 10,
+      "teacher_objective": "historical",
+      "teacher_query": "family64"
+    },
+    "raw_coefficient_bag": {
+      "teacher_bag": "historical210",
+      "teacher_epochs": 10,
+      "teacher_objective": "current",
+      "teacher_query": "family64"
+    },
+    "response40": {
+      "teacher_bag": "response210",
+      "teacher_epochs": 10,
+      "teacher_objective": "current",
+      "teacher_query": "family_response40"
+    }
+  },
+  "baseline_config": "configs/frozen_direct_mil_teacher_response210_candidate_2026-09-27.json",
+  "github_run_id": "36340633240",
+  "source_commit": "2125b0d0b309414152222d2be7d59dd5313dd855"
+}

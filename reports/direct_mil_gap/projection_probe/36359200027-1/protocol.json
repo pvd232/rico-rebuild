@@ -1,0 +1,63 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "checkpoints": [
+    8,
+    16
+  ],
+  "cosine_views": [
+    144,
+    176
+  ],
+  "fixed": [
+    "raw source content/coverage",
+    "response basis",
+    "FIT values/targets",
+    "decoder",
+    "cluster control predictor",
+    "ctrl19/control20",
+    "gene shift"
+  ],
+  "github_run_id": "36359200027",
+  "learning_rates": {
+    "encoder": 3e-05,
+    "student_and_projection": 0.0003
+  },
+  "modes": [
+    "fixed",
+    "unfrozen",
+    "nonlinear"
+  ],
+  "no_ridge_arm": "Nonlinear biological projection and its teacher/similarity consume no response-ridge/PCA matrices; frozen source GO/ESM/PPI preprocessors and response/control contracts remain",
+  "objective": "Mean of two current MIL losses, plus0.05 symmetric donor KL; core coefficient MSE1,corr0.2,teacher cosine1",
+  "projection": "Shared fusion256+physicalPPI32 ->176; fixed affine, identical trainable affine, or fresh288->128->176 GELU with FIT-only initial normalization",
+  "regularization": {
+    "gradient_clip": 5.0,
+    "input_coordinate_dropout": 0.1,
+    "symmetric_donor_KL_weight": 0.05,
+    "weight_decay": 0.001
+  },
+  "root_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "d05d22f2d6d64486b8bfcf0996d229236ac995fe29624188133120e0157f7ea8",
+    "workspace": "rico_rebuild"
+  },
+  "scorer": {
+    "FIT_donors": 1427,
+    "FIT_self_excluded": true,
+    "biological_weight": 4.0,
+    "similarity": "plain cosine of selected144/176 projection view",
+    "temperature": 0.2
+  },
+  "selection": "TUNE selects plain cosine view before fitting; report8/16 checkpoints of every arm",
+  "source_commit": "746ccbedd0082581a246869a1d03760706887735",
+  "source_encoder": "Exact pretrained no-AlphaGenome fusion; jointly optimized in all three arms",
+  "source_identifier_corrections_pending": true,
+  "student_seed": 123460,
+  "teacher": "FIT raw210 common-identity teacher; fixed weights, keys refreshed every epoch/checkpoint; nonlinear needs its own10epoch FIT conditioning fit"
+}

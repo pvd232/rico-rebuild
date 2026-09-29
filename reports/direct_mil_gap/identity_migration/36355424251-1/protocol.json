@@ -1,0 +1,46 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "components": [
+    "student_input64",
+    "teacher_conditioning_and_keys",
+    "similarity64"
+  ],
+  "fixed": "Student16, raw210 teacher10, source arrays, coefficient basis/donors, control path and all losses/scoring",
+  "fully_clean_parent": "linear_graph",
+  "github_run_id": "36355424251",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "c2c0510a147f51a92d8e292442990d449e961ef0f387eeeff998a6031a25c343",
+    "workspace": "rico_rebuild"
+  },
+  "scope": "Diagnostic only; restored legacy consumers prohibit clean production promotion.",
+  "source_commit": "44786677cc2073508ee792cf2b664ec9bed24816",
+  "specs": {
+    "student_only": [
+      true,
+      false,
+      false
+    ],
+    "student_similarity": [
+      true,
+      false,
+      true
+    ],
+    "student_teacher": [
+      true,
+      true,
+      false
+    ],
+    "teacher_only": [
+      false,
+      true,
+      false
+    ]
+  }
+}

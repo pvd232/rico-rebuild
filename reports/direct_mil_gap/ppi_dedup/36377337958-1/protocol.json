@@ -1,0 +1,91 @@
+{
+  "FIT_only": true,
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_selection": true,
+  "canonical_baseline_epochs": [
+    12,
+    14,
+    15,
+    16,
+    17,
+    18,
+    20,
+    24
+  ],
+  "confirmation_epochs": [
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "exact_baseline_epoch16_parameter_parity_required": true,
+  "fixed": "Common identity, teacher keys, donor response coefficients, decoder, cluster controls, ctrl19 and gene shift.",
+  "github_run_id": "36377337958",
+  "investigation": "single-PPI finishing sweep",
+  "kind": "confirm",
+  "modes": [
+    "full_basis_learned",
+    "core_basis_learned"
+  ],
+  "new_parameter_fitting": true,
+  "no_student_prediction_distillation": true,
+  "other_screen_epochs": [
+    12,
+    16,
+    20,
+    24
+  ],
+  "portable_inference": "rico.domain.single_ppi_direct_mil: no experiment-root, old Family64, old teacher or response-truth inputs. Takes only explicit active arrays and checkpoints.",
+  "recipes": {
+    "baseline": {},
+    "residual025": {
+      "residual_update_multiplier": 0.25
+    },
+    "residual4": {
+      "residual_update_multiplier": 4.0
+    }
+  },
+  "reference_HOLD_by_seed": {
+    "123460": 0.5893856183652314,
+    "123461": 0.5879463838348576,
+    "123462": 0.5873357555639217
+  },
+  "reference_candidate": "configs/frozen_direct_mil_single_ppi_candidate_2026-09-28.json",
+  "residual_update_rule": "For the student first-layer residual112 columns only, multiply the complete AdamW parameter update by the specified factor. The same fixed176 identity and initializer remain unchanged. This is an explicit per-column effective learning rate, not a claim of full affine optimizer invariance.",
+  "scorer_grid": [
+    [
+      0.25,
+      4.5
+    ]
+  ],
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "HOLD-guided development choice with TUNE broad sanity check. Canonical screen results are not compared as if they were three-seed means. Confirm promising fresh recipes on the same3 seeds.",
+  "source_commit": "9d4f7ddb860590a8b0288e36e91d0a0447e5f6d2",
+  "source_contract": "One PPI-union112 input to joint FIT predictive64 + FIT-orthogonal residual112. Same common176 identity for all consumers; full/core teacher conditioning is explicit.",
+  "source_revision": "d08c89c53b9c938461e010b74e8a18d3f871c2101815d31074730d38bb0d515a",
+  "source_run": "36370247779",
+  "training": "Fresh deterministic random student and similarity head with the previously verified affine coordinate correction. FIT observed coefficients and fixed FIT-response teacher keys are the supervision. No old student predictions are targets.",
+  "training_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "weight_average_windows": [
+    [
+      14,
+      16,
+      18
+    ],
+    [
+      15,
+      16,
+      17
+    ]
+  ]
+}

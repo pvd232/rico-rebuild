@@ -1,0 +1,65 @@
+name: Verify context usefulness after repairs and full AlphaGenome
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-context-repair-followup.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  context-followup:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      REPAIR_RUN: /home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36181252815-1
+      REPAIR_SHA: ac67b2e93942c027877b20859b9fa6d12e1f5e9ef1a4a8509f42ef4cf7842541
+      AG_RUN: /home/machina/rico-controlstate-stopping-experiment/context_repair_panel/36182255582-1
+      AG_SHA: c2490c01212e5c9fc70db971942b044a0b6d4e851e0b175e7ea82b89737a4a2b
+      OUT: /home/machina/rico-controlstate-stopping-experiment/context_repair_followup/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify dedicated runner
+        run: /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node()'
+      - name: Diagnose and replay the six isolated repair models
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_repair_followup.py --run "$REPAIR_RUN" --manifest-sha "$REPAIR_SHA" --out "$OUT/repairs"
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_repair_followup.py --run "$REPAIR_RUN" --manifest-sha "$REPAIR_SHA" --out "$OUT/repairs" --verify
+      - name: Diagnose and replay the three full AlphaGenome models
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_repair_followup.py --run "$AG_RUN" --manifest-sha "$AG_SHA" --out "$OUT/alphagenome"
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_context_repair_followup.py --run "$AG_RUN" --manifest-sha "$AG_SHA" --out "$OUT/alphagenome" --verify
+      - name: Bind verification receipts and preserve reviewed source
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ['OUT'])
+          receipts = {}
+          for name, count in [('repairs', 6), ('alphagenome', 3)]:
+              path = root / name / 'runner_verification.json'
+              value = json.loads(path.read_text())
+              assert value['verified'] is True and value['exact_replay'] is True
+              assert value['models'] == count and value['github_sha'] == os.environ['GITHUB_SHA']
+              receipts[name] = {'models': count, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
+          (root / 'runner_verification.json').write_text(json.dumps({'verified': True, 'models': 9, 'new_fits': 0, 'receipts': receipts, 'github_sha': os.environ['GITHUB_SHA']}, indent=2) + '\n')
+          PY
+          mkdir -p "$OUT/code"
+          cp tools/direct_mil_context_repair_followup.py tools/targeted_l4_portability.py src/rico/experiments/direct_mil_context_repair_panel.py src/rico/experiments/direct_mil_context_repair_model.py src/rico/experiments/direct_mil_context_diagnostics_core.py "$OUT/code/"
+          cp .github/workflows/direct-mil-context-repair-followup.yml reports/direct_mil_context_repair_followup_review_2026-09-25.md "$OUT/code/"
+          cp "$REPAIR_RUN/cloud_results.ref.json" "$OUT/repair_cloud_results.ref.json"
+          cp "$AG_RUN/cloud_results.ref.json" "$OUT/ag_cloud_results.ref.json"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-repair-followup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

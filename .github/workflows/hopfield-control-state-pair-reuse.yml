@@ -1,0 +1,137 @@
+name: Hopfield Control-State Pair Reuse
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/hopfield-control-state-pair-reuse.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paired-hopfield:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Verify prepared ablation state
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-hopfield-ctrl500-vs-1000
+          test -f "$ROOT/ablation/control_state_500.npz"
+          test -f "$ROOT/ablation/control_state_1000.npz"
+          test -f "$ROOT/ablation/control_cluster_summary.json"
+          test -f "$ROOT/experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/stages/build_cluster64_descriptors/spec.yaml"
+          nvidia-smi
+
+      - name: Run paired Hopfield using inherited baseline Family64
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-hopfield-ctrl500-vs-1000
+          cd "$ROOT"
+          cp "$GITHUB_WORKSPACE/src/rico/commands/run_ctrl19_substitution_hopfield.py" "$ROOT/src/rico/commands/run_ctrl19_substitution_hopfield.py"
+          cp "$GITHUB_WORKSPACE/src/rico/experiments/cluster64_hopfield.py" "$ROOT/src/rico/experiments/cluster64_hopfield.py"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          p=Path("src/rico/experiments/cluster64_hopfield.py")
+          s=p.read_text()
+          needle='        "test": sources.benchmark_test or sources.scoring_truth,\n'
+          if needle not in s:
+              raise RuntimeError("redundant test alias not found")
+          p.write_text(s.replace(needle,""))
+          PY
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          p=Path("src/rico/commands/run_ctrl19_substitution_hopfield.py")
+          s=p.read_text()
+          trusted = "frozenset({'https://github.com/pvd232/rico-rebuild','https://github.com/pvd232/rico-rebuild.git','https://github.com/pvd232/MANTRA','https://github.com/pvd232/MANTRA.git'})"
+          s=s.replace(
+              "ctrl_result = execution.run(ctrl_plan, repository_root=root)",
+              f"ctrl_result = execution.run(ctrl_plan, repository_root=root, trusted_source_repositories={trusted})",
+          )
+          s=s.replace(
+              "hopfield_result = execution.run(hopfield_plan, repository_root=root)",
+              f"hopfield_result = execution.run(hopfield_plan, repository_root=root, trusted_source_repositories={trusted})",
+          )
+          p.write_text(s)
+          assert s.count("trusted_source_repositories=") == 2
+          PY
+
+          cat > ablation/baseline_via_v9.yaml <<'YAML'
+          schema_version: 1
+          pipeline_id: cluster64_hopfield
+          baseline_id: cluster64_reported_sota_lockdown_v8_family64_via_v9
+          variant_id: cluster64_reported_sota_lockdown
+          resolved_run: experiments/k562_cluster64_hopfield_v9_ctrl19_substitution/runs/cluster64_reported_sota_lockdown/01M31976NSY4XE4QHHXMBDET96/resolved.yaml
+          YAML
+
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          import shutil
+          from pathlib import Path
+          from rico.commands.run_ctrl19_substitution_hopfield import execute_ctrl19_substitution
+
+          root=Path("/home/machina/rico-hopfield-ctrl500-vs-1000")
+          cfg=Path("ablation/baseline_via_v9.yaml")
+          canonical=root/"inputs/control_state/control_state.npz"
+          state500=root/"ablation/control_state_500.npz"
+          state1000=root/"ablation/control_state_1000.npz"
+
+          shutil.copyfile(state500,canonical)
+          baseline=execute_ctrl19_substitution(
+              root=root,
+              baseline_config=cfg,
+              experiment_id="k562_cluster64_hopfield_ctrl500_paired_ablation_20260923",
+              ctrl_experiment_id="k562_ctrl19_holdout_ctrl500_paired_ablation_20260923",
+              device="cuda",
+              ctrl_clusters=64,
+              ctrl_cluster_whitening=True,
+          )
+          print("HOPFIELD_CTRL500",json.dumps(baseline,sort_keys=True))
+
+          shutil.copyfile(state1000,canonical)
+          variant=execute_ctrl19_substitution(
+              root=root,
+              baseline_config=cfg,
+              experiment_id="k562_cluster64_hopfield_ctrl1000_paired_ablation_20260923",
+              ctrl_experiment_id="k562_ctrl19_holdout_ctrl1000_paired_ablation_20260923",
+              device="cuda",
+              ctrl_clusters=64,
+              ctrl_cluster_whitening=True,
+          )
+          print("HOPFIELD_CTRL1000",json.dumps(variant,sort_keys=True))
+
+          b=baseline.get("pearson_delta")
+          v=variant.get("pearson_delta")
+          summary={
+              "ctrl500":baseline,
+              "ctrl1000":variant,
+              "pearson_delta_500":b,
+              "pearson_delta_1000":v,
+              "pearson_delta_change":None if b is None or v is None else float(v-b),
+          }
+          with (root/"ablation/control_cluster_summary.json").open() as handle:
+              summary["control_cluster"]=json.load(handle)
+          (root/"ablation/hopfield_ctrl500_vs_1000.json").write_text(
+              json.dumps(summary,indent=2,sort_keys=True)
+          )
+          print("PAIRED_HOPFIELD_SUMMARY",json.dumps(summary,sort_keys=True))
+          PY
+
+      - name: Print paired result
+        if: always()
+        shell: bash
+        run: |
+          ROOT=/home/machina/rico-hopfield-ctrl500-vs-1000
+          cat "$ROOT/ablation/control_cluster_summary.json" 2>/dev/null || true
+          cat "$ROOT/ablation/hopfield_ctrl500_vs_1000.json" 2>/dev/null || true

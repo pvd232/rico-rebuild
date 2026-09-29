@@ -1,0 +1,2615 @@
+[
+  {
+    "step": 0,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.0340142622590065,
+          "coefficient_corr_loss": 0.5537842512130737,
+          "projected_gene_corr_loss": 0.5778242349624634,
+          "teacher_identity": 0.9991748929023743
+        },
+        "weighted": {
+          "coefficient_MSE": 0.0340142622590065,
+          "coefficient_corr_loss": 0.11075685024261475,
+          "teacher_identity": 0.9991748929023743
+        },
+        "available_subtotal": 1.1439460515975952,
+        "response_subtotal": 0.14477111250162125,
+        "total": 1.1439460515975952,
+        "coefficient_RMSE": 0.18442955907068287,
+        "coefficient_row_correlation": 0.44621574878692627,
+        "projected_gene_row_correlation": 0.4221757650375366,
+        "teacher_cosine": 0.0008251070976257324,
+        "gene_PearsonDelta": 0.26140501014654566,
+        "donor_entropy": 6.967068195343018,
+        "maximum_donor_weight_mean": 0.00782356783747673
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.025797991082072258,
+          "coefficient_corr_loss": 0.5437469482421875,
+          "projected_gene_corr_loss": 0.5584101676940918,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.025797991082072258,
+          "coefficient_corr_loss": 0.1087493896484375,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.1345473825931549,
+        "response_subtotal": 0.13454738073050976,
+        "total": null,
+        "coefficient_RMSE": 0.1606175304319932,
+        "coefficient_row_correlation": 0.4562530517578125,
+        "projected_gene_row_correlation": 0.4415898323059082,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.24654667950997491,
+        "donor_entropy": 6.965394973754883,
+        "maximum_donor_weight_mean": 0.00784171000123024
+      }
+    },
+    "optimizer": null,
+    "seconds": 0.1735201710034744,
+    "teacher_key_cosine_with_initial": 0.9999999403953552,
+    "teacher_diagnostics": {
+      "supervision": {
+        "head_normalized_MSE": 0.5204405188560486,
+        "head_matched_gene_MSE": 0.001520419493317604,
+        "teacher_LOO_normalized_MSE": 0.8871137499809265,
+        "teacher_LOO_correlation": 0.26108282804489136,
+        "initial_key_anchor": 5.960464477539063e-08
+      },
+      "key_cosine_with_initial": 0.9999999403953552,
+      "key_gram_RMSE": 0.0,
+      "key_centered_stable_rank": 10.034947395324707,
+      "teacher_LOO_coefficient_correlation": 0.7389171719551086,
+      "teacher_head_coefficient_correlation": 0.7585142850875854,
+      "half_bag_key_cosine": 0.7127000093460083,
+      "half_bag_probe_rows": 128,
+      "half_bag_fallback_rows": 0,
+      "bag_permutation_key_cosine": 0.28036177158355713,
+      "pool_effective_cells": 111.46337890625,
+      "pool_max_weight": 0.020975425839424133,
+      "TUNE_PD_using_original_teacher_bank": 0.24654667950997491
+    }
+  },
+  {
+    "step": 1,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.03162209317088127,
+          "coefficient_corr_loss": 0.508652925491333,
+          "projected_gene_corr_loss": 0.5316892862319946,
+          "teacher_identity": 0.7928513884544373
+        },
+        "weighted": {
+          "coefficient_MSE": 0.03162209317088127,
+          "coefficient_corr_loss": 0.1017305850982666,
+          "teacher_identity": 0.7928513884544373
+        },
+        "available_subtotal": 0.9262040853500366,
+        "response_subtotal": 0.13335267826914787,
+        "total": 0.9262040853500366,
+        "coefficient_RMSE": 0.1778260193865939,
+        "coefficient_row_correlation": 0.491347074508667,
+        "projected_gene_row_correlation": 0.46831071376800537,
+        "teacher_cosine": 0.20714861154556274,
+        "gene_PearsonDelta": 0.3006856928941518,
+        "donor_entropy": 6.79164981842041,
+        "maximum_donor_weight_mean": 0.010019508190453053
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.02432633377611637,
+          "coefficient_corr_loss": 0.5181441307067871,
+          "projected_gene_corr_loss": 0.5297106504440308,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02432633377611637,
+          "coefficient_corr_loss": 0.10362882614135743,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.12795516848564148,
+        "response_subtotal": 0.1279551599174738,
+        "total": null,
+        "coefficient_RMSE": 0.15596901543613195,
+        "coefficient_row_correlation": 0.4818558692932129,
+        "projected_gene_row_correlation": 0.47028934955596924,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.26983962395512834,
+        "donor_entropy": 6.80821418762207,
+        "maximum_donor_weight_mean": 0.00943765789270401
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.0340142622590065,
+          "coefficient_corr_loss": 0.5537842512130737,
+          "projected_gene_corr_loss": 0.5778242349624634,
+          "teacher_identity": 0.9991748929023743,
+          "loss": 1.1439460515975952
+        },
+        "teacher_total": 1.4612911939620972,
+        "teacher": {
+          "head_normalized_MSE": 0.5204405188560486,
+          "head_matched_gene_MSE": 0.001520419493317604,
+          "teacher_LOO_normalized_MSE": 0.8871137499809265,
+          "teacher_LOO_correlation": 0.26108282804489136,
+          "initial_key_anchor": 5.960464477539063e-08
+        }
+      },
+      "student_raw_gradient_norm": 0.9562473297119141,
+      "teacher_raw_gradient_norm": 0.09171051532030106,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.9626497626304626,
+      "teacher_displacement": 0.051866862922906876
+    },
+    "seconds": 3.771412109999801,
+    "teacher_key_cosine_with_initial": 0.999868631362915
+  },
+  {
+    "step": 2,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.030581524595618248,
+          "coefficient_corr_loss": 0.4803939461708069,
+          "projected_gene_corr_loss": 0.5071277618408203,
+          "teacher_identity": 0.6727108955383301
+        },
+        "weighted": {
+          "coefficient_MSE": 0.030581524595618248,
+          "coefficient_corr_loss": 0.09607878923416138,
+          "teacher_identity": 0.6727108955383301
+        },
+        "available_subtotal": 0.7993712425231934,
+        "response_subtotal": 0.12666031382977963,
+        "total": 0.7993712425231934,
+        "coefficient_RMSE": 0.1748757404433738,
+        "coefficient_row_correlation": 0.5196060538291931,
+        "projected_gene_row_correlation": 0.4928722381591797,
+        "teacher_cosine": 0.3272891044616699,
+        "gene_PearsonDelta": 0.3222648900261769,
+        "donor_entropy": 6.601627826690674,
+        "maximum_donor_weight_mean": 0.011230912059545517
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.023670244961977005,
+          "coefficient_corr_loss": 0.5014541149139404,
+          "projected_gene_corr_loss": 0.5151640176773071,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.023670244961977005,
+          "coefficient_corr_loss": 0.10029082298278809,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.12396107614040375,
+        "response_subtotal": 0.1239610679447651,
+        "total": null,
+        "coefficient_RMSE": 0.15385137296097492,
+        "coefficient_row_correlation": 0.49854588508605957,
+        "projected_gene_row_correlation": 0.48483598232269287,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.2804296263206508,
+        "donor_entropy": 6.62852144241333,
+        "maximum_donor_weight_mean": 0.010701818391680717
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.03162209317088127,
+          "coefficient_corr_loss": 0.508652925491333,
+          "projected_gene_corr_loss": 0.5316892862319946,
+          "teacher_identity": 0.7928513884544373,
+          "loss": 0.9262040853500366
+        },
+        "teacher_total": 1.4583326578140259,
+        "teacher": {
+          "head_normalized_MSE": 0.5177411437034607,
+          "head_matched_gene_MSE": 0.0015105217462405562,
+          "teacher_LOO_normalized_MSE": 0.886932373046875,
+          "teacher_LOO_correlation": 0.26074355840682983,
+          "initial_key_anchor": 0.00013136863708496094
+        }
+      },
+      "student_raw_gradient_norm": 0.7362116575241089,
+      "teacher_raw_gradient_norm": 0.07855772227048874,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.7608587741851807,
+      "teacher_displacement": 0.04908164590597153
+    },
+    "seconds": 4.498662073005107,
+    "teacher_key_cosine_with_initial": 0.9995251893997192
+  },
+  {
+    "step": 3,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.029377412050962448,
+          "coefficient_corr_loss": 0.4632619023323059,
+          "projected_gene_corr_loss": 0.49223363399505615,
+          "teacher_identity": 0.6039093136787415
+        },
+        "weighted": {
+          "coefficient_MSE": 0.029377412050962448,
+          "coefficient_corr_loss": 0.09265238046646118,
+          "teacher_identity": 0.6039093136787415
+        },
+        "available_subtotal": 0.7259390950202942,
+        "response_subtotal": 0.12202979251742363,
+        "total": 0.7259390950202942,
+        "coefficient_RMSE": 0.1713984015414451,
+        "coefficient_row_correlation": 0.5367380976676941,
+        "projected_gene_row_correlation": 0.5077663660049438,
+        "teacher_cosine": 0.39609068632125854,
+        "gene_PearsonDelta": 0.3352740478404155,
+        "donor_entropy": 6.46420955657959,
+        "maximum_donor_weight_mean": 0.012340298853814602
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.022847380489110947,
+          "coefficient_corr_loss": 0.4913631081581116,
+          "projected_gene_corr_loss": 0.5060981512069702,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.022847380489110947,
+          "coefficient_corr_loss": 0.09827262163162231,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.12112000584602356,
+        "response_subtotal": 0.12112000212073326,
+        "total": null,
+        "coefficient_RMSE": 0.15115349975806364,
+        "coefficient_row_correlation": 0.5086368918418884,
+        "projected_gene_row_correlation": 0.4939018487930298,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.2867463044462122,
+        "donor_entropy": 6.496603965759277,
+        "maximum_donor_weight_mean": 0.011666271835565567
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.030581524595618248,
+          "coefficient_corr_loss": 0.4803939461708069,
+          "projected_gene_corr_loss": 0.5071277618408203,
+          "teacher_identity": 0.6727108955383301,
+          "loss": 0.7993712425231934
+        },
+        "teacher_total": 1.45587158203125,
+        "teacher": {
+          "head_normalized_MSE": 0.5154999494552612,
+          "head_matched_gene_MSE": 0.0015020703431218863,
+          "teacher_LOO_normalized_MSE": 0.8867821097373962,
+          "teacher_LOO_correlation": 0.2604368329048157,
+          "initial_key_anchor": 0.0004748106002807617
+        }
+      },
+      "student_raw_gradient_norm": 0.5186995267868042,
+      "teacher_raw_gradient_norm": 0.06657867133617401,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.6869291663169861,
+      "teacher_displacement": 0.04729582741856575
+    },
+    "seconds": 5.227264156004821,
+    "teacher_key_cosine_with_initial": 0.9990522265434265
+  },
+  {
+    "step": 4,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.02757338061928749,
+          "coefficient_corr_loss": 0.4460906386375427,
+          "projected_gene_corr_loss": 0.4763736128807068,
+          "teacher_identity": 0.5590401887893677
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02757338061928749,
+          "coefficient_corr_loss": 0.08921812772750855,
+          "teacher_identity": 0.5590401887893677
+        },
+        "available_subtotal": 0.67583167552948,
+        "response_subtotal": 0.11679150834679604,
+        "total": 0.67583167552948,
+        "coefficient_RMSE": 0.16605234301053234,
+        "coefficient_row_correlation": 0.5539093613624573,
+        "projected_gene_row_correlation": 0.5236263871192932,
+        "teacher_cosine": 0.4409598112106323,
+        "gene_PearsonDelta": 0.3477631290059268,
+        "donor_entropy": 6.32865047454834,
+        "maximum_donor_weight_mean": 0.014495239593088627
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.021574683487415314,
+          "coefficient_corr_loss": 0.48204249143600464,
+          "projected_gene_corr_loss": 0.49654853343963623,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.021574683487415314,
+          "coefficient_corr_loss": 0.09640849828720094,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11798318475484848,
+        "response_subtotal": 0.11798318177461625,
+        "total": null,
+        "coefficient_RMSE": 0.14688323079036392,
+        "coefficient_row_correlation": 0.5179575085639954,
+        "projected_gene_row_correlation": 0.5034514665603638,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.293708109729738,
+        "donor_entropy": 6.376646995544434,
+        "maximum_donor_weight_mean": 0.01335885375738144
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.029377412050962448,
+          "coefficient_corr_loss": 0.4632619023323059,
+          "projected_gene_corr_loss": 0.49223363399505615,
+          "teacher_identity": 0.6039093136787415,
+          "loss": 0.7259390950202942
+        },
+        "teacher_total": 1.4538209438323975,
+        "teacher": {
+          "head_normalized_MSE": 0.513624370098114,
+          "head_matched_gene_MSE": 0.0014955914812162519,
+          "teacher_LOO_normalized_MSE": 0.8866621851921082,
+          "teacher_LOO_correlation": 0.2601938247680664,
+          "initial_key_anchor": 0.0009477734565734863
+        }
+      },
+      "student_raw_gradient_norm": 0.4232683777809143,
+      "teacher_raw_gradient_norm": 0.05799587070941925,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.6294851303100586,
+      "teacher_displacement": 0.04559876024723053
+    },
+    "seconds": 5.95791930800624,
+    "teacher_key_cosine_with_initial": 0.9985392093658447
+  },
+  {
+    "step": 5,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.0257722157984972,
+          "coefficient_corr_loss": 0.4288625121116638,
+          "projected_gene_corr_loss": 0.4600239396095276,
+          "teacher_identity": 0.5234907865524292
+        },
+        "weighted": {
+          "coefficient_MSE": 0.0257722157984972,
+          "coefficient_corr_loss": 0.08577250242233277,
+          "teacher_identity": 0.5234907865524292
+        },
+        "available_subtotal": 0.635035514831543,
+        "response_subtotal": 0.11154471822082997,
+        "total": 0.635035514831543,
+        "coefficient_RMSE": 0.16053727230303,
+        "coefficient_row_correlation": 0.5711374878883362,
+        "projected_gene_row_correlation": 0.5399760603904724,
+        "teacher_cosine": 0.4765092134475708,
+        "gene_PearsonDelta": 0.35981598983132373,
+        "donor_entropy": 6.187264442443848,
+        "maximum_donor_weight_mean": 0.01747048646211624
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.02037264220416546,
+          "coefficient_corr_loss": 0.47478049993515015,
+          "projected_gene_corr_loss": 0.48843103647232056,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02037264220416546,
+          "coefficient_corr_loss": 0.09495609998703003,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11532874405384064,
+        "response_subtotal": 0.11532874219119549,
+        "total": null,
+        "coefficient_RMSE": 0.14273276499866966,
+        "coefficient_row_correlation": 0.5252195000648499,
+        "projected_gene_row_correlation": 0.5115689635276794,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3001689700940642,
+        "donor_entropy": 6.250489711761475,
+        "maximum_donor_weight_mean": 0.01586521603167057
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.02757338061928749,
+          "coefficient_corr_loss": 0.4460906386375427,
+          "projected_gene_corr_loss": 0.4763736128807068,
+          "teacher_identity": 0.5590401887893677,
+          "loss": 0.67583167552948
+        },
+        "teacher_total": 1.4520915746688843,
+        "teacher": {
+          "head_normalized_MSE": 0.5120241641998291,
+          "head_matched_gene_MSE": 0.0014908906305208802,
+          "teacher_LOO_normalized_MSE": 0.8865704536437988,
+          "teacher_LOO_correlation": 0.26003068685531616,
+          "initial_key_anchor": 0.0014607906341552734
+        }
+      },
+      "student_raw_gradient_norm": 0.3694758415222168,
+      "teacher_raw_gradient_norm": 0.052018847316503525,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.5919174551963806,
+      "teacher_displacement": 0.04401736706495285
+    },
+    "seconds": 6.686583638002048,
+    "teacher_key_cosine_with_initial": 0.9980448484420776
+  },
+  {
+    "step": 6,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.024351593106985092,
+          "coefficient_corr_loss": 0.41284334659576416,
+          "projected_gene_corr_loss": 0.4448009133338928,
+          "teacher_identity": 0.4929046034812927
+        },
+        "weighted": {
+          "coefficient_MSE": 0.024351593106985092,
+          "coefficient_corr_loss": 0.08256866931915284,
+          "teacher_identity": 0.4929046034812927
+        },
+        "available_subtotal": 0.599824845790863,
+        "response_subtotal": 0.10692026242613793,
+        "total": 0.599824845790863,
+        "coefficient_RMSE": 0.1560499699038263,
+        "coefficient_row_correlation": 0.5871566534042358,
+        "projected_gene_row_correlation": 0.5551990866661072,
+        "teacher_cosine": 0.5070953965187073,
+        "gene_PearsonDelta": 0.37085519849150017,
+        "donor_entropy": 6.064944267272949,
+        "maximum_donor_weight_mean": 0.020444998517632484
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01958087645471096,
+          "coefficient_corr_loss": 0.46938031911849976,
+          "projected_gene_corr_loss": 0.4824138879776001,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01958087645471096,
+          "coefficient_corr_loss": 0.09387606382369995,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11345694214105606,
+        "response_subtotal": 0.11345694027841091,
+        "total": null,
+        "coefficient_RMSE": 0.1399316849563063,
+        "coefficient_row_correlation": 0.5306196808815002,
+        "projected_gene_row_correlation": 0.5175861120223999,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3056424119117437,
+        "donor_entropy": 6.133785247802734,
+        "maximum_donor_weight_mean": 0.018517425283789635
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.0257722157984972,
+          "coefficient_corr_loss": 0.4288625121116638,
+          "projected_gene_corr_loss": 0.4600239396095276,
+          "teacher_identity": 0.5234907865524292,
+          "loss": 0.635035514831543
+        },
+        "teacher_total": 1.4506057500839233,
+        "teacher": {
+          "head_normalized_MSE": 0.5106249451637268,
+          "head_matched_gene_MSE": 0.0014876044588163495,
+          "teacher_LOO_normalized_MSE": 0.8865029811859131,
+          "teacher_LOO_correlation": 0.2599506974220276,
+          "initial_key_anchor": 0.0019551515579223633
+        }
+      },
+      "student_raw_gradient_norm": 0.31946244835853577,
+      "teacher_raw_gradient_norm": 0.04757060110569,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.5651456713676453,
+      "teacher_displacement": 0.04260643944144249
+    },
+    "seconds": 7.414243944003829,
+    "teacher_key_cosine_with_initial": 0.9975872039794922
+  },
+  {
+    "step": 7,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.02321505732834339,
+          "coefficient_corr_loss": 0.39855432510375977,
+          "projected_gene_corr_loss": 0.4313194155693054,
+          "teacher_identity": 0.4654644727706909
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02321505732834339,
+          "coefficient_corr_loss": 0.07971086502075196,
+          "teacher_identity": 0.4654644727706909
+        },
+        "available_subtotal": 0.5683903694152832,
+        "response_subtotal": 0.10292592234909535,
+        "total": 0.5683903694152832,
+        "coefficient_RMSE": 0.15236488220171795,
+        "coefficient_row_correlation": 0.6014456748962402,
+        "projected_gene_row_correlation": 0.5686805844306946,
+        "teacher_cosine": 0.5345355272293091,
+        "gene_PearsonDelta": 0.3806564832859666,
+        "donor_entropy": 5.968428611755371,
+        "maximum_donor_weight_mean": 0.023099787533283234
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01908648945391178,
+          "coefficient_corr_loss": 0.46497654914855957,
+          "projected_gene_corr_loss": 0.4774094223976135,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01908648945391178,
+          "coefficient_corr_loss": 0.09299530982971192,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11208179593086243,
+        "response_subtotal": 0.1120817992836237,
+        "total": null,
+        "coefficient_RMSE": 0.13815386152370762,
+        "coefficient_row_correlation": 0.5350234508514404,
+        "projected_gene_row_correlation": 0.5225905776023865,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3106354720315771,
+        "donor_entropy": 6.03928279876709,
+        "maximum_donor_weight_mean": 0.02086281217634678
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.024351593106985092,
+          "coefficient_corr_loss": 0.41284334659576416,
+          "projected_gene_corr_loss": 0.4448009133338928,
+          "teacher_identity": 0.4929046034812927,
+          "loss": 0.599824845790863
+        },
+        "teacher_total": 1.4493082761764526,
+        "teacher": {
+          "head_normalized_MSE": 0.5093812346458435,
+          "head_matched_gene_MSE": 0.0014853617176413536,
+          "teacher_LOO_normalized_MSE": 0.8864537477493286,
+          "teacher_LOO_correlation": 0.25994014739990234,
+          "initial_key_anchor": 0.0024127960205078125
+        }
+      },
+      "student_raw_gradient_norm": 0.2930448055267334,
+      "teacher_raw_gradient_norm": 0.043842557817697525,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.5431832671165466,
+      "teacher_displacement": 0.04132210090756416
+    },
+    "seconds": 8.141852160006238,
+    "teacher_key_cosine_with_initial": 0.9971631765365601
+  },
+  {
+    "step": 8,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.022225724533200264,
+          "coefficient_corr_loss": 0.3857470750808716,
+          "projected_gene_corr_loss": 0.4194888472557068,
+          "teacher_identity": 0.44052577018737793
+        },
+        "weighted": {
+          "coefficient_MSE": 0.022225724533200264,
+          "coefficient_corr_loss": 0.07714941501617432,
+          "teacher_identity": 0.44052577018737793
+        },
+        "available_subtotal": 0.5399008989334106,
+        "response_subtotal": 0.09937513954937459,
+        "total": 0.5399008989334106,
+        "coefficient_RMSE": 0.14908294514531253,
+        "coefficient_row_correlation": 0.6142529249191284,
+        "projected_gene_row_correlation": 0.5805111527442932,
+        "teacher_cosine": 0.5594742298126221,
+        "gene_PearsonDelta": 0.3893358905204015,
+        "donor_entropy": 5.884800910949707,
+        "maximum_donor_weight_mean": 0.025791490450501442
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01867889054119587,
+          "coefficient_corr_loss": 0.46229541301727295,
+          "projected_gene_corr_loss": 0.47370654344558716,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01867889054119587,
+          "coefficient_corr_loss": 0.09245908260345459,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11113797128200531,
+        "response_subtotal": 0.11113797314465046,
+        "total": null,
+        "coefficient_RMSE": 0.1366707376917088,
+        "coefficient_row_correlation": 0.537704586982727,
+        "projected_gene_row_correlation": 0.5262934565544128,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3144397796895377,
+        "donor_entropy": 5.960927963256836,
+        "maximum_donor_weight_mean": 0.023005088791251183
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.02321505732834339,
+          "coefficient_corr_loss": 0.39855432510375977,
+          "projected_gene_corr_loss": 0.4313194155693054,
+          "teacher_identity": 0.4654644727706909,
+          "loss": 0.5683903694152832
+        },
+        "teacher_total": 1.4481604099273682,
+        "teacher": {
+          "head_normalized_MSE": 0.5082682967185974,
+          "head_matched_gene_MSE": 0.0014838270144537091,
+          "teacher_LOO_normalized_MSE": 0.8864152431488037,
+          "teacher_LOO_correlation": 0.25996583700180054,
+          "initial_key_anchor": 0.0028368234634399414
+        }
+      },
+      "student_raw_gradient_norm": 0.2712438106536865,
+      "teacher_raw_gradient_norm": 0.041052788496017456,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.5249668955802917,
+      "teacher_displacement": 0.04010686278343201
+    },
+    "seconds": 8.869805541005917,
+    "teacher_key_cosine_with_initial": 0.9967694878578186,
+    "teacher_diagnostics": {
+      "supervision": {
+        "head_normalized_MSE": 0.5072659850120544,
+        "head_matched_gene_MSE": 0.0014826868427917361,
+        "teacher_LOO_normalized_MSE": 0.8863802552223206,
+        "teacher_LOO_correlation": 0.25998514890670776,
+        "initial_key_anchor": 0.0032305121421813965
+      },
+      "key_cosine_with_initial": 0.9967694878578186,
+      "key_gram_RMSE": 0.017040183767676353,
+      "key_centered_stable_rank": 9.882410049438477,
+      "teacher_LOO_coefficient_correlation": 0.7400148510932922,
+      "teacher_head_coefficient_correlation": 0.7591673731803894,
+      "half_bag_key_cosine": 0.7122759819030762,
+      "half_bag_probe_rows": 128,
+      "half_bag_fallback_rows": 0,
+      "bag_permutation_key_cosine": 0.27506595849990845,
+      "pool_effective_cells": 111.7613296508789,
+      "pool_max_weight": 0.020427243784070015,
+      "TUNE_PD_using_original_teacher_bank": 0.31412393391085675
+    }
+  },
+  {
+    "step": 9,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.02133338339626789,
+          "coefficient_corr_loss": 0.37392306327819824,
+          "projected_gene_corr_loss": 0.40886372327804565,
+          "teacher_identity": 0.4176211357116699
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02133338339626789,
+          "coefficient_corr_loss": 0.07478461265563965,
+          "teacher_identity": 0.4176211357116699
+        },
+        "available_subtotal": 0.5137391090393066,
+        "response_subtotal": 0.09611799605190754,
+        "total": 0.5137391090393066,
+        "coefficient_RMSE": 0.1460595200466847,
+        "coefficient_row_correlation": 0.6260769367218018,
+        "projected_gene_row_correlation": 0.5911362767219543,
+        "teacher_cosine": 0.5823788642883301,
+        "gene_PearsonDelta": 0.3971135777189947,
+        "donor_entropy": 5.804839134216309,
+        "maximum_donor_weight_mean": 0.028604505583643913
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.018261229619383812,
+          "coefficient_corr_loss": 0.461048424243927,
+          "projected_gene_corr_loss": 0.47158074378967285,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.018261229619383812,
+          "coefficient_corr_loss": 0.0922096848487854,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.11047092080116272,
+        "response_subtotal": 0.11047091446816922,
+        "total": null,
+        "coefficient_RMSE": 0.13513411715545343,
+        "coefficient_row_correlation": 0.538951575756073,
+        "projected_gene_row_correlation": 0.5284192562103271,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.31685137031123684,
+        "donor_entropy": 5.888733386993408,
+        "maximum_donor_weight_mean": 0.025282543152570724
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.022225724533200264,
+          "coefficient_corr_loss": 0.3857470750808716,
+          "projected_gene_corr_loss": 0.4194888472557068,
+          "teacher_identity": 0.44052577018737793,
+          "loss": 0.5399008989334106
+        },
+        "teacher_total": 1.447126030921936,
+        "teacher": {
+          "head_normalized_MSE": 0.5072659850120544,
+          "head_matched_gene_MSE": 0.0014826868427917361,
+          "teacher_LOO_normalized_MSE": 0.8863802552223206,
+          "teacher_LOO_correlation": 0.25998514890670776,
+          "initial_key_anchor": 0.0032305121421813965
+        }
+      },
+      "student_raw_gradient_norm": 0.2564060389995575,
+      "teacher_raw_gradient_norm": 0.039302535355091095,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.5101277828216553,
+      "teacher_displacement": 0.03901156783103943
+    },
+    "seconds": 12.46976600200287,
+    "teacher_key_cosine_with_initial": 0.9964089393615723
+  },
+  {
+    "step": 10,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.020599383860826492,
+          "coefficient_corr_loss": 0.3633437156677246,
+          "projected_gene_corr_loss": 0.39951109886169434,
+          "teacher_identity": 0.3972128629684448
+        },
+        "weighted": {
+          "coefficient_MSE": 0.020599383860826492,
+          "coefficient_corr_loss": 0.07266874313354492,
+          "teacher_identity": 0.3972128629684448
+        },
+        "available_subtotal": 0.4904809892177582,
+        "response_subtotal": 0.09326812699437141,
+        "total": 0.4904809892177582,
+        "coefficient_RMSE": 0.1435248545055054,
+        "coefficient_row_correlation": 0.6366562843322754,
+        "projected_gene_row_correlation": 0.6004889011383057,
+        "teacher_cosine": 0.6027871370315552,
+        "gene_PearsonDelta": 0.40395856649426676,
+        "donor_entropy": 5.7347540855407715,
+        "maximum_donor_weight_mean": 0.031176239252090454
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01790771633386612,
+          "coefficient_corr_loss": 0.4607272744178772,
+          "projected_gene_corr_loss": 0.470583975315094,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01790771633386612,
+          "coefficient_corr_loss": 0.09214545488357545,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.1100531741976738,
+        "response_subtotal": 0.11005317121744157,
+        "total": null,
+        "coefficient_RMSE": 0.13381971578906496,
+        "coefficient_row_correlation": 0.5392727255821228,
+        "projected_gene_row_correlation": 0.529416024684906,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3181966457539532,
+        "donor_entropy": 5.825541973114014,
+        "maximum_donor_weight_mean": 0.027547543868422508
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.02133338339626789,
+          "coefficient_corr_loss": 0.37392306327819824,
+          "projected_gene_corr_loss": 0.40886372327804565,
+          "teacher_identity": 0.4176211357116699,
+          "loss": 0.5137391090393066
+        },
+        "teacher_total": 1.4461703300476074,
+        "teacher": {
+          "head_normalized_MSE": 0.5063513517379761,
+          "head_matched_gene_MSE": 0.0014817101182416081,
+          "teacher_LOO_normalized_MSE": 0.8863433003425598,
+          "teacher_LOO_correlation": 0.25996965169906616,
+          "initial_key_anchor": 0.0035910606384277344
+        }
+      },
+      "student_raw_gradient_norm": 0.23181678354740143,
+      "teacher_raw_gradient_norm": 0.0379813015460968,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4975176453590393,
+      "teacher_displacement": 0.03808332607150078
+    },
+    "seconds": 13.19642937300523,
+    "teacher_key_cosine_with_initial": 0.9960854053497314
+  },
+  {
+    "step": 11,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.02004988119006157,
+          "coefficient_corr_loss": 0.35436201095581055,
+          "projected_gene_corr_loss": 0.3915914297103882,
+          "teacher_identity": 0.37893927097320557
+        },
+        "weighted": {
+          "coefficient_MSE": 0.02004988119006157,
+          "coefficient_corr_loss": 0.07087240219116211,
+          "teacher_identity": 0.37893927097320557
+        },
+        "available_subtotal": 0.46986156702041626,
+        "response_subtotal": 0.09092228338122368,
+        "total": 0.46986156702041626,
+        "coefficient_RMSE": 0.141597603051964,
+        "coefficient_row_correlation": 0.6456379890441895,
+        "projected_gene_row_correlation": 0.6084085702896118,
+        "teacher_cosine": 0.6210607290267944,
+        "gene_PearsonDelta": 0.40986610724643197,
+        "donor_entropy": 5.682796478271484,
+        "maximum_donor_weight_mean": 0.033230509608983994
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017666086554527283,
+          "coefficient_corr_loss": 0.46111083030700684,
+          "projected_gene_corr_loss": 0.4702865481376648,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017666086554527283,
+          "coefficient_corr_loss": 0.09222216606140138,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10988825559616089,
+        "response_subtotal": 0.10988825261592866,
+        "total": null,
+        "coefficient_RMSE": 0.13291383131385268,
+        "coefficient_row_correlation": 0.5388891696929932,
+        "projected_gene_row_correlation": 0.5297134518623352,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3187333519099311,
+        "donor_entropy": 5.780552387237549,
+        "maximum_donor_weight_mean": 0.0292887631803751
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.020599383860826492,
+          "coefficient_corr_loss": 0.3633437156677246,
+          "projected_gene_corr_loss": 0.39951109886169434,
+          "teacher_identity": 0.3972128629684448,
+          "loss": 0.4904809892177582
+        },
+        "teacher_total": 1.4452705383300781,
+        "teacher": {
+          "head_normalized_MSE": 0.5055025219917297,
+          "head_matched_gene_MSE": 0.001480794744566083,
+          "teacher_LOO_normalized_MSE": 0.8863040804862976,
+          "teacher_LOO_correlation": 0.2599153518676758,
+          "initial_key_anchor": 0.003914594650268555
+        }
+      },
+      "student_raw_gradient_norm": 0.21975748240947723,
+      "teacher_raw_gradient_norm": 0.03674956411123276,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4855334460735321,
+      "teacher_displacement": 0.03730174899101257
+    },
+    "seconds": 13.92262155100616,
+    "teacher_key_cosine_with_initial": 0.995800793170929
+  },
+  {
+    "step": 12,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.019603032618761063,
+          "coefficient_corr_loss": 0.346641480922699,
+          "projected_gene_corr_loss": 0.3847941756248474,
+          "teacher_identity": 0.36231815814971924
+        },
+        "weighted": {
+          "coefficient_MSE": 0.019603032618761063,
+          "coefficient_corr_loss": 0.0693282961845398,
+          "teacher_identity": 0.36231815814971924
+        },
+        "available_subtotal": 0.45124948024749756,
+        "response_subtotal": 0.08893132880330086,
+        "total": 0.45124948024749756,
+        "coefficient_RMSE": 0.14001083036237255,
+        "coefficient_row_correlation": 0.653358519077301,
+        "projected_gene_row_correlation": 0.6152058243751526,
+        "teacher_cosine": 0.6376818418502808,
+        "gene_PearsonDelta": 0.4150212985229939,
+        "donor_entropy": 5.642773628234863,
+        "maximum_donor_weight_mean": 0.03478715196251869
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017504844814538956,
+          "coefficient_corr_loss": 0.4617310166358948,
+          "projected_gene_corr_loss": 0.47034621238708496,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017504844814538956,
+          "coefficient_corr_loss": 0.09234620332717897,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10985104739665985,
+        "response_subtotal": 0.10985104814171792,
+        "total": null,
+        "coefficient_RMSE": 0.1323058759637642,
+        "coefficient_row_correlation": 0.5382689833641052,
+        "projected_gene_row_correlation": 0.529653787612915,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3188979308947147,
+        "donor_entropy": 5.747715950012207,
+        "maximum_donor_weight_mean": 0.03065549023449421
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.02004988119006157,
+          "coefficient_corr_loss": 0.35436201095581055,
+          "projected_gene_corr_loss": 0.3915914297103882,
+          "teacher_identity": 0.37893927097320557,
+          "loss": 0.46986156702041626
+        },
+        "teacher_total": 1.4444133043289185,
+        "teacher": {
+          "head_normalized_MSE": 0.5047011375427246,
+          "head_matched_gene_MSE": 0.0014799439813941717,
+          "teacher_LOO_normalized_MSE": 0.8862649202346802,
+          "teacher_LOO_correlation": 0.2598365545272827,
+          "initial_key_anchor": 0.004199206829071045
+        }
+      },
+      "student_raw_gradient_norm": 0.20068004727363586,
+      "teacher_raw_gradient_norm": 0.03562667593359947,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.47470247745513916,
+      "teacher_displacement": 0.036625880748033524
+    },
+    "seconds": 14.653599002005649,
+    "teacher_key_cosine_with_initial": 0.9955556392669678
+  },
+  {
+    "step": 13,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.019157562404870987,
+          "coefficient_corr_loss": 0.33958613872528076,
+          "projected_gene_corr_loss": 0.3785918354988098,
+          "teacher_identity": 0.34711384773254395
+        },
+        "weighted": {
+          "coefficient_MSE": 0.019157562404870987,
+          "coefficient_corr_loss": 0.06791722774505615,
+          "teacher_identity": 0.34711384773254395
+        },
+        "available_subtotal": 0.4341886341571808,
+        "response_subtotal": 0.08707479014992714,
+        "total": 0.4341886341571808,
+        "coefficient_RMSE": 0.13841084641338983,
+        "coefficient_row_correlation": 0.6604138612747192,
+        "projected_gene_row_correlation": 0.6214081645011902,
+        "teacher_cosine": 0.652886152267456,
+        "gene_PearsonDelta": 0.4196584228965524,
+        "donor_entropy": 5.60076379776001,
+        "maximum_donor_weight_mean": 0.03643759340047836
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017369469627738,
+          "coefficient_corr_loss": 0.46211379766464233,
+          "projected_gene_corr_loss": 0.4704682230949402,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017369469627738,
+          "coefficient_corr_loss": 0.09242275953292847,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10979223251342773,
+        "response_subtotal": 0.10979222916066647,
+        "total": null,
+        "coefficient_RMSE": 0.13179328369737967,
+        "coefficient_row_correlation": 0.5378862023353577,
+        "projected_gene_row_correlation": 0.5295317769050598,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3191648794103587,
+        "donor_entropy": 5.711345195770264,
+        "maximum_donor_weight_mean": 0.032112251967191696
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.019603032618761063,
+          "coefficient_corr_loss": 0.346641480922699,
+          "projected_gene_corr_loss": 0.3847941756248474,
+          "teacher_identity": 0.36231815814971924,
+          "loss": 0.45124948024749756
+        },
+        "teacher_total": 1.443590760231018,
+        "teacher": {
+          "head_normalized_MSE": 0.5039320588111877,
+          "head_matched_gene_MSE": 0.001479203812777996,
+          "teacher_LOO_normalized_MSE": 0.886228621006012,
+          "teacher_LOO_correlation": 0.2597538232803345,
+          "initial_key_anchor": 0.0044443607330322266
+        }
+      },
+      "student_raw_gradient_norm": 0.18706093728542328,
+      "teacher_raw_gradient_norm": 0.034669604152441025,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.46555095911026,
+      "teacher_displacement": 0.03603190556168556
+    },
+    "seconds": 15.385085015004734,
+    "teacher_key_cosine_with_initial": 0.995350182056427
+  },
+  {
+    "step": 14,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.01870410330593586,
+          "coefficient_corr_loss": 0.3330610394477844,
+          "projected_gene_corr_loss": 0.3727535605430603,
+          "teacher_identity": 0.3332254886627197
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01870410330593586,
+          "coefficient_corr_loss": 0.0666122078895569,
+          "teacher_identity": 0.3332254886627197
+        },
+        "available_subtotal": 0.4185417890548706,
+        "response_subtotal": 0.08531631119549275,
+        "total": 0.4185417890548706,
+        "coefficient_RMSE": 0.1367629456612275,
+        "coefficient_row_correlation": 0.6669389605522156,
+        "projected_gene_row_correlation": 0.6272464394569397,
+        "teacher_cosine": 0.6667745113372803,
+        "gene_PearsonDelta": 0.42393777115869763,
+        "donor_entropy": 5.5559563636779785,
+        "maximum_donor_weight_mean": 0.03843171149492264
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017248647287487984,
+          "coefficient_corr_loss": 0.46199047565460205,
+          "projected_gene_corr_loss": 0.47030961513519287,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017248647287487984,
+          "coefficient_corr_loss": 0.09239809513092041,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.1096467450261116,
+        "response_subtotal": 0.1096467424184084,
+        "total": null,
+        "coefficient_RMSE": 0.13133410557615255,
+        "coefficient_row_correlation": 0.538009524345398,
+        "projected_gene_row_correlation": 0.5296903848648071,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.31976648164102023,
+        "donor_entropy": 5.670997619628906,
+        "maximum_donor_weight_mean": 0.03378240019083023
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.019157562404870987,
+          "coefficient_corr_loss": 0.33958613872528076,
+          "projected_gene_corr_loss": 0.3785918354988098,
+          "teacher_identity": 0.34711384773254395,
+          "loss": 0.4341886341571808
+        },
+        "teacher_total": 1.442795753479004,
+        "teacher": {
+          "head_normalized_MSE": 0.5031827688217163,
+          "head_matched_gene_MSE": 0.0014786190586164594,
+          "teacher_LOO_normalized_MSE": 0.8861973285675049,
+          "teacher_LOO_correlation": 0.259685218334198,
+          "initial_key_anchor": 0.004649817943572998
+        }
+      },
+      "student_raw_gradient_norm": 0.17749015986919403,
+      "teacher_raw_gradient_norm": 0.0338437519967556,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.45833274722099304,
+      "teacher_displacement": 0.035516805946826935
+    },
+    "seconds": 16.11235351200594,
+    "teacher_key_cosine_with_initial": 0.9951829314231873
+  },
+  {
+    "step": 15,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.018300509080290794,
+          "coefficient_corr_loss": 0.32734185457229614,
+          "projected_gene_corr_loss": 0.36743080615997314,
+          "teacher_identity": 0.3205878734588623
+        },
+        "weighted": {
+          "coefficient_MSE": 0.018300509080290794,
+          "coefficient_corr_loss": 0.06546837091445923,
+          "teacher_identity": 0.3205878734588623
+        },
+        "available_subtotal": 0.4043567478656769,
+        "response_subtotal": 0.08376887999475002,
+        "total": 0.4043567478656769,
+        "coefficient_RMSE": 0.13527937418649894,
+        "coefficient_row_correlation": 0.6726581454277039,
+        "projected_gene_row_correlation": 0.6325691938400269,
+        "teacher_cosine": 0.6794121265411377,
+        "gene_PearsonDelta": 0.42787869286550634,
+        "donor_entropy": 5.520457744598389,
+        "maximum_donor_weight_mean": 0.04023941233754158
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017176050692796707,
+          "coefficient_corr_loss": 0.46135270595550537,
+          "projected_gene_corr_loss": 0.46971720457077026,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017176050692796707,
+          "coefficient_corr_loss": 0.09227054119110108,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10944660007953644,
+        "response_subtotal": 0.10944659188389778,
+        "total": null,
+        "coefficient_RMSE": 0.13105743280255686,
+        "coefficient_row_correlation": 0.5386472940444946,
+        "projected_gene_row_correlation": 0.5302827954292297,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32060498019462813,
+        "donor_entropy": 5.640533447265625,
+        "maximum_donor_weight_mean": 0.03519860655069351
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.01870410330593586,
+          "coefficient_corr_loss": 0.3330610394477844,
+          "projected_gene_corr_loss": 0.3727535605430603,
+          "teacher_identity": 0.3332254886627197,
+          "loss": 0.4185417890548706
+        },
+        "teacher_total": 1.4420225620269775,
+        "teacher": {
+          "head_normalized_MSE": 0.502444326877594,
+          "head_matched_gene_MSE": 0.001478204969316721,
+          "teacher_LOO_normalized_MSE": 0.8861720561981201,
+          "teacher_LOO_correlation": 0.25964033603668213,
+          "initial_key_anchor": 0.004817068576812744
+        }
+      },
+      "student_raw_gradient_norm": 0.1618814915418625,
+      "teacher_raw_gradient_norm": 0.0330592580139637,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.45150431990623474,
+      "teacher_displacement": 0.03508409112691879
+    },
+    "seconds": 16.838350665006146,
+    "teacher_key_cosine_with_initial": 0.9950496554374695
+  },
+  {
+    "step": 16,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.017963958904147148,
+          "coefficient_corr_loss": 0.3224502205848694,
+          "projected_gene_corr_loss": 0.362701952457428,
+          "teacher_identity": 0.3088148236274719
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017963958904147148,
+          "coefficient_corr_loss": 0.06449004411697389,
+          "teacher_identity": 0.3088148236274719
+        },
+        "available_subtotal": 0.3912688195705414,
+        "response_subtotal": 0.08245400302112103,
+        "total": 0.3912688195705414,
+        "coefficient_RMSE": 0.1340296941134581,
+        "coefficient_row_correlation": 0.6775497794151306,
+        "projected_gene_row_correlation": 0.637298047542572,
+        "teacher_cosine": 0.6911851763725281,
+        "gene_PearsonDelta": 0.43146414080064316,
+        "donor_entropy": 5.4971818923950195,
+        "maximum_donor_weight_mean": 0.0417289063334465
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017163284122943878,
+          "coefficient_corr_loss": 0.4604122042655945,
+          "projected_gene_corr_loss": 0.4688516855239868,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017163284122943878,
+          "coefficient_corr_loss": 0.0920824408531189,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10924572497606277,
+        "response_subtotal": 0.10924572497606277,
+        "total": null,
+        "coefficient_RMSE": 0.1310087177364311,
+        "coefficient_row_correlation": 0.5395877957344055,
+        "projected_gene_row_correlation": 0.5311483144760132,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3214454057322101,
+        "donor_entropy": 5.6238226890563965,
+        "maximum_donor_weight_mean": 0.03606037423014641
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.018300509080290794,
+          "coefficient_corr_loss": 0.32734185457229614,
+          "projected_gene_corr_loss": 0.36743080615997314,
+          "teacher_identity": 0.3205878734588623,
+          "loss": 0.4043567478656769
+        },
+        "teacher_total": 1.4412667751312256,
+        "teacher": {
+          "head_normalized_MSE": 0.5017134547233582,
+          "head_matched_gene_MSE": 0.0014779333723708987,
+          "teacher_LOO_normalized_MSE": 0.8861519694328308,
+          "teacher_LOO_correlation": 0.2596172094345093,
+          "initial_key_anchor": 0.004950344562530518
+        }
+      },
+      "student_raw_gradient_norm": 0.15743079781532288,
+      "teacher_raw_gradient_norm": 0.03227803856134415,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.44427791237831116,
+      "teacher_displacement": 0.03472598269581795
+    },
+    "seconds": 17.56516242300131,
+    "teacher_key_cosine_with_initial": 0.9949414134025574
+  },
+  {
+    "step": 17,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.017669986933469772,
+          "coefficient_corr_loss": 0.3180249333381653,
+          "projected_gene_corr_loss": 0.358376145362854,
+          "teacher_identity": 0.29776984453201294
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017669986933469772,
+          "coefficient_corr_loss": 0.06360498666763306,
+          "teacher_identity": 0.29776984453201294
+        },
+        "available_subtotal": 0.3790448307991028,
+        "response_subtotal": 0.08127497360110283,
+        "total": 0.3790448307991028,
+        "coefficient_RMSE": 0.13292850308895293,
+        "coefficient_row_correlation": 0.6819750666618347,
+        "projected_gene_row_correlation": 0.641623854637146,
+        "teacher_cosine": 0.7022301554679871,
+        "gene_PearsonDelta": 0.43468773345840944,
+        "donor_entropy": 5.476658344268799,
+        "maximum_donor_weight_mean": 0.04321221634745598
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017187273129820824,
+          "coefficient_corr_loss": 0.45934927463531494,
+          "projected_gene_corr_loss": 0.4679420590400696,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017187273129820824,
+          "coefficient_corr_loss": 0.091869854927063,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10905712842941284,
+        "response_subtotal": 0.10905712805688382,
+        "total": null,
+        "coefficient_RMSE": 0.13110024076949983,
+        "coefficient_row_correlation": 0.5406507253646851,
+        "projected_gene_row_correlation": 0.5320579409599304,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3222236003284848,
+        "donor_entropy": 5.6093363761901855,
+        "maximum_donor_weight_mean": 0.03680640831589699
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.017963958904147148,
+          "coefficient_corr_loss": 0.3224502205848694,
+          "projected_gene_corr_loss": 0.362701952457428,
+          "teacher_identity": 0.3088148236274719,
+          "loss": 0.3912688195705414
+        },
+        "teacher_total": 1.4405254125595093,
+        "teacher": {
+          "head_normalized_MSE": 0.500992476940155,
+          "head_matched_gene_MSE": 0.0014777336036786437,
+          "teacher_LOO_normalized_MSE": 0.8861346244812012,
+          "teacher_LOO_correlation": 0.25960278511047363,
+          "initial_key_anchor": 0.005058586597442627
+        }
+      },
+      "student_raw_gradient_norm": 0.15133284032344818,
+      "teacher_raw_gradient_norm": 0.03160519897937775,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4375379681587219,
+      "teacher_displacement": 0.03442505747079849
+    },
+    "seconds": 18.292761533004523,
+    "teacher_key_cosine_with_initial": 0.9948477149009705
+  },
+  {
+    "step": 18,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.01739886775612831,
+          "coefficient_corr_loss": 0.31387513875961304,
+          "projected_gene_corr_loss": 0.3543316721916199,
+          "teacher_identity": 0.28756582736968994
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01739886775612831,
+          "coefficient_corr_loss": 0.0627750277519226,
+          "teacher_identity": 0.28756582736968994
+        },
+        "available_subtotal": 0.367739737033844,
+        "response_subtotal": 0.08017389550805092,
+        "total": 0.367739737033844,
+        "coefficient_RMSE": 0.13190476775358922,
+        "coefficient_row_correlation": 0.686124861240387,
+        "projected_gene_row_correlation": 0.6456683278083801,
+        "teacher_cosine": 0.7124341726303101,
+        "gene_PearsonDelta": 0.4375553436300576,
+        "donor_entropy": 5.453542709350586,
+        "maximum_donor_weight_mean": 0.044926758855581284
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01721663400530815,
+          "coefficient_corr_loss": 0.4584091305732727,
+          "projected_gene_corr_loss": 0.4672181010246277,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01721663400530815,
+          "coefficient_corr_loss": 0.09168182611465454,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10889846086502075,
+        "response_subtotal": 0.1088984601199627,
+        "total": null,
+        "coefficient_RMSE": 0.1312121717117286,
+        "coefficient_row_correlation": 0.5415908694267273,
+        "projected_gene_row_correlation": 0.5327818989753723,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3229162269454971,
+        "donor_entropy": 5.589675426483154,
+        "maximum_donor_weight_mean": 0.03783640265464783
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.017669986933469772,
+          "coefficient_corr_loss": 0.3180249333381653,
+          "projected_gene_corr_loss": 0.358376145362854,
+          "teacher_identity": 0.29776984453201294,
+          "loss": 0.3790448307991028
+        },
+        "teacher_total": 1.4397956132888794,
+        "teacher": {
+          "head_normalized_MSE": 0.5002850294113159,
+          "head_matched_gene_MSE": 0.001477512065321207,
+          "teacher_LOO_normalized_MSE": 0.8861173391342163,
+          "teacher_LOO_correlation": 0.2595786452293396,
+          "initial_key_anchor": 0.005152285099029541
+        }
+      },
+      "student_raw_gradient_norm": 0.14207427203655243,
+      "teacher_raw_gradient_norm": 0.031084902584552765,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.43166083097457886,
+      "teacher_displacement": 0.0341692678630352
+    },
+    "seconds": 19.019172275002347,
+    "teacher_key_cosine_with_initial": 0.9947591423988342
+  },
+  {
+    "step": 19,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.017149459570646286,
+          "coefficient_corr_loss": 0.31009501218795776,
+          "projected_gene_corr_loss": 0.3506343960762024,
+          "teacher_identity": 0.27827930450439453
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017149459570646286,
+          "coefficient_corr_loss": 0.06201900243759156,
+          "teacher_identity": 0.27827930450439453
+        },
+        "available_subtotal": 0.3574477732181549,
+        "response_subtotal": 0.07916846200823785,
+        "total": 0.3574477732181549,
+        "coefficient_RMSE": 0.13095594515197195,
+        "coefficient_row_correlation": 0.6899049878120422,
+        "projected_gene_row_correlation": 0.6493656039237976,
+        "teacher_cosine": 0.7217206954956055,
+        "gene_PearsonDelta": 0.44015811755227113,
+        "donor_entropy": 5.43229341506958,
+        "maximum_donor_weight_mean": 0.04663610830903053
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017233695834875107,
+          "coefficient_corr_loss": 0.45781415700912476,
+          "projected_gene_corr_loss": 0.46677273511886597,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017233695834875107,
+          "coefficient_corr_loss": 0.09156283140182496,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10879652202129364,
+        "response_subtotal": 0.10879652723670007,
+        "total": null,
+        "coefficient_RMSE": 0.13127717179645176,
+        "coefficient_row_correlation": 0.5421858429908752,
+        "projected_gene_row_correlation": 0.533227264881134,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3234321258262362,
+        "donor_entropy": 5.5703606605529785,
+        "maximum_donor_weight_mean": 0.03895020857453346
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.01739886775612831,
+          "coefficient_corr_loss": 0.31387513875961304,
+          "projected_gene_corr_loss": 0.3543316721916199,
+          "teacher_identity": 0.28756582736968994,
+          "loss": 0.367739737033844
+        },
+        "teacher_total": 1.4390743970870972,
+        "teacher": {
+          "head_normalized_MSE": 0.4995931088924408,
+          "head_matched_gene_MSE": 0.0014771942514926195,
+          "teacher_LOO_normalized_MSE": 0.8860978484153748,
+          "teacher_LOO_correlation": 0.25953125953674316,
+          "initial_key_anchor": 0.0052408576011657715
+        }
+      },
+      "student_raw_gradient_norm": 0.12867382168769836,
+      "teacher_raw_gradient_norm": 0.03058091178536415,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.42617276310920715,
+      "teacher_displacement": 0.03395281359553337
+    },
+    "seconds": 19.7456368580024,
+    "teacher_key_cosine_with_initial": 0.9946699142456055
+  },
+  {
+    "step": 20,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.016914840787649155,
+          "coefficient_corr_loss": 0.3067042827606201,
+          "projected_gene_corr_loss": 0.3472742438316345,
+          "teacher_identity": 0.26962119340896606
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016914840787649155,
+          "coefficient_corr_loss": 0.061340856552124026,
+          "teacher_identity": 0.26962119340896606
+        },
+        "available_subtotal": 0.3478769063949585,
+        "response_subtotal": 0.07825569733977318,
+        "total": 0.3478769063949585,
+        "coefficient_RMSE": 0.13005706742676137,
+        "coefficient_row_correlation": 0.6932957172393799,
+        "projected_gene_row_correlation": 0.6527257561683655,
+        "teacher_cosine": 0.7303788065910339,
+        "gene_PearsonDelta": 0.4426478885770044,
+        "donor_entropy": 5.416747570037842,
+        "maximum_donor_weight_mean": 0.04812822863459587
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017227789387106895,
+          "coefficient_corr_loss": 0.45765960216522217,
+          "projected_gene_corr_loss": 0.46658390760421753,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017227789387106895,
+          "coefficient_corr_loss": 0.09153192043304444,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10875971615314484,
+        "response_subtotal": 0.10875970982015133,
+        "total": null,
+        "coefficient_RMSE": 0.1312546737724295,
+        "coefficient_row_correlation": 0.5423403978347778,
+        "projected_gene_row_correlation": 0.5334160923957825,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32369675984474044,
+        "donor_entropy": 5.557317733764648,
+        "maximum_donor_weight_mean": 0.03990320861339569
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.017149459570646286,
+          "coefficient_corr_loss": 0.31009501218795776,
+          "projected_gene_corr_loss": 0.3506343960762024,
+          "teacher_identity": 0.27827930450439453,
+          "loss": 0.3574477732181549
+        },
+        "teacher_total": 1.4383606910705566,
+        "teacher": {
+          "head_normalized_MSE": 0.49891650676727295,
+          "head_matched_gene_MSE": 0.0014767554821446538,
+          "teacher_LOO_normalized_MSE": 0.8860757350921631,
+          "teacher_LOO_correlation": 0.25945866107940674,
+          "initial_key_anchor": 0.005330085754394531
+        }
+      },
+      "student_raw_gradient_norm": 0.1268131583929062,
+      "teacher_raw_gradient_norm": 0.03001169115304947,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.42068442702293396,
+      "teacher_displacement": 0.033765166997909546
+    },
+    "seconds": 20.47428420900542,
+    "teacher_key_cosine_with_initial": 0.9945773482322693
+  },
+  {
+    "step": 21,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.016678886488080025,
+          "coefficient_corr_loss": 0.30369287729263306,
+          "projected_gene_corr_loss": 0.3442227244377136,
+          "teacher_identity": 0.2615218758583069
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016678886488080025,
+          "coefficient_corr_loss": 0.060738575458526615,
+          "teacher_identity": 0.2615218758583069
+        },
+        "available_subtotal": 0.3389393389225006,
+        "response_subtotal": 0.07741746194660665,
+        "total": 0.3389393389225006,
+        "coefficient_RMSE": 0.12914676336664432,
+        "coefficient_row_correlation": 0.6963071227073669,
+        "projected_gene_row_correlation": 0.6557772755622864,
+        "teacher_cosine": 0.7384781241416931,
+        "gene_PearsonDelta": 0.4449696315877595,
+        "donor_entropy": 5.401856422424316,
+        "maximum_donor_weight_mean": 0.049593955278396606
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017206784337759018,
+          "coefficient_corr_loss": 0.45784103870391846,
+          "projected_gene_corr_loss": 0.46662843227386475,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017206784337759018,
+          "coefficient_corr_loss": 0.0915682077407837,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10877498984336853,
+        "response_subtotal": 0.10877499207854271,
+        "total": null,
+        "coefficient_RMSE": 0.13117463298122475,
+        "coefficient_row_correlation": 0.5421589612960815,
+        "projected_gene_row_correlation": 0.5333715677261353,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32375446166716654,
+        "donor_entropy": 5.5452046394348145,
+        "maximum_donor_weight_mean": 0.040810197591781616
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.016914840787649155,
+          "coefficient_corr_loss": 0.3067042827606201,
+          "projected_gene_corr_loss": 0.3472742438316345,
+          "teacher_identity": 0.26962119340896606,
+          "loss": 0.3478769063949585
+        },
+        "teacher_total": 1.4376561641693115,
+        "teacher": {
+          "head_normalized_MSE": 0.4982529878616333,
+          "head_matched_gene_MSE": 0.0014762217178940773,
+          "teacher_LOO_normalized_MSE": 0.8860529661178589,
+          "teacher_LOO_correlation": 0.2593698501586914,
+          "initial_key_anchor": 0.005422651767730713
+        }
+      },
+      "student_raw_gradient_norm": 0.11783907562494278,
+      "teacher_raw_gradient_norm": 0.029441410675644875,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4152469038963318,
+      "teacher_displacement": 0.03359198942780495
+    },
+    "seconds": 21.203355393001402,
+    "teacher_key_cosine_with_initial": 0.9944821000099182
+  },
+  {
+    "step": 22,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.01643875055015087,
+          "coefficient_corr_loss": 0.30091601610183716,
+          "projected_gene_corr_loss": 0.3413543701171875,
+          "teacher_identity": 0.25375741720199585
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01643875055015087,
+          "coefficient_corr_loss": 0.06018320322036744,
+          "teacher_identity": 0.25375741720199585
+        },
+        "available_subtotal": 0.3303793668746948,
+        "response_subtotal": 0.07662195377051831,
+        "total": 0.3303793668746948,
+        "coefficient_RMSE": 0.12821369096220134,
+        "coefficient_row_correlation": 0.6990839838981628,
+        "projected_gene_row_correlation": 0.6586456298828125,
+        "teacher_cosine": 0.7462425827980042,
+        "gene_PearsonDelta": 0.4470579743129951,
+        "donor_entropy": 5.382107257843018,
+        "maximum_donor_weight_mean": 0.05122050642967224
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01718866638839245,
+          "coefficient_corr_loss": 0.45808184146881104,
+          "projected_gene_corr_loss": 0.4668102264404297,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01718866638839245,
+          "coefficient_corr_loss": 0.09161636829376221,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10880503803491592,
+        "response_subtotal": 0.10880503468215466,
+        "total": null,
+        "coefficient_RMSE": 0.1311055543765879,
+        "coefficient_row_correlation": 0.541918158531189,
+        "projected_gene_row_correlation": 0.5331897735595703,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32372663433611887,
+        "donor_entropy": 5.527877330780029,
+        "maximum_donor_weight_mean": 0.041991185396909714
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.016678886488080025,
+          "coefficient_corr_loss": 0.30369287729263306,
+          "projected_gene_corr_loss": 0.3442227244377136,
+          "teacher_identity": 0.2615218758583069,
+          "loss": 0.3389393389225006
+        },
+        "teacher_total": 1.4369622468948364,
+        "teacher": {
+          "head_normalized_MSE": 0.4975990653038025,
+          "head_matched_gene_MSE": 0.0014756444143131375,
+          "teacher_LOO_normalized_MSE": 0.8860316276550293,
+          "teacher_LOO_correlation": 0.25927942991256714,
+          "initial_key_anchor": 0.005517899990081787
+        }
+      },
+      "student_raw_gradient_norm": 0.11741100251674652,
+      "teacher_raw_gradient_norm": 0.028963603079319,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4102921485900879,
+      "teacher_displacement": 0.03342422842979431
+    },
+    "seconds": 21.930563243004144,
+    "teacher_key_cosine_with_initial": 0.9943874478340149
+  },
+  {
+    "step": 23,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.016224589198827744,
+          "coefficient_corr_loss": 0.2982946038246155,
+          "projected_gene_corr_loss": 0.33863431215286255,
+          "teacher_identity": 0.24621236324310303
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016224589198827744,
+          "coefficient_corr_loss": 0.0596589207649231,
+          "teacher_identity": 0.24621236324310303
+        },
+        "available_subtotal": 0.3220958709716797,
+        "response_subtotal": 0.07588350996375084,
+        "total": 0.3220958709716797,
+        "coefficient_RMSE": 0.12737577948270912,
+        "coefficient_row_correlation": 0.7017053961753845,
+        "projected_gene_row_correlation": 0.6613656878471375,
+        "teacher_cosine": 0.753787636756897,
+        "gene_PearsonDelta": 0.4489524562189242,
+        "donor_entropy": 5.363805770874023,
+        "maximum_donor_weight_mean": 0.05276299640536308
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017170459032058716,
+          "coefficient_corr_loss": 0.4582940340042114,
+          "projected_gene_corr_loss": 0.4670741558074951,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017170459032058716,
+          "coefficient_corr_loss": 0.09165880680084229,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10882926732301712,
+        "response_subtotal": 0.108829265832901,
+        "total": null,
+        "coefficient_RMSE": 0.13103609820220807,
+        "coefficient_row_correlation": 0.5417059659957886,
+        "projected_gene_row_correlation": 0.5329258441925049,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3235701594107012,
+        "donor_entropy": 5.512351989746094,
+        "maximum_donor_weight_mean": 0.04312635213136673
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.01643875055015087,
+          "coefficient_corr_loss": 0.30091601610183716,
+          "projected_gene_corr_loss": 0.3413543701171875,
+          "teacher_identity": 0.25375741720199585,
+          "loss": 0.3303793668746948
+        },
+        "teacher_total": 1.4362802505493164,
+        "teacher": {
+          "head_normalized_MSE": 0.49695077538490295,
+          "head_matched_gene_MSE": 0.0014750774716958404,
+          "teacher_LOO_normalized_MSE": 0.8860141038894653,
+          "teacher_LOO_correlation": 0.25920140743255615,
+          "initial_key_anchor": 0.005612552165985107
+        }
+      },
+      "student_raw_gradient_norm": 0.1121949627995491,
+      "teacher_raw_gradient_norm": 0.028572773560881615,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4067716598510742,
+      "teacher_displacement": 0.03326164931058884
+    },
+    "seconds": 22.64178643700143,
+    "teacher_key_cosine_with_initial": 0.9942965507507324
+  },
+  {
+    "step": 24,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.016058988869190216,
+          "coefficient_corr_loss": 0.29583030939102173,
+          "projected_gene_corr_loss": 0.33608996868133545,
+          "teacher_identity": 0.23890680074691772
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016058988869190216,
+          "coefficient_corr_loss": 0.05916606187820435,
+          "teacher_identity": 0.23890680074691772
+        },
+        "available_subtotal": 0.31413185596466064,
+        "response_subtotal": 0.07522505074739456,
+        "total": 0.31413185596466064,
+        "coefficient_RMSE": 0.1267240658643425,
+        "coefficient_row_correlation": 0.7041696906089783,
+        "projected_gene_row_correlation": 0.6639100313186646,
+        "teacher_cosine": 0.7610931992530823,
+        "gene_PearsonDelta": 0.45077217879525666,
+        "donor_entropy": 5.355395793914795,
+        "maximum_donor_weight_mean": 0.05381090193986893
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.017130646854639053,
+          "coefficient_corr_loss": 0.45858335494995117,
+          "projected_gene_corr_loss": 0.4674050807952881,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.017130646854639053,
+          "coefficient_corr_loss": 0.09171667098999024,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10884732007980347,
+        "response_subtotal": 0.1088473178446293,
+        "total": null,
+        "coefficient_RMSE": 0.13088409702725176,
+        "coefficient_row_correlation": 0.5414166450500488,
+        "projected_gene_row_correlation": 0.5325949192047119,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32322089303232315,
+        "donor_entropy": 5.507579803466797,
+        "maximum_donor_weight_mean": 0.04380405321717262
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.016224589198827744,
+          "coefficient_corr_loss": 0.2982946038246155,
+          "projected_gene_corr_loss": 0.33863431215286255,
+          "teacher_identity": 0.24621236324310303,
+          "loss": 0.3220958709716797
+        },
+        "teacher_total": 1.4356096982955933,
+        "teacher": {
+          "head_normalized_MSE": 0.496304988861084,
+          "head_matched_gene_MSE": 0.0014745560474693775,
+          "teacher_LOO_normalized_MSE": 0.886001467704773,
+          "teacher_LOO_correlation": 0.2591438293457031,
+          "initial_key_anchor": 0.005703449249267578
+        }
+      },
+      "student_raw_gradient_norm": 0.10582821816205978,
+      "teacher_raw_gradient_norm": 0.028202123939990997,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4045802056789398,
+      "teacher_displacement": 0.033105604350566864
+    },
+    "seconds": 23.352497161002248,
+    "teacher_key_cosine_with_initial": 0.994209349155426
+  },
+  {
+    "step": 25,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015921756625175476,
+          "coefficient_corr_loss": 0.2934231758117676,
+          "projected_gene_corr_loss": 0.3336207866668701,
+          "teacher_identity": 0.23197495937347412
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015921756625175476,
+          "coefficient_corr_loss": 0.05868463516235352,
+          "teacher_identity": 0.23197495937347412
+        },
+        "available_subtotal": 0.3065813481807709,
+        "response_subtotal": 0.074606391787529,
+        "total": 0.3065813481807709,
+        "coefficient_RMSE": 0.12618144326792063,
+        "coefficient_row_correlation": 0.7065768241882324,
+        "projected_gene_row_correlation": 0.6663792133331299,
+        "teacher_cosine": 0.7680250406265259,
+        "gene_PearsonDelta": 0.452606631585419,
+        "donor_entropy": 5.352287292480469,
+        "maximum_donor_weight_mean": 0.054563187062740326
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01707356423139572,
+          "coefficient_corr_loss": 0.4588947892189026,
+          "projected_gene_corr_loss": 0.46772199869155884,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01707356423139572,
+          "coefficient_corr_loss": 0.09177895784378053,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10885252058506012,
+        "response_subtotal": 0.10885252207517625,
+        "total": null,
+        "coefficient_RMSE": 0.13066584952234353,
+        "coefficient_row_correlation": 0.5411052107810974,
+        "projected_gene_row_correlation": 0.5322780013084412,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3228465611678841,
+        "donor_entropy": 5.50783109664917,
+        "maximum_donor_weight_mean": 0.044251345098018646
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.016058988869190216,
+          "coefficient_corr_loss": 0.29583030939102173,
+          "projected_gene_corr_loss": 0.33608996868133545,
+          "teacher_identity": 0.23890680074691772,
+          "loss": 0.31413185596466064
+        },
+        "teacher_total": 1.4349504709243774,
+        "teacher": {
+          "head_normalized_MSE": 0.4956619441509247,
+          "head_matched_gene_MSE": 0.0014740816550329328,
+          "teacher_LOO_normalized_MSE": 0.8859934210777283,
+          "teacher_LOO_correlation": 0.2591050863265991,
+          "initial_key_anchor": 0.005790650844573975
+        }
+      },
+      "student_raw_gradient_norm": 0.10104092955589294,
+      "teacher_raw_gradient_norm": 0.02785150334239006,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4028099775314331,
+      "teacher_displacement": 0.032954391092061996
+    },
+    "seconds": 24.06261762900249,
+    "teacher_key_cosine_with_initial": 0.9941229820251465
+  },
+  {
+    "step": 26,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015773365274071693,
+          "coefficient_corr_loss": 0.29094505310058594,
+          "projected_gene_corr_loss": 0.3310869336128235,
+          "teacher_identity": 0.22544753551483154
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015773365274071693,
+          "coefficient_corr_loss": 0.05818901062011719,
+          "teacher_identity": 0.22544753551483154
+        },
+        "available_subtotal": 0.2994099259376526,
+        "response_subtotal": 0.07396237589418889,
+        "total": 0.2994099259376526,
+        "coefficient_RMSE": 0.12559205896103343,
+        "coefficient_row_correlation": 0.7090549468994141,
+        "projected_gene_row_correlation": 0.6689130663871765,
+        "teacher_cosine": 0.7745524644851685,
+        "gene_PearsonDelta": 0.4544404494370089,
+        "donor_entropy": 5.344266414642334,
+        "maximum_donor_weight_mean": 0.05554468557238579
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01702011190354824,
+          "coefficient_corr_loss": 0.458987295627594,
+          "projected_gene_corr_loss": 0.46789294481277466,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01702011190354824,
+          "coefficient_corr_loss": 0.0917974591255188,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10881757736206055,
+        "response_subtotal": 0.10881757102906704,
+        "total": null,
+        "coefficient_RMSE": 0.13046115093600946,
+        "coefficient_row_correlation": 0.541012704372406,
+        "projected_gene_row_correlation": 0.5321070551872253,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32269485383298097,
+        "donor_entropy": 5.501927852630615,
+        "maximum_donor_weight_mean": 0.04497901722788811
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015921756625175476,
+          "coefficient_corr_loss": 0.2934231758117676,
+          "projected_gene_corr_loss": 0.3336207866668701,
+          "teacher_identity": 0.23197495937347412,
+          "loss": 0.3065813481807709
+        },
+        "teacher_total": 1.4343006610870361,
+        "teacher": {
+          "head_normalized_MSE": 0.4950241148471832,
+          "head_matched_gene_MSE": 0.0014736208831891418,
+          "teacher_LOO_normalized_MSE": 0.8859881162643433,
+          "teacher_LOO_correlation": 0.2590741515159607,
+          "initial_key_anchor": 0.005877017974853516
+        }
+      },
+      "student_raw_gradient_norm": 0.09947136044502258,
+      "teacher_raw_gradient_norm": 0.027572672814130783,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.4002915322780609,
+      "teacher_displacement": 0.03280876204371452
+    },
+    "seconds": 24.77479145899997,
+    "teacher_key_cosine_with_initial": 0.9940339922904968
+  },
+  {
+    "step": 27,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015614617615938187,
+          "coefficient_corr_loss": 0.2885175347328186,
+          "projected_gene_corr_loss": 0.3286043405532837,
+          "teacher_identity": 0.2192893624305725
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015614617615938187,
+          "coefficient_corr_loss": 0.057703506946563725,
+          "teacher_identity": 0.2192893624305725
+        },
+        "available_subtotal": 0.29260748624801636,
+        "response_subtotal": 0.07331812456250192,
+        "total": 0.29260748624801636,
+        "coefficient_RMSE": 0.12495846356265024,
+        "coefficient_row_correlation": 0.7114824652671814,
+        "projected_gene_row_correlation": 0.6713956594467163,
+        "teacher_cosine": 0.7807106375694275,
+        "gene_PearsonDelta": 0.4561682246614476,
+        "donor_entropy": 5.3328704833984375,
+        "maximum_donor_weight_mean": 0.05675847828388214
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.016979243606328964,
+          "coefficient_corr_loss": 0.45877593755722046,
+          "projected_gene_corr_loss": 0.46785473823547363,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016979243606328964,
+          "coefficient_corr_loss": 0.0917551875114441,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10873442888259888,
+        "response_subtotal": 0.10873443111777306,
+        "total": null,
+        "coefficient_RMSE": 0.130304426656691,
+        "coefficient_row_correlation": 0.5412240624427795,
+        "projected_gene_row_correlation": 0.5321452617645264,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3227766508353487,
+        "donor_entropy": 5.4923095703125,
+        "maximum_donor_weight_mean": 0.04590576887130737
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015773365274071693,
+          "coefficient_corr_loss": 0.29094505310058594,
+          "projected_gene_corr_loss": 0.3310869336128235,
+          "teacher_identity": 0.22544753551483154,
+          "loss": 0.2994099259376526
+        },
+        "teacher_total": 1.433658242225647,
+        "teacher": {
+          "head_normalized_MSE": 0.49439457058906555,
+          "head_matched_gene_MSE": 0.001473127049393952,
+          "teacher_LOO_normalized_MSE": 0.8859831094741821,
+          "teacher_LOO_correlation": 0.25903719663619995,
+          "initial_key_anchor": 0.005966007709503174
+        }
+      },
+      "student_raw_gradient_norm": 0.09334959834814072,
+      "teacher_raw_gradient_norm": 0.027344057336449623,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.39735937118530273,
+      "teacher_displacement": 0.03267376497387886
+    },
+    "seconds": 25.485700283999904,
+    "teacher_key_cosine_with_initial": 0.9939415454864502
+  },
+  {
+    "step": 28,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015474448911845684,
+          "coefficient_corr_loss": 0.2863249182701111,
+          "projected_gene_corr_loss": 0.3263574242591858,
+          "teacher_identity": 0.21333187818527222
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015474448911845684,
+          "coefficient_corr_loss": 0.05726498365402222,
+          "teacher_identity": 0.21333187818527222
+        },
+        "available_subtotal": 0.2860713005065918,
+        "response_subtotal": 0.0727394325658679,
+        "total": 0.2860713005065918,
+        "coefficient_RMSE": 0.12439633801622009,
+        "coefficient_row_correlation": 0.7136750817298889,
+        "projected_gene_row_correlation": 0.6736425757408142,
+        "teacher_cosine": 0.7866681218147278,
+        "gene_PearsonDelta": 0.45774588880641043,
+        "donor_entropy": 5.326903343200684,
+        "maximum_donor_weight_mean": 0.05774393305182457
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.016949139535427094,
+          "coefficient_corr_loss": 0.45839881896972656,
+          "projected_gene_corr_loss": 0.4676518440246582,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016949139535427094,
+          "coefficient_corr_loss": 0.09167976379394532,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10862890630960464,
+        "response_subtotal": 0.10862890332937242,
+        "total": null,
+        "coefficient_RMSE": 0.1301888610266911,
+        "coefficient_row_correlation": 0.5416011810302734,
+        "projected_gene_row_correlation": 0.5323481559753418,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32290694369719225,
+        "donor_entropy": 5.489108085632324,
+        "maximum_donor_weight_mean": 0.046592388302087784
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015614617615938187,
+          "coefficient_corr_loss": 0.2885175347328186,
+          "projected_gene_corr_loss": 0.3286043405532837,
+          "teacher_identity": 0.2192893624305725,
+          "loss": 0.29260748624801636
+        },
+        "teacher_total": 1.4330211877822876,
+        "teacher": {
+          "head_normalized_MSE": 0.4937748312950134,
+          "head_matched_gene_MSE": 0.0014725718647241592,
+          "teacher_LOO_normalized_MSE": 0.8859766721725464,
+          "teacher_LOO_correlation": 0.25898557901382446,
+          "initial_key_anchor": 0.006058454513549805
+        }
+      },
+      "student_raw_gradient_norm": 0.09068822115659714,
+      "teacher_raw_gradient_norm": 0.027128688991069794,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.39452314376831055,
+      "teacher_displacement": 0.03255162015557289
+    },
+    "seconds": 26.197396956005832,
+    "teacher_key_cosine_with_initial": 0.9938467144966125
+  },
+  {
+    "step": 29,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015357798896729946,
+          "coefficient_corr_loss": 0.28437191247940063,
+          "projected_gene_corr_loss": 0.3243449330329895,
+          "teacher_identity": 0.2075481414794922
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015357798896729946,
+          "coefficient_corr_loss": 0.05687438249588013,
+          "teacher_identity": 0.2075481414794922
+        },
+        "available_subtotal": 0.2797803282737732,
+        "response_subtotal": 0.07223218139261008,
+        "total": 0.2797803282737732,
+        "coefficient_RMSE": 0.12392658672266393,
+        "coefficient_row_correlation": 0.7156280875205994,
+        "projected_gene_row_correlation": 0.6756550669670105,
+        "teacher_cosine": 0.7924518585205078,
+        "gene_PearsonDelta": 0.45917015521776156,
+        "donor_entropy": 5.324676990509033,
+        "maximum_donor_weight_mean": 0.05852096527814865
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.016940336674451828,
+          "coefficient_corr_loss": 0.458000123500824,
+          "projected_gene_corr_loss": 0.46742671728134155,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016940336674451828,
+          "coefficient_corr_loss": 0.0916000247001648,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.1085403561592102,
+        "response_subtotal": 0.10854036137461663,
+        "total": null,
+        "coefficient_RMSE": 0.13015504859378996,
+        "coefficient_row_correlation": 0.541999876499176,
+        "projected_gene_row_correlation": 0.5325732827186584,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3229867816554102,
+        "donor_entropy": 5.489809513092041,
+        "maximum_donor_weight_mean": 0.04704621806740761
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015474448911845684,
+          "coefficient_corr_loss": 0.2863249182701111,
+          "projected_gene_corr_loss": 0.3263574242591858,
+          "teacher_identity": 0.21333187818527222,
+          "loss": 0.2860713005065918
+        },
+        "teacher_total": 1.432388424873352,
+        "teacher": {
+          "head_normalized_MSE": 0.49316415190696716,
+          "head_matched_gene_MSE": 0.0014719606842845678,
+          "teacher_LOO_normalized_MSE": 0.8859685063362122,
+          "teacher_LOO_correlation": 0.2589191198348999,
+          "initial_key_anchor": 0.006153285503387451
+        }
+      },
+      "student_raw_gradient_norm": 0.08824517577886581,
+      "teacher_raw_gradient_norm": 0.026941724121570587,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.39226552844047546,
+      "teacher_displacement": 0.03244122490286827
+    },
+    "seconds": 26.907241963999695,
+    "teacher_key_cosine_with_initial": 0.993752658367157
+  },
+  {
+    "step": 30,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015243582427501678,
+          "coefficient_corr_loss": 0.282573401927948,
+          "projected_gene_corr_loss": 0.32246142625808716,
+          "teacher_identity": 0.20203256607055664
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015243582427501678,
+          "coefficient_corr_loss": 0.0565146803855896,
+          "teacher_identity": 0.20203256607055664
+        },
+        "available_subtotal": 0.2737908363342285,
+        "response_subtotal": 0.07175826281309128,
+        "total": 0.2737908363342285,
+        "coefficient_RMSE": 0.12346490362650302,
+        "coefficient_row_correlation": 0.717426598072052,
+        "projected_gene_row_correlation": 0.6775385737419128,
+        "teacher_cosine": 0.7979674339294434,
+        "gene_PearsonDelta": 0.4604587498212712,
+        "donor_entropy": 5.317601203918457,
+        "maximum_donor_weight_mean": 0.0594659298658371
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.01695014163851738,
+          "coefficient_corr_loss": 0.45763295888900757,
+          "projected_gene_corr_loss": 0.46727609634399414,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.01695014163851738,
+          "coefficient_corr_loss": 0.09152659177780152,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10847672820091248,
+        "response_subtotal": 0.1084767334163189,
+        "total": null,
+        "coefficient_RMSE": 0.13019270962122795,
+        "coefficient_row_correlation": 0.5423670411109924,
+        "projected_gene_row_correlation": 0.5327239036560059,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3230641972281213,
+        "donor_entropy": 5.484652519226074,
+        "maximum_donor_weight_mean": 0.04764816537499428
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015357798896729946,
+          "coefficient_corr_loss": 0.28437191247940063,
+          "projected_gene_corr_loss": 0.3243449330329895,
+          "teacher_identity": 0.2075481414794922,
+          "loss": 0.2797803282737732
+        },
+        "teacher_total": 1.4317595958709717,
+        "teacher": {
+          "head_normalized_MSE": 0.49256035685539246,
+          "head_matched_gene_MSE": 0.0014713244745507836,
+          "teacher_LOO_normalized_MSE": 0.8859591484069824,
+          "teacher_LOO_correlation": 0.25884366035461426,
+          "initial_key_anchor": 0.006247341632843018
+        }
+      },
+      "student_raw_gradient_norm": 0.08454173058271408,
+      "teacher_raw_gradient_norm": 0.026797480881214142,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.3901064991950989,
+      "teacher_displacement": 0.03234156221151352
+    },
+    "seconds": 27.619184634000703,
+    "teacher_key_cosine_with_initial": 0.9936618804931641
+  },
+  {
+    "step": 31,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015131892636418343,
+          "coefficient_corr_loss": 0.28089332580566406,
+          "projected_gene_corr_loss": 0.3206641674041748,
+          "teacher_identity": 0.1967766284942627
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015131892636418343,
+          "coefficient_corr_loss": 0.05617866516113282,
+          "teacher_identity": 0.1967766284942627
+        },
+        "available_subtotal": 0.2680871784687042,
+        "response_subtotal": 0.07131055779755116,
+        "total": 0.2680871784687042,
+        "coefficient_RMSE": 0.12301175812262152,
+        "coefficient_row_correlation": 0.7191066741943359,
+        "projected_gene_row_correlation": 0.6793358325958252,
+        "teacher_cosine": 0.8032233715057373,
+        "gene_PearsonDelta": 0.4616992344938187,
+        "donor_entropy": 5.307610511779785,
+        "maximum_donor_weight_mean": 0.06042429059743881
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.016950150951743126,
+          "coefficient_corr_loss": 0.4573218822479248,
+          "projected_gene_corr_loss": 0.4671139121055603,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016950150951743126,
+          "coefficient_corr_loss": 0.09146437644958497,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10841453075408936,
+        "response_subtotal": 0.10841452740132809,
+        "total": null,
+        "coefficient_RMSE": 0.13019274538830158,
+        "coefficient_row_correlation": 0.5426781177520752,
+        "projected_gene_row_correlation": 0.5328860878944397,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.32318745186984504,
+        "donor_entropy": 5.476516246795654,
+        "maximum_donor_weight_mean": 0.048300232738256454
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015243582427501678,
+          "coefficient_corr_loss": 0.282573401927948,
+          "projected_gene_corr_loss": 0.32246142625808716,
+          "teacher_identity": 0.20203256607055664,
+          "loss": 0.2737908363342285
+        },
+        "teacher_total": 1.4311344623565674,
+        "teacher": {
+          "head_normalized_MSE": 0.4919605851173401,
+          "head_matched_gene_MSE": 0.0014707031659781933,
+          "teacher_LOO_normalized_MSE": 0.8859496712684631,
+          "teacher_LOO_correlation": 0.2587675452232361,
+          "initial_key_anchor": 0.0063381195068359375
+        }
+      },
+      "student_raw_gradient_norm": 0.08136248588562012,
+      "teacher_raw_gradient_norm": 0.02668914385139942,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.38764750957489014,
+      "teacher_displacement": 0.03225305676460266
+    },
+    "seconds": 28.330135248004808,
+    "teacher_key_cosine_with_initial": 0.9935763478279114
+  },
+  {
+    "step": 32,
+    "metrics": {
+      "fit": {
+        "raw": {
+          "coefficient_MSE": 0.015041007660329342,
+          "coefficient_corr_loss": 0.27934497594833374,
+          "projected_gene_corr_loss": 0.3189910650253296,
+          "teacher_identity": 0.1917092204093933
+        },
+        "weighted": {
+          "coefficient_MSE": 0.015041007660329342,
+          "coefficient_corr_loss": 0.05586899518966675,
+          "teacher_identity": 0.1917092204093933
+        },
+        "available_subtotal": 0.2626192271709442,
+        "response_subtotal": 0.0709100028499961,
+        "total": 0.2626192271709442,
+        "coefficient_RMSE": 0.12264178594724288,
+        "coefficient_row_correlation": 0.7206550240516663,
+        "projected_gene_row_correlation": 0.6810089349746704,
+        "teacher_cosine": 0.8082907795906067,
+        "gene_PearsonDelta": 0.4629205195094631,
+        "donor_entropy": 5.302325248718262,
+        "maximum_donor_weight_mean": 0.06106047332286835
+      },
+      "tune": {
+        "raw": {
+          "coefficient_MSE": 0.016927560791373253,
+          "coefficient_corr_loss": 0.4570779800415039,
+          "projected_gene_corr_loss": 0.4668436050415039,
+          "teacher_identity": null
+        },
+        "weighted": {
+          "coefficient_MSE": 0.016927560791373253,
+          "coefficient_corr_loss": 0.09141559600830079,
+          "teacher_identity": null
+        },
+        "available_subtotal": 0.10834316164255142,
+        "response_subtotal": 0.10834315679967405,
+        "total": null,
+        "coefficient_RMSE": 0.13010595986108112,
+        "coefficient_row_correlation": 0.5429220199584961,
+        "projected_gene_row_correlation": 0.5331563949584961,
+        "teacher_cosine": null,
+        "gene_PearsonDelta": 0.3233403366278979,
+        "donor_entropy": 5.4743428230285645,
+        "maximum_donor_weight_mean": 0.04873469099402428
+      }
+    },
+    "optimizer": {
+      "raw": {
+        "student": {
+          "coefficient_MSE": 0.015131892636418343,
+          "coefficient_corr_loss": 0.28089332580566406,
+          "projected_gene_corr_loss": 0.3206641674041748,
+          "teacher_identity": 0.1967766284942627,
+          "loss": 0.2680871784687042
+        },
+        "teacher_total": 1.4305126667022705,
+        "teacher": {
+          "head_normalized_MSE": 0.4913618564605713,
+          "head_matched_gene_MSE": 0.0014701300533488393,
+          "teacher_LOO_normalized_MSE": 0.8859409689903259,
+          "teacher_LOO_correlation": 0.2586982250213623,
+          "initial_key_anchor": 0.006423652172088623
+        }
+      },
+      "student_raw_gradient_norm": 0.07855495065450668,
+      "teacher_raw_gradient_norm": 0.026585211977362633,
+      "student_clipping": 1.0,
+      "teacher_clipping": 1.0,
+      "student_displacement": 0.3848836421966553,
+      "teacher_displacement": 0.032178059220314026
+    },
+    "seconds": 29.040492019004887,
+    "teacher_key_cosine_with_initial": 0.9934961199760437,
+    "teacher_diagnostics": {
+      "supervision": {
+        "head_normalized_MSE": 0.49076297879219055,
+        "head_matched_gene_MSE": 0.0014696139842271805,
+        "teacher_LOO_normalized_MSE": 0.8859332799911499,
+        "teacher_LOO_correlation": 0.25863826274871826,
+        "initial_key_anchor": 0.006503880023956299
+      },
+      "key_cosine_with_initial": 0.9934961199760437,
+      "key_gram_RMSE": 0.024949954822659492,
+      "key_centered_stable_rank": 9.655996322631836,
+      "teacher_LOO_coefficient_correlation": 0.7413617372512817,
+      "teacher_head_coefficient_correlation": 0.7619071006774902,
+      "half_bag_key_cosine": 0.7104629278182983,
+      "half_bag_probe_rows": 128,
+      "half_bag_fallback_rows": 0,
+      "bag_permutation_key_cosine": 0.26826637983322144,
+      "pool_effective_cells": 111.85383605957031,
+      "pool_max_weight": 0.020281147211790085,
+      "TUNE_PD_using_original_teacher_bank": 0.32326481900413495
+    }
+  }
+]

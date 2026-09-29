@@ -1,0 +1,225 @@
+{
+  "FIT_indices": [
+    1125,
+    971,
+    1166,
+    107,
+    1273,
+    1256,
+    33,
+    103,
+    775,
+    1018,
+    139,
+    408,
+    88,
+    660,
+    737,
+    379,
+    31,
+    1198,
+    646,
+    176,
+    782,
+    481,
+    502,
+    236,
+    765,
+    972,
+    165,
+    905,
+    553,
+    992,
+    1218,
+    1101
+  ],
+  "scope": "Same32 FIT perturbations, frozen epoch25 teacher and final key bank; no optimizer step.",
+  "variants": {
+    "all_cells": {
+      "checkpoint_sha256": "2dd5af2a880fe7248e94dc591e790d86f55a768114f109071b327b46a2040e5f",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.5858922600746155,
+          "coefficient_head": 0.4956951141357422,
+          "teacher_key_trunk": 0.31233975291252136
+        },
+        "gene_MSE": {
+          "all_parameters": 0.0030919413547962904,
+          "coefficient_head": 0.0023107866290956736,
+          "teacher_key_trunk": 0.0020543530117720366
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.11050388216972351,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.11050388216972351
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.02711680717766285,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.02711680717766285
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.6706149578094482,
+        "gene_MSE": 0.0018900702707469463,
+        "retrieval_MSE": 1.483351707458496,
+        "weighted_retrieval_corr": 0.05285581573843956
+      }
+    },
+    "baseline": {
+      "checkpoint_sha256": "284db3327a17c09fe9e53dab496dbc6a5ce204141641d3c4c2c9b0e49e142768",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.5875463485717773,
+          "coefficient_head": 0.4987080991268158,
+          "teacher_key_trunk": 0.3106459975242615
+        },
+        "gene_MSE": {
+          "all_parameters": 0.0031993442680686712,
+          "coefficient_head": 0.002432870212942362,
+          "teacher_key_trunk": 0.002077726414427161
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.11124742031097412,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.11124742031097412
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.027252251282334328,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.027252251282334328
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.6720865964889526,
+        "gene_MSE": 0.0018883866723626852,
+        "retrieval_MSE": 1.4835423231124878,
+        "weighted_retrieval_corr": 0.05294139310717583
+      }
+    },
+    "cap384": {
+      "checkpoint_sha256": "5074291773122b56e60aab90999e4eddf70fc2a193c32665ffb220f03dac22f6",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.5809236168861389,
+          "coefficient_head": 0.491370290517807,
+          "teacher_key_trunk": 0.3098830580711365
+        },
+        "gene_MSE": {
+          "all_parameters": 0.003120729001238942,
+          "coefficient_head": 0.002336540725082159,
+          "teacher_key_trunk": 0.002068702131509781
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.10997331142425537,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.10997331142425537
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.027589859440922737,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.027589859440922737
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.6702661514282227,
+        "gene_MSE": 0.001890281098894775,
+        "retrieval_MSE": 1.4831186532974243,
+        "weighted_retrieval_corr": 0.052856434136629105
+      }
+    },
+    "full210": {
+      "checkpoint_sha256": "90b9e65900787a5beb1b6d55fdc32556f538c906a29eb558221492286577003e",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.6322266459465027,
+          "coefficient_head": 0.5416401624679565,
+          "teacher_key_trunk": 0.32609274983406067
+        },
+        "gene_MSE": {
+          "all_parameters": 0.0024981542956084013,
+          "coefficient_head": 0.0018156735459342599,
+          "teacher_key_trunk": 0.001715839491225779
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.11554914712905884,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.11554914712905884
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.02827317826449871,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.02827317826449871
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.6336154341697693,
+        "gene_MSE": 0.0019313170341774821,
+        "retrieval_MSE": 1.482048749923706,
+        "weighted_retrieval_corr": 0.05254553630948067
+      }
+    },
+    "huber": {
+      "checkpoint_sha256": "6c4d53801f46638dd87136e9aa12e5c4b05026e8f1d402a9bba82d06ab54ae8d",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.17765915393829346,
+          "coefficient_head": 0.13204723596572876,
+          "teacher_key_trunk": 0.11885412782430649
+        },
+        "gene_MSE": {
+          "all_parameters": 0.0014073633356019855,
+          "coefficient_head": 0.000886883120983839,
+          "teacher_key_trunk": 0.0010927532566711307
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.11399885267019272,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.11399885267019272
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.02363087795674801,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.02363087795674801
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.43016505241394043,
+        "gene_MSE": 0.002456634771078825,
+        "retrieval_MSE": 1.4710921049118042,
+        "weighted_retrieval_corr": 0.04895947128534317
+      }
+    },
+    "stratified": {
+      "checkpoint_sha256": "3605e041ddecafe7fcba1788a06fd43f1910414ca08ee8548483d10feba00a2a",
+      "gradient_L2": {
+        "coefficient_reconstruction": {
+          "all_parameters": 0.5830869674682617,
+          "coefficient_head": 0.4945685565471649,
+          "teacher_key_trunk": 0.3088564872741699
+        },
+        "gene_MSE": {
+          "all_parameters": 0.002986246021464467,
+          "coefficient_head": 0.002222773851826787,
+          "teacher_key_trunk": 0.001994227059185505
+        },
+        "retrieval_MSE": {
+          "all_parameters": 0.11085624247789383,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.11085624247789383
+        },
+        "weighted_retrieval_corr": {
+          "all_parameters": 0.026959916576743126,
+          "coefficient_head": 0.0,
+          "teacher_key_trunk": 0.026959916576743126
+        }
+      },
+      "loss_terms": {
+        "coefficient_reconstruction": 0.6711477041244507,
+        "gene_MSE": 0.0018902802839875221,
+        "retrieval_MSE": 1.483076810836792,
+        "weighted_retrieval_corr": 0.0529053695499897
+      }
+    }
+  }
+}

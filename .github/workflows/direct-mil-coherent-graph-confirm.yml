@@ -1,0 +1,41 @@
+name: Direct MIL coherent graph identity confirmation
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-coherent-graph-confirm.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  coherent:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_coherent/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay root and restore complete source support
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_graph_confirm prepare --out "$OUT"
+      - name: Confirm the frozen graph nongraph identity on three student seeds
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_graph_confirm train --out "$OUT" | tee "$OUT/training.log"
+      - name: Report HOLD for all frozen checkpoints
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_graph_confirm evaluate --out "$OUT"
+      - name: Replay common identity teacher and predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_graph_confirm verify --out "$OUT"
+      - name: Pin implementation and verified artifacts
+        run: |
+          cp src/rico/experiments/direct_mil_coherent_{identity,branches,graph_confirm}.py "$OUT/code/"
+          cp .github/workflows/direct-mil-coherent-graph-confirm.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

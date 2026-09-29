@@ -1,0 +1,50 @@
+{
+  "AlphaGenome_qualification": "modern registered raw prediction cache recovered from an archive; not newly recomputed API predictions and not a historical response-supervised embedding",
+  "HOLD_response_truth_accessed": false,
+  "github_run_id": "36305325761",
+  "new_downloads": "UniProt protein sequences and Reactome pathway mappings; current RICO UniProt GO/HGNC raw bytes reused with hashes",
+  "source_commit": "bcd4577040a4968ba45bfd74fb86b395beb96aaa",
+  "sources": [
+    {
+      "file": "alphagenome_raw.npz",
+      "kind": "raw external source already registered in modern RICO input stack",
+      "sha256": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+      "source": "gs://mantra-mlfg-prod-uscentral1-8e7a/rico/source-recovery/alphagenome/e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS_FULL2057.npz"
+    },
+    {
+      "file": "modern_go_hgnc.tar.gz",
+      "kind": "raw external source already registered in modern RICO input stack",
+      "sha256": "dedfc0e86243fa4838f140b8acdc58925291e355dde540f9370cb8bfdf03a854",
+      "source": "gs://mantra-mlfg-prod-uscentral1-8e7a/rico/source-recovery/direct-mil-modern-descriptor/raw-go-hgnc-20260927.tar.gz"
+    },
+    {
+      "file": "esmc_300m.pt",
+      "kind": "pretrained external model, no RICO response supervision",
+      "revision": "a19d363f07313a10a64d08a2d6b41376a73df5c8",
+      "sha256": "323dff9fbf3fef297a74f4f18b6528e6f2e599b0bcf72b6927516804015becea",
+      "source": "EvolutionaryScale/esmc-300m-2024-12"
+    },
+    {
+      "bytes": 11870866,
+      "file": "uniprot_reviewed_human_sequences.tsv",
+      "headers": {
+        "X-UniProt-Release": "2026_03",
+        "X-UniProt-Release-Date": "02-September-2026"
+      },
+      "retrieved_utc": "2026-09-27T08:10:50Z",
+      "sha256": "6e3aa61091b6a0aaddf324d1cf405a37548fedfd4cf3e3584437f8ee1b81efb2",
+      "url": "https://rest.uniprot.org/uniprotkb/stream?query=%28organism_id%3A9606%29+AND+%28reviewed%3Atrue%29&format=tsv&fields=accession%2Cgene_primary%2Cgene_synonym%2Csequence"
+    },
+    {
+      "bytes": 98024930,
+      "file": "NCBI2Reactome_All_Levels.txt",
+      "headers": {
+        "ETag": "\"5d7bde2-654907a04a2bc-gzip\"",
+        "Last-Modified": "Fri, 19 Jun 2026 00:35:59 GMT"
+      },
+      "retrieved_utc": "2026-09-27T08:10:51Z",
+      "sha256": "53bbe42b357655e341630898547af8d23badab592e6050c34d4317fbffc04ce4",
+      "url": "https://reactome.org/download/current/NCBI2Reactome_All_Levels.txt"
+    }
+  ]
+}

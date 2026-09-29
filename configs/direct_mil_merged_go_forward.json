@@ -1,0 +1,58 @@
+{
+  "baseline_id": "direct_mil_balanced304_pre_teacher25_student16",
+  "canonical_HOLD": 0.5901421284129432,
+  "canonical_TUNE": 0.3666266062642814,
+  "deployed_service": false,
+  "final_freeze_receipt": "configs/direct_mil_full240_final_freeze_2026-09-29.json",
+  "final_freeze_receipt_sha256": "0cfdb60f6a54729f42d35cd07190702afa58d51d9c77f235e867275198ab46ae",
+  "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+  "grouped_ridge_retained": true,
+  "inference_bundle": {
+    "bundle_key": "frozen_baseline",
+    "manifest_sha256": "f612ef50fb629b9bf1dd0f2b438ebefc6881f0d54dff880598a1ae51cce62f32",
+    "prediction_replay_max_error": 0.0,
+    "receipt": "configs/direct_mil_balanced304_inference_bundle_2026-09-29.json",
+    "receipt_sha256": "6a1816a266519540cbcb60d029316f647344d776a154703c1ad41fef4b768051",
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "ca8fd82d035220aafeb96d753fe173628ed9cf6679c3bebd2fa3dd59d6dcd864",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "inference_bundle_status": "Frozen canonical full240 bundle exported and exactly replay-verified; not deployed",
+  "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
+  "recipe_frozen": true,
+  "schema": "rico.direct_mil.merged_baseline_pointer.v1",
+  "selection": "Explicit final user approval of full240 FiLM formulation with three-student-seed validation; canonical seed123460 retained, no ensemble or best-seed substitution",
+  "student_seed_validation": {
+    "HOLD_PD": [
+      0.5901421284129432,
+      0.5923696944674782,
+      0.5907296294212931
+    ],
+    "HOLD_mean": 0.5910804841005716,
+    "HOLD_sample_SD": 0.0011544855504976288,
+    "TUNE_mean": 0.36635698109495474,
+    "ensemble": false,
+    "independent_full_pipeline_replications": false,
+    "report": "reports/direct_mil_integration_staged/BALANCED_VALIDATION_RESULTS.md",
+    "run_id": "36554612243",
+    "snapshot_revision": "6eb0ed4f009c7e1ab32a9bd09014dad0f58a4f5267ed2c559baa30abdbf10a6b",
+    "student_epochs": 16,
+    "student_seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "teacher_fixed_across_student_seeds": true,
+    "teacher_seed": 123460
+  },
+  "supersedes": {
+    "frozen_receipt": "configs/frozen_direct_mil_restricted_film_baseline_2026-09-29.json",
+    "receipt_sha256": "c9e94372b0253401812d72420d1a9542765df6a112fdc5ffc38e118d45cd62c8"
+  },
+  "training_scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen"
+}

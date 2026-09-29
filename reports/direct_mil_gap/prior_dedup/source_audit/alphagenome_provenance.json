@@ -1,0 +1,59 @@
+{
+  "archive_chunk_sha256": "7de72a293fb0524546c6f642a5ef3e93b65caf42e7038f616cd1e2ac280aa6d7",
+  "archive_dataset": "pvd232/k562-gwps-raw",
+  "archive_member": "experiments/v1565_string_rescue_ag2057_rebuild/checkpoints/alphagenome_full2057/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS_FULL2057.npz",
+  "archive_revision": "63d56222da2868c32a393a0cac813df6d44b116e",
+  "cache_sha256": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+  "inspected_files": {
+    "experiments/v1565_string_rescue_ag2057_rebuild/diagnostics/V1565_STRING_RESCUE_AG2057_REBUILD_RESULTS.json": "8e72d4ee5e350056e50ad2ed32227fe2f93a145d50741ca428e94ed6c590dae3",
+    "experiments/v1565_string_rescue_ag2057_rebuild/scripts/run_v1565_string_rescue_ag2057_rebuild.py": "c2ba1b9440532fab74b89ceba06f497766fdea5d929f54c22c06779d585a6f6b",
+    "src/mantra/sota/regulatory/alphagenome_provider.py": "6766394a96c8a0328327b7fd3c516e5f0586216a3cdb50e862ce3f2bf6762d37"
+  },
+  "inspected_source_checkout_commit": "17f3a09bd1055c432e61ee03c196bb4819845195",
+  "limitations": [
+    "The current inspected source commit is not asserted to be the exact original API execution commit.",
+    "The API model revision was not explicitly pinned by this provider.",
+    "The 2003-row base cache is identified, but a complete original generation receipt was not recovered here.",
+    "No new API predictions were requested in this tranche."
+  ],
+  "metadata": [
+    {
+      "created_utc": "2026-05-17T04:02:23Z",
+      "experiment": "v1565_string_rescue_ag2057_rebuild",
+      "provider": "alphagenome",
+      "row_contract": "2057 perturbation order with uncovered genes retained as zero rows and recorded in coverage_mask",
+      "source_cache": "/home/machina/MANTRA/sota5/artifacts/go_string_ag_tf_control_gated_sources/alphagenome_tf/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS.npz"
+    }
+  ],
+  "producing_experiment_diagnostic": {
+    "chunk_file_count": 7,
+    "full_cache_path": "/home/machina/MANTRA/experiments/v1565_string_rescue_ag2057_rebuild/checkpoints/alphagenome_full2057/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS_FULL2057.npz",
+    "merge": {
+      "chunk_hit_count": 54,
+      "coverage_fraction": 1.0,
+      "covered_count": 2057,
+      "feature_dim": 171520,
+      "missing_count": 0,
+      "row_count": 2057,
+      "source_hit_count": 2003
+    },
+    "missing_before_fetch_count": 54,
+    "source_cache_path": "/home/machina/MANTRA/sota5/artifacts/go_string_ag_tf_control_gated_sources/alphagenome_tf/ALPHAGENOME_CIS_LOCAL_CACHE_V408_PERTS.npz",
+    "source_row_count": 2003,
+    "todo_before_fetch_count": 54
+  },
+  "request_contract": {
+    "ontology": "EFO:0002067",
+    "organism": "human",
+    "output_types": [
+      "ATAC",
+      "CHIP_HISTONE",
+      "CHIP_TF",
+      "CAGE",
+      "RNA_SEQ"
+    ],
+    "sequence_length": 16384,
+    "tss_source": "data/external/encode_k562/gencode_tss.bed plus documented alias/supplemental coordinates",
+    "values": "Raw assay tracks flattened track-major, with per-track bins; no response-trained embedding in this cache"
+  }
+}

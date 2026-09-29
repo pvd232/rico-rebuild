@@ -1,0 +1,61 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "already_frozen_archived_HOLD_receipt_exception": true,
+  "archive_revisions": {
+    "36296604190": "2a03581f8c8ac5de6627da7a430f56f69197ea480636aa35f05968627e935195",
+    "36301383781": "028200a748566f3d3096d3736bb230fdfef9c74180046c6cdf857d6e0c8024cf",
+    "36304741914": "acd8e8a9714c117388b822efa0e94c6de185866ccd4d0ae9e8746f2952b80081"
+  },
+  "consistency_scope": "Family64 conditioning alignment only; teacher response cells/frame/objective remain pinned original in all three variants",
+  "fixed_hashes": {
+    "decoder.npz": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+    "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+    "shifts.npz": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+    "teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac"
+  },
+  "frozen": [
+    "PPI112",
+    "response210 basis",
+    "donor coefficients",
+    "student coefficient targets",
+    "decoder",
+    "cluster control predictor",
+    "ctrl19",
+    "gene-shift ridge alpha10000",
+    "T=.2",
+    "family_weight=4",
+    "all1427donors",
+    "student loss and optimizer"
+  ],
+  "github_run_id": "36362694967",
+  "new_training": "Only seeds123461/123462 for align_to_old_family; seven archived arms replayed exactly",
+  "population_contract": "historical_treated_current_controls_v1",
+  "selection": "Maximum mean TUNE across the same three student seeds, freeze all new predictions before HOLD. No checkpoint sweep.",
+  "source_commit": "42933ef07307550653ff2352b39175dd587bca45",
+  "source_deduplication": "Deferred by user: PPI remains inside Family64 and PPI112 in all variants",
+  "source_relationship": "Both Family64 versions use same gene_family, PPI spectral, PPI/Joung source, CORUM blocks and same ridge. Response population and target-SVD64 supervision differ.",
+  "student_epochs": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_alignment_only": "Conditioning-only archived spec(1,0,0): old cells, old response projection/normalization, old coefficient/decoder targets retained",
+  "teacher_epochs": 25,
+  "teacher_refitting_in_this_run": false,
+  "variants": {
+    "align_to_old_family": [
+      "student.Family64: rebuilt -> old",
+      "similarity.Family64: rebuilt -> old"
+    ],
+    "align_to_rebuilt_family": [
+      "teacher.Family64_conditioning: old -> rebuilt; retrained teacher25 and student16"
+    ],
+    "mixed_reference": []
+  }
+}

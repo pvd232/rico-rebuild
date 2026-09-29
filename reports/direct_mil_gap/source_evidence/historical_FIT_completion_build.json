@@ -1,0 +1,1204 @@
+{
+  "command": "PYTHONPATH=/home/machina/MANTRA python -u experiments/v1948_direct_mil_fit_only_completion/scripts/run_fit_only_completion.py --spec experiments/v1948_direct_mil_fit_only_completion/specs/fit_only_completion.yaml",
+  "completed_utc": "2026-07-22T01:43:41.839782+00:00",
+  "completion": {
+    "candidates": [
+      {
+        "model_family": "ridge",
+        "name": "ridge_low",
+        "ridge_alpha": 0.1,
+        "val_dim_corr": 0.015672144380807412,
+        "val_mse": 3.26083718391601e-05
+      },
+      {
+        "model_family": "ridge",
+        "name": "ridge_mid",
+        "ridge_alpha": 1.0,
+        "val_dim_corr": 0.018266888925703814,
+        "val_mse": 2.601954292913433e-05
+      },
+      {
+        "model_family": "ridge",
+        "name": "ridge_high",
+        "ridge_alpha": 10.0,
+        "val_dim_corr": 0.01828541944995592,
+        "val_mse": 2.595248406578321e-05
+      },
+      {
+        "diagnostics": {
+          "cosine_weight": 0.1,
+          "epochs": 220,
+          "hidden_dim": 1024,
+          "history": [
+            {
+              "epoch": 1,
+              "train_cosine": 1.0029728412628174,
+              "train_mse": 0.0037994508165866137,
+              "val_mse": 0.004909026902168989
+            },
+            {
+              "epoch": 25,
+              "train_cosine": 0.019842151552438736,
+              "train_mse": 0.0024653261061757803,
+              "val_mse": 0.001995608676224947
+            },
+            {
+              "epoch": 50,
+              "train_cosine": 0.00606263242661953,
+              "train_mse": 0.0013537233462557197,
+              "val_mse": 0.0014846770791336894
+            },
+            {
+              "epoch": 75,
+              "train_cosine": 0.0033111367374658585,
+              "train_mse": 0.000950351357460022,
+              "val_mse": 0.0012996264267712831
+            },
+            {
+              "epoch": 100,
+              "train_cosine": 0.003681207774206996,
+              "train_mse": 0.0008220614399760962,
+              "val_mse": 0.0012551770778372884
+            },
+            {
+              "epoch": 125,
+              "train_cosine": 0.01073514949530363,
+              "train_mse": 0.0005210186936892569,
+              "val_mse": 0.001146320952102542
+            },
+            {
+              "epoch": 150,
+              "train_cosine": 0.001372770988382399,
+              "train_mse": 0.0004395172873046249,
+              "val_mse": 0.001033714390359819
+            },
+            {
+              "epoch": 175,
+              "train_cosine": 0.004485111217945814,
+              "train_mse": 0.00045858247904106975,
+              "val_mse": 0.0010049634147435427
+            },
+            {
+              "epoch": 200,
+              "train_cosine": 0.004604254849255085,
+              "train_mse": 0.0004261071444489062,
+              "val_mse": 0.0008659172453917563
+            },
+            {
+              "epoch": 220,
+              "train_cosine": 0.02175523154437542,
+              "train_mse": 0.0003340468101669103,
+              "val_mse": 0.0007936108158901334
+            }
+          ],
+          "lr": 0.0008,
+          "val_dim_corr": 0.004802018579288857,
+          "val_mse": 0.0007845153450034559,
+          "weight_decay": 0.0001
+        },
+        "model_family": "mlp",
+        "name": "mlp_a",
+        "val_dim_corr": 0.004802027940164181,
+        "val_mse": 0.0007845153450034559
+      },
+      {
+        "diagnostics": {
+          "cosine_weight": 0.15,
+          "epochs": 240,
+          "hidden_dim": 1536,
+          "history": [
+            {
+              "epoch": 1,
+              "train_cosine": 1.0018322467803955,
+              "train_mse": 0.0037404480390250683,
+              "val_mse": 0.007304998114705086
+            },
+            {
+              "epoch": 25,
+              "train_cosine": 0.020145870745182037,
+              "train_mse": 0.004063136875629425,
+              "val_mse": 0.002512575127184391
+            },
+            {
+              "epoch": 50,
+              "train_cosine": 0.01582115888595581,
+              "train_mse": 0.0020964229479432106,
+              "val_mse": 0.0019169894512742758
+            },
+            {
+              "epoch": 75,
+              "train_cosine": 0.010439279489219189,
+              "train_mse": 0.001636806409806013,
+              "val_mse": 0.001746426336467266
+            },
+            {
+              "epoch": 100,
+              "train_cosine": 0.018320618197321892,
+              "train_mse": 0.0010188225423917174,
+              "val_mse": 0.0015452435472980142
+            },
+            {
+              "epoch": 125,
+              "train_cosine": 0.004219716880470514,
+              "train_mse": 0.000764311058446765,
+              "val_mse": 0.0014028314035385847
+            },
+            {
+              "epoch": 150,
+              "train_cosine": 0.00554718729108572,
+              "train_mse": 0.0009740578825585544,
+              "val_mse": 0.0014319292968139052
+            },
+            {
+              "epoch": 175,
+              "train_cosine": 0.01757672056555748,
+              "train_mse": 0.0006592252175323665,
+              "val_mse": 0.0011722674826160073
+            },
+            {
+              "epoch": 200,
+              "train_cosine": 0.0010161407990381122,
+              "train_mse": 0.0007651867927052081,
+              "val_mse": 0.001048109494149685
+            },
+            {
+              "epoch": 225,
+              "train_cosine": 0.0030050610657781363,
+              "train_mse": 0.0009404062875546515,
+              "val_mse": 0.0012964294292032719
+            },
+            {
+              "epoch": 240,
+              "train_cosine": 0.005282821599394083,
+              "train_mse": 0.001300377887673676,
+              "val_mse": 0.0017895274795591831
+            }
+          ],
+          "lr": 0.0008,
+          "val_dim_corr": 0.017408628864741045,
+          "val_mse": 0.0010037283645942807,
+          "weight_decay": 0.0001
+        },
+        "model_family": "mlp",
+        "name": "mlp_b",
+        "val_dim_corr": 0.017408632852714653,
+        "val_mse": 0.0010037283645942807
+      },
+      {
+        "diagnostics": {
+          "cosine_weight": 0.2,
+          "epochs": 260,
+          "hidden_dim": 1024,
+          "history": [
+            {
+              "epoch": 1,
+              "train_cosine": 1.0029728412628174,
+              "train_mse": 0.0037994508165866137,
+              "val_mse": 0.004161722958087921
+            },
+            {
+              "epoch": 25,
+              "train_cosine": 0.017690639942884445,
+              "train_mse": 0.003452941542491317,
+              "val_mse": 0.0023049390874803066
+            },
+            {
+              "epoch": 50,
+              "train_cosine": 0.007072289474308491,
+              "train_mse": 0.0017276733415201306,
+              "val_mse": 0.0016635633073747158
+            },
+            {
+              "epoch": 75,
+              "train_cosine": 0.0037888954393565655,
+              "train_mse": 0.001256933668628335,
+              "val_mse": 0.0014369551790878177
+            },
+            {
+              "epoch": 100,
+              "train_cosine": 0.0019407188519835472,
+              "train_mse": 0.001090074423700571,
+              "val_mse": 0.0013453196734189987
+            },
+            {
+              "epoch": 125,
+              "train_cosine": 0.0021030232310295105,
+              "train_mse": 0.001100320601835847,
+              "val_mse": 0.0013302030274644494
+            },
+            {
+              "epoch": 150,
+              "train_cosine": 0.007803327403962612,
+              "train_mse": 0.0012205360690131783,
+              "val_mse": 0.0013576217461377382
+            },
+            {
+              "epoch": 175,
+              "train_cosine": 0.0005501992418430746,
+              "train_mse": 0.000997399678453803,
+              "val_mse": 0.0012544251512736082
+            },
+            {
+              "epoch": 200,
+              "train_cosine": 0.0064660850912332535,
+              "train_mse": 0.000980800366960466,
+              "val_mse": 0.0012477400014176965
+            },
+            {
+              "epoch": 225,
+              "train_cosine": 0.0004998045042157173,
+              "train_mse": 0.0008179937140084803,
+              "val_mse": 0.0011820793151855469
+            },
+            {
+              "epoch": 250,
+              "train_cosine": 0.004293959587812424,
+              "train_mse": 0.0006726759020239115,
+              "val_mse": 0.0011398292845115066
+            },
+            {
+              "epoch": 260,
+              "train_cosine": 0.0014791565481573343,
+              "train_mse": 0.0007169311866164207,
+              "val_mse": 0.0011517464881762862
+            }
+          ],
+          "lr": 0.0005,
+          "val_dim_corr": 0.004160445971261516,
+          "val_mse": 0.0010900695342570543,
+          "weight_decay": 0.0001
+        },
+        "model_family": "mlp",
+        "name": "mlp_c",
+        "val_dim_corr": 0.00416044773038786,
+        "val_mse": 0.0010900695342570543
+      }
+    ],
+    "completed_rows": 775,
+    "input_width": 7746,
+    "observed_rows": 1282,
+    "path": "experiments/v1948_direct_mil_fit_only_completion/checkpoints/grn_ppr_src_fit_supervised_completion.npz",
+    "selected": {
+      "model_family": "ridge",
+      "name": "ridge_high",
+      "ridge_alpha": 10.0,
+      "val_dim_corr": 0.01828541944995592,
+      "val_mse": 2.595248406578321e-05
+    },
+    "sha256": "2a81221117821237ae734982ff47f70e893bcbeb38a996e9bc55f1da3a9ec177",
+    "shape": [
+      2057,
+      256
+    ],
+    "training_rows": 1089,
+    "validation_rows": 193
+  },
+  "created_utc": "2026-07-22T01:37:30.188143+00:00",
+  "embedding": {
+    "esmc_split_path": "SOTA/sota5/artifacts/go_string_ag_tf_control_gated_sources/esmc_prior/PERT_PRIOR_FEATURES.npz",
+    "esmc_split_sha256": "d19ced3e75689942528f613c575166655b58ea84c6f05d1a06452e833cd19a59",
+    "excluded_tune_count": 357,
+    "fit_supervision_count": 1427,
+    "path": "experiments/v1948_direct_mil_fit_only_completion/checkpoints/fit_supervised_shared_embedding.npz",
+    "reference_path": "experiments/v1565_string_rescue_ag2057_rebuild/checkpoints/V1565_SHARED_GOPPI_STRING_AG_SUPCON_2057_FULLCOV.npz",
+    "reference_sha256": "fa92d79eb7585484ea8a0adfe04ab02aaa7495f3e2be3452503ba3cd980bcc25",
+    "sha256": "48e86eeb38f19b5249616e5ea0e207d563fdfa7727d529388c1e201fa1054be1",
+    "shape": [
+      2057,
+      256
+    ],
+    "tune_supervision_count": 0
+  },
+  "family_embedding": {
+    "candidate_family_report": {
+      "axis": "fit_supervision_comparison",
+      "description": "fit-only versus fit-plus-tune shared encoder supervision",
+      "family_shapes": {
+        "fit": [
+          1427,
+          144
+        ],
+        "hold_proxy": [
+          273,
+          144
+        ],
+        "tune": [
+          357,
+          144
+        ]
+      },
+      "input_shapes": {
+        "fit": [
+          1427,
+          1507
+        ],
+        "hold_proxy": [
+          273,
+          1507
+        ],
+        "tune": [
+          357,
+          1507
+        ]
+      },
+      "output_dim_requested": 144,
+      "penalties": {
+        "alphagenome97_raw": 0.5,
+        "esmc_prior770_raw": 0.75,
+        "interaction": 0.25,
+        "joung_ppr_src": 0.75,
+        "rna_biology": 0.5
+      },
+      "pred_tune_coeff_rowcorr": 0.5237061550999865,
+      "ridge_scale": 20000.0,
+      "source_names": [
+        "alphagenome97_raw",
+        "esmc_prior770_raw",
+        "rna_biology",
+        "joung_ppr_src",
+        "interaction"
+      ],
+      "step01_family_screen_metric": 0.5237061550999865
+    },
+    "composite_report": {
+      "meta_path": "SOTA/sota5/artifacts/ridge_identity_plus_control/priors/go_ag96_plus_esmc300_grn_ripple/PRIOR_META.json",
+      "meta_sha256": "ead3cd39917779fb9094acff3784400a16d601e02fa8ef081ae33e9096af555f",
+      "ranges": {
+        "alphagenome97_raw": [
+          2186,
+          2283
+        ],
+        "esmc_prior770_raw": [
+          2283,
+          3053
+        ],
+        "go_ag96_raw": [
+          0,
+          2283
+        ],
+        "go_mask1_raw": [
+          2185,
+          2186
+        ],
+        "go_string2185_raw": [
+          0,
+          2185
+        ],
+        "grn_ripple256_raw": [
+          3053,
+          3309
+        ]
+      },
+      "source_path": "SOTA/sota5/artifacts/ridge_identity_plus_control/priors/go_ag96_plus_esmc300_grn_ripple/PERT_PRIOR_FEATURES.npz",
+      "source_sha256": "de57f92fb510b99832ce884ecec1e86507eeff3140587c386bf552ac642b5191",
+      "split_shapes": {
+        "alphagenome97_raw": {
+          "fit": [
+            1427,
+            97
+          ],
+          "hold_proxy": [
+            273,
+            97
+          ],
+          "tune": [
+            357,
+            97
+          ]
+        },
+        "esmc_prior770_raw": {
+          "fit": [
+            1427,
+            770
+          ],
+          "hold_proxy": [
+            273,
+            770
+          ],
+          "tune": [
+            357,
+            770
+          ]
+        },
+        "go_ag96_raw": {
+          "fit": [
+            1427,
+            2283
+          ],
+          "hold_proxy": [
+            273,
+            2283
+          ],
+          "tune": [
+            357,
+            2283
+          ]
+        },
+        "go_mask1_raw": {
+          "fit": [
+            1427,
+            1
+          ],
+          "hold_proxy": [
+            273,
+            1
+          ],
+          "tune": [
+            357,
+            1
+          ]
+        },
+        "go_string2185_raw": {
+          "fit": [
+            1427,
+            2185
+          ],
+          "hold_proxy": [
+            273,
+            2185
+          ],
+          "tune": [
+            357,
+            2185
+          ]
+        },
+        "grn_ripple256_raw": {
+          "fit": [
+            1427,
+            256
+          ],
+          "hold_proxy": [
+            273,
+            256
+          ],
+          "tune": [
+            357,
+            256
+          ]
+        }
+      }
+    },
+    "geometry": {
+      "fit": {
+        "mean_row_cosine": 0.8742181062698364,
+        "mean_row_l2_change": 5.752159595489502,
+        "minimum_row_cosine": 0.536575436592102
+      },
+      "hold_proxy": {
+        "mean_row_cosine": 0.8942083120346069,
+        "mean_row_l2_change": 4.711086750030518,
+        "minimum_row_cosine": 0.5555585622787476
+      },
+      "tune": {
+        "mean_row_cosine": 0.8822344541549683,
+        "mean_row_l2_change": 4.384554862976074,
+        "minimum_row_cosine": 0.5922507047653198
+      }
+    },
+    "historical_path": "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+    "historical_sha256": "ea240504e699af234ff04ca7f833fe4425f4ed35048bcaae4cf3fed1d22f1fa8",
+    "path": "experiments/v1948_direct_mil_fit_only_completion/checkpoints/fit_supervised_family_embedding.npz",
+    "reference_family_report": {
+      "axis": "fit_supervision_comparison",
+      "description": "fit-only versus fit-plus-tune shared encoder supervision",
+      "family_shapes": {
+        "fit": [
+          1427,
+          144
+        ],
+        "hold_proxy": [
+          273,
+          144
+        ],
+        "tune": [
+          357,
+          144
+        ]
+      },
+      "input_shapes": {
+        "fit": [
+          1427,
+          1507
+        ],
+        "hold_proxy": [
+          273,
+          1507
+        ],
+        "tune": [
+          357,
+          1507
+        ]
+      },
+      "output_dim_requested": 144,
+      "penalties": {
+        "alphagenome97_raw": 0.5,
+        "esmc_prior770_raw": 0.75,
+        "interaction": 0.25,
+        "joung_ppr_src": 0.75,
+        "rna_biology": 0.5
+      },
+      "pred_tune_coeff_rowcorr": 0.5312144847929607,
+      "ridge_scale": 20000.0,
+      "source_names": [
+        "alphagenome97_raw",
+        "esmc_prior770_raw",
+        "rna_biology",
+        "joung_ppr_src",
+        "interaction"
+      ],
+      "step01_family_screen_metric": 0.5312144847929607
+    },
+    "reference_reconstruction_max_absolute_error": 0.0,
+    "reference_reconstruction_split_errors": {
+      "fit": 0.0,
+      "hold_proxy": 0.0,
+      "tune": 0.0
+    },
+    "sha256": "8bb624d16fb7727f3997e241ce47868c20251844a54bc86504e64be0fbc39e7a",
+    "source_report": {
+      "extra": {
+        "alphagenome_ag98": {
+          "path": "experiments/inputs/biological_prior_rows/alphagenome/alphagenome_localized_ag98.npz",
+          "row_l2_normalized": true,
+          "sha256": "f00f53d47f95d285a3cc54d5aa1b045bef67dd14195609eaa616e6ee2dc60d40",
+          "shape": [
+            2057,
+            98
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              98
+            ],
+            "hold_proxy": [
+              273,
+              98
+            ],
+            "tune": [
+              357,
+              98
+            ]
+          }
+        },
+        "depmap_essentiality_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            3
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              3
+            ],
+            "hold_proxy": [
+              273,
+              3
+            ],
+            "tune": [
+              357,
+              3
+            ]
+          }
+        },
+        "dna_pentuplet_motif": {
+          "path": "experiments/inputs/biological_prior_rows/dna/motif_pentuplet_v2_pca256_full2057_perts_seed0.npz",
+          "row_l2_normalized": true,
+          "sha256": "7e6e2e732daf31972febb29359893777ed5c58bee13868205b29f6de371f53b9",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "dorothea_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            128
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "esm_protein": {
+          "path": "experiments/inputs/biological_prior_rows/esm/ESM.npz",
+          "row_l2_normalized": true,
+          "sha256": "f006f1d3433cdaef10ea7bf8d196e378d0273fc30dc7e16d51540164ed19e0b0",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "go_ag_esm_grn": {
+          "path": "experiments/inputs/biological_prior_rows/regulatory_functional/go_ag96_plus_esmc300_grn_ripple_pca128_perts__aligned_2057.npz",
+          "row_l2_normalized": true,
+          "sha256": "d5a8538f3688358038da1cc1b3a23eae1053a0454a5d33a5a56647ae2f74f46e",
+          "shape": [
+            2057,
+            128
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "go_tfidf": {
+          "path": "experiments/inputs/biological_prior_rows/go/GO_TFIDF.npz",
+          "row_l2_normalized": true,
+          "sha256": "7a6136f6b92b454efbdd6ad5b438ed901fa04bd3ddb4669cb97561293ba9452b",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "jaspar_hocomoco": {
+          "path": "experiments/inputs/biological_prior_rows/regulatory_functional/jaspar_hocomoco_combined_2057_pca256.npz",
+          "row_l2_normalized": true,
+          "sha256": "2086dd44c017c6799438bc9bf085824bc71c7ca9a7f6a8fed0b882d069f90f4a",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "motif_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            128
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "pathway_hallmark_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            50
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              50
+            ],
+            "hold_proxy": [
+              273,
+              50
+            ],
+            "tune": [
+              357,
+              50
+            ]
+          }
+        },
+        "pathways_highres": {
+          "path": "experiments/inputs/biological_prior_rows/regulatory_functional/pathways_highres_v542c_perts.npz",
+          "row_l2_normalized": true,
+          "sha256": "f79dc6a3aa51c58c13279ac09f90997969cb4aa184420516ca6aff0f8ffa9886",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "ppi_spectral_rescue": {
+          "path": "experiments/inputs/biological_prior_rows/ppi/ppi_spectral_zero_degree_rescue_surface_dim256_seed0.npz",
+          "row_l2_normalized": true,
+          "sha256": "74caab5ff1ba5f2455565eec119698c8d90957120d345ccbc3271a9c55d95074",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "protein_domains": {
+          "path": "experiments/inputs/biological_prior_rows/regulatory_functional/protein_domains_v542c_perts.npz",
+          "row_l2_normalized": true,
+          "sha256": "e4664d704807b7c69ebcbefe4f064911d0e184c16441bbed3867ee90a7e8fbcb",
+          "shape": [
+            2057,
+            512
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              512
+            ],
+            "hold_proxy": [
+              273,
+              512
+            ],
+            "tune": [
+              357,
+              512
+            ]
+          }
+        },
+        "ptm_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            128
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "regulatory_hocomoco_union": {
+          "path": "experiments/inputs/biological_prior_rows/regulatory_functional/regulatory_explicit_hocomoco_union_2057_pca256.npz",
+          "row_l2_normalized": true,
+          "sha256": "b9ecfd8fe72a72ac0232609e8716e070b8c68636c0dae13018c407adcd8d1e05",
+          "shape": [
+            2057,
+            256
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          }
+        },
+        "rna_biology": {
+          "path": "experiments/inputs/biological_prior_rows/rna/rna_biology_local_rescued_2057_pca128.npz",
+          "row_l2_normalized": true,
+          "sha256": "cfa959d0bfda7e60826a3bd71fdcffe24770beb8c2e856f144ba4a38d3eab648",
+          "shape": [
+            2057,
+            128
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "subcellular_v1597": {
+          "path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+          "row_l2_normalized": false,
+          "sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75",
+          "shape": [
+            2057,
+            21
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              21
+            ],
+            "hold_proxy": [
+              273,
+              21
+            ],
+            "tune": [
+              357,
+              21
+            ]
+          }
+        },
+        "tissue_expression": {
+          "path": "experiments/inputs/biological_prior_rows/tissue/tissue_expression_local_2057_pca64.npz",
+          "row_l2_normalized": true,
+          "sha256": "9df5b961f43f952902f2c382c80096ba278cd6ca24fb3ca072ef3a80233f6950",
+          "shape": [
+            2057,
+            64
+          ],
+          "split_shapes": {
+            "fit": [
+              1427,
+              64
+            ],
+            "hold_proxy": [
+              273,
+              64
+            ],
+            "tune": [
+              357,
+              64
+            ]
+          }
+        }
+      },
+      "fixed": {
+        "fixed_sources": {
+          "corum": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          },
+          "ppi_spectral": {
+            "fit": [
+              1427,
+              128
+            ],
+            "hold_proxy": [
+              273,
+              128
+            ],
+            "tune": [
+              357,
+              128
+            ]
+          }
+        },
+        "fixed_sources_path": "experiments/inputs/biological_prior_rows/V1597_COMPRESSED_PRIOR_ROWS.npz",
+        "fixed_sources_sha256": "867d6c1749414a41857bdc0953273926358876e7bff40b3bf07e9809625d5c75"
+      },
+      "graph": {
+        "grn_ppr_snk": {
+          "path": "experiments/inputs/biological_prior_rows/mechanistic/v1880/fusion_donor_faithful_mixed/grn_ppr_snk__completed_2057.npz",
+          "raw_stats": {
+            "nonzero_fraction": 0.9998860597958191,
+            "row_norm_cv": 0.4208572796845733,
+            "row_norm_mean": 0.10008349269628525,
+            "total_variance": 0.011254696175456047
+          },
+          "row_l2_normalized": true,
+          "sha256": "612132d84f2348d0d790ec4361d9bf32069857cfd01b434f7fa8a1a18a51c449",
+          "shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          },
+          "used_stats": {
+            "nonzero_fraction": 0.9999525249149247,
+            "row_norm_cv": 4.899709793448892e-08,
+            "row_norm_mean": 1.0,
+            "total_variance": 0.9534502625465393
+          }
+        },
+        "grn_ppr_src": {
+          "path": "experiments/inputs/biological_prior_rows/mechanistic/v1880/fusion_donor_faithful_mixed/grn_ppr_src__completed_2057.npz",
+          "raw_stats": {
+            "nonzero_fraction": 0.9999563229217306,
+            "row_norm_cv": 0.41941116052252403,
+            "row_norm_mean": 0.0556955561041832,
+            "total_variance": 0.003646909026429057
+          },
+          "row_l2_normalized": true,
+          "sha256": "d578135219d1398f84517466e53253d288048ebb812371c22f4f4d4259d21b8e",
+          "shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          },
+          "used_stats": {
+            "nonzero_fraction": 0.999996201993194,
+            "row_norm_cv": 4.114111007424981e-08,
+            "row_norm_mean": 1.0,
+            "total_variance": 0.9993695020675659
+          }
+        },
+        "grn_ripple": {
+          "path": "experiments/inputs/biological_prior_rows/mechanistic/v1880/fusion_donor_faithful_mixed/grn_ripple__completed_2057.npz",
+          "raw_stats": {
+            "nonzero_fraction": 0.41223945673310647,
+            "row_norm_cv": 0.8432632040348219,
+            "row_norm_mean": 0.04788229614496231,
+            "total_variance": 0.003873644396662712
+          },
+          "row_l2_normalized": false,
+          "sha256": "01595c6a141efd9eba37bcfc67cc275b9d4ff0ad82acc414ff09c22a26f5c3e0",
+          "shapes": {
+            "fit": [
+              1427,
+              256
+            ],
+            "hold_proxy": [
+              273,
+              256
+            ],
+            "tune": [
+              357,
+              256
+            ]
+          },
+          "used_stats": {
+            "nonzero_fraction": 0.41223945673310647,
+            "row_norm_cv": 0.8432632040348219,
+            "row_norm_mean": 0.04788229614496231,
+            "total_variance": 0.003873644396662712
+          }
+        }
+      },
+      "interaction": {
+        "input_shapes": {
+          "fit": [
+            1427,
+            12360
+          ],
+          "hold_proxy": [
+            273,
+            12360
+          ],
+          "tune": [
+            357,
+            12360
+          ]
+        },
+        "output_shapes": {
+          "fit": [
+            1427,
+            256
+          ],
+          "hold_proxy": [
+            273,
+            256
+          ],
+          "tune": [
+            357,
+            256
+          ]
+        },
+        "pca_seed": 0,
+        "rank": 256,
+        "singular_value_max": 348.45977783203125,
+        "singular_value_min": 75.47185516357422,
+        "source_path": "experiments/inputs/biological_prior_rows/ppi/interaction_explicit_union_2057_raw.npz",
+        "source_sha256": "f9f7c6c0065b464b8d9e927690bea115a0f764cf668d276de8fbbb5b2f37aba1"
+      },
+      "regulatory_no_corum": {
+        "input_shapes": {
+          "fit": [
+            1427,
+            3687
+          ],
+          "hold_proxy": [
+            273,
+            3687
+          ],
+          "tune": [
+            357,
+            3687
+          ]
+        },
+        "output_shapes": {
+          "fit": [
+            1427,
+            512
+          ],
+          "hold_proxy": [
+            273,
+            512
+          ],
+          "tune": [
+            357,
+            512
+          ]
+        },
+        "pca_seed": 0,
+        "rank": 512,
+        "singular_value_max": 123.91609191894531,
+        "singular_value_min": 43.555965423583984,
+        "source_paths": [
+          {
+            "path": "experiments/v1586_v542c_coverage_recovery/checkpoints/rebuilt_v542c/gene_family_functional_class_v542c_perts.npz",
+            "sha256": "60366b5a192c8f10f6e0c77dbfb4eb11e8666aa6096f5f451ac576b1b260186f"
+          },
+          {
+            "path": "experiments/v1586_v542c_coverage_recovery/checkpoints/rebuilt_v542c/protein_domains_v542c_perts.npz",
+            "sha256": "e4664d704807b7c69ebcbefe4f064911d0e184c16441bbed3867ee90a7e8fbcb"
+          },
+          {
+            "path": "experiments/v1586_v542c_coverage_recovery/checkpoints/rebuilt_v542c/subcellular_localization_v542c_perts.npz",
+            "sha256": "e6832b38555a5362b4869ede0b1c5066dc534d49094057cc5fab9fadfb13267c"
+          },
+          {
+            "path": "SOTA/FINAL/inputs/cache/priors/pathway_hallmark_multihot_perts.npz",
+            "sha256": "1838a6867114692af87bded7d062ba74468b5110dd2c0af59558b94f7f804f03"
+          }
+        ]
+      }
+    }
+  },
+  "paired_rows": "experiments/v1948_direct_mil_fit_only_completion/diagnostics/PERTURBATION_PAIRED_ROWS.npz",
+  "paired_rows_sha256": "9c49aa0045788e7b6aed7d35ca7dc5d2a1f883eb688b1bb199a6738c9e5be31c",
+  "primary_log": "experiments/v1948_direct_mil_fit_only_completion/logs/fit_only_completion.log",
+  "results": "experiments/v1948_direct_mil_fit_only_completion/diagnostics/FIT_ONLY_COMPLETION_RESULTS.json",
+  "results_sha256": "eddfa627011f34f07ef97b31c2f53180c86a66a68b29afa49a5e0463503f4e3d",
+  "script": "experiments/v1948_direct_mil_fit_only_completion/scripts/run_fit_only_completion.py",
+  "script_sha256": "d20eb2d2f5d23926fa2a464eddcccf6c5e6e1915a20b4054be1107b8107be500",
+  "specification": "experiments/v1948_direct_mil_fit_only_completion/specs/fit_only_completion.yaml",
+  "specification_sha256": "1ff55eaaadc9ecb2a802965efea7a71e77cb217d86ac04f3f992335a71d0ef96",
+  "status": "completed"
+}

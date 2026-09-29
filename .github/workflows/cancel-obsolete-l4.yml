@@ -1,0 +1,25 @@
+name: Cancel Obsolete L4 Runs
+
+on:
+  push:
+    branches:
+      - paper/l4-full-residency-opt
+    paths:
+      - ".github/workflows/cancel-obsolete-l4.yml"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel obsolete baseline runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X POST "repos/$REPO/actions/runs/35710691291/force-cancel" || gh api -X POST "repos/$REPO/actions/runs/35710691291/cancel" || true
+          gh api -X POST "repos/$REPO/actions/runs/35708392747/force-cancel" || gh api -X POST "repos/$REPO/actions/runs/35708392747/cancel" || true
+          gh api -X POST "repos/$REPO/actions/runs/35708388101/cancel" || true

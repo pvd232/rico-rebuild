@@ -1,0 +1,33 @@
+name: Direct MIL unified identity sources
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-identity-sources.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  sources:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay exact selected baseline and build source-owned inputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_assets --out "$OUT"
+      - name: Publish verified source assets
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_identity_assets.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

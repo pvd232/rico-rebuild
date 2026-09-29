@@ -1,0 +1,40 @@
+name: Direct MIL teacher input normalization probe
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-teacher-normalization-probe.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  normalization:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Require exact current teacher replay then swap FIT normalization only
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_normalization_probe prepare --out "$OUT"
+      - name: Train matched canonical students and freeze TUNE comparison
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_normalization_probe students --out "$OUT"
+      - name: Report each HOLD arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_normalization_probe evaluate --out "$OUT"
+      - name: Replay students in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_normalization_probe verify --out "$OUT"
+      - name: Pin verified teacher-input results
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_teacher_normalization_probe.py reports/direct_mil_gap/TEACHER_CONTRACT_NOTES.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

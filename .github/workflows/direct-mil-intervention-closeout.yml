@@ -1,0 +1,42 @@
+name: Verify and close out saved intervention comparison
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-intervention-closeout.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intervention-closeout:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/intervention_panel/36191366962-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Validate dedicated runner
+        run: /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"'
+      - name: Diagnose no-op numerical differences and finish saved comparison
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_intervention_closeout --out "$OUT"
+      - name: Independently replay selected checkpoints
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_intervention_panel --out "$OUT" --chunk-size 32 --verify
+      - name: Preserve sources and publish verified results
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_intervention_model.py src/rico/experiments/direct_mil_intervention_panel.py src/rico/experiments/direct_mil_intervention_closeout.py "$OUT/code/"
+          cp .github/workflows/direct-mil-intervention-panel.yml .github/workflows/direct-mil-intervention-closeout.yml reports/direct_mil_intervention_model_review_2026-09-25.md reports/direct_mil_intervention_panel_review_2026-09-25.md reports/direct_mil_intervention_closeout_review_2026-09-25.md reports/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intervention-closeout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

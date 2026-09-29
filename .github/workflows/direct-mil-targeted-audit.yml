@@ -1,0 +1,43 @@
+name: Direct MIL Targeted Architecture Audit
+
+on:
+  push:
+    branches: [experiment/direct-mil-targeted-audit-20260925]
+    paths:
+      - src/rico/experiments/direct_mil_targeted_audit.py
+      - .github/workflows/direct-mil-targeted-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Baseline and two matched objective tests
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u \
+            -m rico.experiments.direct_mil_targeted_audit \
+            --freeze configs/frozen_direct_mil_1500_clean_2026-09-25.json \
+            --out "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Upload compact diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-mil-targeted-audit-${{ github.run_id }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/${{ github.run_id }}-${{ github.run_attempt }}/*.json
+          if-no-files-found: warn

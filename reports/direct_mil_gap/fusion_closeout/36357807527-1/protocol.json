@@ -1,0 +1,38 @@
+{
+  "AdamW_state": "reset identically in both arms",
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_selected_parent": "shared_fixed_s123460",
+  "TUNE_used_for_selection_only": true,
+  "checkpoints": [
+    2,
+    4,
+    8
+  ],
+  "common_identity": "Learned fusion256 + same physicalPPI32; all consumer features regenerate from this version",
+  "encoder_lr": 1e-05,
+  "fixed": "Source content, PPI32, response basis/values/decoder, controls/ctrl19/gene shift, scorer, and teacher weights",
+  "github_run_id": "36357807527",
+  "modes": {
+    "heads_only": 0.0,
+    "joint_fusion": 1e-05
+  },
+  "no_teacher_weight_update": true,
+  "no_value_head": true,
+  "objective": "Current coefficient MSE +0.2 correlation loss + teacher cosine loss; metric cosine drift0.05; fusion representation drift0.1",
+  "parent_HOLD": 0.5742337922744585,
+  "parent_TUNE": 0.34667748777785345,
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "d05d22f2d6d64486b8bfcf0996d229236ac995fe29624188133120e0157f7ea8",
+    "workspace": "rico_rebuild"
+  },
+  "source_commit": "410a70e1ae821c1d8096efe52b1d6927e0ebcb73",
+  "source_identifier_corrections_pending": true,
+  "student_and_metric_lr": 0.0001,
+  "teacher_keys": "Refresh at every epoch and every evaluated checkpoint; final saved keys derive from final identity and frozen privileged teacher"
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "rico.direct_mil.targeted_seed_identity_freeze.v1",
+  "status": "FROZEN_EXPERIMENTAL_CANDIDATE",
+  "configuration": "graph_identity_0.1",
+  "arm": "graph",
+  "identity_weight": 0.1,
+  "canonical_seed": 123460,
+  "epochs": 8,
+  "selected_on": "Mean TUNE over student seeds 123460,123461,123462 before HOLD scoring",
+  "checkpoint": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "caa5ec31d869c2283402439f7e9f5679dbcbe301a7d27381723b97efa029a941",
+    "path": "experiments/direct_mil_press_graph/36155519741/selected.pt",
+    "sha256": "3d5f715e8a07376af84b22f2eab0f0aaed4c7ffef4301bf91025e73deca6c6ae"
+  },
+  "result_snapshot": {
+    "kind": "gcs",
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "prefix": "viper",
+    "owner": "pvd232",
+    "workspace": "rico_rebuild",
+    "revision": "caa5ec31d869c2283402439f7e9f5679dbcbe301a7d27381723b97efa029a941"
+  },
+  "input_receipt": "reports/direct_mil_targeted_inputs.ref.json",
+  "prior_control_snapshot_receipt": "reports/direct_mil_new_l4_verification.ref.json",
+  "source_commit": "6240fc70898371d9da6ab8f945e273dd2c5d9092",
+  "implementation": "rico.experiments.direct_mil_seed_identity_panel",
+  "inference": {
+    "all_fit_donors": true,
+    "family_weight": 4,
+    "temperature": 0.2
+  },
+  "teacher_and_upstream_fixed": true,
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "canonical_metrics": {
+    "tune_PearsonDelta": 0.34884474169544943,
+    "hold_PearsonDelta": 0.5726106193062206
+  },
+  "mean_metrics": {
+    "tune_PearsonDelta": 0.34880736088996467,
+    "hold_PearsonDelta": 0.5708570996735904
+  },
+  "verification": {
+    "github_sha": "6240fc70898371d9da6ab8f945e273dd2c5d9092",
+    "host": "mantra-rico-l4-regular-2",
+    "max_absolute_errors": {
+      "hold_coefficients": 0,
+      "hold_gene_delta": 0,
+      "tune_coefficients": 0,
+      "tune_gene_delta": 0
+    },
+    "prediction_tolerance": 0.000001,
+    "run_id": "36155519741",
+    "selected_checkpoint_sha256": "3d5f715e8a07376af84b22f2eab0f0aaed4c7ffef4301bf91025e73deca6c6ae",
+    "verified": true
+  },
+  "production_promotion": {
+    "promoted": false,
+    "decision": "After HOLD evaluation, do not promote because HOLD regressed in all three paired seeds; production freeze unchanged.",
+    "selection_disclosure": "Experimental selection obeyed the predeclared TUNE-only rule. This non-promotion decision uses the subsequent HOLD result and is not described as TUNE-only model selection."
+  }
+}

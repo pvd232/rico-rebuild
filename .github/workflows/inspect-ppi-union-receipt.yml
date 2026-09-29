@@ -1,0 +1,30 @@
+name: Inspect PPI Union Receipt
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inspect-ppi-union-receipt.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Inspect receipt
+        shell: bash
+        run: |
+          set -euxo pipefail
+          for f in /home/machina/rico/.viper/runtime/*build_ppi_union.result.json; do
+            echo "=== $f ==="
+            cat "$f"
+            break
+          done

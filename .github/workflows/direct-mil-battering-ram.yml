@@ -1,0 +1,309 @@
+name: Direct MIL Battering Ram Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-battering-ram.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Verify exact live input contracts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico
+          sha256sum             "$ROOT/inputs/regenerated/split_identity.npz"             "$ROOT/inputs/regenerated/coefficient_targets.npz"             "$ROOT/inputs/regenerated/global_control_scoring_truth.npz"
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import numpy as np
+
+          root=Path("/home/machina/rico")
+          split=root/"inputs/regenerated/split_identity.npz"
+          coeff=root/"inputs/regenerated/coefficient_targets.npz"
+          print("BYTE_IDENTICAL_SPLIT_COEFF", split.read_bytes()==coeff.read_bytes())
+
+          def arrstats(name, x):
+              x=np.asarray(x)
+              if np.issubdtype(x.dtype, np.number):
+                  finite=np.isfinite(x)
+                  vals=x[finite]
+                  print("STAT", name, "shape", x.shape, "dtype", x.dtype,
+                        "finite", int(finite.sum()), "size", x.size,
+                        "mean", float(vals.mean()) if vals.size else None,
+                        "std", float(vals.std()) if vals.size else None,
+                        "min", float(vals.min()) if vals.size else None,
+                        "max", float(vals.max()) if vals.size else None)
+
+          with np.load(coeff,allow_pickle=False) as z:
+              print("COEFF_KEYS", z.files)
+              for key in ("coefficient_targets_fit","coefficient_targets_tune",
+                          "matched_delta_fit","matched_delta_tune",
+                          "gene_shift_fit","gene_shift_tune","response_decoder"):
+                  arrstats(key,z[key])
+              cfit=np.asarray(z["coefficient_targets_fit"],dtype=np.float32)
+              ctune=np.asarray(z["coefficient_targets_tune"],dtype=np.float32)
+              dec=np.asarray(z["response_decoder"],dtype=np.float32)
+              mfit=np.asarray(z["matched_delta_fit"],dtype=np.float32)
+              mtune=np.asarray(z["matched_delta_tune"],dtype=np.float32)
+              sf=np.asarray(z["gene_shift_fit"],dtype=np.float32)
+              st=np.asarray(z["gene_shift_tune"],dtype=np.float32)
+              def pd(pred,truth):
+                  p=pred-pred.mean(1,keepdims=True); t=truth-truth.mean(1,keepdims=True)
+                  den=np.linalg.norm(p,axis=1)*np.linalg.norm(t,axis=1)
+                  return float(np.mean(np.sum(p*t,axis=1)/np.maximum(den,1e-12)))
+              print("ORACLE_COEFF_DECODE_MATCHED_FIT",pd(cfit@dec.T,mfit))
+              print("ORACLE_COEFF_DECODE_MATCHED_TUNE",pd(ctune@dec.T,mtune))
+              print("ORACLE_COEFF_DECODE_GLOBALISH_FIT",pd(cfit@dec.T+sf,mfit+sf))
+              print("ORACLE_COEFF_DECODE_GLOBALISH_TUNE",pd(ctune@dec.T+st,mtune+st))
+          PY
+
+      - name: Extract exact historical model weights and reports
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          test -f "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-battering-historical
+          rm -rf "$OUT"
+          mkdir -p "$OUT/meta" "$OUT/extracted"
+
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          release_revision="51cb27990244f1f418e8b7cd11cd98672d18919a"
+          release_name="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/release/mantra_reinstantiation.json"
+          cache=Path("/home/machina/direct-mil-battering-historical/meta")
+          release_path=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=release_revision,filename=release_name,local_dir=cache,token=False))
+          release=json.loads(release_path.read_text())
+          fs=Path(hf_hub_download(repo_id=repo_id,repo_type="dataset",revision=str(release["control_revision"]),filename=f"{release['remote_prefix']}/control/FILESYSTEM_MANIFEST.jsonl.zst",local_dir=cache,token=False))
+          targets={
+            "step02_weights":"experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/checkpoints/weights/STEP02_MODEL_WEIGHTS.npz",
+            "step03_ridge":"experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/checkpoints/weights/STEP03_RIDGE_WEIGHTS.npz",
+            "result_report":"experiments/v1953_direct_mil_simplified_scorer_promotion/runs/simplified_scorer_full_stack_20260725T000500Z/step02_step03/diagnostics/STEP03_RESULT_REPORT.json",
+            "proto":"experiments/v1952_direct_mil_control_term_ablation/runs/control_ablation_seed_123460/checkpoints/transformed_training_memory/derived/mil_proto/mil_proto_identity_vectors.npz",
+          }
+          proc=subprocess.Popen(["zstdcat",str(fs)],stdout=subprocess.PIPE,text=True)
+          assert proc.stdout is not None
+          rows={}
+          prefix=targets["step02_weights"].rsplit("/",4)[0]
+          candidates=[]
+          for line in proc.stdout:
+              row=json.loads(line)
+              p=str(row.get("path",""))
+              for name,target in targets.items():
+                  if p==target:
+                      rows[name]=row
+              if ("v1953_direct_mil_simplified_scorer_promotion" in p and
+                  any(tok in p.lower() for tok in ("config","report","weight","proto","loss","metric"))):
+                  candidates.append(p)
+          if proc.wait()!=0: raise RuntimeError("manifest scan failed")
+          print("HISTORICAL_ROWS",json.dumps(rows,sort_keys=True))
+          print("HISTORICAL_CANDIDATES",json.dumps(candidates[:250],indent=2))
+          if set(rows)!=set(targets):
+              raise RuntimeError(f"missing historical targets {set(targets)-set(rows)}")
+          Path("/home/machina/direct-mil-battering-historical/rows.json").write_text(json.dumps(rows,indent=2,sort_keys=True))
+          members=[f"objects/sha256/{r['content_object_sha256'][:2]}/{r['content_object_sha256']}" for r in rows.values()]
+          Path("/home/machina/direct-mil-battering-historical/members.txt").write_text("\n".join(members)+"\n")
+          PY
+
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          mapfile -t MEMBERS < "$OUT/members.txt"
+          cat "${PARTS[@]}" | zstd -d -c | tar -xf - -C "$OUT/extracted" "${MEMBERS[@]}"
+
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import numpy as np
+          out=Path(os.environ["OUT"])
+          rows=json.loads((out/"rows.json").read_text())
+          for name,row in rows.items():
+              sha=row["content_object_sha256"]
+              p=out/"extracted"/"objects"/"sha256"/sha[:2]/sha
+              print("HIST_FILE",name,p,p.stat().st_size)
+              if p.suffix==".npz" or name in {"step02_weights","step03_ridge","proto"}:
+                  with np.load(p,allow_pickle=True) as z:
+                      print("HIST_NPZ_KEYS",name,z.files)
+                      for key in z.files:
+                          a=np.asarray(z[key])
+                          if np.issubdtype(a.dtype,np.number):
+                              print("HIST_ARRAY",name,key,"shape",a.shape,"dtype",a.dtype,
+                                    "mean",float(np.mean(a)),"std",float(np.std(a)),
+                                    "min",float(np.min(a)),"max",float(np.max(a)))
+                          else:
+                              print("HIST_ARRAY",name,key,"shape",a.shape,"dtype",a.dtype)
+              elif name=="result_report":
+                  print("HIST_REPORT",p.read_text(errors="replace")[:30000])
+          PY
+
+      - name: Audit live model geometry losses gradients and support
+        shell: bash
+        run: |
+          set -euxo pipefail
+          LIVE=/home/machina/rico-direct-mil-live
+          test -d "$LIVE/experiments/k562_direct_mil_live_stack"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" LIVE="$LIVE" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import os, json, math
+          import numpy as np
+          import torch
+          import torch.nn.functional as F
+
+          from rico.domain.direct_mil import (
+              COEFFICIENT_CORR_WEIGHT, IDENTITY_MSE_WEIGHT, DONOR_TEMPERATURE,
+              DirectMILStudent, direct_mil_logits, coefficient_readout,
+              load_checkpoint, load_prepared_arrays, row_correlation,
+          )
+          from rico.eval.metrics import pearson_delta
+
+          live=Path(os.environ["LIVE"])
+          exp=live/"experiments/k562_direct_mil_live_stack/runs"
+          variants={}
+          for variant in ("live_no_family_retrieval","live_unified_retrieval"):
+              roots=sorted((exp/variant).glob("*"))
+              roots=[p for p in roots if p.is_dir()]
+              if not roots: raise RuntimeError(f"no run for {variant}")
+              run=roots[-1]
+              prep=next(run.glob("artifacts/prepare_direct_mil/prepared_arrays/**/model_arrays.npz"))
+              modelp=next(run.glob("artifacts/train_direct_mil/model/**/accepted_student.pt"))
+              evalp=next(run.glob("artifacts/evaluate_direct_mil/evaluation_report/**/evaluation.json"))
+              variants[variant]=(run,prep,modelp,evalp)
+
+          run,prep,modelp,evalp=variants["live_unified_retrieval"]
+          arrays=load_prepared_arrays(prep)
+          device=torch.device("cuda")
+          payload,model=load_checkpoint(modelp,device)
+          print("LIVE_CHECKPOINT",json.dumps({k:v for k,v in payload.items() if k!="state_dict"},default=str,sort_keys=True))
+          for name,p in model.named_parameters():
+              print("WEIGHT",name,"shape",tuple(p.shape),"norm",float(p.detach().norm().cpu()),
+                    "mean",float(p.detach().mean().cpu()),"std",float(p.detach().std().cpu()))
+
+          print("LIVE_ARRAY_SHAPES",
+                {s:arrays.student_feature[s].shape for s in ("fit","tune","hold")},
+                {s:arrays.family_score[s].shape for s in ("fit","tune","hold")},
+                arrays.teacher_fit.shape,arrays.coefficient_fit.shape,arrays.coefficient_memory.shape,arrays.decoder.shape)
+          print("STUDENT_EQUALS_FAMILY",
+                {s:bool(np.array_equal(arrays.student_feature[s],arrays.family_score[s])) for s in ("fit","tune","hold")})
+          print("TEACHER_ROW_NORM",float(np.min(np.linalg.norm(arrays.teacher_fit,axis=1))),
+                float(np.mean(np.linalg.norm(arrays.teacher_fit,axis=1))),
+                float(np.max(np.linalg.norm(arrays.teacher_fit,axis=1))))
+          def rowcorr_np(a,b):
+              aa=a-a.mean(1,keepdims=True); bb=b-b.mean(1,keepdims=True)
+              return np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-12)
+          rc=rowcorr_np(arrays.coefficient_memory,arrays.coefficient_fit)
+          print("MEMORY_VS_TARGET_ROWCORR",float(rc.mean()),float(np.median(rc)),float(rc.min()),float(rc.max()))
+          print("MEMORY_DELTA_RMSE",float(np.sqrt(np.mean((arrays.coefficient_memory-arrays.coefficient_fit)**2))))
+
+          sf=torch.as_tensor(arrays.student_feature["fit"],dtype=torch.float32,device=device)
+          fam=torch.as_tensor(arrays.family_score["fit"],dtype=torch.float32,device=device)
+          teacher=torch.as_tensor(arrays.teacher_fit,dtype=torch.float32,device=device)
+          memory=torch.as_tensor(arrays.coefficient_memory,dtype=torch.float32,device=device)
+          target=torch.as_tensor(arrays.coefficient_fit,dtype=torch.float32,device=device)
+
+          idx=torch.arange(min(128,sf.shape[0]),device=device)
+          ident=model(sf[idx])
+          router_logits=model.weight(model.body(sf[idx]))
+          router=torch.softmax(router_logits,dim=1)
+          print("ROUTER", "shape",tuple(router.shape),"unique",torch.unique(router.detach().cpu()).tolist()[:10],
+                "min",float(router.min()),"max",float(router.max()),"std",float(router.std()))
+
+          logits=direct_mil_logits(ident,teacher,fam[idx],fam,family_weight=12.0,self_donor_index=idx)
+          pred=coefficient_readout(logits,memory)
+          mse=F.mse_loss(pred,target[idx])
+          corr=1.0-row_correlation(pred,target[idx]).mean()
+          idmse=F.mse_loss(ident,teacher[idx])
+          print("LOSS_COMPONENTS",{"mse":float(mse),"corr_raw":float(corr),
+                "corr_weighted":float(COEFFICIENT_CORR_WEIGHT*corr),
+                "identity_mse":float(idmse),
+                "identity_weighted":float(IDENTITY_MSE_WEIGHT*idmse),
+                "total":float(mse+COEFFICIENT_CORR_WEIGHT*corr+IDENTITY_MSE_WEIGHT*idmse)})
+
+          for label,loss in (
+              ("coefficient_mse",mse),
+              ("coefficient_corr",COEFFICIENT_CORR_WEIGHT*corr),
+              ("identity",IDENTITY_MSE_WEIGHT*idmse),
+          ):
+              model.zero_grad(set_to_none=True)
+              loss.backward(retain_graph=True)
+              total=0.0
+              for name,p in model.named_parameters():
+                  g=0.0 if p.grad is None else float(p.grad.detach().norm().cpu())
+                  total+=g*g
+                  print("GRAD",label,name,g)
+              print("GRAD_TOTAL",label,math.sqrt(total))
+
+          def support_stats(logits,name):
+              probs=torch.softmax(logits,dim=1)
+              finite=torch.where(torch.isfinite(probs),probs,torch.zeros_like(probs))
+              ent=-(finite*torch.log(finite.clamp_min(1e-30))).sum(1)
+              eff=torch.exp(ent)
+              vals,_=torch.sort(finite,dim=1,descending=True)
+              print("SUPPORT",name,
+                    "entropy_mean",float(ent.mean().cpu()),
+                    "effective_mean",float(eff.mean().cpu()),
+                    "effective_median",float(eff.median().cpu()),
+                    "top1",float(vals[:,:1].sum(1).mean().cpu()),
+                    "top4",float(vals[:,:4].sum(1).mean().cpu()),
+                    "top16",float(vals[:,:16].sum(1).mean().cpu()),
+                    "top64",float(vals[:,:64].sum(1).mean().cpu()))
+          ident_all=model(torch.as_tensor(arrays.student_feature["hold"],dtype=torch.float32,device=device))
+          fam_hold=torch.as_tensor(arrays.family_score["hold"],dtype=torch.float32,device=device)
+          id_logits=direct_mil_logits(ident_all,teacher,fam_hold,fam,family_weight=0.0)
+          fam_logits=direct_mil_logits(torch.zeros_like(ident_all)+1e-6,teacher,fam_hold,fam,family_weight=12.0)
+          full_logits=direct_mil_logits(ident_all,teacher,fam_hold,fam,family_weight=12.0)
+          support_stats(id_logits,"identity_only_hold")
+          support_stats(fam_logits,"family_plus_constant_identity_hold")
+          support_stats(full_logits,"unified_hold")
+          print("LOGIT_SCALE",
+                "identity_std",float((id_logits).std().cpu()),
+                "family_increment_std",float((full_logits-id_logits).std().cpu()),
+                "full_std",float(full_logits.std().cpu()))
+
+          for variant,(run,prep,modelp,evalp) in variants.items():
+              a=load_prepared_arrays(prep)
+              _,m=load_checkpoint(modelp,device)
+              with torch.no_grad():
+                  for split in ("fit","tune","hold"):
+                      stu=torch.as_tensor(a.student_feature[split],dtype=torch.float32,device=device)
+                      famq=torch.as_tensor(a.family_score[split],dtype=torch.float32,device=device)
+                      famd=torch.as_tensor(a.family_score["fit"],dtype=torch.float32,device=device)
+                      teach=torch.as_tensor(a.teacher_fit,dtype=torch.float32,device=device)
+                      mem=torch.as_tensor(a.coefficient_memory,dtype=torch.float32,device=device)
+                      ids=m(stu)
+                      selfidx=torch.arange(ids.shape[0],device=device) if split=="fit" else None
+                      lg=direct_mil_logits(ids,teach,famq,famd,family_weight=12.0,self_donor_index=selfidx)
+                      cp=coefficient_readout(lg,mem).cpu().numpy()
+                      if split=="fit": truth=a.coefficient_fit
+                      elif split=="tune": truth=a.coefficient_tune
+                      else: truth=None
+                      if truth is not None:
+                          print("MODEL_COEFF",variant,split,"rowcorr",float(rowcorr_np(cp,truth).mean()),
+                                "rmse",float(np.sqrt(np.mean((cp-truth)**2))))
+              print("EVAL_REPORT",variant,evalp.read_text())
+
+          # Pure retrieval ceilings using the live teacher itself as the query on FIT.
+          q=teacher
+          selfidx=torch.arange(q.shape[0],device=device)
+          for fw in (0.0,12.0):
+              lg=direct_mil_logits(q,teacher,fam,fam,family_weight=fw,self_donor_index=selfidx)
+              cp=coefficient_readout(lg,memory).cpu().numpy()
+              print("TEACHER_LOO",fw,"coeff_rowcorr",float(rowcorr_np(cp,arrays.coefficient_fit).mean()),
+                    "rmse",float(np.sqrt(np.mean((cp-arrays.coefficient_fit)**2))))
+          PY

@@ -1,0 +1,56 @@
+name: Direct MIL full-context original spectral graph operator
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-full-context-legacy-graph.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  graph:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_full_context_legacy_graph/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Exact replay of clean common-identity reference
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph prepare --out "$OUT"
+      - name: Expanded spectral candidate universe with original top4 rule
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph build --out "$OUT"
+      - name: Original learned spectral graph operator checkpoints8 and16
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph train --out "$OUT" | tee "$OUT/training.log"
+      - name: Report HOLD for every frozen arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph evaluate --out "$OUT"
+      - name: Fresh-process learned graph and student replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph verify --out "$OUT"
+      - name: Publish verified model graph and source artifacts
+        run: |
+          cp src/rico/experiments/direct_mil_full_support_knn.py src/rico/experiments/direct_mil_full_context_legacy_graph.py "$OUT/code/"
+          cp .github/workflows/direct-mil-full-context-legacy-graph.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-context-legacy-graph-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/results.json
+            ${{ env.OUT }}/protocol.json
+            ${{ env.OUT }}/baseline_replay.json
+            ${{ env.OUT }}/tune_freeze.json
+            ${{ env.OUT }}/graph/*.json
+            ${{ env.OUT }}/runner_verification.json
+            ${{ env.OUT }}/cloud_results.ref.json
+          if-no-files-found: warn

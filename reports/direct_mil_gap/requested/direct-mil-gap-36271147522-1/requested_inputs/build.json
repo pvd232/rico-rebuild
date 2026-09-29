@@ -1,0 +1,112 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_response_truth_access_before_freeze": false,
+  "classification": "Historical builder method on current pinned biological arrays; not the selected historical 144+32 bytes",
+  "contract": "Seven-block grouped ridge then FIT predicted-coefficient PCA64; separate physical-PPI PCA112",
+  "descriptor_sha256": "0829187067cfc413bd9621a64a7612c4a9407f49ea38539a76c28f60195f8f36",
+  "differences_from_archived_inputs": [
+    "Current regenerated priors and corrected physical PPI",
+    "Current repaired PPI+Joung diffusion without response-supervised historical completion",
+    "Current FIT coefficient target geometry"
+  ],
+  "github_run_id": "36271147522",
+  "interaction_append_rank": 112,
+  "interaction_family_rank": 256,
+  "pca_niter": 2,
+  "pca_seed": 0,
+  "penalties": {
+    "corum": 1.0,
+    "interaction": 1.0,
+    "joung_ppr_snk": 1.0,
+    "joung_ppr_src": 1.0,
+    "joung_ripple": 1.0,
+    "ppi_spectral": 0.25,
+    "regulatory_no_corum": 1.0
+  },
+  "regulatory_rank": 512,
+  "response_target_sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+  "ridge_scale": 10000.0,
+  "source_commit": "ddc9dcafe6f64954beb6c9c25cec11f52e4fd1c8",
+  "source_widths": {
+    "corum": 128,
+    "interaction": 256,
+    "joung_ppr_snk": 256,
+    "joung_ppr_src": 256,
+    "joung_ripple": 256,
+    "ppi_spectral": 128,
+    "regulatory_no_corum": 512
+  },
+  "sources": {
+    "corrected/ppi_spectral.npz": {
+      "sha256": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "shape": [
+        2057,
+        128
+      ]
+    },
+    "corrected/ppi_union.npz": {
+      "sha256": "85094d32b03228ec3c39e141b420009343f0cd8e76c7ec80d87981c6197105cc",
+      "shape": [
+        2057,
+        12360
+      ]
+    },
+    "grn/ppi_joung_ripple.npz": {
+      "sha256": "1885b4fe72e36ca15d2014fde3c77ea666aec4006e4c569d90d1ee915b7c57a8",
+      "shape": [
+        2057,
+        256
+      ]
+    },
+    "grn/ppi_joung_sink.npz": {
+      "sha256": "77d057b6be861ea589d6dec28e816db198953a5caa1e44ee224e3ea760533054",
+      "shape": [
+        2057,
+        256
+      ]
+    },
+    "grn/ppi_joung_src.npz": {
+      "sha256": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "shape": [
+        2057,
+        256
+      ]
+    },
+    "priors/corum.npz": {
+      "sha256": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab",
+      "shape": [
+        2057,
+        128
+      ]
+    },
+    "priors/gene_family.npz": {
+      "sha256": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6",
+      "shape": [
+        2057,
+        8810
+      ]
+    },
+    "priors/pathway_hallmark.npz": {
+      "sha256": "90b3d593bf251924b6274b23a69176971db7f57937aba86a3f33869678c9d8f8",
+      "shape": [
+        2057,
+        50
+      ]
+    },
+    "priors/protein_domains.npz": {
+      "sha256": "4e40456335d741e8609daa8f8a4f0109c9b616c4ba8e53099c5ba857ca17b334",
+      "shape": [
+        2057,
+        512
+      ]
+    },
+    "priors/subcellular.npz": {
+      "sha256": "1b8657bc8ba22fd99135d2211cfbd6e292170e492bfd0a235b03dfe3f233d02f",
+      "shape": [
+        2057,
+        21
+      ]
+    }
+  },
+  "tune_coefficient_rowcorr": 0.5469981021677017
+}

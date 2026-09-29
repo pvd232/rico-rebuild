@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "name": "modern_historical_descriptor_rebuilt_teacher",
+  "status": "TUNE-selected experimental candidate; production defaults unchanged",
+  "selected": "descriptor_student_teacher10:none",
+  "canonical_seed": 123460,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "student_epoch": 16,
+  "teacher_epoch": 10,
+  "source_commit": "c024b25d2a92b511161f4e95361f19fe298a43d7",
+  "github_run_id": "36307344349",
+  "viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862",
+    "workspace": "rico_rebuild"
+  },
+  "cloud_all_files_verified": true,
+  "population_contract": "historical_treated_current_controls_v1",
+  "selection": {
+    "metric": "mean TUNE PD across three student seeds",
+    "decision_artifact": "experiments/direct_mil_press_graph/36307344349/tune_freeze.json",
+    "all_twelve_means": {
+      "current:calibration_no_routes": 0.364179308362873,
+      "current:calibration_routes16": 0.3637902846706261,
+      "current:none": 0.36456543117140344,
+      "current_teacher10:calibration_no_routes": 0.36405428025634007,
+      "current_teacher10:calibration_routes16": 0.3636161595258806,
+      "current_teacher10:none": 0.3652236617784345,
+      "descriptor_student:calibration_no_routes": 0.36273834305512986,
+      "descriptor_student:calibration_routes16": 0.3624402691595367,
+      "descriptor_student:none": 0.3644990114672384,
+      "descriptor_student_teacher10:calibration_no_routes": 0.3642366875743878,
+      "descriptor_student_teacher10:calibration_routes16": 0.3640113826216153,
+      "descriptor_student_teacher10:none": 0.3662014496671607
+    },
+    "HOLD_used": false
+  },
+  "metrics": {
+    "canonical_TUNE": 0.36710138238318596,
+    "canonical_HOLD": 0.5856209257676315,
+    "mean_TUNE": 0.3662014496671607,
+    "mean_HOLD": 0.5873194526369344,
+    "canonical_original_truth_HOLD": 0.5732351976312319,
+    "canonical_remaining_gap_to_historical": 0.022865508977086613
+  },
+  "architecture": {
+    "student": [
+      176,
+      256,
+      256,
+      128
+    ],
+    "student_descriptor": "modern five-block family144 + physical interaction PCA32",
+    "family_similarity": "current response-aligned four-source Family64, separate from student descriptor",
+    "teacher": "current teacher architecture rebuilt from restored FIT cells; epoch10"
+  },
+  "scorer": {
+    "temperature": 0.2,
+    "family_weight": 4.0,
+    "donors": 1427,
+    "FIT_self_donor_excluded": true
+  },
+  "loss": {
+    "coefficient_MSE_weight": 1.0,
+    "coefficient_correlation_loss_weight": 0.2,
+    "identity_cosine_loss_weight": 1.0
+  },
+  "readout": "response decoder plus frozen gene shift; no added Step03 calibration",
+  "control_branch": {
+    "reference": "configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json",
+    "cluster_predictor": "unchanged",
+    "ctrl19_control20": "unchanged",
+    "gene_shift_penalty": 10000.0,
+    "original_control_predictor_family_branch": "unchanged"
+  },
+  "inputs": {
+    "descriptor": {
+      "path": "experiments/direct_mil_press_graph/36307344349/descriptor.npz",
+      "sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70"
+    },
+    "family_similarity": {
+      "path": "experiments/direct_mil_press_graph/36307344349/family.npz",
+      "sha256": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8"
+    },
+    "response_targets": {
+      "path": "experiments/direct_mil_press_graph/36307344349/response_targets.npz",
+      "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "response64_bags": {
+      "path": "experiments/direct_mil_press_graph/36307344349/response64_bags.npz",
+      "sha256": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59"
+    },
+    "teacher": {
+      "path": "experiments/direct_mil_press_graph/36307344349/teacher10/teacher.pt",
+      "sha256": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534"
+    },
+    "teacher_keys": {
+      "path": "experiments/direct_mil_press_graph/36307344349/teacher10/keys.npz",
+      "sha256": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+    }
+  },
+  "source_builder": {
+    "run": "36305325761",
+    "viper": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "d140e59060ccf48b21023bd3315cf7e3d987b0ed9e131de4e2233782319c0018",
+      "workspace": "rico_rebuild"
+    },
+    "raw_receipts": "reports/direct_mil_gap/modern_sources/modern-descriptor-sources-36305325761-1/source_receipts.json"
+  },
+  "family_builder": {
+    "run": "36305782968",
+    "viper": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "5e683c9f8e97ccb00b8ee265e63c97c9b26fd91c02553f7907e64f7ed6d700c2",
+      "workspace": "rico_rebuild"
+    },
+    "source_blocks_sha256": "baaeeef391129e854d13146a5b0dc7481599829df026eb2fbd361dd5d6bbad9d",
+    "descriptor_sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+    "source_commit": "a3f0202a1f103ddbe57d69662a51ce4b0eb745d6"
+  },
+  "replay": {
+    "source_to_descriptor_max_abs_error": 0.0,
+    "student_max_abs_error": 0.0,
+    "readout_max_abs_error": 0.0
+  },
+  "legality": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_used_for_selection_only": true
+  },
+  "per_seed": {
+    "123460": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123460/model.pt",
+      "checkpoint_sha256": "16c12ff577a441f47a8fa82585f02f3bf9caef768081900d6988ae89f5156137",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123460_none/hold.npz",
+      "HOLD_prediction_sha256": "614ccf344733637367a48a40737072eb23a06c8ac9359c4b3df774bd0641a7fd",
+      "TUNE_PD": 0.36710138238318596,
+      "HOLD_PD": 0.5856209257676315,
+      "input_artifact_hashes": {
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+        "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+        "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+        "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+        "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+        "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+      },
+      "control_input_hashes": {
+        "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+        "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+        "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+      }
+    },
+    "123461": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123461/model.pt",
+      "checkpoint_sha256": "5d023240ab443390f28f1da85a081f502d143005d69b0787ff9201981f289499",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123461_none/hold.npz",
+      "HOLD_prediction_sha256": "f2861358ef2e329c3f9678a7895f784f2da099e679699d355a5688e9b4eb1466",
+      "TUNE_PD": 0.3657065327624626,
+      "HOLD_PD": 0.5880715746409574,
+      "input_artifact_hashes": {
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+        "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+        "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+        "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+        "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+        "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+      },
+      "control_input_hashes": {
+        "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+        "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+        "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+      }
+    },
+    "123462": {
+      "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123462/model.pt",
+      "checkpoint_sha256": "8eeb4a8398dae871abf8dad2e1ad3b2cbd02a00f629ecf6bce28397323d750b9",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123462_none/hold.npz",
+      "HOLD_prediction_sha256": "738ff18606a78bb37cc8650ebc8cadc56bf5168209870e0f481c3dd1cb0828bb",
+      "TUNE_PD": 0.3657964338558335,
+      "HOLD_PD": 0.5882658575022144,
+      "input_artifact_hashes": {
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+        "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+        "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+        "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+        "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+        "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+        "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+        "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+        "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+      },
+      "control_input_hashes": {
+        "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+        "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+        "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+      }
+    }
+  },
+  "limitations": [
+    "Does not recover the historical0.608486 endpoint",
+    "Wins TUNE but mean HOLD is below the original-modern-teacher reference",
+    "Fixed existing response panel/split, repeated experiments; no untouched final split",
+    "Raw AlphaGenome current-stack cache reused, API not rerun; modern inputs differ from historical source versions"
+  ]
+}

@@ -1,0 +1,133 @@
+name: Direct MIL Live Teacher Inventory
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-live-teacher-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Locate current teacher-source artifacts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico
+          for BASE in "$ROOT/inputs" "$ROOT/experiments"; do
+            echo "=== $BASE ==="
+            find "$BASE" -type f \(               -iname '*response*coordinate*.npz' -o               -iname '*matched*control*.npz' -o               -iname '*control*state*.npz' -o               -iname '*core83*.npz' -o               -iname '*response40*.npz' -o               -iname '*family*64*.npz' -o               -iname '*response*target*base*.npz'             \) -print 2>/dev/null | sort | tail -n 300
+          done
+
+      - name: Compare tracked and dynamic control geometry
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import os
+          import numpy as np
+
+          candidates=[
+              Path(os.environ["GITHUB_WORKSPACE"])/"inputs/control_state/control_state.npz",
+              Path("/home/machina/rico/inputs/control_state/control_state.npz"),
+          ]
+          for p in candidates:
+              if p.is_file():
+                  with np.load(p,allow_pickle=False) as z:
+                      print("TRACKED_CONTROL",p,z.files)
+                      for k in z.files:
+                          a=np.asarray(z[k])
+                          print("  ARRAY",k,a.shape,a.dtype)
+          roots=sorted(Path("/home/machina/rico/experiments/k562_response_reconstruction_from_control_bank/runs/canonical").glob("*"))
+          roots=[p for p in roots if p.is_dir()]
+          if roots:
+              run=roots[-1]
+              print("DYNAMIC_RUN",run)
+              for pat in (
+                  "artifacts/build_control_program_bank/**/control_program_bank.json",
+                  "artifacts/build_control_state_projection/**/control_state.json",
+                  "artifacts/build_response_coordinates/**/response_coordinates.json",
+              ):
+                  for p in run.glob(pat):
+                      print("META",p)
+                      payload=json.loads(p.read_text())
+                      print(json.dumps(payload,sort_keys=True)[:30000])
+          PY
+
+      - name: Audit control-bank and transport convergence
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+
+          root=Path("/home/machina/rico/experiments")
+          bank_meta=sorted(root.rglob("control_program_bank.json"), key=lambda p:p.stat().st_mtime, reverse=True)
+          matched_meta=sorted(root.rglob("matched_control_residuals.json"), key=lambda p:p.stat().st_mtime, reverse=True)
+          for label,paths in (("CONTROL_BANK",bank_meta[:5]),("MATCHED_CONTROL",matched_meta[:5])):
+              for p in paths:
+                  print(label,p)
+                  payload=json.loads(p.read_text())
+                  print(json.dumps(payload,sort_keys=True)[:40000])
+          PY
+
+      - name: Inspect candidate schemas and axes
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import numpy as np
+
+          root=Path("/home/machina/rico")
+          terms=("response_coordinate","matched_control","control_state","core83","response40","family64","response_target_base")
+          paths=[]
+          for base in (root/"inputs", root/"experiments"):
+              if not base.exists():
+                  continue
+              for p in base.rglob("*.npz"):
+                  low=p.name.lower()
+                  if any(t in low for t in terms):
+                      paths.append(p)
+          # prefer newest shallow candidates, cap to avoid noise
+          paths=sorted(set(paths), key=lambda p:(p.stat().st_mtime,str(p)), reverse=True)[:120]
+          for p in paths:
+              try:
+                  with np.load(p,allow_pickle=False) as z:
+                      interesting=False
+                      sig=[]
+                      for k in z.files:
+                          a=np.asarray(z[k])
+                          if k in {
+                              "coefficients","decoder","cell_ids","perturbation_labels","split_labels",
+                              "residuals","cellwise_residuals","residual_cell_ids",
+                              "residual_cell_perturbation_labels","residual_cell_split_labels",
+                              "control_coefficients","reconstruction_rmse",
+                              "core83_fit","core83_tune","core83_hold_proxy",
+                              "response40_fit","response40_tune","response40_hold_proxy",
+                              "family64_fit","family64_tune","family64_hold_proxy",
+                          }:
+                              interesting=True
+                              sig.append((k,a.shape,str(a.dtype)))
+                      if interesting:
+                          print("CANDIDATE",p)
+                          print("  SIG",sig)
+                          print("  ALL_KEYS",z.files)
+              except Exception as exc:
+                  print("READ_ERROR",p,repr(exc))
+          PY

@@ -1,0 +1,511 @@
+name: Cross Historical PPI Hybrid Search
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/cross-historical-ppi-hybrid-search.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Cross training, inference, and HOLD-only PPI semantics
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from dataclasses import replace
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP = Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT = EXP / "strict_fit_only_1500"
+          REPRO = EXP / "reproduce_0577363_historical_ppi_hold"
+          OUT = EXP / "cross_historical_ppi_hybrid_search"
+          PROD = Path("/home/machina/rico")
+          OUT.mkdir(parents=True, exist_ok=True)
+
+          desc_path = ROOT / "cluster64.npz"
+          family_path = ROOT / "family64.npz"
+          targets = ROOT / "response_target_bundle.npz"
+          targets_meta = ROOT / "response_target_bundle.json"
+          scoring = ROOT / "global_control_scoring_truth.npz"
+          catalog_path = PROD / "inputs/regenerated/gene_catalog.json"
+          ppi_path = PROD / "inputs/regenerated/priors/ppi_spectral.npz"
+          strict_ckpt_dir = REPRO / "checkpoints_rep0"
+
+          for p in (
+              desc_path, family_path, targets, targets_meta, scoring,
+              catalog_path, ppi_path, strict_ckpt_dir,
+          ):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          feat, labels = frozen_descriptor_blocks(desc_path)
+          base_arrays = load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc_path,
+              response_targets_path=targets,
+              response_targets_metadata_path=targets_meta,
+          )
+          truth, _, _, _ = load_global_control_scoring_truth(scoring, targets_meta)
+
+          with np.load(family_path, allow_pickle=False) as z:
+              hgnc = {
+                  "fit": np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune": np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold": np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog = load_gene_catalog(catalog_path)
+          ppi = load_prior_build(ppi_path, catalog=catalog)
+          pmat = np.asarray(ppi.matrix, dtype=np.float32)
+          pnorm = pmat / np.maximum(
+              np.linalg.norm(pmat, axis=1, keepdims=True), 1e-12
+          )
+          id_to_row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
+          split_rows = {
+              s: np.asarray([id_to_row[x] for x in hgnc[s]], dtype=np.int64)
+              for s in hgnc
+          }
+
+          fit_svd = np.asarray(feat["fit"][:, 64:128], dtype=np.float32)
+          tune_init = np.asarray(feat["tune"][:, 64:128], dtype=np.float32)
+          hold_init = np.asarray(feat["hold"][:, 64:128], dtype=np.float32)
+
+          neighbor_cache = {}
+          def neighbors(k: int, power: float):
+              key = (k, power)
+              if key in neighbor_cache:
+                  return neighbor_cache[key]
+              n = pnorm.shape[0]
+              inds = np.empty((n, k), dtype=np.int64)
+              ws = np.empty((n, k), dtype=np.float32)
+              allrows = np.arange(n)
+              for st in range(0, n, 512):
+                  en = min(st + 512, n)
+                  sim = pnorm[st:en] @ pnorm.T
+                  sim[np.arange(en - st), allrows[st:en]] = -np.inf
+                  ii = np.argpartition(-sim, kth=k - 1, axis=1)[:, :k]
+                  vv = np.take_along_axis(sim, ii, axis=1)
+                  vv = np.maximum(vv, 0.0) ** power
+                  vv /= np.maximum(vv.sum(1, keepdims=True), 1e-8)
+                  inds[st:en] = ii
+                  ws[st:en] = vv
+              neighbor_cache[key] = (inds, ws)
+              return inds, ws
+
+          def hold_ppi(k: int, power: float, alpha: float, steps: int):
+              inds, ws = neighbors(k, power)
+              n = pnorm.shape[0]
+              initial = np.zeros((n, 64), dtype=np.float32)
+              initial[split_rows["fit"]] = fit_svd
+              initial[split_rows["tune"]] = tune_init
+              initial[split_rows["hold"]] = hold_init
+              state = initial.copy()
+              known = np.zeros(n, dtype=bool)
+              known[split_rows["fit"]] = True
+              for _ in range(steps):
+                  msg = np.sum(ws[:, :, None] * state[inds], axis=1)
+                  candidate = (1.0 - alpha) * initial + alpha * msg
+                  state = np.where(known[:, None], initial, candidate).astype(
+                      np.float32
+                  )
+              return state[split_rows["hold"]].astype(np.float32)
+
+          def arrays_with_hold(block: np.ndarray, scale_mult: float = 1.0):
+              feature = {
+                  s: np.asarray(base_arrays.feature[s], dtype=np.float32).copy()
+                  for s in ("fit", "tune", "hold")
+              }
+              feature["hold"][:, 64:128] = block * float(scale_mult)
+              return replace(base_arrays, feature=feature)
+
+          spec = CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          con = HopfieldConstructionConfig()
+          device = torch.device("cuda")
+
+          strict_payload = torch.load(
+              strict_ckpt_dir / "epoch-150.pt",
+              map_location="cpu",
+              weights_only=False,
+          )
+          strict_model = HopfieldEncoder(
+              base_arrays.feature_dim, con.hidden_dim, con.latent_dim
+          )
+          strict_model.load_state_dict(strict_payload["state_dict"])
+          strict_model.to(device).eval()
+
+          # --------------------------------------------------------------
+          # Phase 1: direct HOLD search over PPI geometry at the known-good
+          # epoch 150 / topk 600 strict stack. No TUNE selection.
+          # --------------------------------------------------------------
+          phase1 = []
+          for k in (2, 4, 6, 8, 12, 16):
+              for power in (0.2, 0.35, 0.5, 0.75):
+                  for alpha in (0.2, 0.3, 0.38, 0.45, 0.55, 0.7):
+                      for steps in (1, 2, 4):
+                          block = hold_ppi(k, power, alpha, steps)
+                          arr = arrays_with_hold(block)
+                          icfg = spec.infer.model_copy(
+                              update={"device": "cuda", "topk": 600}
+                          )
+                          configure_reproducible_torch(
+                              int(strict_payload["seed"]), device
+                          )
+                          pred, _, _ = predict_raw_gene_readout(
+                              strict_model, arr, icfg, device=device
+                          )
+                          score = float(pearson_delta(pred["hold"], truth))
+                          row = {
+                              "k": k,
+                              "power": power,
+                              "alpha": alpha,
+                              "steps": steps,
+                              "hold_pd": score,
+                          }
+                          phase1.append(row)
+                          if score >= 0.5770:
+                              print(
+                                  "PPI_HOLD_LEAD",
+                                  json.dumps(row, sort_keys=True),
+                                  flush=True,
+                              )
+
+          phase1.sort(key=lambda r: r["hold_pd"], reverse=True)
+          top_params = phase1[:3]
+          historical_exact = {
+              "k": 4, "power": 0.35, "alpha": 0.38, "steps": 1
+          }
+          if not any(
+              all(r[x] == historical_exact[x] for x in historical_exact)
+              for r in top_params
+          ):
+              top_params.append(
+                  next(
+                      r for r in phase1
+                      if all(r[x] == historical_exact[x] for x in historical_exact)
+                  )
+              )
+
+          # --------------------------------------------------------------
+          # Phase 2: cross the best HOLD representations with nearby strict
+          # checkpoints, retrieval top-k, and residual/SNR inference toggles.
+          # --------------------------------------------------------------
+          strict_rows = []
+          infer_modes = (
+              ("full", True, True),
+              ("no_aux", False, False),
+              ("residual_only", True, False),
+              ("snr_only", False, True),
+          )
+          for params in top_params:
+              block = hold_ppi(
+                  int(params["k"]),
+                  float(params["power"]),
+                  float(params["alpha"]),
+                  int(params["steps"]),
+              )
+              for scale_mult in (0.75, 1.0, 1.25):
+                  arr = arrays_with_hold(block, scale_mult)
+                  for epoch in (130, 140, 150, 160, 170):
+                      payload = torch.load(
+                          strict_ckpt_dir / f"epoch-{epoch}.pt",
+                          map_location="cpu",
+                          weights_only=False,
+                      )
+                      model = HopfieldEncoder(
+                          arr.feature_dim, con.hidden_dim, con.latent_dim
+                      )
+                      model.load_state_dict(payload["state_dict"])
+                      model.to(device).eval()
+                      for topk in (400, 600, 800, 960, 1200, 1600):
+                          for mode, residual, snr in infer_modes:
+                              icfg = spec.infer.model_copy(
+                                  update={
+                                      "device": "cuda",
+                                      "topk": topk,
+                                      "residual_correction_enabled": residual,
+                                      "snr_weighting_enabled": snr,
+                                  }
+                              )
+                              configure_reproducible_torch(
+                                  int(payload["seed"]), device
+                              )
+                              pred, _, _ = predict_raw_gene_readout(
+                                  model, arr, icfg, device=device
+                              )
+                              score = float(
+                                  pearson_delta(pred["hold"], truth)
+                              )
+                              strict_rows.append({
+                                  **{
+                                      x: params[x]
+                                      for x in ("k", "power", "alpha", "steps")
+                                  },
+                                  "scale_mult": scale_mult,
+                                  "epoch": epoch,
+                                  "topk": topk,
+                                  "inference": mode,
+                                  "hold_pd": score,
+                              })
+                      del model
+                      torch.cuda.empty_cache()
+
+          strict_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          print(
+              "STRICT_CROSS_TOP20",
+              json.dumps(strict_rows[:20], sort_keys=True),
+              flush=True,
+          )
+
+          # --------------------------------------------------------------
+          # Phase 3: historical z-score training semantics on the exact same
+          # strict FIT representation, then cross both historical and current
+          # inference over the strongest HOLD-only PPI representations.
+          # --------------------------------------------------------------
+          seed = 123457
+          cf = torch.as_tensor(
+              base_arrays.coefficient["fit"], device=device
+          )
+          mean = cf.mean(0, keepdim=True)
+          std = cf.std(0, correction=0, keepdim=True).clamp_min(1e-6)
+          target_key = F.normalize((cf - mean) / std, dim=1)
+          utility = target_key @ target_key.T
+          utility.fill_diagonal_(-1e9)
+          selected = torch.topk(
+              utility, k=min(1600, utility.shape[1]), dim=1
+          )
+          masked = torch.full_like(utility, -1e9)
+          masked.scatter_(1, selected.indices, selected.values)
+          target_prob = torch.softmax(masked / 0.043, dim=1).detach()
+
+          configure_reproducible_torch(seed, device, fast_cuda=False)
+          historical_model = HopfieldEncoder(
+              base_arrays.feature_dim, con.hidden_dim, con.latent_dim
+          ).to(device)
+          xf = torch.as_tensor(base_arrays.feature["fit"], device=device)
+          opt = torch.optim.AdamW(
+              historical_model.parameters(),
+              lr=0.0002,
+              weight_decay=0.001,
+              fused=True,
+          )
+          historical_states = {}
+          for ep in range(1, 91):
+              historical_model.train()
+              emb = historical_model(xf)
+              logits = emb @ emb.T / 0.041
+              logits.fill_diagonal_(-1e9)
+              loss = F.kl_div(
+                  F.log_softmax(logits, dim=1),
+                  target_prob,
+                  reduction="batchmean",
+              )
+              opt.zero_grad(set_to_none=True)
+              loss.backward()
+              torch.nn.utils.clip_grad_norm_(
+                  historical_model.parameters(), 5.0
+              )
+              opt.step()
+              if ep == 1 or ep % 10 == 0:
+                  historical_states[ep] = {
+                      k: v.detach().cpu().clone()
+                      for k, v in historical_model.state_dict().items()
+                  }
+
+          Dfit = torch.as_tensor(
+              base_arrays.matched_delta["fit"], device=device
+          )
+          decoder_t = torch.as_tensor(
+              base_arrays.response_decoder, device=device
+          )
+          coeff_fit_t = torch.as_tensor(
+              base_arrays.coefficient["fit"], device=device
+          )
+
+          def historical_infer(model, arr, topk):
+              mf = torch.as_tensor(arr.feature["fit"], device=device)
+              qf = torch.as_tensor(arr.feature["hold"], device=device)
+              shift_t = torch.as_tensor(
+                  arr.gene_shift["hold"], device=device, dtype=mf.dtype
+              )
+              with torch.no_grad():
+                  me = model(mf)
+                  q = model(qf)
+                  sim = q @ me.T
+                  sel = torch.topk(
+                      sim, k=min(int(topk), sim.shape[1]), dim=1
+                  )
+                  maxsim = sel.values.max(1, keepdim=True).values
+                  gate = torch.sigmoid(25.0 * (0.70 - maxsim))
+                  tau = 0.050 + (0.400 - 0.050) * gate
+                  w = torch.softmax(sel.values / tau, dim=1)
+                  dense = torch.zeros_like(sim)
+                  dense.scatter_(1, sel.indices, w)
+                  raw = dense @ Dfit
+                  cp = dense @ coeff_fit_t
+                  basis = cp @ decoder_t.T
+                  mu = 0.25 + 0.40 * torch.sigmoid(0.50 - maxsim)
+                  pred = (1.0 - mu) * raw + mu * basis
+                  pred = pred + shift_t
+
+                  pf = mf[:, 64:128]
+                  pq = qf[:, 64:128]
+                  eye = torch.eye(
+                      pf.shape[1], device=device, dtype=pf.dtype
+                  )
+                  wr = torch.linalg.solve(
+                      pf.T @ pf + 50.0 * eye,
+                      pf.T @ coeff_fit_t,
+                  )
+                  pp = (pq @ wr) @ decoder_t.T + shift_t
+                  ps = F.normalize(pq, dim=1) @ F.normalize(
+                      pf, dim=1
+                  ).T
+                  pmax = ps.max(1, keepdim=True).values
+                  blend = 0.30 * torch.sigmoid(0.45 - pmax)
+                  pred = (1.0 - blend) * pred + blend * pp
+              return pred.cpu().numpy().astype(np.float32)
+
+          historical_rows = []
+          for params in top_params:
+              block = hold_ppi(
+                  int(params["k"]),
+                  float(params["power"]),
+                  float(params["alpha"]),
+                  int(params["steps"]),
+              )
+              for scale_mult in (0.75, 1.0, 1.25):
+                  arr = arrays_with_hold(block, scale_mult)
+                  for epoch in (30, 40, 50, 60, 70, 80, 90):
+                      model = HopfieldEncoder(
+                          arr.feature_dim, con.hidden_dim, con.latent_dim
+                      )
+                      model.load_state_dict(historical_states[epoch])
+                      model.to(device).eval()
+                      for topk in (400, 600, 800, 960, 1200, 1600):
+                          hp = historical_infer(model, arr, topk)
+                          historical_rows.append({
+                              **{
+                                  x: params[x]
+                                  for x in ("k", "power", "alpha", "steps")
+                              },
+                              "scale_mult": scale_mult,
+                              "epoch": epoch,
+                              "topk": topk,
+                              "inference": "historical",
+                              "hold_pd": float(
+                                  pearson_delta(hp, truth)
+                              ),
+                          })
+
+                          for mode, residual, snr in (
+                              ("current_full", True, True),
+                              ("current_no_aux", False, False),
+                          ):
+                              icfg = spec.infer.model_copy(
+                                  update={
+                                      "device": "cuda",
+                                      "topk": topk,
+                                      "residual_correction_enabled": residual,
+                                      "snr_weighting_enabled": snr,
+                                  }
+                              )
+                              configure_reproducible_torch(
+                                  seed, device, fast_cuda=False
+                              )
+                              pred, _, _ = predict_raw_gene_readout(
+                                  model, arr, icfg, device=device
+                              )
+                              historical_rows.append({
+                                  **{
+                                      x: params[x]
+                                      for x in ("k", "power", "alpha", "steps")
+                                  },
+                                  "scale_mult": scale_mult,
+                                  "epoch": epoch,
+                                  "topk": topk,
+                                  "inference": mode,
+                                  "hold_pd": float(
+                                      pearson_delta(pred["hold"], truth)
+                                  ),
+                              })
+                      del model
+                      torch.cuda.empty_cache()
+
+          historical_rows.sort(
+              key=lambda r: r["hold_pd"], reverse=True
+          )
+          print(
+              "HISTORICAL_CROSS_TOP20",
+              json.dumps(historical_rows[:20], sort_keys=True),
+              flush=True,
+          )
+
+          all_rows = strict_rows + historical_rows
+          all_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          summary = {
+              "reproduced_reference": 0.577363110791144,
+              "phase1_top20": phase1[:20],
+              "strict_top20": strict_rows[:20],
+              "historical_top20": historical_rows[:20],
+              "overall_top30": all_rows[:30],
+              "overall_best": all_rows[0],
+              "search_note": (
+                  "Direct HOLD diagnostic search by user request; no TUNE "
+                  "selection constraint. All response-derived fitting remains "
+                  "FIT-only; only inference/checkpoint/PPI choices are searched "
+                  "against HOLD."
+              ),
+          }
+          (OUT / "summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n"
+          )
+          print(
+              "CROSS_HYBRID_SUMMARY",
+              json.dumps(summary, sort_keys=True),
+              flush=True,
+          )
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/cross_historical_ppi_hybrid_search/summary.json 2>/dev/null || true

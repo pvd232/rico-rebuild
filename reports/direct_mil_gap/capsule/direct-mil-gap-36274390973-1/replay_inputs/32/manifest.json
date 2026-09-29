@@ -1,0 +1,311 @@
+{
+  "arm_specs": {
+    "ag_genept_ppi": {
+      "modalities": [
+        "alphagenome_rna",
+        "alphagenome_tf",
+        "alphagenome_histone",
+        "alphagenome_atac",
+        "genept"
+      ],
+      "relations": [
+        "ppi"
+      ]
+    },
+    "ag_mlp": {
+      "modalities": [
+        "alphagenome_rna",
+        "alphagenome_tf",
+        "alphagenome_histone",
+        "alphagenome_atac"
+      ],
+      "relations": []
+    },
+    "ag_pca_ppi": {
+      "modalities": [
+        "alphagenome_pca_rna",
+        "alphagenome_pca_tf",
+        "alphagenome_pca_histone",
+        "alphagenome_pca_atac"
+      ],
+      "relations": [
+        "ppi"
+      ]
+    },
+    "ag_ppi": {
+      "modalities": [
+        "alphagenome_rna",
+        "alphagenome_tf",
+        "alphagenome_histone",
+        "alphagenome_atac"
+      ],
+      "relations": [
+        "ppi"
+      ]
+    },
+    "genept_hetero": {
+      "modalities": [
+        "genept"
+      ],
+      "relations": [
+        "ppi",
+        "grn",
+        "grn_reverse",
+        "go",
+        "depmap"
+      ]
+    },
+    "genept_mlp": {
+      "modalities": [
+        "genept"
+      ],
+      "relations": []
+    },
+    "genept_ppi": {
+      "modalities": [
+        "genept"
+      ],
+      "relations": [
+        "ppi"
+      ]
+    },
+    "raw_prior_mlp": {
+      "modalities": [
+        "raw_gene_family",
+        "raw_ppi",
+        "raw_grn",
+        "raw_corum"
+      ],
+      "relations": []
+    }
+  },
+  "assets": {
+    "features": {
+      "alphagenome_atac": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 16384,
+        "std_floor": 0.0024395961651676695,
+        "tune_observed": 357
+      },
+      "alphagenome_histone": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 1280,
+        "std_floor": 0.01026212810803039,
+        "tune_observed": 357
+      },
+      "alphagenome_pca_atac": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 64,
+        "source": "alphagenome_atac",
+        "source_dimension": 16384,
+        "std_floor": 0.0024395961651676695,
+        "transform": "FIT PCA64 of the same normalized full vectors; orthonormal projection, no whitening",
+        "tune_observed": 357,
+        "variance_explained": 0.34119057084831256
+      },
+      "alphagenome_pca_histone": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 64,
+        "source": "alphagenome_histone",
+        "source_dimension": 1280,
+        "std_floor": 0.01026212810803039,
+        "transform": "FIT PCA64 of the same normalized full vectors; orthonormal projection, no whitening",
+        "tune_observed": 357,
+        "variance_explained": 0.8806786096723989
+      },
+      "alphagenome_pca_rna": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 64,
+        "source": "alphagenome_rna",
+        "source_dimension": 81920,
+        "std_floor": 0.0029061072908646195,
+        "transform": "FIT PCA64 of the same normalized full vectors; orthonormal projection, no whitening",
+        "tune_observed": 357,
+        "variance_explained": 0.6731962456424226
+      },
+      "alphagenome_pca_tf": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 64,
+        "source": "alphagenome_tf",
+        "source_dimension": 39168,
+        "std_floor": 0.005535858268022291,
+        "transform": "FIT PCA64 of the same normalized full vectors; orthonormal projection, no whitening",
+        "tune_observed": 357,
+        "variance_explained": 0.748591455911602
+      },
+      "alphagenome_rna": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 81920,
+        "std_floor": 0.0029061072908646195,
+        "tune_observed": 357
+      },
+      "alphagenome_tf": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 39168,
+        "std_floor": 0.005535858268022291,
+        "tune_observed": 357
+      },
+      "genept": {
+        "fit_observed": 1387,
+        "hold_observed": 268,
+        "normalization_fit_nodes": 1387,
+        "observed_nodes": 2000,
+        "raw_dimension": 1536,
+        "std_floor": 0.000101483798550723,
+        "tune_observed": 345
+      },
+      "raw_corum": {
+        "fit_observed": 150,
+        "hold_observed": 31,
+        "normalization_fit_nodes": 150,
+        "observed_nodes": 214,
+        "raw_dimension": 128,
+        "std_floor": 0.001147960147391886,
+        "tune_observed": 33
+      },
+      "raw_gene_family": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 8810,
+        "std_floor": 0.0005131022551631612,
+        "tune_observed": 357
+      },
+      "raw_grn": {
+        "fit_observed": 1427,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1427,
+        "observed_nodes": 2057,
+        "raw_dimension": 256,
+        "std_floor": 4.724347363605865e-05,
+        "tune_observed": 357
+      },
+      "raw_ppi": {
+        "fit_observed": 1421,
+        "hold_observed": 273,
+        "normalization_fit_nodes": 1421,
+        "observed_nodes": 2050,
+        "raw_dimension": 128,
+        "std_floor": 0.028792511699463536,
+        "tune_observed": 356
+      }
+    },
+    "node_count": 2057,
+    "normalization": "observed FIT perturbation nodes only, featurewise center/scale; 1% block-RMS std floor",
+    "relations": {
+      "depmap": {
+        "directed_edge_count": 63178,
+        "fit_isolated": 95,
+        "hold_isolated": 7,
+        "isolated_nodes": 119,
+        "mean_in_degree": 30.71366067087992,
+        "median_in_degree": 25.0,
+        "operator": "GATv2 incoming attention; source row0 -> destination row1; one self edge added per node",
+        "tune_isolated": 17
+      },
+      "go": {
+        "directed_edge_count": 39155,
+        "fit_isolated": 30,
+        "hold_isolated": 3,
+        "isolated_nodes": 41,
+        "mean_in_degree": 19.035002430724354,
+        "median_in_degree": 17.0,
+        "operator": "GATv2 incoming attention; source row0 -> destination row1; one self edge added per node",
+        "tune_isolated": 8
+      },
+      "grn": {
+        "directed_edge_count": 3005,
+        "fit_isolated": 1315,
+        "hold_isolated": 251,
+        "isolated_nodes": 1886,
+        "mean_in_degree": 1.4608653378706855,
+        "median_in_degree": 0.0,
+        "operator": "GATv2 incoming attention; source row0 -> destination row1; one self edge added per node",
+        "tune_isolated": 320
+      },
+      "grn_reverse": {
+        "directed_edge_count": 3005,
+        "fit_isolated": 1396,
+        "hold_isolated": 271,
+        "isolated_nodes": 2021,
+        "mean_in_degree": 1.4608653378706855,
+        "median_in_degree": 0.0,
+        "operator": "GATv2 incoming attention; source row0 -> destination row1; one self edge added per node",
+        "tune_isolated": 354
+      },
+      "ppi": {
+        "directed_edge_count": 185432,
+        "fit_isolated": 34,
+        "hold_isolated": 1,
+        "isolated_nodes": 43,
+        "mean_in_degree": 90.14681575109383,
+        "median_in_degree": 57.0,
+        "operator": "GATv2 incoming attention; source row0 -> destination row1; one self edge added per node",
+        "tune_isolated": 8
+      }
+    }
+  },
+  "cuda": "13.0",
+  "files_sha256": {
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123460/hold.npz": "72cc9cade3c235584456e5b4a2a7532d6130e1728b9529bcce35c48d129c5a64",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123460/model.pt": "efd58eec8ed9755601363b3311542e880009588c482f576ce2682f980471dc47",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123460/tune.npz": "da0e2364f7075e8d3aea95934e9a99a962294b0bd9ce9f0261630081e602af8a",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123461/hold.npz": "85502aa1054e03c9b6107a2e5b88696b527f6788cda77cb1c7d7191607ace932",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123461/model.pt": "3c40c56bf39b4e62ace576983e592b9c3df8ce9932ede9ccc4e6a01f2230a758",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123461/tune.npz": "cc51ed38479c1bad354cc71c9815ed377dde538c4dc980410180bbc2bed3ee47",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123462/hold.npz": "4f8cbf8aff377fd0a74208b53654fdcbdd3c2121272b6f82945a728624ae2556",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123462/model.pt": "b1b7efd91651b2a8a1da9b7b5a8ec6247dd8d29afd1494635059a99f37d0c294",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123462/tune.npz": "9ad8a35bd5dffdf44afa148a6c5a6d98de545e5b0cc8bc6553d5a2e73d1d4978",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/summary.json": "10593184894e9d5650a573bc59d9602e3ca7f13ab43a55b3bd40ee626e970d00",
+    "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+    "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/assets/assets.npz": "c13c047e095d15f17140226d4ed5c217d0fde6462142de39c5a2d9eb48751a26",
+    "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/assets/metadata.json": "8d8ca974f10a4bfed6a8c02a26f3b804df5db90dc80c053ff140b6391215bbc3",
+    "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91"
+  },
+  "github_sha": "95187fabb09db342ab848f5c9c77c2a9c8eb4f2a",
+  "gpu": "NVIDIA L4",
+  "host": "mantra-rico-l4-regular-2",
+  "numpy": "2.5.3",
+  "policy_sha256": "1dbb0026b21eb84595b3ee54979c017cdf1d9374bd26ce88c848aacac6be6d8b",
+  "preprocessing_sha256": "b0fe1fcd6e8c58d08e680d73c17ef4f119b06d7bbc2f35210e178b81743534c9",
+  "run_id": "36160635802",
+  "shift_penalty": 1000.0,
+  "torch": "2.14.0+cu130"
+}

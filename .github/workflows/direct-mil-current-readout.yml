@@ -1,0 +1,47 @@
+name: Direct MIL FIT-only current-input readout
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-current-readout.yml
+      - src/rico/experiments/direct_mil_current_readout.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-current-readout-regular-2
+  cancel-in-progress: false
+jobs:
+  readout:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Materialize the authorized immutable population contract
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_current_readout labels --out "$OUT"
+      - name: Replay frozen baseline and fit seven current-input readouts
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_current_readout run --out "$OUT"
+      - name: Verify saved control, route and calibration states in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_current_readout verify --out "$OUT"
+      - name: Publish verified artifacts to ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_current_readout.py src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py reports/direct_mil_gap/CURRENT_READOUT_PROTOCOL.md configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: current-readout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

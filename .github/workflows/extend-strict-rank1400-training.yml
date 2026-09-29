@@ -1,0 +1,109 @@
+name: Extend Strict Rank1400 Encoder Training
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/extend-strict-rank1400-training.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Train rank1400 encoder to 300 epochs and score trajectory
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500_rank1400"
+          OUT=EXP/"strict_fit_only_1500_rank1400_extended"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          truth,_,_,_=load_global_control_scoring_truth(
+              ROOT/"global_control_scoring_truth.npz",
+              ROOT/"response_target_bundle.json",
+          )
+
+          spec=CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          cfg=spec.train.model_copy(update={"device":"cuda","epochs":300})
+          construction=HopfieldConstructionConfig()
+          configure_reproducible_torch(construction.seed,torch.device("cpu"))
+          model=HopfieldEncoder(
+              arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+          )
+          def rec(value,*,epoch=None,step=None):
+              return SimpleNamespace(value=float(value))
+
+          model,history,_,best_epoch,_=train_v1938_encoder(
+              model,arrays,cfg,device=torch.device("cuda"),
+              record_score=rec,checkpoint_directory=OUT/"checkpoints",
+          )
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+          rows=[]
+          for cp in sorted((OUT/"checkpoints").glob("epoch-*.pt")):
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              m=HopfieldEncoder(
+                  arrays.feature_dim,construction.hidden_dim,construction.latent_dim
+              )
+              m.load_state_dict(payload["state_dict"])
+              m.to(torch.device("cuda")).eval()
+              configure_reproducible_torch(cfg.seed,torch.device("cuda"))
+              preds,coeff,attn=predict_raw_gene_readout(
+                  m,arrays,infer_cfg,device=torch.device("cuda")
+              )
+              row={
+                  "epoch":int(payload["epoch"]),
+                  "tune_monitor":float(payload["monitor_score"]),
+                  "hold_pearson_delta":float(pearson_delta(preds["hold"],truth)),
+                  "hold_attention_entropy":float(attn["hold"]["entropy_mean"]),
+              }
+              rows.append(row)
+              print("RANK1400_EXTENDED_ROW",json.dumps(row,sort_keys=True),flush=True)
+              del m
+              torch.cuda.empty_cache()
+          summary={
+              "best_tune_checkpoint":max(rows,key=lambda r:r["tune_monitor"]),
+              "best_hold_checkpoint":max(rows,key=lambda r:r["hold_pearson_delta"]),
+              "rows":rows,
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("RANK1400_EXTENDED_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY

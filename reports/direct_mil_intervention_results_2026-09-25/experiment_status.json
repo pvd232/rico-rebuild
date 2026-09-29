@@ -1,0 +1,58 @@
+{
+  "archive_role": "unverified experimental artifacts, not a verified production model",
+  "closeout_git_sha": "e4a7f855767ab8e943e0d19c94b64e6000d4a5aa",
+  "closeout_run_id": 36193105742,
+  "dedicated_runner": "mantra-rico-l4-regular-2",
+  "full_fit_optimizer_steps_per_model": 32,
+  "further_seeds": false,
+  "hold_uncertainty": {
+    "bootstrap_draws": 2000,
+    "caveat": "Descriptive perturbation bootstrap; does not measure seed, selection, or split uncertainty. HOLD previously observed.",
+    "ci95_perturbations_given_one_seed": [
+      -0.022575389444914565,
+      0.014164052172206983
+    ],
+    "mean_paired_delta": -0.003612460845289404,
+    "n_perturbations": 273,
+    "n_seeds": 1
+  },
+  "late_same_context_message_scale_exact": true,
+  "late_same_context_message_scale_max_error": 0.0,
+  "model_and_original_panel_bytes_unchanged": true,
+  "no_retraining_during_closeout": true,
+  "production_promotion": false,
+  "replay_gate": "FAILED; original maximum absolute error tolerance 1e-5 retained",
+  "scores": {
+    "early": {
+      "HOLD": 0.36907673114160827,
+      "TUNE": 0.23252980481434896,
+      "step": 8
+    },
+    "late": {
+      "HOLD": 0.37268919198689765,
+      "TUNE": 0.23530264813730437,
+      "step": 32
+    }
+  },
+  "seed": 123460,
+  "selection": {
+    "TUNE": {
+      "early": 0.23252980481434896,
+      "late": 0.23530264813730437
+    },
+    "hold_truth_opened": false,
+    "production_promotion": false,
+    "seed": 123460,
+    "selected_arm": "late",
+    "steps": {
+      "early": 8,
+      "late": 32
+    }
+  },
+  "status": "completed negative mechanism screen; failed internal numerical replay; archived for diagnosis only",
+  "trained_models": 2,
+  "training_completed": true,
+  "training_git_sha": "dbd5018d6d75123ac17a34306dee5e9761fe3cf9",
+  "training_run_id": 36191366962,
+  "verified": false
+}

@@ -102,6 +102,7 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
             expected_dimensions=192,
         ),
         train=HopfieldTrainingConfig(
+            fast_cuda=True,
             epochs=90,
             train_splits=("fit",),
             prediction_memory_splits=("fit",),
@@ -383,6 +384,23 @@ CLUSTER64_VARIANTS: dict[str, Cluster64VariantSpec] = {
         infer=HopfieldInferenceConfig(iterative_steps=2, step_blend=0.3),
     ),
 }
+
+
+_BASE_DIRECT_WHITEN_FIT_ONLY = CLUSTER64_VARIANTS[
+    "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+]
+CLUSTER64_VARIANTS[
+    "cluster64_unrotated_direct_whiten_svd64_strict_fit_only_mps_k1600"
+] = Cluster64VariantSpec(
+    desc=_BASE_DIRECT_WHITEN_FIT_ONLY.desc.model_copy(
+        update={
+            "refit_scope": "fit_only",
+            "retrieval_pool": "fit_only",
+        }
+    ),
+    train=_BASE_DIRECT_WHITEN_FIT_ONLY.train,
+    infer=_BASE_DIRECT_WHITEN_FIT_ONLY.infer,
+)
 
 
 # ---------------------------------------------------------------------------

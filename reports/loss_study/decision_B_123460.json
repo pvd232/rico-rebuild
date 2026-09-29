@@ -1,0 +1,9 @@
+{
+  "variant": "projected_gene",
+  "loss_weights": {"mse": 1.0, "corr": 0.2, "teacher": 1.0},
+  "correlation_space": "projected_gene",
+  "baseline_run": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36197261375-1",
+  "baseline_tune_freeze_sha256": "2138b8db8177716ed43374ef3a1512ba30b7e155dbca49044facf25c60855bb9",
+  "HOLD_used_for_decision": false,
+  "rationale": "Execute predeclared candidate B independently of A: retain teacher weight 1.0 and replace only coefficient correlation with correlation between decoder-projected predicted and target response coefficients, weight 0.2. The additive correction is excluded on both sides. The baseline's coefficient-coordinate objective and global gene metric are distinct; the registered sign-change counterexample motivates the geometry test, not a claim of causation. Candidate B was fixed before A outcomes. This queued run must wait for A's completed 64-update verified execution; it must not proceed after A numerical failure. The seed, optimizer, checkpoints, gradient schedule, and 0.003 confirmation threshold are unchanged, and HOLD does not authorize or alter this comparison."
+}

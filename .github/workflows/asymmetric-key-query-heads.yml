@@ -1,0 +1,395 @@
+name: Asymmetric Key Query Heads
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/asymmetric-key-query-heads.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Train asymmetric key/query heads on OOF deployment views
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import HopfieldConstructionConfig, HopfieldEncoder, configure_reproducible_torch
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+          from rico.eval.metrics import pearson_delta
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"asymmetric_key_query_heads"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          final_desc=ROOT/"cluster64_gnn.npz"
+          base_desc=ROOT/"cluster64.npz"
+          family_path=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          base_cp=ROOT/"checkpoints"/"epoch-090.pt"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          for p in (final_desc,base_desc,family_path,targets,meta,ctrl,base_cp,scoring,catalog_path,ppi_path):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=final_desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          feat_base,labels=frozen_descriptor_blocks(base_desc)
+          feat_final,_=frozen_descriptor_blocks(final_desc)
+
+          # ------------------------------------------------------------------
+          # Descriptor contract
+          # KEY(FIT): [pred Control64, observed Response64, Family64]
+          # QUERY(FIT train): [pred Control64, 5-fold OOF KNN->GNN Response64, Family64]
+          # QUERY(TUNE/HOLD): existing deployment [pred Control64, KNN->GNN Response64, Family64]
+          # ------------------------------------------------------------------
+          x_key_fit=np.asarray(feat_final["fit"],dtype=np.float32)
+          x_tune=np.asarray(feat_final["tune"],dtype=np.float32)
+          x_hold=np.asarray(feat_final["hold"],dtype=np.float32)
+          fit_response_obs=np.asarray(feat_base["fit"][:,64:128],dtype=np.float32)
+
+          with np.load(family_path,allow_pickle=False) as z:
+              fam_fit=np.asarray(z["family64_fit"],dtype=np.float32)
+              hgnc_fit=np.asarray(z["hgnc_ids_fit"]).astype(str)
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          fit_gene_rows=np.asarray([id_to_row[x] for x in hgnc_fit],dtype=np.int64)
+
+          # Same PPI graph used by the final Response64 GNN.
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          n_genes=pnorm.shape[0];ppi_k=4;ppi_power=.35
+          ppi_idx=np.empty((n_genes,ppi_k),dtype=np.int64)
+          ppi_w=np.empty((n_genes,ppi_k),dtype=np.float32)
+          allrows=np.arange(n_genes)
+          for st in range(0,n_genes,512):
+              en=min(st+512,n_genes)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=ppi_k-1,axis=1)[:,:ppi_k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**ppi_power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              ppi_idx[st:en]=ii;ppi_w[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(ppi_idx,device=device)
+          tpw=torch.as_tensor(ppi_w,device=device)
+
+          class SimpleGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp,steps=2):
+                  state=seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      msg=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(msg-seed))
+                  return state
+
+          # Raw Family64 standardized exactly as in final GNN seed construction.
+          fm=fam_fit.mean(0,keepdims=True)
+          fs=np.maximum(fam_fit.std(0,keepdims=True),1e-6)
+          fz=((fam_fit-fm)/fs).astype(np.float32)
+
+          rng=np.random.default_rng(SEED)
+          order=rng.permutation(len(fz))
+          folds=np.empty(len(fz),dtype=np.int64)
+          folds[order]=np.arange(len(fz))%5
+          oof_response=np.zeros_like(fit_response_obs)
+
+          def knn_predict(train_idx,query_idx,leave_self=False):
+              tr=fz[train_idx];qq=fz[query_idx]
+              trn=tr/np.maximum(np.linalg.norm(tr,axis=1,keepdims=True),1e-8)
+              qn=qq/np.maximum(np.linalg.norm(qq,axis=1,keepdims=True),1e-8)
+              sim=qn@trn.T
+              if leave_self and np.array_equal(train_idx,query_idx):
+                  np.fill_diagonal(sim,-np.inf)
+              kk=min(16,sim.shape[1]-(1 if leave_self else 0))
+              ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+              sv=np.take_along_axis(sim,ni,axis=1)
+              lg=sv/.18;lg-=lg.max(1,keepdims=True)
+              w=np.exp(lg);w/=w.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",w,fit_response_obs[train_idx][ni]).astype(np.float32)
+
+          # 5-fold cross-fit the complete KNN->GNN Response64 estimator.
+          for fold in range(5):
+              tr=np.where(folds!=fold)[0]
+              va=np.where(folds==fold)[0]
+              train_knn=knn_predict(tr,tr,leave_self=True)
+              val_knn=knn_predict(tr,va,leave_self=False)
+
+              base_np=np.zeros((n_genes,64),dtype=np.float32)
+              base_np[fit_gene_rows[tr]]=fit_response_obs[tr]
+              base_np[fit_gene_rows[va]]=val_knn
+              dep=torch.as_tensor(base_np,device=device)
+              tr_rows=torch.as_tensor(fit_gene_rows[tr],device=device)
+              true_tr=torch.as_tensor(fit_response_obs[tr],device=device)
+              tr_knn_t=torch.as_tensor(train_knn,device=device)
+
+              configure_reproducible_torch(SEED+fold,device)
+              gnn=SimpleGNN().to(device)
+              opt=torch.optim.AdamW(gnn.parameters(),lr=2e-3,weight_decay=1e-4)
+              frng=np.random.default_rng(SEED+fold)
+              for _ in range(300):
+                  mloc=frng.choice(len(tr),size=max(64,len(tr)//5),replace=False)
+                  masked=torch.as_tensor(mloc,device=device)
+                  seed=dep.clone()
+                  seed[tr_rows[masked]]=tr_knn_t[masked]
+                  clamp=torch.zeros(n_genes,dtype=torch.bool,device=device)
+                  clamp[tr_rows]=True
+                  clamp[tr_rows[masked]]=False
+                  out=gnn(seed,clamp,steps=2)
+                  pred=out[tr_rows[masked]]
+                  target=true_tr[masked]
+                  mse=F.mse_loss(pred,target)
+                  pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+                  corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+                  loss=mse+.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(gnn.parameters(),5.0);opt.step()
+
+              gnn.eval()
+              with torch.no_grad():
+                  clamp=torch.zeros(n_genes,dtype=torch.bool,device=device)
+                  clamp[tr_rows]=True
+                  out=gnn(dep,clamp,steps=2)
+                  oof_response[va]=out[torch.as_tensor(fit_gene_rows[va],device=device)].cpu().numpy().astype(np.float32)
+              del gnn,opt
+              torch.cuda.empty_cache()
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+          print("ASYM_OOF_RESPONSE",json.dumps({"rowcorr":rowcorr(oof_response,fit_response_obs)},sort_keys=True),flush=True)
+
+          x_query_fit=np.concatenate([
+              x_key_fit[:,:64],
+              oof_response,
+              x_key_fit[:,128:192],
+          ],axis=1).astype(np.float32)
+
+          # ------------------------------------------------------------------
+          # Shared trunk + separate 384->128 key/query heads.
+          # Initialize exactly from the accepted symmetric epoch-90 encoder.
+          # ------------------------------------------------------------------
+          con=HopfieldConstructionConfig()
+          payload=torch.load(base_cp,map_location="cpu",weights_only=False)
+          base=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          base.load_state_dict(payload["state_dict"])
+
+          class AsymEncoder(nn.Module):
+              def __init__(self,src):
+                  super().__init__()
+                  self.trunk=nn.Sequential(
+                      nn.Linear(192,384),nn.SiLU(),nn.LayerNorm(384),
+                      nn.Linear(384,384),nn.SiLU(),
+                  )
+                  self.key_head=nn.Linear(384,128)
+                  self.query_head=nn.Linear(384,128)
+                  with torch.no_grad():
+                      self.trunk[0].weight.copy_(src.net[0].weight);self.trunk[0].bias.copy_(src.net[0].bias)
+                      self.trunk[2].weight.copy_(src.net[2].weight);self.trunk[2].bias.copy_(src.net[2].bias)
+                      self.trunk[3].weight.copy_(src.net[3].weight);self.trunk[3].bias.copy_(src.net[3].bias)
+                      self.key_head.weight.copy_(src.net[5].weight);self.key_head.bias.copy_(src.net[5].bias)
+                      self.query_head.weight.copy_(src.net[5].weight);self.query_head.bias.copy_(src.net[5].bias)
+              def h(self,x): return self.trunk(x)
+              def key(self,x): return F.normalize(self.key_head(self.h(x)),dim=1)
+              def query(self,x): return F.normalize(self.query_head(self.h(x)),dim=1)
+
+          model=AsymEncoder(base).to(device)
+          xk=torch.as_tensor(x_key_fit,device=device)
+          xq=torch.as_tensor(x_query_fit,device=device)
+          xt=torch.as_tensor(x_tune,device=device)
+          xh=torch.as_tensor(x_hold,device=device)
+          coeff=torch.as_tensor(arrays.coefficient["fit"],device=device)
+          values=torch.as_tensor(arrays.matched_delta["fit"],device=device)
+
+          def centered_l2(x):
+              y=x-x.mean(1,keepdim=True)
+              return F.normalize(y,dim=1)
+          utility=centered_l2(coeff)@centered_l2(coeff).T
+          utility.fill_diagonal_(-1e9)
+          kk=min(1600,utility.shape[1]-1)
+          top=torch.topk(utility,k=kk,dim=1)
+          target=torch.zeros_like(utility)
+          tw=F.softmax(top.values/.043,dim=1)
+          target.scatter_(1,top.indices,tw)
+          target=target.detach()
+
+          # Deployment-faithful TUNE/HOLD shift.
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              dec=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              pt=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+              ph=np.asarray(z["cluster_probability_hold"],dtype=np.float32)
+          fit_shift=np.asarray(arrays.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays.gene_shift["tune"],dtype=np.float32)
+          pred_ctrl_tune=(pt@dec).astype(np.float32)
+          pred_ctrl_hold=(ph@dec).astype(np.float32)
+          shift_rows=[]
+          for penalty in ResponseTargetBundleConfig().ridge_penalties:
+              p=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,float(penalty))
+              shift_rows.append((float(penalty),_row_correlation_mean(p,tune_shift_truth)))
+          shift_penalty=max(shift_rows,key=lambda z:z[1])[0]
+          tune_shift=torch.as_tensor(_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,shift_penalty),device=device)
+          hold_shift_np=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_hold,shift_penalty)
+
+          with np.load(scoring,allow_pickle=False) as z:
+              tune_truth=torch.as_tensor(np.asarray(z["global_delta_tune"],dtype=np.float32),device=device)
+
+          def retrieve(q,key_emb,topk=1200):
+              sim=q@key_emb.T
+              sel=torch.topk(sim,k=min(topk,sim.shape[1]),dim=1)
+              maxsim=sel.values.max(1,keepdim=True).values
+              gate=torch.sigmoid(25.0*(.70-maxsim))
+              tau=.05+(.40-.05)*gate
+              w=F.softmax(sel.values/tau,dim=1)
+              dense=torch.zeros_like(sim);dense.scatter_(1,sel.indices,w)
+              return dense
+
+          def pd_torch(pred,truth):
+              a=pred-pred.mean(1,keepdim=True);b=truth-truth.mean(1,keepdim=True)
+              return ((a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)).mean()
+
+          opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3)
+          history=[];best=None;best_state=None
+          configure_reproducible_torch(SEED,device)
+          for epoch in range(1,121):
+              model.train()
+              kemb=model.key(xk);qemb=model.query(xq)
+              logits=qemb@kemb.T/.041
+              rows=torch.arange(logits.shape[0],device=device)
+              logits[rows,rows]=-1e9
+              loss=F.kl_div(F.log_softmax(logits,dim=1),target,reduction="batchmean")
+              opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5.0);opt.step()
+
+              if epoch==1 or epoch%10==0:
+                  model.eval()
+                  with torch.no_grad():
+                      ke=model.key(xk)
+                      tq=model.query(xt)
+                      W=retrieve(tq,ke,1200)
+                      tune_coeff=W@coeff
+                      ca=centered_l2(tune_coeff);cb=centered_l2(torch.as_tensor(arrays.coefficient["tune"],device=device))
+                      coeff_corr=float((ca*cb).sum(1).mean().cpu())
+                      pred=W@values+tune_shift
+                      tpd=float(pd_torch(pred,tune_truth).cpu())
+                  row={"epoch":epoch,"loss":float(loss.detach().cpu()),"tune_coeff_rowcorr":coeff_corr,"deploy_tune_pd":tpd}
+                  history.append(row);print("ASYM_TRAIN_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  if best is None or tpd>best["deploy_tune_pd"]:
+                      best=row.copy()
+                      best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+
+          if best_state is None: raise RuntimeError("no checkpoint")
+          model.load_state_dict(best_state);model.eval()
+
+          def sha_state(state):
+              h=hashlib.sha256()
+              for name in sorted(state):
+                  h.update(name.encode());h.update(state[name].numpy().tobytes())
+              return h.hexdigest()
+
+          frozen={
+              "source_commit":"${{ github.sha }}",
+              "baseline_frozen_model":{
+                  "run_id":36050716672,
+                  "hold_pd":0.5742265340441273,
+                  "config_sha256":"18c97158c085fbf348320d2d718bf1771a71dbce5329e8e900af0a72edecb7ce",
+              },
+              "descriptor_split":{
+                  "key_fit":["Control64 predicted","Response64 observed","Family64"],
+                  "query_fit":["Control64 predicted","Response64 5-fold OOF KNN+GNN","Family64"],
+                  "query_tune_hold":["Control64 predicted","Response64 deployment KNN+GNN","Family64"],
+                  "scales":{"Control64":2.3,"Response64":0.8,"Family64":1.4},
+              },
+              "architecture":"shared 192->384->384 trunk; separate key/query 384->128 heads",
+              "initialization":"accepted symmetric epoch-90 encoder copied into trunk and both heads",
+              "training":{
+                  "target":"FIT response-coefficient neighborhood KL",
+                  "self_masked":True,
+                  "similarity_temperature":0.041,
+                  "target_temperature":0.043,
+                  "target_topk":1600,
+                  "lr":2e-4,
+                  "weight_decay":1e-3,
+                  "epochs":120,
+              },
+              "selection":"deployment-faithful TUNE global PearsonDelta",
+              "best":best,
+              "gene_shift_penalty":shift_penalty,
+              "state_sha256":sha_state(best_state),
+          }
+          fp=OUT/"frozen_asymmetric.json";fp.write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          frozen_sha=hashlib.sha256(fp.read_bytes()).hexdigest()
+          print("ASYM_FROZEN",json.dumps({**frozen,"frozen_sha256":frozen_sha},sort_keys=True),flush=True)
+
+          # HOLD only after freeze: raw asymmetric retrieval, same predicted shift.
+          with np.load(scoring,allow_pickle=False) as z:
+              hold_truth=torch.as_tensor(np.asarray(z["global_delta_hold"],dtype=np.float32),device=device)
+          hold_shift=torch.as_tensor(hold_shift_np,device=device)
+          with torch.no_grad():
+              ke=model.key(xk);hq=model.query(xh);W=retrieve(hq,ke,1200)
+              pred=W@values+hold_shift
+              hold_pd=float(pd_torch(pred,hold_truth).cpu())
+
+          summary={
+              "best_deploy_tune_pd":best["deploy_tune_pd"],
+              "best_epoch":best["epoch"],
+              "oof_response_rowcorr":rowcorr(oof_response,fit_response_obs),
+              "raw_asymmetric_hold_pd":hold_pd,
+              "raw_symmetric_hold_reference":0.5728126425146555,
+              "delta_vs_raw_symmetric":hold_pd-0.5728126425146555,
+              "frozen_sha256":frozen_sha,
+              "note":"First asymmetric-head experiment. Only Response64 semantics differ between key/query views; Control64 and Family64 are held fixed to isolate head asymmetry. HOLD is evaluated once after TUNE selection.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("ASYM_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/asymmetric_key_query_heads/summary.json 2>/dev/null || true

@@ -1,0 +1,7 @@
+# Teacher component interaction closure
+
+The single-factor screen exactly reconstructed the original modern teacher (parameter and key maximum error 0.0). Old versus recomputed residuals changes mean HOLD by only 0.000000028. Three remaining paired combinations complete the 2^3 factorial for teacher identity, response projection/normalization, and reconstruction targets/decoder.
+
+Predeclare the cumulative restoration order from the screen mean TUNE effects: original targets, then original response projection, then original identity. This order is fixed before any new cumulative HOLD is evaluated. Keep old FIT cells, teacher seed 123460/epoch25, student seeds123460/1/2/epoch16, rebuilt student descriptor/response basis/targets/donor values, and the closed control branch identical. Reuse the six completed variants and train only the missing three combinations.
+
+Freeze every new prediction and mean-TUNE ranking before opening HOLD. Report all arms, saturated factorial interactions, the predeclared conditional waterfall, and a symmetric allocation of measured interactions (Shapley); the latter is an attribution convention, not uniquely identifiable standalone causal contributions. Three student seeds do not establish teacher-seed robustness. FIT-only fitting, TUNE-only selection, no FIT+TUNE refit. Fresh-process replay and verified Viper publication required. All numerical work runs in Actions on regular-2 L4.

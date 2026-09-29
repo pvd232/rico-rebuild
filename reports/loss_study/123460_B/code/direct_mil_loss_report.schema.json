@@ -1,0 +1,1589 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rico:direct-mil-loss-report:2026-09-25",
+  "title": "Direct MIL loss experiment reports",
+  "description": "Schema for JSON artifacts newly owned by direct_mil_loss_model and direct_mil_loss_panel. It does not redefine legacy input audits, serialized tensor checkpoints, or cloud publication receipts. Raw gradients, optimizer updates, observed metrics and unavailable teacher terms retain distinct semantics.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/policy",
+      "description": "One persisted policy artifact."
+    },
+    {
+      "$ref": "#/$defs/history",
+      "description": "One persisted history artifact."
+    },
+    {
+      "$ref": "#/$defs/gradient_packet",
+      "description": "One persisted gradient packet artifact."
+    },
+    {
+      "$ref": "#/$defs/checkpoint_metadata",
+      "description": "One persisted checkpoint metadata artifact."
+    },
+    {
+      "$ref": "#/$defs/tune_freeze",
+      "description": "One persisted tune freeze artifact."
+    },
+    {
+      "$ref": "#/$defs/summary",
+      "description": "One persisted summary artifact."
+    },
+    {
+      "$ref": "#/$defs/manifest",
+      "description": "One persisted manifest artifact."
+    },
+    {
+      "$ref": "#/$defs/numerical_gate",
+      "description": "One persisted numerical gate artifact."
+    },
+    {
+      "$ref": "#/$defs/verification",
+      "description": "One persisted verification artifact."
+    },
+    {
+      "$ref": "#/$defs/hold_result",
+      "description": "One persisted hold result artifact."
+    },
+    {
+      "$ref": "#/$defs/decision",
+      "description": "One persisted decision artifact."
+    },
+    {
+      "$ref": "#/$defs/qualification_gate",
+      "description": "A staged numerical qualification artifact."
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "description": "SHA256 digest of the exact referenced file or tensor state.",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sha_map": {
+      "type": "object",
+      "description": "Absolute source/input/output path to its exact SHA256 digest.",
+      "additionalProperties": {
+        "$ref": "#/$defs/sha256",
+        "description": "Digest of the file named by this map key."
+      }
+    },
+    "number_map": {
+      "type": "object",
+      "description": "Named finite scalar measurements.",
+      "additionalProperties": {
+        "type": "number",
+        "description": "Finite measurement associated with the named diagnostic key."
+      }
+    },
+    "nullable_number_map": {
+      "type": "object",
+      "description": "Named scalar measurements with explicit missingness.",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Finite measurement or null when undefined or unavailable."
+      }
+    },
+    "loss_weights": {
+      "type": "object",
+      "description": "User-facing multipliers applied after the raw term reductions.",
+      "properties": {
+        "mse": {
+          "type": "number",
+          "description": "Multiplier of coefficient mean squared error.",
+          "minimum": 0
+        },
+        "corr": {
+          "type": "number",
+          "description": "Multiplier of the selected response-correlation loss.",
+          "minimum": 0
+        },
+        "teacher": {
+          "type": "number",
+          "description": "Multiplier of frozen-teacher cosine alignment loss.",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mse",
+        "corr",
+        "teacher"
+      ],
+      "additionalProperties": false
+    },
+    "term_weights": {
+      "type": "object",
+      "description": "Canonical active term names mapped to their objective multipliers.",
+      "additionalProperties": {
+        "type": "number",
+        "description": "Weight of the loss term identified by this key.",
+        "minimum": 0
+      }
+    },
+    "loss_raw": {
+      "type": "object",
+      "description": "All four monitored raw terms; teacher alignment is null without teacher targets.",
+      "properties": {
+        "coefficient_MSE": {
+          "type": "number",
+          "description": "Mean squared coefficient error, averaged across query rows and all response coordinates."
+        },
+        "coefficient_corr_loss": {
+          "type": "number",
+          "description": "One minus mean row correlation in coefficient coordinates, with product-of-norms clamp 1e-8."
+        },
+        "projected_gene_corr_loss": {
+          "type": "number",
+          "description": "One minus mean row correlation after prediction and target are both decoded to matched-response gene space."
+        },
+        "teacher_identity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "One minus mean cosine between student query and frozen teacher key; null for TUNE."
+        }
+      },
+      "required": [
+        "coefficient_MSE",
+        "coefficient_corr_loss",
+        "projected_gene_corr_loss",
+        "teacher_identity"
+      ],
+      "additionalProperties": false
+    },
+    "split_metrics": {
+      "type": "object",
+      "description": "Read-only evaluation at one post-update parameter state; no observed TUNE response enters the donor bank.",
+      "properties": {
+        "raw": {
+          "$ref": "#/$defs/loss_raw",
+          "description": "Unweighted loss values, including inactive correlation diagnostic."
+        },
+        "weighted": {
+          "$ref": "#/$defs/nullable_number_map",
+          "description": "Active objective terms after their fixed weights; unavailable teacher term remains null."
+        },
+        "available_subtotal": {
+          "type": "number",
+          "description": "Sum of available weighted terms; response subtotal when teacher targets are absent."
+        },
+        "total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Full three-term objective when teacher keys are present, otherwise null."
+        },
+        "coefficient_RMSE": {
+          "type": "number",
+          "description": "Square root of coefficient MSE, in the original response coefficient units."
+        },
+        "coefficient_row_correlation": {
+          "type": "number",
+          "description": "One minus coefficient_corr_loss."
+        },
+        "projected_gene_row_correlation": {
+          "type": "number",
+          "description": "One minus projected_gene_corr_loss."
+        },
+        "teacher_cosine": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Mean teacher-query cosine when teacher targets exist, otherwise null."
+        },
+        "gene_PearsonDelta": {
+          "type": "number",
+          "description": "Mean row Pearson correlation after frozen decoder and additive correction against global-control truth."
+        },
+        "donor_entropy": {
+          "type": "number",
+          "description": "Mean natural-log entropy of each query’s FIT donor-weight distribution."
+        },
+        "maximum_donor_weight_mean": {
+          "type": "number",
+          "description": "Mean of the largest FIT donor weight per query."
+        },
+        "response_subtotal": {
+          "type": "number",
+          "description": "Sum of weighted coefficient MSE and active response correlation, explicitly excluding teacher alignment on both FIT and TUNE."
+        }
+      },
+      "required": [
+        "raw",
+        "weighted",
+        "available_subtotal",
+        "total",
+        "coefficient_RMSE",
+        "coefficient_row_correlation",
+        "projected_gene_row_correlation",
+        "teacher_cosine",
+        "gene_PearsonDelta",
+        "donor_entropy",
+        "maximum_donor_weight_mean",
+        "response_subtotal"
+      ],
+      "additionalProperties": false
+    },
+    "evaluation": {
+      "type": "object",
+      "description": "FIT and TUNE scalar observations from the same parameter state.",
+      "properties": {
+        "fit": {
+          "$ref": "#/$defs/split_metrics",
+          "description": "FIT evaluation with the same query-to-donor diagonal masked as in training."
+        },
+        "tune": {
+          "$ref": "#/$defs/split_metrics",
+          "description": "TUNE evaluation using only FIT donors; unavailable teacher loss and full total are null."
+        }
+      },
+      "required": [
+        "fit",
+        "tune"
+      ],
+      "additionalProperties": false
+    },
+    "optimizer_update": {
+      "type": "object",
+      "description": "Pre-update FIT objective, raw gradient geometry, clipping and resulting actual AdamW displacement.",
+      "properties": {
+        "coefficient_MSE": {
+          "type": "number",
+          "description": "Raw coefficient MSE used in this update."
+        },
+        "coefficient_corr_loss": {
+          "type": "number",
+          "description": "Raw coefficient correlation loss observed for this update."
+        },
+        "projected_gene_corr_loss": {
+          "type": "number",
+          "description": "Raw decoded matched-response correlation loss observed for this update."
+        },
+        "teacher_identity": {
+          "type": "number",
+          "description": "Raw frozen-teacher alignment loss for this FIT update."
+        },
+        "loss": {
+          "type": "number",
+          "description": "Weighted pre-update FIT objective differentiated for the optimizer step."
+        },
+        "raw_terms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Raw monitored term values at the pre-update parameter state."
+        },
+        "weighted_terms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Weighted active loss values whose sum is the differentiated total."
+        },
+        "gradient_norm_before_clip": {
+          "type": "number",
+          "description": "Global Euclidean raw objective gradient norm before clipping and AdamW."
+        },
+        "gradient_norm_after_clip": {
+          "type": "number",
+          "description": "Global Euclidean gradient norm after clipping and before AdamW."
+        },
+        "clip_multiplier": {
+          "type": "number",
+          "description": "Common scalar applied by global norm clipping, including the implementation epsilon."
+        },
+        "gradient_group_norms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Pre-clip gradient norm for each first-component parameter-path block."
+        },
+        "parameter_update_norm": {
+          "type": "number",
+          "description": "Norm of actual parameter change, including Adam moments, clipping and decoupled weight decay."
+        },
+        "parameter_update_group_norms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Actual parameter-displacement norm for each module block."
+        },
+        "optimizer_steps": {
+          "type": "integer",
+          "description": "Number of optimizer steps performed by this record; exactly one.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "coefficient_MSE",
+        "coefficient_corr_loss",
+        "projected_gene_corr_loss",
+        "teacher_identity",
+        "loss",
+        "raw_terms",
+        "weighted_terms",
+        "gradient_norm_before_clip",
+        "gradient_norm_after_clip",
+        "clip_multiplier",
+        "gradient_group_norms",
+        "parameter_update_norm",
+        "parameter_update_group_norms",
+        "optimizer_steps"
+      ],
+      "additionalProperties": false
+    },
+    "dimensions": {
+      "type": "object",
+      "description": "Validated axis lengths for this run.",
+      "properties": {
+        "FIT": {
+          "type": "integer",
+          "description": "Number of FIT query rows and frozen donors.",
+          "minimum": 1
+        },
+        "TUNE": {
+          "type": "integer",
+          "description": "Number of TUNE query rows.",
+          "minimum": 1
+        },
+        "coefficients": {
+          "type": "integer",
+          "description": "Response coefficient width.",
+          "minimum": 1
+        },
+        "genes": {
+          "type": "integer",
+          "description": "Decoded/scored response-gene width.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "FIT",
+        "TUNE",
+        "coefficients",
+        "genes"
+      ],
+      "additionalProperties": false
+    },
+    "scalar_history": {
+      "type": "object",
+      "description": "One initial or post-update full-FIT/TUNE observation; optimizer_update separately describes the pre-update state.",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "description": "Completed full-FIT optimizer updates; zero denotes initialization.",
+          "minimum": 0
+        },
+        "evaluation": {
+          "$ref": "#/$defs/evaluation",
+          "description": "All evaluation values computed after the named update, or at initialization."
+        },
+        "optimizer_update": {
+          "description": "FIT optimizer action leading to this state; null at initialization.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/optimizer_update",
+              "description": "FIT optimizer action leading to this state; null at initialization."
+            },
+            {
+              "type": "null",
+              "description": "This diagnostic is unavailable for the recorded split or input contract."
+            }
+          ]
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "GitHub Actions run identifier, or null outside Actions."
+        },
+        "github_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Executing Git commit, or null outside Actions."
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Initialization seed shared across matched objective variants.",
+          "minimum": 0
+        },
+        "variant": {
+          "type": "string",
+          "description": "Registered objective variant name."
+        },
+        "observer_timing": {
+          "type": "string",
+          "description": "Parameter-state timing of evaluation and traces.",
+          "enum": [
+            "initial",
+            "post_update"
+          ]
+        },
+        "effective_weights": {
+          "$ref": "#/$defs/term_weights",
+          "description": "Multipliers of the active canonical loss terms."
+        },
+        "arm": {
+          "type": "string",
+          "description": "Intervention placement used by the model.",
+          "enum": [
+            "early",
+            "late"
+          ]
+        },
+        "dimensions": {
+          "$ref": "#/$defs/dimensions",
+          "description": "Axes of the validated frozen inputs."
+        },
+        "elapsed_seconds_this_invocation": {
+          "type": "number",
+          "description": "Wall time since the current training process began; resumes begin a new clock."
+        },
+        "peak_GPU_GiB": {
+          "type": "number",
+          "description": "Peak allocated CUDA tensor memory in GiB during this invocation."
+        }
+      },
+      "required": [
+        "step",
+        "evaluation",
+        "optimizer_update",
+        "run_id",
+        "github_sha",
+        "seed",
+        "variant",
+        "observer_timing",
+        "effective_weights",
+        "arm",
+        "dimensions",
+        "elapsed_seconds_this_invocation",
+        "peak_GPU_GiB"
+      ],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "array",
+      "description": "Chronological scalar trajectory for one objective variant and seed.",
+      "items": {
+        "$ref": "#/$defs/scalar_history",
+        "description": "A scalar observation indexed by completed full-FIT update."
+      }
+    },
+    "pair": {
+      "type": "object",
+      "description": "Raw Euclidean gradient relationship; cosine is undefined for a zero or disconnected gradient.",
+      "properties": {
+        "dot": {
+          "type": "number",
+          "description": "Dot product of the two flattened raw gradient tensors."
+        },
+        "cosine": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Normalized dot product, or null when either norm is zero."
+        }
+      },
+      "required": [
+        "dot",
+        "cosine"
+      ],
+      "additionalProperties": false
+    },
+    "parameter_term": {
+      "type": "object",
+      "description": "One raw term’s gradient at one trainable named parameter before optimizer transformations.",
+      "properties": {
+        "connected": {
+          "type": "boolean",
+          "description": "Whether autograd produced a tensor rather than a disconnected None gradient."
+        },
+        "raw_norm": {
+          "type": "number",
+          "description": "Euclidean norm of the unweighted gradient."
+        },
+        "raw_RMS": {
+          "type": "number",
+          "description": "Raw norm divided by square root of this parameter tensor’s number of entries."
+        },
+        "weighted_dot_joint": {
+          "type": "number",
+          "description": "Dot product of the weighted term gradient with the full weighted-objective gradient."
+        },
+        "projection_share": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Weighted dot product divided by squared joint-gradient norm; null at zero joint norm."
+        },
+        "weighted_norm": {
+          "type": "number",
+          "description": "Norm after multiplying this raw term gradient by its objective weight."
+        },
+        "nonzero_entries": {
+          "type": "integer",
+          "description": "Number of exactly nonzero entries; zero for a disconnected gradient.",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "connected",
+        "raw_norm",
+        "raw_RMS",
+        "weighted_dot_joint",
+        "projection_share",
+        "weighted_norm",
+        "nonzero_entries"
+      ],
+      "additionalProperties": false
+    },
+    "parameter_entry": {
+      "type": "object",
+      "description": "Complete gradient accounting for one named trainable parameter tensor.",
+      "properties": {
+        "shape": {
+          "type": "array",
+          "description": "Parameter tensor shape.",
+          "items": {
+            "type": "integer",
+            "description": "Axis length of this parameter tensor.",
+            "minimum": 0
+          }
+        },
+        "numel": {
+          "type": "integer",
+          "description": "Number of scalar entries in the parameter tensor.",
+          "minimum": 1
+        },
+        "terms": {
+          "type": "object",
+          "description": "Active loss term names mapped to their derivative accounting.",
+          "additionalProperties": {
+            "$ref": "#/$defs/parameter_term",
+            "description": "Gradient from the loss term named by this map key."
+          }
+        },
+        "joint_connected": {
+          "type": "boolean",
+          "description": "Whether the full objective produced an autograd tensor at this parameter."
+        },
+        "joint_norm": {
+          "type": "number",
+          "description": "Norm of the directly differentiated weighted objective gradient."
+        },
+        "weighted_sum_norm": {
+          "type": "number",
+          "description": "Norm of the sum of independently differentiated, weighted term gradients."
+        },
+        "weighted_sum_residual_max_abs": {
+          "type": "number",
+          "description": "Largest absolute entry of separate weighted sum minus joint gradient."
+        },
+        "weighted_sum_residual_max_scaled": {
+          "type": "number",
+          "description": "Largest entrywise residual divided by atol 2e-5 plus rtol 2e-4 times absolute joint gradient."
+        },
+        "pairs": {
+          "type": "object",
+          "description": "Per-parameter raw term-gradient pairs.",
+          "additionalProperties": {
+            "$ref": "#/$defs/pair",
+            "description": "Relationship of raw term gradients named by the pair key."
+          }
+        }
+      },
+      "required": [
+        "shape",
+        "numel",
+        "terms",
+        "joint_connected",
+        "joint_norm",
+        "weighted_sum_norm",
+        "weighted_sum_residual_max_abs",
+        "weighted_sum_residual_max_scaled",
+        "pairs"
+      ],
+      "additionalProperties": false
+    },
+    "global_pair": {
+      "type": "object",
+      "description": "Relationship between complete raw parameter gradients from two loss terms.",
+      "properties": {
+        "raw_dot": {
+          "type": "number",
+          "description": "Sum of raw gradient dot products over every named parameter."
+        },
+        "weighted_dot": {
+          "type": "number",
+          "description": "Raw dot product multiplied by both objective weights."
+        },
+        "cosine": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Raw full-gradient cosine; null at a zero norm."
+        }
+      },
+      "required": [
+        "raw_dot",
+        "weighted_dot",
+        "cosine"
+      ],
+      "additionalProperties": false
+    },
+    "projection": {
+      "type": "object",
+      "description": "Signed contribution to the raw joint-gradient direction, not a performance attribution.",
+      "properties": {
+        "weighted_dot_joint": {
+          "type": "number",
+          "description": "Weighted term-gradient dot product with the joint gradient."
+        },
+        "projection_share": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Weighted dot divided by squared joint-gradient norm; null at zero norm."
+        }
+      },
+      "required": [
+        "weighted_dot_joint",
+        "projection_share"
+      ],
+      "additionalProperties": false
+    },
+    "identity_role_term": {
+      "type": "object",
+      "description": "Query and donor derivatives at the identity-vector boundary.",
+      "properties": {
+        "query_connected": {
+          "type": "boolean",
+          "description": "Whether this loss differentiates the query identity leaf."
+        },
+        "donor_connected": {
+          "type": "boolean",
+          "description": "Whether this loss differentiates the separate FIT donor identity leaf."
+        },
+        "query_norm": {
+          "type": "number",
+          "description": "Norm of the query-role identity derivative."
+        },
+        "donor_norm": {
+          "type": "number",
+          "description": "Norm of the donor-role identity derivative."
+        },
+        "query_donor_alignment": {
+          "description": "FIT query/donor alignment on matched axes; null for different TUNE/FIT row axes.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/pair",
+              "description": "FIT query/donor alignment on matched axes; null for different TUNE/FIT row axes."
+            },
+            {
+              "type": "null",
+              "description": "This diagnostic is unavailable for the recorded split or input contract."
+            }
+          ]
+        },
+        "sum_residual_max_abs": {
+          "type": "number",
+          "description": "Largest absolute error when recombining query and donor roles versus the unsplit derivative."
+        },
+        "sum_residual_relative_l2": {
+          "type": "number",
+          "description": "Combined-role residual norm relative to the unsplit identity derivative norm."
+        },
+        "dropped_donor_negative_control_residual_l2": {
+          "type": "number",
+          "description": "Residual after intentionally omitting the donor path; verifies sensitivity to that missing derivative."
+        },
+        "dropped_donor_would_fail_composition_gate": {
+          "type": "boolean",
+          "description": "Whether intentionally omitting donor derivatives violates the same atol 2e-5 and rtol 2e-4 composition check; the negative-control fixture requires true for response MSE."
+        }
+      },
+      "required": [
+        "query_connected",
+        "donor_connected",
+        "query_norm",
+        "donor_norm",
+        "query_donor_alignment",
+        "sum_residual_max_abs",
+        "sum_residual_relative_l2",
+        "dropped_donor_negative_control_residual_l2",
+        "dropped_donor_would_fail_composition_gate"
+      ],
+      "additionalProperties": false
+    },
+    "identity_roles": {
+      "type": "object",
+      "description": "Derivative decomposition at learned identities; it does not partition parameter gradients.",
+      "properties": {
+        "boundary": {
+          "type": "string",
+          "description": "Human-readable identity boundary and interpretation."
+        },
+        "terms": {
+          "type": "object",
+          "description": "Active raw terms and joint weighted objective at the identity boundary.",
+          "additionalProperties": {
+            "$ref": "#/$defs/identity_role_term",
+            "description": "Derivative accounting for this loss term or the joint objective."
+          }
+        },
+        "sum_residual_max_abs": {
+          "type": "number",
+          "description": "Maximum absolute role-recombination residual across all reported terms."
+        },
+        "sum_residual_relative_l2": {
+          "type": "number",
+          "description": "Maximum relative role-recombination residual across all reported terms."
+        }
+      },
+      "required": [
+        "boundary",
+        "terms",
+        "sum_residual_max_abs",
+        "sum_residual_relative_l2"
+      ],
+      "additionalProperties": false
+    },
+    "gene_metric_gradient": {
+      "type": "object",
+      "description": "Read-only derivative of one minus reported global gene PD; never applied by the optimizer.",
+      "properties": {
+        "metric": {
+          "type": "string",
+          "description": "Exact diagnostic metric name."
+        },
+        "gradient_norm": {
+          "type": "number",
+          "description": "Complete parameter-gradient norm of the diagnostic metric."
+        },
+        "alignments": {
+          "type": "object",
+          "description": "Active terms and joint objective compared with the diagnostic metric.",
+          "additionalProperties": {
+            "$ref": "#/$defs/pair",
+            "description": "Raw training-term or joint-gradient relationship with the diagnostic metric gradient."
+          }
+        },
+        "optimized": {
+          "type": "boolean",
+          "description": "False: this metric gradient is observed only."
+        },
+        "FIT_correction_caveat": {
+          "type": "string",
+          "description": "FIT correction was fitted on FIT labels, limiting interpretation of FIT metric gradients."
+        }
+      },
+      "required": [
+        "metric",
+        "gradient_norm",
+        "alignments",
+        "optimized",
+        "FIT_correction_caveat"
+      ],
+      "additionalProperties": false
+    },
+    "gradient_trace": {
+      "type": "object",
+      "description": "Selected-state gradient accounting for one split, with every named trainable parameter included.",
+      "properties": {
+        "split": {
+          "type": "string",
+          "description": "Query split used for this derivative observation.",
+          "enum": [
+            "fit",
+            "tune"
+          ]
+        },
+        "raw_terms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Raw active term values on the recorded split."
+        },
+        "weighted_terms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Available active weighted term values."
+        },
+        "total": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Full three-term differentiated FIT objective, or null without frozen teacher targets."
+        },
+        "total_is_response_subtotal": {
+          "type": "boolean",
+          "description": "True when frozen teacher targets are absent, so the scalar is not the full FIT objective."
+        },
+        "global_raw_gradient_norms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Norm of each unweighted loss gradient over every named trainable parameter."
+        },
+        "global_weighted_gradient_norms": {
+          "$ref": "#/$defs/number_map",
+          "description": "Norm of each weighted loss gradient over every named trainable parameter."
+        },
+        "global_joint_norm": {
+          "type": "number",
+          "description": "Norm of the full available weighted objective gradient."
+        },
+        "global_pairs": {
+          "type": "object",
+          "description": "Pairwise relationships between active loss gradients.",
+          "additionalProperties": {
+            "$ref": "#/$defs/global_pair",
+            "description": "Complete-gradient relationship for the term pair named by the key."
+          }
+        },
+        "global_projections": {
+          "type": "object",
+          "description": "Each weighted term’s contribution along the joint gradient.",
+          "additionalProperties": {
+            "$ref": "#/$defs/projection",
+            "description": "Signed raw-gradient projection for the term named by the key."
+          }
+        },
+        "group_raw_gradient_norms": {
+          "type": "object",
+          "description": "Raw loss term to parameter-block gradient norms.",
+          "additionalProperties": {
+            "$ref": "#/$defs/number_map",
+            "description": "Parameter-block norms for the raw loss term named by this key."
+          }
+        },
+        "cancellation_fraction": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "One minus joint norm divided by the sum of weighted term norms; null when all are zero."
+        },
+        "weighted_sum_residual_l2": {
+          "type": "number",
+          "description": "Norm of weighted separate-gradient sum minus joint gradient."
+        },
+        "weighted_sum_residual_relative_l2": {
+          "type": "number",
+          "description": "Additivity residual norm divided by max(joint norm,1e-30)."
+        },
+        "weighted_sum_residual_max_abs": {
+          "type": "number",
+          "description": "Maximum absolute additivity residual over every trainable parameter entry."
+        },
+        "identity_roles": {
+          "$ref": "#/$defs/identity_roles",
+          "description": "Query/donor derivative check at the identity boundary."
+        },
+        "gene_metric_gradient": {
+          "description": "Optional read-only global PD gradient alignment when decoded truth is available.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/gene_metric_gradient",
+              "description": "Optional read-only global PD gradient alignment when decoded truth is available."
+            },
+            {
+              "type": "null",
+              "description": "This diagnostic is unavailable for the recorded split or input contract."
+            }
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Complete named-parameter inventory and derivatives.",
+          "additionalProperties": {
+            "$ref": "#/$defs/parameter_entry",
+            "description": "Accounting for the exact trainable parameter named by this key."
+          }
+        },
+        "available_subtotal": {
+          "type": "number",
+          "description": "Sum of available weighted terms differentiated for this trace; response-only subtotal for TUNE."
+        }
+      },
+      "required": [
+        "split",
+        "raw_terms",
+        "weighted_terms",
+        "total",
+        "total_is_response_subtotal",
+        "global_raw_gradient_norms",
+        "global_weighted_gradient_norms",
+        "global_joint_norm",
+        "global_pairs",
+        "global_projections",
+        "group_raw_gradient_norms",
+        "cancellation_fraction",
+        "weighted_sum_residual_l2",
+        "weighted_sum_residual_relative_l2",
+        "weighted_sum_residual_max_abs",
+        "identity_roles",
+        "gene_metric_gradient",
+        "parameters",
+        "available_subtotal"
+      ],
+      "additionalProperties": false
+    },
+    "gradient_packet": {
+      "type": "object",
+      "description": "One trace checkpoint, containing FIT and optionally diagnostic TUNE derivatives.",
+      "properties": {
+        "fit": {
+          "$ref": "#/$defs/gradient_trace",
+          "description": "Full-FIT training-objective derivative accounting."
+        },
+        "tune": {
+          "$ref": "#/$defs/gradient_trace",
+          "description": "Read-only TUNE response derivative accounting; never applied."
+        }
+      },
+      "required": [
+        "fit"
+      ],
+      "additionalProperties": false
+    },
+    "optimizer_config": {
+      "type": "object",
+      "description": "Fixed optimizer configuration for matched objective comparisons.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Optimizer algorithm name."
+        },
+        "lr": {
+          "type": "number",
+          "description": "Learning rate."
+        },
+        "weight_decay": {
+          "type": "number",
+          "description": "Decoupled AdamW weight-decay factor."
+        },
+        "gradient_clip": {
+          "type": "number",
+          "description": "Maximum raw global gradient norm before AdamW."
+        }
+      },
+      "required": [
+        "name",
+        "lr",
+        "weight_decay",
+        "gradient_clip"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "description": "Complete per-fit policy that must match on checkpoint resume and replay.",
+      "properties": {
+        "variant": {
+          "type": "string",
+          "description": "Registered objective variant name."
+        },
+        "arm": {
+          "type": "string",
+          "description": "Intervention placement.",
+          "enum": [
+            "early",
+            "late"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Initialization seed.",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "integer",
+          "description": "Maximum completed full-FIT updates.",
+          "minimum": 1
+        },
+        "checkpoint_steps": {
+          "type": "array",
+          "description": "Predeclared checkpoint-selection schedule.",
+          "items": {
+            "type": "integer",
+            "description": "A selectable completed full-FIT update.",
+            "minimum": 1
+          }
+        },
+        "trace_steps": {
+          "type": "array",
+          "description": "Predeclared detailed gradient schedule.",
+          "items": {
+            "type": "integer",
+            "description": "A completed update at which detailed gradients are observed.",
+            "minimum": 0
+          }
+        },
+        "chunk_size": {
+          "type": "integer",
+          "description": "Maximum intervention-query chunk size used for exact gradient recomputation.",
+          "minimum": 1
+        },
+        "loss_weights": {
+          "$ref": "#/$defs/loss_weights",
+          "description": "Raw term multipliers; correlation_space identifies which correlation term is active."
+        },
+        "correlation_space": {
+          "type": "string",
+          "description": "Coordinate space used for the active response correlation term.",
+          "enum": [
+            "coefficient",
+            "projected_gene"
+          ]
+        },
+        "optimizer": {
+          "$ref": "#/$defs/optimizer_config",
+          "description": "Optimizer held fixed across same-seed objective variants."
+        },
+        "training_unit": {
+          "type": "string",
+          "description": "Meaning of one optimizer update and donor-gradient contract."
+        },
+        "observer_timing": {
+          "type": "string",
+          "description": "Timing convention separating pre-update optimizer loss from post-update observers."
+        },
+        "TUNE_teacher_identity": {
+          "type": "string",
+          "description": "Reason the TUNE teacher loss and full total are unavailable."
+        },
+        "selection": {
+          "type": "string",
+          "description": "Checkpoint metric and tie-breaking rule."
+        },
+        "HOLD": {
+          "type": "string",
+          "description": "Post-selection HOLD access and interpretation policy."
+        },
+        "FIT_correction_caveat": {
+          "type": "string",
+          "description": "In-sample FIT correction limitation."
+        },
+        "production_promotion": {
+          "type": "boolean",
+          "description": "Whether this run authorizes production replacement; false in this experiment."
+        }
+      },
+      "required": [
+        "variant",
+        "arm",
+        "seed",
+        "steps",
+        "checkpoint_steps",
+        "trace_steps",
+        "chunk_size",
+        "loss_weights",
+        "correlation_space",
+        "optimizer",
+        "training_unit",
+        "observer_timing",
+        "TUNE_teacher_identity",
+        "selection",
+        "HOLD",
+        "FIT_correction_caveat",
+        "production_promotion"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint_metadata": {
+      "type": "object",
+      "description": "Saved checkpoint result, bound to exact serialized model and optimizer bytes.",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "description": "Completed full-FIT update.",
+          "minimum": 1
+        },
+        "checkpoint": {
+          "type": "string",
+          "description": "Absolute path to the serialized checkpoint."
+        },
+        "checkpoint_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the serialized checkpoint file."
+        },
+        "TUNE_PearsonDelta": {
+          "type": "number",
+          "description": "Post-update TUNE PD used for checkpoint selection."
+        }
+      },
+      "required": [
+        "step",
+        "checkpoint",
+        "checkpoint_sha256",
+        "TUNE_PearsonDelta"
+      ],
+      "additionalProperties": false
+    },
+    "tune_freeze": {
+      "type": "object",
+      "description": "Per-run checkpoint selection written before HOLD labels are opened.",
+      "properties": {
+        "variant": {
+          "type": "string",
+          "description": "Registered objective variant name."
+        },
+        "step": {
+          "type": "integer",
+          "description": "TUNE-selected update.",
+          "minimum": 1
+        },
+        "selected": {
+          "$ref": "#/$defs/checkpoint_metadata",
+          "description": "Selected checkpoint and its pre-HOLD TUNE score."
+        },
+        "HOLD_truth_opened": {
+          "type": "boolean",
+          "description": "False when this selection was written; this receipt remains unchanged afterward."
+        },
+        "initial_state_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the matched initialized parameter tensors."
+        },
+        "config": {
+          "$ref": "#/$defs/policy",
+          "description": "Frozen policy governing this selection."
+        }
+      },
+      "required": [
+        "variant",
+        "step",
+        "selected",
+        "HOLD_truth_opened",
+        "initial_state_sha256",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "hold_result": {
+      "type": "object",
+      "description": "Post-selection score of the TUNE-frozen checkpoint on previously observed development HOLD.",
+      "properties": {
+        "selected_step": {
+          "type": "integer",
+          "description": "Checkpoint update selected solely using TUNE.",
+          "minimum": 1
+        },
+        "variant": {
+          "type": "string",
+          "description": "Registered objective variant name."
+        },
+        "TUNE_freeze_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest of the unchanged TUNE selection receipt."
+        },
+        "HOLD_PearsonDelta": {
+          "type": "number",
+          "description": "Mean row global-control Pearson Delta on HOLD."
+        },
+        "scope": {
+          "type": "string",
+          "description": "Qualification that HOLD is a previously observed development set."
+        },
+        "reselection": {
+          "type": "boolean",
+          "description": "False: HOLD cannot change the saved selection."
+        }
+      },
+      "required": [
+        "selected_step",
+        "variant",
+        "TUNE_freeze_sha256",
+        "HOLD_PearsonDelta",
+        "scope",
+        "reselection"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "description": "Per-run summary of all selectable TUNE checkpoints and optional post-selection HOLD.",
+      "properties": {
+        "selection": {
+          "$ref": "#/$defs/tune_freeze",
+          "description": "Frozen per-run TUNE selection."
+        },
+        "all_checkpoints": {
+          "type": "object",
+          "description": "All predeclared selectable checkpoints.",
+          "additionalProperties": {
+            "$ref": "#/$defs/checkpoint_metadata",
+            "description": "Checkpoint metadata at the update named by this key."
+          }
+        },
+        "terminal": {
+          "$ref": "#/$defs/scalar_history",
+          "description": "Last recorded post-update scalar observation."
+        },
+        "production_promotion": {
+          "type": "boolean",
+          "description": "False: no automatic production replacement."
+        },
+        "HOLD": {
+          "$ref": "#/$defs/hold_result",
+          "description": "Optional post-selection HOLD report."
+        }
+      },
+      "required": [
+        "selection",
+        "all_checkpoints",
+        "terminal",
+        "production_promotion"
+      ],
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "description": "Cryptographic provenance of code, frozen inputs and generated result files.",
+      "properties": {
+        "files_sha256": {
+          "$ref": "#/$defs/sha_map",
+          "description": "Source and frozen input file digests."
+        },
+        "outputs_sha256": {
+          "$ref": "#/$defs/sha_map",
+          "description": "Persisted output file digests, excluding manifest/verification/publication receipts."
+        },
+        "github_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Executing Git commit, or null outside Actions."
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "GitHub Actions run identifier, or null outside Actions."
+        },
+        "host": {
+          "type": "string",
+          "description": "Runner hostname."
+        },
+        "gpu": {
+          "type": "string",
+          "description": "CUDA device name."
+        },
+        "config": {
+          "$ref": "#/$defs/policy",
+          "description": "Policy bound to this run and its outputs."
+        }
+      },
+      "required": [
+        "files_sha256",
+        "outputs_sha256",
+        "github_sha",
+        "run_id",
+        "host",
+        "gpu",
+        "config"
+      ],
+      "additionalProperties": false
+    },
+    "numerical_gate": {
+      "type": "object",
+      "description": "Fixed-state repeated inference and fresh-instance replay gate before optimizer updates.",
+      "properties": {
+        "max_absolute_errors": {
+          "type": "object",
+          "description": "Prediction-field repeatability errors.",
+          "properties": {
+            "repeat": {
+              "$ref": "#/$defs/number_map",
+              "description": "Split/field maximum differences across repeated unchanged inference."
+            },
+            "new_instance": {
+              "$ref": "#/$defs/number_map",
+              "description": "Split/field maximum differences after loading state into a fresh model."
+            }
+          },
+          "required": [
+            "repeat",
+            "new_instance"
+          ],
+          "additionalProperties": false
+        },
+        "tolerance": {
+          "type": "number",
+          "description": "Unchanged absolute prediction-field tolerance."
+        },
+        "canonical_metric_absolute_errors": {
+          "$ref": "#/$defs/number_map",
+          "description": "GPU versus pinned NumPy PD discrepancies by split."
+        },
+        "score_tolerance": {
+          "type": "number",
+          "description": "Allowed absolute PD discrepancy."
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "Whether every declared field and score check passed."
+        }
+      },
+      "required": [
+        "max_absolute_errors",
+        "tolerance",
+        "canonical_metric_absolute_errors",
+        "score_tolerance",
+        "passed"
+      ],
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "description": "Fresh-process replay of a selected checkpoint against saved prediction bytes.",
+      "properties": {
+        "verified": {
+          "type": "boolean",
+          "description": "Whether all field and score errors passed unchanged tolerances."
+        },
+        "max_absolute_errors": {
+          "$ref": "#/$defs/number_map",
+          "description": "Maximum saved-versus-replayed prediction error by split/field."
+        },
+        "TUNE_PearsonDelta_error": {
+          "type": "number",
+          "description": "Absolute saved-versus-replayed TUNE PD discrepancy."
+        },
+        "tolerance": {
+          "type": "number",
+          "description": "Allowed absolute prediction-field error."
+        },
+        "score_tolerance": {
+          "type": "number",
+          "description": "Allowed absolute score error."
+        },
+        "github_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Commit executing verification, or null outside Actions."
+        },
+        "host": {
+          "type": "string",
+          "description": "Hostname executing fresh-process replay."
+        }
+      },
+      "required": [
+        "verified",
+        "max_absolute_errors",
+        "TUNE_PearsonDelta_error",
+        "tolerance",
+        "score_tolerance",
+        "github_sha",
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "description": "Written authorization for one predeclared sequential candidate using baseline FIT/TUNE evidence.",
+      "properties": {
+        "variant": {
+          "type": "string",
+          "description": "Candidate name authorized by this receipt."
+        },
+        "loss_weights": {
+          "$ref": "#/$defs/loss_weights",
+          "description": "Authorized MSE/correlation/teacher multipliers."
+        },
+        "correlation_space": {
+          "type": "string",
+          "description": "Authorized response correlation coordinate space.",
+          "enum": [
+            "coefficient",
+            "projected_gene"
+          ]
+        },
+        "baseline_run": {
+          "type": "string",
+          "description": "Absolute path of the baseline output directory."
+        },
+        "baseline_tune_freeze_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Digest binding the exact baseline TUNE selection."
+        },
+        "HOLD_used_for_decision": {
+          "type": "boolean",
+          "description": "False: neither candidate form nor continuation can depend on HOLD."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Recorded FIT/TUNE diagnostic motivation for the predeclared candidate."
+        },
+        "seed": {
+          "type": "integer",
+          "enum": [
+            123460,
+            123461
+          ],
+          "description": "Optional explicit seed for this predeclared run; the executable policy also records the seed."
+        },
+        "steps": {
+          "type": "integer",
+          "const": 64,
+          "description": "Optional explicit full-FIT update budget; it cannot enlarge the registered 64-update fit."
+        },
+        "production_promotion": {
+          "type": "boolean",
+          "const": false,
+          "description": "Optional explicit exclusion of automatic production-model replacement."
+        }
+      },
+      "required": [
+        "variant",
+        "loss_weights",
+        "correlation_space",
+        "baseline_run",
+        "baseline_tune_freeze_sha256",
+        "HOLD_used_for_decision",
+        "rationale"
+      ],
+      "additionalProperties": false
+    },
+    "qualification_gate": {
+      "type": "object",
+      "description": "Staged L4 qualification of the replacement numerical operator; partial failure reports remain valid and cannot imply completion.",
+      "properties": {
+        "initial": {
+          "$ref": "#/$defs/numerical_gate",
+          "description": "Fixed-state gate at fresh initialized weights."
+        },
+        "archived_trained": {
+          "$ref": "#/$defs/numerical_gate",
+          "description": "Gate using archived trained weights solely as a numerical stress fixture."
+        },
+        "archived_fixture": {
+          "type": "object",
+          "description": "Identity and scope of the archived trained checkpoint used for stress testing.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Absolute path to archived checkpoint."
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "Exact archived checkpoint digest."
+            },
+            "old_replay_accepted": {
+              "type": "boolean",
+              "description": "False: qualification does not retrospectively verify the archived run."
+            },
+            "purpose": {
+              "type": "string",
+              "description": "Explanation that archived weights serve only as a numerical fixture."
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "old_replay_accepted",
+            "purpose"
+          ],
+          "additionalProperties": false
+        },
+        "discarded_first_update": {
+          "type": "object",
+          "description": "Runtime and gradient observations for one disposable full-FIT optimizer update.",
+          "properties": {
+            "elapsed_seconds": {
+              "type": "number",
+              "description": "Synchronized wall time for the disposable update."
+            },
+            "peak_GPU_GiB": {
+              "type": "number",
+              "description": "Peak allocated CUDA memory in GiB during the disposable update."
+            },
+            "optimizer_metrics": {
+              "$ref": "#/$defs/optimizer_update",
+              "description": "Pre-update loss and actual disposable parameter movement."
+            },
+            "used_to_initialize_training": {
+              "type": "boolean",
+              "description": "False: subsequent fits restart from their matched random initialization."
+            }
+          },
+          "required": [
+            "elapsed_seconds",
+            "peak_GPU_GiB",
+            "optimizer_metrics",
+            "used_to_initialize_training"
+          ],
+          "additionalProperties": false
+        },
+        "after_discarded_update": {
+          "$ref": "#/$defs/numerical_gate",
+          "description": "Replay gate after the disposable optimizer update."
+        },
+        "source_hashes": {
+          "$ref": "#/$defs/sha_map",
+          "description": "Sources and frozen inputs used for qualification."
+        },
+        "github_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Executing Git commit, or null outside Actions."
+        },
+        "passed": {
+          "type": "boolean",
+          "description": "True only after every stage completes and all gates pass."
+        },
+        "stage": {
+          "type": "string",
+          "description": "Last entered stage; a partial report is not a successful qualification.",
+          "enum": [
+            "archived_trained",
+            "discarded_first_update",
+            "after_discarded_update",
+            "completed"
+          ]
+        }
+      },
+      "required": [
+        "initial",
+        "passed",
+        "stage"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "description": "A completed qualification must contain every stage and its source binding.",
+          "if": {
+            "properties": {
+              "stage": {
+                "const": "completed",
+                "description": "Completed qualification stage."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "archived_trained",
+              "archived_fixture",
+              "discarded_first_update",
+              "after_discarded_update",
+              "source_hashes",
+              "github_sha"
+            ],
+            "properties": {
+              "passed": {
+                "const": true,
+                "description": "Successful completion requires all gates to have passed."
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+name: Cancel Unneeded Control-State Runs
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/cancel-unneeded-controlstate-runs.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel refinement and obsolete final
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          for RUN in 35907532863 35907567578 35908039221; do
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/force-cancel" ||             gh api -X POST "repos/$REPO/actions/runs/$RUN/cancel" || true
+          done

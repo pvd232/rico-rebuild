@@ -1,0 +1,63 @@
+name: Direct MIL isolated numerical runtime A-B
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-gap-runtime.yml
+      - tools/direct_mil_gap_runtime_worker.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-gap-runtime-regular-2
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+      LEGACY_ENV: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/runtime_legacy
+      RUNTIME_TOOLS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/runtime_tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Exact current baseline and frozen input export
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_runtime export --out "$OUT"
+      - name: Gate the standalone implementation against the existing current-runtime state
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_control --control-checkpoint /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36273471442-1/arms/C18_memory_key_normalization/96/model.pt
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_control --verify
+      - name: Install isolated historical numerical dependencies
+        run: |
+          /home/machina/rico/.venv/bin/python -m pip install --quiet --no-cache-dir --target "$RUNTIME_TOOLS" uv==0.8.24
+          "$RUNTIME_TOOLS/bin/uv" venv --python 3.11 "$LEGACY_ENV"
+          "$RUNTIME_TOOLS/bin/uv" pip install --python "$LEGACY_ENV/bin/python" --no-cache --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu129 numpy==1.26.4 torch==2.10.0+cu129
+      - name: Measure NumPy memory arithmetic independently
+        run: |
+          "$LEGACY_ENV/bin/python" -u tools/direct_mil_gap_numpy_memory.py
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_numpy_memory --memory "$OUT/old_numpy_memory.npy"
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_numpy_memory --memory "$OUT/old_numpy_memory.npy" --verify
+      - name: Measure historical PyTorch and CUDA with fixed old-NumPy memory
+        run: |
+          "$LEGACY_ENV/bin/python" -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_torch_cuda --memory "$OUT/old_numpy_memory.npy"
+          "$LEGACY_ENV/bin/python" -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_torch_cuda --memory "$OUT/old_numpy_memory.npy" --verify
+      - name: Freeze TUNE selections and evaluate HOLD
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_runtime evaluate --out "$OUT"
+      - name: Publish independently verified numerical experiment
+        run: |
+          mkdir -p "$OUT/code"
+          cp tools/direct_mil_gap_runtime_worker.py tools/direct_mil_gap_numpy_memory.py src/rico/experiments/direct_mil_gap_runtime.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-gap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+

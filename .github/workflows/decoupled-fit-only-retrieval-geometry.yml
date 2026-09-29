@@ -1,0 +1,133 @@
+name: Decoupled FIT-Only Retrieval Geometry Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/decoupled-fit-only-retrieval-geometry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Sweep response reconstruction rank versus retrieval geometry
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+          )
+          from rico.domain.hopfield.training import centered_l2, topk_distribution
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          roots={
+              "r210":EXP/"strict_fit_only_1500",
+              "r1400":EXP/"strict_fit_only_1500_rank1400",
+          }
+          OUT=EXP/"decoupled_fit_only_retrieval_geometry"
+          OUT.mkdir(parents=True,exist_ok=True)
+          device=torch.device("cuda")
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+
+          rows=[]
+          for root_name,ROOT in roots.items():
+              arrays=load_cluster64_hopfield_arrays(
+                  cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+                  response_targets_path=ROOT/"response_target_bundle.npz",
+                  response_targets_metadata_path=ROOT/"response_target_bundle.json",
+              )
+              truth_hold,_,_,_=load_global_control_scoring_truth(
+                  ROOT/"global_control_scoring_truth.npz",
+                  ROOT/"response_target_bundle.json",
+              )
+              X=torch.as_tensor(arrays.feature["fit"],device=device)
+              C=torch.as_tensor(arrays.coefficient["fit"],device=device)
+              G=torch.as_tensor(arrays.matched_delta["fit"],device=device)
+              coeff_width=C.shape[1]
+              coeff_geometries=sorted(set([min(k,coeff_width) for k in (64,128,210,384,640,1024,1400)]))
+              target_specs=[]
+              for k in coeff_geometries:
+                  target_specs.append((f"coeff_top{k}",centered_l2(C[:,:k])@centered_l2(C[:,:k]).T))
+              gene_sim=centered_l2(G)@centered_l2(G).T
+              target_specs.append(("gene",gene_sim))
+              base_k=min(210,coeff_width)
+              coeff210=centered_l2(C[:,:base_k])@centered_l2(C[:,:base_k]).T
+              for alpha in (.25,.5,.75):
+                  target_specs.append((f"hybrid210_gene_{alpha}",alpha*coeff210+(1-alpha)*gene_sim))
+
+              for target_topk in (400,800,1200,1600):
+                  for geom_name,utility in target_specs:
+                      U=utility.clone();U.fill_diagonal_(-1e9)
+                      target=topk_distribution(U,target_topk,0.043).detach()
+                      configure_reproducible_torch(123457,device,fast_cuda=True)
+                      torch.manual_seed(123457)
+                      model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim).to(device)
+                      opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3,fused=True)
+                      checkpoints=[]
+                      for epoch in range(1,181):
+                          model.train();emb=model(X);logits=emb@emb.T/0.041;logits.fill_diagonal_(-1e9)
+                          loss=torch.nn.functional.kl_div(torch.nn.functional.log_softmax(logits,1),target,reduction="batchmean")
+                          opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5);opt.step()
+                          if epoch==1 or epoch%10==0:
+                              checkpoints.append((epoch,{k:v.detach().cpu().clone() for k,v in model.state_dict().items()}))
+                      best=None
+                      for epoch,state in checkpoints:
+                          m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                          m.load_state_dict(state);m.to(device).eval()
+                          for topk in (800,1200,1600):
+                              icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                              configure_reproducible_torch(123457,device,fast_cuda=True)
+                              pred,_,_=predict_raw_gene_readout(m,arrays,icfg,device=device)
+                              tpd=float(pearson_delta(pred["tune"],arrays.matched_delta["tune"]))
+                              if best is None or tpd>best["tune_pd"]:
+                                  best={"epoch":epoch,"topk":topk,"tune_pd":tpd,"hold_pd":float(pearson_delta(pred["hold"],truth_hold))}
+                          del m
+                      row={"root":root_name,"geometry":geom_name,"target_topk":target_topk,**best}
+                      rows.append(row)
+                      print("DECOUPLED_GEOMETRY_ROW",json.dumps(row,sort_keys=True),flush=True)
+                      del model,opt,target,U,checkpoints
+                      torch.cuda.empty_cache()
+
+          legal=max(rows,key=lambda r:r["tune_pd"])
+          diag=max(rows,key=lambda r:r["hold_pd"])
+          summary={
+              "legal_best":legal,
+              "diagnostic_best":diag,
+              "above_058_diagnostic":[r for r in rows if r["hold_pd"]>=.58],
+              "top_by_tune":sorted(rows,key=lambda r:r["tune_pd"],reverse=True)[:25],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("DECOUPLED_GEOMETRY_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/decoupled_fit_only_retrieval_geometry/summary.json 2>/dev/null || true

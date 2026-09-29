@@ -1,0 +1,45 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "calibration_modes": [
+    "none",
+    "calibration_no_routes",
+    "calibration_routes16"
+  ],
+  "fixed": "same response basis, targets, donor values, student objective/scorer; cluster predictor/control descriptors/gene shift unchanged",
+  "github_run_id": "36307344349",
+  "reference_run": "36307165170",
+  "reference_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "3b11ace74a04306272f6fa13ac90e5e24c0e690c1cb0f4a261be5330ff445597",
+    "workspace": "rico_rebuild"
+  },
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "mean TUNE among all 12 teacher x descriptor x readout configurations; includes previous original-teacher panel",
+  "source_commit": "c024b25d2a92b511161f4e95361f19fe298a43d7",
+  "student_epoch": 16,
+  "teacher_epoch": 10,
+  "teacher_selected_by": "prior duration mean TUNE, not HOLD",
+  "teacher_selection_mean_TUNE": {
+    "old_teacher": 0.36456543117140344,
+    "teacher10": 0.3652236617784345,
+    "teacher15": 0.36462614934658477,
+    "teacher25": 0.3643227802541223,
+    "teacher40": 0.3643792598967274
+  },
+  "variants": {
+    "current_teacher10": {},
+    "descriptor_student_teacher10": {
+      "descriptor": "full"
+    }
+  }
+}

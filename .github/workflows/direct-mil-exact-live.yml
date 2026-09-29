@@ -1,0 +1,197 @@
+name: Direct MIL Exact Live Replay L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/domain/direct_mil_exact.py"
+      - "src/rico/stages/direct_mil_exact.py"
+      - "src/rico/experiments/direct_mil_exact.py"
+      - "src/rico/commands/run_direct_mil_exact.py"
+      - ".github/workflows/direct-mil-exact-live.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile exact Direct MIL path
+        run: |
+          python3 -m compileall -q \
+            src/rico/domain/direct_mil_exact.py \
+            src/rico/stages/direct_mil_exact.py \
+            src/rico/experiments/direct_mil_exact.py \
+            src/rico/commands/run_direct_mil_exact.py
+
+  l4:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Prepare exact live replay workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          ROOT=/home/machina/rico-direct-mil-exact
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          mkdir -p "$ROOT/inputs"
+          cp -aln /home/machina/rico/inputs/. "$ROOT/inputs/"
+          mkdir -p "$ROOT/inputs/direct_mil_exact"
+
+          for INPUT in \
+            inputs/regenerated/core83.npz \
+            inputs/regenerated/response40.npz \
+            inputs/regenerated/family64_noninteraction.npz \
+            inputs/regenerated/coefficient_targets.npz \
+            inputs/regenerated/global_control_scoring_truth.npz; do
+            test -f "$ROOT/$INPUT"
+          done
+
+          ROOT="$ROOT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          import numpy as np
+
+          workspace=Path(os.environ["ROOT"])
+          target_path=workspace/"inputs/regenerated/coefficient_targets.npz"
+          with np.load(target_path,allow_pickle=False) as z:
+              target=np.asarray(z["response_decoder"],dtype=np.float32)
+
+          matches=[]
+          scanned=0
+          for path in Path("/home/machina/rico/experiments").rglob("response_coordinates.npz"):
+              scanned += 1
+              try:
+                  with np.load(path,allow_pickle=False) as z:
+                      surfaces=[]
+                      if "decoder" in z.files:
+                          surfaces.append(("decoder",np.asarray(z["decoder"],dtype=np.float32)))
+                      if "rotated_decoder" in z.files:
+                          surfaces.append(("rotated_decoder",np.asarray(z["rotated_decoder"],dtype=np.float32)))
+                  matched_surface=None
+                  for surface_name,candidate in surfaces:
+                      if candidate.shape != target.shape:
+                          continue
+                      max_abs=float(np.max(np.abs(candidate-target)))
+                      same=bool(np.array_equal(candidate,target))
+                      print("DECODER_CANDIDATE",path,surface_name,"exact",same,"max_abs",max_abs)
+                      if same:
+                          matched_surface=surface_name
+                          break
+                  if matched_surface is None:
+                      continue
+                  run=path
+                  while run.name != "artifacts" and run.parent != run:
+                      run=run.parent
+                  if run.name != "artifacts":
+                      continue
+                  run_root=run.parent
+                  states=list((run_root/"artifacts"/"build_control_state_projection").rglob("control_state.npz"))
+                  if len(states) != 1:
+                      print("MATCH_WITHOUT_UNIQUE_CONTROL_STATE",run_root,len(states))
+                      continue
+                  matches.append((path.stat().st_mtime,path,states[0],run_root))
+              except Exception as exc:
+                  print("DECODER_SCAN_ERROR",path,repr(exc))
+          print("DECODER_SCAN_COUNT",scanned,"COHERENT_MATCHES",len(matches))
+          if not matches:
+              raise RuntimeError("no response-coordinate/control-state run matches current coefficient decoder")
+          matches.sort(key=lambda row:(row[0],str(row[1])),reverse=True)
+          _mtime,coord,state,run_root=matches[0]
+          print("SELECTED_COHERENT_RUN",run_root)
+          print("SELECTED_RESPONSE_COORDINATES",coord)
+          print("SELECTED_CONTROL_STATE",state)
+          target_dir=workspace/"inputs/direct_mil_exact"
+          for source,name in ((coord,"response_coordinates.npz"),(state,"control_state.npz")):
+              destination=target_dir/name
+              if destination.exists():
+                  destination.unlink()
+              os.link(source,destination)
+          PY
+
+          BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
+          BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
+          test -n "$BUNDLE"
+          BUNDLE="$BUNDLE" OUT="$ROOT/inputs/direct_mil_exact/hold_gene_shift.npz" \
+            /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          import numpy as np
+          with np.load(os.environ["BUNDLE"], allow_pickle=False) as z:
+              np.savez_compressed(
+                  os.environ["OUT"],
+                  gene_shift_hold=np.asarray(z["gene_shift_hold"], dtype=np.float32),
+                  perts_hold=np.asarray(z["perts_hold"]),
+              )
+          PY
+
+          ROOT="$ROOT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          import numpy as np
+
+          root=Path(os.environ["ROOT"])
+          coord=root/"inputs/direct_mil_exact/response_coordinates.npz"
+          state=root/"inputs/direct_mil_exact/control_state.npz"
+          coeff=root/"inputs/regenerated/coefficient_targets.npz"
+          family=root/"inputs/regenerated/family64_noninteraction.npz"
+          core=root/"inputs/regenerated/core83.npz"
+          response=root/"inputs/regenerated/response40.npz"
+
+          with np.load(coord,allow_pickle=False) as z:
+              print("RESPONSE_COORD_KEYS",z.files)
+              print("RESPONSE_COORD",z["coefficients"].shape,z["cell_ids"].shape,z["decoder"].shape)
+              plain=np.asarray(z["decoder"],dtype=np.float32)
+              rotated=np.asarray(z["rotated_decoder"],dtype=np.float32) if "rotated_decoder" in z.files else None
+          with np.load(state,allow_pickle=False) as z:
+              print("CONTROL_STATE",z["coefficients"].shape,z["cell_ids"].shape)
+          with np.load(coeff,allow_pickle=False) as z:
+              print("COEFFICIENT_TARGETS",z["coefficient_targets_fit"].shape,z["coefficient_targets_tune"].shape,z["response_decoder"].shape)
+              target_decoder=np.asarray(z["response_decoder"],dtype=np.float32)
+              assert (
+                  np.array_equal(plain,target_decoder)
+                  or (rotated is not None and np.array_equal(rotated,target_decoder))
+              )
+          with np.load(family,allow_pickle=False) as z:
+              print("FAMILY64",z["family64_fit"].shape,z["family64_tune"].shape,z["family64_hold_proxy"].shape)
+          with np.load(core,allow_pickle=False) as z:
+              print("CORE",z["core83_fit"].shape,z["core83_tune"].shape,z["core83_hold_proxy"].shape)
+          with np.load(response,allow_pickle=False) as z:
+              print("RESPONSE40",z["response40_fit"].shape,z["response40_tune"].shape,z["response40_hold_proxy"].shape)
+          PY
+          grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Run exact live Direct MIL replay
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-exact
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python \
+            -m rico.commands.run_direct_mil_exact \
+            --root "$ROOT" \
+            2>&1 | tee /home/machina/rico_direct_mil_exact_latest.log
+
+      - name: Print exact replay evidence
+        if: always()
+        shell: bash
+        run: |
+          ROOT=/home/machina/rico-direct-mil-exact
+          find "$ROOT/experiments/k562_direct_mil_exact_live_replay" \
+            -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_exact_live_replay" \
+            -name 'inference.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_exact_live_replay" \
+            -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true

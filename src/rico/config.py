@@ -13,6 +13,8 @@ from viper.config import (
     HttpConfig as ViperHttpConfig,
 )
 
+from rico.types import RefitScope
+
 
 class Aria2Config(ViperHttpConfig):
     """Configure the bounded parallel transport used for large source files."""
@@ -325,6 +327,10 @@ class MatchedControlTransportConfig(ViperBuildConfig):
 class ResponseProgramBankConfig(ViperBuildConfig):
     """Configure response-program fitting and coefficient projection."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit the response-program dictionary.",
+    )
     expected_gene_count: int = Field(default=5_000, gt=0)
     component_count: int = Field(default=210, gt=0)
     coefficient_threshold: float = Field(default=0.15, ge=0.0)
@@ -345,6 +351,10 @@ class ResponseCoordinateConfig(ViperBuildConfig):
 class ResponseBlockConfig(ViperBuildConfig):
     """Configure the Phase 0 response-block definition reconstruction."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit usage-derived block geometry.",
+    )
     component_count: int = Field(
         default=210,
         gt=0,
@@ -407,6 +417,10 @@ class Response40Config(ViperBuildConfig):
 class ResponseTargetBundleConfig(ViperBuildConfig):
     """Configure the shared response targets and legal hold-shift projection."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed when refitting the selected hold-shift map.",
+    )
     control_label: str = Field(
         default="non-targeting",
         min_length=1,
@@ -483,45 +497,13 @@ class ProteinDomainConfig(ViperBuildConfig):
     )
 
 
-class UnrotatedDescriptorConfig(ViperBuildConfig):
-    """Configure the clean 147D rotation-free query space construction."""
-
-    dimensions: int = Field(default=147, ge=147, le=147)
-    method: Literal["linear_ridge", "knn_retrieval"] = Field(
-        default="knn_retrieval",
-        description="Method used to estimate holdout response coordinates.",
-    )
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = Field(
-        default="fit_and_tune",
-        description="Candidate training pool used for KNN response retrieval.",
-    )
-    knn_k: int = Field(
-        default=16,
-        ge=1,
-        le=1024,
-        description="Number of nearest neighbors used in graph prior retrieval.",
-    )
-    knn_temperature: float = Field(
-        default=0.20,
-        gt=0.0,
-        description="Softmax temperature for nearest neighbor weighting.",
-    )
-    family64_scale: float = Field(
-        default=1.3,
-        ge=0.1,
-        le=5.0,
-        description="Relative feature scale applied to the family64 prior.",
-    )
-    ridge_penalty: float = Field(
-        default=1.0,
-        gt=0.0,
-        description="L2 regularization penalty for linear ridge estimation.",
-    )
-
-
 class Cluster64DescriptorConfig(ViperBuildConfig):
     """Configure cluster-prob + SVD tail + family64 query space construction."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit SVD and descriptor scaling.",
+    )
     dimensions: int = Field(
         default=192,
         ge=129,
@@ -536,7 +518,7 @@ class Cluster64DescriptorConfig(ViperBuildConfig):
         default="knn_retrieval",
         description="Method used to estimate holdout response coordinates.",
     )
-    retrieval_pool: Literal["fit_only", "fit_and_tune"] = Field(
+    retrieval_pool: RefitScope = Field(
         default="fit_only",
         description="Candidate training pool used for KNN response retrieval.",
     )
@@ -615,3 +597,7 @@ class PpiSvdDescriptorRefinementConfig(ViperBuildConfig):
         gt=0,
         description="Expected descriptor width before and after refinement.",
     )
+
+
+# Preserve the historical public configuration name after the cluster64 rename.
+UnrotatedDescriptorConfig = Cluster64DescriptorConfig

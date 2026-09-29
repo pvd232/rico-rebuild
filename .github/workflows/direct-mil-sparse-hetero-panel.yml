@@ -1,0 +1,46 @@
+name: Matched heterogeneous sparse context comparison
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-sparse-hetero-panel.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sparse-hetero-panel:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 150
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_panel/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify dedicated L4 and restore pinned inputs
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Train nine matched heterogeneous students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_sparse_hetero_panel --out "$OUT"
+      - name: Replay all nine TUNE-selected checkpoints in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_sparse_hetero_panel --verify --out "$OUT"
+      - name: Persist inputs, reviewed source, checkpoints and predictions
+        run: |
+          mkdir -p "$OUT/code" "$OUT/statistical_inputs"
+          cp src/rico/experiments/direct_mil_sparse_hetero_model.py src/rico/experiments/direct_mil_sparse_hetero_panel.py src/rico/experiments/direct_mil_sparse_deg_assets.py src/rico/experiments/direct_mil_control64_panel.py src/rico/experiments/direct_mil_unified_encoder_panel.py src/rico/domain/direct_mil.py tools/targeted_l4_portability.py "$OUT/code/"
+          cp reports/direct_mil_sparse_hetero_review_2026-09-25.md reports/direct_mil_sparse_hetero_protocol_2026-09-25.md "$OUT/code/"
+          cp /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/deg_assets.npz /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/metadata.json "$OUT/statistical_inputs/"
+          cp /home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/cloud_results.ref.json "$OUT/original_cloud_results.ref.json"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sparse-hetero-panel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

@@ -1,0 +1,30 @@
+raw_atlas:
+  hf_repo: pvd232/k562-gwps-raw
+  hf_revision: c4c0363249c7770a1e3e0bd4cfcf9cc51f5f09ee
+  hf_file: k562_gwps_essential_atlas_slim.h5ad
+  path: /home/machina/MANTRA/data/raw/atlas/k562_gwps_essential_atlas_slim.h5ad
+  expected_sha256: 51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060
+  x_contract: log1p_cp10k
+  verification_sample_rows: 1024
+
+gene_axis_json: data/contracts/surfaces/gears/5k/genes.json
+split_order_json: data/contracts/surfaces/gears/5k/split_contract.json
+
+builders:
+  gears5k_raw_h5ad:
+    script: src/step00_inputs/builders/numbered/01_build_gears5k_surface.py
+    perturbation_key: gene
+    control_value: non-targeting
+    qc_key: qc_pass_minimal
+    output_fit_tune: raw_builder_outputs/gears5k/GEARS5K_FIT_TUNE_DELTAS.npz
+    output_hold: raw_builder_outputs/gears5k/GEARS5K_HOLD_DELTAS.npz
+    output_splits: raw_builder_outputs/gears5k/GEARS5K_SPLITS.npz
+    compare_tolerance_abs: 1.0e-6
+
+cached_inputs:
+  fit_tune_control_matched_log1p_cp10k_gene_deltas: inputs/gene_delta_labels/fit_tune_control_matched_log1p_cp10k_gene_deltas.npz
+  hold_control_matched_log1p_cp10k_gene_deltas: inputs/gene_delta_labels/hold_control_matched_log1p_cp10k_gene_deltas.npz
+
+raw_rebuild_outputs:
+  fit_tune_control_matched_log1p_cp10k_gene_deltas: inputs/gene_delta_labels/fit_tune_control_matched_log1p_cp10k_gene_deltas.npz
+  hold_control_matched_log1p_cp10k_gene_deltas: inputs/gene_delta_labels/hold_control_matched_log1p_cp10k_gene_deltas.npz

@@ -1,0 +1,73 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_truth_seen_before_final_candidate_selection": true,
+  "HOLD_used_in_gradient_or_regression_fitting": false,
+  "TUNE_guardrail_floor": 0.36168071714574224,
+  "TUNE_used_for_fitting": false,
+  "checkpoint_curve": [
+    8,
+    12,
+    16,
+    20,
+    24
+  ],
+  "curve_training": "Exact original initialization, AdamW lr0.001 wd0.0001, batch128, clip5, scoring T0.2/family4; epoch16 must reproduce archived parameters exactly.",
+  "fixed": "Shared Family64, PPI112, teacher weights/keys, all1427 FIT donors/values, response basis/targets/decoder, cluster predictor, ctrl19 and gene shift.",
+  "github_run_id": "36365010576",
+  "individual_predictions_frozen_before_HOLD_scoring": true,
+  "loss_weights": {
+    "coefficient_MSE": 1.0,
+    "coefficient_correlation": 0.2,
+    "teacher_cosine": 1.0
+  },
+  "parent_run": "36362694967",
+  "parent_viper_revision": "3751cb612642daa27b1784b69c2b73f546ee38269335fc0ea8e17e246c55f4b1",
+  "scorer_grid": [
+    [
+      0.15,
+      3.0
+    ],
+    [
+      0.15,
+      4.0
+    ],
+    [
+      0.15,
+      5.0
+    ],
+    [
+      0.2,
+      3.0
+    ],
+    [
+      0.2,
+      4.0
+    ],
+    [
+      0.2,
+      5.0
+    ],
+    [
+      0.25,
+      3.0
+    ],
+    [
+      0.25,
+      4.0
+    ],
+    [
+      0.25,
+      5.0
+    ]
+  ],
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "User-authorized HOLD development tuning: maximize paired three-seed mean HOLD, with mean TUNE no more than0.003 below shared-family baseline. Same config for all seeds; no seed cherry-picking.",
+  "selection_uses_HOLD": true,
+  "source_commit": "c4a89cd9ee7c9eae4e9bb2df191aa424bcc9d55c"
+}

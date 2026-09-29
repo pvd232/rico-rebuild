@@ -1,0 +1,24 @@
+name: E2E Bio Identity Clean
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/e2e-bio-identity-clean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run experiment
+        run: PYTHONPATH=$GITHUB_WORKSPACE/src /home/machina/rico/.venv/bin/python -m rico.experiments.e2e_bio_identity_clean
+      - name: Show summary
+        if: always()
+        run: cat /home/machina/rico-controlstate-stopping-experiment/e2e_bio_identity_clean/summary.json || true

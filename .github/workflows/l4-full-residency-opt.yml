@@ -1,0 +1,72 @@
+name: L4 Full-Residency Optimization
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile optimized branch
+        run: python3 -m compileall -q src/rico tests
+
+  l4:
+    needs: static
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Validate CUDA optimization path
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q             tests/test_family64.py -k cuda_dual_matches_cpu_primal
+
+      - name: Prepare optimized workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-l4-full-residency
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          # Keep canonical inputs tracked by this commit (notably control_state)
+          # and overlay the L4's accepted local cache without replacing them.
+          mkdir -p "$ROOT/inputs"
+          cp -aln /home/machina/rico/inputs/. "$ROOT/inputs/"
+          mkdir -p "$ROOT/experiments/rotation_free_response_targets"
+
+          BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
+          BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
+          META=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.json -print | sort | tail -n 1)
+
+          test -n "$BUNDLE"
+          test -n "$META"
+          echo "Using response bundle: $BUNDLE"
+          echo "Using response metadata: $META"
+
+          rm -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          rm -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
+          ln "$BUNDLE" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          ln "$META" "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.npz"
+          test -f "$ROOT/experiments/rotation_free_response_targets/response_target_bundle.json"
+          grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Run optimized rotation-free model
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-l4-full-residency
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python             -m rico.commands.run_cluster64_hopfield             --root "$ROOT"             --device cuda             --experiment-id rico_rotation_free_cuda_v1_hopfield             --benchmark-id rico_rotation_free_cuda_v1_benchmark             --threshold 0.0             --variants cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600             2>&1 | tee /home/machina/rico_l4_full_residency_latest.log

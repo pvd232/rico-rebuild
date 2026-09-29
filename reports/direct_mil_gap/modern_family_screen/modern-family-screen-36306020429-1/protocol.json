@@ -1,0 +1,52 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "descriptor_build_run": "36305782968",
+  "descriptor_sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+  "descriptor_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "5e683c9f8e97ccb00b8ee265e63c97c9b26fd91c02553f7907e64f7ed6d700c2",
+    "workspace": "rico_rebuild"
+  },
+  "fixed": "teacher keys, response basis/decoder/donors/targets, controls/ctrl19/gene shift, scoring, loss, training duration",
+  "github_run_id": "36306020429",
+  "reference": "response-aligned rebuilt current Family64 with original modern teacher; canonical HOLD0.588776314907619",
+  "selection": "mean TUNE across paired seeds, frozen before HOLD",
+  "source_commit": "a14e28e78dc07ac9ae95cb87e65efd440132d53a",
+  "student_epoch": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "variants": {
+    "current": {},
+    "descriptor_both": {
+      "descriptor": "full",
+      "similarity": true
+    },
+    "descriptor_student": {
+      "descriptor": "full"
+    },
+    "family_both": {
+      "descriptor": "family",
+      "similarity": true
+    },
+    "family_similarity": {
+      "frozen_student": true,
+      "similarity": true
+    },
+    "family_student": {
+      "descriptor": "family"
+    },
+    "interaction_student": {
+      "descriptor": "interaction"
+    }
+  },
+  "width_policy": "historical matched initialization: family-only uses256 input, copies first64/oldPPI weights with added80 family columns initially zero; interaction-only uses96 input; full176 retains canonical initial state"
+}

@@ -1,0 +1,88 @@
+name: Isolated context repairs and staged full AlphaGenome comparison
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-context-repair-panel.yml]
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        options: [repairs, ag]
+        default: repairs
+      decision:
+        type: string
+        default: configs/direct_mil_context_repair_decision_2026-09-25.json
+      mechanism:
+        type: string
+        description: AG only - absolute path of verified repair_selection.ref.json
+      mechanism_sha:
+        type: string
+        description: AG only - expected mechanism receipt SHA256
+      repair_manifest_sha:
+        type: string
+        description: AG only - expected prior repair manifest SHA256
+permissions:
+  contents: read
+jobs:
+  context-repair-panel:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PHASE: ${{ inputs.phase || 'repairs' }}
+      DECISION: ${{ inputs.decision || 'configs/direct_mil_context_repair_decision_2026-09-25.json' }}
+      MECHANISM: ${{ inputs.mechanism }}
+      MECHANISM_SHA: ${{ inputs.mechanism_sha }}
+      REPAIR_MANIFEST_SHA: ${{ inputs.repair_manifest_sha }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/context_repair_panel/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify dedicated runner and restore pinned stack
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Check exact initialization and isolated repair behavior on CPU
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_context_repair_model --self-test
+      - name: Run the explicitly selected stage
+        run: |
+          args=(--phase "$PHASE" --out "$OUT")
+          if [[ "$PHASE" == repairs ]]; then
+            args+=(--decision "$DECISION")
+          else
+            args+=(--mechanism "$MECHANISM" --mechanism-sha "$MECHANISM_SHA" --repair-manifest-sha "$REPAIR_MANIFEST_SHA")
+          fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_context_repair_panel "${args[@]}"
+      - name: Verify every saved checkpoint in a fresh process
+        run: |
+          args=(--phase "$PHASE" --out "$OUT" --verify)
+          if [[ "$PHASE" == repairs ]]; then
+            args+=(--decision "$DECISION")
+          else
+            args+=(--mechanism "$MECHANISM" --mechanism-sha "$MECHANISM_SHA" --repair-manifest-sha "$REPAIR_MANIFEST_SHA")
+          fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_context_repair_panel "${args[@]}"
+      - name: Preserve reviewed sources and publish verified results
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_context_repair_panel.py src/rico/experiments/direct_mil_context_repair_model.py src/rico/experiments/direct_mil_sparse_hetero_panel.py src/rico/experiments/direct_mil_sparse_hetero_model.py tools/targeted_l4_portability.py "$OUT/code/"
+          cp .github/workflows/direct-mil-context-repair-panel.yml reports/direct_mil_context_repair_review_2026-09-25.md reports/direct_mil_context_repair_model_review_2026-09-25.md "$OUT/code/"
+          if [[ "$PHASE" == repairs ]]; then
+            cp "$DECISION" "$OUT/code/active_decision.json"
+          else
+            cp "$MECHANISM" "$OUT/code/active_mechanism.ref.json"
+          fi
+          cp /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_panel/36174478400-1/cloud_results.ref.json "$OUT/prior_cloud_results.ref.json"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

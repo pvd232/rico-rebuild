@@ -1,0 +1,38 @@
+{
+  "HOLD_is_independent_test": false,
+  "adaptive_followup_to": "36543551064",
+  "arms": [
+    [
+      "raw1",
+      "raw",
+      1.0
+    ],
+    [
+      "metric_stop2",
+      "metric_stop",
+      2.0
+    ],
+    [
+      "metric_stop1",
+      "metric_stop",
+      1.0
+    ]
+  ],
+  "diagnostic": "Raw and metric alignment, response/biology W energy, Gram deviation and retrieval sensitivity to response permutation",
+  "fitting": "FIT only",
+  "fixed": "H0.3x,W0.03x,T0.1x,Gram/H anchors,20% coherent withholding,VarPro,graph/GenePT,all inputs and readout gain1",
+  "github_run_id": "36543947436",
+  "metric": "Exact same embed values; W/H detached for alignment only, remain trained by retrieval and existing anchors",
+  "no_architecture_sweep": true,
+  "no_teacher_retraining": true,
+  "primary": "metric_stop2 and metric_stop1 versus raw1",
+  "prior_HOLD_results_informed_followup": true,
+  "production_pointer_change": false,
+  "selection": "Maximum TUNE PD over listed fixed16 checkpoints; exact ties favor listed arm order",
+  "source_commit": "bfc348d40c0b559308e62435ce3e948a75e1b51e",
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher": "Reused hash-pinned frozen teacher25 keys; no teacher update",
+  "teacher_epochs": 25,
+  "teacher_seed": 123460
+}

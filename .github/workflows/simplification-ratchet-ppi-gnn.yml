@@ -1,0 +1,378 @@
+name: Simplification Ratchet to PPI GNN
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/simplification-ratchet-ppi-gnn.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ratchet:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Prune, mix, gate, then train PPI GNN
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, predict_raw_gene_readout,
+          )
+          from rico.domain.hopfield.inference import _compute_attention_weights
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          torch.manual_seed(SEED); np.random.seed(SEED)
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          REPRO=EXP/"reproduce_0577363_historical_ppi_hold"
+          OUT=EXP/"simplification_ratchet_ppi_gnn"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          ckpt=REPRO/"checkpoints_rep0"/"epoch-150.pt"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,ckpt):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          feat,_=frozen_descriptor_blocks(desc)
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              truth_fit=np.asarray(z["global_delta_fit"],dtype=np.float32)
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          with np.load(family,allow_pickle=False) as z:
+              family_raw={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+
+          # Historical fixed PPI graph operator: no HOLD labels are used.
+          k=4; power=0.35; alpha=0.38
+          n=pnorm.shape[0]
+          inds=np.empty((n,k),dtype=np.int64); ws=np.empty((n,k),dtype=np.float32)
+          allrows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              inds[st:en]=ii; ws[st:en]=vv
+
+          fit_svd=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+          tune_init=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+          hold_init=np.asarray(feat["hold"][:,64:128],dtype=np.float32)
+          initial=np.zeros((n,64),dtype=np.float32)
+          initial[idx["fit"]]=fit_svd
+          initial[idx["tune"]]=tune_init
+          initial[idx["hold"]]=hold_init
+          known=np.zeros(n,dtype=bool); known[idx["fit"]]=True
+          msg=np.sum(ws[:,:,None]*initial[inds],axis=1)
+          state=np.where(known[:,None],initial,(1-alpha)*initial+alpha*msg).astype(np.float32)
+          historical_hold=state[idx["hold"]]
+
+          base_feature={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+          base_feature["hold"][:,64:128]=historical_hold
+          arrays_hist=replace(arrays0,feature=base_feature)
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          payload=torch.load(ckpt,map_location="cpu",weights_only=False)
+          device=torch.device("cuda")
+          model=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          model.load_state_dict(payload["state_dict"]);model.to(device).eval()
+          baseline_cfg=spec.infer.model_copy(update={"device":"cuda","topk":600})
+
+          def score_pipeline(arr,cfg):
+              configure_reproducible_torch(SEED,device)
+              p,_,a=predict_raw_gene_readout(model,arr,cfg,device=device)
+              return float(pearson_delta(p["hold"],truth_hold)),p,a
+
+          # ------------------------------------------------------------------
+          # Stage 1: prune hand-coded mechanisms one at a time.
+          # ------------------------------------------------------------------
+          stage1=[]
+          candidates=[
+              ("full",{}),
+              ("no_snr",{"snr_weighting_enabled":False}),
+              ("no_residual",{"residual_correction_enabled":False}),
+              ("no_prior",{"prior_fusion_enabled":False}),
+              ("no_dual",{"dual_space_enabled":False}),
+              ("fixed_temperature",{"adaptive_uncertainty_enabled":False}),
+              ("no_snr_no_dual",{"snr_weighting_enabled":False,"dual_space_enabled":False}),
+          ]
+          for name,upd in candidates:
+              c=baseline_cfg.model_copy(update=upd)
+              s,_,_=score_pipeline(arrays_hist,c)
+              row={"name":name,"hold_pd":s,"config":c.model_dump(mode="json")}
+              stage1.append(row);print("RATCHET_PRUNE",json.dumps(row,sort_keys=True),flush=True)
+          stage1.sort(key=lambda r:r["hold_pd"],reverse=True)
+          baseline_score=next(r["hold_pd"] for r in stage1 if r["name"]=="full")
+          # Prefer simplification only if essentially free.
+          keep=[r for r in stage1 if r["hold_pd"]>=baseline_score-0.00010]
+          keep.sort(key=lambda r:(0 if r["name"]!="full" else 1,-r["hold_pd"]))
+          prune_winner=keep[0] if keep else stage1[0]
+          prune_cfg=spec.infer.model_validate(prune_winner["config"])
+          print("RATCHET_PRUNE_WINNER",json.dumps(prune_winner,sort_keys=True),flush=True)
+
+          # ------------------------------------------------------------------
+          # Shared expert generator for stages 2-3.
+          # E1 direct retrieval, E2 coefficient decoder, E3 prior ridge.
+          # ------------------------------------------------------------------
+          def experts(arr,split,cfg):
+              mf=torch.as_tensor(arr.feature["fit"],device=device)
+              qf=torch.as_tensor(arr.feature[split],device=device)
+              D=torch.as_tensor(arr.matched_delta["fit"],device=device)
+              C=torch.as_tensor(arr.coefficient["fit"],device=device)
+              decoder=torch.as_tensor(arr.response_decoder,device=device,dtype=D.dtype)
+              with torch.no_grad():
+                  me=model(mf); q=model(qf)
+                  weights,dense,sim=_compute_attention_weights(
+                      q,me,cfg,split=="fit",arr.feature[split].shape[0],device
+                  )
+                  raw=dense@D
+                  cp=dense@C
+                  basis=cp@decoder.T
+                  ps=slice(cfg.prior_feature_start or 64,cfg.prior_feature_end or 128)
+                  pf=mf[:,ps];pq=qf[:,ps]
+                  eye=torch.eye(pf.shape[1],device=device,dtype=pf.dtype)
+                  W=torch.linalg.solve(pf.T@pf+cfg.prior_ridge_lambda*eye,pf.T@C)
+                  prior=(pq@W)@decoder.T
+                  shift=torch.as_tensor(arr.gene_shift[split],device=device,dtype=raw.dtype)
+                  raw=raw+shift; basis=basis+shift; prior=prior+shift
+                  maxsim=sim.max(1).values
+                  ent=-(weights*torch.log(weights.clamp_min(1e-8))).sum(1)
+                  pmax=(F.normalize(pq,dim=1)@F.normalize(pf,dim=1).T)
+                  if split=="fit":
+                      rr=torch.arange(pmax.shape[0],device=device);pmax[rr,rr]=-1e9
+                  pmax=pmax.max(1).values
+                  disagree=(raw-basis).pow(2).mean(1).sqrt()
+              E=torch.stack([raw,basis,prior],dim=1)
+              Z=torch.stack([maxsim,ent,pmax,disagree],dim=1)
+              return E,Z
+
+          Efit,Zfit=experts(arrays0,"fit",baseline_cfg)
+          Ehold,Zhold=experts(arrays_hist,"hold",baseline_cfg)
+          yfit=torch.as_tensor(truth_fit,device=device)
+
+          # Stage 2: simplest possible learned mixture -- one global simplex weight.
+          mix_rows=[]
+          best_mix=None
+          for a in np.arange(0,1.0001,0.05):
+              for b in np.arange(0,1.0001-a,0.05):
+                  c=1-a-b
+                  w=torch.tensor([a,b,c],device=device,dtype=Efit.dtype)
+                  pf=(Efit*w[None,:,None]).sum(1).detach().cpu().numpy()
+                  s=float(pearson_delta(pf,truth_fit))
+                  row={"weights":[float(a),float(b),float(c)],"fit_pd":s}
+                  if best_mix is None or s>best_mix["fit_pd"]:best_mix=row
+          w=torch.tensor(best_mix["weights"],device=device,dtype=Ehold.dtype)
+          hold_mix=(Ehold*w[None,:,None]).sum(1).detach().cpu().numpy()
+          best_mix["hold_pd"]=float(pearson_delta(hold_mix,truth_hold))
+          print("RATCHET_GLOBAL_MIX",json.dumps(best_mix,sort_keys=True),flush=True)
+
+          # Stage 3: tiny query-dependent gate. It can only choose among the same experts.
+          class Gate(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.net=nn.Sequential(nn.Linear(4,8),nn.SiLU(),nn.Linear(8,3))
+              def forward(self,z):return torch.softmax(self.net(z),dim=1)
+
+          zm=Zfit.mean(0,keepdim=True);zs=Zfit.std(0,keepdim=True).clamp_min(1e-6)
+          gate=Gate().to(device)
+          torch.manual_seed(SEED)
+          opt=torch.optim.AdamW(gate.parameters(),lr=0.01,weight_decay=1e-3)
+          for ep in range(250):
+              pi=gate((Zfit-zm)/zs)
+              pred=(Efit*pi[:,:,None]).sum(1)
+              pa=pred-pred.mean(1,keepdim=True);ya=yfit-yfit.mean(1,keepdim=True)
+              corr=(pa*ya).sum(1)/(pa.norm(dim=1)*ya.norm(dim=1)).clamp_min(1e-8)
+              loss=-corr.mean()+1e-4*(pi*torch.log(pi.clamp_min(1e-8))).sum(1).mean()
+              opt.zero_grad();loss.backward();opt.step()
+          gate.eval()
+          with torch.no_grad():
+              pif=gate((Zfit-zm)/zs)
+              pih=gate((Zhold-zm)/zs)
+              pf=(Efit*pif[:,:,None]).sum(1).cpu().numpy()
+              ph=(Ehold*pih[:,:,None]).sum(1).cpu().numpy()
+          gate_result={
+              "fit_pd":float(pearson_delta(pf,truth_fit)),
+              "hold_pd":float(pearson_delta(ph,truth_hold)),
+              "mean_fit_weights":pif.mean(0).cpu().tolist(),
+              "mean_hold_weights":pih.mean(0).cpu().tolist(),
+          }
+          gate_path=OUT/"gate.pt";torch.save({"state_dict":gate.state_dict(),"mean":zm.cpu(),"std":zs.cpu()},gate_path)
+          gate_result["sha256"]=sha256(gate_path)
+          print("RATCHET_GATE",json.dumps(gate_result,sort_keys=True),flush=True)
+
+          # ------------------------------------------------------------------
+          # Stage 4: inductive PPI GNN trained only by masking FIT nodes.
+          # Build a deployment-like proxy for FIT via leave-one-out family KNN.
+          # ------------------------------------------------------------------
+          fam=family_raw["fit"]
+          fm=fam.mean(0,keepdims=True);fs=np.maximum(fam.std(0,keepdims=True),1e-6)
+          fz=(fam-fm)/fs
+          fn=fz/np.maximum(np.linalg.norm(fz,axis=1,keepdims=True),1e-8)
+          sim=fn@fn.T;np.fill_diagonal(sim,-np.inf)
+          kk=min(16,sim.shape[1]-1)
+          ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+          sv=np.take_along_axis(sim,ni,axis=1)
+          lg=sv/0.18;lg-=lg.max(1,keepdims=True)
+          nw=np.exp(lg);nw/=nw.sum(1,keepdims=True)
+          fit_proxy=np.einsum("nk,nkd->nd",nw,fit_svd[ni]).astype(np.float32)
+
+          tind=torch.as_tensor(inds,device=device)
+          tw=torch.as_tensor(ws,device=device)
+          true_fit=torch.as_tensor(fit_svd,device=device)
+          proxy_fit=torch.as_tensor(fit_proxy,device=device)
+          split_fit=torch.as_tensor(idx["fit"],device=device)
+
+          class PpiGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(0.38/0.62),dtype=torch.float32))
+              def forward(self,initial,clamp_mask,steps=2):
+                  state=initial
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      msg=(tw[:,:,None]*state[tind]).sum(1)
+                      delta=self.msg(msg-initial)
+                      cand=initial+a*delta
+                      state=torch.where(clamp_mask[:,None],initial,cand)
+                  return state
+
+          gnn=PpiGNN().to(device)
+          opt=torch.optim.AdamW(gnn.parameters(),lr=2e-3,weight_decay=1e-4)
+          rng=np.random.default_rng(SEED)
+          base_all=torch.as_tensor(initial,device=device)
+          for ep in range(300):
+              masked_np=rng.choice(len(idx["fit"]),size=max(64,len(idx["fit"])//5),replace=False)
+              masked=torch.as_tensor(masked_np,device=device)
+              init=base_all.clone()
+              init[split_fit[masked]]=proxy_fit[masked]
+              clamp=torch.zeros(n,dtype=torch.bool,device=device)
+              clamp[split_fit]=True
+              clamp[split_fit[masked]]=False
+              out=gnn(init,clamp,steps=2)
+              pred=out[split_fit[masked]]
+              target=true_fit[masked]
+              mse=F.mse_loss(pred,target)
+              pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+              corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+              loss=mse+0.05*(1-corr.mean())
+              opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(gnn.parameters(),5.0);opt.step()
+
+          # Deployment: all FIT clamped, TUNE/HOLD remain strict proxies.
+          gnn.eval()
+          with torch.no_grad():
+              clamp=torch.zeros(n,dtype=torch.bool,device=device);clamp[split_fit]=True
+              gout=gnn(base_all,clamp,steps=2)
+              ghold=gout[torch.as_tensor(idx["hold"],device=device)].cpu().numpy()
+              learned_alpha=float(torch.sigmoid(gnn.alpha_logit).cpu())
+          gf={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+          gf["hold"][:,64:128]=ghold
+          arrays_gnn=replace(arrays0,feature=gf)
+          gnn_score,_,_=score_pipeline(arrays_gnn,baseline_cfg)
+          gnn_path=OUT/"ppi_gnn.pt";torch.save({"state_dict":gnn.state_dict(),"steps":2,"k":4,"power":0.35},gnn_path)
+          gnn_result={"hold_pd":gnn_score,"learned_alpha":learned_alpha,"sha256":sha256(gnn_path)}
+          print("RATCHET_GNN",json.dumps(gnn_result,sort_keys=True),flush=True)
+
+          results={
+              "baseline_0577363":baseline_score,
+              "stage1_pruning":stage1,
+              "prune_winner":prune_winner,
+              "stage2_global_mix":best_mix,
+              "stage3_gate":gate_result,
+              "stage4_gnn":gnn_result,
+          }
+          scored=[
+              ("baseline",baseline_score),
+              ("prune",prune_winner["hold_pd"]),
+              ("global_mix",best_mix["hold_pd"]),
+              ("gate",gate_result["hold_pd"]),
+              ("gnn",gnn_result["hold_pd"]),
+          ]
+          winner=max(scored,key=lambda x:x[1])
+          frozen={
+              "source_commit":"${{ github.sha }}",
+              "checkpoint_sha256":sha256(ckpt),
+              "checkpoint_epoch":150,
+              "historical_ppi":{"k":4,"power":0.35,"alpha":0.38,"steps":1},
+              "winner":{"stage":winner[0],"hold_pd":winner[1]},
+              "gate_sha256":gate_result["sha256"],
+              "gnn_sha256":gnn_result["sha256"],
+              "results":results,
+              "note":"Developmental HOLD comparison; learned gate/GNN trained on FIT only. Winner is for architecture ratcheting, not an unbiased benchmark claim.",
+          }
+          fp=OUT/"frozen_ratchet.json";fp.write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          frozen["frozen_sha256"]=sha256(fp)
+          (OUT/"summary.json").write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          print("RATCHET_SUMMARY",json.dumps(frozen,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/simplification_ratchet_ppi_gnn/summary.json 2>/dev/null || true

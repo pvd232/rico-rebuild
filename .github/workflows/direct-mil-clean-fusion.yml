@@ -1,0 +1,40 @@
+name: Direct MIL unique source fusion
+on:
+  push:
+    branches: [experiment/direct-mil-dedup-20260927]
+    paths:
+      - .github/workflows/direct-mil-clean-fusion.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  clean-fusion:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Pin two unique-source fusion arms
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion prepare --out "$OUT"
+      - name: Fit unique source fusion and matched MIL students
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion train --out "$OUT"
+      - name: Report frozen HOLD predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion evaluate --out "$OUT"
+      - name: Replay fusion descriptor and student in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion verify --out "$OUT"
+      - name: Publish verified clean fusion experiment
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_clean_fusion.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

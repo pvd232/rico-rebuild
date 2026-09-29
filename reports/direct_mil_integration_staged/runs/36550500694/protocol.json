@@ -1,0 +1,45 @@
+{
+  "Gram": "lambda*||W.T W-I||^2/304; lambda .1 in A/B/C, .01 in D; gate outside this penalty",
+  "HOLD_is_independent_test": false,
+  "arms": {
+    "A_control": [
+      "none",
+      0.1
+    ],
+    "B_balance_post": [
+      "post",
+      0.1
+    ],
+    "C_balance_pre": [
+      "pre",
+      0.1
+    ],
+    "D_weak_gram": [
+      "none",
+      0.01
+    ]
+  },
+  "caveat": "B is a redundant linear reparameterization and a change to effective regularization; C/B isolates renormalization placement",
+  "fitting": "FIT only",
+  "gate": "One unconstrained log Family/interaction ratio a; gains exp(a/2),exp(-a/2); a=0 initialization; no anchor",
+  "gate_rate_reason": "192 Adam steps at matrix LR could barely change one log ratio; fixed .03 gives a meaningful probe without a sweep",
+  "joint": "Exactly one fresh student+scorer, selected formulation, same seed/init/streams as direct304_lr03",
+  "joint_epochs": 16,
+  "matched": "All176,teacher25,20% coherent hiding,graph/GenePT,inputs/readout,16 epochs; no teacher refit",
+  "objective": "Coefficient MSE +0.2 correlation +Gram; joint also raw-cosine1 +VarPro0.1; frozen-core constants omitted in screen",
+  "prior_HOLD_informed_proposal": true,
+  "production_pointer_change": false,
+  "rates": {
+    "decay_after_epoch8": 0.3,
+    "log_ratio": 0.03,
+    "matrix": 0.0003,
+    "student": 0.001,
+    "temperature": 0.0001
+  },
+  "run_id": "36550500694",
+  "screen": "Same frozen direct304_lr03 core; warm W/temp; reset optimizers; identical cached withheld-donor query episodes",
+  "screen_epochs": 16,
+  "seed": 123460,
+  "selection": "Highest fixed16 TUNE PD, listed order breaks exact ties; freeze before joint retrain and any HOLD read",
+  "source_commit": "e15640a8c629bb81609fbbe194c0b76f21c80b8f"
+}

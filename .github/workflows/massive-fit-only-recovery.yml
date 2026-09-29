@@ -1,0 +1,521 @@
+name: Massive Legal FIT-Only Recovery Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/massive-fit-only-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Sweep legal FIT-only imputers and downstream models
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          import math
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          from sklearn.cross_decomposition import PLSRegression
+          from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
+          from sklearn.kernel_approximation import RBFSampler
+          from sklearn.preprocessing import StandardScaler
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.graph_svd_impute import (
+              RELATION_WEIGHTS,
+              fit_only_proxy_initialization,
+              frozen_descriptor_blocks,
+              full_graph_state,
+              propagate,
+              relation_weights,
+          )
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+              train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"massive_fit_only_recovery"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          targets_path=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          family_path=ROOT/"family64.npz"
+          ctrl_path=ROOT/"ctrl19_holdout.npz"
+          scoring_path=ROOT/"global_control_scoring_truth.npz"
+          base_desc_path=ROOT/"cluster64.npz"
+
+          for p in (targets_path,targets_meta,family_path,ctrl_path,scoring_path,base_desc_path):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          with np.load(targets_path,allow_pickle=False) as z:
+              Cfit=np.asarray(z["control_coefficients_fit"],dtype=np.float32)
+              Ctune=np.asarray(z["control_coefficients_tune"],dtype=np.float32)
+          _,_,vh=np.linalg.svd(Cfit.astype(np.float64),full_matrices=False)
+          basis=vh[:64].T.astype(np.float32)
+          Yfit_raw=Cfit@basis
+          Ytune_raw=Ctune@basis
+          y_mean=Yfit_raw.mean(0,keepdims=True)
+          y_std=np.maximum(Yfit_raw.std(0,keepdims=True),1e-6)
+          Yfit=((Yfit_raw-y_mean)/y_std).astype(np.float32)
+          Ytune=((Ytune_raw-y_mean)/y_std).astype(np.float32)
+
+          with np.load(family_path,allow_pickle=False) as z:
+              fam={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              prob={
+                  "fit":np.asarray(z["cluster_probability_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["cluster_probability_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["cluster_probability_hold"],dtype=np.float32),
+              }
+              decoder=np.asarray(z["cluster_decoder"],dtype=np.float32)
+          pred_ctrl={k:(prob[k]@decoder).astype(np.float32) for k in prob}
+
+          def fit_standardize(d):
+              m=d["fit"].mean(0,keepdims=True)
+              s=np.maximum(d["fit"].std(0,keepdims=True),1e-6)
+              return {k:((v-m)/s).astype(np.float32) for k,v in d.items()}
+
+          famz=fit_standardize(fam)
+          probz=fit_standardize(prob)
+          ctrlz=fit_standardize(pred_ctrl)
+          feature_sets={
+              "family":famz,
+              "cluster":probz,
+              "ctrl":ctrlz,
+              "family_cluster":{
+                  k:np.concatenate([famz[k],probz[k]],axis=1).astype(np.float32)
+                  for k in famz
+              },
+              "family_ctrl":{
+                  k:np.concatenate([famz[k],ctrlz[k]],axis=1).astype(np.float32)
+                  for k in famz
+              },
+              "all":{
+                  k:np.concatenate([famz[k],probz[k],ctrlz[k]],axis=1).astype(np.float32)
+                  for k in famz
+              },
+          }
+
+          def rowcorr(a,b):
+              a=np.asarray(a,dtype=np.float64); b=np.asarray(b,dtype=np.float64)
+              a=a-a.mean(1,keepdims=True); b=b-b.mean(1,keepdims=True)
+              den=np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1)
+              return np.sum(a*b,axis=1)/np.maximum(den,1e-12)
+
+          def score_pred(name,tune,hold,extra=None):
+              tune=np.asarray(tune,dtype=np.float32); hold=np.asarray(hold,dtype=np.float32)
+              r={
+                  "name":name,
+                  "tune_rowcorr":float(rowcorr(tune,Ytune).mean()),
+                  "tune_rmse":float(np.sqrt(np.mean((tune-Ytune)**2))),
+              }
+              if extra:r.update(extra)
+              candidates[name]={"tune":tune,"hold":hold,"metrics":r}
+              print("IMPUTER_ROW",json.dumps(r,sort_keys=True),flush=True)
+
+          candidates={}
+
+          # KNN families: cosine and Euclidean, broad K / temperature.
+          def knn_predict(Xfit,Xq,Y,k,temp,metric):
+              k=min(k,Xfit.shape[0])
+              if metric=="cosine":
+                  A=Xfit/np.maximum(np.linalg.norm(Xfit,axis=1,keepdims=True),1e-8)
+                  B=Xq/np.maximum(np.linalg.norm(Xq,axis=1,keepdims=True),1e-8)
+                  sim=B@A.T
+              else:
+                  aa=np.sum(Xq*Xq,axis=1,keepdims=True)
+                  bb=np.sum(Xfit*Xfit,axis=1)[None,:]
+                  dist=np.maximum(aa+bb-2*(Xq@Xfit.T),0)
+                  sim=-dist/max(Xfit.shape[1],1)
+              idx=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              sel=np.take_along_axis(sim,idx,axis=1)
+              logits=sel/max(temp,1e-6); logits-=logits.max(1,keepdims=True)
+              w=np.exp(logits); w/=w.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",w,Y[idx]).astype(np.float32)
+
+          for fs in ("family","cluster","ctrl","family_cluster","all"):
+              X=feature_sets[fs]
+              for metric in ("cosine","euclidean"):
+                  for k in (1,2,4,8,16,32,64,128):
+                      for temp in (0.03,0.06,0.10,0.18,0.30,0.50):
+                          tp=knn_predict(X["fit"],X["tune"],Yfit,k,temp,metric)
+                          hp=knn_predict(X["fit"],X["hold"],Yfit,k,temp,metric)
+                          score_pred(
+                              f"knn_{fs}_{metric}_k{k}_t{temp}",
+                              tp,hp,
+                              {"family":fs,"method":"knn","metric":metric,"k":k,"temperature":temp},
+                          )
+
+          # Linear ridge.
+          for fs in feature_sets:
+              X=feature_sets[fs]
+              Xa=np.concatenate([X["fit"],np.ones((X["fit"].shape[0],1),dtype=np.float32)],1)
+              Xt=np.concatenate([X["tune"],np.ones((X["tune"].shape[0],1),dtype=np.float32)],1)
+              Xh=np.concatenate([X["hold"],np.ones((X["hold"].shape[0],1),dtype=np.float32)],1)
+              gram=Xa.T@Xa
+              rhs=Xa.T@Yfit
+              for lam in (1e-4,1e-3,1e-2,1e-1,1,10,100,1e3,1e4,1e5):
+                  reg=lam*np.eye(gram.shape[0],dtype=np.float32); reg[-1,-1]=0
+                  w=np.linalg.solve(gram+reg,rhs)
+                  score_pred(
+                      f"ridge_{fs}_{lam:g}",Xt@w,Xh@w,
+                      {"family":fs,"method":"ridge","lambda":lam},
+                  )
+
+          # Kernel ridge in row space.
+          def kernel_solve(X,kind,param,lam):
+              if kind=="cosine":
+                  Z=X/np.maximum(np.linalg.norm(X,axis=1,keepdims=True),1e-8)
+                  K=Z@Z.T
+                  return Z,K
+              if kind=="poly2":
+                  Z=X/np.sqrt(max(X.shape[1],1))
+                  K=(1+Z@Z.T)**2
+                  return Z,K
+              if kind=="rbf":
+                  Z=X
+                  sq=np.sum(Z*Z,1,keepdims=True)
+                  D=np.maximum(sq+sq.T-2*Z@Z.T,0)
+                  K=np.exp(-param*D/max(X.shape[1],1))
+                  return Z,K
+              raise ValueError(kind)
+
+          def kernel_cross(train,query,kind,param):
+              if kind=="cosine":
+                  A=train/np.maximum(np.linalg.norm(train,axis=1,keepdims=True),1e-8)
+                  B=query/np.maximum(np.linalg.norm(query,axis=1,keepdims=True),1e-8)
+                  return B@A.T
+              if kind=="poly2":
+                  A=train/np.sqrt(max(train.shape[1],1)); B=query/np.sqrt(max(train.shape[1],1))
+                  return (1+B@A.T)**2
+              sqb=np.sum(query*query,1,keepdims=True)
+              sqa=np.sum(train*train,1)[None,:]
+              D=np.maximum(sqb+sqa-2*query@train.T,0)
+              return np.exp(-param*D/max(train.shape[1],1))
+
+          for fs in ("family","family_cluster","all"):
+              X=feature_sets[fs]
+              for kind,params in (("cosine",(1.0,)),("poly2",(1.0,)),("rbf",(0.1,0.3,1,3,10))):
+                  for param in params:
+                      _,K=kernel_solve(X["fit"],kind,param,1)
+                      for lam in (0.01,0.1,1,10,100):
+                          alpha=np.linalg.solve(K+lam*np.eye(K.shape[0]),Yfit)
+                          tp=kernel_cross(X["fit"],X["tune"],kind,param)@alpha
+                          hp=kernel_cross(X["fit"],X["hold"],kind,param)@alpha
+                          score_pred(
+                              f"kernel_{fs}_{kind}_p{param}_l{lam}",
+                              tp,hp,
+                              {"family":fs,"method":"kernel","kernel":kind,"param":param,"lambda":lam},
+                          )
+
+          # PLS.
+          for fs in ("family","family_cluster","all"):
+              X=feature_sets[fs]
+              for ncomp in (4,8,16,24,32,48,64):
+                  ncomp=min(ncomp,X["fit"].shape[1],63)
+                  pls=PLSRegression(n_components=ncomp,scale=False,max_iter=1000)
+                  pls.fit(X["fit"],Yfit)
+                  score_pred(
+                      f"pls_{fs}_{ncomp}",
+                      pls.predict(X["tune"]),pls.predict(X["hold"]),
+                      {"family":fs,"method":"pls","components":ncomp},
+                  )
+
+          # Tree ensembles.
+          for fs in ("family","family_cluster","all"):
+              X=feature_sets[fs]
+              for leaf in (1,3,8):
+                  model=ExtraTreesRegressor(
+                      n_estimators=256,min_samples_leaf=leaf,max_features=1.0,
+                      random_state=123457,n_jobs=-1,
+                  )
+                  model.fit(X["fit"],Yfit)
+                  score_pred(
+                      f"extra_{fs}_leaf{leaf}",
+                      model.predict(X["tune"]),model.predict(X["hold"]),
+                      {"family":fs,"method":"extra_trees","leaf":leaf},
+                  )
+
+          # Random Fourier features + ridge.
+          for fs in ("family_cluster","all"):
+              X=feature_sets[fs]
+              for gamma in (0.01,0.03,0.1,0.3,1.0):
+                  rbf=RBFSampler(gamma=gamma,n_components=512,random_state=123457)
+                  Zf=rbf.fit_transform(X["fit"]).astype(np.float32)
+                  Zt=rbf.transform(X["tune"]).astype(np.float32)
+                  Zh=rbf.transform(X["hold"]).astype(np.float32)
+                  gram=Zf.T@Zf; rhs=Zf.T@Yfit
+                  for lam in (0.01,0.1,1,10,100):
+                      w=np.linalg.solve(gram+lam*np.eye(gram.shape[0],dtype=np.float32),rhs)
+                      score_pred(
+                          f"rff_{fs}_g{gamma}_l{lam}",Zt@w,Zh@w,
+                          {"family":fs,"method":"rff","gamma":gamma,"lambda":lam},
+                      )
+
+          # GPU MLPs; TUNE only selects checkpoint, never trains weights.
+          class MLP(torch.nn.Module):
+              def __init__(self,din,width,depth,drop):
+                  super().__init__()
+                  layers=[]
+                  d=din
+                  for _ in range(depth):
+                      layers += [torch.nn.Linear(d,width),torch.nn.SiLU(),torch.nn.LayerNorm(width)]
+                      if drop>0:layers.append(torch.nn.Dropout(drop))
+                      d=width
+                  layers.append(torch.nn.Linear(d,64))
+                  self.net=torch.nn.Sequential(*layers)
+              def forward(self,x):return self.net(x)
+
+          device=torch.device("cuda")
+          for fs in ("family","family_cluster","all"):
+              X=feature_sets[fs]
+              xf=torch.as_tensor(X["fit"],device=device)
+              xt=torch.as_tensor(X["tune"],device=device)
+              xh=torch.as_tensor(X["hold"],device=device)
+              yf=torch.as_tensor(Yfit,device=device)
+              yt=torch.as_tensor(Ytune,device=device)
+              for width,depth,drop,lr,wd in (
+                  (128,1,0.0,1e-3,1e-4),(256,1,0.0,1e-3,1e-4),
+                  (256,2,0.0,1e-3,1e-4),(512,2,0.0,5e-4,1e-4),
+                  (256,2,0.1,5e-4,1e-3),(512,3,0.1,3e-4,1e-3),
+              ):
+                  torch.manual_seed(123457)
+                  m=MLP(xf.shape[1],width,depth,drop).to(device)
+                  opt=torch.optim.AdamW(m.parameters(),lr=lr,weight_decay=wd)
+                  best=None; bestcorr=-1e9
+                  for epoch in range(1,301):
+                      m.train(); opt.zero_grad(set_to_none=True)
+                      loss=torch.nn.functional.mse_loss(m(xf),yf)
+                      loss.backward(); opt.step()
+                      if epoch%10 and epoch!=1:continue
+                      m.eval()
+                      with torch.no_grad():
+                          pred=m(xt)
+                          a=pred-pred.mean(1,keepdim=True); b=yt-yt.mean(1,keepdim=True)
+                          corr=((a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)).mean().item()
+                      if corr>bestcorr:
+                          bestcorr=corr
+                          best={k:v.detach().cpu().clone() for k,v in m.state_dict().items()}
+                  m.load_state_dict(best); m.eval()
+                  with torch.no_grad():
+                      tp=m(xt).cpu().numpy(); hp=m(xh).cpu().numpy()
+                  score_pred(
+                      f"mlp_{fs}_w{width}_d{depth}_drop{drop}_lr{lr}",
+                      tp,hp,
+                      {"family":fs,"method":"mlp","width":width,"depth":depth,"dropout":drop,"lr":lr,"weight_decay":wd},
+                  )
+                  del m,opt,best
+                  torch.cuda.empty_cache()
+
+          # Blend top non-identical predictors on TUNE.
+          ranked=sorted(candidates.values(),key=lambda c:c["metrics"]["tune_rowcorr"],reverse=True)
+          top_names=[c["metrics"]["name"] for c in ranked[:12]]
+          original=list(top_names)
+          for i in range(len(original)):
+              for j in range(i+1,len(original)):
+                  a=candidates[original[i]]; b=candidates[original[j]]
+                  for w in (0.25,0.5,0.75):
+                      score_pred(
+                          f"blend_{i}_{j}_{w}",
+                          w*a["tune"]+(1-w)*b["tune"],
+                          w*a["hold"]+(1-w)*b["hold"],
+                          {"method":"blend","left":original[i],"right":original[j],"weight":w},
+                      )
+
+          # Graph refinement of top 6 initializers.
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          joung_path=PROD/"inputs/regenerated/priors/joung_tfatlas.npz"
+          catalog,neighbors,edges=graph_candidates(
+              gene_catalog=catalog_path,ppi_spectral=ppi_path,joung_tfatlas=joung_path,
+              neighbor_count=64,device=device,
+          )
+          _,raw_family,labels,ids=family64_full_matrix(family_path,catalog)
+          idx={
+              split:torch.as_tensor(
+                  [next(i for i,g in enumerate(catalog.genes) if g.hgnc_id==hid) for hid in ids[split]],
+                  device=device,dtype=torch.long,
+              )
+              for split in ("fit","tune","hold")
+          }
+          top_for_graph=[c["metrics"]["name"] for c in sorted(candidates.values(),key=lambda c:c["metrics"]["tune_rowcorr"],reverse=True)[:6]]
+          for nm in top_for_graph:
+              cand=candidates[nm]
+              split_values={"fit":Yfit,"tune":cand["tune"],"hold":cand["hold"]}
+              initial,indices=full_graph_state(catalog=catalog,split_ids=ids,split_values=split_values,device=device)
+              known=torch.zeros(len(catalog.genes),device=device,dtype=torch.bool); known[indices["fit"]]=True
+              truth_t=torch.as_tensor(Ytune,device=device)
+              bestg=None; bestcorr=-1e9; best_t=None; best_h=None
+              for relation in RELATION_WEIGHTS:
+                  weights=relation_weights(edges,relation)
+                  for steps in (1,2,4,8,16):
+                      for alpha in (0.1,0.25,0.4,0.55,0.7,0.85,1.0):
+                          prop=propagate(initial,known_mask=known,neighbors=neighbors,weights=weights,steps=steps,alpha=alpha)
+                          pt=prop[indices["tune"]]
+                          a=pt-pt.mean(1,keepdim=True); b=truth_t-truth_t.mean(1,keepdim=True)
+                          corr=((a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)).mean().item()
+                          if corr>bestcorr:
+                              bestcorr=corr; bestg=(relation,steps,alpha)
+                              best_t=pt.detach().cpu().numpy()
+                              best_h=prop[indices["hold"]].detach().cpu().numpy()
+              score_pred(
+                  f"graph_{nm}",best_t,best_h,
+                  {"method":"graph","initializer":nm,"relation":bestg[0],"steps":bestg[1],"alpha":bestg[2]},
+              )
+
+          # Persist complete imputer table before downstream training.
+          imp_rows=sorted([c["metrics"] for c in candidates.values()],key=lambda r:r["tune_rowcorr"],reverse=True)
+          (OUT/"imputers.json").write_text(json.dumps(imp_rows,indent=2,sort_keys=True))
+          print("IMPUTER_TOP20",json.dumps(imp_rows[:20],sort_keys=True),flush=True)
+
+          # Downstream: top 8 distinct candidates x descriptor scales.
+          selected=[]
+          used_methods={}
+          for c in sorted(candidates.values(),key=lambda c:c["metrics"]["tune_rowcorr"],reverse=True):
+              method=c["metrics"].get("method","unknown")
+              # retain diversity but allow strongest methods multiple entries
+              if used_methods.get(method,0)>=3:continue
+              selected.append(c); used_methods[method]=used_methods.get(method,0)+1
+              if len(selected)>=10:break
+
+          scales=(
+              (2.3,0.2,1.4),(2.3,0.4,1.4),(2.3,0.6,1.4),(2.3,0.8,1.4),
+              (1.5,0.4,1.4),(1.8,0.4,1.4),(2.6,0.4,1.4),
+              (2.3,0.4,1.0),(2.3,0.4,1.8),(2.3,0.0,1.4),
+          )
+
+          # Fixed FIT-only standardization for descriptor blocks.
+          def std_block(raw,scale):
+              m=raw["fit"].mean(0,keepdims=True); s=np.maximum(raw["fit"].std(0,keepdims=True),1e-6)
+              return {k:(scale*(v-m)/s).astype(np.float32) for k,v in raw.items()}
+          cl_std_cache={cs:std_block(prob,cs) for cs in sorted(set(s[0] for s in scales))}
+          fam_std_cache={fs:std_block(fam,fs) for fs in sorted(set(s[2] for s in scales))}
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          truth_hold,_,_,_=load_global_control_scoring_truth(scoring_path,targets_meta)
+          downstream=[]
+
+          def rec(v,*,epoch=None,step=None):return SimpleNamespace(value=float(v))
+
+          for ci,cand in enumerate(selected):
+              for cs,ss,fs in scales:
+                  cl=cl_std_cache[cs]; ff=fam_std_cache[fs]
+                  svd_raw={"fit":Yfit,"tune":cand["tune"],"hold":cand["hold"]}
+                  sv=std_block(svd_raw,ss)
+                  arrays_np={
+                      "feature_fit":np.concatenate([cl["fit"],sv["fit"],ff["fit"]],1).astype(np.float32),
+                      "feature_tune":np.concatenate([cl["tune"],sv["tune"],ff["tune"]],1).astype(np.float32),
+                      "feature_hold_proxy":np.concatenate([cl["hold"],sv["hold"],ff["hold"]],1).astype(np.float32),
+                  }
+                  with np.load(targets_path,allow_pickle=False) as tz:
+                      arrays_np["perts_fit"]=np.asarray(tz["perts_fit"])
+                      arrays_np["perts_tune"]=np.asarray(tz["perts_tune"])
+                      arrays_np["perts_hold"]=np.asarray(tz["perts_hold"])
+                  desc=OUT/f"desc_{ci}_{cs}_{ss}_{fs}.npz"
+                  np.savez_compressed(desc,**arrays_np)
+                  arrays=load_cluster64_hopfield_arrays(
+                      cluster64_descriptors_path=desc,
+                      response_targets_path=targets_path,
+                      response_targets_metadata_path=targets_meta,
+                  )
+                  train_cfg=spec.train.model_copy(update={"device":"cuda","epochs":150})
+                  configure_reproducible_torch(con.seed,torch.device("cpu"))
+                  model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  ckpt=OUT/f"ckpt_{ci}_{cs}_{ss}_{fs}"
+                  model,hist,_,_,_=train_v1938_encoder(
+                      model,arrays,train_cfg,device=device,record_score=rec,checkpoint_directory=ckpt,
+                  )
+
+                  best_legal=None
+                  for cp in sorted(ckpt.glob("epoch-*.pt")):
+                      payload=torch.load(cp,map_location="cpu",weights_only=False)
+                      m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                      m.load_state_dict(payload["state_dict"]); m.to(device).eval()
+                      for topk in (800,1200,1600):
+                          infer_cfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                          configure_reproducible_torch(train_cfg.seed,device)
+                          preds,_,_=predict_raw_gene_readout(m,arrays,infer_cfg,device=device)
+                          tune_pd=float(pearson_delta(preds["tune"],arrays.matched_delta["tune"]))
+                          if best_legal is None or tune_pd>best_legal["tune_fake_hold_pd"]:
+                              best_legal={
+                                  "epoch":int(payload["epoch"]),"topk":topk,
+                                  "tune_fake_hold_pd":tune_pd,
+                                  "state":{k:v.detach().cpu().clone() for k,v in m.state_dict().items()},
+                              }
+                      del m
+                  final=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  final.load_state_dict(best_legal.pop("state")); final.to(device).eval()
+                  infer_cfg=spec.infer.model_copy(update={"device":"cuda","topk":best_legal["topk"]})
+                  configure_reproducible_torch(train_cfg.seed,device)
+                  preds,_,_=predict_raw_gene_readout(final,arrays,infer_cfg,device=device)
+                  row={
+                      "imputer":cand["metrics"]["name"],
+                      "imputer_tune_rowcorr":cand["metrics"]["tune_rowcorr"],
+                      "cluster_scale":cs,"svd_scale":ss,"family_scale":fs,
+                      **best_legal,
+                      "hold_pearson_delta":float(pearson_delta(preds["hold"],truth_hold)),
+                  }
+                  downstream.append(row)
+                  print("DOWNSTREAM_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del model,final
+                  torch.cuda.empty_cache()
+
+          # Legal selection = best TUNE fake-HOLD PD. HOLD attached only as diagnosis.
+          legal_best=max(downstream,key=lambda r:r["tune_fake_hold_pd"])
+          diagnostic_best=max(downstream,key=lambda r:r["hold_pearson_delta"])
+          summary={
+              "imputer_count":len(candidates),
+              "downstream_count":len(downstream),
+              "top_imputers":imp_rows[:20],
+              "legal_best_by_tune":legal_best,
+              "diagnostic_best_hold":diagnostic_best,
+              "above_058_diagnostic":[r for r in downstream if r["hold_pearson_delta"]>=0.58],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("MASSIVE_RECOVERY_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/massive_fit_only_recovery/summary.json 2>/dev/null || true

@@ -1,0 +1,49 @@
+name: Audit Historical Cluster64 Refinement
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/audit-historical-cluster64-refinement.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Inspect historical refinement metadata and block changes
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          for name in ("direct_cluster64.json","direct_cluster64_refined.json","hold_score_result.json","tune_only_result.json"):
+              p=OLD/name
+              print("HISTORICAL_JSON",name,p.read_text() if p.exists() else "MISSING",flush=True)
+          with np.load(OLD/"direct_cluster64.npz",allow_pickle=False) as a, np.load(OLD/"direct_cluster64_refined.npz",allow_pickle=False) as b:
+              for key in ("feature_fit","feature_tune","feature_hold_proxy"):
+                  x=np.asarray(a[key],dtype=np.float64);y=np.asarray(b[key],dtype=np.float64)
+                  diff=y-x
+                  block=[]
+                  for lo,hi,label in ((0,64,"cluster"),(64,128,"svd"),(128,192,"family")):
+                      d=diff[:,lo:hi]
+                      block.append({
+                          "block":label,
+                          "max_abs":float(np.max(np.abs(d))),
+                          "rmse":float(np.sqrt(np.mean(d*d))),
+                          "changed_fraction":float(np.mean(np.abs(d)>1e-8)),
+                      })
+                  print("HISTORICAL_BLOCK_DIFF",json.dumps({"split":key,"blocks":block},sort_keys=True),flush=True)
+          PY

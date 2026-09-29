@@ -1,0 +1,37 @@
+name: Inspect Correct Hopfield Benchmark Lineage
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inspect-correct-hopfield-lineage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Locate exact run lineage
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico
+          echo "===== TOP-LEVEL BENCHMARK LOCATIONS ====="
+          find /home/machina /benchmark /benchmarks -maxdepth 4 -type d 2>/dev/null | grep -E "/benchmarks?$|cluster64_hopfield_fit_only_control_clusters_direct_whiten" | head -n 200 || true
+          for ID in             01M34Z9Q3G6FXR9N79D0FXC5T8             01M3505RBVD06KBSXXWYFAG6SK             01M350EMYD91KJJWN5KW54PMVX; do
+            echo "===== $ID ====="
+            find /home/machina /benchmark /benchmarks -path "*$ID*" -print 2>/dev/null | head -n 300
+          done
+          echo "===== BENCHMARK ====="
+          find /home/machina /benchmark /benchmarks -iname "*cluster64_hopfield_fit_only_control_clusters_direct_whiten*" -print 2>/dev/null | head -n 300
+          echo "===== 0.579689 ====="
+          grep -R -n --include='*.json' --include='*.yaml' --include='*.yml'             '0.5796891155213239' "$ROOT/benchmarks" "$ROOT/experiments" 2>/dev/null | head -n 100 || true

@@ -1,0 +1,63 @@
+name: Inspect Hopfield Local Bundle Keys
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inspect-hopfield-local-bundles.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Inspect local target candidates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import json
+          import numpy as np
+
+          root=Path("/home/machina/rico")
+          candidates=[
+              root/"inputs/regenerated/coefficient_targets.npz",
+              root/"inputs/regenerated/split_identity.npz",
+              root/"inputs/regenerated/response_target_bundle.npz",
+              root/"inputs/regenerated/global_control_scoring_truth.npz",
+          ]
+          candidates += list(root.rglob("response_target_bundle.npz"))
+          seen=set()
+          for p in candidates:
+              if p in seen or not p.exists():
+                  continue
+              seen.add(p)
+              try:
+                  with np.load(p,allow_pickle=False) as z:
+                      print("NPZ",p)
+                      print("KEYS",json.dumps(z.files))
+                      for k in z.files:
+                          a=np.asarray(z[k])
+                          print("ARRAY",k,list(a.shape),str(a.dtype))
+              except Exception as e:
+                  print("ERR",p,repr(e))
+          print("METADATA")
+          for p in root.rglob("response_target_bundle*.json"):
+              try:
+                  obj=json.loads(p.read_text())
+                  print("JSON",p)
+                  print("TOP_KEYS",sorted(obj.keys()))
+                  print("TRAIN_KEYS",sorted((obj.get("training_array_sha256") or {}).keys()))
+              except Exception as e:
+                  print("ERRJSON",p,repr(e))
+          PY

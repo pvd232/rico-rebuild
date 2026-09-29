@@ -1,0 +1,52 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "changed_components": [
+    "FIT teacher cell pool, with its deterministic bag sampling and OT recomputed by the same recipe"
+  ],
+  "feature_hashes": {
+    "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+  },
+  "fixed": [
+    "response210 decoder and coefficient targets",
+    "teacher response64 projection and normalization",
+    "Family64 and PPI112",
+    "all teacher/student hyperparameters and seeds",
+    "control programs, deployed control predictor and shift",
+    "1427 donor values and inference scorer"
+  ],
+  "github_run_id": "36303089979",
+  "interpretation": "Conditional effect of teacher cell population at fixed restored response representation and targets; includes population-induced OT and bag-composition changes",
+  "old_atlas_sha256": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "028200a748566f3d3096d3736bb230fdfef9c74180046c6cdf857d6e0c8024cf",
+    "workspace": "rico_rebuild"
+  },
+  "selection": "mean TUNE PD over three paired student seeds; no checkpoint or hyperparameter search",
+  "source_commit": "7e038fde786f6abae78978e072a3e05f3fa2700e",
+  "source_hashes": {
+    "control_program_bank.npz": "4432d031f609bfa6a5a6aa2d23194da26d1bbd83d3c7dc5106143a70469c2104",
+    "control_state.npz": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "matched_control_residuals.npz": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+  },
+  "student_epoch": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_epoch": 25,
+  "teacher_seed": 123460,
+  "variants": [
+    "old_cells",
+    "restored_cells"
+  ]
+}

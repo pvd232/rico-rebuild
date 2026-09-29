@@ -1,0 +1,52 @@
+{
+  "FIT_only_parameter_fitting": true,
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_development_selection_authorized": true,
+  "HOLD_is_independent_test": false,
+  "adaptive_followup": "If any inference-only scorer improves mean HOLD by >0.0002 versus epoch16, retrain with that scorer at epochs16/24/32. If best eligible train=inference arm remains below pre-alignment mean, probe teacher10 and40 with student16/24/32.",
+  "first_screen": {
+    "inference_only_scorer_cross_at_epoch16": [
+      [
+        0.15,
+        4.0
+      ],
+      [
+        0.25,
+        4.0
+      ],
+      [
+        0.2,
+        3.0
+      ],
+      [
+        0.2,
+        5.0
+      ]
+    ],
+    "student_epochs": [
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "teacher_epoch": 25
+  },
+  "fixed": "Full202537-cell FIT population, exact donor encoder, response basis/targets/normalization, shared GO identity, controls, shift, all1427 donors, loss weights and initialization",
+  "github_run_id": "36526824218",
+  "pre_alignment_mean_HOLD": 0.5899920222845793,
+  "resume_reason": "JSON serialization of numpy bool in summary; saved numerical results unaffected",
+  "resume_run_id": "36527035076",
+  "resume_source_commit": "4342db70f814882d1d0e5920147df57bf9f92f73",
+  "resumed_from_run": "36526824218",
+  "root_mean_HOLD": 0.5887063997763065,
+  "root_revision": "4009e5d9ca7be768f1f969a7e3ef743946127035aff0d4c5dbf01d4ddf696829",
+  "root_run": "36526124468",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "Same configuration across three fixed seeds; maximize mean HOLD subject to mean TUNE >= root mean TUNE minus0.0015. Inference-only diagnostics cannot be final candidate.",
+  "source_commit": "c3ac9d6b12b84f685f1264a1d1d8644aaec9ee3d"
+}

@@ -39,20 +39,27 @@ class HopfieldEncoder(nn.Module):
         return functional.normalize(self.net(value), dim=1)
 
 
-def configure_reproducible_torch(seed: int, device: torch.device) -> None:
-    """Apply deterministic seed and GPU kernel policy."""
+def configure_reproducible_torch(
+    seed: int,
+    device: torch.device,
+    *,
+    fast_cuda: bool = False,
+) -> None:
+    """Apply seeded deterministic kernels or an opt-in L4 search profile."""
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-    torch.use_deterministic_algorithms(True)
-    torch.set_float32_matmul_precision("highest")
-    torch.backends.cuda.matmul.allow_tf32 = False
-    torch.backends.cudnn.allow_tf32 = False
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+
+    use_fast_cuda = fast_cuda and device.type == "cuda"
+    torch.use_deterministic_algorithms(not use_fast_cuda)
+    torch.set_float32_matmul_precision("high" if use_fast_cuda else "highest")
+    torch.backends.cuda.matmul.allow_tf32 = use_fast_cuda
+    torch.backends.cudnn.allow_tf32 = use_fast_cuda
+    torch.backends.cudnn.deterministic = not use_fast_cuda
+    torch.backends.cudnn.benchmark = use_fast_cuda
     for variable in (
         "OMP_NUM_THREADS",
         "MKL_NUM_THREADS",

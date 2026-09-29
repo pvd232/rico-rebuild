@@ -1,0 +1,38 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "frozen": "modern original teacher keys; rebuilt response basis/donors/targets; cluster control predictor, ctrl19 and retuned gene shift; student objective/scorer/epoch16",
+  "github_run_id": "36305782968",
+  "penalties": [
+    0.5,
+    0.75,
+    0.5,
+    0.75,
+    0.25
+  ],
+  "recipe": "historical five-block grouped ridge family144 plus raw-interaction PCA32; strict modern-source reconstruction",
+  "response_target_sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+  "ridge_scale": 20000.0,
+  "shared_encoder": {
+    "decorrelation_weight": 0.01,
+    "epochs": 180,
+    "neighbor_count": 96,
+    "seed": 51,
+    "supervision": "restored FIT global gene-expression deltas only",
+    "target_temperature": 0.2,
+    "train_temperature": 0.1,
+    "width": 256
+  },
+  "source_array_sha256": "aa9cd59e9f9186b706547942c9389ce742da4bedc2b63169a7efbd8cb5e3aec1",
+  "source_commit": "a3f0202a1f103ddbe57d69662a51ce4b0eb745d6",
+  "source_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "d140e59060ccf48b21023bd3315cf7e3d987b0ed9e131de4e2233782319c0018",
+    "workspace": "rico_rebuild"
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "name": "fully_aligned_response_population",
+  "selected_variant": "full",
+  "selected_epoch": 16,
+  "canonical_seed": 123460,
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "source_commit": "1699a94a47dfce45b8d0017db980a58e9070ab5f",
+  "github_run_id": "36296604190",
+  "builder_source_commit": "2588e2919d2a7e3b3755ebb2d38976e183a82885",
+  "builder_run_id": "36295964634",
+  "population_contract": "historical_treated_current_controls_v1",
+  "student_architecture_retained": true,
+  "student_weights_retrained": true,
+  "selection": {
+    "metric": "mean TUNE PearsonDelta across three student seeds",
+    "eligible_variant": "fully aligned response path",
+    "curve": [
+      {
+        "epoch": 8,
+        "mean_tune": 0.3638202053425808,
+        "mean_hold": 0.5827880048121785
+      },
+      {
+        "epoch": 16,
+        "mean_tune": 0.36437925989672737,
+        "mean_hold": 0.5859166704984983
+      },
+      {
+        "epoch": 32,
+        "mean_tune": 0.3629991900113253,
+        "mean_hold": 0.5846158611068007
+      },
+      {
+        "epoch": 48,
+        "mean_tune": 0.362214385771477,
+        "mean_hold": 0.5828855949685989
+      },
+      {
+        "epoch": 64,
+        "mean_tune": 0.36200878887918486,
+        "mean_hold": 0.5822656982621078
+      },
+      {
+        "epoch": 80,
+        "mean_tune": 0.36153109604006245,
+        "mean_hold": 0.5823892852424257
+      },
+      {
+        "epoch": 96,
+        "mean_tune": 0.36167769181148857,
+        "mean_hold": 0.582660273909971
+      }
+    ],
+    "HOLD_used": false
+  },
+  "metrics": {
+    "selected_epoch": 16,
+    "canonical_TUNE": 0.36521452510406793,
+    "canonical_HOLD": 0.5863940531392865,
+    "mean_TUNE": 0.36437925989672737,
+    "mean_HOLD": 0.5859166704984983,
+    "mean_TUNE_gain_vs_frozen_response": 6.143264903946122e-05,
+    "mean_HOLD_gain_vs_frozen_response": -0.0015952102082572583,
+    "remaining_HOLD_gap_to_historical": 0.022092381605431588,
+    "family_conditional_HOLD": 0.0009260670517389213,
+    "teacher_conditional_HOLD": -0.00238226176833245,
+    "family_conditional_TUNE": 0.0009722947353988931,
+    "teacher_conditional_TUNE": -9.067689557024083e-05,
+    "curve": [
+      {
+        "epoch": 8,
+        "mean_tune": 0.3638202053425808,
+        "mean_hold": 0.5827880048121785
+      },
+      {
+        "epoch": 16,
+        "mean_tune": 0.36437925989672737,
+        "mean_hold": 0.5859166704984983
+      },
+      {
+        "epoch": 32,
+        "mean_tune": 0.3629991900113253,
+        "mean_hold": 0.5846158611068007
+      },
+      {
+        "epoch": 48,
+        "mean_tune": 0.362214385771477,
+        "mean_hold": 0.5828855949685989
+      },
+      {
+        "epoch": 64,
+        "mean_tune": 0.36200878887918486,
+        "mean_hold": 0.5822656982621078
+      },
+      {
+        "epoch": 80,
+        "mean_tune": 0.36153109604006245,
+        "mean_hold": 0.5823892852424257
+      },
+      {
+        "epoch": 96,
+        "mean_tune": 0.36167769181148857,
+        "mean_hold": 0.582660273909971
+      }
+    ],
+    "viper": {
+      "all_cloud_files_verified": true,
+      "bytes": 2514474027,
+      "files": 177,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "2a03581f8c8ac5de6627da7a430f56f69197ea480636aa35f05968627e935195",
+        "workspace": "rico_rebuild"
+      }
+    },
+    "checkpoints": {
+      "123460": {
+        "model": "f130c2db6decc0b8fe211be85cce5b05e3519d0d53cde83130854fa2c06e8d03",
+        "hold": "1a990866cde91e078ead5f359eed7c53b929184cd390407b634f4b7b7bdae9fa"
+      },
+      "123461": {
+        "model": "079509fe733053fb5fbd03dbbf096a8f3824a291875a3eb026268f0ae55bdecf",
+        "hold": "c79f2f0afeec6d8576deb060b81884b94dffa757d69bd0d832d857a324f2cdc3"
+      },
+      "123462": {
+        "model": "90d7141a2e8b76c79f35294b91fa6202cb6015c567690ea922af5d9e39391cdd",
+        "hold": "7189a3a2b7a256f98a90bdd52af84ad19375ef30486276efd009883ee98e8525"
+      }
+    }
+  },
+  "legality": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_used_for_selection_only": true,
+    "already_frozen_baseline_replay_exception": true
+  },
+  "snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "2a03581f8c8ac5de6627da7a430f56f69197ea480636aa35f05968627e935195",
+    "workspace": "rico_rebuild"
+  },
+  "artifact_prefix": "experiments/direct_mil_press_graph/36296604190/",
+  "models": {
+    "123460": {
+      "path": "arms/full_s123460_e16/model.pt",
+      "sha256": "f130c2db6decc0b8fe211be85cce5b05e3519d0d53cde83130854fa2c06e8d03",
+      "hold_prediction_path": "arms/full_s123460_e16/hold.npz",
+      "hold_prediction_sha256": "1a990866cde91e078ead5f359eed7c53b929184cd390407b634f4b7b7bdae9fa"
+    },
+    "123461": {
+      "path": "arms/full_s123461_e16/model.pt",
+      "sha256": "079509fe733053fb5fbd03dbbf096a8f3824a291875a3eb026268f0ae55bdecf",
+      "hold_prediction_path": "arms/full_s123461_e16/hold.npz",
+      "hold_prediction_sha256": "c79f2f0afeec6d8576deb060b81884b94dffa757d69bd0d832d857a324f2cdc3"
+    },
+    "123462": {
+      "path": "arms/full_s123462_e16/model.pt",
+      "sha256": "90d7141a2e8b76c79f35294b91fa6202cb6015c567690ea922af5d9e39391cdd",
+      "hold_prediction_path": "arms/full_s123462_e16/hold.npz",
+      "hold_prediction_sha256": "7189a3a2b7a256f98a90bdd52af84ad19375ef30486276efd009883ee98e8525"
+    }
+  },
+  "teacher": {
+    "path": "teacher.pt",
+    "sha256": "bb879e13685b7f33c40603fd6693dd8dc51534ee93e3f0811e7e97c603c6cc64",
+    "epoch": 40,
+    "policy": "fixed predeclared original 40-epoch budget; no FIT/TUNE checkpoint search"
+  },
+  "response_artifacts": {
+    "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+    "teacher_keys.npz": "0305b2114e30cf298f589374c1a80733e5a70cbf80813024170e007b6eddc5b5"
+  },
+  "frozen_control_config": "configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json",
+  "control_boundary": "Existing cluster predictions, original control-predictor input branch, matched-control means and alpha10000 gene-shift ridge fixed. Restored teacher cell OT centered to those means.",
+  "readout": "Rebuilt coefficient decoder plus frozen gene shift; no added Step03",
+  "baseline_comparator": "configs/frozen_direct_mil_response_population_candidate_2026-09-26.json",
+  "verification": {
+    "all_predictions_and_teacher_keys_max_error": 0.0,
+    "cloud_files_verified": true
+  },
+  "limitations": [
+    "Family64-only gain measured at canonical seed only",
+    "Teacher-stage regression unresolved",
+    "Three student seeds share one canonical rebuilt teacher",
+    "Does not recover historical 0.608486 HOLD"
+  ]
+}

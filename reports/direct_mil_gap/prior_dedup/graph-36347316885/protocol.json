@@ -1,0 +1,70 @@
+{
+  "FIT_only_fitting": true,
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_truth_before_freeze": false,
+  "TUNE_selection_only": true,
+  "adaptations_from_TxPert": [
+    "External biological features replace learned node-ID table",
+    "Native torch deterministic index_add replaces torch_scatter",
+    "FIT-only BatchNorm statistics",
+    "No expander edges; no auxiliary local GATv2 branch",
+    "Linear edge-feature map, no edge-state updates",
+    "Typed signed Joung responses replace GO edge channel",
+    "Two fixed encoder checkpoints, followed by unchanged MIL student"
+  ],
+  "checkpoints": [
+    16,
+    48
+  ],
+  "edge_rule": "Binary membership with signed Joung response types and separately typed reverse edges; union overlap stored multi-hot. No diffusion or homology restarts.",
+  "edge_types": [
+    "physical_PPI",
+    "Joung_positive",
+    "Joung_negative",
+    "Joung_positive_reverse",
+    "Joung_negative_reverse",
+    "self"
+  ],
+  "encoder": "144 ->128; four TxPert-style edge-conditioned attention layers, two heads, dropout0.1; output32; coefficient210 auxiliary head",
+  "external_unlabeled_HOLD_node_features_in_graph": true,
+  "fixed": "Teacher keys/conditioning, Family64 similarity, response210/decoder/donors/targets, control predictions and shift, scorer and student loss/epoch.",
+  "github_run_id": "36347316885",
+  "graph_scope": "2057 perturbation genes, matching reduced-perturbation TxPert mode; external PPI nodes are not represented",
+  "graph_seed": 51,
+  "modes": [
+    "self_only",
+    "ppi",
+    "ppi_joung"
+  ],
+  "node_branch": "dedup_with_ag",
+  "node_branch_TUNE": 0.366518708413223,
+  "nodes": 2057,
+  "objective": "FIT-standardized coefficient MSE +0.2 row-correlation loss; AdamW lr0.001 weight_decay0.0001; full graph forward, FIT loss only",
+  "parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_dedup/36346917511-1",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "1d985e91931a485a26d0f0d4e31454fb9df5102316ceab36d62bb0394e390df9",
+    "workspace": "rico_rebuild"
+  },
+  "source_commit": "1d237918c7344402dfb815aaa36210d1e0fa1b51",
+  "source_edge_counts": [
+    187216,
+    623,
+    2382,
+    623,
+    2382,
+    2057
+  ],
+  "source_hashes": {
+    "joung_evidence_and_null.npz": "12b8ab23106299599ff1e0bfc6ba4945607b14ebcb61d4a5018c53358346016d",
+    "physical_ppi.npz": "d5450236152190ac5d1e1ab0000226964e4126699148ebd89a75a970f448b3dc",
+    "ppi_joung_src.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+    "source_contract.json": "5758b678563a90a09b875413fe2c89d38fca58066756f2fc69de54c116525e97"
+  },
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "union_edges": 194827
+}

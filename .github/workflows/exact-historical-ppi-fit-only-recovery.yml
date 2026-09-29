@@ -1,0 +1,226 @@
+name: Exact Historical PPI FIT-Only Recovery
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/exact-historical-ppi-fit-only-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Reproduce historical PPI refinement under strict FIT-only rules
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"exact_historical_ppi_fit_only"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc_path=ROOT/"cluster64.npz"
+          family_path=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+
+          feat, labels = frozen_descriptor_blocks(desc_path)
+          with np.load(family_path,allow_pickle=False) as z:
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+
+          # FIT is the only observed response-SVD block.
+          fit_svd=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+          tune_truth=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+          # strict base descriptor already gives legal FIT-only proxies for tune/hold.
+          tune_init=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+          hold_init=np.asarray(feat["hold"][:,64:128],dtype=np.float32)
+
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          norm=np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          pnorm=pmat/norm
+
+          def rowcorr(a,b):
+              a=a-a.mean(1,keepdims=True);b=b-b.mean(1,keepdims=True)
+              return np.mean(np.sum(a*b,1)/np.maximum(np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1),1e-12))
+
+          def neighbors(k,power):
+              n=len(catalog.genes)
+              inds=np.empty((n,k),dtype=np.int64)
+              ws=np.empty((n,k),dtype=np.float32)
+              allrows=np.arange(n)
+              chunk=512
+              for st in range(0,n,chunk):
+                  en=min(st+chunk,n)
+                  sim=pnorm[st:en]@pnorm.T
+                  sim[np.arange(en-st),allrows[st:en]]=-np.inf
+                  ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+                  vv=np.take_along_axis(sim,ii,axis=1)
+                  vv=np.maximum(vv,0.0)**power
+                  vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+                  inds[st:en]=ii;ws[st:en]=vv
+              return inds,ws
+
+          def run_candidate(k,power,alpha,steps):
+              inds,ws=neighbors(k,power)
+              state=np.zeros((len(catalog.genes),64),dtype=np.float32)
+              initial=np.zeros_like(state)
+              initial[idx["fit"]]=fit_svd
+              initial[idx["tune"]]=tune_init
+              initial[idx["hold"]]=hold_init
+              state[:]=initial
+              known=np.zeros(len(catalog.genes),dtype=bool);known[idx["fit"]]=True
+              for _ in range(steps):
+                  msg=np.sum(ws[:,:,None]*state[inds],axis=1)
+                  cand=(1-alpha)*initial+alpha*msg
+                  state=np.where(known[:,None],initial,cand).astype(np.float32)
+              return state[idx["tune"]],state[idx["hold"]]
+
+          rows=[]
+          cache={}
+          # include exact historical point plus dense neighborhood.
+          for k in (2,4,6,8,12,16,24,32):
+              for power in (0.1,0.2,0.35,0.5,0.75,1.0,1.5):
+                  for alpha in (0.1,0.2,0.3,0.38,0.45,0.55,0.7,0.85,1.0):
+                      for steps in (1,2,4,8):
+                          tp,hp=run_candidate(k,power,alpha,steps)
+                          r={
+                              "neighbor_count":k,"ppi_power":power,"alpha":alpha,"steps":steps,
+                              "tune_svd_rowcorr":float(rowcorr(tp,tune_truth)),
+                              "tune_svd_rmse":float(np.sqrt(np.mean((tp-tune_truth)**2))),
+                          }
+                          key=(k,power,alpha,steps)
+                          rows.append(r);cache[key]=(tp,hp)
+          rows.sort(key=lambda r:r["tune_svd_rowcorr"],reverse=True)
+          print("PPI_TOP20",json.dumps(rows[:20],sort_keys=True),flush=True)
+
+          # Train only top legal candidates plus exact historical hyperparameters and no-refinement baseline.
+          chosen=rows[:12]
+          exact={"neighbor_count":4,"ppi_power":0.35,"alpha":0.38,"steps":1}
+          if not any(all(r[k]==v for k,v in exact.items()) for r in chosen):
+              ex=next(r for r in rows if all(r[k]==v for k,v in exact.items()))
+              chosen.append(ex)
+          chosen.append({"name":"base_no_refine","tune_svd_rowcorr":float(rowcorr(tune_init,tune_truth))})
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          truth,_,_,_=load_global_control_scoring_truth(scoring,targets_meta)
+          def rec(v,*,epoch=None,step=None):return SimpleNamespace(value=float(v))
+          downstream=[]
+
+          for ci,r in enumerate(chosen):
+              if r.get("name")=="base_no_refine":
+                  hp=hold_init
+              else:
+                  key=(r["neighbor_count"],r["ppi_power"],r["alpha"],r["steps"])
+                  _,hp=cache[key]
+              for svd_scale in (0.2,0.3,0.4,0.5,0.6,0.8,1.0):
+                  arr={k:v.copy() for k,v in feat.items()}
+                  # feat SVD block already standardized at scale 0.8; rescale both FIT/TUNE and predicted HOLD consistently.
+                  factor=svd_scale/0.8
+                  ff=np.asarray(feat["fit"],dtype=np.float32).copy()
+                  ft=np.asarray(feat["tune"],dtype=np.float32).copy()
+                  fh=np.asarray(feat["hold"],dtype=np.float32).copy()
+                  ff[:,64:128]*=factor
+                  ft[:,64:128]*=factor
+                  fh[:,64:128]=hp*factor
+                  outp=OUT/f"desc_{ci}_{svd_scale}.npz"
+                  np.savez_compressed(
+                      outp,
+                      feature_fit=ff,feature_tune=ft,feature_hold_proxy=fh,
+                      perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+                  )
+                  arrays=load_cluster64_hopfield_arrays(
+                      cluster64_descriptors_path=outp,
+                      response_targets_path=targets,
+                      response_targets_metadata_path=targets_meta,
+                  )
+                  cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+                  configure_reproducible_torch(con.seed,torch.device("cpu"))
+                  model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  ck=OUT/f"ckpt_{ci}_{svd_scale}"
+                  model,hist,_,_,_=train_v1938_encoder(
+                      model,arrays,cfg,device=torch.device("cuda"),record_score=rec,checkpoint_directory=ck,
+                  )
+                  best=None
+                  for cp in sorted(ck.glob("epoch-*.pt")):
+                      p=torch.load(cp,map_location="cpu",weights_only=False)
+                      m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                      m.load_state_dict(p["state_dict"]);m.to("cuda").eval()
+                      for topk in (600,800,1200,1600):
+                          icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                          configure_reproducible_torch(cfg.seed,torch.device("cuda"))
+                          pr,_,_=predict_raw_gene_readout(m,arrays,icfg,device=torch.device("cuda"))
+                          tune_pd=float(pearson_delta(pr["tune"],arrays.matched_delta["tune"]))
+                          if best is None or tune_pd>best["tune_fake_hold_pd"]:
+                              best={"epoch":int(p["epoch"]),"topk":topk,"tune_fake_hold_pd":tune_pd,
+                                    "state":{k:v.detach().cpu().clone() for k,v in m.state_dict().items()}}
+                      del m
+                  m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  m.load_state_dict(best.pop("state"));m.to("cuda").eval()
+                  icfg=spec.infer.model_copy(update={"device":"cuda","topk":best["topk"]})
+                  configure_reproducible_torch(cfg.seed,torch.device("cuda"))
+                  pr,_,_=predict_raw_gene_readout(m,arrays,icfg,device=torch.device("cuda"))
+                  row={**{k:v for k,v in r.items() if k!="name"},
+                       "name":r.get("name","ppi"),"svd_scale":svd_scale,**best,
+                       "hold_pd":float(pearson_delta(pr["hold"],truth))}
+                  downstream.append(row)
+                  print("PPI_DOWNSTREAM_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del model,m;torch.cuda.empty_cache()
+
+          legal=max(downstream,key=lambda r:r["tune_fake_hold_pd"])
+          diag=max(downstream,key=lambda r:r["hold_pd"])
+          summary={
+              "legal_best":legal,
+              "diagnostic_best":diag,
+              "above_058":[r for r in downstream if r["hold_pd"]>=0.58],
+              "top_ppi":rows[:20],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("EXACT_PPI_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY

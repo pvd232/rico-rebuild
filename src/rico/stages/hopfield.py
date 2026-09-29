@@ -67,11 +67,11 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def _arrays(context: StageContext[Any], family64_scale: float = 1.3) -> HopfieldArrays:
     """Load the explicit source artifacts shared by H7 model stages."""
-    if "unrotated_descriptors" in context.inputs:
-        from rico.domain.unrotated import load_unrotated_hopfield_arrays
+    if "cluster64_descriptors" in context.inputs:
+        from rico.domain.cluster64 import load_cluster64_hopfield_arrays
 
-        return load_unrotated_hopfield_arrays(
-            unrotated_descriptors_path=context.inputs["unrotated_descriptors"],
+        return load_cluster64_hopfield_arrays(
+            cluster64_descriptors_path=context.inputs["cluster64_descriptors"],
             response_targets_path=context.inputs["response_targets"],
             response_targets_metadata_path=context.inputs["response_targets_metadata"],
         )
@@ -267,6 +267,11 @@ def infer_hopfield(context: StageContext[HopfieldInferenceConfig]) -> None:
     arrays = _arrays(context)
     device = resolve_device(context.config.device)
     checkpoint, model = load_checkpoint(context.inputs["model"], device=device)
+    configure_reproducible_torch(
+        int(checkpoint["seed"]),
+        device,
+        fast_cuda=context.config.fast_cuda,
+    )
     if checkpoint.get("feature_dim") != arrays.feature_dim:
         raise HopfieldInputError(
             f"checkpoint feature dimension ({checkpoint.get('feature_dim')}) "
@@ -298,9 +303,11 @@ def infer_hopfield(context: StageContext[HopfieldInferenceConfig]) -> None:
             "bundle_digest": arrays.bundle_digest,
             "device": str(device),
             "memory_split": context.config.memory_split,
-            "requested_topk": PREDICTION_TOPK,
-            "effective_topk": min(PREDICTION_TOPK, int(arrays.feature["fit"].shape[0])),
-            "temperature": PREDICTION_TEMPERATURE,
+            "requested_topk": context.config.topk,
+            "effective_topk": min(
+                context.config.topk, int(arrays.feature["fit"].shape[0])
+            ),
+            "temperature": context.config.temperature,
             "splits": attention,
         },
     )

@@ -1,0 +1,44 @@
+name: Direct MIL control path and scoring-surface gaps
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-gap-control.yml
+      - src/rico/experiments/direct_mil_gap_control.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-gap-control-regular-2
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Measure historical readout 2x2 and strict current calibration
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_control --out "$OUT"
+      - name: Persist verified baseline receipt in ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py src/rico/experiments/direct_mil_gap_readout.py src/rico/experiments/direct_mil_gap_control.py src/rico/experiments/direct_mil_gap_readout.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-gap-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

@@ -1,0 +1,49 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "archived_teacher_hashes": {
+    "teacher.pt": "9ad424046162b584e5d961df1c8812d724dbd122f07631919b273fd88bc9768e",
+    "teacher_metadata.json": "1eb8941c7e6837c7b2a8c8999ffc4e86d68c7043d41321a190dc97a6606e7c7d"
+  },
+  "confound": "Frozen original teacher epoch25 versus forced rebuilt epoch40; prior sweep changed student duration only",
+  "feature_hashes": {
+    "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+  },
+  "frozen": "response basis/targets, Family64, response64 bags, PPI112, control branch, scorer, student objective and epoch16",
+  "github_run_id": "36301383781",
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "2a03581f8c8ac5de6627da7a430f56f69197ea480636aa35f05968627e935195",
+    "workspace": "rico_rebuild"
+  },
+  "root_reference": "Family64-rebuilt arm, canonical HOLD0.588776314907619",
+  "selection": "mean TUNE PD across three student seeds; report overall and fully rebuilt teacher winners separately",
+  "source_commit": "14c132e81d00e1d27793c4790de6be2ad4602450",
+  "student_epoch": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_epochs": [
+    10,
+    15,
+    25,
+    40
+  ],
+  "teacher_training": "original base.teacher_bank with nonmutating checkpoint observation; its FIT-selected return is diagnostic only",
+  "variants": [
+    "old_teacher",
+    "teacher10",
+    "teacher15",
+    "teacher25",
+    "teacher40"
+  ]
+}
