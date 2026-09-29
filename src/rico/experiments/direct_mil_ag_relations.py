@@ -213,7 +213,10 @@ def load_context(out):
     for s in x.SPLITS:ctx['graph'][s]=episodes.attach(ctx['graph'][s],assets['roots'][s])
     key_path=x.cloud_file(parent.PARENT,'teacher_cell_farthest192/keys.npz',refs,'cloud_results.ref.json')
     keys=x.tensor(c.load(key_path)['keys'])
-    rel_path=x.cloud_file(parent.PARENT,'FIT_reliability.npz',refs,'cloud_results.ref.json')
+    # The snapshot also contains a capped-stats reference with the same basename.
+    # Authenticate the full-cell artifact explicitly, avoiding suffix ambiguity.
+    rel_path=authenticated(parent.PARENT/'FIT_reliability.npz',
+        '0a39498f11739fc00a8953c3a16b7162bdb57db36040b84749bb97e12529af2c',refs)
     reliability=c.load(rel_path);fit['reliability']=x.tensor(reliability['normalized_weight']);fit['reliability_raw']=x.tensor(reliability['reliability'])
     fit['shift']=x.tensor(ctx['shifts']['fit'])
     truth=c.load(r.SOURCE/'truth/fit.npz');np.testing.assert_array_equal(truth['perts'],ctx['perts']['fit'])
@@ -390,7 +393,9 @@ def run(args):
     args.out.mkdir(parents=True,exist_ok=True)
     if args.assets_from:
         src=args.assets_from/'assets'
-        assert c.panel.read_json(args.assets_from/'runner_verification.json')['verified']
+        receipt=c.panel.read_json(src/'asset_receipt.json')
+        assert c.base.sha(src/'relations.pt')==receipt['relations_sha256']
+        for path,sha in receipt['input_hashes'].items():assert c.base.sha(Path(path))==sha,path
         shutil.copytree(src,args.out/'assets')
     else:build_assets(args)
     preflight(args)
