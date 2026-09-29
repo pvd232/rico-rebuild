@@ -46,6 +46,8 @@ ARMS = {
     'gene02_alltext': dict(BASE, coef_corr=0., gene_corr=.2, all_node_text=True),
     'gene02_reliable_alltext': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all', all_node_text=True),
     'gene02_reliable_teacher': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all', teacher='reliable'),
+    'gene02_task_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene'),
+    'gene02_reliable_task_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='reliable_gene'),
 }
 
 
@@ -95,8 +97,8 @@ def reliability(bags,fit,out):
         original733_mean=float(value[:733].mean()),added970_mean=float(value[733:].mean()),minimum=float(value.min()),maximum=float(value.max())))
 
 
-def train_reliable_teacher(args,fit,bags):
-    folder=args.out/'teacher_reliable';folder.mkdir()
+def train_reliable_teacher(args,fit,bags,mode='reliable'):
+    folder=args.out/f'teacher_{mode}';folder.mkdir()
     c.base.seed_all(x.SEEDS[0]);model=recipe.FilmTeacher(bags)
     coordinates=recipe.anchor_targets(fit,folder)
     opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
@@ -104,7 +106,8 @@ def train_reliable_teacher(args,fit,bags):
     history=[];diagnostics=[]
     def losses(bank,idx,epoch):
         key,z=model(fit['identity'][idx],fit['bag'][idx],fit['mask'][idx])
-        mem,mean,std=fit['memory'],fit['mean'],fit['std'];w=fit['reliability'][idx]
+        mem,mean,std=fit['memory'],fit['mean'],fit['std']
+        w=fit['reliability'][idx] if mode.startswith('reliable') else 1.
         logits=(key@bank.T/.1).scatter(1,idx[:,None],-torch.inf);pred=logits.softmax(1)@mem
         fade=1. if epoch<=5 else 1.-.9*(min(epoch,15)-5)/10
         per_row=dict(direct_coefficient=(z-(mem[idx]-mean)/std).square().mean(1),
@@ -112,6 +115,11 @@ def train_reliable_teacher(args,fit,bags):
             retrieval_coefficient=((pred-mem[idx])/std).square().mean(1),
             retrieval_correlation=.2*(1-c.base.rowcorr_t(pred,mem[idx])),
             anchor=fade*(1-F.cosine_similarity(key,coordinates[idx],dim=1)))
+        if 'gene' in mode:
+            global_head=(z*std+mean)@fit['decoder'].T+fit['shift'][idx]
+            global_retrieval=pred@fit['decoder'].T+fit['shift'][idx]
+            per_row['direct_gene_correlation']=.2*(1-row_pd(global_head,fit['global_truth'][idx]))
+            per_row['retrieval_correlation']=.2*(1-row_pd(global_retrieval,fit['global_truth'][idx]))
         parts={n:(w*v).mean() for n,v in per_row.items()}
         return sum(parts.values()),parts
     for epoch in range(1,26):
@@ -132,7 +140,7 @@ def train_reliable_teacher(args,fit,bags):
             for n,v in parts.items():sums[n]=sums.get(n,0.)+len(idx)*float(v.detach())
         history.append(dict(epoch=epoch,losses={n:v/len(bank) for n,v in sums.items()},max_gradient_norm=max(norms)))
         c.write(folder/'history.json',history)
-        if epoch in (1,5,15,25):recipe.emit('RELIABLE_TEACHER',history[-1])
+        if epoch in (1,5,15,25):recipe.emit('RELIABLE_TEACHER',dict(mode=mode,**history[-1]))
     model.eval();keys=recipe.teacher_bank(model,fit)
     torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=x.SEEDS[0],epoch=25),folder/'teacher.pt')
     c.save(folder/'keys.npz',keys=keys.cpu().numpy())
@@ -140,7 +148,7 @@ def train_reliable_teacher(args,fit,bags):
 
 
 def keys_path(out,cfg):
-    return (out/'teacher_reliable/keys.npz') if cfg.get('teacher')=='reliable' else SOURCE/'teacher25/keys.npz'
+    return (out/f"teacher_{cfg['teacher']}"/'keys.npz') if cfg.get('teacher') else SOURCE/'teacher25/keys.npz'
 
 
 def row_pd(p, y):
@@ -328,11 +336,11 @@ def run(args):
     expected=c.panel.pearson_delta(test.cpu().numpy(),fit['global_truth'][idx].cpu().numpy())
     assert abs(float(row_pd(test,fit['global_truth'][idx]).mean())-expected)<1e-6
     del probe,a,ap,z,zp;gc.collect()
-    reliable_keys=train_reliable_teacher(args,fit,bags) if any(ARMS[a].get('teacher')=='reliable' for a in args.arms) else None
+    teachers={mode:train_reliable_teacher(args,fit,bags,mode) for mode in sorted({ARMS[a]['teacher'] for a in args.arms if ARMS[a].get('teacher')})}
     rows=[]
     for arm in args.arms:
         cfg=ARMS[arm].copy()
-        keys=reliable_keys if cfg.get('teacher')=='reliable' else base_keys
+        keys=teachers[cfg['teacher']] if cfg.get('teacher') else base_keys
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=model_for(seed,cfg,fit);opt=b.optimizer(model,True)
@@ -448,10 +456,11 @@ def verify(args):
     refs=c.panel.read_json(args.out/'input_references.json')['files']
     for path,sha in refs.items():assert c.base.sha(Path(path))==sha,path
     rows=c.panel.read_json(args.out/'results.json')
-    if (args.out/'teacher_reliable/teacher.pt').exists():
+    for teacher_folder in sorted(args.out.glob('teacher_*')):
+        if not (teacher_folder/'teacher.pt').exists():continue
         _,tf,tb,_=x.load(SOURCE);teacher=recipe.FilmTeacher(tb)
-        teacher.load_state_dict(torch.load(args.out/'teacher_reliable/teacher.pt',map_location='cpu',weights_only=True)['state_dict']);teacher.eval()
-        np.testing.assert_array_equal(recipe.teacher_bank(teacher,tf).cpu().numpy(),c.load(args.out/'teacher_reliable/keys.npz')['keys'])
+        teacher.load_state_dict(torch.load(teacher_folder/'teacher.pt',map_location='cpu',weights_only=True)['state_dict']);teacher.eval()
+        np.testing.assert_array_equal(recipe.teacher_bank(teacher,tf).cpu().numpy(),c.load(teacher_folder/'keys.npz')['keys'])
         del teacher,tf,tb;gc.collect();torch.cuda.empty_cache()
     for row in rows:
         folder=args.out/row['arm']/f"s{row['seed']}"
