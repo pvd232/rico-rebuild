@@ -220,11 +220,18 @@ def initialize_teacher(inp, base):
 
 def forward_bank(model, identity, bag, mask, trim=False):
     chunks = []
-    for start in range(0, len(identity), 256):
+    start = 0
+    while start < len(identity):
         stop = min(start+256, len(identity))
         end = int(mask[start:stop].sum(1).max()) if trim else bag.shape[1]
+        # The eval fast path can materialize B*heads*cells^2 attention arrays.
+        # Cap that allocation for uncapped bags without changing the model.
+        while trim and (stop-start)*4*end*end > 64_000_000:
+            stop = start+max(1, (stop-start)//2)
+            end = int(mask[start:stop].sum(1).max())
         key, _ = model(identity[start:stop], bag[start:stop, :end], mask[start:stop, :end])
         chunks.append(key)
+        start = stop
     return torch.cat(chunks)
 
 
@@ -322,6 +329,7 @@ def gradient_snapshot(terms, model):
 
 
 def train_teacher(out, variant, inp):
+    torch.cuda.reset_peak_memory_stats()
     base = c.load(out/'active/aligned_teacher_inputs.npz')
     response = c.load(out/'active/parent/fixed/response_targets.npz')
     identity_np = c.load(out/'active/identities'/f.MODE/'identity.npz')['identity_fit']
@@ -406,6 +414,7 @@ def train_teacher(out, variant, inp):
                                    'checkpoint_sha256': c.base.sha(folder/'teacher.pt'), 'keys_sha256': c.base.sha(folder/'keys.npz'),
                                    'teacher_seed': c.base.SEED, 'epoch': 25, 'head_loss': '2*Huber_delta1' if variant == 'huber' else 'MSE',
                                    'maximum_bag_width': bag.shape[1], 'sampled_cells': int(mask.sum()),
+                                   'peak_CUDA_allocated_bytes': int(torch.cuda.max_memory_allocated()),
                                    'unchanged_gene_and_retrieval_losses': True})
     del model, optimizer, bag, mask, lagged
     gc.collect(); torch.cuda.empty_cache()
