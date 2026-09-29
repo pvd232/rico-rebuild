@@ -43,6 +43,7 @@ def shift_inputs(ctx):
         from viper.gcs import GcsProvider
         from viper.references import GcsStageResultSnapshotRef
         snapshot=GcsStageResultSnapshotRef(**pin['snapshot'])
+        OLD_READOUT.mkdir(parents=True,exist_ok=True)
         provider=GcsProvider(OLD_READOUT,snapshot.bucket,prefix=snapshot.prefix)
         entries={e.path:e for e in provider.list_files(snapshot)}
         for name,ref in required:
