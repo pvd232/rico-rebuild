@@ -40,3 +40,9 @@ Record loss-specific teacher and student gradient norms, parameter norms and rel
 Initial export: https://github.com/pvd232/rico-rebuild/actions/runs/36624919769.
 Cache snapshot: `08ab686b1f3f6f259a09704b92e80117b6f8c5ab215b6d7b42760dc2d9c60509`.
 Cache file SHA256: `ac95ca8ef6d90a3b1f985932bb3a94ef9c35c55451bda7a940a85afa0abbc63a`.
+
+## Full-population statistics follow-up
+
+After the four-arm canonical comparison, test all-cell and resampled teachers with normalization moments and measurement-reliability estimates recomputed from every FIT cell. This removes the two remaining uses of the capped sample in this stage. The response basis, matched-control anchoring, donor values, biological inputs and response targets remain frozen. The all-cell cache is expressed in the prior normalizer; invert that affine transform before computing the all-cell moments, then save the new moments. The reliability formula is unchanged, with the complete within-perturbation mean, covariance and actual N substituted for the capped bag statistics.
+
+This is an explicit preprocessing follow-up, not part of the isolated first comparison. It changes normalization and reliability together and cannot attribute their separate contributions. Both teachers use seed 123460 and each trains students 123460/123461/123462. Readout remains fixed; no calibration sweep. The full-statistics run records the capped reliability estimates only as a diagnostic reference and uses the all-cell weights for training.
