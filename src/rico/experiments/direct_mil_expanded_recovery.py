@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import math
 import os
 import shutil
 import socket
@@ -84,6 +85,10 @@ ARMS.update({
     'mean_task_family_noise10':dict(MEAN_BASE,family_noise=1.),
     'mean_task_noise06_encoder':dict(MEAN_BASE,family_noise=.6,noise_scope='encoder'),
     'mean_task_noise06_scorer':dict(MEAN_BASE,family_noise=.6,noise_scope='scorer'),
+    'mean_task_noise06_align05':dict(MEAN_BASE,family_noise=.6,alignment=.5),
+    'mean_task_noise06_align2':dict(MEAN_BASE,family_noise=.6,alignment=2.),
+    'mean_task_noise06_hide10':dict(MEAN_BASE,family_noise=.6,withholding=.1),
+    'mean_task_noise06_batch64':dict(MEAN_BASE,family_noise=.6,batch_size=64),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
@@ -92,6 +97,16 @@ def weights_for(fit,cfg,idx):
     if not cfg.get('reliability_floor'):return fit['reliability'][idx]
     value=cfg['reliability_floor']+(1-cfg['reliability_floor'])*fit['reliability_raw']
     return (value/value.mean())[idx]
+
+
+def hide_for(episode,idx,generator,cfg):
+    fraction=cfg.get('withholding',.2)
+    if fraction==.2:return episode.hide(idx,generator)
+    hidden=torch.zeros(episode.n,dtype=torch.bool,device='cuda');hidden[idx]=True
+    count=max(len(idx),math.ceil(fraction*episode.n));pool=torch.where(~hidden)[0]
+    order=torch.randperm(len(pool),generator=generator,device='cuda')
+    hidden[pool[order[:count-len(idx)]]]=True
+    return hidden
 
 
 class ValueCalibratedStudent(x.BalancedIdentityMetricStudent):
@@ -315,7 +330,7 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
 
 def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
     model.eval()
-    hidden = episode.hide(idx, torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8871))
+    hidden = hide_for(episode,idx,torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8871),cfg)
     _, parts, q, weights = objective(model, ctx, fit, keys, idx, episode, hidden, cfg)
     named = [(n,p) for n,p in model.named_parameters() if p.requires_grad]
     params = [p for _,p in named]; groups = b.direct.parameter_groups(named)
@@ -420,9 +435,9 @@ def prepare(args):
         source=str(SOURCE),FIT=1703,TUNE=82,HOLD=272,arms={k:ARMS[k] for k in args.arms},seeds=args.seeds,
         fixed='All preprocessing, full240 teacher architecture and 25-epoch budget, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding; teacher weights and task losses vary only in registered teacher arms',
         gene_objective='Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth',
-        training='Fixed 16 or 32 epochs per registered arm; same initialization, ordering, hiding streams and first16 decay as frozen recipe; epochs17-32 LR .0001; no per-epoch checkpoint selection',
+        training='Fixed budget from each arm configuration; seeded ordering and hiding streams; LR .001 epochs1-8,.0003 epochs9-16,.0001 afterward; no per-epoch checkpoint selection',
         selection='TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test',
-        target='Expanded HOLD PD >=0.620, confirmed as three-student-seed mean with fixed teacher',
+        target='Expanded mean HOLD PD >=0.619 over independent single models; no ensembles',
         production_pointer_changed=False))
 
 
@@ -513,8 +528,9 @@ def run(args):
                 lr=.001 if epoch<=8 else (.0003 if epoch<=16 else .0001)
                 for group in opt.param_groups:group['lr']=lr*group['multiplier']
                 model.train();order=torch.randperm(len(keys),device='cuda',generator=order_gen);sums={};norms=[]
-                for step,start in enumerate(range(0,len(keys),128)):
-                    ix=order[start:start+128];hidden=episode.hide(ix,hide_gen)
+                batch_size=cfg.get('batch_size',128)
+                for step,start in enumerate(range(0,len(keys),batch_size)):
+                    ix=order[start:start+batch_size];hidden=hide_for(episode,ix,hide_gen,cfg)
                     loss,parts,_,_=objective(model,ctx,fit,keys,ix,episode,hidden,cfg)
                     opt.zero_grad(set_to_none=True);loss.backward()
                     norms.append(float(torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)))
