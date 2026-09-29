@@ -56,44 +56,46 @@ def prepare(args):
       'selection':'Same configuration across three fixed seeds; maximize mean HOLD subject to mean TUNE >= root mean TUNE minus0.0015. Inference-only diagnostics cannot be final candidate.',
       'FIT_only_parameter_fitting':True,'FIT_plus_TUNE_refit':False,'HOLD_development_selection_authorized':True,'HOLD_is_independent_test':False,'seeds':SEEDS})
 
-def record(out,model,ctx,teacher,seed,epoch,temp,weight,train_temp,train_weight,history,phase):
+def record(out,model,ctx,teacher,seed,epoch,temp,weight,train_temp,train_weight,history,phase,identity_weight=1.,metric_lr_multiplier=1.):
     model.eval();cfg=f'teacher{teacher}_e{epoch}_t{int(temp*100)}_f{int(weight)}_{phase}';arm=cfg+f'_s{seed}';folder=out/'arms'/arm;folder.mkdir(parents=True)
     pred,diag=s.predict(model,ctx,temp,weight)
     for v in d.SPLITS:c.save(folder/(v+'.npz'),**pred[v])
     torch.save({'state_dict':{k:v.detach().cpu() for k,v in model.state_dict().items()},'seed':seed,'epoch':epoch},folder/'model.pt')
     with torch.no_grad():losses={v:c.pop.numeric_terms(c.a.learning.terms(model,ctx,v,{'temperature':train_temp,'family_weight':train_weight})) for v in ('fit','tune')}
+    losses['fit']['total']+=(identity_weight-1.)*losses['fit']['identity_loss']
     tune=c.load(ROOT/'parent/labels/tune.npz');np.testing.assert_array_equal(tune['perts'],pred['tune']['perts'])
     row={'arm':arm,'config':cfg,'phase':phase,'seed':seed,'teacher_epoch':teacher,'student_epoch':epoch,'temperature':temp,'family_weight':weight,
-      'training_temperature':train_temp,'training_family_weight':train_weight,'train_inference_aligned':temp==train_temp and weight==train_weight,
+      'identity_loss_weight':identity_weight,'metric_lr_multiplier':metric_lr_multiplier,'training_temperature':train_temp,'training_family_weight':train_weight,'train_inference_aligned':temp==train_temp and weight==train_weight,
       'tune_PD':float(c.panel.pearson_delta(pred['tune']['gene_delta'],tune['gene_delta'])),
       'coefficient_row_correlation':{v:float(c.panel.pearson_rows(pred[v]['coefficients'],ctx['targets'][v].cpu().numpy()).mean()) for v in ('fit','tune')},
       'teacher_alignment_fit':float(F.cosine_similarity(torch.as_tensor(pred['fit']['student_query'],device='cuda'),ctx['keys'],dim=1).mean()),
       'teacher_alignment_tune':None,'collapse':c.a.frozen.collapse_statistics(model,ctx),'retrieval':diag,'loss_terms':losses,'history':list(history),
       'checkpoint_sha256':c.base.sha(folder/'model.pt'),'hold_prediction_sha256':c.base.sha(folder/'hold.npz'),'input_artifact_hashes':ctx['hashes'],
       'source_commit':os.environ['GITHUB_SHA'],'github_run_id':os.environ['GITHUB_RUN_ID'],
-      'changed_components':['student_checkpoint']+(['retrieval_scorer'] if (temp,weight)!=(.2,4.) else [])+(['teacher_checkpoint'] if teacher!=25 else []),
+      'changed_components':['student_checkpoint']+(['retrieval_scorer'] if (temp,weight)!=(.2,4.) else [])+(['teacher_checkpoint'] if teacher!=25 else [])+(['identity_loss_weight'] if identity_weight!=1 else [])+(['similarity_head_learning_rate'] if metric_lr_multiplier!=1 else []),
       'legality':{'FIT_used_for_fitting':True,'TUNE_used_for_fitting':False,'FIT_plus_TUNE_refit':False,'HOLD_used_for_fitting':False,'HOLD_used_for_selection':True,'HOLD_is_independent_test':False}}
     c.write(folder/'metrics_before_HOLD.json',row)
     print('RETUNE_FROZEN',arm,row['tune_PD'],flush=True);return row
 
-def train_curve(out,teacher,temp,weight,epochs,phase,scorer_cross=False):
+def train_curve(out,teacher,temp,weight,epochs,phase,scorer_cross=False,identity_weight=1.,metric_lr_multiplier=1.):
     rows=[]
     for seed in SEEDS:
         c.base.seed_all(seed);ctx=context(out,teacher);model=f.initialize(ROOT,seed)
-        opt=torch.optim.AdamW(model.parameters(),lr=c.base.LR,weight_decay=c.base.WD,fused=True);gen=torch.Generator(device='cuda').manual_seed(seed+29);history=[]
+        opt=torch.optim.AdamW([{'params':model.student.parameters(),'lr':c.base.LR},{'params':model.metric.parameters(),'lr':c.base.LR*metric_lr_multiplier}],lr=c.base.LR,weight_decay=c.base.WD,fused=True);gen=torch.Generator(device='cuda').manual_seed(seed+29);history=[]
         spec={'temperature':temp,'family_weight':weight}
         for epoch in range(1,max(epochs)+1):
             model.train();order=torch.randperm(d.NF,generator=gen,device='cuda')
             for start in range(0,d.NF,c.base.BATCH):
-                terms=c.a.learning.terms(model,ctx,'fit',spec,order[start:start+c.base.BATCH]);loss=terms[0]+model.anchor_loss();assert torch.isfinite(loss)
+                terms=c.a.learning.terms(model,ctx,'fit',spec,order[start:start+c.base.BATCH]);loss=terms[0]+(identity_weight-1.)*terms[3]+model.anchor_loss();assert torch.isfinite(loss)
                 opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),c.base.GRAD_CLIP,error_if_nonfinite=True);opt.step()
             model.eval()
             with torch.no_grad():history.append({'epoch':epoch,'similarity_anchor_loss':float(model.anchor_loss()),**{v:c.pop.numeric_terms(c.a.learning.terms(model,ctx,v,spec)) for v in ('fit','tune')}})
+            history[-1]['fit']['total']+=(identity_weight-1.)*history[-1]['fit']['identity_loss']
             if epoch in epochs:
-                if teacher==25 and epoch==16 and (temp,weight)==(.2,4.):
+                if teacher==25 and epoch==16 and (temp,weight)==(.2,4.) and identity_weight==metric_lr_multiplier==1.:
                     saved=torch.load(ROOT/'arms'/f'{f.MODE}_e16_s{seed}'/'model.pt',map_location='cuda',weights_only=True)['state_dict']
                     for k,v in saved.items():assert torch.equal(model.state_dict()[k],v),k
-                rows.append(record(out,model,ctx,teacher,seed,epoch,temp,weight,temp,weight,history,phase))
+                rows.append(record(out,model,ctx,teacher,seed,epoch,temp,weight,temp,weight,history,phase,identity_weight,metric_lr_multiplier))
                 if scorer_cross and epoch==16:
                     for tt,ww in SCORERS:rows.append(record(out,model,ctx,teacher,seed,epoch,tt,ww,temp,weight,history,'inference_only'))
         del model,opt,ctx;gc.collect();torch.cuda.empty_cache()
