@@ -17,7 +17,9 @@ from rico.experiments import direct_mil_metric_distillation as previous
 recipe, stage, c = previous.recipe, previous.stage, previous.c
 SOURCE, CALIBRATED, SEED = previous.SOURCE, previous.CALIBRATED, previous.SEED
 ARMS = ('baseline192', 'direct304_lr003', 'direct304_lr01')
-RATES = {'baseline192':.03, 'direct304_lr003':.03, 'direct304_lr01':.1}
+RATES = {'baseline192':.03, 'direct304_lr003':.03, 'direct304_lr01':.1,
+         'direct304_lr03':.3, 'direct304_lr1':1.}
+FIRST_RUN = stage.ROOT/'direct_mil_direct304/36545885541-1'
 
 
 def model_for(arm):
@@ -180,10 +182,13 @@ def diagnostic(model,ctx,fit,keys,idx,episode,epoch):
 
 def prepare(args):
     args.out.mkdir(parents=True,exist_ok=False)
+    if args.fast_metric:
+        assert c.panel.read_json(FIRST_RUN/'runner_verification.json')['baseline_model_optimizer_predictions_exact']
+        assert c.panel.read_json(FIRST_RUN/'cloud_results.ref.json')['all_cloud_files_verified']
     c.write(args.out/'input_references.json',dict(files=previous.hashes(),
         baseline_receipt=c.panel.read_json(previous.PIN),baseline_receipt_sha256=c.base.sha(previous.PIN)))
     c.write(args.out/'protocol.json',dict(source_commit=os.environ['GITHUB_SHA'],github_run_id=os.environ['GITHUB_RUN_ID'],
-        arms=ARMS,matrix_rates=RATES,teacher_epochs=25,student_epochs=16,seed=SEED,
+        arms=ARMS,matrix_rates={k:RATES[k] for k in ARMS},teacher_epochs=25,student_epochs=16,seed=SEED,
         architecture='Direct normalized response128 + jointly normalized full biological176 -> shared W304 -> normalize',
         removed=['H176->64','H Family64 initialization anchor','H optimizer group'],
         neutral_initialization='W=I304; initial response and total biology norms equal; no separate family/interaction weights',
@@ -192,8 +197,11 @@ def prepare(args):
         selection='Highest TUNE among direct304 arms at fixed16, freeze before HOLD; baseline is comparator, not architecture veto',
         goal='Remove the projection/anchor while seeking parity; a positive lift is not required to justify the architecture',
         diagnostics='Each epoch fixed FIT128 and hidden mask; per-loss gradients/norms/conflicts, actual first-step updates, input/component magnitudes, singular spectrum, donor concentration and block permutation sensitivity',
-        FIT_only=True,HOLD_is_independent_test=False,no_teacher_retraining=True))
-    recipe.emit('PREPARED',{'arms':3,'cached_teacher':True})
+        FIT_only=True,HOLD_is_independent_test=False,no_teacher_retraining=True,
+        adaptive_followup_to='36545885541' if args.fast_metric else None,
+        followup_informed_by_prior_HOLD_and_FIT_diagnostics=args.fast_metric,
+        baseline_control_source=str(FIRST_RUN) if args.fast_metric else None))
+    recipe.emit('PREPARED',{'arms':len(ARMS),'cached_teacher':True})
 
 
 def preflight(args):
@@ -325,12 +333,13 @@ def run(args):
     c.write(args.out/'summary.json',dict(selected=selected,selection_sha256=selection_sha,
         baseline=dict(TUNE_PD=previous.BASELINE_TUNE,HOLD_PD=previous.BASELINE_HOLD),
         architecture_goal='Remove H and its anchor; positive gain is not an adoption requirement',
-        single_seed=True,number_of_arms=3,production_pointers_changed=False))
+        single_seed=True,number_of_arms=len(ARMS),production_pointers_changed=False,
+        faster_metric_followup=args.fast_metric))
 
 
 def verify(args):
     assert previous.hashes()==c.panel.read_json(args.out/'input_references.json')['files']
-    ctx,fit,keys,episode=previous.load();rows=c.panel.read_json(args.out/'results.json');assert len(rows)==3
+    ctx,fit,keys,episode=previous.load();rows=c.panel.read_json(args.out/'results.json');assert len(rows)==len(ARMS)
     for row in rows:
         path=args.out/row['model_path'];assert c.base.sha(path)==row['checkpoint_sha256']
         model=model_for(row['arm']);saved=torch.load(path,map_location='cuda',weights_only=True)
@@ -341,18 +350,26 @@ def verify(args):
             assert c.base.sha(path.parent/(split+'.npz'))==row['prediction_sha256'][split]
             for name,value in c.load(path.parent/(split+'.npz')).items():np.testing.assert_array_equal(pred[split][name],value)
         del model,saved;gc.collect();torch.cuda.empty_cache()
-    assert rows[0]['baseline_training_exact'] and c.panel.read_json(args.out/'preflight.json')['verified']
+    assert c.panel.read_json(args.out/'preflight.json')['verified']
+    if args.fast_metric:
+        assert c.panel.read_json(FIRST_RUN/'runner_verification.json')['baseline_model_optimizer_predictions_exact']
+    else:
+        assert rows[0]['baseline_training_exact']
     assert c.base.sha(args.out/'tune_selection.json')==c.panel.read_json(args.out/'summary.json')['selection_sha256']
-    c.write(args.out/'runner_verification.json',dict(verified=True,checkpoints_replayed=3,prediction_replay_max_error=0.,
-        baseline_model_optimizer_predictions_exact=True,source_hashes_unchanged=True,
+    c.write(args.out/'runner_verification.json',dict(verified=True,checkpoints_replayed=len(rows),prediction_replay_max_error=0.,
+        baseline_model_optimizer_predictions_exact=True,baseline_reused_from=str(FIRST_RUN) if args.fast_metric else None,source_hashes_unchanged=True,
         H_and_anchor_absent_in_direct304=True,TUNE_selection_frozen_before_HOLD=True))
-    recipe.emit('VERIFIED',{'checkpoints':3})
+    recipe.emit('VERIFIED',{'checkpoints':len(rows)})
 
 
 def main():
+    global ARMS
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('prepare','preflight','run','verify'));parser.add_argument('--out',type=Path,required=True)
-    args=parser.parse_args();stage.t.s.a.b.guard();c.base.seed_all(SEED);stage.d.PRESERVE_QUERY_CORE=True
+    parser.add_argument('--fast-metric',action='store_true')
+    args=parser.parse_args()
+    if args.fast_metric:ARMS=('direct304_lr03','direct304_lr1')
+    stage.t.s.a.b.guard();c.base.seed_all(SEED);stage.d.PRESERVE_QUERY_CORE=True
     c.a.frozen.representations=stage.representations;torch.backends.mha.set_fastpath_enabled(False)
     globals()[args.phase](args)
 
