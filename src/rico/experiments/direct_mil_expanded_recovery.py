@@ -51,6 +51,8 @@ ARMS = {
     'gene02_reliable_gram001': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', gram=.01),
     'gene02_reliable_metric1': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', matrix_rate=1.),
     'gene02_reliable_gram001_metric1': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', gram=.01, matrix_rate=1.),
+    'gene02_gene1_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene1'),
+    'gene02_taskprimary_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene_task'),
 }
 
 
@@ -122,8 +124,12 @@ def train_reliable_teacher(args,fit,bags,mode='reliable'):
         if 'gene' in mode:
             global_head=(z*std+mean)@fit['decoder'].T+fit['shift'][idx]
             global_retrieval=pred@fit['decoder'].T+fit['shift'][idx]
-            per_row['direct_gene_correlation']=.2*(1-row_pd(global_head,fit['global_truth'][idx]))
-            per_row['retrieval_correlation']=.2*(1-row_pd(global_retrieval,fit['global_truth'][idx]))
+            pd_weight=1. if mode in ('gene1','gene_task') else .2
+            per_row['direct_gene_correlation']=pd_weight*(1-row_pd(global_head,fit['global_truth'][idx]))
+            per_row['retrieval_correlation']=pd_weight*(1-row_pd(global_retrieval,fit['global_truth'][idx]))
+            if mode=='gene_task':
+                per_row['direct_coefficient']=.1*per_row['direct_coefficient']
+                per_row['retrieval_coefficient']=.1*per_row['retrieval_coefficient']
         parts={n:(w*v).mean() for n,v in per_row.items()}
         return sum(parts.values()),parts
     for epoch in range(1,26):
