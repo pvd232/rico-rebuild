@@ -20,6 +20,7 @@ x,c,stage,recipe=r.x,r.c,r.stage,r.recipe
 TEACHERS=stage.ROOT/'direct_mil_expanded_recovery/36568073820-1'
 POLICY=dict(temperature_multiplier=.975,response_gain=2.,shift_ridge=100.)
 MODES=('fixed192','fixed_train_all_keys','resample192','all')
+BASE_RELIABILITY=r.reliability
 
 
 class CellPool:
@@ -30,6 +31,13 @@ class CellPool:
             lookup={v:j+a for j,v in enumerate(self.data['cell_ids'][a:z])}
             self.original.append(np.array([lookup[v] for v in bags['cell_ids'][i,bags['masks'][i]]]))
         self.seen=np.zeros(len(self.values),np.int32)
+
+    def use_full_statistics(self):
+        # Undo only the old cell normalizer, preserving the frozen response frame.
+        z=self.data['values'].astype(np.float64)*self.data['normalizer_std']+self.data['normalizer_mean']
+        mean=z.mean(0,keepdims=True);std=z.std(0,keepdims=True).clip(1e-6)
+        self.full_statistics=dict(normalizer_mean=mean,normalizer_std=std)
+        self.values=x.tensor(((z-mean)/std).astype(np.float32))
 
     def indices(self,i,mode,epoch=0):
         a,z=self.offsets[i:i+2];n=z-a
@@ -174,6 +182,7 @@ def train_teacher(args,fit,bags,mode,seed):
         contract=c.panel.read_json(parent/r.teacher_name(mode,seed)/'cell_contract.json')
         assert contract['source_cell_sha256']==c.base.sha(args.cell_cache/'expanded/all_cells.npz')
         assert contract['teacher_seed']==seed and contract['training']==kind
+        assert contract.get('full_cell_statistics',False)==args.full_cell_statistics
         refs={}
         for src in sorted((parent/r.teacher_name(mode,seed)).iterdir()):
             if src.is_file():
@@ -238,8 +247,10 @@ def train_teacher(args,fit,bags,mode,seed):
     else:keys,_=cell_bank(model,fit,pool,'all')
     c.save(folder/'keys.npz',keys=keys.cpu().numpy())
     teacher_diagnostics(model,fit,pool,folder,kind)
-    c.write(folder/'cell_contract.json',dict(training=kind,inference=key_mode,normalization='frozen baseline valid-192 FIT moments',
-        teacher_seed=seed,teacher_epochs=25,student_reliability_weights='frozen baseline192 estimate',
+    c.write(folder/'cell_contract.json',dict(training=kind,inference=key_mode,
+        normalization='all FIT cell moments' if args.full_cell_statistics else 'frozen baseline valid-192 FIT moments',
+        full_cell_statistics=args.full_cell_statistics,teacher_seed=seed,teacher_epochs=25,
+        student_reliability_weights='all FIT cells' if args.full_cell_statistics else 'frozen baseline192 estimate',
         source_cell_cache=str(args.cell_cache),source_cell_sha256=c.base.sha(args.cell_cache/'expanded/all_cells.npz')))
     del model;gc.collect();torch.cuda.empty_cache()
     return keys
@@ -254,7 +265,34 @@ def load_pool(args):
     refs={};path=x.cloud_file(args.cell_cache,'expanded/all_cells.npz',refs,'cloud_results.ref.json')
     # Exact replay of the original capped arrays was a mandatory cache gate.
     bags=c.load(r.SOURCE/'teacher_inputs.npz')
-    return CellPool(path,bags),refs
+    pool=CellPool(path,bags)
+    if args.full_cell_statistics:pool.use_full_statistics()
+    return pool,refs
+
+
+def full_reliability(bags,fit,out):
+    reference=out/'capped_stats_reference';reference.mkdir()
+    BASE_RELIABILITY(bags,fit,reference);old=fit['reliability_raw'].clone()
+    pool=ACTIVE_POOL;d=pool.data
+    raw=(x.tensor(d['values']).double()*x.tensor(d['normalizer_std'])+x.tensor(d['normalizer_mean']))
+    raw=raw*x.tensor(d['new_std'])+x.tensor(d['new_mean'])
+    total=[];noise=[]
+    for a,z in zip(pool.offsets[:-1],pool.offsets[1:]):
+        block=raw[a:z];total.append(block.mean(0).square().sum())
+        noise.append(block.var(0,unbiased=True).sum()/len(block))
+    total=torch.stack(total);noise=torch.stack(noise)
+    value=((total-noise).clamp_min(0)/total.clamp_min(1e-12)).float()
+    fit['reliability_raw']=value;fit['reliability']=value/value.mean().clamp_min(1e-8)
+    c.save(out/'FIT_reliability.npz',reliability=value.cpu().numpy(),normalized_weight=fit['reliability'].cpu().numpy(),
+        mean_energy=total.cpu().numpy(),noise_energy=noise.cpu().numpy(),sampled_cells=pool.counts)
+    c.save(out/'full_cell_normalization.npz',**pool.full_statistics)
+    result=dict(estimator='max(||population cell mean||^2-tr(sample covariance)/N,0)/||population cell mean||^2',
+        frame='De-normalized matched-response64 coordinates; every FIT cell',FIT_cells=len(raw),
+        normalization='Divide weights by FIT mean; no clipping of cells or population changes',
+        caveat='Shared control anchoring can correlate cells; reliability remains a measurement hypothesis',
+        original733_mean=float(value[:733].mean()),added970_mean=float(value[733:].mean()),
+        minimum=float(value.min()),maximum=float(value.max()),mean_absolute_change_from_capped=float((value-old).abs().mean()))
+    c.write(out/'reliability_definition.json',result);recipe.emit('FULL_CELL_STATISTICS',result)
 
 
 def current_predictions(model,ctx,keys,shift):
@@ -272,6 +310,9 @@ def run(args):
     global ACTIVE_POOL
     register();ACTIVE_POOL,refs=load_pool(args)
     args.teacher_cache=None;r.train_reliable_teacher=train_teacher
+    if args.full_cell_statistics:
+        assert all(a in ('mean_cells_all','mean_cells_resample192') for a in args.arms)
+        r.reliability=full_reliability
     # Preserve the existing student loop, objective, seed ordering, diagnostics and hiding.
     r.run(args)
     c.write(args.out/'cell_source_references.json',refs)
@@ -281,7 +322,8 @@ def run(args):
         augmentation='Real-cell resampling; no synthetic gene expression or Gaussian cell noise',
         attention='Full within-bag self-attention; memory management splits perturbations, not cells',
         inference='All FIT cells for all uncapped variants, a single forward teacher representation per perturbation',
-        no_ensemble=True,refits='No response/prior/control refits; normalizers and reliability weights fixed',HOLD_is_untouched=False))
+        full_cell_statistics=args.full_cell_statistics,no_ensemble=True,
+        refits='No response/prior/control refits; cell normalization and reliability use all FIT cells' if args.full_cell_statistics else 'No response/prior/control refits; normalizers and reliability weights fixed',HOLD_is_untouched=False))
     ctx,fit,_,_=x.load(r.SOURCE);shift=c.load(r.CALIBRATED/'shift_100.npz');definitions=r.family_definitions()
     rows=c.panel.read_json(args.out/'results.json')
     for row in rows:
@@ -306,10 +348,14 @@ def verify(args):
     for path,sha in c.panel.read_json(args.out/'input_references.json')['files'].items():assert c.base.sha(Path(path))==sha,path
     for folder in sorted(args.out.glob('teacher_cell_*')):
         meta=c.panel.read_json(folder/'cell_contract.json');model=recipe.FilmTeacher(bags,seed=meta['teacher_seed'])
+        assert meta.get('full_cell_statistics',False)==args.full_cell_statistics
         model.load_state_dict(torch.load(folder/'teacher.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
         keys=recipe.teacher_bank(model,fit) if meta['inference']=='fixed192' else cell_bank(model,fit,pool,'all')[0]
         np.testing.assert_array_equal(keys.cpu().numpy(),c.load(folder/'keys.npz')['keys'])
         del model;gc.collect();torch.cuda.empty_cache()
+    if args.full_cell_statistics:
+        saved=c.load(args.out/'full_cell_normalization.npz')
+        for key,value in pool.full_statistics.items():np.testing.assert_array_equal(saved[key],value)
     rows=c.panel.read_json(args.out/'results.json')
     for row in rows:
         folder=args.out/row['arm']/f"s{row['seed']}";assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
@@ -329,7 +375,8 @@ def verify(args):
                 np.testing.assert_array_equal(cal[s]['gene_delta'],c.load(old/f"mean_task_family_noise06_s{row['seed']}_{s}.npz")['gene_delta'])
         del model;gc.collect();torch.cuda.empty_cache()
     c.write(args.out/'runner_verification.json',dict(verified=True,students=len(rows),teacher_count=len(list(args.out.glob('teacher_cell_*'))),
-        exact_prediction_replay_error=0.,original_fixed192_student_reproduced=True,all_cell_cache_sha256=next(iter(refs.values())),
+        exact_prediction_replay_error=0.,original_fixed192_student_reproduced=any(row['arm']=='mean_cells_fixed192' for row in rows),
+        full_cell_statistics=args.full_cell_statistics,all_cell_cache_sha256=next(iter(refs.values())),
         no_TUNE_HOLD_cells=True,no_ensemble=True))
     recipe.emit('CELL_REPLAY_VERIFIED',dict(students=len(rows),exact_prediction_replay_error=0.))
 
@@ -339,6 +386,7 @@ def main():
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--cell-cache',type=Path)
     p.add_argument('--cell-teacher-cache',type=Path)
+    p.add_argument('--full-cell-statistics',action='store_true')
     p.add_argument('--arms',nargs='+',default=['mean_cells_'+m for m in MODES])
     p.add_argument('--seeds',nargs='+',type=int,default=[123460]);args=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and socket.gethostname()=='mantra-rico-l4'
