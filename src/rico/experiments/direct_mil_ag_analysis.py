@@ -61,7 +61,7 @@ def analyze(roots, out):
             for name,mask in masks.items():
                 if not mask.any():continue
                 groups.append(dict(group=name,n=int(mask.sum()),PD=float(pd[mask].mean()),
-                    delta_continued_control=float(delta[mask].mean()),
+                    delta_reference=float(delta[mask].mean()),reference=control_type,
                     truth_RMS=float(mag[mask].mean()),
                     predicted_RMS=float(errors['predicted_RMS'][mask].mean()),
                     small_group=int(mask.sum())<10))
