@@ -229,7 +229,7 @@ def verify(args):
         saved=c.load(args.out/'identities'/mode/'identity.npz')
         for v in SPLITS:np.testing.assert_array_equal(ident[mode][v],saved['identity_'+v])
         model=c.base.PrivilegedTeacher(saved['identity_fit'].shape[1],128).cuda();model.load_state_dict(torch.load(args.out/'teachers'/mode/'teacher.pt',map_location='cuda',weights_only=False)['state_dict']);model.eval()
-        keys,_=c.tp.teacher_forward(model,{'family_fit':saved['identity_fit']},{'bags':bags,'masks':inp['masks']});np.testing.assert_array_equal(keys,c.load(args.out/'teachers'/mode/'keys.npz')['keys']);teacher_errors[mode]=0.
+        keys,_=c.tp.teacher_forward(model,{'family_fit':saved['identity_fit']},{'bags':inp['old_bags'],'masks':inp['masks']});np.testing.assert_array_equal(keys,c.load(args.out/'teachers'/mode/'keys.npz')['keys']);teacher_errors[mode]=0.
     for r in c.panel.read_json(args.out/'results.json'):
         folder=args.out/'arms'/r['arm'];assert c.base.sha(folder/'model.pt')==r['checkpoint_sha256'];d=data(args.out,r['mode']);assert d['hashes']==r['input_artifact_hashes']
         model=initialize(r['input_width'],r['seed']);model.load_state_dict(torch.load(folder/'model.pt',map_location='cuda',weights_only=False)['state_dict']);model.eval();pred,_=s.predict(model,d,.2,4.)
