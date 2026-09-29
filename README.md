@@ -1,5 +1,8 @@
 ## Frozen clean asymmetric Hopfield — recovered 25 September 2026
 
+Frozen Direct-MIL: [full240 / balanced304 release](FROZEN_DIRECT_MIL.md) and [model pointer](models/direct_mil.json).
+
+
 **HOLD PD: 0.5711695111 canonical / 0.5706092076 three-seed mean, with corrected PPI and repaired GRN.**
 The exact step-1500/MIL-shared upstream artifacts remain fixed. Recovery changes only
 Hopfield calibration, not the priors. Start at [FROZEN_MODEL.md](FROZEN_MODEL.md) for
