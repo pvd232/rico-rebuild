@@ -37,7 +37,56 @@ ARMS = {
     'gene02_kl1': dict(BASE, coef_corr=0., gene_corr=.2, alignment=0., relational=1.),
     'gene02_kl02_raw08': dict(BASE, coef_corr=0., gene_corr=.2, alignment=.8, relational=.2),
     'gene02_raw3': dict(BASE, coef_corr=0., gene_corr=.2, alignment=3.),
+    'gene02_reliable_alignment': dict(BASE, coef_corr=0., gene_corr=.2, reliability='alignment'),
+    'gene02_reliable_all': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all'),
+    'gene02_valuegain': dict(BASE, coef_corr=0., gene_corr=.2, value_calibration='gain'),
+    'gene02_valuenorm': dict(BASE, coef_corr=0., gene_corr=.2, value_calibration='norm'),
 }
+
+
+class ValueCalibratedStudent(x.BalancedIdentityMetricStudent):
+    """FIT-learned value strength; shared retrieval metric stays unchanged."""
+    def __init__(self, core, fit, mode):
+        super().__init__(core,'pre',.1)
+        response=fit['memory']@fit['decoder'].T
+        norm=(response-response.mean(1,keepdim=True)).norm(dim=1).clamp_min(1e-8)
+        log_norm=norm.log();log_norm=log_norm-log_norm.mean()
+        self.register_buffer('donor_log_norm',log_norm)
+        self.log_value_gain=torch.nn.Parameter(self.matrix.new_zeros(()))
+        self.value_exponent=torch.nn.Parameter(self.matrix.new_zeros(()),requires_grad=mode=='norm')
+
+    def value_bank(self,memory):
+        gain=(self.log_value_gain-self.value_exponent*self.donor_log_norm).clamp(-6,6).exp()
+        return memory*gain[:,None]
+
+    def retrieve(self,query,identity,fit_identity,keys,memory,idx=None,hidden=None):
+        _,weights=super().retrieve(query,identity,fit_identity,keys,memory,idx,hidden)
+        return weights@self.value_bank(memory),weights
+
+
+def model_for(seed,cfg,fit):
+    model=x.model_for(SOURCE,seed)
+    if cfg.get('value_calibration'):
+        model=ValueCalibratedStudent(model.core,fit,cfg['value_calibration'])
+    return model
+
+
+def reliability(bags,fit,out):
+    mask=x.tensor(bags['masks']);n=mask.sum(1).clamp_min(2)
+    raw=(x.tensor(bags['new_bags'])*x.tensor(bags['normalizer_std'])+x.tensor(bags['normalizer_mean']))
+    raw=raw*x.tensor(bags['new_std'])+x.tensor(bags['new_mean'])
+    mean=(raw*mask[:,:,None]).sum(1)/n[:,None]
+    variance=((raw-mean[:,None]).square()*mask[:,:,None]).sum(1)/(n[:,None]-1)
+    noise=variance.sum(1)/n;total=mean.square().sum(1)
+    value=((total-noise).clamp_min(0)/total.clamp_min(1e-12)).float()
+    fit['reliability']=value/value.mean().clamp_min(1e-8)
+    c.save(out/'FIT_reliability.npz',reliability=value.cpu().numpy(),normalized_weight=fit['reliability'].cpu().numpy(),
+        mean_energy=total.cpu().numpy(),noise_energy=noise.cpu().numpy(),sampled_cells=n.cpu().numpy())
+    c.write(out/'reliability_definition.json',dict(estimator='max(||bag mean||^2-tr(sample covariance)/n,0)/||bag mean||^2',
+        frame='De-normalized matched-response64 coordinates; sampled teacher cells only',
+        normalization='Divide weights by FIT mean; no clipping of cells or population changes',
+        caveat='Shared control anchoring can correlate cells; this is a measurement-reliability hypothesis, not independent biological replication',
+        original733_mean=float(value[:733].mean()),added970_mean=float(value[733:].mean()),minimum=float(value.min()),maximum=float(value.max())))
 
 
 def row_pd(p, y):
@@ -47,12 +96,17 @@ def row_pd(p, y):
 
 
 def prediction_terms(pred, fit, idx, cfg):
-    terms = dict(coefficient=cfg['mse']*F.mse_loss(pred, fit['memory'][idx]))
+    weight=fit['reliability'][idx] if cfg.get('reliability')=='all' else 1.
+    terms = dict(coefficient=cfg['mse']*(weight*(pred-fit['memory'][idx]).square().mean(1)).mean())
+    if not cfg.get('reliability'):
+        terms['coefficient']=cfg['mse']*F.mse_loss(pred,fit['memory'][idx])
     if cfg['coef_corr']:
         terms['correlation'] = cfg['coef_corr']*(1-c.base.rowcorr_t(pred, fit['memory'][idx]).mean())
     if cfg['gene_corr']:
         gene = pred@fit['decoder'].T+fit['shift'][idx]
-        terms['gene_correlation'] = cfg['gene_corr']*(1-row_pd(gene, fit['global_truth'][idx]).mean())
+        terms['gene_correlation'] = cfg['gene_corr']*(weight*(1-row_pd(gene, fit['global_truth'][idx]))).mean()
+        if not cfg.get('reliability'):
+            terms['gene_correlation']=cfg['gene_corr']*(1-row_pd(gene,fit['global_truth'][idx]).mean())
     return terms
 
 
@@ -78,6 +132,8 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     parts = prediction_terms(pred, fit, idx, cfg)
     parts['metric_regularization'] = model.penalty()
     parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx], dim=1).mean())
+    if cfg.get('reliability'):
+        parts['alignment']=cfg['alignment']*(fit['reliability'][idx]*(1-F.cosine_similarity(query,keys[idx],dim=1))).mean()
     if cfg.get('relational'):
         parts['relational']=cfg['relational']*cfg['relational_scale']*relational_loss(model,query,features,keys,idx,hidden)
     full = model.query(features, ctx['graph']['fit'])
@@ -123,6 +179,9 @@ def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
         result['geometry']=dict(family_interaction_ratio=float(model.scales()[0]/model.scales()[64]),
             temperature=float(model.log_temperature.exp()),W_condition=float(singular.max()/singular.min()),
             W_change_norm=float((model.matrix-model.eye).norm()))
+        if hasattr(model,'value_exponent'):
+            result['geometry']['value_exponent']=float(model.value_exponent)
+            result['geometry']['value_gain']=float(model.log_value_gain.exp())
         entropy=-(weights*weights.clamp_min(1e-30).log()).sum(1)
         result['donors']=dict(effective_count=float(entropy.exp().mean()),top1_mass=float(weights.max(1).values.mean()),
             added970_mass=float(weights[:,733:].sum(1).mean()),hidden_max=float(weights[:,hidden].abs().max()))
@@ -197,7 +256,8 @@ def prepare(args):
 
 def run(args):
     prepare(args)
-    ctx,fit,_,episode=x.load(SOURCE)
+    ctx,fit,bags,episode=x.load(SOURCE)
+    reliability(bags,fit,args.out)
     keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
     fit['shift']=x.tensor(ctx['shifts']['fit'])
     ft=c.load(SOURCE/'truth/fit.npz');np.testing.assert_array_equal(ft['perts'],ctx['perts']['fit'])
@@ -218,10 +278,13 @@ def run(args):
         cfg=ARMS[arm].copy()
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
-            model=x.model_for(SOURCE,seed);opt=b.optimizer(model,True)
+            model=model_for(seed,cfg,fit);opt=b.optimizer(model,True)
             opt.param_groups[-1]['multiplier']=cfg['ratio_rate'];opt.param_groups[-1]['lr']=.001*cfg['ratio_rate']
             opt.param_groups[2]['multiplier']=cfg.get('temperature_rate',.1)
             opt.param_groups[2]['lr']=.001*opt.param_groups[2]['multiplier']
+            if cfg.get('value_calibration'):
+                opt.add_param_group(dict(params=[p for p in (model.log_value_gain,model.value_exponent) if p.requires_grad],
+                    lr=.01,multiplier=10.,weight_decay=0.))
             order_gen=torch.Generator(device='cuda').manual_seed(seed+29)
             hide_gen=torch.Generator(device='cuda').manual_seed(seed+7441)
             named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];groups=b.direct.parameter_groups(named)
@@ -287,16 +350,17 @@ def calibrate(args):
     decoder=x.tensor(ctx['decoder'])
     for folder in folders:
         ref=c.panel.read_json(folder/'result.json');assert c.base.sha(folder/'model.pt')==ref['checkpoint_sha256']
-        model=x.model_for(SOURCE,ref['seed'])
+        model=model_for(ref['seed'],ref['configuration'],fit)
         model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
         preds=recipe.predict(model,ctx,keys)
         for s in ('tune','hold'):np.testing.assert_array_equal(preds[s]['gene_delta'],c.load(folder/f'{s}.npz')['gene_delta'])
         bank=model.embed(keys,ctx['student_features']['fit'])
         similarities={s:model.embed(x.tensor(preds[s]['student_query']),ctx['student_features'][s])@bank.T for s in ('tune','hold')}
         base_temperature=float(model.log_temperature.exp())
+        memory=model.value_bank(fit['memory']) if hasattr(model,'value_bank') else fit['memory']
         local=[]
         for mult in temperature_multipliers:
-            effect={s:(sim/(base_temperature*mult)).softmax(1)@fit['memory']@decoder.T for s,sim in similarities.items()}
+            effect={s:(sim/(base_temperature*mult)).softmax(1)@memory@decoder.T for s,sim in similarities.items()}
             for gain in gains:
                 row=dict(arm=ref['arm'],seed=ref['seed'],source_folder=str(folder),temperature_multiplier=mult,response_gain=gain,
                     **{s+'_PD':float(row_pd(gain*effect[s]+shifts[s],truths[s]).mean()) for s in ('tune','hold')})
@@ -308,7 +372,7 @@ def calibrate(args):
         qm,tm=q.mean(0),t.mean(0);xx,yy=q-qm,t-tm
         w=torch.linalg.solve(xx.T@xx/len(xx)+.01*torch.eye(128,device='cuda',dtype=torch.float64),xx.T@yy/len(xx))
         linear={s:(((x.tensor(preds[s]['student_query']).double()-qm)@w+tm).float()*fit['std']+fit['mean'])@decoder.T for s in ('tune','hold')}
-        effect={s:(sim/(base_temperature*best['temperature_multiplier'])).softmax(1)@fit['memory']@decoder.T for s,sim in similarities.items()}
+        effect={s:(sim/(base_temperature*best['temperature_multiplier'])).softmax(1)@memory@decoder.T for s,sim in similarities.items()}
         for alpha in (0.,.25,.5,1.):
             head_rows.append(dict(arm=ref['arm'],seed=ref['seed'],linear_fraction=alpha,
                 **{s+'_PD':float(row_pd(best['response_gain']*((1-alpha)*effect[s]+alpha*linear[s])+shifts[s],truths[s]).mean()) for s in ('tune','hold')}))
@@ -321,14 +385,14 @@ def calibrate(args):
 
 
 def verify(args):
-    ctx,_,_,_=x.load(SOURCE);keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
+    ctx,fit,_,_=x.load(SOURCE);keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
     refs=c.panel.read_json(args.out/'input_references.json')['files']
     for path,sha in refs.items():assert c.base.sha(Path(path))==sha,path
     rows=c.panel.read_json(args.out/'results.json')
     for row in rows:
         folder=args.out/row['arm']/f"s{row['seed']}"
         assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
-        model=x.model_for(SOURCE,row['seed'])
+        model=model_for(row['seed'],row['configuration'],fit)
         model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict'])
         predictions=recipe.predict(model,ctx,keys)
         for s in x.SPLITS:
