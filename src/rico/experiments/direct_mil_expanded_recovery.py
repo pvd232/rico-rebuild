@@ -48,6 +48,9 @@ ARMS = {
     'gene02_reliable_teacher': dict(BASE, coef_corr=0., gene_corr=.2, reliability='all', teacher='reliable'),
     'gene02_task_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene'),
     'gene02_reliable_task_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='reliable_gene'),
+    'gene02_reliable_gram001': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', gram=.01),
+    'gene02_reliable_metric1': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', matrix_rate=1.),
+    'gene02_reliable_gram001_metric1': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', gram=.01, matrix_rate=1.),
 }
 
 
@@ -76,6 +79,7 @@ def model_for(seed,cfg,fit):
     if cfg.get('value_calibration'):
         model=ValueCalibratedStudent(model.core,fit,cfg['value_calibration'])
     model.core.text_on_observed=cfg.get('all_node_text',False)
+    model.gram_coefficient=cfg.get('gram',.1)
     return model
 
 
@@ -347,6 +351,8 @@ def run(args):
             opt.param_groups[-1]['multiplier']=cfg['ratio_rate'];opt.param_groups[-1]['lr']=.001*cfg['ratio_rate']
             opt.param_groups[2]['multiplier']=cfg.get('temperature_rate',.1)
             opt.param_groups[2]['lr']=.001*opt.param_groups[2]['multiplier']
+            opt.param_groups[1]['multiplier']=cfg.get('matrix_rate',.3)
+            opt.param_groups[1]['lr']=.001*opt.param_groups[1]['multiplier']
             if cfg.get('value_calibration'):
                 opt.add_param_group(dict(params=[p for p in (model.log_value_gain,model.value_exponent) if p.requires_grad],
                     lr=.01,multiplier=10.,weight_decay=0.))
