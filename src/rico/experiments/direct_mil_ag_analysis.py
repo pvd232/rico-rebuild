@@ -23,13 +23,22 @@ def analyze(roots, out):
     for (arm,seed),(root,row) in by_key.items():
         folder=root/arm/f's{seed}'
         control=by_key.get(('control',seed))
-        if control is None:continue
-        cf=control[0]/'control'/f's{seed}'
+        cf=control[0]/'control'/f's{seed}' if control else None
+        frozen=arm.endswith('_frozen')
+        control_type='archived_frozen_baseline' if frozen or control is None else 'matched_continued_control'
+        base_scores={};archived_scores={}
         profiles={}
         assets=torch.load(root/'assets/relations.pt',map_location='cpu',weights_only=True)
         for split in ('tune','hold'):
             errors=c.load(folder/f'errors_{split}.npz')
-            base=c.load(cf/f'errors_{split}.npz')
+            saved=c.load(run.root_for(seed)/run.parent.ARM/f's{seed}'/'current_policy'/f'{split}.npz')
+            truth=c.load(run.r.SOURCE/'truth'/f'{split}.npz')['historical'].astype(np.float64)
+            bp=saved['gene_delta'].astype(np.float64);bp-=bp.mean(1,keepdims=True)
+            yt=truth-truth.mean(1,keepdims=True)
+            archive_pd=(bp*yt).sum(1)/(np.linalg.norm(bp,axis=1)*np.linalg.norm(yt,axis=1)+1e-8)
+            archived_scores[split]=float(c.panel.pearson_delta(saved['gene_delta'],truth))
+            base=dict(perts=saved['perts'],pearson_delta=archive_pd) if frozen or cf is None else c.load(cf/f'errors_{split}.npz')
+            base_scores[split]=archived_scores[split] if frozen or cf is None else control[1][split+'_PD']
             np.testing.assert_array_equal(errors['perts'],base['perts'])
             pd=errors['pearson_delta'];delta=pd-base['pearson_delta'];mag=errors['truth_RMS']
             bins=np.searchsorted(np.quantile(mag,[.25,.5,.75]),mag,side='right')
@@ -85,14 +94,19 @@ def analyze(roots, out):
                     ix=np.argsort(values)[-10:][::-1]
                     ranks[name]=[dict(channel=int(i),label=channels[i]['label'],gradient_rms=float(values[i])) for i in ix]
             tele['top_AG_channels']=ranks
-        entries.append(dict(**row,matched_control_delta={s:row[s+'_PD']-control[1][s+'_PD'] for s in ('tune','hold')},
+        entries.append(dict(**row,control_type=control_type,
+                            matched_control_delta={s:row[s+'_PD']-base_scores[s] for s in ('tune','hold')},
+                            archived_baseline_PD=archived_scores,
+                            archived_baseline_delta={s:row[s+'_PD']-archived_scores[s] for s in ('tune','hold')},
                             telemetry=tele,error_profiles=profiles))
     aggregate={}
     for arm in sorted({e['arm'] for e in entries}):
         es=[e for e in entries if e['arm']==arm]
         aggregate[arm]=dict(seeds=[e['seed'] for e in es],
+            control_type=es[0]['control_type'],
             **{s+'_PD':float(np.mean([e[s+'_PD'] for e in es])) for s in ('tune','hold')},
-            **{s+'_delta_control':float(np.mean([e['matched_control_delta'][s] for e in es])) for s in ('tune','hold')})
+            **{s+'_delta_control':float(np.mean([e['matched_control_delta'][s] for e in es])) for s in ('tune','hold')},
+            **{s+'_delta_archived':float(np.mean([e['archived_baseline_delta'][s] for e in es])) for s in ('tune','hold')})
     c.write(out,dict(roots=[str(r) for r in roots],aggregate=aggregate,models=entries,
                      no_ensemble=True,HOLD_is_development=True))
     print(json.dumps(aggregate,indent=2),flush=True)

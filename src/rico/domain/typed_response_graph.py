@@ -143,7 +143,8 @@ class TypedResponseCore(nn.Module):
                           residual=residuals, original=original, combined=combined)
             if self.use_ag:
                 fields.update(ag_promoter=raw, ag_log1p=logged, ag_standardized=standardized,
-                              ag_protein=protein, ag_support=support, ag_multiplier=multiplier)
+                              ag_protein=protein, ag_edge_logit=z, ag_available=(pair>=0)&(base_weight>0),
+                              ag_support=support, ag_multiplier=multiplier)
             for value in fields.values():
                 if value.requires_grad:
                     value.retain_grad()

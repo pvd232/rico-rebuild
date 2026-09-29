@@ -285,6 +285,13 @@ def activation_stats(records,save_path=None):
                 for i,rel in enumerate(RELATIONS):
                     if value.grad is not None:entry['relations'][rel]['gradient']=tensor_stats(value.grad[:,i])
                     if name=='residual':entry['relations'][rel]['relative_to_base_norm']=float(value[:,i].detach().norm())/max(base,1e-12)
+            if name in ('ag_edge_logit','ag_support','ag_multiplier'):
+                active=record['ag_available']
+                if active.any():
+                    entry['active_edges']=tensor_stats(value[active])
+                    entry['active_edge_count']=int(active.sum())
+                    if value.grad is not None:entry['active_edges']['gradient']=tensor_stats(value.grad[active])
+                    if name=='ag_edge_logit':entry['active_edges']['abs_logit_over5_fraction']=float((value[active].abs()>5).float().mean())
             if name.startswith('ag_') and value.ndim==2 and value.shape[1]==306:
                 # All 306 channels retained in the receipt, including unused states.
                 v=value.detach();arrays[f'pass{k}_{name}_rms']=v.square().mean(0).sqrt().cpu().numpy()
@@ -513,6 +520,12 @@ def verify(args):
         model,_,_=make_model(row['seed'],row['arm'],fit,assets,refs)
         assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
         model.load_state_dict(torch.load(folder/'model.pt',map_location='cuda',weights_only=True)['state_dict']);model.eval()
+        if row['arm'].endswith('_frozen'):
+            old=torch.load(root_for(row['seed'])/parent.ARM/f"s{row['seed']}"/'model.pt',map_location='cuda',weights_only=True)['state_dict']
+            state=model.state_dict()
+            for name,value in old.items():
+                new_name='core.base.'+name[5:] if name.startswith('core.') else name
+                torch.testing.assert_close(state[new_name],value,rtol=0,atol=0)
         pred=a.current_predictions(model,ctx,keys,shift)
         for s in x.SPLITS:
             assert c.base.sha(folder/f'{s}.npz')==row['prediction_sha256'][s]
