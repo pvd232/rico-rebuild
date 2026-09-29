@@ -120,13 +120,13 @@ def prepare(args):
         'all_predictions_frozen_before_this_HOLD_evaluation':True,'population_contract':'historical_treated_current_controls_v1'})
 
 
-def train_teacher(out,mode,*,response_frame="current"):
+def train_teacher(out,mode,*,response_frame="current",teacher_inputs_path=None):
     folder=out/'teachers'/mode;folder.mkdir(parents=True);ident=c.load(out/'identities'/mode/'identity.npz')
     if mode=='drop_append_diagnostic':
         source=out/'parent'/s.TEACHER
         for n in ('teacher.pt','keys.npz'):shutil.copyfile(source/n,folder/n)
         c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':25});return
-    response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(out/'parent/archive/36304741914/teacher_inputs.npz');f=response[response_frame+'_fit'];width=ident['identity_fit'].shape[1]
+    response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(teacher_inputs_path or out/'parent/archive/36304741914/teacher_inputs.npz');f=response[response_frame+'_fit'];width=ident['identity_fit'].shape[1]
     assert response_frame in ('current','rebuilt')
     bags=inp['old_bags' if response_frame=='current' else 'new_bags']
     bundle=SimpleNamespace(identity={'fit':ident['identity_fit']},bags_fit=bags,masks_fit=inp['masks'],coeff={'fit':f},coefficient_mean=f.mean(0,keepdims=True),coefficient_std=np.maximum(f.std(0,keepdims=True),1e-6),decoder=response['decoder_'+response_frame],matched_fit=response['matched_current_fit' if response_frame=='current' else 'matched_restored_fit'])
