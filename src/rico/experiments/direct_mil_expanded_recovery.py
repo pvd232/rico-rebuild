@@ -53,6 +53,8 @@ ARMS = {
     'gene02_reliable_gram001_metric1': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', gram=.01, matrix_rate=1.),
     'gene02_gene1_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene1'),
     'gene02_taskprimary_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene_task'),
+    'gene02_anchor_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='anchor_only'),
+    'gene02_task_anchor_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene_anchor'),
 }
 
 
@@ -103,10 +105,28 @@ def reliability(bags,fit,out):
         original733_mean=float(value[:733].mean()),added970_mean=float(value[733:].mean()),minimum=float(value.min()),maximum=float(value.max())))
 
 
+def gene_anchor(fit,folder):
+    # Pearson geometry in measured matched-gene space, preserving all FIT rows.
+    recipe.emit('GENE_ANCHOR_START',dict(FIT=len(fit['memory']),genes=fit['matched'].shape[1]))
+    y=fit['matched'].double();y=y-y.mean(1,keepdim=True)
+    y=F.normalize(y,dim=1)
+    gram=y@y.T;values,vectors=torch.linalg.eigh(gram)
+    values=values[-128:].flip(0).clamp_min(1e-12);vectors=vectors[:,-128:].flip(1)
+    basis=(y.T@vectors)/values.sqrt()[None]
+    signs=torch.sign(basis[basis.abs().argmax(0),torch.arange(128,device='cuda')]);signs[signs==0]=1.
+    basis=basis*signs;coordinates=F.normalize(y@basis,dim=1)
+    c.save(folder/'anchor_projection.npz',basis=basis.cpu().numpy(),coordinates=coordinates.cpu().numpy(),singular=values.sqrt().cpu().numpy())
+    c.write(folder/'anchor_definition.json',dict(frame='Measured historical matched-gene residual; per-row gene centering and L2 normalization; FIT-only rank128',
+        no_axis_whitening=True,energy_fraction=float(values.sum()/gram.trace()),
+        mean_pairwise_cosine_error=float((coordinates@coordinates.T-gram).abs().mean()),
+        prior_anchor='Standardized 210-coefficient SVD128',HOLD_TUNE_used=False))
+    return coordinates.float()
+
+
 def train_reliable_teacher(args,fit,bags,mode='reliable'):
     folder=args.out/f'teacher_{mode}';folder.mkdir()
     c.base.seed_all(x.SEEDS[0]);model=recipe.FilmTeacher(bags)
-    coordinates=recipe.anchor_targets(fit,folder)
+    coordinates=gene_anchor(fit,folder) if 'anchor' in mode else recipe.anchor_targets(fit,folder)
     opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
     generator=torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+91)
     history=[];diagnostics=[]
