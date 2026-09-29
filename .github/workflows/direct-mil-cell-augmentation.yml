@@ -1,6 +1,11 @@
-name: Expanded MIL teacher cell augmentation
+name: Expanded MIL Interaction112 graph sprint
 on:
   workflow_dispatch:
+    inputs:
+      seeds:
+        description: Matched student seeds
+        required: true
+        default: '123460'
 permissions:
   contents: read
 concurrency:
@@ -9,15 +14,16 @@ concurrency:
 jobs:
   sprint:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/${{ github.run_id }}-${{ github.run_attempt }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/${{ github.run_id }}-${{ github.run_attempt }}
       CELL_CACHE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36624919769-1
+      STUDENT_SEEDS: ${{ inputs.seeds }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,13 +32,14 @@ jobs:
         run: |
           nvidia-smi --query-gpu=name,memory.free --format=csv
           df -h /home/machina/rico-controlstate-stopping-experiment
-      - name: Matched teacher sampling and all-cell sprint
+      - name: Matched Interaction112 graph student
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_cell_augmentation.py src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation run --out "$OUT" --cell-cache "$CELL_CACHE" --full-cell-statistics --cell-teacher-cache /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1 --arms mean_cells_resample192 mean_cells_farthest192 mean_cells_diverse192 --seeds 123461 123462 2>&1 | tee "$OUT/training.log"
+          cp src/rico/experiments/direct_mil_interaction_graph_probe.py src/rico/experiments/direct_mil_cell_augmentation.py src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
+          [[ "$STUDENT_SEEDS" =~ ^12346[012](\ 12346[012])*$ ]] || exit 2
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_interaction_graph_probe run --out "$OUT" --seeds $STUDENT_SEEDS 2>&1 | tee "$OUT/training.log"
       - name: Replay teacher keys and student predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation verify --out "$OUT" --cell-cache "$CELL_CACHE" --full-cell-statistics
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_interaction_graph_probe verify --out "$OUT"
       - name: Archive verified results
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
