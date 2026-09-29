@@ -1,0 +1,72 @@
+name: Frozen MIL strict versus expanded split
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-external-splits.yml]
+  workflow_dispatch:
+    inputs:
+      resume_out:
+        description: Existing output folder to resume after a corrected failure
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      REQUESTED_OUT: ${{ inputs.resume_out }}
+      DEFAULT_OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Establish output directory
+        run: |
+          OUT="${REQUESTED_OUT:-$DEFAULT_OUT}"
+          case "$OUT" in /home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/*) ;; *) exit 1 ;; esac
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-external-splits.yml "$OUT/code/"
+      - name: Canonical strict and expanded students first
+        run: |
+          PY=/home/machina/rico/.venv/bin/python
+          for SPLIT in strict expanded; do
+            for PHASE in prepare cells graphs teacher; do
+              case "$PHASE" in
+                prepare) MARKER=inputs.npz ;;
+                cells) MARKER=teacher_inputs.npz ;;
+                graphs) MARKER=graph.pt ;;
+                teacher) MARKER=teacher25/keys.npz ;;
+              esac
+              if [ ! -f "$OUT/$SPLIT/$MARKER" ]; then
+                "$PY" -u -m rico.experiments.direct_mil_external_splits "$PHASE" --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
+              fi
+            done
+            if [ ! -f "$OUT/$SPLIT/students/s123460/result.json" ]; then
+              "$PY" -u -m rico.experiments.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed 123460 2>&1 | tee -a "$OUT/training.log"
+            fi
+          done
+      - name: Two matched student replications and exact fresh-process replay
+        run: |
+          PY=/home/machina/rico/.venv/bin/python
+          for SPLIT in strict expanded; do
+            for SEED in 123461 123462; do
+              if [ ! -f "$OUT/$SPLIT/students/s$SEED/result.json" ]; then
+                "$PY" -u -m rico.experiments.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed "$SEED" 2>&1 | tee -a "$OUT/training.log"
+              fi
+            done
+            "$PY" -u -m rico.experiments.direct_mil_external_splits verify --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
+          done
+          "$PY" -u -m rico.experiments.direct_mil_external_splits summarize --out "$OUT" 2>&1 | tee -a "$OUT/training.log"
+      - name: Publish complete split-scoped artifacts and replay proof
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
