@@ -211,7 +211,12 @@ def attention(args):
             'counterfactual_is_pure_cell_removal': variant != 'cap384',
         }
         report['variants'][variant] = result
-        c.write(folder/'added_cell_attention_per_pert.json', per_pert)
+        per_pert_path = folder/'added_cell_attention_per_pert.json'
+        if per_pert_path.exists():
+            # A reused artifact may be hard-linked to its immutable source run.
+            assert c.panel.read_json(per_pert_path) == per_pert
+        else:
+            c.write(per_pert_path, per_pert)
         c.write(report_path, report)
         print('ADDED_CELL_ATTENTION', variant, result, flush=True)
         del model, inp, source, subset_bag, subset_mask
