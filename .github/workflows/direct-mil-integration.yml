@@ -1,0 +1,36 @@
+name: Direct MIL integration sprint
+on:
+  push:
+    branches: [integration/direct-mil-unified-20260929]
+    paths:
+      - tools/direct_mil_integration_audit.py
+      - src/rico/experiments/direct_mil_integration.py
+      - src/rico/domain/unified_direct_mil.py
+      - .github/workflows/direct-mil-integration.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-integration-20260929
+  cancel-in-progress: false
+jobs:
+  sprint:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify pinned inputs and device
+        run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_integration_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-integration-${{ github.run_id }}
+          path: /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/audit.json
