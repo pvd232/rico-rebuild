@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/direct_mil_cell_augmentation.py src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation run --out "$OUT" --cell-cache "$CELL_CACHE" --seeds 123460 2>&1 | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation run --out "$OUT" --cell-cache "$CELL_CACHE" --cell-teacher-cache /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36625511922-1 --seeds 123461 123462 2>&1 | tee "$OUT/training.log"
       - name: Replay teacher keys and student predictions
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation verify --out "$OUT" --cell-cache "$CELL_CACHE"
       - name: Archive verified results

@@ -168,6 +168,20 @@ def prepare(args):
 def train_teacher(args,fit,bags,mode,seed):
     kind=mode.removeprefix('cell_');folder=args.out/r.teacher_name(mode,seed);folder.mkdir()
     pool=ACTIVE_POOL;pool.seen[:]=0
+    if args.cell_teacher_cache:
+        parent=args.cell_teacher_cache
+        assert c.panel.read_json(parent/'runner_verification.json')['verified']
+        contract=c.panel.read_json(parent/r.teacher_name(mode,seed)/'cell_contract.json')
+        assert contract['source_cell_sha256']==c.base.sha(args.cell_cache/'expanded/all_cells.npz')
+        assert contract['teacher_seed']==seed and contract['training']==kind
+        refs={}
+        for src in sorted((parent/r.teacher_name(mode,seed)).iterdir()):
+            if src.is_file():
+                checked=x.cloud_file(parent,str(src.relative_to(parent)),refs,'cloud_results.ref.json')
+                shutil.copy2(checked,folder/src.name)
+        c.write(folder/'reused_teacher_references.json',dict(files=refs,parent=str(parent)))
+        recipe.emit('CELL_TEACHER_REUSED',dict(mode=kind,seed=seed,parent=str(parent)))
+        return x.tensor(c.load(folder/'keys.npz')['keys'])
     c.base.seed_all(seed);model=recipe.FilmTeacher(bags,seed=seed)
     coords=recipe.anchor_targets(fit,folder)
     if kind in ('fixed192','fixed_train_all_keys'):
@@ -324,6 +338,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('phase',choices=('prepare','run','verify'))
     p.add_argument('--out',type=Path,required=True)
     p.add_argument('--cell-cache',type=Path)
+    p.add_argument('--cell-teacher-cache',type=Path)
     p.add_argument('--arms',nargs='+',default=['mean_cells_'+m for m in MODES])
     p.add_argument('--seeds',nargs='+',type=int,default=[123460]);args=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and socket.gethostname()=='mantra-rico-l4'
