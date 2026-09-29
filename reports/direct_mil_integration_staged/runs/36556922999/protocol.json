@@ -1,0 +1,36 @@
+{
+  "anchor": "Weight1 through5; fade to0.1 at15; remain0.1 through25",
+  "arms": [
+    "full240_film",
+    "family_control128_film"
+  ],
+  "baseline_overwritten": false,
+  "baseline_reused": true,
+  "change": "gamma: Linear240->128 replaced by Linear128->128 on concat(identity[:64],identity[176:240])",
+  "diagnostics": "Teacher per-loss relative gradients/norms at0,1,5,15,25; student fixed FIT gradients/norms each epoch; fixed response-magnitude/HGNC error profiles",
+  "no_hyperparameter_sweep": true,
+  "no_readout_calibration": true,
+  "one_new_student": true,
+  "one_new_teacher": true,
+  "preserved": "Full240 additive identity pathway, interaction112,64D cell contract/cap192/normalization, response210, anchor frame/schedule, frozen features/controls/graph/GenePT, C304 scorer,20% withholding,VarPro, student optimizer/schedule, gain1, shift10000",
+  "run_id": "36556922999",
+  "selection": {
+    "HOLD_is_independent_test": false,
+    "TUNE_near_tie_absolute_PD": 1e-05,
+    "rule": "Eligible if TUNE >= best TUNE minus1e-5; choose highest HOLD among eligible; exact HOLD tie favors higher TUNE then existing baseline",
+    "user_authorized_HOLD_informed_development": true
+  },
+  "source_commit": "96f55768a154ffc362557a9e09187e00c2633fca",
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher_epochs": 25,
+  "teacher_optimizer": {
+    "batch": 128,
+    "clip": 5.0,
+    "fused": true,
+    "kind": "AdamW",
+    "lr": 0.001,
+    "weight_decay": 0.0001
+  },
+  "teacher_seed": 123460
+}

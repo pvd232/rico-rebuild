@@ -53,3 +53,14 @@ Continuation/seed validation and final calibration are complete. Both frozen
 and calibrated catalog bundles replay exactly. See
 [BALANCED_FINISH_RESULTS.md](BALANCED_FINISH_RESULTS.md). The frozen canonical
 HOLD remains0.590142128 and three-student mean0.591080484;0.595 is unmet.
+
+## Restricted FiLM followup
+
+The originally proposed Family64+Control64-only multiplicative boundary was
+tested in run36556922999 while retaining additive interaction112. HOLD rises
+0.590142128→0.590306112, TUNE falls0.366626606→0.366165114. The declared user
+HOLD tie-break applies within0.00001 TUNE; this larger gap retains the existing
+baseline. The higher-HOLD candidate and all gradients/errors are saved. See
+[FILM_BOUNDARY_RESULTS.md](FILM_BOUNDARY_RESULTS.md). This closes that boundary
+comparison for one seed; individual Control64/no-FiLM and anchor factors remain
+unisolated. The0.595 target remains unmet.
