@@ -1,0 +1,73 @@
+name: Direct MIL GenePT replacement
+on:
+  push:
+    branches: [experiment/direct-mil-head-identity-20260926]
+    paths:
+      - src/rico/experiments/direct_mil_genept_replacement.py
+      - .github/workflows/direct-mil-genept-replacement.yml
+  workflow_dispatch:
+    inputs:
+      teachers:
+        description: Teacher seeds, comma separated
+        required: true
+        default: '123460,123461'
+      variants:
+        description: Arms, starting with reference
+        required: true
+        default: 'reference,no_text,concat,film,scorer'
+permissions:
+  contents: read
+jobs:
+  replacement:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 45
+    env:
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Train matched GenePT replacement panel
+        shell: bash
+        env:
+          TEACHERS: ${{ inputs.teachers }}
+          VARIANTS: ${{ inputs.variants }}
+        run: |
+          set -euo pipefail
+          TEACHERS="${TEACHERS:-123460,123461}"
+          VARIANTS="${VARIANTS:-reference,no_text,concat,film,scorer}"
+          OUT="/dev/shm/rico-genept-replacement/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "ABLATION_OUT=$OUT" >> "$GITHUB_ENV"
+          echo "ABLATION_MODULE=rico.experiments.direct_mil_genept_replacement" >> "$GITHUB_ENV"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 1800 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_genept_replacement run --teachers "$TEACHERS" --variants "$VARIANTS" --out "$OUT"
+      - name: Replay every checkpoint in a fresh process
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 900 /home/machina/rico/.venv/bin/python -u -m "$ABLATION_MODULE" verify --out "$ABLATION_OUT"
+      - name: Persist and verify ViperCloud artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" timeout 900 /home/machina/rico/.venv/bin/python -u tools/publish_genept_replacement.py --out "$ABLATION_OUT"
+      - name: Export verified report JSON
+        run: python3 tools/export_direct_mil_report.py --out "$ABLATION_OUT"
+      - name: Write result summary
+        if: always()
+        run: |
+          python3 - <<'PYCODE'
+          import os,json
+          from pathlib import Path
+          p=Path(os.environ.get('ABLATION_OUT','/nonexistent'))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              for name in ('results.json','runner_verification.json','cloud_results.ref.json'):
+                  if not (p/name).exists():continue
+                  obj=json.loads((p/name).read_text())
+                  if name=='results.json':obj=obj['primary']['summary']
+                  elif name=='runner_verification.json':obj.pop('errors',None)
+                  print(name,json.dumps(obj),file=f);print(name,json.dumps(obj),flush=True)
+          PYCODE
