@@ -176,7 +176,7 @@ def prepare(args):
     assert c.base.sha(CONTROL) == CONTROL_SHA
     for folder in ('active', 'reference', 'graph'):
         shutil.copytree(SOURCE/folder, out/folder, copy_function=copy_link)
-    for name in ('source_receipts.json', 'graph_source_receipts.json'):
+    for name in ('source_receipts.json', 'graph_source_receipts.json', 'normalization_contract.json'):
         copy_link(SOURCE/name, out/name)
     copy_link(CONTROL, out/'control_identity.npz')
     # Source control tensor has the same split ordering as B's verified graph.
