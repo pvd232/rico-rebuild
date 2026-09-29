@@ -14,6 +14,11 @@ on:
         required: true
         default: '123460'
         type: string
+      variants:
+        description: Bounded teacher/scorer prior integration arms
+        required: true
+        default: 'teacher_prior,metric_prior,full_prior'
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -31,20 +36,32 @@ jobs:
       MKL_NUM_THREADS: '1'
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration/${{ github.run_id }}-${{ github.run_attempt }}
       SEED: ${{ inputs.seed || '123460' }}
+      VARIANTS: ${{ inputs.variants || 'teacher_prior,metric_prior,full_prior' }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
       - name: Verify pinned inputs and device
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_integration_audit.py
-      - name: Train one integrated teacher and student
-        run: timeout 720 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration run --out "$OUT" --seed "$SEED"
+      - name: Train bounded integration arms
+        run: |
+          IFS=',' read -ra ARMS <<< "$VARIANTS"
+          for arm in "${ARMS[@]}"; do
+            timeout 240 /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration run --out "$OUT-$arm" --seed "$SEED" --variant "$arm"
+          done
       - name: Replay the serving bundle in a fresh process
         run: |
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration verify --out "$OUT"
-          /home/machina/rico/.venv/bin/python -u tools/verify_direct_mil_serving.py --out "$OUT"
+          IFS=',' read -ra ARMS <<< "$VARIANTS"
+          for arm in "${ARMS[@]}"; do
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_integration verify --out "$OUT-$arm"
+            /home/machina/rico/.venv/bin/python -u tools/verify_direct_mil_serving.py --out "$OUT-$arm"
+          done
       - name: Persist verified candidate
-        run: /home/machina/rico/.venv/bin/python -u tools/publish_direct_mil_integration.py --out "$OUT"
+        run: |
+          IFS=',' read -ra ARMS <<< "$VARIANTS"
+          for arm in "${ARMS[@]}"; do
+            /home/machina/rico/.venv/bin/python -u tools/publish_direct_mil_integration.py --out "$OUT-$arm"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,3 +69,4 @@ jobs:
           path: |
             /home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/audit.json
             ${{ env.OUT }}/*.json
+            ${{ env.OUT }}-*/*.json

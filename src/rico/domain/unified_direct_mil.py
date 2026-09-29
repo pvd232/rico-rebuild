@@ -55,25 +55,34 @@ class GraphStudent(nn.Module):
 
 
 class UnifiedDirectMIL(nn.Module):
-    def __init__(self):
+    def __init__(self, identity_projection=False):
         super().__init__()
         self.student = GraphStudent()
         self.matrix = nn.Parameter(torch.eye(192))
         self.log_temperature = nn.Parameter(torch.tensor(math.log(.115)))
         self.register_buffer('identity_matrix', torch.eye(192))
+        self.identity_projection = identity_projection
+        if identity_projection:
+            self.biology = nn.Linear(176, 64, bias=False)
+            origin = torch.zeros(64, 176); origin[:, :64] = torch.eye(64)
+            self.register_buffer('biology_origin', origin)
 
     def embed(self, response, family):
+        if self.identity_projection:
+            family = self.biology(family)
         value = torch.cat((F.normalize(response, dim=1), F.normalize(family, dim=1)), 1)
         return F.normalize(F.linear(value, self.matrix), dim=1)
 
     def forward(self, features, graph, fit_family, keys, values, self_indices=None):
         if features.ndim != 2 or features.shape[1] != 176:
             raise ValueError('Expected non-interaction64 + interaction112 features')
-        if not (keys.shape == (len(values), 128) and fit_family.shape == (len(values), 64)
+        identity_width = 176 if self.identity_projection else 64
+        if not (keys.shape == (len(values), 128) and fit_family.shape == (len(values), identity_width)
                 and values.shape[1] == 210):
             raise ValueError('FIT donor axes or dimensions differ')
         query = self.student(features, graph)
-        logits = self.embed(query, features[:, :64]) @ self.embed(keys, fit_family).T
+        identity = features if self.identity_projection else features[:, :64]
+        logits = self.embed(query, identity) @ self.embed(keys, fit_family).T
         logits = logits / self.log_temperature.exp()
         if self_indices is not None:
             logits = logits.scatter(1, self_indices[:, None], -torch.inf)
@@ -95,7 +104,7 @@ def load_bundle(folder: Path, device='cpu'):
         digest = hashlib.sha256((folder / name).read_bytes()).hexdigest()
         if digest != expected:
             raise ValueError('Bundle hash mismatch: ' + name)
-    model = UnifiedDirectMIL().to(device)
+    model = UnifiedDirectMIL(manifest.get('identity_projection', False)).to(device)
     model.load_state_dict(torch.load(folder / 'student.pt', map_location=device, weights_only=True), strict=True)
     model.eval().requires_grad_(False)
     inputs = torch.load(folder / 'inputs.pt', map_location=device, weights_only=True)
@@ -121,6 +130,6 @@ def predict_catalog(model, inputs, split, names=None):
         indices = torch.tensor([lookup[name] for name in names], device=inputs['memory'].device)
     graph = {k: v[indices] for k, v in inputs['graphs'][split].items()}
     coefficients, weights = model(inputs['features'][split][indices], graph,
-        inputs['fit_family'], inputs['keys'], inputs['memory'])
+        inputs['fit_identity'] if model.identity_projection else inputs['fit_family'], inputs['keys'], inputs['memory'])
     prediction = coefficients @ inputs['decoder'].T + inputs['shifts'][split][indices]
     return {'coefficients': coefficients, 'gene_delta': prediction, 'weights': weights}

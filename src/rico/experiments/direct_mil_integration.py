@@ -174,11 +174,75 @@ def baselines(data, out, device):
     return rows
 
 
-def make_model(data, device, seed):
+def make_model(data, device, seed, variant='fc'):
     model = recipe.make_model(device, 'matrix_lr003', seed, seed)
     with torch.no_grad():
         model.student.student.body[0].weight[:, 64:176].div_(data['interaction_scalar'])
+    if variant in ('teacher_prior', 'full_prior'):
+        encoder = model.teacher.encoder
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            for owner, name in ((encoder.identity_query, '0'), (encoder, 'gamma')):
+                old = owner[int(name)] if name == '0' else getattr(owner, name)
+                new = torch.nn.Linear(240, old.out_features, device=device)
+                with torch.no_grad():
+                    new.weight.zero_(); new.weight[:, :128].copy_(old.weight); new.bias.copy_(old.bias)
+                if name == '0':
+                    owner[0] = new
+                else:
+                    setattr(owner, name, new)
+    if variant in ('metric_prior', 'full_prior'):
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            model.biology = torch.nn.Linear(176, 64, bias=False, device=device)
+            origin = torch.zeros(64, 176, device=device); origin[:, :64] = torch.eye(64, device=device)
+            with torch.no_grad():
+                model.biology.weight.copy_(origin)
+            model.register_buffer('biology_origin', origin)
     return model
+
+
+def retrieve(model, fit, keys, query, indices=None, hidden=None, query_features=None, memory=None):
+    features = fit['features'] if query_features is None else query_features
+    query_identity = features if indices is None else features[indices]
+    donor_identity = fit['features']
+    if hasattr(model, 'biology'):
+        qf, kf = model.biology(query_identity), model.biology(donor_identity)
+    else:
+        qf, kf = query_identity[:, :64], donor_identity[:, :64]
+    logits = model.embed(query, qf) @ model.embed(keys, kf).T / model.log_temperature.exp()
+    if hidden is not None:
+        logits = logits.masked_fill(hidden[None], -torch.inf)
+    if indices is not None:
+        logits = logits.scatter(1, indices[:, None], -torch.inf)
+    weights = logits.softmax(1)
+    return weights @ (fit['memory'] if memory is None else memory), weights
+
+
+def student_terms(model, fit, keys, idx, epoch, episode, hidden):
+    query = exp.student_query(model, fit, idx, episode, hidden)
+    prediction, _ = retrieve(model, fit, keys, query, idx, hidden)
+    coefficient = F.mse_loss(prediction, fit['memory'][idx])
+    corr = 1 - base.rowcorr_t(prediction, fit['memory'][idx]).mean()
+    alignment = 1 - F.cosine_similarity(query, keys[idx], dim=1).mean()
+    geometry = .1 * model.proximity()
+    mse, penalty, _, _ = exp.varpro(model, fit)
+    total = sum((coefficient, .2 * corr, alignment, geometry)) + .1 * (mse + penalty)
+    biology = total.new_zeros(())
+    if hasattr(model, 'biology'):
+        biology = .1 * (model.biology.weight - model.biology_origin).square().sum() / 64
+        total = total + biology
+    parts = dict(retrieval_coefficient=coefficient, retrieval_correlation_raw=corr,
+        retrieval_correlation_weighted=.2*corr, alignment_raw=alignment, alignment_weighted=alignment,
+        reconstruction_raw=mse, reconstruction_weighted=.1*mse, decoder_ridge_raw=penalty,
+        decoder_ridge_weighted=.1*penalty, metric_regularization=geometry,
+        biology_projection_regularization=biology, total=total)
+    return total, parts
+
+
+def optimizer(model):
+    opt = recipe.optimizer(model, 'matrix_lr003')
+    if hasattr(model, 'biology'):
+        opt.add_param_group(dict(params=list(model.biology.parameters()), lr=.001, weight_decay=.0001))
+    return opt
 
 
 def preflight(model, data, out):
@@ -194,10 +258,13 @@ def preflight(model, data, out):
     model.teacher.requires_grad_(False)
     with torch.no_grad():
         keys, _ = core.teacher_outputs(model, data['teacher'])
-    opt = recipe.optimizer(model, 'matrix_lr003')
+    initial, _ = student_terms(model, fit, keys, idx, 1, episode, hidden)
+    original, _ = recipe.terms(model, fit, keys, idx, 'matrix_lr003', 1, episode, hidden)
+    torch.testing.assert_close(initial, original, atol=1e-7, rtol=1e-6)
+    opt = optimizer(model)
     for _ in range(2):
         opt.zero_grad(set_to_none=True)
-        loss, _ = recipe.terms(model, fit, keys, idx, 'matrix_lr003', 1, episode, hidden)
+        loss, _ = student_terms(model, fit, keys, idx, 1, episode, hidden)
         loss.backward()
         assert all(p.grad is None for p in model.teacher.parameters())
         torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
@@ -206,9 +273,9 @@ def preflight(model, data, out):
               if name in ('matrix', 'log_temperature', 'student.msg.weight', 'student.text_projection.weight')}
     assert all(v > 0 for v in checks.values()), checks
     query = exp.student_query(model, fit, idx, episode, hidden)
-    p, weights = exp.retrieve(model, fit, keys, query, idx, hidden)
+    p, weights = retrieve(model, fit, keys, query, idx, hidden)
     values = fit['memory'].clone(); values[hidden] += 100
-    other, _ = exp.retrieve(model, fit, keys, query, idx, hidden, memory=values)
+    other, _ = retrieve(model, fit, keys, query, idx, hidden, memory=values)
     assert torch.equal(p, other) and float(weights[:, hidden].abs().max()) == 0
     write(out / 'preflight.json', dict(passed=True, hidden_donor_poison_invariant=True,
         ordinary_graph_parity=True, teacher_frozen=True, trained_path_gradient_norms=checks))
@@ -220,8 +287,7 @@ def evaluate(model, data, keys):
     for s in ('tune', 'hold'):
         x = data['features'][s]
         q = model.query(x, data['graph'][s])
-        coefficients, weights = model.retrieve(q, x[:, :64], keys,
-            data['features']['fit'][:, :64], data['fit']['memory'])
+        coefficients, weights = retrieve(model, data['fit'], keys, q, query_features=x)
         c = coefficients.cpu().numpy()
         gene = reference.decode_coefficients(c, data['decoder'], data['shifts'][s])
         rows[s + '_PD'] = float(core.pearson_delta(gene, data['truth'][s]))
@@ -239,6 +305,7 @@ def export(model, data, keys, folder):
         perts={s: data['perts'][s].tolist() for s in ('tune', 'hold')},
         fit_perts=data['perts']['fit'].tolist(), gene_ids=data['gene_ids'].tolist(),
         fit_family=data['features']['fit'][:, :64], keys=keys, memory=data['fit']['memory'],
+        fit_identity=data['features']['fit'],
         decoder=tensor(data['decoder'], keys.device),
         shifts={s: tensor(data['shifts'][s], keys.device) for s in ('tune', 'hold')})
     torch.save(cpu(inputs), folder / 'inputs.pt')
@@ -247,9 +314,12 @@ def export(model, data, keys, folder):
         readout_gain=1., control_shift_ridge=10000, active_students=1,
         scope='Pinned catalog; no arbitrary-new-gene feature service',
         source_commit=os.environ.get('GITHUB_SHA'), training_only_inputs_excluded=True))
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    manifest['identity_projection'] = hasattr(model, 'biology')
+    write(folder / 'manifest.json', manifest)
 
 
-def run(out, seed):
+def run(out, seed, variant='fc'):
     out.mkdir(parents=True, exist_ok=False)
     exp.RIDGE = .01
     torch.backends.mha.set_fastpath_enabled(False)
@@ -257,17 +327,26 @@ def run(out, seed):
     base.seed_all(seed)
     data = load_data(out, device)
     baseline = baselines(data, out, device)
-    write(out / 'protocol.json', dict(seed=seed, source_commit=os.environ.get('GITHUB_SHA'),
+    if variant in ('teacher_prior', 'full_prior'):
+        data['teacher']['identity'] = torch.cat((data['teacher']['identity'], data['features']['fit'][:, 64:]), 1)
+    contract = json.loads((out / 'input_contract.json').read_text())
+    contract['variant'] = variant
+    if variant in ('teacher_prior', 'full_prior'):
+        contract['teacher_condition'] = 'FiLM [non-interaction64, predicted Control64, interaction112]; added PPI columns initialized to zero'
+    if variant in ('metric_prior', 'full_prior'):
+        contract['metric'] = 'Shared192 on response128 and learned biology176->64; initial [I64,0], anchor0.1/64; no additive family logit'
+    write(out / 'input_contract.json', contract)
+    write(out / 'protocol.json', dict(seed=seed, variant=variant, source_commit=os.environ.get('GITHUB_SHA'),
         source_a='8f06a253a875402e2ef944bfe4cd754436a62467', source_b='5a24c45d7fbe64a57beab8237066f71284a004f4',
         teacher_epochs=15, student_epochs=32, primary_endpoint=32, diagnostic_endpoint=16,
         fresh_initialization=True, old_prediction_supervision=False, ensemble=False,
         HOLD_is_adaptive_development=True, HOLD_used_for_epoch_selection=False,
         graph='Original spectral topology; rebuilt FIT response seeds and non-interaction KNN',
         raw210_cell_inputs=False, production_promotion=False))
-    probe = make_model(data, device, seed)
+    probe = make_model(data, device, seed, variant)
     preflight(probe, data, out)
     del probe
-    model = make_model(data, device, seed)
+    model = make_model(data, device, seed, variant)
     coordinates, target = fade.response_targets(data['teacher'], out)
     state = engine.train_teacher(model, data['teacher'], target, coordinates, out / 'teacher', seed, 128)
     model.teacher.load_state_dict(state)
@@ -276,13 +355,13 @@ def run(out, seed):
     model.eval()
     with torch.no_grad():
         keys, _ = core.teacher_outputs(model, data['teacher'])
-    opt = recipe.optimizer(model, 'matrix_lr003')
+    opt = optimizer(model)
     order_gen = torch.Generator(device=device).manual_seed(recipe.prior.SEED + 29)
     episode_gen = torch.Generator(device=device).manual_seed(recipe.prior.SEED + 6731)
     logs, rows = [], []
     for epoch in range(1, 33):
         lr = .001 if epoch <= 8 else (.0003 if epoch <= 16 else .0001)
-        for group, rate in zip(opt.param_groups, (1., .03, .1)):
+        for group, rate in zip(opt.param_groups, (1., .03, .1, 1.)):
             group['lr'] = lr * rate
         model.train(); model.teacher.eval()
         order = torch.randperm(len(keys), generator=order_gen, device=device)
@@ -291,7 +370,7 @@ def run(out, seed):
             idx = order[start:start + 128]
             hidden = data['episode'].hide(idx, episode_gen)
             opt.zero_grad(set_to_none=True)
-            loss, parts = recipe.terms(model, data['fit'], keys, idx, 'matrix_lr003', epoch, data['episode'], hidden)
+            loss, parts = student_terms(model, data['fit'], keys, idx, epoch, data['episode'], hidden)
             loss.backward()
             assert all(p.grad is None for p in model.teacher.parameters())
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
@@ -303,7 +382,7 @@ def run(out, seed):
         if epoch in (16, 32):
             assert recipe.cross.equal_state(cpu(model.teacher.state_dict()), state)
             metrics, predictions = evaluate(model, data, keys)
-            row = dict(epoch=epoch, seed=seed, **metrics, delta_vs_a=metrics['hold_PD'] - baseline['a_hold'])
+            row = dict(epoch=epoch, seed=seed, variant=variant, **metrics, delta_vs_a=metrics['hold_PD'] - baseline['a_hold'])
             rows.append(row)
             for s, values in predictions.items():
                 np.savez_compressed(out / f'prediction_e{epoch}_{s}.npz', **values)
@@ -313,7 +392,8 @@ def run(out, seed):
     write(out / 'results.json', dict(rows=rows, baseline=baseline, primary=rows[-1],
         old_predictor_supervision=False, teacher_frozen_verified=True, production_promoted=False))
     for name in ('src/rico/domain/unified_direct_mil.py', 'src/rico/experiments/direct_mil_integration.py',
-                 'tools/direct_mil_integration_audit.py', '.github/workflows/direct-mil-integration.yml'):
+                 'tools/direct_mil_integration_audit.py', '.github/workflows/direct-mil-integration.yml',
+                 'tools/verify_direct_mil_serving.py', 'tools/publish_direct_mil_integration.py'):
         dest = out / 'code' / name; dest.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(name, dest)
 
 
@@ -341,8 +421,9 @@ def main():
     p.add_argument('phase', choices=('run', 'verify'))
     p.add_argument('--out', required=True, type=Path)
     p.add_argument('--seed', type=int, default=123460)
+    p.add_argument('--variant', choices=('fc', 'teacher_prior', 'metric_prior', 'full_prior'), default='fc')
     args = p.parse_args()
-    run(args.out, args.seed) if args.phase == 'run' else verify(args.out)
+    run(args.out, args.seed, args.variant) if args.phase == 'run' else verify(args.out)
 
 
 if __name__ == '__main__':
