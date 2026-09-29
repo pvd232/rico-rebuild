@@ -1,0 +1,32 @@
+{
+  "variants": [
+    "baseline",
+    "all_cells",
+    "all_cells_fit_normalized"
+  ],
+  "teacher_seed": 123460,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_epoch": 25,
+  "student_epoch": 16,
+  "teacher_retrieval_temperature": 0.1,
+  "student_scorer": "cosine query/key divided by0.2 plus4 times learned identity cosine",
+  "native_and_common_input_comparisons": [
+    "native",
+    "original192",
+    "all_cells"
+  ],
+  "cell_split_repeats": 3,
+  "split_seed": 90721,
+  "split_scope": "288 FIT perturbations with more than192 cells",
+  "subset_regimes": [
+    "native_budget",
+    "common192"
+  ],
+  "subset_targets": "Opposite disjoint half mean of raw210 cell coefficients, standardized using unchanged FIT target moments",
+  "sampling": "Shared permutations across teachers; without replacement; no parameter updates.",
+  "uncertainty": "Paired perturbation bootstrap; not an independent test or teacher-seed confirmation."
+}
