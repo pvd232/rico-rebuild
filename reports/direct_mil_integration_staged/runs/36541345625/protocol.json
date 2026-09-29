@@ -1,0 +1,34 @@
+{
+  "FIT_only_parameter_updates": true,
+  "GenePT": true,
+  "HOLD_is_independent_test": false,
+  "biology_lr_multipliers": [
+    3.0,
+    0.3,
+    0.03
+  ],
+  "fixed": "Same aligned cells/normalization,176+64 FiLM conditioning, graph, priors,210 coefficients, decoder, shifts, gain1",
+  "github_run_id": "36541345625",
+  "graph": true,
+  "no_additional_adaptive_training": true,
+  "no_response_gain_retuning": true,
+  "number_of_configurations": 6,
+  "optimizer": "Only H176->64 LR multiplier varies; W stays0.03x, temperature0.1x, existing LR decay/WD/clip/regularizers fixed",
+  "selection": "Highest TUNE PD over the predeclared grid and checkpoints; deterministic ties favor earlier checkpoint then rate closer to3",
+  "source_commit": "eff582d7561cb0465b811d4a3ef82021caf054f7",
+  "source_teacher15_reused": true,
+  "student_checkpoints": [
+    16,
+    32
+  ],
+  "student_seed": 123460,
+  "teacher25": "Fresh replay of same first15 epochs including optimizer; verify tensor-exact parity at15, continue10 epochs",
+  "teacher_anchor": "Original weight1 through5, fade to0.1 at15; hold0.1 for16-25. No negative weight or stretched fade.",
+  "teacher_epochs": [
+    15,
+    25
+  ],
+  "teacher_seed": 123460,
+  "varpro_ridge": 0.01,
+  "withhold": 0.2
+}
