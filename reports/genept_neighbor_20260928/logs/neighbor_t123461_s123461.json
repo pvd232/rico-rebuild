@@ -1,0 +1,2665 @@
+{
+  "arm": "neighbor_t123461_s123461",
+  "config": {
+    "variant": "neighbor",
+    "teacher_seed": 123461,
+    "student_seed": 123461,
+    "anchor_dims": 128
+  },
+  "epochs": [
+    {
+      "epoch": 0,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {},
+      "full_fit": {
+        "retrieval_coefficient": 0.02617214433848858,
+        "retrieval_correlation_raw": 0.42810529470443726,
+        "retrieval_correlation_weighted": 0.08562105894088745,
+        "alignment_raw": 0.9833307862281799,
+        "alignment_weighted": 0.9833307862281799,
+        "reconstruction_raw": 0.9404493811112878,
+        "reconstruction_weighted": 0.0940449381111288,
+        "decoder_ridge_raw": 0.01952523255700445,
+        "decoder_ridge_weighted": 0.001952523255700445,
+        "metric_regularization": 0.0,
+        "text_regularization": 0.0,
+        "total": 1.1911214676381916
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 0.0,
+          "alignment": 0.0,
+          "reconstruction": 0.0
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 0.0,
+          "alignment": 0.0,
+          "reconstruction": 0.0
+        },
+        "text_parameter_norm": 4.6413327072422215,
+        "temperature": 0.11499999463558197,
+        "metric_gram_penalty": 0.0,
+        "matrix_identity_distance": 0.0,
+        "singular_min": 1.0,
+        "singular_max": 1.0,
+        "masked_effective_donors": 586.6760864257812,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0,
+            "effective_neighbors": 3.9984500408172607,
+            "maximum_weight": 0.3052407503128052,
+            "total_variation_from_prior": 0.0,
+            "shuffled_text_weight_mae": 0.0,
+            "zero_text_weight_mae": 0.0,
+            "mass_error": 0.0,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0,
+            "effective_neighbors": 3.999202251434326,
+            "maximum_weight": 0.30092501640319824,
+            "total_variation_from_prior": 0.0,
+            "shuffled_text_weight_mae": 0.0,
+            "zero_text_weight_mae": 0.0,
+            "mass_error": 0.0,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.0,
+      "clipped_minibatch_fraction": 0.0,
+      "routing_counterfactual": {
+        "tune": {
+          "PD": {
+            "correct": 0.31687304836195435,
+            "zero": 0.31687304836195435,
+            "shuffled": 0.31687304836195435
+          },
+          "shuffled_prediction_rmse": 0.0,
+          "correct_minus_shuffled": 0.0,
+          "correct_minus_zero": 0.0
+        },
+        "hold": {
+          "PD": {
+            "correct": 0.5325476071421146,
+            "zero": 0.5325476071421146,
+            "shuffled": 0.5325476071421146
+          },
+          "shuffled_prediction_rmse": 0.0,
+          "correct_minus_shuffled": 0.0,
+          "correct_minus_zero": 0.0
+        }
+      },
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.9404493811112878,
+        "ridge_penalty": 0.01952523255700445,
+        "fivefold_fit_mse": 0.9973195023500783,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 20.249194643172686,
+        "normal_equation_max_error": 2.0816681711721685e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 1,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.02371533278743955,
+        "retrieval_correlation_raw": 0.4058491320733683,
+        "retrieval_correlation_weighted": 0.08116982817211264,
+        "alignment_raw": 0.790216086624215,
+        "alignment_weighted": 0.790216086624215,
+        "reconstruction_raw": 0.9410813804418305,
+        "reconstruction_weighted": 0.09410813804418304,
+        "decoder_ridge_raw": 0.01913024143929194,
+        "decoder_ridge_weighted": 0.0019130241439291938,
+        "metric_regularization": 7.614108920208504e-07,
+        "text_regularization": 0.0,
+        "total": 0.991123175197644
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.021893104538321495,
+        "retrieval_correlation_raw": 0.3855418562889099,
+        "retrieval_correlation_weighted": 0.07710837572813034,
+        "alignment_raw": 0.5952091217041016,
+        "alignment_weighted": 0.5952091217041016,
+        "reconstruction_raw": 0.9426640651629559,
+        "reconstruction_weighted": 0.09426640651629559,
+        "decoder_ridge_raw": 0.018444124468790797,
+        "decoder_ridge_weighted": 0.0018444124468790799,
+        "metric_regularization": 2.241640686406754e-06,
+        "text_regularization": 0.0,
+        "total": 0.7903236728717135
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 7.216675419898585e-07,
+          "alignment": 9.87554369406538e-06,
+          "reconstruction": 9.048159247572837e-08
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.0978331529839418e-08,
+          "alignment": 2.2098036914443775e-07,
+          "reconstruction": 1.8268927390668678e-09
+        },
+        "text_parameter_norm": 4.642363838266069,
+        "temperature": 0.11486996710300446,
+        "metric_gram_penalty": 2.241640686406754e-06,
+        "matrix_identity_distance": 0.0328345000743866,
+        "singular_min": 0.9873010743490422,
+        "singular_max": 1.008590168454845,
+        "masked_effective_donors": 335.40594482421875,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 3.236462760014547e-07,
+            "effective_neighbors": 3.9984443187713623,
+            "maximum_weight": 0.3051561415195465,
+            "total_variation_from_prior": 0.00028127743280492723,
+            "shuffled_text_weight_mae": 4.030356649309397e-05,
+            "zero_text_weight_mae": 4.585247370414436e-05,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 3.0847218113194685e-07,
+            "effective_neighbors": 3.999202251434326,
+            "maximum_weight": 0.30004972219467163,
+            "total_variation_from_prior": 0.0002685474755708128,
+            "shuffled_text_weight_mae": 3.8610123738180846e-05,
+            "zero_text_weight_mae": 4.600266402121633e-05,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.440841943025589,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 2,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.0216941372292363,
+        "retrieval_correlation_raw": 0.3844618514942471,
+        "retrieval_correlation_weighted": 0.07689237196230772,
+        "alignment_raw": 0.5597645427350323,
+        "alignment_weighted": 0.5597645427350323,
+        "reconstruction_raw": 0.9426361233061223,
+        "reconstruction_weighted": 0.09426361233061223,
+        "decoder_ridge_raw": 0.01825765541074001,
+        "decoder_ridge_weighted": 0.0018257655410740018,
+        "metric_regularization": 3.8026931997401124e-06,
+        "text_regularization": 0.0,
+        "total": 0.7544442382947604
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.020805956795811653,
+        "retrieval_correlation_raw": 0.3768985867500305,
+        "retrieval_correlation_weighted": 0.07537972182035446,
+        "alignment_raw": 0.5054288506507874,
+        "alignment_weighted": 0.5054288506507874,
+        "reconstruction_raw": 0.9410508554839426,
+        "reconstruction_weighted": 0.09410508554839427,
+        "decoder_ridge_raw": 0.018395779871517148,
+        "decoder_ridge_weighted": 0.0018395779871517148,
+        "metric_regularization": 6.333750206977129e-06,
+        "text_regularization": 0.0,
+        "total": 0.6975655164827811
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.0226468996879618e-06,
+          "alignment": 1.3464369719673247e-05,
+          "reconstruction": 1.3388549474037996e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 7.085513269131539e-08,
+          "alignment": 5.835433636907479e-07,
+          "reconstruction": 5.112703413229586e-09
+        },
+        "text_parameter_norm": 4.6495672657967955,
+        "temperature": 0.11475793272256851,
+        "metric_gram_penalty": 6.333750206977129e-06,
+        "matrix_identity_distance": 0.055311862379312515,
+        "singular_min": 0.974169149370638,
+        "singular_max": 1.0132817458953078,
+        "masked_effective_donors": 289.48260498046875,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 1.3971831549497438e-06,
+            "effective_neighbors": 3.9984383583068848,
+            "maximum_weight": 0.30467092990875244,
+            "total_variation_from_prior": 0.0005729843396693468,
+            "shuffled_text_weight_mae": 7.440778426826e-05,
+            "zero_text_weight_mae": 9.054364636540413e-05,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 1.2163147857791046e-06,
+            "effective_neighbors": 3.9992005825042725,
+            "maximum_weight": 0.29918941855430603,
+            "total_variation_from_prior": 0.000532794336322695,
+            "shuffled_text_weight_mae": 7.435065344907343e-05,
+            "zero_text_weight_mae": 8.985392196336761e-05,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2598931851486365,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 3,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.020696598332905235,
+        "retrieval_correlation_raw": 0.3766431479748096,
+        "retrieval_correlation_weighted": 0.07532863132264034,
+        "alignment_raw": 0.4871145762090676,
+        "alignment_weighted": 0.4871145762090676,
+        "reconstruction_raw": 0.9389835547340518,
+        "reconstruction_weighted": 0.0938983554734052,
+        "decoder_ridge_raw": 0.01874871736258289,
+        "decoder_ridge_weighted": 0.0018748717362582887,
+        "metric_regularization": 8.626144210801534e-06,
+        "text_regularization": 0.0,
+        "total": 0.678921658135526
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.019840270280838013,
+        "retrieval_correlation_raw": 0.3696522116661072,
+        "retrieval_correlation_weighted": 0.07393044233322144,
+        "alignment_raw": 0.4496634602546692,
+        "alignment_weighted": 0.4496634602546692,
+        "reconstruction_raw": 0.9356457246734552,
+        "reconstruction_weighted": 0.09356457246734552,
+        "decoder_ridge_raw": 0.01940128028914936,
+        "decoder_ridge_weighted": 0.0019401280289149361,
+        "metric_regularization": 1.1926576917176135e-05,
+        "text_regularization": 0.0,
+        "total": 0.6389507644916218
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.476953374673265e-06,
+          "alignment": 1.3933975284821495e-05,
+          "reconstruction": 2.092419844829462e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 1.6728748074958896e-07,
+          "alignment": 1.1254912900549352e-06,
+          "reconstruction": 9.234631387431005e-09
+        },
+        "text_parameter_norm": 4.662384444593251,
+        "temperature": 0.1146567165851593,
+        "metric_gram_penalty": 1.1926576917176135e-05,
+        "matrix_identity_distance": 0.07610459625720978,
+        "singular_min": 0.9589463790213774,
+        "singular_max": 1.0205467497278888,
+        "masked_effective_donors": 262.0813293457031,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 3.759419541893294e-06,
+            "effective_neighbors": 3.998427629470825,
+            "maximum_weight": 0.3041621744632721,
+            "total_variation_from_prior": 0.0009317555231973529,
+            "shuffled_text_weight_mae": 0.0001125348499044776,
+            "zero_text_weight_mae": 0.00013921770732849836,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 3.1235726964951027e-06,
+            "effective_neighbors": 3.999192953109741,
+            "maximum_weight": 0.2984447777271271,
+            "total_variation_from_prior": 0.0008558962726965547,
+            "shuffled_text_weight_mae": 0.00011032603651983663,
+            "zero_text_weight_mae": 0.0001396219595335424,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.24364337449272475,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 4,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.01984290540944093,
+        "retrieval_correlation_raw": 0.3692226794188726,
+        "retrieval_correlation_weighted": 0.07384453727990994,
+        "alignment_raw": 0.4381164622707808,
+        "alignment_weighted": 0.4381164622707808,
+        "reconstruction_raw": 0.9330784999372483,
+        "reconstruction_weighted": 0.09330784999372485,
+        "decoder_ridge_raw": 0.01997212788974672,
+        "decoder_ridge_weighted": 0.0019972127889746724,
+        "metric_regularization": 1.4450616418488356e-05,
+        "text_regularization": 0.0,
+        "total": 0.6271234139552316
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01913362927734852,
+        "retrieval_correlation_raw": 0.3623172640800476,
+        "retrieval_correlation_weighted": 0.07246345281600952,
+        "alignment_raw": 0.4067078232765198,
+        "alignment_weighted": 0.4067078232765198,
+        "reconstruction_raw": 0.9295703151352667,
+        "reconstruction_weighted": 0.09295703151352668,
+        "decoder_ridge_raw": 0.02081412289687448,
+        "decoder_ridge_weighted": 0.002081412289687448,
+        "metric_regularization": 1.7853044482762925e-05,
+        "text_regularization": 0.0,
+        "total": 0.593361198901557
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 2.3552096701135812e-06,
+          "alignment": 1.541174198019622e-05,
+          "reconstruction": 3.03516079529359e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.1853228622670515e-07,
+          "alignment": 1.881665412132889e-06,
+          "reconstruction": 1.484103366162078e-08
+        },
+        "text_parameter_norm": 4.682770321821209,
+        "temperature": 0.11456538736820221,
+        "metric_gram_penalty": 1.7853044482762925e-05,
+        "matrix_identity_distance": 0.09326682239770889,
+        "singular_min": 0.9473903729207767,
+        "singular_max": 1.027060086353233,
+        "masked_effective_donors": 247.7378692626953,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 8.601599802204873e-06,
+            "effective_neighbors": 3.9984018802642822,
+            "maximum_weight": 0.3039199709892273,
+            "total_variation_from_prior": 0.0014167685294523835,
+            "shuffled_text_weight_mae": 0.0001625069708097726,
+            "zero_text_weight_mae": 0.00020790778216905892,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 7.571352853119606e-06,
+            "effective_neighbors": 3.9991695880889893,
+            "maximum_weight": 0.2982668876647949,
+            "total_variation_from_prior": 0.0013238677056506276,
+            "shuffled_text_weight_mae": 0.00015555371646769345,
+            "zero_text_weight_mae": 0.0002074824587907642,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2450075844923655,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 5,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.01927681787026956,
+        "retrieval_correlation_raw": 0.361200756014187,
+        "retrieval_correlation_weighted": 0.0722401533341107,
+        "alignment_raw": 0.39975200446235104,
+        "alignment_weighted": 0.39975200446235104,
+        "reconstruction_raw": 0.9272535975662783,
+        "reconstruction_weighted": 0.09272535975662781,
+        "decoder_ridge_raw": 0.021473553426875902,
+        "decoder_ridge_weighted": 0.00214735534268759,
+        "metric_regularization": 2.037370395632108e-05,
+        "text_regularization": 0.0,
+        "total": 0.5861620657466303
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.0187262911349535,
+        "retrieval_correlation_raw": 0.354550838470459,
+        "retrieval_correlation_weighted": 0.07091017067432404,
+        "alignment_raw": 0.3702095150947571,
+        "alignment_weighted": 0.3702095150947571,
+        "reconstruction_raw": 0.9238613067513446,
+        "reconstruction_weighted": 0.09238613067513446,
+        "decoder_ridge_raw": 0.022459814748615272,
+        "decoder_ridge_weighted": 0.0022459814748615275,
+        "metric_regularization": 2.3738872187095694e-05,
+        "text_regularization": 0.0,
+        "total": 0.5545018247411673
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 2.9593704925649067e-06,
+          "alignment": 2.0965498706408977e-05,
+          "reconstruction": 4.347789791269617e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 4.982388091751338e-07,
+          "alignment": 2.7890096198094172e-06,
+          "reconstruction": 2.3570173549973997e-08
+        },
+        "text_parameter_norm": 4.7184746769295005,
+        "temperature": 0.11447340250015259,
+        "metric_gram_penalty": 2.3738872187095694e-05,
+        "matrix_identity_distance": 0.10752531886100769,
+        "singular_min": 0.9404625692311602,
+        "singular_max": 1.033907415643133,
+        "masked_effective_donors": 241.7255859375,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 2.1586776711046696e-05,
+            "effective_neighbors": 3.998321771621704,
+            "maximum_weight": 0.30427077412605286,
+            "total_variation_from_prior": 0.0022411185782402754,
+            "shuffled_text_weight_mae": 0.000237326166825369,
+            "zero_text_weight_mae": 0.00032255571568384767,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 1.956937376235146e-05,
+            "effective_neighbors": 3.9991135597229004,
+            "maximum_weight": 0.2982718050479889,
+            "total_variation_from_prior": 0.0021131830289959908,
+            "shuffled_text_weight_mae": 0.00022502423962578177,
+            "zero_text_weight_mae": 0.00031813516397960484,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2530863893528779,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 6,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.018755881983810316,
+        "retrieval_correlation_raw": 0.3556367788769268,
+        "retrieval_correlation_weighted": 0.07112735750306379,
+        "alignment_raw": 0.3665838000151187,
+        "alignment_weighted": 0.3665838000151187,
+        "reconstruction_raw": 0.9215620293846216,
+        "reconstruction_weighted": 0.09215620293846218,
+        "decoder_ridge_raw": 0.023106631693960655,
+        "decoder_ridge_weighted": 0.0023106631693960654,
+        "metric_regularization": 2.6296475122565847e-05,
+        "text_regularization": 0.0,
+        "total": 0.5509601985155952
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01831118017435074,
+        "retrieval_correlation_raw": 0.3484664559364319,
+        "retrieval_correlation_weighted": 0.06969328969717026,
+        "alignment_raw": 0.33835726976394653,
+        "alignment_weighted": 0.33835726976394653,
+        "reconstruction_raw": 0.9183959706830264,
+        "reconstruction_weighted": 0.09183959706830264,
+        "decoder_ridge_raw": 0.02399676763516747,
+        "decoder_ridge_weighted": 0.002399676763516747,
+        "metric_regularization": 2.9857299523428082e-05,
+        "text_regularization": 0.0,
+        "total": 0.5206308753943194
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 3.918025756122041e-06,
+          "alignment": 2.643071863793387e-05,
+          "reconstruction": 4.983449802691015e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 8.019133546155005e-07,
+          "alignment": 4.447296314299188e-06,
+          "reconstruction": 3.28047488610769e-08
+        },
+        "text_parameter_norm": 4.7692098282742235,
+        "temperature": 0.11437766999006271,
+        "metric_gram_penalty": 2.9857299523428082e-05,
+        "matrix_identity_distance": 0.12044498324394226,
+        "singular_min": 0.9355917997761894,
+        "singular_max": 1.0403349212697834,
+        "masked_effective_donors": 235.74356079101562,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 5.13204067829065e-05,
+            "effective_neighbors": 3.99817156791687,
+            "maximum_weight": 0.30425742268562317,
+            "total_variation_from_prior": 0.0034479410387575626,
+            "shuffled_text_weight_mae": 0.00033424736466258764,
+            "zero_text_weight_mae": 0.0004871054261457175,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 4.9079553718911484e-05,
+            "effective_neighbors": 3.9989774227142334,
+            "maximum_weight": 0.2993036210536957,
+            "total_variation_from_prior": 0.0033098007552325726,
+            "shuffled_text_weight_mae": 0.0003154445148538798,
+            "zero_text_weight_mae": 0.0004828384262509644,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.272369301567475,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 7,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.018412035040834107,
+        "retrieval_correlation_raw": 0.34993541766984027,
+        "retrieval_correlation_weighted": 0.0699870851577456,
+        "alignment_raw": 0.3364839300293979,
+        "alignment_weighted": 0.3364839300293979,
+        "reconstruction_raw": 0.9166241287669487,
+        "reconstruction_weighted": 0.09166241287669487,
+        "decoder_ridge_raw": 0.024540032337656087,
+        "decoder_ridge_weighted": 0.0024540032337656086,
+        "metric_regularization": 3.244513275239896e-05,
+        "text_regularization": 0.0,
+        "total": 0.5190319136574016
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.018091417849063873,
+        "retrieval_correlation_raw": 0.3432976007461548,
+        "retrieval_correlation_weighted": 0.06865952163934708,
+        "alignment_raw": 0.31224775314331055,
+        "alignment_weighted": 0.31224775314331055,
+        "reconstruction_raw": 0.914133048654083,
+        "reconstruction_weighted": 0.0914133048654083,
+        "decoder_ridge_raw": 0.025283726710807874,
+        "decoder_ridge_weighted": 0.0025283726710807874,
+        "metric_regularization": 3.624185410444625e-05,
+        "text_regularization": 0.0,
+        "total": 0.4929765948910728
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 5.132582535000186e-06,
+          "alignment": 3.314011287616905e-05,
+          "reconstruction": 6.043900649257951e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 1.2484080797608075e-06,
+          "alignment": 7.047908112468332e-06,
+          "reconstruction": 5.131474325285793e-08
+        },
+        "text_parameter_norm": 4.839393006672713,
+        "temperature": 0.11428363621234894,
+        "metric_gram_penalty": 3.624185410444625e-05,
+        "matrix_identity_distance": 0.13239634037017822,
+        "singular_min": 0.9329076273809949,
+        "singular_max": 1.0478595008924088,
+        "masked_effective_donors": 232.06234741210938,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.00013363036850932986,
+            "effective_neighbors": 3.997791290283203,
+            "maximum_weight": 0.3034403324127197,
+            "total_variation_from_prior": 0.005591747350990772,
+            "shuffled_text_weight_mae": 0.00047681128489784896,
+            "zero_text_weight_mae": 0.000773092673625797,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.00013151310849934816,
+            "effective_neighbors": 3.9986071586608887,
+            "maximum_weight": 0.3009834289550781,
+            "total_variation_from_prior": 0.005417941138148308,
+            "shuffled_text_weight_mae": 0.0004517070483416319,
+            "zero_text_weight_mae": 0.0007598600350320339,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.26686867078145343,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 8,
+      "lr": 0.001,
+      "matrix_lr": 3e-05,
+      "temperature_lr": 0.0001,
+      "minibatch": {
+        "retrieval_coefficient": 0.01826615234250862,
+        "retrieval_correlation_raw": 0.34442354973664047,
+        "retrieval_correlation_weighted": 0.06888471141760384,
+        "alignment_raw": 0.31205966966337645,
+        "alignment_weighted": 0.31205966966337645,
+        "reconstruction_raw": 0.9126703322870277,
+        "reconstruction_weighted": 0.09126703322870276,
+        "decoder_ridge_raw": 0.025723280336201398,
+        "decoder_ridge_weighted": 0.0025723280336201393,
+        "metric_regularization": 3.9176895622863645e-05,
+        "text_regularization": 0.0,
+        "total": 0.4930890760674221
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01781700737774372,
+        "retrieval_correlation_raw": 0.3384339213371277,
+        "retrieval_correlation_weighted": 0.0676867887377739,
+        "alignment_raw": 0.2891111969947815,
+        "alignment_weighted": 0.2891111969947815,
+        "reconstruction_raw": 0.9102395673244572,
+        "reconstruction_weighted": 0.09102395673244573,
+        "decoder_ridge_raw": 0.026550038598502725,
+        "decoder_ridge_weighted": 0.0026550038598502725,
+        "metric_regularization": 4.340135274105705e-05,
+        "text_regularization": 0.0,
+        "total": 0.4683373365707658
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 6.266668569108671e-06,
+          "alignment": 4.027503103160573e-05,
+          "reconstruction": 6.04411012820917e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 1.6423455730725947e-06,
+          "alignment": 9.806208816638325e-06,
+          "reconstruction": 7.72953247114529e-08
+        },
+        "text_parameter_norm": 4.931369953092646,
+        "temperature": 0.11418471485376358,
+        "metric_gram_penalty": 4.340135274105705e-05,
+        "matrix_identity_distance": 0.14445991814136505,
+        "singular_min": 0.930774097780802,
+        "singular_max": 1.0558485572536915,
+        "masked_effective_donors": 227.29281616210938,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0002911391784437001,
+            "effective_neighbors": 3.997086524963379,
+            "maximum_weight": 0.303372323513031,
+            "total_variation_from_prior": 0.008293254300951958,
+            "shuffled_text_weight_mae": 0.000648694927804172,
+            "zero_text_weight_mae": 0.001122806454077363,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.00029545818688347936,
+            "effective_neighbors": 3.997894763946533,
+            "maximum_weight": 0.30386608839035034,
+            "total_variation_from_prior": 0.008122233673930168,
+            "shuffled_text_weight_mae": 0.0006109952228143811,
+            "zero_text_weight_mae": 0.0011074789799749851,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2799861431121826,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 9,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.018257024086432268,
+        "retrieval_correlation_raw": 0.3405214337594207,
+        "retrieval_correlation_weighted": 0.06810428904396884,
+        "alignment_raw": 0.2888119995969947,
+        "alignment_weighted": 0.2888119995969947,
+        "reconstruction_raw": 0.9097209674883661,
+        "reconstruction_weighted": 0.09097209674883662,
+        "decoder_ridge_raw": 0.026703552607025005,
+        "decoder_ridge_weighted": 0.0026703552607025,
+        "metric_regularization": 4.440092921299686e-05,
+        "text_regularization": 0.0,
+        "total": 0.46886016336280767
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01773885078728199,
+        "retrieval_correlation_raw": 0.3368050456047058,
+        "retrieval_correlation_weighted": 0.0673610121011734,
+        "alignment_raw": 0.28008216619491577,
+        "alignment_weighted": 0.28008216619491577,
+        "reconstruction_raw": 0.9089001070726266,
+        "reconstruction_weighted": 0.09089001070726266,
+        "decoder_ridge_raw": 0.02692380588153574,
+        "decoder_ridge_weighted": 0.002692380588153574,
+        "metric_regularization": 4.578178777592257e-05,
+        "text_regularization": 0.0,
+        "total": 0.45881020978449094
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 7.274229932347682e-06,
+          "alignment": 4.8083510571985807e-05,
+          "reconstruction": 6.372716618996117e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 1.8770533284488562e-06,
+          "alignment": 1.1711823329077987e-05,
+          "reconstruction": 9.145881383669788e-08
+        },
+        "text_parameter_norm": 4.960682735509652,
+        "temperature": 0.11415262520313263,
+        "metric_gram_penalty": 4.578178777592257e-05,
+        "matrix_identity_distance": 0.1482018679380417,
+        "singular_min": 0.9304062626335168,
+        "singular_max": 1.0585752512461826,
+        "masked_effective_donors": 225.94602966308594,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0003561358025763184,
+            "effective_neighbors": 3.996811866760254,
+            "maximum_weight": 0.303019642829895,
+            "total_variation_from_prior": 0.009186473675072193,
+            "shuffled_text_weight_mae": 0.0007033332949504256,
+            "zero_text_weight_mae": 0.0012355783255770802,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0003627287223935127,
+            "effective_neighbors": 3.9976134300231934,
+            "maximum_weight": 0.30471134185791016,
+            "total_variation_from_prior": 0.009009175933897495,
+            "shuffled_text_weight_mae": 0.000660578953102231,
+            "zero_text_weight_mae": 0.0012192914728075266,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2724427195886771,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 10,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.018056794424745573,
+        "retrieval_correlation_raw": 0.3406005044792111,
+        "retrieval_correlation_weighted": 0.06812010198497405,
+        "alignment_raw": 0.2803088987132596,
+        "alignment_weighted": 0.2803088987132596,
+        "reconstruction_raw": 0.9083549916869864,
+        "reconstruction_weighted": 0.09083549916869865,
+        "decoder_ridge_raw": 0.02707449098016965,
+        "decoder_ridge_weighted": 0.0027074490980169654,
+        "metric_regularization": 4.678318766045669e-05,
+        "text_regularization": 0.0,
+        "total": 0.46007552788452666
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017699703574180603,
+        "retrieval_correlation_raw": 0.33531373739242554,
+        "retrieval_correlation_weighted": 0.06706275045871735,
+        "alignment_raw": 0.2720192074775696,
+        "alignment_weighted": 0.2720192074775696,
+        "reconstruction_raw": 0.9075366571120221,
+        "reconstruction_weighted": 0.09075366571120222,
+        "decoder_ridge_raw": 0.027334989199848145,
+        "decoder_ridge_weighted": 0.002733498919984815,
+        "metric_regularization": 4.816295768250711e-05,
+        "text_regularization": 0.0,
+        "total": 0.45031698669463305
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 7.78714955063639e-06,
+          "alignment": 5.329681890697481e-05,
+          "reconstruction": 6.550853546181999e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.0305070595093977e-06,
+          "alignment": 1.3014217282537041e-05,
+          "reconstruction": 1.0234807135303502e-07
+        },
+        "text_parameter_norm": 4.985408385846851,
+        "temperature": 0.11412116885185242,
+        "metric_gram_penalty": 4.816295768250711e-05,
+        "matrix_identity_distance": 0.1518416553735733,
+        "singular_min": 0.9299912360489315,
+        "singular_max": 1.0613119444063825,
+        "masked_effective_donors": 224.8250274658203,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0004211414197925478,
+            "effective_neighbors": 3.9965450763702393,
+            "maximum_weight": 0.30274394154548645,
+            "total_variation_from_prior": 0.009990069083869457,
+            "shuffled_text_weight_mae": 0.0007521760417148471,
+            "zero_text_weight_mae": 0.0013367640785872936,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0004307354101911187,
+            "effective_neighbors": 3.9973301887512207,
+            "maximum_weight": 0.3052871525287628,
+            "total_variation_from_prior": 0.009818443097174168,
+            "shuffled_text_weight_mae": 0.0007046546670608222,
+            "zero_text_weight_mae": 0.0013180411187931895,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2788452443977197,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 11,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017939661905566295,
+        "retrieval_correlation_raw": 0.33698674913211224,
+        "retrieval_correlation_weighted": 0.06739734974967156,
+        "alignment_raw": 0.2728257247344046,
+        "alignment_weighted": 0.2728257247344046,
+        "reconstruction_raw": 0.9071194899014575,
+        "reconstruction_weighted": 0.09071194899014576,
+        "decoder_ridge_raw": 0.027474249230643625,
+        "decoder_ridge_weighted": 0.002747424923064363,
+        "metric_regularization": 4.918796754472014e-05,
+        "text_regularization": 0.0,
+        "total": 0.45167128807545487
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01764763705432415,
+        "retrieval_correlation_raw": 0.33372360467910767,
+        "retrieval_correlation_weighted": 0.06674472242593765,
+        "alignment_raw": 0.2652052640914917,
+        "alignment_weighted": 0.2652052640914917,
+        "reconstruction_raw": 0.9064145846124387,
+        "reconstruction_weighted": 0.09064145846124388,
+        "decoder_ridge_raw": 0.027683369790720568,
+        "decoder_ridge_weighted": 0.002768336979072057,
+        "metric_regularization": 5.0662354624364525e-05,
+        "text_regularization": 0.0,
+        "total": 0.44305809227335424
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 8.433533453345649e-06,
+          "alignment": 5.879862401416173e-05,
+          "reconstruction": 6.847781000194663e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.126400548236088e-06,
+          "alignment": 1.4344310474092714e-05,
+          "reconstruction": 1.146404942894055e-07
+        },
+        "text_parameter_norm": 5.014797819859965,
+        "temperature": 0.11408818513154984,
+        "metric_gram_penalty": 5.0662354624364525e-05,
+        "matrix_identity_distance": 0.15554815530776978,
+        "singular_min": 0.929766768809121,
+        "singular_max": 1.064135497862104,
+        "masked_effective_donors": 224.52572631835938,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0004958417266607285,
+            "effective_neighbors": 3.9962360858917236,
+            "maximum_weight": 0.30259478092193604,
+            "total_variation_from_prior": 0.01085079275071621,
+            "shuffled_text_weight_mae": 0.0008066929876804352,
+            "zero_text_weight_mae": 0.0014460866805166006,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0005109531921334565,
+            "effective_neighbors": 3.9970016479492188,
+            "maximum_weight": 0.30649298429489136,
+            "total_variation_from_prior": 0.01070200465619564,
+            "shuffled_text_weight_mae": 0.0007540361257269979,
+            "zero_text_weight_mae": 0.0014276625588536263,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2688255247970422,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 12,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01776566285151824,
+        "retrieval_correlation_raw": 0.3352230286046852,
+        "retrieval_correlation_weighted": 0.0670446061516819,
+        "alignment_raw": 0.26569350971236627,
+        "alignment_weighted": 0.26569350971236627,
+        "reconstruction_raw": 0.9058987590842686,
+        "reconstruction_weighted": 0.09058987590842688,
+        "decoder_ridge_raw": 0.02782963379564546,
+        "decoder_ridge_weighted": 0.0027829633795645463,
+        "metric_regularization": 5.177970056460153e-05,
+        "text_regularization": 0.0,
+        "total": 0.44392839660964145
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01755928061902523,
+        "retrieval_correlation_raw": 0.3323649764060974,
+        "retrieval_correlation_weighted": 0.06647299975156784,
+        "alignment_raw": 0.2583988308906555,
+        "alignment_weighted": 0.2583988308906555,
+        "reconstruction_raw": 0.9051304552753386,
+        "reconstruction_weighted": 0.09051304552753386,
+        "decoder_ridge_raw": 0.02805071163268091,
+        "decoder_ridge_weighted": 0.002805071163268091,
+        "metric_regularization": 5.3362775361165404e-05,
+        "text_regularization": 0.0,
+        "total": 0.43580262067525327
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 8.721803839508603e-06,
+          "alignment": 6.29990260430962e-05,
+          "reconstruction": 7.020218071060834e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.194189661013647e-06,
+          "alignment": 1.5351702103910275e-05,
+          "reconstruction": 1.209318054149848e-07
+        },
+        "text_parameter_norm": 5.042150686677562,
+        "temperature": 0.11405438929796219,
+        "metric_gram_penalty": 5.3362775361165404e-05,
+        "matrix_identity_distance": 0.1594398319721222,
+        "singular_min": 0.9295283356142483,
+        "singular_max": 1.0671510640734485,
+        "masked_effective_donors": 223.635009765625,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0005721398047171533,
+            "effective_neighbors": 3.9959211349487305,
+            "maximum_weight": 0.30246493220329285,
+            "total_variation_from_prior": 0.011661231517791748,
+            "shuffled_text_weight_mae": 0.0008558412082493305,
+            "zero_text_weight_mae": 0.0015488748904317617,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0005923387943767011,
+            "effective_neighbors": 3.9966695308685303,
+            "maximum_weight": 0.3071342408657074,
+            "total_variation_from_prior": 0.0115293487906456,
+            "shuffled_text_weight_mae": 0.0008001376409083605,
+            "zero_text_weight_mae": 0.0015327343717217445,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.26554399356245995,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 13,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01761387433000457,
+        "retrieval_correlation_raw": 0.3344049957054181,
+        "retrieval_correlation_weighted": 0.06688100007671365,
+        "alignment_raw": 0.2596454311686959,
+        "alignment_weighted": 0.2596454311686959,
+        "reconstruction_raw": 0.9046521386887189,
+        "reconstruction_weighted": 0.09046521386887188,
+        "decoder_ridge_raw": 0.028173457824512062,
+        "decoder_ridge_weighted": 0.002817345782451206,
+        "metric_regularization": 5.458544110399201e-05,
+        "text_regularization": 0.0,
+        "total": 0.4374774509963478
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01748240739107132,
+        "retrieval_correlation_raw": 0.3308725953102112,
+        "retrieval_correlation_weighted": 0.06617452204227448,
+        "alignment_raw": 0.2521185278892517,
+        "alignment_weighted": 0.2521185278892517,
+        "reconstruction_raw": 0.9039292207262131,
+        "reconstruction_weighted": 0.09039292207262131,
+        "decoder_ridge_raw": 0.028379890330537887,
+        "decoder_ridge_weighted": 0.002837989033053789,
+        "metric_regularization": 5.625736230285838e-05,
+        "text_regularization": 0.0,
+        "total": 0.4290626426635212
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.0644600959715304e-05,
+          "alignment": 7.981837194254621e-05,
+          "reconstruction": 6.866308159743645e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.515679929353759e-06,
+          "alignment": 1.8371176097125682e-05,
+          "reconstruction": 1.308434355217714e-07
+        },
+        "text_parameter_norm": 5.071296399524596,
+        "temperature": 0.11401819437742233,
+        "metric_gram_penalty": 5.625736230285838e-05,
+        "matrix_identity_distance": 0.1634969264268875,
+        "singular_min": 0.9292137434369002,
+        "singular_max": 1.0702012644764192,
+        "masked_effective_donors": 224.26309204101562,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0006683245301246643,
+            "effective_neighbors": 3.995525360107422,
+            "maximum_weight": 0.30237674713134766,
+            "total_variation_from_prior": 0.012594228610396385,
+            "shuffled_text_weight_mae": 0.0009096181020140648,
+            "zero_text_weight_mae": 0.0016682014102116227,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0006910555530339479,
+            "effective_neighbors": 3.9962689876556396,
+            "maximum_weight": 0.3077220618724823,
+            "total_variation_from_prior": 0.012477555312216282,
+            "shuffled_text_weight_mae": 0.0008521308773197234,
+            "zero_text_weight_mae": 0.001656040782108903,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.28539836406707764,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 14,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01764163125851978,
+        "retrieval_correlation_raw": 0.3329255688248937,
+        "retrieval_correlation_weighted": 0.06658511510159305,
+        "alignment_raw": 0.2534398860921372,
+        "alignment_weighted": 0.2534398860921372,
+        "reconstruction_raw": 0.9033796595454172,
+        "reconstruction_weighted": 0.09033796595454174,
+        "decoder_ridge_raw": 0.028577874157062817,
+        "decoder_ridge_weighted": 0.002857787415706282,
+        "metric_regularization": 5.7436026225474934e-05,
+        "text_regularization": 0.0,
+        "total": 0.43091982505287524
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01742822490632534,
+        "retrieval_correlation_raw": 0.3299294114112854,
+        "retrieval_correlation_weighted": 0.06598588079214096,
+        "alignment_raw": 0.24613207578659058,
+        "alignment_weighted": 0.24613207578659058,
+        "reconstruction_raw": 0.9026004007773435,
+        "reconstruction_weighted": 0.09026004007773436,
+        "decoder_ridge_raw": 0.028862262431442496,
+        "decoder_ridge_weighted": 0.00288622624314425,
+        "metric_regularization": 5.91447351325769e-05,
+        "text_regularization": 0.0,
+        "total": 0.42275160727852024
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 9.226428116066746e-06,
+          "alignment": 7.790788444378221e-05,
+          "reconstruction": 7.296293680540402e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.4203715572053007e-06,
+          "alignment": 1.8403407647722947e-05,
+          "reconstruction": 1.377250332011929e-07
+        },
+        "text_parameter_norm": 5.096899110829424,
+        "temperature": 0.113983653485775,
+        "metric_gram_penalty": 5.91447351325769e-05,
+        "matrix_identity_distance": 0.16741256415843964,
+        "singular_min": 0.9292275443178211,
+        "singular_max": 1.0731825772462142,
+        "masked_effective_donors": 223.0806884765625,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.00074813945684582,
+            "effective_neighbors": 3.9951939582824707,
+            "maximum_weight": 0.30270394682884216,
+            "total_variation_from_prior": 0.013317190110683441,
+            "shuffled_text_weight_mae": 0.0009553284617140889,
+            "zero_text_weight_mae": 0.001760778483003378,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0007764641777612269,
+            "effective_neighbors": 3.9959263801574707,
+            "maximum_weight": 0.3114791810512543,
+            "total_variation_from_prior": 0.013209905475378036,
+            "shuffled_text_weight_mae": 0.0008952795760706067,
+            "zero_text_weight_mae": 0.0017531235935166478,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.28755444039901096,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 15,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017557654050769467,
+        "retrieval_correlation_raw": 0.3320060290902665,
+        "retrieval_correlation_weighted": 0.06640120599870508,
+        "alignment_raw": 0.24784115907105017,
+        "alignment_weighted": 0.24784115907105017,
+        "reconstruction_raw": 0.9021601881395594,
+        "reconstruction_weighted": 0.09021601881395593,
+        "decoder_ridge_raw": 0.02900178048822096,
+        "decoder_ridge_weighted": 0.002900178048822096,
+        "metric_regularization": 6.048921037907663e-05,
+        "text_regularization": 0.0,
+        "total": 0.424976702486786
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017359130084514618,
+        "retrieval_correlation_raw": 0.3281559348106384,
+        "retrieval_correlation_weighted": 0.0656311884522438,
+        "alignment_raw": 0.2406432032585144,
+        "alignment_weighted": 0.2406432032585144,
+        "reconstruction_raw": 0.9015728932199734,
+        "reconstruction_weighted": 0.09015728932199735,
+        "decoder_ridge_raw": 0.029173126367266128,
+        "decoder_ridge_weighted": 0.002917312636726613,
+        "metric_regularization": 6.236766785150394e-05,
+        "text_regularization": 0.0,
+        "total": 0.41677050001475424
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.1062516397500107e-05,
+          "alignment": 8.975369740139e-05,
+          "reconstruction": 6.872464395270268e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.705546258927211e-06,
+          "alignment": 2.033205701398408e-05,
+          "reconstruction": 1.4995516982460095e-07
+        },
+        "text_parameter_norm": 5.121758764808854,
+        "temperature": 0.11394887417554855,
+        "metric_gram_penalty": 6.236766785150394e-05,
+        "matrix_identity_distance": 0.17165347933769226,
+        "singular_min": 0.9294550997259086,
+        "singular_max": 1.0763992888771523,
+        "masked_effective_donors": 223.01319885253906,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0008347424445673823,
+            "effective_neighbors": 3.9948341846466064,
+            "maximum_weight": 0.30312371253967285,
+            "total_variation_from_prior": 0.014062387868762016,
+            "shuffled_text_weight_mae": 0.0009999212343245745,
+            "zero_text_weight_mae": 0.0018577425507828593,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0008716974989511073,
+            "effective_neighbors": 3.9955360889434814,
+            "maximum_weight": 0.3147207796573639,
+            "total_variation_from_prior": 0.014000867493450642,
+            "shuffled_text_weight_mae": 0.0009388373582623899,
+            "zero_text_weight_mae": 0.0018556229770183563,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.287915696700414,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 16,
+      "lr": 0.0003,
+      "matrix_lr": 8.999999999999999e-06,
+      "temperature_lr": 2.9999999999999997e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017516900133276288,
+        "retrieval_correlation_raw": 0.3314924329080695,
+        "retrieval_correlation_weighted": 0.06629848742326323,
+        "alignment_raw": 0.24174514978852568,
+        "alignment_weighted": 0.24174514978852568,
+        "reconstruction_raw": 0.9010785416705461,
+        "reconstruction_weighted": 0.09010785416705461,
+        "decoder_ridge_raw": 0.02935062622060945,
+        "decoder_ridge_weighted": 0.0029350626220609453,
+        "metric_regularization": 6.373734322423703e-05,
+        "text_regularization": 0.0,
+        "total": 0.4186671965244161
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01731557957828045,
+        "retrieval_correlation_raw": 0.32710832357406616,
+        "retrieval_correlation_weighted": 0.06542166322469711,
+        "alignment_raw": 0.23488229513168335,
+        "alignment_weighted": 0.23488229513168335,
+        "reconstruction_raw": 0.9004336654610213,
+        "reconstruction_weighted": 0.09004336654610214,
+        "decoder_ridge_raw": 0.02956623440002231,
+        "decoder_ridge_weighted": 0.002956623440002231,
+        "metric_regularization": 6.571530684595928e-05,
+        "text_regularization": 0.0,
+        "total": 0.4106852364536947
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.161037694357266e-05,
+          "alignment": 9.655350840730707e-05,
+          "reconstruction": 7.002677841361375e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.808680205595436e-06,
+          "alignment": 2.1510236516195984e-05,
+          "reconstruction": 1.505062488990214e-07
+        },
+        "text_parameter_norm": 5.14463784173304,
+        "temperature": 0.11391117423772812,
+        "metric_gram_penalty": 6.571530684595928e-05,
+        "matrix_identity_distance": 0.17595919966697693,
+        "singular_min": 0.9293909583816405,
+        "singular_max": 1.0794418955656109,
+        "masked_effective_donors": 222.60963439941406,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0009147802484221756,
+            "effective_neighbors": 3.9944939613342285,
+            "maximum_weight": 0.30339136719703674,
+            "total_variation_from_prior": 0.014711586758494377,
+            "shuffled_text_weight_mae": 0.0010412929113954306,
+            "zero_text_weight_mae": 0.0019428487867116928,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0009553132695145905,
+            "effective_neighbors": 3.9951934814453125,
+            "maximum_weight": 0.3177635967731476,
+            "total_variation_from_prior": 0.014659924432635307,
+            "shuffled_text_weight_mae": 0.0009775515645742416,
+            "zero_text_weight_mae": 0.001942019327543676,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2891862988471985,
+      "clipped_minibatch_fraction": 0.0,
+      "routing_counterfactual": {
+        "tune": {
+          "PD": {
+            "correct": 0.3498915188756847,
+            "zero": 0.3498874961224958,
+            "shuffled": 0.34989012543511816
+          },
+          "shuffled_prediction_rmse": 3.929182639694773e-06,
+          "correct_minus_shuffled": 1.393440566543891e-06,
+          "correct_minus_zero": 4.022753188892558e-06
+        },
+        "hold": {
+          "PD": {
+            "correct": 0.5781629431266782,
+            "zero": 0.5781606029202119,
+            "shuffled": 0.5781629329243346
+          },
+          "shuffled_prediction_rmse": 2.5164456474158214e-06,
+          "correct_minus_shuffled": 1.0202343525556046e-08,
+          "correct_minus_zero": 2.340206466278083e-06
+        }
+      },
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.9004336654610213,
+        "ridge_penalty": 0.02956623440002231,
+        "fivefold_fit_mse": 0.9559549707901717,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 24.917682925995916,
+        "normal_equation_max_error": 3.469446951953614e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    },
+    {
+      "epoch": 17,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017610839040089758,
+        "retrieval_correlation_raw": 0.330702632519442,
+        "retrieval_correlation_weighted": 0.06614052753610969,
+        "alignment_raw": 0.23614904177965781,
+        "alignment_weighted": 0.23614904177965781,
+        "reconstruction_raw": 0.9002972356163501,
+        "reconstruction_weighted": 0.09002972356163501,
+        "decoder_ridge_raw": 0.029613486355932032,
+        "decoder_ridge_weighted": 0.0029613486355932034,
+        "metric_regularization": 6.621271328420229e-05,
+        "text_regularization": 0.0,
+        "total": 0.41295769463035936
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01729377545416355,
+        "retrieval_correlation_raw": 0.326580286026001,
+        "retrieval_correlation_weighted": 0.06531605869531631,
+        "alignment_raw": 0.232529878616333,
+        "alignment_weighted": 0.232529878616333,
+        "reconstruction_raw": 0.9000803508029019,
+        "reconstruction_weighted": 0.0900080350802902,
+        "decoder_ridge_raw": 0.029678847555677935,
+        "decoder_ridge_weighted": 0.0029678847555677937,
+        "metric_regularization": 6.690777081530541e-05,
+        "text_regularization": 0.0,
+        "total": 0.4081825369527861
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.1441525445611503e-05,
+          "alignment": 9.440662779248055e-05,
+          "reconstruction": 7.135109629047491e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.8170311106695337e-06,
+          "alignment": 2.112688951530388e-05,
+          "reconstruction": 1.5247013186166736e-07
+        },
+        "text_parameter_norm": 5.151660730757708,
+        "temperature": 0.11389897763729095,
+        "metric_gram_penalty": 6.690777081530541e-05,
+        "matrix_identity_distance": 0.17746420204639435,
+        "singular_min": 0.9293204200541784,
+        "singular_max": 1.0805644217156924,
+        "masked_effective_donors": 222.37249755859375,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0009389996412210166,
+            "effective_neighbors": 3.994392156600952,
+            "maximum_weight": 0.3034689724445343,
+            "total_variation_from_prior": 0.014901953749358654,
+            "shuffled_text_weight_mae": 0.0010538952192291617,
+            "zero_text_weight_mae": 0.0019668699242174625,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0009805838344618678,
+            "effective_neighbors": 3.9950919151306152,
+            "maximum_weight": 0.31876394152641296,
+            "total_variation_from_prior": 0.01484877523034811,
+            "shuffled_text_weight_mae": 0.000988830579444766,
+            "zero_text_weight_mae": 0.0019660121761262417,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.29052358865737915,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 18,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01768614466092598,
+        "retrieval_correlation_raw": 0.32953588070364875,
+        "retrieval_correlation_weighted": 0.0659071780119898,
+        "alignment_raw": 0.23327773951448255,
+        "alignment_weighted": 0.23327773951448255,
+        "reconstruction_raw": 0.8999410511366753,
+        "reconstruction_weighted": 0.08999410511366754,
+        "decoder_ridge_raw": 0.02971114647438163,
+        "decoder_ridge_weighted": 0.002971114647438163,
+        "metric_regularization": 6.742529953893088e-05,
+        "text_regularization": 0.0,
+        "total": 0.40990371033466516
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017265373840928078,
+        "retrieval_correlation_raw": 0.32602882385253906,
+        "retrieval_correlation_weighted": 0.06520576775074005,
+        "alignment_raw": 0.23035311698913574,
+        "alignment_weighted": 0.23035311698913574,
+        "reconstruction_raw": 0.8997853822361813,
+        "reconstruction_weighted": 0.08997853822361813,
+        "decoder_ridge_raw": 0.02974222076658639,
+        "decoder_ridge_weighted": 0.0029742220766586394,
+        "metric_regularization": 6.815141387050971e-05,
+        "text_regularization": 0.0,
+        "total": 0.40584516747915556
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.1534408467275508e-05,
+          "alignment": 0.00010053836040000069,
+          "reconstruction": 7.098049862314159e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.8633760569906486e-06,
+          "alignment": 2.2118772409029075e-05,
+          "reconstruction": 1.5447617944801343e-07
+        },
+        "text_parameter_norm": 5.159008507792361,
+        "temperature": 0.11388660222291946,
+        "metric_gram_penalty": 6.815141387050971e-05,
+        "matrix_identity_distance": 0.17901146411895752,
+        "singular_min": 0.9293834077172632,
+        "singular_max": 1.081782214136741,
+        "masked_effective_donors": 222.55511474609375,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0009666570695117116,
+            "effective_neighbors": 3.9942779541015625,
+            "maximum_weight": 0.3038148283958435,
+            "total_variation_from_prior": 0.015118353068828583,
+            "shuffled_text_weight_mae": 0.0010677877580747008,
+            "zero_text_weight_mae": 0.001995554892346263,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0010109562426805496,
+            "effective_neighbors": 3.9949729442596436,
+            "maximum_weight": 0.3198072016239166,
+            "total_variation_from_prior": 0.01507772970944643,
+            "shuffled_text_weight_mae": 0.0010031519923359156,
+            "zero_text_weight_mae": 0.00199801754206419,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2797495511670907,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 19,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017394435098923394,
+        "retrieval_correlation_raw": 0.3277664008304299,
+        "retrieval_correlation_weighted": 0.06555328187653461,
+        "alignment_raw": 0.2311153466582883,
+        "alignment_weighted": 0.2311153466582883,
+        "reconstruction_raw": 0.8996908295537217,
+        "reconstruction_weighted": 0.08996908295537216,
+        "decoder_ridge_raw": 0.02976118552862821,
+        "decoder_ridge_weighted": 0.0029761185528628213,
+        "metric_regularization": 6.87102534215618e-05,
+        "text_regularization": 0.0,
+        "total": 0.40707697086446476
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017238490283489227,
+        "retrieval_correlation_raw": 0.3255494236946106,
+        "retrieval_correlation_weighted": 0.06510988622903824,
+        "alignment_raw": 0.22836828231811523,
+        "alignment_weighted": 0.22836828231811523,
+        "reconstruction_raw": 0.8995206578489474,
+        "reconstruction_weighted": 0.08995206578489474,
+        "decoder_ridge_raw": 0.029808182680517003,
+        "decoder_ridge_weighted": 0.0029808182680517003,
+        "metric_regularization": 6.946944631636143e-05,
+        "text_regularization": 0.0,
+        "total": 0.40371901209707484
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.2110835396472563e-05,
+          "alignment": 0.00010619826807839525,
+          "reconstruction": 6.988050689182516e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.9636358433208955e-06,
+          "alignment": 2.32138164233692e-05,
+          "reconstruction": 1.5492929846272652e-07
+        },
+        "text_parameter_norm": 5.166065817230362,
+        "temperature": 0.1138729378581047,
+        "metric_gram_penalty": 6.946944631636143e-05,
+        "matrix_identity_distance": 0.18064242601394653,
+        "singular_min": 0.9292868393761762,
+        "singular_max": 1.0830495497115458,
+        "masked_effective_donors": 222.41879272460938,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0009944431949406862,
+            "effective_neighbors": 3.994163751602173,
+            "maximum_weight": 0.3039598762989044,
+            "total_variation_from_prior": 0.015333535149693489,
+            "shuffled_text_weight_mae": 0.0010812219697982073,
+            "zero_text_weight_mae": 0.0020231655798852444,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0010408265516161919,
+            "effective_neighbors": 3.9948534965515137,
+            "maximum_weight": 0.3210504353046417,
+            "total_variation_from_prior": 0.015295159071683884,
+            "shuffled_text_weight_mae": 0.0010161245008930564,
+            "zero_text_weight_mae": 0.002026402158662677,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.28860993310809135,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 20,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017478247318670058,
+        "retrieval_correlation_raw": 0.3282563170938953,
+        "retrieval_correlation_weighted": 0.06565126601786737,
+        "alignment_raw": 0.22944168950096241,
+        "alignment_weighted": 0.22944168950096241,
+        "reconstruction_raw": 0.8993692800875,
+        "reconstruction_weighted": 0.08993692800874999,
+        "decoder_ridge_raw": 0.029857328593578227,
+        "decoder_ridge_weighted": 0.002985732859357823,
+        "metric_regularization": 7.005172680527267e-05,
+        "text_regularization": 0.0,
+        "total": 0.40556391257765756
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.0172317773103714,
+        "retrieval_correlation_raw": 0.32520562410354614,
+        "retrieval_correlation_weighted": 0.06504112482070923,
+        "alignment_raw": 0.22639745473861694,
+        "alignment_weighted": 0.22639745473861694,
+        "reconstruction_raw": 0.8991476728515893,
+        "reconstruction_weighted": 0.08991476728515893,
+        "decoder_ridge_raw": 0.02993120877769575,
+        "decoder_ridge_weighted": 0.002993120877769575,
+        "metric_regularization": 7.083141099428758e-05,
+        "text_regularization": 0.0,
+        "total": 0.4016490702517804
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.1899153662921118e-05,
+          "alignment": 0.00011031585940676174,
+          "reconstruction": 7.057715586492823e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 2.9421162622369876e-06,
+          "alignment": 2.36188610870165e-05,
+          "reconstruction": 1.5675146925399647e-07
+        },
+        "text_parameter_norm": 5.175155783234262,
+        "temperature": 0.11385958641767502,
+        "metric_gram_penalty": 7.083141099428758e-05,
+        "matrix_identity_distance": 0.18231704831123352,
+        "singular_min": 0.9291259659672552,
+        "singular_max": 1.0842299068251993,
+        "masked_effective_donors": 222.0889892578125,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0010277122491970658,
+            "effective_neighbors": 3.994025945663452,
+            "maximum_weight": 0.3041670322418213,
+            "total_variation_from_prior": 0.015592135488986969,
+            "shuffled_text_weight_mae": 0.0010965898400172591,
+            "zero_text_weight_mae": 0.0020550107583403587,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0010759064462035894,
+            "effective_neighbors": 3.9947121143341064,
+            "maximum_weight": 0.32246363162994385,
+            "total_variation_from_prior": 0.015547612681984901,
+            "shuffled_text_weight_mae": 0.0010306891053915024,
+            "zero_text_weight_mae": 0.0020586734171956778,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2874685140947501,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 21,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017559213619927218,
+        "retrieval_correlation_raw": 0.3287815287886755,
+        "retrieval_correlation_weighted": 0.06575630762899515,
+        "alignment_raw": 0.2278499362263215,
+        "alignment_weighted": 0.2278499362263215,
+        "reconstruction_raw": 0.8990351086861134,
+        "reconstruction_weighted": 0.08990351086861134,
+        "decoder_ridge_raw": 0.029954055611398203,
+        "decoder_ridge_weighted": 0.0029954055611398204,
+        "metric_regularization": 7.139006614289882e-05,
+        "text_regularization": 0.0,
+        "total": 0.40413576009491364
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.01720527932047844,
+        "retrieval_correlation_raw": 0.32473188638687134,
+        "retrieval_correlation_weighted": 0.06494637578725815,
+        "alignment_raw": 0.2245590090751648,
+        "alignment_weighted": 0.2245590090751648,
+        "reconstruction_raw": 0.8988507659380116,
+        "reconstruction_weighted": 0.08988507659380117,
+        "decoder_ridge_raw": 0.03000607459382611,
+        "decoder_ridge_weighted": 0.003000607459382611,
+        "metric_regularization": 7.217367237899452e-05,
+        "text_regularization": 0.0,
+        "total": 0.39966852573561784
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.2264439778825801e-05,
+          "alignment": 0.00011464780084359663,
+          "reconstruction": 7.237665946326385e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.008517033400336e-06,
+          "alignment": 2.4379893611645443e-05,
+          "reconstruction": 1.5833327971038305e-07
+        },
+        "text_parameter_norm": 5.183730663339844,
+        "temperature": 0.11384668946266174,
+        "metric_gram_penalty": 7.217367237899452e-05,
+        "matrix_identity_distance": 0.18395507335662842,
+        "singular_min": 0.9289565723923233,
+        "singular_max": 1.0853626949491344,
+        "masked_effective_donors": 222.09286499023438,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0010582092218101025,
+            "effective_neighbors": 3.993905544281006,
+            "maximum_weight": 0.304182767868042,
+            "total_variation_from_prior": 0.015815505757927895,
+            "shuffled_text_weight_mae": 0.0011119003174826503,
+            "zero_text_weight_mae": 0.0020842377562075853,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0011093012290075421,
+            "effective_neighbors": 3.994579792022705,
+            "maximum_weight": 0.32392212748527527,
+            "total_variation_from_prior": 0.01577390916645527,
+            "shuffled_text_weight_mae": 0.0010451693087816238,
+            "zero_text_weight_mae": 0.002088984940201044,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.29538730531930923,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 22,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01743438847939932,
+        "retrieval_correlation_raw": 0.3289648453171803,
+        "retrieval_correlation_weighted": 0.06579297038021001,
+        "alignment_raw": 0.22570616691866036,
+        "alignment_weighted": 0.22570616691866036,
+        "reconstruction_raw": 0.8986527486816601,
+        "reconstruction_weighted": 0.08986527486816606,
+        "decoder_ridge_raw": 0.03008041036677591,
+        "decoder_ridge_weighted": 0.0030080410366775923,
+        "metric_regularization": 7.277884885846437e-05,
+        "text_regularization": 0.0,
+        "total": 0.4018796261784972
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017177743837237358,
+        "retrieval_correlation_raw": 0.32440435886383057,
+        "retrieval_correlation_weighted": 0.06488087028265,
+        "alignment_raw": 0.22283542156219482,
+        "alignment_weighted": 0.22283542156219482,
+        "reconstruction_raw": 0.8984067981803501,
+        "reconstruction_weighted": 0.08984067981803501,
+        "decoder_ridge_raw": 0.03016539467125223,
+        "decoder_ridge_weighted": 0.003016539467125223,
+        "metric_regularization": 7.358539733104408e-05,
+        "text_regularization": 0.0,
+        "total": 0.39782483131328217
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.2255069396088521e-05,
+          "alignment": 0.00011651111643051177,
+          "reconstruction": 7.425005993687485e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.0341697646351787e-06,
+          "alignment": 2.477237939435662e-05,
+          "reconstruction": 1.5835697168641858e-07
+        },
+        "text_parameter_norm": 5.191484655932001,
+        "temperature": 0.11383436620235443,
+        "metric_gram_penalty": 7.358539733104408e-05,
+        "matrix_identity_distance": 0.1856548935174942,
+        "singular_min": 0.9288220195142871,
+        "singular_max": 1.086555075967016,
+        "masked_effective_donors": 222.33059692382812,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0010857905726879835,
+            "effective_neighbors": 3.9937942028045654,
+            "maximum_weight": 0.3042603135108948,
+            "total_variation_from_prior": 0.01601327396929264,
+            "shuffled_text_weight_mae": 0.0011253553675487638,
+            "zero_text_weight_mae": 0.002110788831487298,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0011390644358471036,
+            "effective_neighbors": 3.9944615364074707,
+            "maximum_weight": 0.32512956857681274,
+            "total_variation_from_prior": 0.015972889959812164,
+            "shuffled_text_weight_mae": 0.0010576978093013167,
+            "zero_text_weight_mae": 0.002116014249622822,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2960532195866108,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 23,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017422634513021434,
+        "retrieval_correlation_raw": 0.3275406294213197,
+        "retrieval_correlation_weighted": 0.06550812761194237,
+        "alignment_raw": 0.22423959622119136,
+        "alignment_weighted": 0.22423959622119136,
+        "reconstruction_raw": 0.8982517028664989,
+        "reconstruction_weighted": 0.08982517028664988,
+        "decoder_ridge_raw": 0.030218222253339335,
+        "decoder_ridge_weighted": 0.003021822225333934,
+        "metric_regularization": 7.418454193967618e-05,
+        "text_regularization": 0.0,
+        "total": 0.4000915384141504
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017156431451439857,
+        "retrieval_correlation_raw": 0.3239961266517639,
+        "retrieval_correlation_weighted": 0.0647992268204689,
+        "alignment_raw": 0.2210395336151123,
+        "alignment_weighted": 0.2210395336151123,
+        "reconstruction_raw": 0.8980661752263999,
+        "reconstruction_weighted": 0.08980661752263999,
+        "decoder_ridge_raw": 0.030273733759751516,
+        "decoder_ridge_weighted": 0.003027373375975152,
+        "metric_regularization": 7.498806371586397e-05,
+        "text_regularization": 0.0,
+        "total": 0.3959041784672797
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.2928550208582482e-05,
+          "alignment": 0.00012226081826461463,
+          "reconstruction": 7.258876433050087e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.1617763603534048e-06,
+          "alignment": 2.573876477402888e-05,
+          "reconstruction": 1.6231771665319823e-07
+        },
+        "text_parameter_norm": 5.199689037052929,
+        "temperature": 0.11382120847702026,
+        "metric_gram_penalty": 7.498806371586397e-05,
+        "matrix_identity_distance": 0.18732453882694244,
+        "singular_min": 0.928714302361535,
+        "singular_max": 1.0878340939277829,
+        "masked_effective_donors": 222.46444702148438,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0011187632335349917,
+            "effective_neighbors": 3.9936602115631104,
+            "maximum_weight": 0.3048396408557892,
+            "total_variation_from_prior": 0.016253706067800522,
+            "shuffled_text_weight_mae": 0.00114061392378062,
+            "zero_text_weight_mae": 0.0021418295800685883,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.00117389892693609,
+            "effective_neighbors": 3.9943199157714844,
+            "maximum_weight": 0.32653284072875977,
+            "total_variation_from_prior": 0.016216367483139038,
+            "shuffled_text_weight_mae": 0.0010717909317463636,
+            "zero_text_weight_mae": 0.002147246152162552,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.297406488408645,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 24,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017388338362765463,
+        "retrieval_correlation_raw": 0.32653391315290453,
+        "retrieval_correlation_weighted": 0.06530678476916382,
+        "alignment_raw": 0.2221873532497724,
+        "alignment_weighted": 0.2221873532497724,
+        "reconstruction_raw": 0.8979612782454617,
+        "reconstruction_weighted": 0.08979612782454618,
+        "decoder_ridge_raw": 0.03030378864534663,
+        "decoder_ridge_weighted": 0.003030378864534663,
+        "metric_regularization": 7.559035329216538e-05,
+        "text_regularization": 0.0,
+        "total": 0.3977845656213979
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017132924869656563,
+        "retrieval_correlation_raw": 0.3235219717025757,
+        "retrieval_correlation_weighted": 0.06470439583063126,
+        "alignment_raw": 0.21934884786605835,
+        "alignment_weighted": 0.21934884786605835,
+        "reconstruction_raw": 0.897777378831119,
+        "reconstruction_weighted": 0.0897777378831119,
+        "decoder_ridge_raw": 0.030362282845405545,
+        "decoder_ridge_weighted": 0.0030362282845405545,
+        "metric_regularization": 7.641429692739621e-05,
+        "text_regularization": 0.0,
+        "total": 0.39407655347653614
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.2316519290409615e-05,
+          "alignment": 0.00012238564652952236,
+          "reconstruction": 7.206254502968826e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.128245707312427e-06,
+          "alignment": 2.5891800986736028e-05,
+          "reconstruction": 1.6567456653993133e-07
+        },
+        "text_parameter_norm": 5.208157110729816,
+        "temperature": 0.11380825936794281,
+        "metric_gram_penalty": 7.641429692739621e-05,
+        "matrix_identity_distance": 0.18900512158870697,
+        "singular_min": 0.9286368819273213,
+        "singular_max": 1.0890031938926266,
+        "masked_effective_donors": 222.22486877441406,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0011580269783735275,
+            "effective_neighbors": 3.9934983253479004,
+            "maximum_weight": 0.30579325556755066,
+            "total_variation_from_prior": 0.016528736799955368,
+            "shuffled_text_weight_mae": 0.001157435355708003,
+            "zero_text_weight_mae": 0.0021767776925116777,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.001215841737575829,
+            "effective_neighbors": 3.994149684906006,
+            "maximum_weight": 0.328029066324234,
+            "total_variation_from_prior": 0.016491098329424858,
+            "shuffled_text_weight_mae": 0.0010881514754146338,
+            "zero_text_weight_mae": 0.0021823588758707047,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.2920757047832012,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 25,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017488646443043043,
+        "retrieval_correlation_raw": 0.3262169095044714,
+        "retrieval_correlation_weighted": 0.06524338378207452,
+        "alignment_raw": 0.22061344452813195,
+        "alignment_weighted": 0.22061344452813195,
+        "reconstruction_raw": 0.8976014073533367,
+        "reconstruction_weighted": 0.08976014073533367,
+        "decoder_ridge_raw": 0.03042915422612419,
+        "decoder_ridge_weighted": 0.003042915422612419,
+        "metric_regularization": 7.700935020948517e-05,
+        "text_regularization": 0.0,
+        "total": 0.39622553687513257
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017115095630288124,
+        "retrieval_correlation_raw": 0.32316696643829346,
+        "retrieval_correlation_weighted": 0.06463339179754257,
+        "alignment_raw": 0.21759533882141113,
+        "alignment_weighted": 0.21759533882141113,
+        "reconstruction_raw": 0.8973922603220633,
+        "reconstruction_weighted": 0.08973922603220634,
+        "decoder_ridge_raw": 0.03050194900536401,
+        "decoder_ridge_weighted": 0.003050194900536401,
+        "metric_regularization": 7.782903412589803e-05,
+        "text_regularization": 0.0,
+        "total": 0.39221108898541607
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.3503558726878804e-05,
+          "alignment": 0.000127192135768857,
+          "reconstruction": 7.36152791544844e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.296896909976654e-06,
+          "alignment": 2.6428189256457977e-05,
+          "reconstruction": 1.691999286716626e-07
+        },
+        "text_parameter_norm": 5.2159136299737625,
+        "temperature": 0.1137956902384758,
+        "metric_gram_penalty": 7.782903412589803e-05,
+        "matrix_identity_distance": 0.19065283238887787,
+        "singular_min": 0.9285590319350924,
+        "singular_max": 1.0902471155086706,
+        "masked_effective_donors": 222.72793579101562,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0011907030129805207,
+            "effective_neighbors": 3.993363618850708,
+            "maximum_weight": 0.30654609203338623,
+            "total_variation_from_prior": 0.016760123893618584,
+            "shuffled_text_weight_mae": 0.0011721686460077763,
+            "zero_text_weight_mae": 0.0022071730345487595,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.001250402769073844,
+            "effective_neighbors": 3.994009017944336,
+            "maximum_weight": 0.3292234241962433,
+            "total_variation_from_prior": 0.016725093126296997,
+            "shuffled_text_weight_mae": 0.0011021042009815574,
+            "zero_text_weight_mae": 0.0022129537537693977,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.293451189994812,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 26,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017264545882759014,
+        "retrieval_correlation_raw": 0.3252162244575543,
+        "retrieval_correlation_weighted": 0.06504324574046981,
+        "alignment_raw": 0.21875677283359893,
+        "alignment_weighted": 0.21875677283359893,
+        "reconstruction_raw": 0.897313543621588,
+        "reconstruction_weighted": 0.0897313543621588,
+        "decoder_ridge_raw": 0.030511568919391968,
+        "decoder_ridge_weighted": 0.0030511568919391963,
+        "metric_regularization": 7.844968216696698e-05,
+        "text_regularization": 0.0,
+        "total": 0.3939255282831418
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017094308510422707,
+        "retrieval_correlation_raw": 0.32275837659835815,
+        "retrieval_correlation_weighted": 0.06455167382955551,
+        "alignment_raw": 0.21585029363632202,
+        "alignment_weighted": 0.21585029363632202,
+        "reconstruction_raw": 0.8971725267339289,
+        "reconstruction_weighted": 0.0897172526733929,
+        "decoder_ridge_raw": 0.030546844716199208,
+        "decoder_ridge_weighted": 0.003054684471619921,
+        "metric_regularization": 7.929911225801334e-05,
+        "text_regularization": 0.0,
+        "total": 0.39034750033738036
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.357604177025678e-05,
+          "alignment": 0.0001333864087423084,
+          "reconstruction": 7.088162258884336e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.352079522918648e-06,
+          "alignment": 2.7775706507428937e-05,
+          "reconstruction": 1.702634974798332e-07
+        },
+        "text_parameter_norm": 5.22230803385223,
+        "temperature": 0.11378265172243118,
+        "metric_gram_penalty": 7.929911225801334e-05,
+        "matrix_identity_distance": 0.19235241413116455,
+        "singular_min": 0.9284215929798186,
+        "singular_max": 1.0914640751560303,
+        "masked_effective_donors": 222.33099365234375,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0012184306979179382,
+            "effective_neighbors": 3.9932496547698975,
+            "maximum_weight": 0.30721092224121094,
+            "total_variation_from_prior": 0.016949865967035294,
+            "shuffled_text_weight_mae": 0.0011847774730995297,
+            "zero_text_weight_mae": 0.0022319816052913666,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0012793280184268951,
+            "effective_neighbors": 3.9938926696777344,
+            "maximum_weight": 0.3301527202129364,
+            "total_variation_from_prior": 0.01691845804452896,
+            "shuffled_text_weight_mae": 0.0011138493428006768,
+            "zero_text_weight_mae": 0.002238284097984433,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.3033336227138837,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 27,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017341359778220575,
+        "retrieval_correlation_raw": 0.3256551466709931,
+        "retrieval_correlation_weighted": 0.06513103066350333,
+        "alignment_raw": 0.21695535435238833,
+        "alignment_weighted": 0.21695535435238833,
+        "reconstruction_raw": 0.8970589313484342,
+        "reconstruction_weighted": 0.08970589313484344,
+        "decoder_ridge_raw": 0.03059122877661284,
+        "decoder_ridge_weighted": 0.003059122877661284,
+        "metric_regularization": 7.995691452539717e-05,
+        "text_regularization": 0.0,
+        "total": 0.3922727212396822
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017079494893550873,
+        "retrieval_correlation_raw": 0.32242029905319214,
+        "retrieval_correlation_weighted": 0.06448405981063843,
+        "alignment_raw": 0.2141435146331787,
+        "alignment_weighted": 0.2141435146331787,
+        "reconstruction_raw": 0.89685915911436,
+        "reconstruction_weighted": 0.089685915911436,
+        "decoder_ridge_raw": 0.03066964750374218,
+        "decoder_ridge_weighted": 0.003066964750374218,
+        "metric_regularization": 8.084865839919075e-05,
+        "text_regularization": 0.0,
+        "total": 0.3885408111503966
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.4005467558183255e-05,
+          "alignment": 0.0001358169923537926,
+          "reconstruction": 7.345573580885082e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.407174619853792e-06,
+          "alignment": 2.7652656994937222e-05,
+          "reconstruction": 1.7037491724536727e-07
+        },
+        "text_parameter_norm": 5.229596427783261,
+        "temperature": 0.11376933008432388,
+        "metric_gram_penalty": 8.084865839919075e-05,
+        "matrix_identity_distance": 0.1941250115633011,
+        "singular_min": 0.9282598569210029,
+        "singular_max": 1.0927544984086668,
+        "masked_effective_donors": 222.33348083496094,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.001245014020241797,
+            "effective_neighbors": 3.9931421279907227,
+            "maximum_weight": 0.30794036388397217,
+            "total_variation_from_prior": 0.01712825335562229,
+            "shuffled_text_weight_mae": 0.0011980675626546144,
+            "zero_text_weight_mae": 0.0022573580499738455,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0013056079624220729,
+            "effective_neighbors": 3.9937877655029297,
+            "maximum_weight": 0.3312545716762543,
+            "total_variation_from_prior": 0.017089106142520905,
+            "shuffled_text_weight_mae": 0.00112539017572999,
+            "zero_text_weight_mae": 0.0022626970894634724,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.3006388408442338,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 28,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01720089706857888,
+        "retrieval_correlation_raw": 0.32493191489658746,
+        "retrieval_correlation_weighted": 0.06498638440260289,
+        "alignment_raw": 0.21579719078482326,
+        "alignment_weighted": 0.21579719078482326,
+        "reconstruction_raw": 0.8967141086323749,
+        "reconstruction_weighted": 0.08967141086323747,
+        "decoder_ridge_raw": 0.030709980120329668,
+        "decoder_ridge_weighted": 0.0030709980120329663,
+        "metric_regularization": 8.14848433223164e-05,
+        "text_regularization": 0.0,
+        "total": 0.39080836182672585
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017060423269867897,
+        "retrieval_correlation_raw": 0.32208073139190674,
+        "retrieval_correlation_weighted": 0.06441614776849747,
+        "alignment_raw": 0.2125638723373413,
+        "alignment_weighted": 0.2125638723373413,
+        "reconstruction_raw": 0.8964932139191106,
+        "reconstruction_weighted": 0.08964932139191106,
+        "decoder_ridge_raw": 0.030776500150869492,
+        "decoder_ridge_weighted": 0.0030776500150869494,
+        "metric_regularization": 8.236067515099421e-05,
+        "text_regularization": 0.0,
+        "total": 0.38684978653913915
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.36585672570953e-05,
+          "alignment": 0.00014280300174919277,
+          "reconstruction": 7.335759160273697e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.3739648521061982e-06,
+          "alignment": 2.8657253681470704e-05,
+          "reconstruction": 1.7526955935635562e-07
+        },
+        "text_parameter_norm": 5.236944049266628,
+        "temperature": 0.11375598609447479,
+        "metric_gram_penalty": 8.236067515099421e-05,
+        "matrix_identity_distance": 0.19583266973495483,
+        "singular_min": 0.9281470310872459,
+        "singular_max": 1.0939973280242656,
+        "masked_effective_donors": 222.11900329589844,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.001275335904210806,
+            "effective_neighbors": 3.9930169582366943,
+            "maximum_weight": 0.3087623119354248,
+            "total_variation_from_prior": 0.017332512885332108,
+            "shuffled_text_weight_mae": 0.0012127277441322803,
+            "zero_text_weight_mae": 0.0022854262497276068,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0013374155387282372,
+            "effective_neighbors": 3.9936585426330566,
+            "maximum_weight": 0.33242565393447876,
+            "total_variation_from_prior": 0.01729964092373848,
+            "shuffled_text_weight_mae": 0.0011382215889170766,
+            "zero_text_weight_mae": 0.002290888922289014,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.3011472597718239,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 29,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.017129319215476637,
+        "retrieval_correlation_raw": 0.32380085498533134,
+        "retrieval_correlation_weighted": 0.06476017157139273,
+        "alignment_raw": 0.21353227409684916,
+        "alignment_weighted": 0.21353227409684916,
+        "reconstruction_raw": 0.8963707409608407,
+        "reconstruction_weighted": 0.08963707409608405,
+        "decoder_ridge_raw": 0.03080495477400908,
+        "decoder_ridge_weighted": 0.003080495477400909,
+        "metric_regularization": 8.300862405347993e-05,
+        "text_regularization": 0.0,
+        "total": 0.3882223385274967
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.017042554914951324,
+        "retrieval_correlation_raw": 0.32172346115112305,
+        "retrieval_correlation_weighted": 0.06434469670057297,
+        "alignment_raw": 0.2108827829360962,
+        "alignment_weighted": 0.2108827829360962,
+        "reconstruction_raw": 0.8961859243131872,
+        "reconstruction_weighted": 0.08961859243131873,
+        "decoder_ridge_raw": 0.03085769032083351,
+        "decoder_ridge_weighted": 0.003085769032083351,
+        "metric_regularization": 8.388778223888949e-05,
+        "text_regularization": 0.0,
+        "total": 0.38505828955254395
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.4724355227975805e-05,
+          "alignment": 0.00014625587407790026,
+          "reconstruction": 7.140752052838543e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.5334621497826978e-06,
+          "alignment": 2.9065959191952378e-05,
+          "reconstruction": 1.774954599640975e-07
+        },
+        "text_parameter_norm": 5.2441959143766175,
+        "temperature": 0.11374269425868988,
+        "metric_gram_penalty": 8.388778223888949e-05,
+        "matrix_identity_distance": 0.1975409835577011,
+        "singular_min": 0.9280695047453196,
+        "singular_max": 1.095246574895957,
+        "masked_effective_donors": 222.2421875,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.00130676687695086,
+            "effective_neighbors": 3.9928901195526123,
+            "maximum_weight": 0.30962008237838745,
+            "total_variation_from_prior": 0.017538972198963165,
+            "shuffled_text_weight_mae": 0.0012272626627236605,
+            "zero_text_weight_mae": 0.0023133764043450356,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.001369896694086492,
+            "effective_neighbors": 3.993528366088867,
+            "maximum_weight": 0.33363813161849976,
+            "total_variation_from_prior": 0.017511431127786636,
+            "shuffled_text_weight_mae": 0.0011511585908010602,
+            "zero_text_weight_mae": 0.002318676793947816,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.318518220136563,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 30,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01726865809027056,
+        "retrieval_correlation_raw": 0.3241599147438418,
+        "retrieval_correlation_weighted": 0.06483198448587484,
+        "alignment_raw": 0.2123220997334529,
+        "alignment_weighted": 0.2123220997334529,
+        "reconstruction_raw": 0.8960616167431347,
+        "reconstruction_weighted": 0.08960616167431347,
+        "decoder_ridge_raw": 0.030894926936978546,
+        "decoder_ridge_weighted": 0.0030894926936978545,
+        "metric_regularization": 8.45245124203412e-05,
+        "text_regularization": 0.0,
+        "total": 0.3872029240535655
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.0170251727104187,
+        "retrieval_correlation_raw": 0.32133013010025024,
+        "retrieval_correlation_weighted": 0.06426602602005005,
+        "alignment_raw": 0.20945197343826294,
+        "alignment_weighted": 0.20945197343826294,
+        "reconstruction_raw": 0.8958486212535859,
+        "reconstruction_weighted": 0.0895848621253586,
+        "decoder_ridge_raw": 0.03096907741761686,
+        "decoder_ridge_weighted": 0.0030969077417616862,
+        "metric_regularization": 8.539934788132086e-05,
+        "text_regularization": 0.0,
+        "total": 0.3835103554918151
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.5049360095397012e-05,
+          "alignment": 0.00015180684543298392,
+          "reconstruction": 7.199755766966291e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.615764753465275e-06,
+          "alignment": 2.9827014558540436e-05,
+          "reconstruction": 1.7935439953019892e-07
+        },
+        "text_parameter_norm": 5.25296796624129,
+        "temperature": 0.11373016238212585,
+        "metric_gram_penalty": 8.539934788132086e-05,
+        "matrix_identity_distance": 0.19921287894248962,
+        "singular_min": 0.9280990991407109,
+        "singular_max": 1.0963885654072243,
+        "masked_effective_donors": 222.39559936523438,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.0013422915944829583,
+            "effective_neighbors": 3.9927444458007812,
+            "maximum_weight": 0.3103719651699066,
+            "total_variation_from_prior": 0.017768364399671555,
+            "shuffled_text_weight_mae": 0.0012423978187143803,
+            "zero_text_weight_mae": 0.002344303298741579,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0014048096491023898,
+            "effective_neighbors": 3.993387222290039,
+            "maximum_weight": 0.33503568172454834,
+            "total_variation_from_prior": 0.017737943679094315,
+            "shuffled_text_weight_mae": 0.0011649876832962036,
+            "zero_text_weight_mae": 0.0023487871512770653,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.31019659837086994,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 31,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01726116701835256,
+        "retrieval_correlation_raw": 0.32389009537693497,
+        "retrieval_correlation_weighted": 0.06477802047883204,
+        "alignment_raw": 0.21038194724372325,
+        "alignment_weighted": 0.21038194724372325,
+        "reconstruction_raw": 0.8956432889802355,
+        "reconstruction_weighted": 0.08956432889802353,
+        "decoder_ridge_raw": 0.031054574948929728,
+        "decoder_ridge_weighted": 0.003105457494892973,
+        "metric_regularization": 8.604655638501113e-05,
+        "text_regularization": 0.0,
+        "total": 0.38517696646115385
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.0170062854886055,
+        "retrieval_correlation_raw": 0.32102423906326294,
+        "retrieval_correlation_weighted": 0.06420484930276871,
+        "alignment_raw": 0.20790594816207886,
+        "alignment_weighted": 0.20790594816207886,
+        "reconstruction_raw": 0.8954247439121754,
+        "reconstruction_weighted": 0.08954247439121754,
+        "decoder_ridge_raw": 0.031123816742101913,
+        "decoder_ridge_weighted": 0.0031123816742101916,
+        "metric_regularization": 8.693837298778817e-05,
+        "text_regularization": 0.0,
+        "total": 0.3818588872944469
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.4094838211899498e-05,
+          "alignment": 0.00014580927605782956,
+          "reconstruction": 7.337499123395002e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.4871350120226683e-06,
+          "alignment": 2.9077712797451058e-05,
+          "reconstruction": 1.8121590187058553e-07
+        },
+        "text_parameter_norm": 5.260405305025528,
+        "temperature": 0.11371739208698273,
+        "metric_gram_penalty": 8.693837298778817e-05,
+        "matrix_identity_distance": 0.2009027600288391,
+        "singular_min": 0.9280303659433722,
+        "singular_max": 1.0975495148042809,
+        "masked_effective_donors": 221.87020874023438,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.001378572080284357,
+            "effective_neighbors": 3.992600202560425,
+            "maximum_weight": 0.3108319938182831,
+            "total_variation_from_prior": 0.01800260879099369,
+            "shuffled_text_weight_mae": 0.001257373602129519,
+            "zero_text_weight_mae": 0.0023758290335536003,
+            "mass_error": 1.7881393432617188e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.001441972330212593,
+            "effective_neighbors": 3.9932374954223633,
+            "maximum_weight": 0.3362278342247009,
+            "total_variation_from_prior": 0.017975572496652603,
+            "shuffled_text_weight_mae": 0.0011790425051003695,
+            "zero_text_weight_mae": 0.0023793349973857403,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.29747579991817474,
+      "clipped_minibatch_fraction": 0.0
+    },
+    {
+      "epoch": 32,
+      "lr": 0.0001,
+      "matrix_lr": 3e-06,
+      "temperature_lr": 1e-05,
+      "minibatch": {
+        "retrieval_coefficient": 0.01729127440076862,
+        "retrieval_correlation_raw": 0.3238618087334155,
+        "retrieval_correlation_weighted": 0.06477236240507007,
+        "alignment_raw": 0.209527096885355,
+        "alignment_weighted": 0.209527096885355,
+        "reconstruction_raw": 0.8953023946525793,
+        "reconstruction_weighted": 0.08953023946525794,
+        "decoder_ridge_raw": 0.031151030609891786,
+        "decoder_ridge_weighted": 0.0031151030609891796,
+        "metric_regularization": 8.756605900606087e-05,
+        "text_regularization": 0.0,
+        "total": 0.384323640355023
+      },
+      "full_fit": {
+        "retrieval_coefficient": 0.016972405835986137,
+        "retrieval_correlation_raw": 0.3205917477607727,
+        "retrieval_correlation_weighted": 0.06411834806203842,
+        "alignment_raw": 0.20627009868621826,
+        "alignment_weighted": 0.20627009868621826,
+        "reconstruction_raw": 0.8951407852027972,
+        "reconstruction_weighted": 0.08951407852027972,
+        "decoder_ridge_raw": 0.031191147559820043,
+        "decoder_ridge_weighted": 0.0031191147559820045,
+        "metric_regularization": 8.84555556694977e-05,
+        "text_regularization": 0.0,
+        "total": 0.3800824935654158
+      },
+      "text_and_metric": {
+        "text_gradient_norms": {
+          "response": 1.6195478227968344e-05,
+          "alignment": 0.00016025372039498402,
+          "reconstruction": 7.279026745779908e-07
+        },
+        "query_text_branch_gradient_norms": {
+          "response": 3.83028077724421e-06,
+          "alignment": 3.1327209852064437e-05,
+          "reconstruction": 1.8413479939334234e-07
+        },
+        "text_parameter_norm": 5.268270815466094,
+        "temperature": 0.11370384693145752,
+        "metric_gram_penalty": 8.84555556694977e-05,
+        "matrix_identity_distance": 0.20255349576473236,
+        "singular_min": 0.9279842694748768,
+        "singular_max": 1.0987122192874172,
+        "masked_effective_donors": 222.49066162109375,
+        "hidden_donor_weight_max": 0.0,
+        "routing": {
+          "root": {
+            "kl_from_prior": 0.001417186576873064,
+            "effective_neighbors": 3.9924471378326416,
+            "maximum_weight": 0.3116455376148224,
+            "total_variation_from_prior": 0.018243420869112015,
+            "shuffled_text_weight_mae": 0.0012730192393064499,
+            "zero_text_weight_mae": 0.002406264189630747,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          },
+          "child": {
+            "kl_from_prior": 0.0014799481723457575,
+            "effective_neighbors": 3.9930849075317383,
+            "maximum_weight": 0.33756211400032043,
+            "total_variation_from_prior": 0.01821187511086464,
+            "shuffled_text_weight_mae": 0.0011927310843020678,
+            "zero_text_weight_mae": 0.002408465603366494,
+            "mass_error": 1.1920928955078125e-07,
+            "zero_edge_violation": 0.0
+          }
+        }
+      },
+      "mean_preclip_global_gradient_norm": 0.30291793247063953,
+      "clipped_minibatch_fraction": 0.0,
+      "routing_counterfactual": {
+        "tune": {
+          "PD": {
+            "correct": 0.350063915175584,
+            "zero": 0.35005866589894813,
+            "shuffled": 0.3500619591871989
+          },
+          "shuffled_prediction_rmse": 5.797758603875991e-06,
+          "correct_minus_shuffled": 1.955988385093921e-06,
+          "correct_minus_zero": 5.249276635865829e-06
+        },
+        "hold": {
+          "PD": {
+            "correct": 0.5780035870671888,
+            "zero": 0.5779997360455802,
+            "shuffled": 0.5780038988480705
+          },
+          "shuffled_prediction_rmse": 3.411998932278948e-06,
+          "correct_minus_shuffled": -3.1178088166772255e-07,
+          "correct_minus_zero": 3.851021608602956e-06
+        }
+      },
+      "decoder_diagnostic": {
+        "optimal_fit_mse": 0.8951407852027972,
+        "ridge_penalty": 0.031191147559820043,
+        "fivefold_fit_mse": 0.9519264604392346,
+        "zero_predictor_mse": 1.0,
+        "decoder_weight_norm": 25.593243224652497,
+        "normal_equation_max_error": 4.163336342344337e-17,
+        "scope": "Readout-only FIT fivefold diagnostic; student embeddings and upstream processing were trained on all FIT. Not OOS model validation."
+      }
+    }
+  ]
+}

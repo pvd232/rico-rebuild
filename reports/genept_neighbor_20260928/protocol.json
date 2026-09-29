@@ -1,0 +1,137 @@
+{
+  "arms": {
+    "reference_t123460_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123460_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123460": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "reference_t123461_s123461": {
+      "variant": "reference",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "no_text_t123460_s123460": {
+      "variant": "no_text",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "no_text_t123460_s123461": {
+      "variant": "no_text",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "no_text_t123461_s123460": {
+      "variant": "no_text",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "no_text_t123461_s123461": {
+      "variant": "no_text",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "neighbor_t123460_s123460": {
+      "variant": "neighbor",
+      "teacher_seed": 123460,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "neighbor_t123460_s123461": {
+      "variant": "neighbor",
+      "teacher_seed": 123460,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    },
+    "neighbor_t123461_s123460": {
+      "variant": "neighbor",
+      "teacher_seed": 123461,
+      "student_seed": 123460,
+      "anchor_dims": 128
+    },
+    "neighbor_t123461_s123461": {
+      "variant": "neighbor",
+      "teacher_seed": 123461,
+      "student_seed": 123461,
+      "anchor_dims": 128
+    }
+  },
+  "expected_saved_checkpoints": 36,
+  "save_epochs": [
+    0,
+    16,
+    32
+  ],
+  "teacher_epochs": 15,
+  "student_epochs": 32,
+  "primary_endpoint": 32,
+  "secondary_endpoint": 16,
+  "variants": [
+    "reference",
+    "no_text",
+    "neighbor"
+  ],
+  "teacher_seeds": [
+    123460,
+    123461
+  ],
+  "teacher_anchor": "Full128 weight1 through5; fade to.1 at15; teacher frozen during student training",
+  "genept": "Same fixed FIT-PCA standardized GenePT64; zero for missing text; no pretrained predictor targets",
+  "paths": {
+    "reference": "Existing additive graph-node GenePT projection",
+    "no_text": "No text path",
+    "neighbor": "Root GenePT64 and candidate PPI112 through bias-free 32D nonlinear scorer; relative weights on original graph"
+  },
+  "replacement_contract": "No old graph text_projection in neighbor/no_text; neighbor text enters only the root-conditioned edge scorer",
+  "graph": {
+    "neighbors": 4,
+    "hops": 2,
+    "topology": "Original spectral PPI unchanged",
+    "node_structure": "Existing PPI112 row-L2 normalized",
+    "score": "v.T tanh(E e_j + T t_root)",
+    "normalization": "Prior-weighted exponential tilt preserving original row mass and zero edges",
+    "initialization": "Zero score_output; random score_node/query from isolated matched RNG"
+  },
+  "student_lr": "1e-3 epochs1-8;3e-4 epochs9-16;1e-4 epochs17-32",
+  "matrix_lr_ratio": 0.03,
+  "temperature_lr_ratio": 0.1,
+  "metric_regularization": ".1*||W.T W-I||F^2/192 unchanged",
+  "new_path_lr": "Student schedule and weight_decay1e-4; no new loss",
+  "counterfactual": "At saved endpoints: zero or cyclically shift root text within each evaluation split; diagnostics only, never selection",
+  "alignment_weight": 1.0,
+  "reconstruction": {
+    "ridge": 0.01,
+    "weight": 0.1,
+    "training_only": true
+  },
+  "donor_withholding": 0.2,
+  "training_splits": [
+    "fit"
+  ],
+  "old_predictor_supervision": false,
+  "ensembles": false,
+  "joint_updates": 0,
+  "HOLD_used_for_development": true,
+  "HOLD_used_for_checkpoint_selection": false,
+  "confirmation_gate": "Four-pair mean HOLD gain>=.0002, >=3/4 paired wins and worst HOLD decline<=.0001, then same fixed endpoint on third teacher/two student seeds",
+  "host": "mantra-rico-l4-regular-2",
+  "torch": "2.14.0+cu130",
+  "gpu": "NVIDIA L4"
+}
