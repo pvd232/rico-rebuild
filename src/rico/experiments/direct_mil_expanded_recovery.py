@@ -29,6 +29,11 @@ ARMS = {
     'gene1_align02': dict(BASE, coef_corr=0., gene_corr=1., alignment=.2),
     'gene1_mse01_align02': dict(BASE, mse=.1, coef_corr=0., gene_corr=1., alignment=.2),
     'gene1_mse01_align02_ratio10': dict(BASE, mse=.1, coef_corr=0., gene_corr=1., alignment=.2, ratio_rate=10.),
+    'baseline_temp10': dict(BASE, temperature_rate=10.),
+    'gene02_temp10': dict(BASE, coef_corr=0., gene_corr=.2, temperature_rate=10.),
+    'gene02_temp3': dict(BASE, coef_corr=0., gene_corr=.2, temperature_rate=3.),
+    'gene02_e32': dict(BASE, coef_corr=0., gene_corr=.2, epochs=32),
+    'gene02_temp10_e32': dict(BASE, coef_corr=0., gene_corr=.2, temperature_rate=10., epochs=32),
 }
 
 
@@ -75,10 +80,12 @@ def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
     grads['retrieval'] = [sum(grads[n][i] for n in retrieval_names) for i in range(len(params))]
     wi = next(i for i,(n,_) in enumerate(named) if n=='matrix')
     gi = next(i for i,(n,_) in enumerate(named) if n=='log_family_interaction_ratio')
+    ti = next(i for i,(n,_) in enumerate(named) if n=='log_temperature')
     result = dict(epoch=epoch, losses={n:float(v.detach()) for n,v in parts.items()},
         gradient_groups={n:b.direct.group_stats(v,named,groups) for n,v in grads.items()},
         W_column_gradients={n:b.direct.matrix_stats(v[wi],model) for n,v in grads.items()},
         signed_log_ratio_gradients={n:float(v[gi]) for n,v in grads.items()},
+        signed_log_temperature_gradients={n:float(v[ti]) for n,v in grads.items()},
         retrieval_gradient_cosines={g:{n:b.direct.cosine(grads['retrieval'],grads[n],groups[g])
             for n in ('alignment','reconstruction','metric_regularization')} for g in ('student','matrix')})
     for term, blocks in result['W_column_gradients'].items():
@@ -163,7 +170,7 @@ def prepare(args):
         source=str(SOURCE),FIT=1703,TUNE=82,HOLD=272,arms={k:ARMS[k] for k in args.arms},seeds=args.seeds,
         fixed='All preprocessing, full240 teacher25, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding',
         gene_objective='Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth',
-        training='16 epochs; same initialization, ordering, hiding streams and decay as frozen recipe; no per-epoch checkpoint selection',
+        training='Fixed 16 or 32 epochs per registered arm; same initialization, ordering, hiding streams and first16 decay as frozen recipe; epochs17-32 LR .0001; no per-epoch checkpoint selection',
         selection='TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test',
         target='Expanded HOLD PD >=0.620, confirmed as three-student-seed mean with fixed teacher',
         production_pointer_changed=False))
@@ -194,12 +201,14 @@ def run(args):
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=x.model_for(SOURCE,seed);opt=b.optimizer(model,True)
             opt.param_groups[-1]['multiplier']=cfg['ratio_rate'];opt.param_groups[-1]['lr']=.001*cfg['ratio_rate']
+            opt.param_groups[2]['multiplier']=cfg.get('temperature_rate',.1)
+            opt.param_groups[2]['lr']=.001*opt.param_groups[2]['multiplier']
             order_gen=torch.Generator(device='cuda').manual_seed(seed+29)
             hide_gen=torch.Generator(device='cuda').manual_seed(seed+7441)
             named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];groups=b.direct.parameter_groups(named)
             diags=[diagnostic(model,ctx,fit,keys,episode,idx,0,cfg)];history=[]
             for epoch in range(1,cfg['epochs']+1):
-                lr=.001 if epoch<=8 else .0003
+                lr=.001 if epoch<=8 else (.0003 if epoch<=16 else .0001)
                 for group in opt.param_groups:group['lr']=lr*group['multiplier']
                 model.train();order=torch.randperm(len(keys),device='cuda',generator=order_gen);sums={};norms=[]
                 for step,start in enumerate(range(0,len(keys),128)):
@@ -212,7 +221,7 @@ def run(args):
                     if step==0:updates=b.direct.group_stats([p.detach()-v for (_,p),v in zip(named,before)],named,groups)
                     for k,v in parts.items():sums[k]=sums.get(k,0.)+len(ix)*float(v.detach())
                 history.append(dict(epoch=epoch,lr=lr,losses={k:v/len(keys) for k,v in sums.items()},max_gradient_norm=max(norms),first_step_updates=updates))
-                if epoch in (1,8,16):
+                if epoch in (1,8,16,32):
                     diags.append(diagnostic(model,ctx,fit,keys,episode,idx,epoch,cfg))
                     recipe.emit('EPOCH',dict(arm=arm,seed=seed,epoch=epoch,losses=history[-1]['losses']))
                 c.write(folder/'history.json',history);c.write(folder/'diagnostics.json',diags)
