@@ -63,7 +63,8 @@ def run(out):
         row=pin['upstream_files'][f'active/parent/labels/{split}.npz']
         p=fetch.get(pin['snapshots'][row['snapshot']],row['path'],out/'mil_truth'/f'{split}.npz',row['sha256'],ROOT/'direct_mil_full_transfer/36539353635-1'/f'active/parent/labels/{split}.npz')
         mil_truth[split]=arrays(p);axis[split]=predictions[split]['perts'].astype(str).tolist()
-    frozen_scores={s:float(corr(predictions[s]['gene_delta'],mil_truth[s]['gene_delta']).mean()) for s in ('tune','hold')}
+    frozen_scores={s:float(b.c.panel.pearson_delta(predictions[s]['gene_delta'],mil_truth[s]['gene_delta'])) for s in ('tune','hold')}
+    print('CANONICAL_REPLAY_SCORES',frozen_scores,flush=True)
     assert abs(frozen_scores['hold']-pin['canonical_HOLD'])<1e-12
     for preset,row in contract['hopfield_data'].items():
         prefix=row['path'].rsplit('/',1)[0]+'/'
@@ -93,7 +94,7 @@ def run(out):
     truth_delta=float(abs(truth_original-mil_truth['hold']['gene_delta']).max())
     audit={'verified':True,'source_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'host':platform.node(),
         'canonical_bundle_replay_max_error':0.,'MIL_population_scores':frozen_scores,
-        'reference_population_scores':{'tune':float(corr(predictions['tune']['gene_delta'],original['truth_tune'].numpy()).mean()),'hold':float(corr(predictions['hold']['gene_delta'],truth_original).mean())},
+        'reference_population_scores':{'tune':float(b.c.panel.pearson_delta(predictions['tune']['gene_delta'],original['truth_tune'].numpy())),'hold':float(b.c.panel.pearson_delta(predictions['hold']['gene_delta'],truth_original))},
         'truth_population_max_abs_difference':truth_delta,'population_identical':truth_delta==0,
         'counts':{k:{s:len(v[s]) for s in axis} for k,v in [('original',axis),('strict',strict),('expanded',ex)]},
         'strict_train_subset_original_train':set(strict['fit'])<=set(axis['fit']),
