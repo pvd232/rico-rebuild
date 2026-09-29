@@ -1,0 +1,82 @@
+{
+  "HOLD_is_untouched": false,
+  "aggregate": {
+    "gene02_gene1_teacher": {
+      "hold": {
+        "mean": 0.6133518317644152,
+        "values": [
+          0.6133518317644152
+        ]
+      },
+      "tune": {
+        "mean": 0.6551111669346108,
+        "values": [
+          0.6551111669346108
+        ]
+      }
+    },
+    "gene02_taskprimary_teacher": {
+      "hold": {
+        "mean": 0.6107188831788221,
+        "values": [
+          0.6107188831788221
+        ]
+      },
+      "tune": {
+        "mean": 0.6525695298482407,
+        "values": [
+          0.6525695298482407
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "arm": "gene02_gene1_teacher",
+      "checkpoint_sha256": "442ef614af4f8bd6353466dc6b662f3bf9854094dca034b4e8bd5afd17b18d5c",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene1"
+      },
+      "hold_PD": 0.6133518317644152,
+      "prediction_sha256": {
+        "fit": "0c8404aa71604b316271f9c67faa89ad626299c0be3bb7e2e09a92926b3403fa",
+        "hold": "c76599e5820b6e9b0f4cbfcdb27ff3c2708bfc493c7d743686b05f116c07a6f9",
+        "tune": "753e83db4983ba6a49fa49d0b0b0991470235ac36ccb290749805629056f33c5"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "a80b27162b7e94858afbb20a53ce0684db27b0e3dc5247511919482aea501a2c",
+      "tune_PD": 0.6551111669346108
+    },
+    {
+      "arm": "gene02_taskprimary_teacher",
+      "checkpoint_sha256": "090f8ee31ee64ebd3795ec66a4815a6c38d2cf4d102fd64ac079b308a9865bf7",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene_task"
+      },
+      "hold_PD": 0.6107188831788221,
+      "prediction_sha256": {
+        "fit": "1b8ec35e948349a011222103c0e365598c4082980e40211dcca17e2804c0b725",
+        "hold": "04445bc9bbeee34489d3b648d1c374ea437a88abf4aa03722321fc0b3f653802",
+        "tune": "a8c5b912e15aac5d63f38876641ed3edb9bbe3356c4a71af887885aba2cf935d"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "eb370d264b5ea6dc42fb80caafcbb464d2d54ce5b54f536b81eb3ddc6187f5f5",
+      "tune_PD": 0.6525695298482407
+    }
+  ],
+  "teacher_fixed": true
+}

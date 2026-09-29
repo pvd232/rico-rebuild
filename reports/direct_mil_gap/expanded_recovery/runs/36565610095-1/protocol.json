@@ -1,0 +1,41 @@
+{
+  "FIT": 1703,
+  "HOLD": 272,
+  "TUNE": 82,
+  "arms": {
+    "gene02_reliable_mse01": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 0.2,
+      "mse": 0.1,
+      "ratio_rate": 30.0,
+      "reliability": "all"
+    },
+    "gene02_reliable_teacher": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 0.2,
+      "mse": 1.0,
+      "ratio_rate": 30.0,
+      "reliability": "all",
+      "teacher": "reliable"
+    }
+  },
+  "authoritative_population": "Historical treated cells + current 5-MAD-QC controls",
+  "fixed": "All preprocessing, full240 teacher25, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding",
+  "gene_objective": "Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth",
+  "production_pointer_changed": false,
+  "run_id": "36565610095",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test",
+  "source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded",
+  "source_commit": "7af7c3ab91963e6196ad2d7f2f58905f206c630d",
+  "target": "Expanded HOLD PD >=0.620, confirmed as three-student-seed mean with fixed teacher",
+  "training": "Fixed 16 or 32 epochs per registered arm; same initialization, ordering, hiding streams and first16 decay as frozen recipe; epochs17-32 LR .0001; no per-epoch checkpoint selection"
+}
