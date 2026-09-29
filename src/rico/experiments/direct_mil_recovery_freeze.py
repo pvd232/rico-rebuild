@@ -16,8 +16,8 @@ import torch
 from rico.experiments import direct_mil_expanded_recovery as r
 
 x,c,stage,recipe=r.x,r.c,r.stage,r.recipe
-TEMPERATURES=(.9,.95,1.,1.05,1.1)
-GAINS=(.75,1.,1.25,1.5,1.75,2.)
+TEMPERATURES=(.9,.925,.95,.975,1.,1.025,1.05,1.1)
+GAINS=(.75,1.,1.25,1.5,1.75,2.,2.25,2.5,3.)
 RIDGES=(100.,1000.,10000.,100000.,1000000.)
 
 
