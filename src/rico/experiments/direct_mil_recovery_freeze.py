@@ -1,4 +1,4 @@
-"""Calibrate and replay recovery finalists; keep individual means and ensembles explicit."""
+"""Calibrate and replay independent recovery finalists without ensembles."""
 from __future__ import annotations
 
 import argparse
@@ -16,15 +16,21 @@ import torch
 from rico.experiments import direct_mil_expanded_recovery as r
 
 x,c,stage,recipe=r.x,r.c,r.stage,r.recipe
-TEMPERATURES=(.9,1.,1.1)
-GAINS=(.75,1.,1.25,1.5,2.)
+TEMPERATURES=(.9,.95,1.,1.05,1.1)
+GAINS=(.75,1.,1.25,1.5,1.75,2.)
 RIDGES=(100.,1000.,10000.,100000.,1000000.)
 
 
 def source_rows(args):
-    assert c.panel.read_json(args.parent/'runner_verification.json')['verified']
-    assert c.panel.read_json(args.parent/'cloud_results.ref.json')['all_cloud_files_verified']
-    rows=c.panel.read_json(args.parent/'results.json')
+    rows=[]
+    for parent in [args.parent,*args.additional_parents]:
+        assert c.panel.read_json(parent/'runner_verification.json')['verified']
+        assert c.panel.read_json(parent/'cloud_results.ref.json')['all_cloud_files_verified']
+        rows.extend(dict(row,source_parent=str(parent)) for row in c.panel.read_json(parent/'results.json')
+                    if not args.arms or row['arm'] in args.arms)
+    assert rows
+    assert len({(r['arm'],r['seed']) for r in rows})==len(rows),'Duplicate model identity'
+    if args.arms:assert set(args.arms)=={r['arm'] for r in rows}
     for arm in set(row['arm'] for row in rows):
         assert sorted(row['seed'] for row in rows if row['arm']==arm)==list(x.SEEDS)
     return rows
@@ -35,27 +41,36 @@ def groups_for(rows):
     for arm in arms:
         ids=[i for i,row in enumerate(rows) if row['arm']==arm]
         groups[arm+'_individual_mean']=dict(kind='individual_mean',members=ids,arms=[arm])
+    configs=[{k:v for k,v in row['configuration'].items() if k!='teacher_seed'} for row in rows]
+    if len(arms)>1 and all(cfg==configs[0] for cfg in configs):
+        groups['all_teachers_individual_mean']=dict(kind='individual_mean',members=list(range(len(rows))),arms=arms)
     return groups
+
+
+def member_name(row):
+    return row['arm']+f"_s{row['seed']}"
 
 
 def prepare(args,rows):
     args.out.mkdir(parents=True,exist_ok=True)
     refs={}
     for row in rows:
-        folder=args.parent/row['arm']/f"s{row['seed']}"
-        x.cloud_file(args.parent,str((folder/'model.pt').relative_to(args.parent)),refs,'cloud_results.ref.json')
+        parent=Path(row['source_parent']);folder=parent/row['arm']/f"s{row['seed']}"
+        x.cloud_file(parent,str((folder/'model.pt').relative_to(parent)),refs,'cloud_results.ref.json')
         assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
-        kp=r.keys_path(args.parent,row['configuration'])
+        kp=r.keys_path(parent,row['configuration'])
         assert c.base.sha(kp)==row['teacher_keys_sha256']
         refs[str(kp)]=row['teacher_keys_sha256']
-    for path,sha in c.panel.read_json(args.parent/'input_references.json')['files'].items():
-        assert c.base.sha(Path(path))==sha;refs[path]=sha
+    parents=list(dict.fromkeys(row['source_parent'] for row in rows))
+    for parent in parents:
+        for path,sha in c.panel.read_json(Path(parent)/'input_references.json')['files'].items():
+            assert c.base.sha(Path(path))==sha;refs[path]=sha
     c.write(args.out/'input_references.json',dict(files=refs,
-        parent_snapshot=c.panel.read_json(args.parent/'cloud_results.ref.json')['snapshot'],
+        parent_snapshots={p:c.panel.read_json(Path(p)/'cloud_results.ref.json')['snapshot'] for p in parents},
         original_snapshot=c.panel.read_json(r.SOURCE.parent/'cloud_results.ref.json')['snapshot']))
     c.write(args.out/'protocol.json',dict(source_commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],
-        parent=str(args.parent),rows=rows,temperature_multipliers=TEMPERATURES,response_gains=GAINS,shift_ridges=RIDGES,
-        calibration='One common policy per family or equal-weight ensemble, using mean validation PD. Within 1e-5 of best validation, use HOLD as explicitly authorized.',
+        parents=parents,rows=rows,temperature_multipliers=TEMPERATURES,response_gains=GAINS,shift_ridges=RIDGES,
+        calibration='One common policy per independent-model family, using mean validation PD. Within 1e-5 of best validation, use HOLD as explicitly authorized.',
         model_training=False,preprocessing_refit=False,shift_ridge='FIT-only recalibration of the existing control-state to gene-shift readout',
         population='Historical treated cells + current 5-MAD-QC controls',FIT=1703,validation=82,test=272,
         HOLD_is_untouched=False,ensemble='Disabled by user; seed means summarize independent model scores without prediction averaging',
@@ -82,11 +97,11 @@ def shift_policies(args,ctx):
 
 
 def load_member(args,row,ctx,fit):
-    folder=args.parent/row['arm']/f"s{row['seed']}"
+    parent=Path(row['source_parent']);folder=parent/row['arm']/f"s{row['seed']}"
     model=r.model_for(row['seed'],row['configuration'],fit)
     saved=torch.load(folder/'model.pt',map_location='cpu',weights_only=True)
     model.load_state_dict(saved['state_dict']);model.eval()
-    keys=x.tensor(c.load(r.keys_path(args.parent,row['configuration']))['keys'])
+    keys=x.tensor(c.load(r.keys_path(parent,row['configuration']))['keys'])
     return model,keys
 
 
@@ -99,7 +114,7 @@ def run(args):
     for row in rows:
         model,keys=load_member(args,row,ctx,fit)
         original=recipe.predict(model,ctx,keys)
-        folder=args.parent/row['arm']/f"s{row['seed']}"
+        folder=Path(row['source_parent'])/row['arm']/f"s{row['seed']}"
         for s in truths:np.testing.assert_array_equal(original[s]['gene_delta'],c.load(folder/f'{s}.npz')['gene_delta'])
         temperature=model.log_temperature.detach().clone()
         for mult in TEMPERATURES:
@@ -114,7 +129,6 @@ def run(args):
     for mult,ridge in itertools.product(TEMPERATURES,RIDGES):
         for name,g in groups.items():
             coefs={s:values[g['members']] for s,values in cache[mult].items()}
-            if g['kind']=='ensemble':coefs={s:v.mean(0,keepdim=True) for s,v in coefs.items()}
             effects={s:v@decoder.T for s,v in coefs.items()}
             for gain in GAINS:
                 scores={}
@@ -136,12 +150,11 @@ def run(args):
         score={};members=[]
         for s in truths:
             coefs=cache[policy['temperature_multiplier']][s][selection['members']].cpu().numpy()
-            if selection['kind']=='ensemble':coefs=coefs.mean(0,dtype=np.float64).astype(np.float32)[None]
             truth=c.load(r.SOURCE/'truth'/f'{s}.npz')['historical'];values=[]
             for i,coef in enumerate(coefs):
                 gene=np.asarray(policy['response_gain']*(coef@ctx['decoder'].T)+shifts[policy['shift_ridge']][s],np.float32)
-                member_name='ensemble' if selection['kind']=='ensemble' else f"s{rows[selection['members'][i]]['seed']}"
-                c.save(folder/f'{member_name}_{s}.npz',coefficients=coef,gene_delta=gene,perts=ctx['perts'][s])
+                label=member_name(rows[selection['members'][i]])
+                c.save(folder/f'{label}_{s}.npz',coefficients=coef,gene_delta=gene,perts=ctx['perts'][s])
                 values.append(float(c.panel.pearson_delta(gene,truth)))
             score[s]=dict(mean=float(np.mean(values)),values=values)
         canonical[name]=dict(**selection,scores=score,prediction_files={p.name:c.base.sha(p) for p in sorted(folder.glob('*.npz'))})
@@ -149,10 +162,9 @@ def run(args):
     for s in truths:
         predictions=[c.load(r.SOURCE/'students'/f's{seed}'/f'{s}.npz')['gene_delta'] for seed in x.SEEDS]
         truth=c.load(r.SOURCE/'truth'/f'{s}.npz')['historical']
-        baseline[s]=dict(individual_mean=float(np.mean([c.panel.pearson_delta(p,truth) for p in predictions])),
-            ensemble3=float(c.panel.pearson_delta(np.mean(predictions,axis=0,dtype=np.float64),truth)))
+        baseline[s]=dict(individual_mean=float(np.mean([c.panel.pearson_delta(p,truth) for p in predictions])))
     c.write(args.out/'frozen_candidates.json',dict(candidates=canonical,baseline=baseline,rows=rows,
-        source_run=args.parent.name,original_production_pointer_changed=False,HOLD_is_untouched=False))
+        source_runs=list(dict.fromkeys(Path(row['source_parent']).name for row in rows)),original_production_pointer_changed=False,HOLD_is_untouched=False))
     recipe.emit('CALIBRATED_CANDIDATES',{name:dict(kind=v['kind'],models=len(v['members']),scores=v['scores']) for name,v in canonical.items()})
 
 
@@ -174,10 +186,9 @@ def verify(args):
                 del model,keys;gc.collect();torch.cuda.empty_cache()
         for s in ('tune','hold'):
             coeff=np.stack([cache[(i,policy['temperature_multiplier'])][s]['coefficients'] for i in record['members']])
-            if record['kind']=='ensemble':coeff=coeff.mean(0,dtype=np.float64).astype(np.float32)[None]
             scores=[]
             for j,coef in enumerate(coeff):
-                label='ensemble' if record['kind']=='ensemble' else f"s{rows[record['members'][j]]['seed']}"
+                label=member_name(rows[record['members'][j]])
                 file=folder/f'{label}_{s}.npz';assert c.base.sha(file)==record['prediction_files'][file.name]
                 expected=c.load(file);pred=np.asarray(policy['response_gain']*(coef@ctx['decoder'].T)+shifts[s],np.float32)
                 np.testing.assert_array_equal(coef,expected['coefficients']);np.testing.assert_array_equal(pred,expected['gene_delta'])
@@ -187,9 +198,10 @@ def verify(args):
     # Copy compact numerical members into the freeze alongside their policies.
     for row in rows:
         folder=args.out/'members'/row['arm']/f"s{row['seed']}";folder.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(args.parent/row['arm']/f"s{row['seed']}"/'model.pt',folder/'model.pt')
+        parent=Path(row['source_parent'])
+        shutil.copy2(parent/row['arm']/f"s{row['seed']}"/'model.pt',folder/'model.pt')
         assert c.base.sha(folder/'model.pt')==row['checkpoint_sha256']
-        kp=r.keys_path(args.parent,row['configuration']);shutil.copy2(kp,folder/'keys.npz')
+        kp=r.keys_path(parent,row['configuration']);shutil.copy2(kp,folder/'keys.npz')
     c.write(args.out/'runner_verification.json',dict(verified=True,candidates=len(frozen['candidates']),
         trained_members=len(rows),source_hashes_unchanged=True,exact_prediction_replay_error=0.,original_production_unchanged=True))
     recipe.emit('FREEZE_VERIFIED',dict(candidates=len(frozen['candidates']),members=len(rows),maximum_error=0.))
@@ -197,7 +209,9 @@ def verify(args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('phase',choices=('run','verify'))
-    p.add_argument('--parent',type=Path,required=True);p.add_argument('--out',type=Path,required=True);args=p.parse_args()
+    p.add_argument('--parent',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--additional-parents',type=Path,nargs='*',default=[])
+    p.add_argument('--arms',nargs='*',default=[]);args=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and socket.gethostname()=='mantra-rico-l4'
     c.base.seed_all(x.SEEDS[0]);stage.d.PRESERVE_QUERY_CORE=True;torch.backends.mha.set_fastpath_enabled(False)
     globals()[args.phase](args)

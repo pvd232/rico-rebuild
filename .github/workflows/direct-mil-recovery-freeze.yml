@@ -6,6 +6,14 @@ on:
         description: Verified finalist run output
         required: true
         default: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1
+      additional_parents:
+        description: Additional verified runs, space separated
+        required: false
+        default: ''
+      arms:
+        description: Optional exact arm names, space separated
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -22,6 +30,8 @@ jobs:
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
       PARENT: ${{ inputs.parent || '/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1' }}
+      ADDITIONAL_PARENTS: ${{ inputs.additional_parents }}
+      ARMS: ${{ inputs.arms }}
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
@@ -31,8 +41,8 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/direct_mil_expanded_recovery.py src/rico/experiments/direct_mil_recovery_freeze.py src/rico/domain/staged_graph_direct_mil.py .github/workflows/direct-mil-recovery-freeze.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_recovery_freeze run --parent "$PARENT" --out "$OUT" 2>&1 | tee "$OUT/freeze.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_recovery_freeze run --parent "$PARENT" --out "$OUT" --additional-parents $ADDITIONAL_PARENTS --arms $ARMS 2>&1 | tee "$OUT/freeze.log"
       - name: Replay all selected policies in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_recovery_freeze verify --parent "$PARENT" --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_recovery_freeze verify --parent "$PARENT" --out "$OUT" --additional-parents $ADDITIONAL_PARENTS --arms $ARMS
       - name: Archive models, predictions, policies, and source hashes
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
