@@ -55,6 +55,14 @@ jobs:
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_relations run --out "$OUT" --seeds $STUDENT_SEEDS --arms $ARMS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
       - name: Replay every checkpoint and prediction
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_relations verify --out "$OUT"
+      - name: Matched error and gradient analysis
+        run: |
+          set -euo pipefail
+          roots=("$OUT")
+          if [[ -n "$ASSETS_FROM" && -f "$ASSETS_FROM/runner_verification.json" && -f "$ASSETS_FROM/results.json" ]]; then
+            roots+=("$ASSETS_FROM")
+          fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_analysis --roots "${roots[@]}" --out "$OUT/matched_analysis.json"
       - name: Archive verified results
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

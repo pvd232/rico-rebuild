@@ -33,7 +33,8 @@ DEP_SHA = '233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348'
 ARMS = dict(control=(False,False,False,False), depmap=(False,True,False,False),
             grn=(True,False,False,False), grn_depmap=(True,True,False,False),
             grn_ag=(True,False,True,False), grn_ag_depmap=(True,True,True,False),
-            grn_ag_wrong_tf=(True,False,True,True), grn_ag_depmap_wrong_tf=(True,True,True,True))
+            grn_ag_wrong_tf=(True,False,True,True), grn_ag_depmap_wrong_tf=(True,True,True,True),
+            grn_depmap_frozen=(True,True,False,False), grn_ag_depmap_frozen=(True,True,True,False))
 
 
 def emit(name, value):
@@ -231,6 +232,10 @@ def make_model(seed,arm,fit,assets,refs):
     path=x.cloud_file(root_for(seed),f'{parent.ARM}/s{seed}/model.pt',refs,'cloud_results.ref.json')
     model.load_state_dict(torch.load(path,map_location='cuda',weights_only=True)['state_dict'])
     model.core=TypedResponseCore(model.core,assets,*ARMS[arm])
+    if arm.endswith('_frozen'):
+        model.requires_grad_(False)
+        for active,p in zip(model.core.active,model.core.projections):p.requires_grad_(active)
+        model.core.eta.requires_grad_(model.core.use_ag)
     return model,cfg,path
 
 
@@ -301,7 +306,7 @@ def diagnostics(model,ctx,fit,keys,episodes,idx,cfg,epoch,folder):
     named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];params=[p for _,p in named]
     groups=groups_for(named);per_loss={}
     for name,term in parts.items():
-        grads=torch.autograd.grad(term,params,retain_graph=True,allow_unused=True)
+        grads=torch.autograd.grad(term,params,retain_graph=True,allow_unused=True) if term.requires_grad else [None]*len(params)
         per_loss[name]=grad_stats(grads,named,groups)
         if name in ('alignment','reconstruction'):
             for j,(pn,_) in enumerate(named):
@@ -410,6 +415,8 @@ def run(args):
         stop_policy='Nonfinite immediate; total norm>max(50,20*initial) or relation/base output norm>10 for3 successive steps',
         decision='TUNE primary; HOLD near-tie choice allowed as requested; HOLD is development',
         initial_metrics='Archived baseline scored separately from matched continued control'))
+    c.write(args.out/'trainable_scope.json',{arm:('New relation projections and eta only' if arm.endswith('_frozen')
+        else 'Existing student/scorer and active new relation projections/eta') for arm in args.arms})
     idx=torch.randperm(len(keys),device='cuda',generator=torch.Generator(device='cuda').manual_seed(132161))[:128]
     for seed in args.seeds:
         for arm in args.arms:

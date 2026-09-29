@@ -76,3 +76,13 @@ Response-magnitude quartiles and HGNC-family error profiles are saved.
 Execution is confined to the serialized mantra-rico-l4 GitHub Actions runner.
 Every input, checkpoint and prediction is hashed; results are replayed in a
 fresh process and published to Viper before any candidate is promoted.
+
+## Targeted follow-up after the initial screen
+
+Run36642732215 showed continued control HOLD0.616405 versus frozen0.617088
+on seed123460. GRN+DepMap recovered0.000165, while the AG increment was
+approximately zero. To isolate new-prior learning from existing-weight drift,
+`grn_depmap_frozen` and `grn_ag_depmap_frozen` keep all baseline weights frozen
+and optimize only the seven new output matrices and AG strength. Same eight
+epochs, objective, data draws and LR. This is a disclosed follow-up prompted
+by the continuation regression, not part of the initial six-arm screen.
