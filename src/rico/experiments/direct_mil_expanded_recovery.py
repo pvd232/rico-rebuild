@@ -72,6 +72,10 @@ ARMS.update({
     'mean_task_readout':dict(MEAN_BASE,objective_readout='frozen_gain15_shift100'),
     'mean_task_recon_gene':dict(MEAN_BASE,reconstruction_frame='decoded_gene'),
     'mean_task_rel_floor25':dict(MEAN_BASE,reliability_floor=.25),
+    'mean_task_width128':dict(MEAN_BASE,student_width=128),
+    'mean_task_width512':dict(MEAN_BASE,student_width=512),
+    'mean_task_residual':dict(MEAN_BASE,student_residual=True),
+    'mean_task_family_noise02':dict(MEAN_BASE,family_noise=.2),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
@@ -104,11 +108,38 @@ class ValueCalibratedStudent(x.BalancedIdentityMetricStudent):
 
 def model_for(seed,cfg,fit):
     model=x.model_for(SOURCE,seed)
+    if cfg.get('student_width'):
+        width=cfg['student_width'];student=model.core.student
+        scalar=c.panel.read_json(SOURCE/'active/identities/split_go_learned/metadata.json')['interaction_scalar']
+        with torch.random.fork_rng(devices=[0]):
+            torch.manual_seed(seed)
+            student.body=torch.nn.Sequential(torch.nn.Linear(176,width),torch.nn.SiLU(),torch.nn.LayerNorm(width),
+                torch.nn.Linear(width,width),torch.nn.SiLU()).cuda()
+            student.proto=torch.nn.Linear(width,128,device='cuda');student.weight=torch.nn.Linear(width,1,device='cuda')
+            model.core.graph_input=torch.nn.Linear(64,width,bias=False,device='cuda')
+        with torch.no_grad():
+            student.body[0].weight[:,64:].div_(scalar);model.core.graph_input.weight.zero_()
+    if cfg.get('student_residual'):
+        with torch.random.fork_rng(devices=[0]):
+            torch.manual_seed(seed+331)
+            model.core.student.body.append(ResidualStudentBlock(256).cuda())
     if cfg.get('value_calibration'):
         model=ValueCalibratedStudent(model.core,fit,cfg['value_calibration'])
     model.core.text_on_observed=cfg.get('all_node_text',False)
     model.gram_coefficient=cfg.get('gram',.1)
     return model
+
+
+class ResidualStudentBlock(torch.nn.Module):
+    def __init__(self,width):
+        super().__init__()
+        self.norm=torch.nn.LayerNorm(width)
+        self.up=torch.nn.Linear(width,width*2)
+        self.down=torch.nn.Linear(width*2,width)
+        torch.nn.init.zeros_(self.down.weight);torch.nn.init.zeros_(self.down.bias)
+
+    def forward(self,value):
+        return value+self.down(F.silu(self.up(self.norm(value))))
 
 
 def reliability(bags,fit,out):
@@ -250,8 +281,12 @@ def relational_loss(model, query, features, keys, idx, hidden):
 
 def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     features = ctx['student_features']['fit']
-    query = model.query(features[idx], episode.build(idx, hidden))
-    pred, weights = model.retrieve(query, features[idx], features, keys, fit['memory'], idx, hidden)
+    query_identity=features[idx]
+    if model.training and cfg.get('family_noise'):
+        noise=torch.randn_like(query_identity[:,:64])*features[:,:64].std(0,unbiased=False)*cfg['family_noise']
+        query_identity=torch.cat((query_identity[:,:64]+noise,query_identity[:,64:]),1)
+    query = model.query(query_identity, episode.build(idx, hidden))
+    pred, weights = model.retrieve(query, query_identity, features, keys, fit['memory'], idx, hidden)
     assert float(weights[:, hidden].abs().max()) == 0.
     parts = prediction_terms(pred, fit, idx, cfg)
     parts['metric_regularization'] = model.penalty()
