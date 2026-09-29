@@ -1,0 +1,49 @@
+name: Direct MIL teacher and biological rate calibration
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-training-calibration.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  calibration:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_training_calibration/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify cached full-transfer inputs and predeclare six configurations
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_training_calibration prepare --out "$OUT"
+      - name: Reproduce teacher15 exactly and continue to25 without resetting optimizer
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_training_calibration teacher --out "$OUT"
+      - name: Matched teacher-duration and biological-head-rate comparison
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_training_calibration run --out "$OUT"
+      - name: Verify all saved checkpoints and immutable inputs in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_training_calibration verify --out "$OUT"
+      - name: Publish verified training comparison and source
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_training_calibration.py src/rico/experiments/direct_mil_full_transfer.py src/rico/experiments/direct_mil_staged_graph.py src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
+          cp .github/workflows/direct-mil-training-calibration.yml reports/direct_mil_integration_staged/TRAINING_CALIBRATION_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: training-calibration-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/teacher25/*.json
+            ${{ env.OUT }}/arms/*/*.json
+            ${{ env.OUT }}/arms/*/epoch*/*.json
