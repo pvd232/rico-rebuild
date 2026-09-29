@@ -94,6 +94,10 @@ ARMS.update({
     'mean_task_noise06_gate03':dict(MEAN_BASE,family_noise=.6,response_balance_rate=.3),
     'mean_task_noise06_t123461':dict(MEAN_BASE,family_noise=.6,teacher_seed=123461),
     'mean_task_noise06_t123462':dict(MEAN_BASE,family_noise=.6,teacher_seed=123462),
+    'mean_task_noise06_interaction01':dict(MEAN_BASE,family_noise=.6,interaction_noise=.1),
+    'mean_task_noise06_interaction03':dict(MEAN_BASE,family_noise=.6,interaction_noise=.3),
+    'mean_task_noise06_dropout01':dict(MEAN_BASE,family_noise=.6,student_dropout=.1),
+    'mean_task_noise06_dropout02':dict(MEAN_BASE,family_noise=.6,student_dropout=.2),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
@@ -152,6 +156,8 @@ def model_for(seed,cfg,fit):
         with torch.random.fork_rng(devices=[0]):
             torch.manual_seed(seed+331)
             model.core.student.body.append(ResidualStudentBlock(256).cuda())
+    if cfg.get('student_dropout'):
+        model.core.student.body.append(torch.nn.Dropout(cfg['student_dropout']))
     if cfg.get('value_calibration'):
         model=ValueCalibratedStudent(model.core,fit,cfg['value_calibration'])
     model.core.text_on_observed=cfg.get('all_node_text',False)
@@ -334,6 +340,9 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     if model.training and cfg.get('family_noise'):
         noise=torch.randn_like(query_identity[:,:64])*features[:,:64].std(0,unbiased=False)*cfg['family_noise']
         query_identity=torch.cat((query_identity[:,:64]+noise,query_identity[:,64:]),1)
+    if model.training and cfg.get('interaction_noise'):
+        noise=torch.randn_like(query_identity[:,64:])*features[:,64:].std(0,unbiased=False)*cfg['interaction_noise']
+        query_identity=torch.cat((query_identity[:,:64],query_identity[:,64:]+noise),1)
     encoder_identity=features[idx] if cfg.get('noise_scope')=='scorer' else query_identity
     scorer_identity=features[idx] if cfg.get('noise_scope')=='encoder' else query_identity
     query = model.query(encoder_identity, episode.build(idx, hidden))
