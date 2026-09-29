@@ -70,10 +70,10 @@ def prepare(args):
         from viper.gcs import GcsProvider
         from viper.references import GcsStageResultSnapshotRef
         snap = GcsStageResultSnapshotRef(**cloud['snapshot'])
+        args.out.mkdir(parents=True, exist_ok=False)
         provider = GcsProvider(args.out, t.s.a.BUCKET)
         prefix = f'experiments/direct_mil_press_graph/{source_run}/'
         entries = [e for e in provider.list_files(snap) if e.path.startswith(prefix)]
-        args.out.mkdir(parents=True, exist_ok=False)
         wanted = ('active/', 'reference/', 'cells/', 'inputs/', 'variants/')
         def one(entry):
             rel = entry.path.removeprefix(prefix)
