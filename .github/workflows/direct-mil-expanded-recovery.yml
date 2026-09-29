@@ -7,7 +7,7 @@ on:
     inputs:
       arms:
         description: Space-separated registered arms
-        default: baseline coef_align02 gene02_align1 gene02_align02 gene1_align02 gene1_mse01_align02 gene1_mse01_align02_ratio10
+        default: gene02_kl1 gene02_kl02_raw08 gene02_raw3
         required: true
       seeds:
         description: Space-separated student seeds
@@ -28,7 +28,7 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      ARMS: ${{ inputs.arms || 'baseline coef_align02 gene02_align1 gene02_align02 gene1_align02 gene1_mse01_align02 gene1_mse01_align02_ratio10' }}
+      ARMS: ${{ inputs.arms || 'gene02_kl1 gene02_kl02_raw08 gene02_raw3' }}
       SEEDS: ${{ inputs.seeds || '123460' }}
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -42,5 +42,7 @@ jobs:
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS 2>&1 | tee "$OUT/training.log"
       - name: Fresh process replay
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
+      - name: Validation readout and temperature diagnostic
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery calibrate --out "$OUT" --arms $ARMS --seeds $SEEDS
       - name: Archive verified results
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

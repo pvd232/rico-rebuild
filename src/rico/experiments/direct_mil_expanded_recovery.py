@@ -34,6 +34,9 @@ ARMS = {
     'gene02_temp3': dict(BASE, coef_corr=0., gene_corr=.2, temperature_rate=3.),
     'gene02_e32': dict(BASE, coef_corr=0., gene_corr=.2, epochs=32),
     'gene02_temp10_e32': dict(BASE, coef_corr=0., gene_corr=.2, temperature_rate=10., epochs=32),
+    'gene02_kl1': dict(BASE, coef_corr=0., gene_corr=.2, alignment=0., relational=1.),
+    'gene02_kl02_raw08': dict(BASE, coef_corr=0., gene_corr=.2, alignment=.8, relational=.2),
+    'gene02_raw3': dict(BASE, coef_corr=0., gene_corr=.2, alignment=3.),
 }
 
 
@@ -53,6 +56,20 @@ def prediction_terms(pred, fit, idx, cfg):
     return terms
 
 
+def relational_loss(model, query, features, keys, idx, hidden):
+    # Match donor relationships, allowing task-irrelevant latent differences.
+    # Distillation reaches the student only; retrieval still trains W/gate/temp.
+    matrix=model.matrix.detach();scale=model.scales().detach()
+    def embed(response, identity):
+        value=torch.cat((F.normalize(response,dim=1),F.normalize(identity*scale,dim=1)),1)
+        return F.normalize(F.linear(value,matrix),dim=1)
+    donors=embed(keys[~hidden],features[~hidden]).detach()
+    temperature=model.log_temperature.detach().exp()*1.4
+    predicted=(embed(query,features[idx])@donors.T/temperature).log_softmax(1)
+    with torch.no_grad():target=(embed(keys[idx],features[idx])@donors.T/temperature).softmax(1)
+    return F.kl_div(predicted,target,reduction='batchmean')
+
+
 def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     features = ctx['student_features']['fit']
     query = model.query(features[idx], episode.build(idx, hidden))
@@ -61,6 +78,8 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     parts = prediction_terms(pred, fit, idx, cfg)
     parts['metric_regularization'] = model.penalty()
     parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx], dim=1).mean())
+    if cfg.get('relational'):
+        parts['relational']=cfg['relational']*cfg['relational_scale']*relational_loss(model,query,features,keys,idx,hidden)
     full = model.query(features, ctx['graph']['fit'])
     parts['reconstruction'] = .1*recipe.varpro(full, (fit['memory']-fit['mean'])/fit['std'])
     return sum(parts.values()), parts, query, weights
@@ -87,7 +106,7 @@ def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
         signed_log_ratio_gradients={n:float(v[gi]) for n,v in grads.items()},
         signed_log_temperature_gradients={n:float(v[ti]) for n,v in grads.items()},
         retrieval_gradient_cosines={g:{n:b.direct.cosine(grads['retrieval'],grads[n],groups[g])
-            for n in ('alignment','reconstruction','metric_regularization')} for g in ('student','matrix')})
+            for n in parts if n not in retrieval_names} for g in ('student','matrix')})
     for term, blocks in result['W_column_gradients'].items():
         for name, values in blocks.items():
             pn=float(model.matrix[:,b.direct.blocks(model)[name]].detach().norm())
@@ -196,7 +215,7 @@ def run(args):
     del probe,a,ap,z,zp;gc.collect()
     rows=[]
     for arm in args.arms:
-        cfg=ARMS[arm]
+        cfg=ARMS[arm].copy()
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=x.model_for(SOURCE,seed);opt=b.optimizer(model,True)
@@ -206,6 +225,22 @@ def run(args):
             order_gen=torch.Generator(device='cuda').manual_seed(seed+29)
             hide_gen=torch.Generator(device='cuda').manual_seed(seed+7441)
             named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];groups=b.direct.parameter_groups(named)
+            if cfg.get('relational'):
+                hidden=episode.hide(idx,torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8871))
+                q=model.query(ctx['student_features']['fit'][idx],episode.build(idx,hidden))
+                raw=1-F.cosine_similarity(q,keys[idx],dim=1).mean()
+                kl=relational_loss(model,q,ctx['student_features']['fit'],keys,idx,hidden)
+                params=[p for n,p in named if n.startswith('core.student.')]
+                raw_grad=torch.autograd.grad(raw,params,retain_graph=True)
+                kl_grad=torch.autograd.grad(kl,params,retain_graph=True)
+                rn=b.direct.scalar_norm(raw_grad);kn=b.direct.scalar_norm(kl_grad)
+                cfg['relational_scale']=rn/kn
+                assert np.isfinite(cfg['relational_scale']) and 0<cfg['relational_scale']<1e4
+                forbidden=torch.autograd.grad(kl,(model.matrix,model.log_temperature,model.log_family_interaction_ratio),allow_unused=True)
+                assert forbidden==(None,None,None)
+                c.write(folder/'relational_calibration.json',dict(FIT_only=True,raw_gradient_norm=rn,
+                    relational_gradient_norm=kn,scale=cfg['relational_scale'],relative_initial_weight=cfg['relational'],
+                    metric_temperature_balance_gradients_absent=True,teacher_temperature_multiplier=1.4))
             diags=[diagnostic(model,ctx,fit,keys,episode,idx,0,cfg)];history=[]
             for epoch in range(1,cfg['epochs']+1):
                 lr=.001 if epoch<=8 else (.0003 if epoch<=16 else .0001)
@@ -238,6 +273,53 @@ def run(args):
             del model,opt,predictions;gc.collect();torch.cuda.empty_cache()
 
 
+@torch.no_grad()
+def calibrate(args):
+    ctx,fit,_,_=x.load(SOURCE);keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
+    folders=[args.out/r['arm']/f"s{r['seed']}" for r in c.panel.read_json(args.out/'results.json')]
+    parent=stage.ROOT/'direct_mil_expanded_recovery/36563952561-1'
+    folders += [parent/name/'s123460' for name in ('baseline','gene02_align1')]
+    temperature_multipliers=(.5,.75,1.,1.25,1.5,2.)
+    gains=(.5,.75,1.,1.25,1.5,2.,3.)
+    rows=[];head_rows=[];policies=[]
+    truths={s:x.tensor(c.load(SOURCE/'truth'/f'{s}.npz')['historical'].astype(np.float32)) for s in ('tune','hold')}
+    shifts={s:x.tensor(ctx['shifts'][s]) for s in ('tune','hold')}
+    decoder=x.tensor(ctx['decoder'])
+    for folder in folders:
+        ref=c.panel.read_json(folder/'result.json');assert c.base.sha(folder/'model.pt')==ref['checkpoint_sha256']
+        model=x.model_for(SOURCE,ref['seed'])
+        model.load_state_dict(torch.load(folder/'model.pt',map_location='cpu',weights_only=True)['state_dict']);model.eval()
+        preds=recipe.predict(model,ctx,keys)
+        for s in ('tune','hold'):np.testing.assert_array_equal(preds[s]['gene_delta'],c.load(folder/f'{s}.npz')['gene_delta'])
+        bank=model.embed(keys,ctx['student_features']['fit'])
+        similarities={s:model.embed(x.tensor(preds[s]['student_query']),ctx['student_features'][s])@bank.T for s in ('tune','hold')}
+        base_temperature=float(model.log_temperature.exp())
+        local=[]
+        for mult in temperature_multipliers:
+            effect={s:(sim/(base_temperature*mult)).softmax(1)@fit['memory']@decoder.T for s,sim in similarities.items()}
+            for gain in gains:
+                row=dict(arm=ref['arm'],seed=ref['seed'],source_folder=str(folder),temperature_multiplier=mult,response_gain=gain,
+                    **{s+'_PD':float(row_pd(gain*effect[s]+shifts[s],truths[s]).mean()) for s in ('tune','hold')})
+                local.append(row)
+        best=max(local,key=lambda r:r['tune_PD']);policies.append(best);rows.extend(local)
+        # Probe the already-trained reconstruction coordinates as an optional
+        # readout. Its affine ridge .01 is fitted on FIT only, identical to VarPro.
+        q=x.tensor(preds['fit']['student_query']).double();t=((fit['memory']-fit['mean'])/fit['std']).double()
+        qm,tm=q.mean(0),t.mean(0);xx,yy=q-qm,t-tm
+        w=torch.linalg.solve(xx.T@xx/len(xx)+.01*torch.eye(128,device='cuda',dtype=torch.float64),xx.T@yy/len(xx))
+        linear={s:(((x.tensor(preds[s]['student_query']).double()-qm)@w+tm).float()*fit['std']+fit['mean'])@decoder.T for s in ('tune','hold')}
+        effect={s:(sim/(base_temperature*best['temperature_multiplier'])).softmax(1)@fit['memory']@decoder.T for s,sim in similarities.items()}
+        for alpha in (0.,.25,.5,1.):
+            head_rows.append(dict(arm=ref['arm'],seed=ref['seed'],linear_fraction=alpha,
+                **{s+'_PD':float(row_pd(best['response_gain']*((1-alpha)*effect[s]+alpha*linear[s])+shifts[s],truths[s]).mean()) for s in ('tune','hold')}))
+        recipe.emit('CALIBRATION',dict(best_validation=best,linear_probe=[r for r in head_rows if r['arm']==ref['arm'] and r['seed']==ref['seed']]))
+        del model;gc.collect();torch.cuda.empty_cache()
+    c.write(args.out/'calibration_probe.json',dict(policies=policies,grid=rows,linear_readout_probe=head_rows,
+        selection='Highest TUNE per checkpoint; HOLD reported, no HOLD optimization',
+        numerical='GPU float32 diagnostic scores; any selected policy requires canonical NumPy evaluation and replay',
+        production_change=False,linear_probe_is_not_a_trained_gate=True))
+
+
 def verify(args):
     ctx,_,_,_=x.load(SOURCE);keys=x.tensor(c.load(SOURCE/'teacher25/keys.npz')['keys'])
     refs=c.panel.read_json(args.out/'input_references.json')['files']
@@ -263,7 +345,7 @@ def verify(args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('phase',choices=('run','verify'));p.add_argument('--out',type=Path,required=True)
+    p.add_argument('phase',choices=('run','verify','calibrate'));p.add_argument('--out',type=Path,required=True)
     p.add_argument('--arms',nargs='+',choices=list(ARMS),default=list(ARMS))
     p.add_argument('--seeds',nargs='+',type=int,choices=x.SEEDS,default=[123460])
     args=p.parse_args()
