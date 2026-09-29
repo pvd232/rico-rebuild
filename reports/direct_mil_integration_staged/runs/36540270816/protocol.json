@@ -1,0 +1,47 @@
+{
+  "HOLD_is_independent_test": false,
+  "baseline_calibrated_with_same_grid": true,
+  "final_tweak": true,
+  "formula": "gain * (coefficients @ aligned_decoder.T) + fixed_ridge10000_shift",
+  "github_run_id": "36540270816",
+  "inputs": {
+    "active/parent/fixed/decoder.npz": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+    "active/parent/fixed/shifts.npz": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+    "active/parent/labels/hold.npz": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3",
+    "active/parent/labels/tune.npz": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161",
+    "arms/package_graph_genept_s123460/epoch16/hold.npz": "a47c5740a8fc0228dc9638fcf28d7539c41b747d329b642db684bec4235b5b43",
+    "arms/package_graph_genept_s123460/epoch16/tune.npz": "b246d3c6f670a972c49aeee2858c473eff1dce6a520ded83672b775dd82e641e",
+    "arms/package_graph_genept_s123460/epoch32/hold.npz": "7ff6cffd3ee5442de70f7b9939c5d73f9ce79db4f7f01640b3bd21f2420db965",
+    "arms/package_graph_genept_s123460/epoch32/tune.npz": "4e79b59bfb5349d8cc689375ab86cf242bee07b886362fdecc5caec051612651",
+    "reference/arms/teacher25_e16_t20_f4_valid_cell_normalization_metric003_s123460/hold.npz": "34553d0ecd54c69a955bb5dfb53ba6cd21b55a12bae0109b7f3dceeabc9b61e2",
+    "reference/arms/teacher25_e16_t20_f4_valid_cell_normalization_metric003_s123460/tune.npz": "93e832cb1ebb305a0e5bd135ceec2f2b8f2f179227172b096691f8c77c09f0ee"
+  },
+  "models": {
+    "baseline_e16": "reference/arms/teacher25_e16_t20_f4_valid_cell_normalization_metric003_s123460",
+    "package_graph_e16": "arms/package_graph_genept_s123460/epoch16",
+    "package_graph_e32": "arms/package_graph_genept_s123460/epoch32"
+  },
+  "new_student": false,
+  "new_teacher": false,
+  "no_adaptive_grid_expansion": true,
+  "response_gains": [
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2
+  ],
+  "ridge_retuned": false,
+  "selection": "Highest TUNE PD over gain per checkpoint, then highest TUNE per family; ties favor gain closest to1 and earlier epoch",
+  "source_commit": "98dfa754597521927086af468eb078a2cb8dadfe",
+  "source_run": "36539353635",
+  "source_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "d142c7ffd42023d5df73ca3dc6c493c3a6aa74e6680983cc45e5604ed4aecd7f",
+    "workspace": "rico_rebuild"
+  },
+  "training": false
+}
