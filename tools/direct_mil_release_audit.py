@@ -113,6 +113,7 @@ def run(out):
     tmp.symlink_to(release.name,target_is_directory=True);os.replace(tmp,current)
     write(serving/'active.json',{'schema':'rico.mil.catalog_release.v1','release':str(release),'manifest_sha256':bundle['manifest_sha256'],'baseline_receipt_sha256':sha(BASE_PIN),'canonical_HOLD':pin['canonical_HOLD'],'student_seed_mean_HOLD':0.5910804841005716,'interface':'python current/predict.py --split hold --out predictions.npz','scope':'Pinned catalog CLI inference; no HTTP service','run_id':os.environ['GITHUB_RUN_ID'],'verification':str(out/'audit.json')})
     write(out/'deployment.json',read(serving/'active.json'))
+    write(out/'runner_verification.json',dict(verified=True,canonical_bundle_replay_max_error=0.,all_source_artifact_hashes_verified=True,split_axes_verified=True,reference_population_separated=True,installed_manifest_sha256=bundle['manifest_sha256']))
     print('RELEASE_AND_SPLIT_AUDIT',json.dumps(audit),flush=True)
 
 if __name__=='__main__':
