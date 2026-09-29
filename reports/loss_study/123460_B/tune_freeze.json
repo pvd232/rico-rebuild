@@ -1,0 +1,50 @@
+{
+  "HOLD_truth_opened": false,
+  "config": {
+    "FIT_correction_caveat": "Predicted controls; frozen shift ridge fitted on these FIT labels",
+    "HOLD": "previously observed development set; opened after this run TUNE freeze and replay",
+    "TUNE_teacher_identity": "unavailable: pinned teacher targets contain only FIT perturbations",
+    "arm": "early",
+    "checkpoint_steps": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "chunk_size": 32,
+    "correlation_space": "projected_gene",
+    "loss_weights": {
+      "corr": 0.2,
+      "mse": 1.0,
+      "teacher": 1.0
+    },
+    "observer_timing": "step 0 before updates; subsequent scalar/trace metrics after the named update",
+    "optimizer": {
+      "gradient_clip": 5.0,
+      "lr": 0.001,
+      "name": "AdamW",
+      "weight_decay": 0.0001
+    },
+    "production_promotion": false,
+    "seed": 123460,
+    "selection": "maximum TUNE gene PearsonDelta among declared checkpoints; earliest step breaks ties",
+    "steps": 64,
+    "trace_steps": [
+      0,
+      8,
+      32,
+      64
+    ],
+    "training_unit": "one exact full-FIT update with complete query and donor gradients",
+    "variant": "projected_gene"
+  },
+  "initial_state_sha256": "e9b3117f27023d35471908a771c670d559a611ee9cce4a2030e782bcbca58709",
+  "selected": {
+    "TUNE_PearsonDelta": 0.23280547563257534,
+    "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/loss_panel/36201625565-1/checkpoints/8/model.pt",
+    "checkpoint_sha256": "7703f72c588ab779d8cfaca793a6cbaed55125e31c322e946ebafa123b1b52f7",
+    "step": 8
+  },
+  "step": 8,
+  "variant": "projected_gene"
+}

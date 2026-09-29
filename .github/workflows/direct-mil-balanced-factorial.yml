@@ -1,0 +1,45 @@
+name: Direct MIL balanced teacher graph factorial
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-balanced-factorial.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  finish:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_balanced_factorial/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Three matched fits and teacher graph interaction
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_factorial run --out "$OUT"
+      - name: Fresh-process exact checkpoint replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_factorial verify --out "$OUT"
+      - name: Publish verified factorial receipts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_balanced_factorial.py "$OUT/code/"
+          cp .github/workflows/direct-mil-balanced-factorial.yml reports/direct_mil_integration_staged/INTEGRATION_COVERAGE_AUDIT.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balanced-factorial-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*/arms/*/*.json
+            ${{ env.OUT }}/*/arms/*/epoch16/*.json
+            ${{ env.OUT }}/error_profiles/*

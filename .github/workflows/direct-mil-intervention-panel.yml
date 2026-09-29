@@ -1,0 +1,48 @@
+name: Paired early and late AG intervention with frozen teacher retrieval
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-intervention-panel.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intervention-panel:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/intervention_panel/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify dedicated L4 and restore pinned inputs
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"; print(platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Verify directed intervention and exact donor gradients on CPU and GPU
+        run: |
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_intervention_model --self-test
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_intervention_model --self-test --device cuda
+      - name: Train paired seed and perform frozen-checkpoint interventions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_intervention_panel --out "$OUT" --chunk-size 32
+      - name: Replay selected checkpoints in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_intervention_panel --out "$OUT" --chunk-size 32 --verify
+      - name: Preserve source and publish verified experiment
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_intervention_model.py src/rico/experiments/direct_mil_intervention_panel.py "$OUT/code/"
+          cp .github/workflows/direct-mil-intervention-panel.yml reports/direct_mil_intervention_model_review_2026-09-25.md reports/direct_mil_intervention_panel_review_2026-09-25.md reports/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intervention-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

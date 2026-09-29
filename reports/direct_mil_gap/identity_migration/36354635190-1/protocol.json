@@ -1,0 +1,72 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "MIL_scorer": {
+    "FIT_self_excluded": true,
+    "biological_weight": 4.0,
+    "donors": 1427,
+    "temperature": 0.2
+  },
+  "TUNE_used_for_selection_only": true,
+  "consistency": "Exactly the same saved identity176 used by student, teacher query, and separate biological similarity",
+  "encoder_epochs": 120,
+  "encoder_objective": {
+    "coefficient_row_correlation": 0.2,
+    "coefficient_standardized_MSE": 1.0,
+    "retrieval_row_correlation": 0.2,
+    "self_excluded_retrieval_standardized_MSE": 1.0
+  },
+  "encoder_optimizer": {
+    "full_batch_updates": 120,
+    "lr": 0.0008,
+    "name": "AdamW",
+    "weight_decay": 0.0001
+  },
+  "encoder_seed": 51,
+  "fixed": [
+    "control cluster predictor",
+    "ctrl19/control20",
+    "response basis",
+    "FIT donor values",
+    "decoder",
+    "gene shift"
+  ],
+  "github_run_id": "36354635190",
+  "graph_adaptations": [
+    "Shared non-graph feature trunk replaces author learned node-ID table",
+    "RICO physical/GO/CORUM/ComplexPortal/curated GRN sources replace original STRING/GO",
+    "FIT-only batch normalization, external graph topology on all2057 nodes",
+    "Author local physical GAT, four128-D layers, two heads, dropout.1, self/reverse/expander3 retained",
+    "Output176 identity and RICO reconstruction/retrieval losses replace author full cell predictor"
+  ],
+  "graph_runtime": "Author ExphormerMG class bodies; native torch additive-scatter adapter; PyG GATv2",
+  "identity_width": 176,
+  "modes": [
+    "nongraph",
+    "graph"
+  ],
+  "new_source_information_in_graph_arm": "Graph-only sources are absent from nongraph; contrast is whole graph contribution, not isolated message passing",
+  "retrained": [
+    "shared biological encoder",
+    "teacher conditioning and FIT keys",
+    "student"
+  ],
+  "schedule": "FIT reconstruction + retrieval encoder -> freeze -> FIT teacher10 -> freeze -> student16",
+  "selection": "Fixed matched training budget. Report both HOLD scores. Architectural coherence and repeatability matter; tiny TUNE differences are not a rejection gate.",
+  "source_commit": "a5607ad0fbddaebb98605ffb011deec8723e3b37",
+  "source_ingestion": "Each modality ingested once; the graph transforms the shared node trunk. No extra cached feature copies.",
+  "source_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "53f6b760e3d12032aa5ea744699fe40944a0c11ef9e1a40a89d42ed74a039ccc",
+    "workspace": "rico_rebuild"
+  },
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher_epochs": 10,
+  "teacher_new_query_layer_seed": 123471,
+  "teacher_seed": 123460
+}

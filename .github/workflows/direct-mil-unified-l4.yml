@@ -1,0 +1,115 @@
+name: Direct MIL Live Stack L4
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/domain/direct_mil.py"
+      - "src/rico/stages/direct_mil.py"
+      - "src/rico/experiments/direct_mil.py"
+      - "src/rico/commands/run_direct_mil_unified.py"
+      - "tests/test_direct_mil.py"
+      - ".github/workflows/direct-mil-unified-l4.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compile Direct MIL path
+        run: |
+          python3 -m compileall -q \
+            src/rico/domain/direct_mil.py \
+            src/rico/stages/direct_mil.py \
+            src/rico/experiments/direct_mil.py \
+            src/rico/commands/run_direct_mil_unified.py \
+            tests/test_direct_mil.py
+
+  l4:
+    needs: static
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Validate Direct MIL implementation
+        shell: bash
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python -m pytest -q tests/test_direct_mil.py
+
+      - name: Prepare live Direct MIL workspace
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-live
+          rm -rf "$ROOT"
+          cp -a "$GITHUB_WORKSPACE" "$ROOT"
+          mkdir -p "$ROOT/inputs"
+          cp -aln /home/machina/rico/inputs/. "$ROOT/inputs/"
+          mkdir -p "$ROOT/inputs/direct_mil_live"
+
+          BUNDLE_ROOT=/home/machina/rico/experiments/k562_response_target_bundle_dynamic_control_state/runs
+          BUNDLE=$(find "$BUNDLE_ROOT" -type f -name response_target_bundle.npz -print | sort | tail -n 1)
+          test -n "$BUNDLE"
+          echo "Using response bundle: $BUNDLE"
+          BUNDLE="$BUNDLE" OUT="$ROOT/inputs/direct_mil_live/hold_gene_shift.npz" \
+            /home/machina/rico/.venv/bin/python - <<'PY'
+          import os
+          import numpy as np
+          with np.load(os.environ["BUNDLE"], allow_pickle=False) as z:
+              np.savez_compressed(
+                  os.environ["OUT"],
+                  gene_shift_hold=np.asarray(z["gene_shift_hold"], dtype=np.float32),
+                  perts_hold=np.asarray(z["perts_hold"]),
+              )
+          PY
+
+          for INPUT in \
+            inputs/regenerated/gene_catalog.json \
+            inputs/regenerated/split_identity.npz \
+            inputs/regenerated/coefficient_targets.npz \
+            inputs/regenerated/global_control_scoring_truth.npz \
+            inputs/regenerated/priors/gene_family.npz \
+            inputs/regenerated/priors/protein_domains.npz \
+            inputs/regenerated/priors/subcellular.npz \
+            inputs/regenerated/priors/corum.npz \
+            inputs/regenerated/priors/pathway_hallmark.npz \
+            inputs/regenerated/priors/ppi_spectral.npz \
+            inputs/regenerated/priors/joung_tfatlas.npz; do
+            test -f "$ROOT/$INPUT"
+          done
+          grep -q 'destination = "viper://pvd232/rico_rebuild"' "$ROOT/viper.toml"
+
+      - name: Run paired live Direct MIL replay
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ROOT=/home/machina/rico-direct-mil-live
+          cd "$ROOT"
+          PYTHONPATH=src /home/machina/rico/.venv/bin/python \
+            -m rico.commands.run_direct_mil_unified \
+            --root "$ROOT" \
+            --device cuda \
+            2>&1 | tee /home/machina/rico_direct_mil_unified_latest.log
+
+      - name: Print Direct MIL results
+        if: always()
+        shell: bash
+        run: |
+          ROOT=/home/machina/rico-direct-mil-live
+          find "$ROOT/experiments/k562_direct_mil_live_stack" \
+            -name 'training.json' -type f -print -exec cat {} \; 2>/dev/null || true
+          find "$ROOT/experiments/k562_direct_mil_live_stack" \
+            -name 'evaluation.json' -type f -print -exec cat {} \; 2>/dev/null || true

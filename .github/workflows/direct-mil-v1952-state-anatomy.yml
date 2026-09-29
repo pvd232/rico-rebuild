@@ -1,0 +1,103 @@
+name: Direct MIL v1952 State Anatomy
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-v1952-state-anatomy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Extract and inspect exact v1952 states
+        shell: bash
+        run: |
+          set -euxo pipefail
+          CACHE=/home/machina/direct-mil-teacher-cache
+          mapfile -t PARTS < "$CACHE/later_experiments_parts.txt"
+          OUT=/home/machina/direct-mil-v1952-state-anatomy
+          rm -rf "$OUT"; mkdir -p "$OUT"
+          declare -A FILES
+          FILES[shared_teacher_state]=0370836dc51ea542111c80401894650c1e0b5e23ead48e041424ddc0d1de86cc
+          FILES[teacher_representations]=4aefd618ed6b5fb460ce08925fdbb335e9eaa8e5fd576c8e96fcdf8c84d64b06
+          FILES[mil_identity_vectors]=c0b0d76e04f241dd0e08bf390031ec254d2ab61d309dd0ab6c327eff01c5e443
+          FILES[proto_vectors]=5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b
+          FILES[initial_state]=18e400e4f3d826608632daca9f0331ca9d07337c9a0dd06e1f38f04e63ab658e
+          FILES[selected_state]=ed65b357a2b87ff8bc32ce9a4e966adebbc652107e88c3965132d53142066745
+          for NAME in "${!FILES[@]}"; do
+            SHA="${FILES[$NAME]}"
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            cat "${PARTS[@]}" | zstd -d -c | tar -xOf - "$MEMBER" > "$OUT/$NAME"
+          done
+
+          OUT="$OUT" /home/machina/rico/.venv/bin/python - <<'PY'
+          import os, json, hashlib
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          out=Path(os.environ["OUT"])
+          for name in ("teacher_representations","mil_identity_vectors","proto_vectors"):
+              p=out/name
+              print("\n### NPZ",name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+              with np.load(p,allow_pickle=True) as z:
+                  print("KEYS",z.files)
+                  for k in z.files:
+                      a=np.asarray(z[k])
+                      if np.issubdtype(a.dtype,np.number):
+                          print("ARRAY",k,"shape",a.shape,"dtype",a.dtype,
+                                "mean",float(a.mean()),"std",float(a.std()),
+                                "min",float(a.min()),"max",float(a.max()))
+                      else:
+                          print("ARRAY",k,"shape",a.shape,"dtype",a.dtype)
+
+          def walk(obj,prefix=""):
+              if isinstance(obj,dict):
+                  for k,v in obj.items():
+                      key=f"{prefix}.{k}" if prefix else str(k)
+                      if torch.is_tensor(v):
+                          x=v.detach().cpu()
+                          print("TENSOR",key,"shape",tuple(x.shape),"dtype",x.dtype,
+                                "mean",float(x.float().mean()),"std",float(x.float().std()) if x.numel()>1 else 0.0,
+                                "norm",float(x.float().norm()))
+                      elif isinstance(v,(dict,list,tuple)):
+                          print("CONTAINER",key,type(v).__name__,len(v))
+                          walk(v,key)
+                      elif isinstance(v,(str,int,float,bool,type(None))):
+                          print("SCALAR",key,repr(v))
+                      else:
+                          print("OBJECT",key,type(v).__name__,repr(v)[:500])
+              elif isinstance(obj,(list,tuple)):
+                  for i,v in enumerate(obj):
+                      walk(v,f"{prefix}[{i}]")
+
+          for name in ("shared_teacher_state","initial_state","selected_state"):
+              p=out/name
+              print("\n### TORCH",name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
+              try:
+                  obj=torch.load(p,map_location="cpu",weights_only=False)
+              except Exception as e:
+                  print("TORCH_LOAD_ERROR",repr(e)); continue
+              print("ROOT_TYPE",type(obj).__name__)
+              walk(obj)
+
+          # Exact parity between proto and pre-proto identity arrays.
+          with np.load(out/"mil_identity_vectors",allow_pickle=True) as a, np.load(out/"proto_vectors",allow_pickle=True) as b:
+              common=set(a.files)&set(b.files)
+              for k in sorted(common):
+                  aa=np.asarray(a[k]); bb=np.asarray(b[k])
+                  if aa.shape==bb.shape and np.issubdtype(aa.dtype,np.number) and np.issubdtype(bb.dtype,np.number):
+                      print("PROTO_PARITY",k,"equal",bool(np.array_equal(aa,bb)),
+                            "rmse",float(np.sqrt(np.mean((aa.astype(np.float64)-bb.astype(np.float64))**2))))
+          PY

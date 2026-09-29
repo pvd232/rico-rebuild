@@ -1,0 +1,241 @@
+{
+  "files_sha256": {
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+    "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36301383781-1/family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36301383781-1/response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36301383781-1/response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+    "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+    "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+    "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91"
+  },
+  "frozen_control_config": {
+    "HOLD_PD": 0.5851968170946921,
+    "HOLD_PD_original_current_truth": 0.5755804468750023,
+    "MIL_checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+    "MIL_epoch": 16,
+    "TUNE_PD": 0.36311692475205953,
+    "adoption_decision": {
+      "constraint_recorded_after_panel_results_review": true,
+      "decision_date_UTC": "2026-09-27",
+      "not_an_unrestricted_panel_TUNE_winner": true,
+      "user_constraint": "Preserve the existing cluster-based control-state predictor; change only the final gene-shift regression"
+    },
+    "calibration": null,
+    "control_predictor": {
+      "deployment": "cluster probabilities @ cluster decoder -> predicted control20",
+      "input": "frozen current Family64",
+      "kind": "unchanged frozen current cluster predictor",
+      "source_config": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
+      "source_stack_ctrl19_holdout_sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+    },
+    "delta_HOLD_vs_same_population_baseline": 0.0010828590824396578,
+    "deployment": "Existing cluster predictor -> predicted control20 -> retuned gene-shift ridge; add to frozen decoded MIL coefficients",
+    "fresh_process_replay_max_error": 0.0,
+    "frozen_MIL_config": "configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json",
+    "frozen_control_prediction_artifacts": {
+      "fit": {
+        "array_key": "current_control",
+        "path": "experiments/direct_mil_press_graph/36280677658/inputs/fit.npz",
+        "sha256": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807"
+      },
+      "hold": {
+        "array_key": "current_control",
+        "path": "experiments/direct_mil_press_graph/36280677658/inputs/hold.npz",
+        "sha256": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd"
+      },
+      "tune": {
+        "array_key": "current_control",
+        "path": "experiments/direct_mil_press_graph/36280677658/inputs/tune.npz",
+        "sha256": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+      }
+    },
+    "gene_shift": {
+      "fit_input": "current observed FIT control20",
+      "ridge_alpha": 10000.0,
+      "target": "current FIT gene_shift"
+    },
+    "github_run_id": "36280677658",
+    "hold_prediction": {
+      "path": "experiments/direct_mil_press_graph/36280677658/arms/current_control_shift_retuned/hold.npz",
+      "sha256": "8e6e992e5f91a324a8e504990473b0a44830306f4ac6c7f6ce7e688cf3aa58ab"
+    },
+    "legality": {
+      "FIT_plus_TUNE_refit": false,
+      "FIT_used_for_fitting": true,
+      "HOLD_response_truth_access_before_freeze": false,
+      "TUNE_HOLD_control_deployment_route_identical": true,
+      "TUNE_used_for_selection_only": true,
+      "archived_learned_inputs_used": false,
+      "scope": "New fitting process; immutable labels materialized separately and baseline replay is an explicit prior gate",
+      "upstream_strict_certified": true
+    },
+    "model_artifacts": {
+      "gene_shift": {
+        "path": "experiments/direct_mil_press_graph/36280677658/models/retuned_shift.npz",
+        "sha256": "129512fc3a44c0abe1784923433a8c315ee385f149cb1d6305a54fa9699f5063"
+      }
+    },
+    "population_contract": "historical_treated_current_controls_v1",
+    "population_manifest": {
+      "contract": "historical_treated_current_controls_v1",
+      "current_control_cells": 10576,
+      "files": [
+        {
+          "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/fit.npz",
+          "rows": 1427,
+          "sha256": "f0e3aa5cb5ef09dd4be7b7a217c6146b9d0c01870e6355ea99a39ed17c59205f",
+          "split": "fit"
+        },
+        {
+          "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/tune.npz",
+          "rows": 357,
+          "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161",
+          "split": "tune"
+        },
+        {
+          "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36280677658-1/labels/hold.npz",
+          "rows": 273,
+          "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3",
+          "split": "hold"
+        }
+      ],
+      "historical_treated_cells": 299694,
+      "label_materialization_only": true,
+      "no_model_access_or_selection": true,
+      "run_id": "36280677658",
+      "source_commit": "bffc447afa67d652189461c5a347297726039889",
+      "source_counterfactual_sha256": "c3ffea909d91b41188ae5dbe892e71fbc50119b97eb5d69ebc80e5d224f96780",
+      "source_means_sha256": "086dd5f0e93b1db8d80b45d7402786ac66a58c97c1183959d3a045faec412cc0",
+      "source_viper_revision": "daa91e19024e9444104241ec6727e6db22143ed056fbbb2fc92bb6bd6b881e69",
+      "user_authorized": true
+    },
+    "route_features": null,
+    "seed": 123460,
+    "selected_arm": "current_control_shift_retuned",
+    "selection_metric": "TUNE PearsonDelta within the user-required existing cluster-control pipeline",
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "0098625c8af7ea5e68ae8184c3e54b7af4e66a84d6daf957fdbc7bd36e2cde3a",
+      "workspace": "rico_rebuild"
+    },
+    "source_commit": "bffc447afa67d652189461c5a347297726039889",
+    "status": "separate experimental candidate; original frozen MIL unchanged",
+    "unrestricted_panel_selection": {
+      "TUNE_PD": 0.3633723629550096,
+      "freeze_record": "reports/direct_mil_gap/current_readout/current-readout-36280677658-1/tune_freeze.json",
+      "selected_arm": "direct_control_ridge",
+      "status": "exploratory ablation; superseded for adoption by the user architecture constraint"
+    },
+    "validation_scope": "canonical seed only; not a three-seed gain estimate"
+  },
+  "protocol": {
+    "FIT_plus_TUNE_refit": false,
+    "FIT_used_for_fitting": true,
+    "HOLD_response_truth_access_before_freeze": false,
+    "TUNE_used_for_selection_only": true,
+    "archived_teacher_hashes": {
+      "teacher.pt": "9ad424046162b584e5d961df1c8812d724dbd122f07631919b273fd88bc9768e",
+      "teacher_metadata.json": "1eb8941c7e6837c7b2a8c8999ffc4e86d68c7043d41321a190dc97a6606e7c7d"
+    },
+    "confound": "Frozen original teacher epoch25 versus forced rebuilt epoch40; prior sweep changed student duration only",
+    "feature_hashes": {
+      "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+      "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+      "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "frozen": "response basis/targets, Family64, response64 bags, PPI112, control branch, scorer, student objective and epoch16",
+    "github_run_id": "36301383781",
+    "parent_viper": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "2a03581f8c8ac5de6627da7a430f56f69197ea480636aa35f05968627e935195",
+      "workspace": "rico_rebuild"
+    },
+    "root_reference": "Family64-rebuilt arm, canonical HOLD0.588776314907619",
+    "selection": "mean TUNE PD across three student seeds; report overall and fully rebuilt teacher winners separately",
+    "source_commit": "14c132e81d00e1d27793c4790de6be2ad4602450",
+    "student_epoch": 16,
+    "student_seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "teacher_epochs": [
+      10,
+      15,
+      25,
+      40
+    ],
+    "teacher_training": "original base.teacher_bank with nonmutating checkpoint observation; its FIT-selected return is diagnostic only",
+    "variants": [
+      "old_teacher",
+      "teacher10",
+      "teacher15",
+      "teacher25",
+      "teacher40"
+    ]
+  },
+  "teacher_checkpoints": {
+    "10": {
+      "FIT_evaluation_terms": {
+        "coefficient_MSE_standardized": 0.737366795539856,
+        "decoded_gene_MSE": 0.001720857690088451,
+        "retrieval_MSE_standardized": 0.8858210444450378,
+        "retrieval_corr_loss": 0.24751901626586914
+      },
+      "checkpoint_sha256": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+      "epoch": 10,
+      "keys_sha256": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+    },
+    "15": {
+      "FIT_evaluation_terms": {
+        "coefficient_MSE_standardized": 0.6489760279655457,
+        "decoded_gene_MSE": 0.001622456475161016,
+        "retrieval_MSE_standardized": 0.8842395544052124,
+        "retrieval_corr_loss": 0.24643319845199585
+      },
+      "checkpoint_sha256": "01a8164de495568beaae00eee45387d1de319dde21014e5bd933d0f813a3e3f7",
+      "epoch": 15,
+      "keys_sha256": "dbad9d026f5331aecec2951a1ba34af0752321ff613fdead3ea746ea8dcc8d93"
+    },
+    "25": {
+      "FIT_evaluation_terms": {
+        "coefficient_MSE_standardized": 0.5234531164169312,
+        "decoded_gene_MSE": 0.0015137402806431055,
+        "retrieval_MSE_standardized": 0.8833078145980835,
+        "retrieval_corr_loss": 0.24681878089904785
+      },
+      "checkpoint_sha256": "551b7d93ffdbdb5c65fd5a95edf160debee90719e8e843c29b5bc2251682b0f5",
+      "epoch": 25,
+      "keys_sha256": "0cb20e5a1b7d0a032e6a6ec8f9ee86830eb889581e2a75c72714c9915d005923"
+    },
+    "40": {
+      "FIT_evaluation_terms": {
+        "coefficient_MSE_standardized": 0.3854755759239197,
+        "decoded_gene_MSE": 0.0014207731001079082,
+        "retrieval_MSE_standardized": 0.8826736807823181,
+        "retrieval_corr_loss": 0.24790680408477783
+      },
+      "checkpoint_sha256": "bb879e13685b7f33c40603fd6693dd8dc51534ee93e3f0811e7e97c603c6cc64",
+      "epoch": 40,
+      "keys_sha256": "435f6fcd3007fb5986b171515d344733c4d6c6b6c26bbece6ef6ebc4f0c47d90"
+    }
+  }
+}

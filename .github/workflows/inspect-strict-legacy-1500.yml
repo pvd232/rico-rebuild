@@ -1,0 +1,50 @@
+name: Inspect Strict vs Legacy 1500 Artifacts
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/inspect-strict-legacy-1500.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Inspect artifact inventories and numerical drift
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          NEW=EXP/"strict_fit_only_1500"
+
+          print("OLD_FILES",json.dumps(sorted(str(p.relative_to(OLD)) for p in OLD.rglob("*") if p.is_file())),flush=True)
+          print("NEW_FILES",json.dumps(sorted(str(p.relative_to(NEW)) for p in NEW.rglob("*") if p.is_file())),flush=True)
+
+          def npz_info(root):
+              out={}
+              for p in root.rglob("*.npz"):
+                  try:
+                      with np.load(p,allow_pickle=False) as z:
+                          out[str(p.relative_to(root))]={k:list(np.asarray(z[k]).shape) for k in z.files}
+                  except Exception as e:
+                      out[str(p.relative_to(root))]={"error":str(e)}
+              return out
+          print("OLD_NPZ",json.dumps(npz_info(OLD),sort_keys=True),flush=True)
+          print("NEW_NPZ",json.dumps(npz_info(NEW),sort_keys=True),flush=True)
+          PY

@@ -1,0 +1,29 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_fitting": false,
+  "arms": {
+    "full_contract48": {
+      "teacher_bag": "historical230",
+      "teacher_epochs": 48,
+      "teacher_objective": "historical",
+      "teacher_query": "core84_response40"
+    },
+    "full_inputs_current10": {
+      "teacher_bag": "historical230",
+      "teacher_epochs": 10,
+      "teacher_objective": "current",
+      "teacher_query": "core84_response40"
+    },
+    "historical_objective48": {
+      "teacher_bag": "response210",
+      "teacher_epochs": 48,
+      "teacher_objective": "historical",
+      "teacher_query": "family64"
+    }
+  },
+  "baseline_config": "configs/frozen_direct_mil_teacher_response210_candidate_2026-09-27.json",
+  "github_run_id": "36340762261",
+  "source_commit": "971e9bff82590765d95cf3ebd202c02409911651"
+}

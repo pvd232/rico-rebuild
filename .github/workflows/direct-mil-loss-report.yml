@@ -1,0 +1,61 @@
+name: Publish completed Direct MIL loss study
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-loss-report.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Require completed registered comparison
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.direct_mil_loss_study_decision import first_seed, confirmation, require
+          root = Path('reports/loss_study')
+          frozen = json.loads((root / 'first_seed_decision.json').read_text())
+          paths = [Path(run['directory']) for run in frozen['runs']]
+          actual = first_seed(*paths)
+          require(actual == frozen, 'Published first-seed decision changed')
+          expected = list(actual['runs'])
+          if actual['confirmation_required']:
+              second = json.loads((root / 'confirmation_decision.json').read_text())
+              paths = [Path(run['directory']) for run in second['runs']]
+              require(confirmation(actual, *paths) == second, 'Published confirmation changed')
+              expected.extend(second['runs'])
+          observations = json.loads((root / 'diagnostics/observations.json').read_text())
+          measured = observations['selected_metrics']
+          require(len(measured) == len(expected), 'The registered comparison is incomplete')
+          require(len({row['run_id'] for row in measured}) == len(measured), 'Duplicate run evidence')
+          keys = ('run_id', 'seed', 'variant', 'selected_step', 'TUNE_PearsonDelta')
+          expected_rows = sorted(tuple(row[key] for key in keys) for row in expected)
+          observed_rows = sorted(tuple(row[key] for key in keys) for row in measured)
+          require(observed_rows == expected_rows, 'Reported metrics do not match frozen decisions')
+          print('Revalidated completed decisions and observations; no training performed')
+          PY
+      - name: Bind publication to the checked-out revision
+        run: git rev-parse HEAD > reports/loss_study/publication_source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loss-study-report-${{ github.run_id }}
+          if-no-files-found: error
+          compression-level: 9
+          path: |
+            .github/workflows/direct-mil-loss*.yml
+            reports/direct_mil_loss_*.md
+            reports/direct_mil_loss_*.json
+            reports/loss_study/**
+            tools/direct_mil_loss_study_*.py
+            tests/test_direct_mil_loss_study_*.py
+            configs/loss_study_reporting_*
+            src/rico/experiments/direct_mil_loss_model.py
+            src/rico/experiments/direct_mil_loss_panel.py

@@ -1,0 +1,92 @@
+name: Direct MIL Coordinate Surface Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-coordinate-surface-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Compare all response-coordinate surfaces
+        shell: bash
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import numpy as np
+
+          target_path=Path("/home/machina/rico/inputs/regenerated/coefficient_targets.npz")
+          with np.load(target_path,allow_pickle=False) as z:
+              target_decoder=np.asarray(z["response_decoder"],dtype=np.float32)
+              target_rotation=np.asarray(z["response_rotation"],dtype=np.float32) if "response_rotation" in z.files else None
+              target_fit=np.asarray(z["coefficient_targets_fit"],dtype=np.float32)
+              print("TARGET_KEYS",z.files)
+              print("TARGET_DECODER",target_decoder.shape,"norm",float(np.linalg.norm(target_decoder)))
+              if target_rotation is not None:
+                  print("TARGET_ROTATION",target_rotation.shape,
+                        "orth_err",float(np.max(np.abs(target_rotation.T@target_rotation-np.eye(target_rotation.shape[0])))))
+
+          paths=list(Path("/home/machina/rico/experiments").rglob("response_coordinates.npz"))
+          print("COORD_ARCHIVES",len(paths))
+          for path in paths:
+              with np.load(path,allow_pickle=False) as z:
+                  print("\nCOORD",path)
+                  print("KEYS",z.files)
+                  for key in z.files:
+                      a=np.asarray(z[key])
+                      print("ARRAY",key,a.shape,a.dtype)
+                  for key in ("decoder","rotated_decoder"):
+                      if key in z.files:
+                          d=np.asarray(z[key],dtype=np.float32)
+                          if d.shape==target_decoder.shape:
+                              print("DECODER_COMPARE",key,
+                                    "exact",bool(np.array_equal(d,target_decoder)),
+                                    "maxabs",float(np.max(np.abs(d-target_decoder))),
+                                    "fro",float(np.linalg.norm(d-target_decoder)))
+                  if "rotation" in z.files:
+                      r=np.asarray(z["rotation"],dtype=np.float32)
+                      print("ROTATION_COMPARE",
+                            "target_exact",bool(target_rotation is not None and np.array_equal(r,target_rotation)),
+                            "target_maxabs",None if target_rotation is None else float(np.max(np.abs(r-target_rotation))))
+                  if "coefficients" in z.files:
+                      c=np.asarray(z["coefficients"],dtype=np.float32)
+                      perts=np.asarray(z["perturbation_labels"]).astype(str)
+                      splits=np.asarray(z["split_labels"]).astype(str)
+                      # Perturbation means let us compare coordinate conventions directly.
+                      means=[]
+                      labels=[]
+                      for pert in np.asarray(np.load(target_path,allow_pickle=False)["perts_fit"]).astype(str):
+                          rows=c[(splits=="fit") & (perts==pert)]
+                          if rows.shape[0]==0: raise RuntimeError(f"missing fit {pert}")
+                          means.append(rows.mean(0)); labels.append(pert)
+                      means=np.stack(means).astype(np.float32)
+                      def rowcorr(a,b):
+                          aa=a-a.mean(1,keepdims=True); bb=b-b.mean(1,keepdims=True)
+                          return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-12)))
+                      print("FIT_MEAN_VS_TARGET",
+                            "rmse",float(np.sqrt(np.mean((means-target_fit)**2))),
+                            "rowcorr",rowcorr(means,target_fit))
+                      if "rotated_coefficients" in z.files:
+                          rc=np.asarray(z["rotated_coefficients"],dtype=np.float32)
+                          rmeans=[]
+                          for pert in labels:
+                              rows=rc[(splits=="fit") & (perts==pert)]
+                              rmeans.append(rows.mean(0))
+                          rmeans=np.stack(rmeans).astype(np.float32)
+                          print("ROTATED_FIT_MEAN_VS_TARGET",
+                                "rmse",float(np.sqrt(np.mean((rmeans-target_fit)**2))),
+                                "rowcorr",rowcorr(rmeans,target_fit))
+          PY

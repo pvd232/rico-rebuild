@@ -1,0 +1,1133 @@
+{
+  "protocol": {
+    "checkpoint_seed": 123460,
+    "batch": "first 128 canonical FIT rows",
+    "response_loss": "MSE + 0.2*(1-rowcorr)",
+    "identity_loss": "1-cos(query,teacherkey)",
+    "self_donation": "excluded",
+    "donor_identity_gradients": true,
+    "optimizer_updates": 0,
+    "limitations": "One deterministic batch and one seed per checkpoint. Gradient norms are local, parameterization dependent and do not establish causality.",
+    "trainer_sha256": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+    "normalizers_sha256": "b0fe1fcd6e8c58d08e680d73c17ef4f119b06d7bbc2f35210e178b81743534c9",
+    "base_sha256": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+    "domain_sha256": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+    "execution": "Unmodified AST-extracted definitions; unused imports omitted; model and gradient functions exact frozen source",
+    "script_sha256": "7b0bd5d9f9048a0baf111bcd4fb7c658a2ddb93629b13deae780de4ba8817f79",
+    "hostname": "mantra-rico-l4-regular-2",
+    "torch": "2.14.0+cu130",
+    "fit_batch_perts": [
+      "ZNF687",
+      "RPS3A",
+      "RBBP6",
+      "PELP1",
+      "SMC4",
+      "GTF3A",
+      "PSMD8",
+      "CDIPT",
+      "MCMBP",
+      "CFL1",
+      "SRSF6",
+      "VPS41",
+      "KPNB1",
+      "EGLN2",
+      "DCAF6",
+      "RPS15",
+      "MED30",
+      "SNRNP70",
+      "EXOSC1",
+      "TINF2",
+      "BANF1",
+      "RRS1",
+      "HARS2",
+      "UBE2M",
+      "PRELID3B",
+      "UQCRH",
+      "SRFBP1",
+      "ZNF492",
+      "KIF23",
+      "CDC37",
+      "DYNC1H1",
+      "HGS",
+      "MRPL28",
+      "RANBP2",
+      "HIST1H2BB",
+      "NELFE",
+      "POLR3H",
+      "DDX1",
+      "RSL1D1",
+      "CYP4F11",
+      "FDXR",
+      "ZNF24",
+      "ARFRP1",
+      "GTF2B",
+      "DDX19A",
+      "METAP1",
+      "ATL2",
+      "RCOR1",
+      "SRP14",
+      "DNAJC11",
+      "TIPIN",
+      "ISY1",
+      "TBCC",
+      "GINS4",
+      "ACTR2",
+      "DDOST",
+      "RPL7L1",
+      "TOPBP1",
+      "ADAT2",
+      "EXOC3",
+      "PNO1",
+      "CEP97",
+      "NOL10",
+      "SCD",
+      "HIST1H2BN",
+      "ZNF559",
+      "LSM3",
+      "NOL9",
+      "INTS7",
+      "MED1",
+      "IFITM2",
+      "SLC1A5",
+      "ELP3",
+      "NOP16",
+      "DDX42",
+      "TTF2",
+      "CHMP6",
+      "CCDC174",
+      "ANKS6",
+      "BUD31",
+      "RPS8",
+      "NASP",
+      "ZFP69B",
+      "TAF7",
+      "INTS8",
+      "NUP160",
+      "GOLGA6L1",
+      "PDCD6",
+      "LURAP1",
+      "ATP6V0B",
+      "LSM4",
+      "CHMP3",
+      "SKA1",
+      "EIF3F",
+      "RPAIN",
+      "ZNF253",
+      "VPS18",
+      "ELP5",
+      "KANSL1",
+      "PIAS4",
+      "GTF2H4",
+      "ELP6",
+      "CMTR1",
+      "NDUFAF7",
+      "NOL12",
+      "FNTB",
+      "EDC4",
+      "KCTD10",
+      "KAT8",
+      "POP1",
+      "CSH2",
+      "NOL11",
+      "COX6C",
+      "RPP40",
+      "RFC3",
+      "HIST1H2AB",
+      "RPL5",
+      "TUBA3D",
+      "PRODH",
+      "TAF8",
+      "UTP23",
+      "CENPT",
+      "RPP38",
+      "AKIRIN2",
+      "SNRPD2",
+      "COG6",
+      "GTF2E2",
+      "EFTUD2"
+    ]
+  },
+  "normalized_feature_statistics": {
+    "alphagenome_atac": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 16384,
+        "rms_mean": 0.9138480193270782,
+        "rms_median": 0.7851683497428894,
+        "rms_p90": 1.5197908401489257,
+        "rms_max": 2.791710615158081,
+        "fraction_abs_gt10": 0.0007692910443675543,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 21.527984619140625
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 16384,
+        "rms_mean": 0.9276182602266637,
+        "rms_median": 0.7937493324279785,
+        "rms_p90": 1.5060948848724365,
+        "rms_max": 2.719827890396118,
+        "fraction_abs_gt10": 0.0009430530024509804,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 25.694751739501953
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 16384,
+        "rms_mean": 0.9141202381242326,
+        "rms_median": 0.7711046934127808,
+        "rms_p90": 1.58423171043396,
+        "rms_max": 2.353126287460327,
+        "fraction_abs_gt10": 0.0008676829355540293,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 24.942014694213867
+      }
+    },
+    "alphagenome_histone": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 1280,
+        "rms_mean": 0.9569613686707276,
+        "rms_median": 0.888845682144165,
+        "rms_p90": 1.2793079376220704,
+        "rms_max": 3.0375359058380127,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 7.550528049468994
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 1280,
+        "rms_mean": 0.9308444603818471,
+        "rms_median": 0.8775758743286133,
+        "rms_p90": 1.259504818916321,
+        "rms_max": 2.1853628158569336,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 7.410662651062012
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 1280,
+        "rms_mean": 0.9205595693745456,
+        "rms_median": 0.8777117729187012,
+        "rms_p90": 1.1995645999908449,
+        "rms_max": 1.7321498394012451,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 7.127272129058838
+      }
+    },
+    "alphagenome_rna": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 81920,
+        "rms_mean": 0.772504992725637,
+        "rms_median": 0.5723093152046204,
+        "rms_p90": 1.583540487289429,
+        "rms_max": 6.0029072761535645,
+        "fraction_abs_gt10": 0.001984776027067274,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 35.09444808959961
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 81920,
+        "rms_mean": 0.8277179769524673,
+        "rms_median": 0.5909982919692993,
+        "rms_p90": 1.836798477172852,
+        "rms_max": 4.6445088386535645,
+        "fraction_abs_gt10": 0.0024916704963235292,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 58.85040283203125
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 81920,
+        "rms_mean": 0.9386740281577513,
+        "rms_median": 0.6970395445823669,
+        "rms_p90": 2.0159826993942267,
+        "rms_max": 6.508437156677246,
+        "fraction_abs_gt10": 0.0032772972470238096,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 74.43243408203125
+      }
+    },
+    "alphagenome_tf": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 39168,
+        "rms_mean": 0.8884939116118417,
+        "rms_median": 0.7857201099395752,
+        "rms_p90": 1.1338741302490236,
+        "rms_max": 5.585957050323486,
+        "fraction_abs_gt10": 0.00011480919452574303,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 14.742847442626953
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 39168,
+        "rms_mean": 0.8545713688479084,
+        "rms_median": 0.7634479999542236,
+        "rms_p90": 1.1283931732177739,
+        "rms_max": 3.3138022422790527,
+        "fraction_abs_gt10": 0.00014496198806319914,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 14.638215065002441
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 39168,
+        "rms_mean": 0.829060034874158,
+        "rms_median": 0.7733058333396912,
+        "rms_p90": 1.0734701871871948,
+        "rms_max": 2.5594024658203125,
+        "fraction_abs_gt10": 0.00019433521271756566,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 15.073909759521484
+      }
+    },
+    "genept": {
+      "fit": {
+        "observed_rows": 1387,
+        "dimensions": 1536,
+        "rms_mean": 0.9978381904579361,
+        "rms_median": 0.9938971400260925,
+        "rms_p90": 1.0828874826431274,
+        "rms_max": 1.2640191316604614,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 5.488387107849121
+      },
+      "tune": {
+        "observed_rows": 345,
+        "dimensions": 1536,
+        "rms_mean": 1.0018029788266058,
+        "rms_median": 0.9973145127296448,
+        "rms_p90": 1.0842331409454347,
+        "rms_max": 1.631747841835022,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 8.41472339630127
+      },
+      "hold": {
+        "observed_rows": 268,
+        "dimensions": 1536,
+        "rms_mean": 0.9886576815772412,
+        "rms_median": 0.9858770668506622,
+        "rms_p90": 1.0655462741851807,
+        "rms_max": 1.457659363746643,
+        "fraction_abs_gt10": 0.0,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 8.156371116638184
+      }
+    },
+    "raw_corum": {
+      "fit": {
+        "observed_rows": 150,
+        "dimensions": 128,
+        "rms_mean": 0.9003645527362824,
+        "rms_median": 0.7691655158996582,
+        "rms_p90": 1.3189293146133423,
+        "rms_max": 2.5242228507995605,
+        "fraction_abs_gt10": 0.0011458333333333333,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 12.206555366516113
+      },
+      "tune": {
+        "observed_rows": 33,
+        "dimensions": 128,
+        "rms_mean": 21.89893322460579,
+        "rms_median": 1.0851757526397705,
+        "rms_p90": 76.9960922241211,
+        "rms_max": 153.99205017089844,
+        "fraction_abs_gt10": 0.0078125,
+        "fraction_abs_gt100": 0.003077651515151515,
+        "max_abs": 871.1103515625
+      },
+      "hold": {
+        "observed_rows": 31,
+        "dimensions": 128,
+        "rms_mean": 8.584711534361686,
+        "rms_median": 1.0851757526397705,
+        "rms_p90": 2.1609342098236084,
+        "rms_max": 153.99205017089844,
+        "fraction_abs_gt10": 0.0073084677419354835,
+        "fraction_abs_gt100": 0.0012600806451612903,
+        "max_abs": 871.1103515625
+      }
+    },
+    "raw_gene_family": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 8810,
+        "rms_mean": 0.8005012960682905,
+        "rms_median": 0.7170923948287964,
+        "rms_p90": 1.2751796960830695,
+        "rms_max": 3.0327625274658203,
+        "fraction_abs_gt10": 0.0012086507416955473,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 37.76241683959961
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 8810,
+        "rms_mean": 26.219945905004895,
+        "rms_median": 20.775997161865234,
+        "rms_p90": 54.94529495239258,
+        "rms_max": 122.857666015625,
+        "fraction_abs_gt10": 0.001263842653974189,
+        "fraction_abs_gt100": 0.0003045940283037165,
+        "max_abs": 1948.9293212890625
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 8810,
+        "rms_mean": 23.576835575776222,
+        "rms_median": 20.776479721069336,
+        "rms_p90": 46.45257568359375,
+        "rms_max": 105.88397216796875,
+        "fraction_abs_gt10": 0.001185798688636373,
+        "fraction_abs_gt100": 0.00023865653831601618,
+        "max_abs": 1948.9293212890625
+      }
+    },
+    "raw_grn": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 256,
+        "rms_mean": 0.9472215155997139,
+        "rms_median": 0.8871482014656067,
+        "rms_p90": 1.1713984966278077,
+        "rms_max": 2.7263150215148926,
+        "fraction_abs_gt10": 0.0006186492641906097,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 27.328327178955078
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 256,
+        "rms_mean": 0.9275125935465014,
+        "rms_median": 0.8888564109802246,
+        "rms_p90": 1.1477792739868165,
+        "rms_max": 2.8429150581359863,
+        "fraction_abs_gt10": 0.0004267331932773109,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 32.48987579345703
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 256,
+        "rms_mean": 0.873603968611567,
+        "rms_median": 0.8442316651344299,
+        "rms_p90": 1.0505870580673218,
+        "rms_max": 3.130603075027466,
+        "fraction_abs_gt10": 0.00021462912087912088,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 39.17099380493164
+      }
+    },
+    "raw_ppi": {
+      "fit": {
+        "observed_rows": 1421,
+        "dimensions": 128,
+        "rms_mean": 0.6981565470765965,
+        "rms_median": 0.44653332233428955,
+        "rms_p90": 1.4587115049362183,
+        "rms_max": 4.378458499908447,
+        "fraction_abs_gt10": 0.0010061136523574947,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 35.7514533996582
+      },
+      "tune": {
+        "observed_rows": 356,
+        "dimensions": 128,
+        "rms_mean": 0.7021991883435946,
+        "rms_median": 0.40800929069519043,
+        "rms_p90": 1.5928791761398315,
+        "rms_max": 4.270914077758789,
+        "fraction_abs_gt10": 0.0012947682584269662,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 32.06835174560547
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 128,
+        "rms_mean": 0.8450195878307462,
+        "rms_median": 0.6395859718322754,
+        "rms_p90": 1.5716140270233154,
+        "rms_max": 4.877986907958984,
+        "fraction_abs_gt10": 0.0011733058608058608,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 44.798885345458984
+      }
+    },
+    "alphagenome_pca_atac": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 64,
+        "rms_mean": 7.125953831034435,
+        "rms_median": 4.775458335876465,
+        "rms_p90": 14.134179115295414,
+        "rms_max": 44.36570739746094,
+        "fraction_abs_gt10": 0.1099553258584443,
+        "fraction_abs_gt100": 0.0005036790469516468,
+        "max_abs": 173.85598754882812
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 64,
+        "rms_mean": 6.11921264210335,
+        "rms_median": 4.527738571166992,
+        "rms_p90": 11.594286918640137,
+        "rms_max": 23.04014015197754,
+        "fraction_abs_gt10": 0.07112219887955182,
+        "fraction_abs_gt100": 0.0002188375350140056,
+        "max_abs": 156.58590698242188
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 64,
+        "rms_mean": 6.013821401875535,
+        "rms_median": 4.24753999710083,
+        "rms_p90": 12.44799156188965,
+        "rms_max": 22.392337799072266,
+        "fraction_abs_gt10": 0.06559065934065934,
+        "fraction_abs_gt100": 0.00017170329670329672,
+        "max_abs": 110.18289184570312
+      }
+    },
+    "alphagenome_pca_histone": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 64,
+        "rms_mean": 3.978509332386864,
+        "rms_median": 3.67362904548645,
+        "rms_p90": 5.429597091674806,
+        "rms_max": 13.490477561950684,
+        "fraction_abs_gt10": 0.031578486334968466,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 99.26768493652344
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 64,
+        "rms_mean": 3.81063792485149,
+        "rms_median": 3.5971498489379883,
+        "rms_p90": 5.2618873596191404,
+        "rms_max": 9.522116661071777,
+        "fraction_abs_gt10": 0.030155812324929972,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 52.721641540527344
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 64,
+        "rms_mean": 3.7709521094521326,
+        "rms_median": 3.593202829360962,
+        "rms_p90": 5.033975505828858,
+        "rms_max": 7.559329032897949,
+        "fraction_abs_gt10": 0.029819139194139196,
+        "fraction_abs_gt100": 0.0,
+        "max_abs": 49.18320846557617
+      }
+    },
+    "alphagenome_pca_rna": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 64,
+        "rms_mean": 21.029553310805966,
+        "rms_median": 13.201384544372559,
+        "rms_p90": 44.25487289428711,
+        "rms_max": 214.57135009765625,
+        "fraction_abs_gt10": 0.3759307112824107,
+        "fraction_abs_gt100": 0.01410301331464611,
+        "max_abs": 993.35009765625
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 64,
+        "rms_mean": 20.554877462841215,
+        "rms_median": 12.60803508758545,
+        "rms_p90": 43.70256576538086,
+        "rms_max": 141.46141052246094,
+        "fraction_abs_gt10": 0.36790966386554624,
+        "fraction_abs_gt100": 0.013086484593837535,
+        "max_abs": 796.3847045898438
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 64,
+        "rms_mean": 22.899771129691995,
+        "rms_median": 15.086350440979004,
+        "rms_p90": 53.23024978637696,
+        "rms_max": 161.75323486328125,
+        "fraction_abs_gt10": 0.41277472527472525,
+        "fraction_abs_gt100": 0.01459478021978022,
+        "max_abs": 812.3295288085938
+      }
+    },
+    "alphagenome_pca_tf": {
+      "fit": {
+        "observed_rows": 1427,
+        "dimensions": 64,
+        "rms_mean": 17.805155492781257,
+        "rms_median": 15.091002464294434,
+        "rms_p90": 24.41057014465332,
+        "rms_max": 137.60752868652344,
+        "fraction_abs_gt10": 0.42056105466012617,
+        "fraction_abs_gt100": 0.002671688857743518,
+        "max_abs": 1071.0076904296875
+      },
+      "tune": {
+        "observed_rows": 357,
+        "dimensions": 64,
+        "rms_mean": 16.306971042430032,
+        "rms_median": 13.916740417480469,
+        "rms_p90": 23.13295059204103,
+        "rms_max": 79.80427551269531,
+        "fraction_abs_gt10": 0.39955357142857145,
+        "fraction_abs_gt100": 0.0022759103641456584,
+        "max_abs": 557.9373779296875
+      },
+      "hold": {
+        "observed_rows": 273,
+        "dimensions": 64,
+        "rms_mean": 15.74204788277874,
+        "rms_median": 14.08024787902832,
+        "rms_p90": 21.113565826416018,
+        "rms_max": 58.025108337402344,
+        "fraction_abs_gt10": 0.38535943223443225,
+        "fraction_abs_gt100": 0.0020604395604395605,
+        "max_abs": 318.3880615234375
+      }
+    }
+  },
+  "checkpoints": [
+    {
+      "arm": "aligned_legacy",
+      "epoch": 16,
+      "checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.6391277313232422e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.015548979863524437,
+        "corr_loss": 0.32722175121307373,
+        "response": 0.08099333196878433,
+        "identity": 0.1705341935157776
+      },
+      "retrieval": {
+        "mean_entropy": 5.058327674865723,
+        "mean_max_weight": 0.08700290322303772,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 144769,
+          "response_norm": 0.03490007804791667,
+          "identity_norm": 0.2483797889826702,
+          "identity_to_response_norm": 7.116883482084276,
+          "cosine": 0.531923650102873,
+          "response_dot_total": 0.005828981789833703,
+          "response_dot_total_fraction_vs_response_alone": 4.785638639147113
+        },
+        "encoder": null,
+        "student": {
+          "parameter_count": 144769,
+          "response_norm": 0.03490007804791667,
+          "identity_norm": 0.2483797889826702,
+          "identity_to_response_norm": 7.116883482084276,
+          "cosine": 0.531923650102873,
+          "response_dot_total": 0.005828981789833703,
+          "response_dot_total_fraction_vs_response_alone": 4.785638639147113
+        }
+      }
+    },
+    {
+      "arm": "raw_prior_mlp",
+      "epoch": 8,
+      "checkpoint_sha256": "cfecf96f8f616294417dfe7746f69b8207ac7c68792c01c9717eb0b771087b5f",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.1920928955078125e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.013653730042278767,
+        "corr_loss": 0.27344751358032227,
+        "response": 0.06834323704242706,
+        "identity": 0.1519109010696411
+      },
+      "retrieval": {
+        "mean_entropy": 5.233625411987305,
+        "mean_max_weight": 0.0727914348244667,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 1410433,
+          "response_norm": 0.03516427759333344,
+          "identity_norm": 0.16812959371695546,
+          "identity_to_response_norm": 4.781261132713559,
+          "cosine": 0.19741136583628766,
+          "response_dot_total": 0.0024036531514450366,
+          "response_dot_total_fraction_vs_response_alone": 1.9438752906289396
+        },
+        "encoder": {
+          "parameter_count": 1277952,
+          "response_norm": 0.033440620845295345,
+          "identity_norm": 0.1262419563728959,
+          "identity_to_response_norm": 3.7751080327402615,
+          "cosine": 0.1784578528946961,
+          "response_dot_total": 0.0018716544714163868,
+          "response_dot_total_fraction_vs_response_alone": 1.6736976739683471
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.010874341181984786,
+          "identity_norm": 0.11104291393228277,
+          "identity_to_response_norm": 10.211461280637804,
+          "cosine": 0.34264267830426437,
+          "response_dot_total": 0.0005319986800286499,
+          "response_dot_total_fraction_vs_response_alone": 4.49888244259803
+        },
+        "encoder.blocks.raw_gene_family.0.weight": {
+          "parameter_count": 1127680,
+          "response_norm": 0.02454099594595182,
+          "identity_norm": 0.08089673336243082,
+          "identity_to_response_norm": 3.296391619174494,
+          "cosine": 0.10173359114377538,
+          "response_dot_total": 0.0008042307974984516,
+          "response_dot_total_fraction_vs_response_alone": 1.3353537572348657
+        },
+        "encoder.blocks.raw_ppi.0.weight": {
+          "parameter_count": 16384,
+          "response_norm": 0.004967682646134171,
+          "identity_norm": 0.019645807418271842,
+          "identity_to_response_norm": 3.9547227183604665,
+          "cosine": 0.253024063705341,
+          "response_dot_total": 4.937153590425216e-05,
+          "response_dot_total_fraction_vs_response_alone": 2.000640013027398
+        },
+        "encoder.blocks.raw_grn.0.weight": {
+          "parameter_count": 32768,
+          "response_norm": 0.0063000463599808655,
+          "identity_norm": 0.0246007260613625,
+          "identity_to_response_norm": 3.9048484178832643,
+          "cosine": 0.14107533601192954,
+          "response_dot_total": 6.15552459128419e-05,
+          "response_dot_total_fraction_vs_response_alone": 1.5508778026285333
+        },
+        "encoder.blocks.raw_corum.0.weight": {
+          "parameter_count": 16384,
+          "response_norm": 0.0012676925774030574,
+          "identity_norm": 0.005023315342103657,
+          "identity_to_response_norm": 3.962565870973397,
+          "cosine": 0.2634862171195947,
+          "response_dot_total": 3.284929858672924e-06,
+          "response_dot_total_fraction_vs_response_alone": 2.0440814914299925
+        }
+      }
+    },
+    {
+      "arm": "raw_prior_mlp",
+      "epoch": 32,
+      "checkpoint_sha256": "2c94da020a2c1a2994cfd72c9182e9bae7e1cf7d3ba07742e02783ed92ebeeaf",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.862645149230957e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.01230738963931799,
+        "corr_loss": 0.24845802783966064,
+        "response": 0.06199899688363075,
+        "identity": 0.049726128578186035
+      },
+      "retrieval": {
+        "mean_entropy": 5.241158485412598,
+        "mean_max_weight": 0.08841205388307571,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 1410433,
+          "response_norm": 0.02668331665916659,
+          "identity_norm": 0.13608070958811508,
+          "identity_to_response_norm": 5.099842396892101,
+          "cosine": 0.008537073251474424,
+          "response_dot_total": 0.000742998223701995,
+          "response_dot_total_fraction_vs_response_alone": 1.0435377281132427
+        },
+        "encoder": {
+          "parameter_count": 1277952,
+          "response_norm": 0.02448735051098396,
+          "identity_norm": 0.10051757316385121,
+          "identity_to_response_norm": 4.104877459844559,
+          "cosine": -0.031141530829210232,
+          "response_dot_total": 0.0005229782893405213,
+          "response_dot_total_fraction_vs_response_alone": 0.8721678320341205
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.010600427014303278,
+          "identity_norm": 0.09172882320870974,
+          "identity_to_response_norm": 8.653313973572857,
+          "cosine": 0.11071039700492316,
+          "response_dot_total": 0.00022001993436147373,
+          "response_dot_total_fraction_vs_response_alone": 1.9580118254225
+        },
+        "encoder.blocks.raw_gene_family.0.weight": {
+          "parameter_count": 1127680,
+          "response_norm": 0.01549791090225727,
+          "identity_norm": 0.05226998777666741,
+          "identity_to_response_norm": 3.3727118517021726,
+          "cosine": -0.07764916799145358,
+          "response_dot_total": 0.00017728354494169737,
+          "response_dot_total_fraction_vs_response_alone": 0.7381117308404115
+        },
+        "encoder.blocks.raw_ppi.0.weight": {
+          "parameter_count": 16384,
+          "response_norm": 0.0037667322504354754,
+          "identity_norm": 0.014788201369892177,
+          "identity_to_response_norm": 3.9260028020793087,
+          "cosine": -0.0955292809509256,
+          "response_dot_total": 8.866985678976637e-06,
+          "response_dot_total_fraction_vs_response_alone": 0.6249517753060446
+        },
+        "encoder.blocks.raw_grn.0.weight": {
+          "parameter_count": 32768,
+          "response_norm": 0.005068943278337999,
+          "identity_norm": 0.020560773413195357,
+          "identity_to_response_norm": 4.056224795621861,
+          "cosine": -0.031248684194283262,
+          "response_dot_total": 2.2437404525669034e-05,
+          "response_dot_total_fraction_vs_response_alone": 0.8732483123405912
+        },
+        "encoder.blocks.raw_corum.0.weight": {
+          "parameter_count": 16384,
+          "response_norm": 0.0010732094998643427,
+          "identity_norm": 0.004079985905247597,
+          "identity_to_response_norm": 3.801667713306042,
+          "cosine": -0.00029962928406609583,
+          "response_dot_total": 1.1504666499555346e-06,
+          "response_dot_total_fraction_vs_response_alone": 0.998860909024805
+        }
+      }
+    },
+    {
+      "arm": "genept_hetero",
+      "epoch": 32,
+      "checkpoint_sha256": "3e20ac524bda535f5d91eced0fc7f4301ae78e1fcef307307a9c015813416643",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.3783574104309082e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.013584798201918602,
+        "corr_loss": 0.27649998664855957,
+        "response": 0.06888479739427567,
+        "identity": 0.16948920488357544
+      },
+      "retrieval": {
+        "mean_entropy": 5.07884407043457,
+        "mean_max_weight": 0.07344843447208405,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 578625,
+          "response_norm": 0.04215047420678452,
+          "identity_norm": 0.24009448316947124,
+          "identity_to_response_norm": 5.696127687475121,
+          "cosine": 0.2888824560086596,
+          "response_dot_total": 0.004700180755830133,
+          "response_dot_total_fraction_vs_response_alone": 2.6455113560967396
+        },
+        "encoder": {
+          "parameter_count": 446144,
+          "response_norm": 0.04107203260864762,
+          "identity_norm": 0.2093042941289689,
+          "identity_to_response_norm": 5.096029605432782,
+          "cosine": 0.30554242578025,
+          "response_dot_total": 0.00431352345650881,
+          "response_dot_total_fraction_vs_response_alone": 2.5570532474919028
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.009473680026842473,
+          "identity_norm": 0.11763108988524074,
+          "identity_to_response_norm": 12.416620526759184,
+          "cosine": 0.26642755811453334,
+          "response_dot_total": 0.00038665729932132217,
+          "response_dot_total_fraction_vs_response_alone": 4.3081298869792395
+        },
+        "encoder.blocks.genept.0.weight": {
+          "parameter_count": 196608,
+          "response_norm": 0.02318172988631255,
+          "identity_norm": 0.10405372586445355,
+          "identity_to_response_norm": 4.488609192443881,
+          "cosine": 0.32312661615222926,
+          "response_dot_total": 0.0013168209705161987,
+          "response_dot_total_fraction_vs_response_alone": 2.4503890995841817
+        }
+      }
+    },
+    {
+      "arm": "ag_mlp",
+      "epoch": 8,
+      "checkpoint_sha256": "c626f58e28173f00c293a2145d720b8a33f242dff2c0277532f33845ee6285ef",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.341104507446289e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.019807979464530945,
+        "corr_loss": 0.34844911098480225,
+        "response": 0.08949780464172363,
+        "identity": 0.3187011480331421
+      },
+      "retrieval": {
+        "mean_entropy": 5.593599796295166,
+        "mean_max_weight": 0.03235030919313431,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 17977473,
+          "response_norm": 0.03576917340985185,
+          "identity_norm": 0.2045020911006327,
+          "identity_to_response_norm": 5.717271930144939,
+          "cosine": 0.4075310623309363,
+          "response_dot_total": 0.004260470817757092,
+          "response_dot_total_fraction_vs_response_alone": 3.3299659033268094
+        },
+        "encoder": {
+          "parameter_count": 17844992,
+          "response_norm": 0.034046705805741824,
+          "identity_norm": 0.16038297882601427,
+          "identity_to_response_norm": 4.710675380493534,
+          "cosine": 0.4329941338592645,
+          "response_dot_total": 0.0035235478818045687,
+          "response_dot_total_fraction_vs_response_alone": 3.039694806268959
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.010966110988008395,
+          "identity_norm": 0.12687949151626404,
+          "identity_to_response_norm": 11.570144753687853,
+          "cosine": 0.4432072799987431,
+          "response_dot_total": 0.0007369229359525236,
+          "response_dot_total_fraction_vs_response_alone": 6.12797238547372
+        },
+        "encoder.blocks.alphagenome_rna.0.weight": {
+          "parameter_count": 10485760,
+          "response_norm": 0.0019031718360342908,
+          "identity_norm": 0.007564925554296851,
+          "identity_to_response_norm": 3.9749041106346783,
+          "cosine": 0.3291417742984268,
+          "response_dot_total": 8.360833433563836e-06,
+          "response_dot_total_fraction_vs_response_alone": 2.3083069916404084
+        },
+        "encoder.blocks.alphagenome_tf.0.weight": {
+          "parameter_count": 5013504,
+          "response_norm": 0.0035782320181128634,
+          "identity_norm": 0.013918089664019648,
+          "identity_to_response_norm": 3.8896554481561982,
+          "cosine": 0.32848457791189634,
+          "response_dot_total": 2.916298393317121e-05,
+          "response_dot_total_fraction_vs_response_alone": 2.2776918281102967
+        },
+        "encoder.blocks.alphagenome_histone.0.weight": {
+          "parameter_count": 163840,
+          "response_norm": 0.004915589921021307,
+          "identity_norm": 0.023122784094483848,
+          "identity_to_response_norm": 4.703969302972216,
+          "cosine": 0.3814221448527249,
+          "response_dot_total": 6.75162755643722e-05,
+          "response_dot_total_fraction_vs_response_alone": 2.79419806086104
+        },
+        "encoder.blocks.alphagenome_atac.0.weight": {
+          "parameter_count": 2097152,
+          "response_norm": 0.021618600133128645,
+          "identity_norm": 0.08004883801843952,
+          "identity_to_response_norm": 3.702776198527839,
+          "cosine": 0.38533789848574024,
+          "response_dot_total": 0.0011342079906457355,
+          "response_dot_total_fraction_vs_response_alone": 2.4268199989037353
+        }
+      }
+    },
+    {
+      "arm": "ag_mlp",
+      "epoch": 32,
+      "checkpoint_sha256": "7f3f75be230b08c3842d9250ad8668fdad73538c27b775d9fbb6b924aa0f2e6f",
+      "saved_representation_replay_max_abs_error": {
+        "query": 2.2351741790771484e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.012871066108345985,
+        "corr_loss": 0.25839024782180786,
+        "response": 0.06454911828041077,
+        "identity": 0.08221089839935303
+      },
+      "retrieval": {
+        "mean_entropy": 5.252701759338379,
+        "mean_max_weight": 0.07962127029895782,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 17977473,
+          "response_norm": 0.02263417998958569,
+          "identity_norm": 0.12725372257605091,
+          "identity_to_response_norm": 5.622192747190407,
+          "cosine": 0.03698527281883432,
+          "response_dot_total": 0.0006188341808035274,
+          "response_dot_total_fraction_vs_response_alone": 1.207938332594909
+        },
+        "encoder": {
+          "parameter_count": 17844992,
+          "response_norm": 0.02040014561437742,
+          "identity_norm": 0.08703380250402433,
+          "identity_to_response_norm": 4.266332414935582,
+          "cosine": 0.03299695168029499,
+          "response_dot_total": 0.0004747521028563412,
+          "response_dot_total_fraction_vs_response_alone": 1.1407759645477056
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.009805109010773874,
+          "identity_norm": 0.09283656139233624,
+          "identity_to_response_norm": 9.468182484287246,
+          "cosine": 0.0526676459225442,
+          "response_dot_total": 0.0001440820779471862,
+          "response_dot_total_fraction_vs_response_alone": 1.4986668826124754
+        },
+        "encoder.blocks.alphagenome_rna.0.weight": {
+          "parameter_count": 10485760,
+          "response_norm": 0.0013061744670297213,
+          "identity_norm": 0.004829245015685313,
+          "identity_to_response_norm": 3.697243467533978,
+          "cosine": -0.13463250793079745,
+          "response_dot_total": 8.568518860606134e-07,
+          "response_dot_total_fraction_vs_response_alone": 0.5022308395351426
+        },
+        "encoder.blocks.alphagenome_tf.0.weight": {
+          "parameter_count": 5013504,
+          "response_norm": 0.002087752370984106,
+          "identity_norm": 0.008163072802446542,
+          "identity_to_response_norm": 3.909981334902619,
+          "cosine": -0.005345477580404599,
+          "response_dot_total": 4.267609796672474e-06,
+          "response_dot_total_fraction_vs_response_alone": 0.9790992824344776
+        },
+        "encoder.blocks.alphagenome_histone.0.weight": {
+          "parameter_count": 163840,
+          "response_norm": 0.003744751764417407,
+          "identity_norm": 0.01482081902203072,
+          "identity_to_response_norm": 3.957757404070943,
+          "cosine": 0.20024391098519492,
+          "response_dot_total": 2.5136760543648687e-05,
+          "response_dot_total_fraction_vs_response_alone": 1.792516821321778
+        },
+        "encoder.blocks.alphagenome_atac.0.weight": {
+          "parameter_count": 2097152,
+          "response_norm": 0.009695915066313348,
+          "identity_norm": 0.033810394813487056,
+          "identity_to_response_norm": 3.48707621531824,
+          "cosine": 0.051601733545439496,
+          "response_dot_total": 0.000110926989438594,
+          "response_dot_total_fraction_vs_response_alone": 1.1799391777154915
+        }
+      }
+    },
+    {
+      "arm": "ag_ppi",
+      "epoch": 16,
+      "checkpoint_sha256": "30dc4f0d6583813524775a33d5f2c6ef23143b66a55c79b5f38aa9bc55c1054d",
+      "saved_representation_replay_max_abs_error": {
+        "query": 1.043081283569336e-07,
+        "identity_z": 0.0
+      },
+      "losses": {
+        "mse": 0.021101733669638634,
+        "corr_loss": 0.3981853127479553,
+        "response": 0.10073880106210709,
+        "identity": 0.4031651020050049
+      },
+      "retrieval": {
+        "mean_entropy": 5.473438262939453,
+        "mean_max_weight": 0.023780250921845436,
+        "self_weight_max": 0.0
+      },
+      "gradient_groups": {
+        "all": {
+          "parameter_count": 18060545,
+          "response_norm": 0.04762541911029434,
+          "identity_norm": 0.24295765524259794,
+          "identity_to_response_norm": 5.101428182289363,
+          "cosine": 0.6586950122559475,
+          "response_dot_total": 0.009889914287848271,
+          "response_dot_total_fraction_vs_response_alone": 4.360285299055928
+        },
+        "encoder": {
+          "parameter_count": 17928064,
+          "response_norm": 0.046427510763588656,
+          "identity_norm": 0.21615179801912357,
+          "identity_to_response_norm": 4.655683547622873,
+          "cosine": 0.7129348848925604,
+          "response_dot_total": 0.009310093319659363,
+          "response_dot_total_fraction_vs_response_alone": 4.3191992141207
+        },
+        "student": {
+          "parameter_count": 132481,
+          "response_norm": 0.010614461348935638,
+          "identity_norm": 0.11093611879852784,
+          "identity_to_response_norm": 10.451412949904606,
+          "cosine": 0.396724763730445,
+          "response_dot_total": 0.000579820968188906,
+          "response_dot_total_fraction_vs_response_alone": 5.146334333200219
+        },
+        "encoder.blocks.alphagenome_rna.0.weight": {
+          "parameter_count": 10485760,
+          "response_norm": 0.001270866892336278,
+          "identity_norm": 0.004670334510196662,
+          "identity_to_response_norm": 3.674920275569557,
+          "cosine": 0.668698874344834,
+          "response_dot_total": 5.584080239742751e-06,
+          "response_dot_total_fraction_vs_response_alone": 3.45741505158037
+        },
+        "encoder.blocks.alphagenome_tf.0.weight": {
+          "parameter_count": 5013504,
+          "response_norm": 0.0019821009149687627,
+          "identity_norm": 0.007676061516794665,
+          "identity_to_response_norm": 3.872689558248671,
+          "cosine": 0.6689890618835496,
+          "response_dot_total": 1.41072110204743e-05,
+          "response_dot_total_fraction_vs_response_alone": 3.590786954538997
+        },
+        "encoder.blocks.alphagenome_histone.0.weight": {
+          "parameter_count": 163840,
+          "response_norm": 0.0038235900518282817,
+          "identity_norm": 0.014272511770652451,
+          "identity_to_response_norm": 3.7327515704325913,
+          "cosine": 0.6794904101843059,
+          "response_dot_total": 5.1701150563954254e-05,
+          "response_dot_total_fraction_vs_response_alone": 3.5363688957093533
+        },
+        "encoder.blocks.alphagenome_atac.0.weight": {
+          "parameter_count": 2097152,
+          "response_norm": 0.011721036408369105,
+          "identity_norm": 0.04659929651677074,
+          "identity_to_response_norm": 3.975697616935795,
+          "cosine": 0.6940421448377355,
+          "response_dot_total": 0.0005164629971094347,
+          "response_dot_total_fraction_vs_response_alone": 3.759301701284393
+        }
+      }
+    }
+  ]
+}

@@ -21,9 +21,11 @@ from rico.domain.control_state import (
 from rico.files import write_bytes_atomic
 from rico.hashing import typed_array_sha256
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope
 
 
 class Ctrl19HoldoutConfig(EmbedConfig):
+    refit_scope: RefitScope = "fit_only"
     device: Literal["cpu", "cuda", "mps"] = "cpu"
     clusters: int = Field(default=64, gt=1)
     hidden_width: int = Field(default=256, gt=0)
@@ -44,8 +46,9 @@ class Ctrl19HoldoutMetadata(BaseModel):
     schema_version: Literal[1] = 1
     method: Literal["fit_only_k64_distribution_mlp"] = "fit_only_k64_distribution_mlp"
     query_source: Literal["family64"] = "family64"
-    cluster_target_surface: Literal["fit_only_control_cells"] = "fit_only_control_cells"
-    tune_cluster_assignment: Literal["fixed_fit_centroids"] = "fixed_fit_centroids"
+    cluster_target_surface: str = "split_scoped_control_cells"
+    tune_cluster_assignment: str = "fixed_training_centroids"
+    refit_scope: RefitScope = "fit_only"
     clusters: int = Field(gt=1)
     control_dimensions: int = Field(gt=0)
     query_dimensions: int = Field(gt=0)
@@ -170,13 +173,22 @@ def _cluster_targets(
     tune: np.ndarray,
     config: Ctrl19HoldoutConfig,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, np.ndarray]]:
-    fit64 = fit.astype(np.float64)
-    tune64 = tune.astype(np.float64)
-    mean = fit64.mean(axis=0, keepdims=True)
-    fit_centered = fit64 - mean
-    tune_centered = tune64 - mean
+    fit_values = np.asarray(fit, dtype=np.float64)
+    tune_values = np.asarray(tune, dtype=np.float64)
+    refit_values = (
+        fit_values
+        if config.refit_scope == "fit_only"
+        else np.concatenate((fit_values, tune_values), axis=0)
+    )
+    mean = refit_values.mean(axis=0, keepdims=True)
+    refit_centered = refit_values - mean
+    fit_centered = fit_values - mean
+    tune_centered = tune_values - mean
     if config.cluster_whitening:
-        covariance = fit_centered.T @ fit_centered / float(fit64.shape[0] - 1)
+        covariance = (
+            refit_centered.T @ refit_centered
+            / float(max(refit_values.shape[0] - 1, 1))
+        )
         regularized = covariance + config.whitening_ridge * np.eye(
             covariance.shape[0], dtype=np.float64
         )
@@ -188,7 +200,7 @@ def _cluster_targets(
             1.0 / np.sqrt(np.maximum(eigenvalues, 1.0e-12))
         )
     else:
-        transform = np.eye(fit_centered.shape[1], dtype=np.float64)
+        transform = np.eye(refit_centered.shape[1], dtype=np.float64)
     fit_clustered = fit_centered @ transform
     tune_clustered = tune_centered @ transform
     clustering = KMeans(
@@ -197,29 +209,46 @@ def _cluster_targets(
         max_iter=300,
         random_state=config.seed,
         algorithm="lloyd",
-    ).fit(fit_clustered)
-    raw_labels = clustering.labels_
-    if raw_labels is None:
-        raise RuntimeError("KMeans did not produce control-state labels")
-    fit_labels = raw_labels.astype(np.int64)
-    tune_labels = np.asarray(clustering.predict(tune_clustered), dtype=np.int64)
-    labels = np.concatenate((fit_labels, tune_labels), axis=0)
-    targets = np.full(
-        (labels.size, config.clusters),
-        config.target_smoothing / config.clusters,
-        dtype=np.float32,
     )
-    targets[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
+    if config.refit_scope == "fit_only":
+        clustering.fit(fit_clustered)
+        if clustering.labels_ is None:
+            raise RuntimeError("KMeans did not produce control-state labels")
+        fit_labels = clustering.labels_.astype(np.int64)
+        tune_labels = np.asarray(clustering.predict(tune_clustered), dtype=np.int64)
+        decoder_values = fit_values
+        decoder_labels = fit_labels
+    else:
+        combined_clustered = np.concatenate((fit_clustered, tune_clustered), axis=0)
+        clustering.fit(combined_clustered)
+        if clustering.labels_ is None:
+            raise RuntimeError("KMeans did not produce control-state labels")
+        combined_labels = clustering.labels_.astype(np.int64)
+        fit_labels = combined_labels[: fit_values.shape[0]]
+        tune_labels = combined_labels[fit_values.shape[0] :]
+        decoder_values = np.concatenate((fit_values, tune_values), axis=0)
+        decoder_labels = combined_labels
+
+    def targets(labels: np.ndarray) -> np.ndarray:
+        result = np.full(
+            (labels.size, config.clusters),
+            config.target_smoothing / config.clusters,
+            dtype=np.float32,
+        )
+        result[np.arange(labels.size), labels] += 1.0 - config.target_smoothing
+        return result
+
+    target_fit = targets(fit_labels)
+    target_tune = targets(tune_labels)
     decoder = np.stack(
         [
-            fit64[fit_labels == cluster].mean(axis=0)
-            if np.any(fit_labels == cluster)
-            else fit64.mean(axis=0)
+            decoder_values[decoder_labels == cluster].mean(axis=0)
+            if np.any(decoder_labels == cluster)
+            else decoder_values.mean(axis=0)
             for cluster in range(config.clusters)
         ],
         axis=0,
     ).astype(np.float32)
-    fit_stop = fit.shape[0]
     fitted = {
         "whiten_mean": mean.astype(np.float32),
         "whiten_transform": transform.astype(np.float32),
@@ -228,7 +257,7 @@ def _cluster_targets(
         "cluster_labels_fit": fit_labels,
         "cluster_labels_tune": tune_labels,
     }
-    return targets[:fit_stop], targets[fit_stop:], decoder, fitted
+    return target_fit, target_tune, decoder, fitted
 
 
 def _fit_distribution_mlp(
@@ -292,6 +321,32 @@ def _fit_distribution_mlp(
     return probabilities, weights, best_epoch, best_tune
 
 
+def _mean_cluster_targets_by_perturbation(
+    targets: np.ndarray,
+    cell_perturbations: np.ndarray,
+    perturbations: tuple[str, ...],
+) -> np.ndarray:
+    """Aggregate cell-level cluster targets in one indexed reduction."""
+    row_by_perturbation = {name: row for row, name in enumerate(perturbations)}
+    groups = np.fromiter(
+        (row_by_perturbation.get(str(name), -1) for name in cell_perturbations),
+        dtype=np.int64,
+        count=cell_perturbations.size,
+    )
+    if np.any(groups < 0):
+        missing = np.unique(cell_perturbations[groups < 0]).astype(str).tolist()
+        raise ValueError(f"cluster targets contain unexpected perturbations: {missing[:8]}")
+    sums = np.zeros((len(perturbations), targets.shape[1]), dtype=np.float32)
+    np.add.at(sums, groups, targets)
+    counts = np.bincount(groups, minlength=len(perturbations))
+    if np.any(counts == 0):
+        missing = [
+            perturbations[index] for index in np.flatnonzero(counts == 0).tolist()
+        ]
+        raise ValueError(f"cluster targets lack perturbations: {missing[:8]}")
+    return (sums / counts[:, None]).astype(np.float32)
+
+
 def build_ctrl19_holdout(
     *,
     control_state: Path,
@@ -326,31 +381,18 @@ def build_ctrl19_holdout(
     )
 
     assert len(splits.fit) == ctrl_fit.shape[0] == features["fit"].shape[0]
-    fit_pert_names = [label for label in splits.fit]
-    target_fit_by_pert = np.zeros(
-        (len(splits.fit), target_fit.shape[1]), dtype=np.float32
+    target_fit_by_pert = _mean_cluster_targets_by_perturbation(
+        target_fit,
+        fit_cell_pert_names,
+        splits.fit,
+    )
+    target_tune_by_pert = _mean_cluster_targets_by_perturbation(
+        target_tune,
+        tune_cell_pert_names,
+        splits.tune,
     )
     assert target_fit_by_pert.shape == (len(splits.fit), config.clusters)
-
-    for i, name in enumerate(fit_pert_names):
-        pert_cell_indices = np.where(fit_cell_pert_names == name)[0]
-        pert_cell_cnt = len(pert_cell_indices)
-        imputed_cluster_prop = target_fit[pert_cell_indices].sum(axis=0) / pert_cell_cnt
-        target_fit_by_pert[i] = imputed_cluster_prop
-
-    tune_pert_names = [label for label in splits.tune]
-    target_tune_by_pert = np.zeros(
-        (len(splits.tune), target_fit.shape[1]), dtype=np.float32
-    )
     assert target_tune_by_pert.shape == (len(splits.tune), config.clusters)
-
-    for i, name in enumerate(tune_pert_names):
-        pert_cell_indices = np.where(tune_cell_pert_names == name)[0]
-        pert_cell_cnt = len(pert_cell_indices)
-        imputed_cluster_prop = (
-            target_tune[pert_cell_indices].sum(axis=0) / pert_cell_cnt
-        )
-        target_tune_by_pert[i] = imputed_cluster_prop
 
     probabilities, weights, selected_epoch, selected_tune = _fit_distribution_mlp(
         features, target_fit_by_pert, target_tune_by_pert, config
@@ -375,6 +417,7 @@ def build_ctrl19_holdout(
         **weights,
     }
     metadata = Ctrl19HoldoutMetadata(
+        refit_scope=config.refit_scope,
         clusters=config.clusters,
         control_dimensions=ctrl_fit.shape[1],
         query_dimensions=features["fit"].shape[1],

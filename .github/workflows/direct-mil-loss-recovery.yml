@@ -1,0 +1,80 @@
+name: Resume interrupted Direct MIL candidate B
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths: [.github/workflows/direct-mil-loss-recovery.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resume-candidate-b:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/loss_panel/36201625565-1
+      SOURCE_REVISION: 25d1160588d0edfd02464fb5f9754d0144388f86
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          fetch-depth: 1
+      - name: Preserve interruption evidence and bind exact resumed source
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          """Resume the same fit only after preserving the interrupted observations."""
+          import hashlib, json, os, platform, shutil, subprocess
+          from datetime import datetime, timezone
+          from pathlib import Path
+          out = Path(os.environ['OUT'])
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          assert platform.node() == 'mantra-rico-l4-regular-2'
+          assert source == os.environ['SOURCE_REVISION']
+          assert not (out / 'summary.json').exists(), 'Do not rerun a completed fit'
+          checkpoint = out / 'checkpoints/32/model.pt'
+          result = json.loads((checkpoint.parent / 'result.json').read_text())
+          assert hashlib.sha256(checkpoint.read_bytes()).hexdigest() == result['checkpoint_sha256']
+          assert not (out / 'checkpoints/64/result.json').exists()
+          history = json.loads((out / 'history.json').read_text())
+          assert history[-1]['step'] == 33 and history[-1]['variant'] == 'projected_gene'
+          archive = out / 'recovery_before'
+          archive.mkdir(exist_ok=False)
+          for name in ('history.json', 'numerical_gate.json', 'policy.json'):
+              shutil.copy2(out / name, archive / name)
+          receipt = {'original_run_id': '36201625565', 'resume_step': 32,
+                     'checked_out_source': source, 'workflow_sha': os.environ['GITHUB_SHA'],
+                     'recovery_run_id': os.environ['GITHUB_RUN_ID'],
+                     'checkpoint_sha256': result['checkpoint_sha256'],
+                     'timestamp': datetime.now(timezone.utc).isoformat(),
+                     'budget': '64 total completed FIT updates; no new initialization',
+                     'interruption_cause': 'Runner and training processes disappeared; cause unresolved'}
+          (out / 'resume_provenance.json').write_text(json.dumps(receipt, indent=2) + '\n')
+          print(json.dumps(receipt))
+          PY
+      - name: Recheck exact gradient fixtures
+        run: |
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_loss_model --self-test --device cpu
+          /home/machina/rico/.venv/bin/python -m rico.experiments.direct_mil_loss_model --self-test --device cuda
+      - name: Resume from update 32 and finish replay and frozen HOLD scoring
+        run: |
+          ARGS=(--out "$OUT" --arm early --steps 64 --variant projected_gene --teacher-weight 1.0 --correlation-space projected_gene --seed 123460 --decision reports/loss_study/decision_B_123460.json)
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --resume
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --verify
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --score-hold
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_loss_panel "${ARGS[@]}" --verify
+      - name: Publish verified resumed run without changing trained code
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_loss_model.py src/rico/experiments/direct_mil_loss_panel.py "$OUT/code/"
+          cp .github/workflows/direct-mil-loss-panel.yml reports/direct_mil_loss_contract_2026-09-25.md reports/direct_mil_loss_journal_2026-09-25.md reports/direct_mil_loss_review_2026-09-25.md reports/direct_mil_loss_report.schema.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resumed-loss-panel-${{ github.run_id }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: error

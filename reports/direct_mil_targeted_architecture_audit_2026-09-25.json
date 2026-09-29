@@ -1,0 +1,123 @@
+{
+  "baseline_first_batch_gradients": {
+    "coefficient_MSE": {
+      "gradient_norm_wrt_student_output": 0.007973525673151016,
+      "loss": 0.03759446367621422
+    },
+    "cosine_identity": {
+      "gradient_norm_wrt_student_output": 0.08809324353933334,
+      "loss": 0.9958951473236084
+    },
+    "weighted_coefficient_correlation": {
+      "gradient_norm_wrt_student_output": 0.023372216150164604,
+      "loss": 0.11461843550205231
+    },
+    "weighted_gene_Pearson": {
+      "gradient_norm_wrt_student_output": 0.016731025651097298,
+      "loss": 0.14939582347869873
+    }
+  },
+  "baseline_hold_parity_error": 2.8753350811427936e-9,
+  "baseline_hold_parity_passed": true,
+  "hold_intervals": "Paired perturbation bootstrap; no model/seed uncertainty.",
+  "out": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1",
+  "parity_tolerance": 0.00002,
+  "ranking_before_hold": [
+    "aligned",
+    "baseline",
+    "aligned_gene"
+  ],
+  "results": {
+    "aligned": {
+      "correlation_loss": "coefficient",
+      "epochs": 8,
+      "hold_PearsonDelta": 0.5723165662586261,
+      "hold_paired_vs_baseline": {
+        "ci95": [
+          -0.0009379818817764159,
+          0.00025986530151010873
+        ],
+        "delta": -0.00032001066130816824,
+        "excluded": 0,
+        "losses": 144,
+        "n_pairs": 273,
+        "replicates": 2000,
+        "ties": 0,
+        "wins": 129
+      },
+      "train_family_weight": 4,
+      "train_temperature": 0.2,
+      "tune_PearsonDelta": 0.34774305742344824
+    },
+    "aligned_gene": {
+      "correlation_loss": "gene",
+      "epochs": 8,
+      "hold_PearsonDelta": 0.5724384294902193,
+      "hold_paired_vs_baseline": {
+        "ci95": [
+          -0.0008778237784766976,
+          0.0004538055929426949
+        ],
+        "delta": -0.00019814742971511494,
+        "excluded": 0,
+        "losses": 136,
+        "n_pairs": 273,
+        "replicates": 2000,
+        "ties": 0,
+        "wins": 137
+      },
+      "train_family_weight": 4,
+      "train_temperature": 0.2,
+      "tune_PearsonDelta": 0.3476981148456024
+    },
+    "baseline": {
+      "correlation_loss": "coefficient",
+      "epochs": 8,
+      "hold_PearsonDelta": 0.5726365769199343,
+      "hold_paired_vs_baseline": {
+        "ci95": [
+          0,
+          0
+        ],
+        "delta": 0,
+        "excluded": 0,
+        "losses": 0,
+        "n_pairs": 273,
+        "replicates": 2000,
+        "ties": 273,
+        "wins": 0
+      },
+      "train_family_weight": 0,
+      "train_temperature": 0.06,
+      "tune_PearsonDelta": 0.3477066411363838
+    }
+  },
+  "selected_before_hold": "aligned",
+  "shift_contract": {
+    "limitation": "Upstream FIT predictions are in-sample; initial diagnostic only.",
+    "own_observed_shift_added_to_prediction": false,
+    "penalty": 1000,
+    "prediction": "cluster_probability_fit @ cluster_decoder -> same ridge",
+    "training": "actual FIT control -> observed FIT shift ridge",
+    "upstream_fit_predictions_are_oof": false
+  },
+  "teacher_fit_loo_coeff_rowcorr": 0.7389171719551086,
+  "tune_diagnostics": {
+    "coefficient_Pearson": 0.5838451172791775,
+    "counts": {
+      "coefficient_width": 210,
+      "finite_tune_rows": 357,
+      "fit": 1427,
+      "genes": 5000,
+      "hold": 273,
+      "tune": 357
+    },
+    "oracle_scores_used_for_selection": false,
+    "pred_coeff_no_shift": 0.3433614217307056,
+    "pred_coeff_pred_shift": 0.3477066411363838,
+    "pred_coeff_true_shift_ORACLE": 0.39425412578284064,
+    "predicted_shift_Pearson": 0.6083463314396249,
+    "true_coeff_pred_shift_ORACLE": 0.5915642067885538,
+    "true_coeff_true_shift_ORACLE": 0.5987527679684527
+  }
+}

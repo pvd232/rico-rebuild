@@ -10,11 +10,8 @@ import torch
 
 from rico.domain.graph_svd_impute import refine_hold_svd_with_ppi
 from rico.domain.hopfield import HopfieldArrays, HopfieldInferenceConfig
-from rico.domain.hopfield.inference import (
-    _apply_prior_fusion,
-    _apply_residual_correction,
-)
-from rico.domain.unrotated import build_cluster64_descriptors
+from rico.domain.hopfield.inference import (_apply_prior_fusion, _prepare_prior_fusion, _apply_residual_correction, _fit_residual_correction)
+from rico.domain.cluster64 import build_cluster64_descriptors
 
 
 def _write_descriptor_inputs(
@@ -246,18 +243,15 @@ def test_prior_fusion_uses_family64_tail_block_for_variable_width_descriptor() -
         prior_blend_weight=1.0,
     )
 
+    state = _prepare_prior_fusion(
+        memory_features=torch.as_tensor(feature["fit"]),
+        memory_values=torch.tensor([[2.0, 0.0], [0.0, 3.0], [0.0, 0.0]], dtype=torch.float32),
+        arrays=arrays, config=config, device=torch.device("cpu"), decoder=None,
+    )
     fused = _apply_prior_fusion(
         prediction=torch.zeros((1, 2), dtype=torch.float32),
-        query=torch.zeros((1, 4), dtype=torch.float32),
-        memory_features=torch.as_tensor(feature["fit"]),
-        memory_values=torch.tensor(
-            [[2.0, 0.0], [0.0, 3.0], [0.0, 0.0]], dtype=torch.float32
-        ),
-        memory_embedding=torch.zeros((3, 4), dtype=torch.float32),
-        arrays=arrays,
-        config=config,
-        split="hold",
-        device=torch.device("cpu"),
+        query_features=torch.as_tensor(feature["hold"]), arrays=arrays,
+        config=config, split="hold", prior_state=state,
     )
 
     assert float(fused[0, 0]) > 1.9
@@ -302,17 +296,17 @@ def test_residual_correction_uses_configured_response_prior_slice() -> None:
         residual_weight=1.0,
     )
 
+    residual_weights = _fit_residual_correction(
+        memory_features=torch.as_tensor(feature["fit"]),
+        memory_values=torch.tensor([[2.0, 0.0], [0.0, 3.0], [7.0, 7.0]], dtype=torch.float32),
+        memory_coefficients=torch.as_tensor(arrays.coefficient["fit"]),
+        memory_embedding=torch.eye(3, dtype=torch.float32), arrays=arrays,
+        config=config, device=torch.device("cpu"), decoder=None,
+    )
     corrected = _apply_residual_correction(
         prediction=torch.zeros((1, 2), dtype=torch.float32),
-        memory_features=torch.as_tensor(feature["fit"]),
-        memory_values=torch.tensor(
-            [[2.0, 0.0], [0.0, 3.0], [7.0, 7.0]], dtype=torch.float32
-        ),
-        memory_embedding=torch.eye(3, dtype=torch.float32),
-        arrays=arrays,
-        config=config,
-        split="hold",
-        device=torch.device("cpu"),
+        query_features=torch.as_tensor(feature["hold"]),
+        residual_weights=residual_weights, config=config,
     )
 
     memory_values = torch.tensor(

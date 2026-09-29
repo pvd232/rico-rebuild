@@ -1,0 +1,74 @@
+name: Extend FIT-Only Response Rank Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/extend-fit-only-response-rank.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Extend FIT-only rank sweep
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          with np.load(EXP/"candidates/1500/matched_control_residuals.npz",allow_pickle=False) as z:
+              x=np.asarray(z["residuals"],dtype=np.float32)
+              s=np.asarray(z["split_labels"]).astype(str)
+          fit=torch.as_tensor(x[s=="fit"],device="cuda")
+          tune=torch.as_tensor(x[s=="tune"],device="cuda")
+          _,_,vt=torch.linalg.svd(fit,full_matrices=False)
+
+          def rc(a,b):
+              a0=a-a.mean(1,keepdim=True); b0=b-b.mean(1,keepdim=True)
+              den=torch.linalg.vector_norm(a0,dim=1)*torch.linalg.vector_norm(b0,dim=1)
+              return float(((a0*b0).sum(1)/torch.clamp(den,min=1e-8)).mean().cpu())
+
+          rows=[]
+          for k in (384,448,512,640,768,896,1024):
+              comp=vt[:k]
+              raw=fit@comp.T
+              for threshold in (0.0,0.025,0.05):
+                  coeff=torch.sign(raw)*torch.clamp_min(raw.abs()-threshold,0)
+                  eye=torch.eye(k,device="cuda")
+                  programs=torch.linalg.solve(coeff.T@coeff+1e-3*eye,coeff.T@fit).T
+                  eb=programs-programs.mean(0,keepdim=True)
+                  proj=eb@torch.linalg.solve(eb.T@eb+1e-3*eye,eye)
+                  fd=fit@proj@programs.T
+                  td=tune@proj@programs.T
+                  row={
+                    "rank":k,"threshold":threshold,
+                    "fit_rowcorr":rc(fd,fit),"tune_rowcorr":rc(td,tune),
+                    "fit_rmse":float(torch.sqrt((fd-fit).square().mean()).cpu()),
+                    "tune_rmse":float(torch.sqrt((td-tune).square().mean()).cpu()),
+                    "sparsity":float((coeff==0).float().mean().cpu()),
+                  }
+                  rows.append(row)
+                  print("EXTENDED_RANK_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del coeff,eye,programs,eb,proj,fd,td
+              del comp,raw
+              torch.cuda.empty_cache()
+          best=max(rows,key=lambda r:r["tune_rowcorr"])
+          print("EXTENDED_RANK_SUMMARY",json.dumps({"best":best,"top10":sorted(rows,key=lambda r:r["tune_rowcorr"],reverse=True)[:10]},sort_keys=True),flush=True)
+          PY

@@ -1,0 +1,36 @@
+{
+  "FIT_only": true,
+  "HOLD_is_independent_test": false,
+  "anchor": "Normalized SVD128 of standardized observed FIT210; weight1 epochs1-5, linear fade to0.1 at15",
+  "biology_lr_multiplier": 3.0,
+  "diagnostic_epoch": 16,
+  "github_run_id": "36539353635",
+  "graph": "Verified original two-hop spectral-G and unknown-node GenePT64; A-aligned response seeds",
+  "integration_adaptations": [
+    "Teacher condition widened to176+64 rather than dropping interaction112",
+    "Shared scorer biological input is A learned H176->64 with its0.1 anchor and3xLR, rather than raw F64",
+    "A student initialization and split zero graph-input affine preserved"
+  ],
+  "joint_teacher_student": false,
+  "matrix_lr_multiplier": 0.03,
+  "metric": "W192 shared query/donor, identity init; temperature0.115; no additive family score",
+  "preserved": "A176 identity, historical treated/current controls, splits,5000 genes,210 donor values and decoder,shift ridge10000,gain1",
+  "primary_epoch": 32,
+  "screen": "One canonical matched pair; report fixed32 primary and16 diagnostic; do not promote serving pins",
+  "source_commit": "6bc8d22c00fc359171fd349337d4c50752e2706c",
+  "student_loss": "Raw coefficient MSE +0.2 correlation +1 cosine alignment +0.1 Gram penalty +0.1 VarPro objective + A biological-head anchor",
+  "student_lr": "0.001 epochs1-8,0.0003 epochs9-16,0.0001 epochs17-32",
+  "student_seed": 123460,
+  "teacher": "FiLM before attention; full A176 + predicted C64; A64-cell input and valid-cell normalization",
+  "teacher_epochs": 15,
+  "teacher_loss": "B direct standardized coefficient MSE + gene MSE + LOO standardized retrieval MSE +0.2 raw coefficient correlation + fading anchor",
+  "teacher_optimizer": "AdamW LR0.001, WD0.0001, batch128, clip5; detached bank refreshed every epoch",
+  "teacher_seed": 123460,
+  "temperature_lr_multiplier": 0.1,
+  "variants": [
+    "package_no_graph",
+    "package_graph_genept"
+  ],
+  "varpro": "Full ordinary FIT graph each update; float64 exact affine solve; ridge0.01, unpenalized intercept; training-only",
+  "withholding": "20% including current minibatch, same mask for retrieval, observed graph clamps and eligible top16 KNN"
+}

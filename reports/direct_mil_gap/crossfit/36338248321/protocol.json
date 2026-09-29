@@ -1,0 +1,45 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "control_probe": "Append existing frozen FIT cell control-program coordinates; no control program, cluster predictor, ctrl19, matched-control target or gene shift refit",
+  "differences_from_historical": "Tests available information under current normalization/objective/teacher10 and conditioning, not an exact historical230-D teacher port",
+  "github_run_id": "36338248321",
+  "initialization": "Copy every existing teacher weight; new input columns start at zero. Same seeded optimizer and batch order.",
+  "inputs": {
+    "control_state.npz": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+    "matched_control_residuals.npz": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091",
+    "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+  },
+  "max_projected_mean_error": 8.717179298400879e-07,
+  "raw_source_receipts": {
+    "control_state.npz": {
+      "bytes": 16066477,
+      "sha256": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3"
+    },
+    "current_atlas.h5ad": {
+      "bytes": 2369918881,
+      "sha256": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b"
+    },
+    "historical_atlas.h5ad": {
+      "bytes": 10965353456,
+      "sha256": "51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060"
+    },
+    "matched_control_residuals.npz": {
+      "bytes": 98462568,
+      "sha256": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+    }
+  },
+  "response_probe": "Complete64-D privileged response input to210 using its orthogonal146-D complement; same FIT-only basis and projection, first64 coordinates byte-identical",
+  "selection": "canonical TUNE gain>=.0002 triggers two extra seed confirmation; otherwise stop each input branch",
+  "source_commit": "48b97825293f775292d9f2d9e2b455b10d2422d0",
+  "student_epoch": 16,
+  "student_seed": 123460,
+  "teacher_epoch": 10,
+  "variants": [
+    "response_complement146",
+    "frozen_cell_control20"
+  ]
+}

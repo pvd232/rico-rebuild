@@ -1,0 +1,240 @@
+name: Diagnose HOLD-Like TUNE Proxy at 1500
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/diagnose-1500-proxy-tune.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout workflow branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Checkout exact 0.580 benchmark source
+        uses: actions/checkout@v4
+        with:
+          ref: 51a1c42e9a54513c953f41c37f73080c54c2d261
+          path: benchmark-src
+          fetch-depth: 1
+
+      - name: Build leave-one-out HOLD-like TUNE queries and score checkpoints
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/benchmark-src/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from dataclasses import replace
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+
+          from rico.domain.hopfield import (
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              predict_raw_gene_readout,
+          )
+          from rico.domain.response_targets import _ridge_predict
+          from rico.domain.unrotated import load_cluster64_hopfield_arrays
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"candidates/1500"
+          SWEEP=EXP/"tuning_1500"
+
+          targets_path=ROOT/"direct_response_target_bundle.npz"
+          targets_meta=ROOT/"direct_response_target_bundle.json"
+          desc_path=ROOT/"direct_cluster64_refined.npz"
+          fam_path=ROOT/"direct_family64.npz"
+          ctrl_path=ROOT/"direct_ctrl19_holdout.npz"
+          truth_path=ROOT/"global_control_scoring_truth.npz"
+          summary=json.loads((SWEEP/"summary.json").read_text())
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc_path,
+              response_targets_path=targets_path,
+              response_targets_metadata_path=targets_meta,
+          )
+          spec=CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+
+          with np.load(targets_path,allow_pickle=False) as z:
+              cfit=np.asarray(z["control_coefficients_fit"],dtype=np.float32)
+              ctune=np.asarray(z["control_coefficients_tune"],dtype=np.float32)
+          ctrain=np.concatenate([cfit,ctune],axis=0)
+          _,_,vh=np.linalg.svd(ctrain,full_matrices=False)
+          basis=vh[:64].T.astype(np.float32)
+          proj_fit=cfit@basis
+          proj_tune=ctune@basis
+
+          with np.load(fam_path,allow_pickle=False) as z:
+              fam_fit=np.asarray(z["family64_fit"],dtype=np.float32)
+              fam_tune=np.asarray(z["family64_tune"],dtype=np.float32)
+
+          # Exact HOLD KNN semantics, except each TUNE row is removed from its
+          # own candidate bank. Production uses k=16, temperature=.18, pool fit+tune.
+          fmean=fam_fit.mean(axis=0,keepdims=True)
+          fstd=fam_fit.std(axis=0,keepdims=True)+1e-6
+          train_fam=np.concatenate([fam_fit,fam_tune],axis=0)
+          train_proj=np.concatenate([proj_fit,proj_tune],axis=0)
+          train_std=(train_fam-fmean)/fstd
+          query_std=(fam_tune-fmean)/fstd
+          train_std/=np.maximum(np.linalg.norm(train_std,axis=1,keepdims=True),1e-12)
+          query_std/=np.maximum(np.linalg.norm(query_std,axis=1,keepdims=True),1e-12)
+          sim=query_std@train_std.T
+          nfit=fam_fit.shape[0]
+          sim[np.arange(fam_tune.shape[0]),nfit+np.arange(fam_tune.shape[0])]=-np.inf
+          k=16
+          idx=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+          proxy=np.empty((fam_tune.shape[0],64),dtype=np.float32)
+          for i in range(fam_tune.shape[0]):
+              ii=idx[i]
+              logits=sim[i,ii]/0.18
+              logits-=np.max(logits)
+              w=np.exp(logits); w/=w.sum()
+              proxy[i]=np.sum(w[:,None]*train_proj[ii],axis=0)
+
+          # Production SVD standardization uses observed FIT+TUNE projections.
+          raw_train=np.concatenate([proj_fit,proj_tune],axis=0)
+          mean=raw_train.mean(axis=0,keepdims=True)
+          std=raw_train.std(axis=0,keepdims=True)
+          std=np.where(std>1e-6,std,1.0)
+          proxy_std=(0.8*(proxy-mean)/std).astype(np.float32)
+
+          proxy_feature={k:v.copy() for k,v in arrays.feature.items()}
+          proxy_feature["tune"][:,64:128]=proxy_std
+          proxy_arrays=replace(arrays,feature=proxy_feature)
+
+          with np.load(truth_path,allow_pickle=False) as z:
+              tune_truth=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              hold_truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              ctrl_tune=np.asarray(z["ctrl19_tune"],dtype=np.float32)
+          meta=json.loads(targets_meta.read_text())
+          penalty=float(meta["hold_shift_ridge"]["selected_penalty"])
+          tune_shift_pred=_ridge_predict(
+              ctrl_fit,arrays.gene_shift["fit"],ctrl_tune,penalty
+          )
+
+          def rowcorr(a,b):
+              aa=np.asarray(a,dtype=np.float64); bb=np.asarray(b,dtype=np.float64)
+              aa-=aa.mean(axis=1,keepdims=True); bb-=bb.mean(axis=1,keepdims=True)
+              den=np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1)
+              return float(np.mean(np.sum(aa*bb,axis=1)/np.maximum(den,1e-12)))
+
+          def eval_ckpt(cfg,ckpt):
+              configure_reproducible_torch(123457,torch.device("cpu"))
+              model=HopfieldEncoder(
+                  proxy_arrays.feature_dim,
+                  int(cfg["hidden_dim"]),
+                  int(cfg["latent_dim"]),
+              )
+              payload=torch.load(ckpt,map_location="cpu",weights_only=False)
+              model.load_state_dict(payload["state_dict"])
+              model.to(torch.device("cuda")).eval()
+              configure_reproducible_torch(123457,torch.device("cuda"))
+              preds,coeff,_=predict_raw_gene_readout(
+                  model,proxy_arrays,infer_cfg,device=torch.device("cuda")
+              )
+              return {
+                  "epoch":int(payload["epoch"]),
+                  "monitor_coeff_rowcorr":float(payload["monitor_score"]),
+                  "proxy_tune_inference_coeff_rowcorr":rowcorr(
+                      coeff["tune"],proxy_arrays.coefficient["tune"]
+                  ),
+                  "proxy_tune_global_predshift_pd":float(pearson_delta(
+                      preds["tune"]+tune_shift_pred,tune_truth
+                  )),
+                  "proxy_tune_matched_pd":float(pearson_delta(
+                      preds["tune"],proxy_arrays.matched_delta["tune"]
+                  )),
+                  "hold_pd":float(pearson_delta(preds["hold"],hold_truth)),
+              }
+
+          selected=[]
+          for cfg in summary["candidates"]:
+              ckpt=SWEEP/cfg["name"]/f"epoch-{int(cfg['selected_epoch']):03d}.pt"
+              row={**cfg,**eval_ckpt(cfg,ckpt)}
+              selected.append(row)
+              print("PROXY_SELECTED",json.dumps(row,sort_keys=True),flush=True)
+              torch.cuda.empty_cache()
+
+          trajectories={}
+          for name in (
+              "h384_l128_k1600",
+              "h384_l128_k600",
+              "h384_l128_k1600_centered_l2",
+          ):
+              cfg=next(x for x in summary["candidates"] if x["name"]==name)
+              rows=[]
+              for ckpt in sorted((SWEEP/name).glob("epoch-*.pt")):
+                  row=eval_ckpt(cfg,ckpt)
+                  rows.append(row)
+                  print("PROXY_EPOCH",json.dumps({"name":name,**row},sort_keys=True),flush=True)
+                  torch.cuda.empty_cache()
+              trajectories[name]=rows
+
+          def corr(rows,key):
+              x=np.asarray([r[key] for r in rows],dtype=float)
+              y=np.asarray([r["hold_pd"] for r in rows],dtype=float)
+              return float(np.corrcoef(x,y)[0,1])
+
+          keys=(
+              "monitor_coeff_rowcorr",
+              "proxy_tune_inference_coeff_rowcorr",
+              "proxy_tune_global_predshift_pd",
+              "proxy_tune_matched_pd",
+          )
+          result={
+              "selected_correlations":{k:corr(selected,k) for k in keys},
+              "trajectory_summaries":{
+                  name:{
+                      "correlations":{k:corr(rows,k) for k in keys},
+                      "best_hold":max(rows,key=lambda r:r["hold_pd"]),
+                      "best_proxy_tune_pd":max(
+                          rows,key=lambda r:r["proxy_tune_global_predshift_pd"]
+                      ),
+                      "best_proxy_coeff":max(
+                          rows,key=lambda r:r["proxy_tune_inference_coeff_rowcorr"]
+                      ),
+                  }
+                  for name,rows in trajectories.items()
+              },
+              "selected":selected,
+              "trajectories":trajectories,
+          }
+          out=EXP/"diagnose_1500_proxy_tune.json"
+          out.write_text(json.dumps(result,indent=2,sort_keys=True))
+          print("PROXY_DIAGNOSTIC_SUMMARY",json.dumps({
+              "selected_correlations":result["selected_correlations"],
+              "trajectory_summaries":result["trajectory_summaries"],
+          },sort_keys=True),flush=True)
+          PY
+
+      - name: Print proxy diagnostic
+        if: always()
+        shell: bash
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/diagnose_1500_proxy_tune.json 2>/dev/null || true

@@ -1,0 +1,292 @@
+name: Control-State NNLS Stopping Numerical Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/control-state-stopping-numerical.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  numerical:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Build PG checkpoints and high-precision NNLS reference
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          import os
+          import shutil
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from time import perf_counter
+
+          import numpy as np
+          import torch
+          from scipy.optimize import nnls
+
+          from rico.data.fast_h5ad import FastH5ADLoader
+          from rico.hashing import typed_array_sha256
+          from rico.solvers.nnls import prepare_dense_nnls, _projected_gradient_step
+
+          PROD = Path("/home/machina/rico")
+          OUT = Path("/home/machina/rico-controlstate-stopping-experiment")
+          STATES = OUT / "states"
+          REF = OUT / "reference"
+          OUT.mkdir(parents=True, exist_ok=True)
+          STATES.mkdir(parents=True, exist_ok=True)
+          REF.mkdir(parents=True, exist_ok=True)
+
+          RUN = PROD / "experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C"
+          INPUT_ROOT = PROD / ".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
+          state500 = next((RUN / "artifacts/build_control_state_projection").rglob("control_state.npz"))
+          state500_meta = next((RUN / "artifacts/build_control_state_projection").rglob("control_state.json"))
+          meta500 = json.loads(state500_meta.read_text())
+
+          with np.load(state500, allow_pickle=False) as z:
+              arrays500 = {k: np.asarray(z[k]).copy() for k in z.files}
+          coeff500 = np.asarray(arrays500["coefficients"], dtype=np.float32)
+          cell_ids = np.asarray(arrays500["cell_ids"]).astype(str)
+          gene_ids = np.asarray(arrays500["gene_ids"]).astype(str)
+
+          bank_path = None
+          basis_np = None
+          for path in INPUT_ROOT.rglob("*.npz"):
+              try:
+                  with np.load(path, allow_pickle=False) as z:
+                      if "programs" not in z.files:
+                          continue
+                      programs = np.asarray(z["programs"], dtype=np.float32)
+                  if typed_array_sha256(programs) == meta500["program_bank_sha256"]:
+                      bank_path = path
+                      basis_np = programs
+                      break
+              except Exception:
+                  pass
+          if bank_path is None:
+              raise RuntimeError("exact accepted control-program bank not found")
+
+          atlas_candidates = sorted(INPUT_ROOT.rglob("*.h5ad"))
+          if not atlas_candidates:
+              raise RuntimeError("accepted slim atlas not found")
+          atlas_path = atlas_candidates[0]
+          with FastH5ADLoader(atlas_path) as atlas:
+              row_by_cell = {str(v): i for i, v in enumerate(atlas.obs_names.astype(str))}
+              rows = np.asarray([row_by_cell[c] for c in cell_ids.tolist()], dtype=np.int64)
+              selected = atlas.read_selected(row_idx=rows, gene_ids=tuple(gene_ids.tolist()))
+              if selected.missing_gene_ids:
+                  raise RuntimeError(f"atlas missing state genes {selected.missing_gene_ids[:8]}")
+              expression_np = np.asarray(selected.values, dtype=np.float32, order="C")
+
+          device = torch.device("cuda")
+          kernel = prepare_dense_nnls(basis_np, device="cuda")
+          expression = torch.as_tensor(expression_np, dtype=torch.float32, device=device)
+          cross = expression @ kernel.basis
+          sqnorm = expression.square().sum(dim=1)
+          update = torch.compile(_projected_gradient_step, fullgraph=True)
+
+          def state_diagnostics(c):
+              grad = c @ kernel.gram - cross
+              kkt = torch.where(
+                  c > 0.0, grad, torch.minimum(grad, torch.zeros_like(grad))
+              ).abs().amax()
+              cross_term = (c * cross).sum(dim=1)
+              recon_norm = ((c @ kernel.gram) * c).sum(dim=1)
+              sqerr = torch.clamp_min(sqnorm - 2.0 * cross_term + recon_norm, 0.0)
+              rmse = torch.sqrt(sqerr / float(basis_np.shape[0]))
+              return float(kkt.item()), rmse
+
+          def write_state(label, c_np, rmse_np, total_iterations, max_update, kkt, reference=False):
+              root = STATES / label
+              root.mkdir(parents=True, exist_ok=True)
+              arrays = {
+                  **arrays500,
+                  "coefficients": np.asarray(c_np, dtype=np.float32),
+                  "reconstruction_rmse": np.asarray(rmse_np, dtype=np.float32),
+              }
+              np.savez_compressed(root / "control_state.npz", **arrays)
+              meta = json.loads(json.dumps(meta500))
+              solver = meta["solver"]
+              solver.update(
+                  max_iterations=int(total_iterations),
+                  completed_iterations=int(total_iterations),
+                  converged=bool(kkt <= 1e-5),
+                  maximum_coefficient_update=float(max_update),
+                  maximum_kkt_violation=float(kkt),
+                  mean_reconstruction_rmse=float(np.mean(rmse_np)),
+                  maximum_reconstruction_rmse=float(np.max(rmse_np)),
+              )
+              meta["coefficients_sha256"] = typed_array_sha256(arrays["coefficients"])
+              meta["reconstruction_rmse_sha256"] = typed_array_sha256(arrays["reconstruction_rmse"])
+              (root / "control_state.json").write_text(json.dumps(meta, indent=2, sort_keys=True))
+              if reference:
+                  (root / "REFERENCE_METHOD.txt").write_text(
+                      "High-precision shared-Gram NNLS reference solved with scipy.optimize.nnls "
+                      "on the exactly equivalent 20x20 Cholesky-transformed problem. "
+                      "The legacy solver metadata literal is retained only for schema compatibility.\n"
+                  )
+
+          root500 = STATES / "500"
+          root500.mkdir(parents=True, exist_ok=True)
+          shutil.copy2(state500, root500 / "control_state.npz")
+          shutil.copy2(state500_meta, root500 / "control_state.json")
+
+          checkpoints = [500, 750, 1000, 1250, 1500, 2000, 3000, 5000]
+          coeff = torch.as_tensor(coeff500, dtype=torch.float32, device=device).clone()
+          trajectory = {}
+          kkt500, rmse500 = state_diagnostics(coeff)
+          trajectory["500"] = {
+              "max_kkt_violation": kkt500,
+              "maximum_update": float(meta500["solver"]["maximum_coefficient_update"]),
+          }
+          current = 500
+          for target in checkpoints[1:]:
+              max_update = float("inf")
+              started = perf_counter()
+              for _ in range(target - current):
+                  previous = coeff
+                  coeff = update(coeff, cross, kernel.gram, kernel.step_size)
+                  max_update = float((coeff - previous).abs().amax().item())
+              torch.cuda.synchronize()
+              kkt, rmse = state_diagnostics(coeff)
+              c_np = coeff.detach().cpu().numpy().astype(np.float32)
+              rmse_np = rmse.detach().cpu().numpy().astype(np.float32)
+              write_state(str(target), c_np, rmse_np, target, max_update, kkt)
+              trajectory[str(target)] = {
+                  "max_kkt_violation": kkt,
+                  "maximum_update": max_update,
+                  "extension_seconds": perf_counter() - started,
+              }
+              print("PG_CHECKPOINT", target, json.dumps(trajectory[str(target)], sort_keys=True), flush=True)
+              current = target
+
+          # Exact same quadratic, reduced from the 2000-gene least-squares problem
+          # to a 20x20 NNLS problem via G = A^T A and A^T b_i = h_i.
+          G = kernel.gram.detach().cpu().numpy().astype(np.float64)
+          H = cross.detach().cpu().numpy().astype(np.float64)
+          L = np.linalg.cholesky(G)
+          A = L.T
+          B = np.linalg.solve(L, H.T).T
+
+          n = B.shape[0]
+          cstar = np.empty((n, B.shape[1]), dtype=np.float64)
+          workers = min(12, max(1, os.cpu_count() or 1))
+          chunk = 2048
+
+          def solve_one(b):
+              x, _ = nnls(A, b, maxiter=1000)
+              return x
+
+          started = perf_counter()
+          with ThreadPoolExecutor(max_workers=workers) as pool:
+              for start in range(0, n, chunk):
+                  stop = min(start + chunk, n)
+                  solved = list(pool.map(solve_one, B[start:stop], chunksize=32))
+                  cstar[start:stop] = np.asarray(solved, dtype=np.float64)
+                  if start % (chunk * 16) == 0:
+                      print("CSTAR_PROGRESS", stop, n, flush=True)
+          ref_seconds = perf_counter() - started
+
+          grad_star = cstar @ G - H
+          kkt_star = np.where(cstar > 0.0, grad_star, np.minimum(grad_star, 0.0))
+          max_kkt_star = float(np.max(np.abs(kkt_star)))
+          if max_kkt_star > 1e-6:
+              raise RuntimeError(f"high-precision reference KKT too large: {max_kkt_star}")
+
+          # Independent numerical check: one projected-gradient step at 1/L.
+          lipschitz = float(np.linalg.norm(G, 2))
+          after = np.maximum(cstar - grad_star / lipschitz, 0.0)
+          independent_step = float(np.max(np.abs(after - cstar)))
+
+          cstar32 = cstar.astype(np.float32)
+          cstar_gpu = torch.as_tensor(cstar32, dtype=torch.float32, device=device)
+          kkt_star32, rmse_star = state_diagnostics(cstar_gpu)
+          rmse_star_np = rmse_star.detach().cpu().numpy().astype(np.float32)
+          write_state(
+              "cstar",
+              cstar32,
+              rmse_star_np,
+              5000,
+              independent_step,
+              kkt_star32,
+              reference=True,
+          )
+          np.savez_compressed(REF / "cstar_float64.npz", coefficients=cstar)
+          reference = {
+              "method": "scipy_nnls_on_shared_gram_cholesky_transform",
+              "workers": workers,
+              "elapsed_seconds": ref_seconds,
+              "maximum_kkt_violation_float64": max_kkt_star,
+              "independent_projected_step_maximum_movement_float64": independent_step,
+              "model_state_maximum_kkt_violation_float32": kkt_star32,
+          }
+          (REF / "cstar.json").write_text(json.dumps(reference, indent=2, sort_keys=True))
+          print("CSTAR_REFERENCE", json.dumps(reference, sort_keys=True), flush=True)
+
+          def rowcorr(a, b):
+              aa = a - a.mean(axis=1, keepdims=True)
+              bb = b - b.mean(axis=1, keepdims=True)
+              den = np.linalg.norm(aa, axis=1) * np.linalg.norm(bb, axis=1)
+              return np.sum(aa * bb, axis=1) / np.maximum(den, 1e-18)
+
+          obj_star = float(0.5 * np.sum((cstar @ G) * cstar) - np.sum(cstar * H))
+          metrics = {}
+          for label in [str(x) for x in checkpoints] + ["cstar"]:
+              with np.load(STATES / label / "control_state.npz", allow_pickle=False) as z:
+                  c = np.asarray(z["coefficients"], dtype=np.float64)
+              d = c - cstar
+              row_rel = np.linalg.norm(d, axis=1) / np.maximum(np.linalg.norm(cstar, axis=1), 1e-18)
+              rc = rowcorr(c, cstar)
+              grad = c @ G - H
+              kkt = np.where(c > 0.0, grad, np.minimum(grad, 0.0))
+              obj = float(0.5 * np.sum((c @ G) * c) - np.sum(c * H))
+              metrics[label] = {
+                  "iteration": None if label == "cstar" else int(label),
+                  "max_kkt_violation": float(np.max(np.abs(kkt))),
+                  "relative_frobenius_to_cstar": float(np.linalg.norm(d) / np.linalg.norm(cstar)),
+                  "objective_gap_to_cstar": float(obj - obj_star),
+                  "maximum_coefficient_difference": float(np.max(np.abs(d))),
+                  "median_relative_l2": float(np.median(row_rel)),
+                  "p90_relative_l2": float(np.quantile(row_rel, 0.90)),
+                  "p99_relative_l2": float(np.quantile(row_rel, 0.99)),
+                  "mean_row_correlation": float(np.mean(rc)),
+                  "median_row_correlation": float(np.median(rc)),
+                  "minimum_row_correlation": float(np.min(rc)),
+              }
+
+          summary = {
+              "reference": reference,
+              "metrics": metrics,
+              "production_checkpoints": checkpoints,
+              "source_500_state": str(state500),
+              "program_bank": str(bank_path),
+              "atlas": str(atlas_path),
+          }
+          (OUT / "numerical_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+          print("NUMERICAL_SUMMARY", json.dumps(summary, sort_keys=True), flush=True)
+          PY
+
+      - name: Print numerical summary
+        if: always()
+        shell: bash
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/numerical_summary.json 2>/dev/null || true

@@ -1,0 +1,34 @@
+name: Frozen MIL added donor diagnostics
+on:
+  push:
+    branches: [release/direct-mil-full240-20260929]
+    paths: [.github/workflows/direct-mil-external-split-diagnostics.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  diagnostics:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      SOURCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_external_split_diagnostics/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay six frozen students and diagnose added donor usage
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_external_split_diagnostics --source "$SOURCE" --out "$OUT"
+      - name: Publish diagnostic receipts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_external_split_diagnostics.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

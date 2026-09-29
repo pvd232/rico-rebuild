@@ -1,0 +1,93 @@
+name: Direct MIL Hosted State Extract
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/direct-mil-hosted-state-extract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download small archive tail and inspect selected v1952 state
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -m pip install -q huggingface_hub zstandard
+          python - <<'PY'
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+
+          repo_id="pvd232/k562-gwps-raw-v18"
+          revision="439eb1e258da3acc6ab95ff42b63db20c7cc4f23"
+          filename="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z/archives/later_experiments/parts/part-000002.tar.zst.part"
+          p=Path(hf_hub_download(
+              repo_id=repo_id,
+              repo_type="dataset",
+              revision=revision,
+              filename=filename,
+              local_dir="/tmp/direct-mil-tail",
+              token=False,
+          ))
+          print("PART",p,p.stat().st_size)
+          Path("/tmp/partpath").write_text(str(p))
+          PY
+          PART=$(cat /tmp/partpath)
+          python - <<'PY'
+          from pathlib import Path
+          import zstandard as zstd
+          p=Path(Path("/tmp/partpath").read_text())
+          out=Path("/tmp/tail.tar")
+          with p.open("rb") as src, out.open("wb") as dst:
+              dctx=zstd.ZstdDecompressor()
+              try:
+                  dctx.copy_stream(src,dst)
+              except zstd.ZstdError as e:
+                  print("DECOMPRESS_ERROR",repr(e))
+          print("TAIL_TAR_BYTES",out.stat().st_size if out.exists() else None)
+          PY
+          tar -tf /tmp/tail.tar | tail -100 || true
+          for SHA in             ed65b357a2b87ff8bc32ce9a4e966adebbc652107e88c3965132d53142066745             c0b0d76e04f241dd0e08bf390031ec254d2ab61d309dd0ab6c327eff01c5e443             5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b; do
+            MEMBER="objects/sha256/${SHA:0:2}/$SHA"
+            if tar -tf /tmp/tail.tar | grep -qx "$MEMBER"; then
+              tar -xOf /tmp/tail.tar "$MEMBER" > "/tmp/$SHA"
+              echo "EXTRACTED $SHA $(stat -c %s /tmp/$SHA)"
+            else
+              echo "NOT_IN_TAIL $SHA"
+            fi
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import torch, hashlib
+          sha="ed65b357a2b87ff8bc32ce9a4e966adebbc652107e88c3965132d53142066745"
+          p=Path("/tmp")/sha
+          if not p.exists():
+              raise SystemExit(0)
+          print("SHA",hashlib.sha256(p.read_bytes()).hexdigest())
+          obj=torch.load(p,map_location="cpu",weights_only=False)
+          print("ROOT",type(obj), obj.keys() if isinstance(obj,dict) else None)
+          def walk(x,prefix=""):
+              if isinstance(x,dict):
+                  for k,v in x.items():
+                      q=f"{prefix}.{k}" if prefix else str(k)
+                      if torch.is_tensor(v):
+                          y=v.detach().cpu()
+                          print("TENSOR",q,tuple(y.shape),str(y.dtype),float(y.float().norm()))
+                      elif isinstance(v,(dict,list,tuple)):
+                          print("CONTAINER",q,type(v).__name__,len(v))
+                          walk(v,q)
+                      else:
+                          print("SCALAR",q,repr(v)[:1000])
+              elif isinstance(x,(list,tuple)):
+                  for i,v in enumerate(x):
+                      walk(v,f"{prefix}[{i}]")
+          walk(obj)
+          PY

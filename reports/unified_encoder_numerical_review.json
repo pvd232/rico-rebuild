@@ -1,0 +1,65 @@
+{
+  "additional_assertions": [
+    "empty edge-segment input succeeds",
+    "isolated node equals one transformed self message",
+    "finite task gradients through both relation messages, channel fusion, feature fusion and student head"
+  ],
+  "cublas_workspace_config": ":4096:8",
+  "deterministic_algorithms": true,
+  "execution_source_file": "unified_encoder_numerical_review.py",
+  "execution_source_sha256": "d1b21c3fb99f9114e7b710e2f20bdb48eccfe4cc38516d404b35e52e66a3ddb0",
+  "gpu": "NVIDIA L4",
+  "host": "mantra-rico-l4-regular-2",
+  "imported_domain_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py",
+  "imported_domain_sha256": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+  "passed": true,
+  "process_exit_code": 0,
+  "receipt_generated_at_utc": "2026-09-25T16:18:52.580179+00:00",
+  "rerun_command": "CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONPATH=/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src /home/machina/rico/.venv/bin/python unified_encoder_numerical_review.py",
+  "schema_version": 1,
+  "scope": "Exact executed AST-extracted definitions, imported actual DirectMILStudent; numerical operator/gradient review, not dataset/model-score validation. Full trainer hash recorded after execution; all six tested definitions compared exactly against that source. Domain hash and hostname recorded by immediate follow-up read.",
+  "tested_definition_sha256": {
+    "RelationGATv2": "ba52a9a171684e26fe569ea9aaf66db0cb89f3e2afa3780ab195010a7e5eef0e",
+    "UnifiedEncoder": "6f29f724a8038076abbdc93c54c092113e409801f9c325dcc4b3423b9697baa0",
+    "UnifiedStudent": "590f1d364a5203599887c55b18b1325bbbebc525aa46a101210eaf08db536cb1",
+    "incoming_softmax": "88e8ed4fa8172ec067943b7a298eee9315797fcc97d6e6d01388174331d8838c",
+    "normalized_adjacency": "4a359c5f007334af85bfe563391f7f58734d03bd687e0b5a636e7e9ab56499de",
+    "retrieval_logits": "12163e6427f837a849e21995f4544a3d324dca5049ad87047125ad0da2722e73"
+  },
+  "tested_definitions_match_checked_source": {
+    "RelationGATv2": true,
+    "UnifiedEncoder": true,
+    "UnifiedStudent": true,
+    "incoming_softmax": true,
+    "normalized_adjacency": true,
+    "retrieval_logits": true
+  },
+  "tests": {
+    "cpu": {
+      "duplicate_and_self_edges_rejected": true,
+      "gat_gradient_error": 4.440892098500626e-16,
+      "gat_value_error": 2.220446049250313e-16,
+      "segment_gradient_error": 5.551115123125783e-17,
+      "segment_value_error": 2.7755575615628914e-17,
+      "self_donation_excluded": true,
+      "shared_auxiliary_gradient_norm": 0.8889776468276978,
+      "shared_donor_gradient_norm": 0.5252903699874878,
+      "shared_query_gradient_norm": 1.058432698249817
+    },
+    "cuda": {
+      "duplicate_and_self_edges_rejected": true,
+      "gat_gradient_error": 4.440892098500626e-16,
+      "gat_value_error": 0.0,
+      "segment_gradient_error": 5.551115123125783e-17,
+      "segment_value_error": 0.0,
+      "self_donation_excluded": true,
+      "shared_auxiliary_gradient_norm": 0.7690830230712891,
+      "shared_donor_gradient_norm": 0.6503822803497314,
+      "shared_query_gradient_norm": 1.9932308197021484
+    }
+  },
+  "torch": "2.14.0+cu130",
+  "trainer_source_checked_file": "direct_mil_unified_encoder_panel.py",
+  "trainer_source_checked_sha256": "98a3b1780ed74334dffe4c8e63771c340f6b810b3dc9f76d4ffb0f01014e8986",
+  "zone": "us-east4-a"
+}

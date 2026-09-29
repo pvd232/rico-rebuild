@@ -1,0 +1,33 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_parameter_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_parameter_fitting": false,
+  "TUNE_used_for_parameter_fitting": false,
+  "all_predictions_frozen_before_this_HOLD_evaluation": true,
+  "canonical_seed": 123460,
+  "fixed": "Response210 basis, targets, donor values, decoder, cluster controls, ctrl19, gene shift; old FIT teacher cell bags/frame/objective; T0.2 and family4 scorer, student loss/optimizer.",
+  "github_run_id": "36368494964",
+  "initialization": "Same seeded student blueprint. Teacher176 retains random first64 and zero-initializes added query weights. Similarity projection initializes [I64,0].",
+  "learning": "Every changed teacher fits anew on observed FIT targets using the selected identity. No saved old teacher/student outputs are regression targets.",
+  "new_parameters": "Learned linear similarity head has11264 weights, anchored to response64 projection. Head fitted jointly with student from FIT retrieval losses.",
+  "population_contract": "historical_treated_current_controls_v1",
+  "previous_probe_run": "36368005941",
+  "previous_probe_viper": "70f26db2f8dac2d9609ba995a5428e39baf99278825561b21fec3c7b377cd6d7",
+  "root_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "root_run": "36365010576",
+  "selection": "User-authorized canonical HOLD development screen with broad TUNE check; promising clean recipe then paired-seed confirmation.",
+  "source_commit": "763e79bd7999aa5253eea7d0260916c4e4946cb3",
+  "source_goal": "One PPI source, one common176 biological input. Consumer-specific learned heads are explicit; no raw PPI side channel.",
+  "student_epochs": [
+    8,
+    16,
+    20
+  ],
+  "teacher_epoch": 25,
+  "variants": [
+    "residual4_core_similarity",
+    "residual4_learned_similarity",
+    "residual1_learned_similarity"
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "selected": "OOF_lower_shrink",
+  "selection_metric": "mean TUNE across predeclared three paired seeds",
+  "upstream_config": "configs/frozen_direct_mil_modern_family_candidate_2026-09-27.json",
+  "upstream_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862",
+    "workspace": "rico_rebuild"
+  },
+  "canonical_seed": 123460,
+  "readout": {
+    "features": [
+      "retrieved_coefficient210",
+      "frozen_predicted_control20"
+    ],
+    "FIT_prediction_training": "three perturbation folds, response-path cross-fitting conditional on the fixed control system",
+    "ridge_alpha": 1400.0,
+    "shrink": 0.2,
+    "per_gene_slopes": false,
+    "intercept": true
+  },
+  "TUNE_mean": 0.3667886275117463,
+  "HOLD_mean": 0.5871715144230297,
+  "per_seed": {
+    "123460": {
+      "upstream": {
+        "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123460/model.pt",
+        "checkpoint_sha256": "16c12ff577a441f47a8fa82585f02f3bf9caef768081900d6988ae89f5156137",
+        "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123460_none/hold.npz",
+        "HOLD_prediction_sha256": "614ccf344733637367a48a40737072eb23a06c8ac9359c4b3df774bd0641a7fd",
+        "TUNE_PD": 0.36710138238318596,
+        "HOLD_PD": 0.5856209257676315,
+        "input_artifact_hashes": {
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+          "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+          "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+          "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+          "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+          "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+          "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+          "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+        },
+        "control_input_hashes": {
+          "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+          "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+          "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+        }
+      },
+      "readout_source_commit": "6c17c9f0f31e97f5d4d202cf172e3d27dfaab0ab",
+      "github_run_id": "36337302608",
+      "readout_viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "eb35c74742da8805f56eeeac66908fdaebdbde950652da245fc5545425dc4fe3",
+        "workspace": "rico_rebuild"
+      },
+      "readout_checkpoint": "experiments/direct_mil_press_graph/36337302608/arms/OOF_lower_shrink_s123460/calibration.npz",
+      "readout_checkpoint_sha256": "5e61cac7bdad1b29d8a0e0c691e3b9348220cc18bf52c5045c73ac850d3c66c3",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36337302608/arms/OOF_lower_shrink_s123460/hold.npz",
+      "HOLD_prediction_sha256": "f1436c2103edfccf18692615c06d21fcad28cdc7be6761909192b21eb7f29dfd",
+      "TUNE_PD": 0.36764345410025356,
+      "Step02_HOLD_PD": 0.5856209257676315,
+      "Step03_HOLD_PD": 0.5856334605032375,
+      "original_truth_HOLD_PD": 0.5735135904430961
+    },
+    "123461": {
+      "upstream": {
+        "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123461/model.pt",
+        "checkpoint_sha256": "5d023240ab443390f28f1da85a081f502d143005d69b0787ff9201981f289499",
+        "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123461_none/hold.npz",
+        "HOLD_prediction_sha256": "f2861358ef2e329c3f9678a7895f784f2da099e679699d355a5688e9b4eb1466",
+        "TUNE_PD": 0.3657065327624626,
+        "HOLD_PD": 0.5880715746409574,
+        "input_artifact_hashes": {
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+          "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+          "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+          "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+          "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+          "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+          "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+          "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+        },
+        "control_input_hashes": {
+          "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+          "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+          "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+        }
+      },
+      "readout_source_commit": "3fe013ae24df40e4549d6ac8da6e78ca6a0d7a57",
+      "github_run_id": "36337643480",
+      "readout_viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "04ab5fd94bd4ce20a29660a9e8bc054c420ab9d271c5291bf557096503248a76",
+        "workspace": "rico_rebuild"
+      },
+      "readout_checkpoint": "experiments/direct_mil_press_graph/36337643480/arms/OOF_lower_shrink_s123461/calibration.npz",
+      "readout_checkpoint_sha256": "ce2e6da2ebb0a763c0dfcbb9cd3568167ae71f58bbadb094654849463226e035",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36337643480/arms/OOF_lower_shrink_s123461/hold.npz",
+      "HOLD_prediction_sha256": "c840ade4a784d0a3931021764ab568e122d0e494b922632f7294b6dc369cdbd4",
+      "TUNE_PD": 0.3663749354889915,
+      "Step02_HOLD_PD": 0.5880715746409574,
+      "Step03_HOLD_PD": 0.5878497567010996,
+      "original_truth_HOLD_PD": 0.5756922623345545
+    },
+    "123462": {
+      "upstream": {
+        "student_checkpoint": "experiments/direct_mil_press_graph/36307344349/upstream/descriptor_student_teacher10_s123462/model.pt",
+        "checkpoint_sha256": "8eeb4a8398dae871abf8dad2e1ad3b2cbd02a00f629ecf6bce28397323d750b9",
+        "HOLD_prediction": "experiments/direct_mil_press_graph/36307344349/arms/descriptor_student_teacher10_s123462_none/hold.npz",
+        "HOLD_prediction_sha256": "738ff18606a78bb37cc8650ebc8cadc56bf5168209870e0f481c3dd1cb0828bb",
+        "TUNE_PD": 0.3657964338558335,
+        "HOLD_PD": 0.5882658575022144,
+        "input_artifact_hashes": {
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+          "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+          "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+          "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+          "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+          "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+          "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+          "modern_descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+          "rebuilt_teacher10_checkpoint": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+          "rebuilt_teacher10_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9",
+          "restored_response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+        },
+        "control_input_hashes": {
+          "fit": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+          "hold": "60a46b95e4b6ed4e012ba396b3a4a2b4bb32769a4bc504608d79ffb03392c2bd",
+          "tune": "72bbfa5d301568f15bb7aefb54bd1c998deb6639eccd5bf8ac39d0f0623f3cf0"
+        }
+      },
+      "readout_source_commit": "3fe013ae24df40e4549d6ac8da6e78ca6a0d7a57",
+      "github_run_id": "36337643480",
+      "readout_viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "04ab5fd94bd4ce20a29660a9e8bc054c420ab9d271c5291bf557096503248a76",
+        "workspace": "rico_rebuild"
+      },
+      "readout_checkpoint": "experiments/direct_mil_press_graph/36337643480/arms/OOF_lower_shrink_s123462/calibration.npz",
+      "readout_checkpoint_sha256": "aed6bf8454682ed778a1d8f59049533bad6f11805e96bc52ea7acb0cf921b338",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36337643480/arms/OOF_lower_shrink_s123462/hold.npz",
+      "HOLD_prediction_sha256": "160428d1131920e8902aa2d5c716a152fe6e0f75aba06cc8a22e2d8946f0edd8",
+      "TUNE_PD": 0.3663474929459938,
+      "Step02_HOLD_PD": 0.5882658575022144,
+      "Step03_HOLD_PD": 0.5880313260647521,
+      "original_truth_HOLD_PD": 0.5760030184662491
+    }
+  },
+  "controls": "Existing control system/ctrl19 frozen; no refit",
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_response_truth_before_arm_freeze": false,
+  "limitations": [
+    "TUNE improvement only: paired mean HOLD falls by0.000147938214; this is not recovered historical HOLD gap",
+    "OOF training models have951/952 donors; inference uses the original1427-donor model",
+    "Conditional response-path cross-fitting, not a cross-fitted control predictor"
+  ],
+  "status": "Frozen TUNE-selected research candidate; prior immutable candidate remains separately pinned",
+  "protocol": "reports/direct_mil_gap/DIRECT_MIL_CROSSFIT_PROTOCOL.md",
+  "report": "reports/direct_mil_gap/CROSSFIT_RESULTS.md"
+}

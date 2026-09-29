@@ -1,0 +1,157 @@
+{
+  "root_identity_file": "shared_identity.npz (baseline replay and primitive PPI112 extraction only)",
+  "scope": "Each variant has one saved common identity for student, teacher biological input and donor similarity.",
+  "variants": {
+    "physical_loo64": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "f03f7bf28035adf76daf68bd6882ae394e5dd4a3bc4a2f511cfd37e085384532",
+        "hold": "054c2e74ac6e89250f6eec88cecc4940a4670ef419c3387afd598d3618de801d",
+        "tune": "32b8265f4cca50a60b2598fe5106113a7e3d51c62cde7ac92ab693a86dc60a53"
+      },
+      "common_encoder": "Three source ridge penalties learned by FIT-only fixed-design LOO.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "physical_loo64",
+      "residual": null,
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 0.029995099851372005,
+          "gene_family": 0.05730724185164698,
+          "physical_ppi112": 0.015953549183344143
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "teacher_input_expansion": "Preserve original random64-query weights and every cell-tower tensor; appended query weights start at zero and are trainable.",
+      "width": 64
+    },
+    "physical_residual176_025": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "8f7ab711a7c06e08afef091c1ec5d147e520ec381d1c7e5137cd89baa8df7d02",
+        "hold": "3c6bd9ba297116548ab974d5f5275159dcada1de008920fdff0c87118a393a41",
+        "tune": "909a2bad8ca7b28c28256219d20ac478c103673cdbccdf4a9cae4fc02273f9a2"
+      },
+      "common_encoder": "One physical-PPI source enters the joint encoder once. Its response-predictive component is retained in Family64; only the orthogonal FIT residual occupies the other112 coordinates. No original PPI append is passed separately to any model.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "physical_residual176_025",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 0.25
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "teacher_input_expansion": "Preserve original random64-query weights and every cell-tower tensor; appended query weights start at zero and are trainable.",
+      "width": 176
+    },
+    "physical_residual176_050": {
+      "PPI_deduplicated": true,
+      "PPI_entry_points": [
+        "physical_ppi112"
+      ],
+      "PPI_outside_common_identity": false,
+      "array_sha256": {
+        "fit": "3bda43a2f5d4a198bfd12c12a18c5e10a159eac908ad8838faa8ddda1cd9fef3",
+        "hold": "db386adc75eb05a0ea7af115c2dcc4031ab8979c25d64024147036770317ae30",
+        "tune": "fa00ad2d54ac111941fe1e3d236acc695c544ef4ffd2808e3e8e3709ff27aacb"
+      },
+      "common_encoder": "One physical-PPI source enters the joint encoder once. Its response-predictive component is retained in Family64; only the orthogonal FIT residual occupies the other112 coordinates. No original PPI append is passed separately to any model.",
+      "mixed_PPI_Joung_removed": true,
+      "mode": "physical_residual176_050",
+      "residual": {
+        "FIT_cross_covariance_max": 6.821608605405307e-15,
+        "FIT_remaining_PPI_energy_fraction": 0.6597490102069021,
+        "residual_RMS": 3.793596706016356,
+        "residual_scale": 0.5
+      },
+      "ridge": {
+        "compute_device": "cuda",
+        "dimensions": 64,
+        "penalties": {
+          "corum": 1.0,
+          "gene_family": 1.0,
+          "physical_ppi112": 0.125
+        },
+        "refit_scope": "fit_only",
+        "ridge_scale": 100000.0,
+        "schema_version": 2,
+        "source_names": [
+          "gene_family",
+          "physical_ppi112",
+          "corum"
+        ],
+        "target_mode": "direct_whiten_svd64"
+      },
+      "same_identity_all_three_heads": true,
+      "source_array_sha256": {
+        "corum": "b76ddca1a33ce7b04657c99e946e2109b03ea4650b89ea3f534813ca17dad637",
+        "gene_family": "3f51cacf6faa451c2e2e37a841283615afd7c45cc325af2587da1ec684900843",
+        "physical_ppi112": "f634580fd4c33d684526956d02f0dde185adcc9fd96ca2d98fe2014036e4347f"
+      },
+      "source_blocks": [
+        "gene_family",
+        "physical_ppi112",
+        "corum"
+      ],
+      "teacher_input_expansion": "Preserve original random64-query weights and every cell-tower tensor; appended query weights start at zero and are trainable.",
+      "width": 176
+    }
+  }
+}

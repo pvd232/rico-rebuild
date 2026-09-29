@@ -1,0 +1,175 @@
+name: Graph-Regressor FIT-Only Recovery Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/graph-regressor-fit-only-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Train FIT-only graph regressors and legal blends
+        shell: bash
+        env:
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.graph_svd_impute import relation_weights
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"graph_regressor_fit_only_recovery"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+          device=torch.device("cuda")
+
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          joung=PROD/"inputs/regenerated/priors/joung_tfatlas.npz"
+          catalog,neighbors,edge_features=graph_candidates(
+              gene_catalog=catalog_path,ppi_spectral=ppi,joung_tfatlas=joung,
+              neighbor_count=64,device=device,
+          )
+          full_family,raw_family,labels,ids=family64_full_matrix(ROOT/"family64.npz",catalog)
+          X=torch.as_tensor(full_family,device=device,dtype=torch.float32)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:torch.as_tensor([id_to_row[str(h)] for h in ids[s]],device=device,dtype=torch.long) for s in ("fit","tune","hold")}
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=ROOT/"cluster64_graph_svd.npz",
+              response_targets_path=ROOT/"response_target_bundle.npz",
+              response_targets_metadata_path=ROOT/"response_target_bundle.json",
+          )
+          Yfit=torch.as_tensor(arrays.coefficient["fit"],device=device)
+          Ytune=torch.as_tensor(arrays.coefficient["tune"],device=device)
+          decoder=torch.as_tensor(arrays.response_decoder,device=device)
+          tune_truth=arrays.matched_delta["tune"]
+          truth_hold,_,_,_=load_global_control_scoring_truth(ROOT/"global_control_scoring_truth.npz",ROOT/"response_target_bundle.json")
+
+          class Sage(torch.nn.Module):
+              def __init__(self,din,hid,dout,layers,drop):
+                  super().__init__()
+                  self.inp=torch.nn.Linear(din,hid)
+                  self.selfs=torch.nn.ModuleList([torch.nn.Linear(hid,hid) for _ in range(layers)])
+                  self.neis=torch.nn.ModuleList([torch.nn.Linear(hid,hid) for _ in range(layers)])
+                  self.norms=torch.nn.ModuleList([torch.nn.LayerNorm(hid) for _ in range(layers)])
+                  self.out=torch.nn.Linear(hid,dout);self.drop=drop
+              def forward(self,x,weights):
+                  h=torch.nn.functional.silu(self.inp(x))
+                  for a,b,norm in zip(self.selfs,self.neis,self.norms):
+                      msg=(weights[...,None]*h[neighbors]).sum(1)
+                      h=norm(torch.nn.functional.silu(a(h)+b(msg)))
+                      h=torch.nn.functional.dropout(h,p=self.drop,training=self.training)
+                  return self.out(h)
+
+          def rowcorr(pred,true):
+              a=pred-pred.mean(1,keepdim=True);b=true-true.mean(1,keepdim=True)
+              return ((a*b).sum(1)/(a.norm(dim=1)*b.norm(dim=1)).clamp_min(1e-8)).mean()
+
+          graph_preds=[]
+          for relation in ("ppi","grn_symmetric","ppi_grn_half","all_equal"):
+              weights=relation_weights(edge_features,relation)
+              for hid,layers,drop in ((128,1,0),(256,1,0),(256,2,0),(256,2,.1),(512,2,.1),(512,3,.1)):
+                  torch.manual_seed(123457)
+                  model=Sage(X.shape[1],hid,Yfit.shape[1],layers,drop).to(device)
+                  opt=torch.optim.AdamW(model.parameters(),lr=5e-4,weight_decay=1e-3)
+                  best=None;bs=-9;bestep=0
+                  for ep in range(1,501):
+                      model.train();pred=model(X,weights)
+                      loss=torch.nn.functional.mse_loss(pred[idx["fit"]],Yfit)
+                      opt.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5);opt.step()
+                      if ep%10 and ep!=1:continue
+                      model.eval()
+                      with torch.no_grad():
+                          p=model(X,weights)
+                          sc=float(rowcorr(p[idx["tune"]],Ytune).cpu())
+                      if sc>bs:
+                          bs=sc;best={k:v.detach().cpu().clone() for k,v in model.state_dict().items()};bestep=ep
+                  model.load_state_dict(best);model.eval()
+                  with torch.no_grad():
+                      p=model(X,weights)
+                      tc=p[idx["tune"]];hc=p[idx["hold"]]
+                      tg=(tc@decoder.T).cpu().numpy()
+                      hg=(hc@decoder.T).cpu().numpy()+arrays.gene_shift["hold"]
+                  row={
+                      "relation":relation,"hidden":hid,"layers":layers,"dropout":drop,
+                      "epoch":bestep,"tune_coeff_corr":bs,
+                      "tune_gene_pd":float(pearson_delta(tg,tune_truth)),
+                  }
+                  graph_preds.append((row,tg.astype(np.float32),hg.astype(np.float32)))
+                  print("GRAPH_REGRESSOR_ROW",json.dumps(row,sort_keys=True),flush=True)
+                  del model,opt,best;torch.cuda.empty_cache()
+
+          # Legal Hopfield baseline.
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          con=HopfieldConstructionConfig()
+          configure_reproducible_torch(con.seed,torch.device("cpu"))
+          m=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          def rec(v,*,epoch=None,step=None):return SimpleNamespace(value=float(v))
+          m,h,_,_,_=train_v1938_encoder(m,arrays,cfg,device=device,record_score=rec,checkpoint_directory=OUT/"hop")
+          hops=[]
+          for cp in sorted((OUT/"hop").glob("epoch-*.pt")):
+              p=torch.load(cp,map_location="cpu",weights_only=False)
+              mm=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim);mm.load_state_dict(p["state_dict"]);mm.to(device).eval()
+              for topk in (800,1200,1600):
+                  icfg=spec.infer.model_copy(update={"device":"cuda","topk":topk})
+                  configure_reproducible_torch(cfg.seed,device)
+                  pr,_,_=predict_raw_gene_readout(mm,arrays,icfg,device=device)
+                  hops.append(({"epoch":int(p["epoch"]),"topk":topk,"tune_pd":float(pearson_delta(pr["tune"],tune_truth))},pr["tune"],pr["hold"]))
+              del mm
+          hop=max(hops,key=lambda x:x[0]["tune_pd"])
+
+          blends=[]
+          for row,tg,hg in graph_preds:
+              for w in np.linspace(0,1,21):
+                  bt=w*hop[1]+(1-w)*tg;bh=w*hop[2]+(1-w)*hg
+                  blends.append({
+                      "graph":row,"hop_weight":float(w),
+                      "tune_pd":float(pearson_delta(bt,tune_truth)),
+                      "hold_pd":float(pearson_delta(bh,truth_hold)),
+                  })
+          legal=max(blends,key=lambda r:r["tune_pd"]);diag=max(blends,key=lambda r:r["hold_pd"])
+          summary={
+              "hop":hop[0],
+              "best_graph":max((x[0] for x in graph_preds),key=lambda r:r["tune_gene_pd"]),
+              "legal_best":legal,"diagnostic_best":diag,
+              "above_058_diagnostic":[r for r in blends if r["hold_pd"]>=.58],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("GRAPH_REGRESSOR_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/graph_regressor_fit_only_recovery/summary.json 2>/dev/null || true

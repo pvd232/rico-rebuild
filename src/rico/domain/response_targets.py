@@ -27,7 +27,6 @@ from rico.domain.control_state import (
 )
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
-from rico.domain.response_coordinates import ResponseCoordinateMetadata
 from rico.domain.response_programs import ResponseProgramBankMetadata
 from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
@@ -38,6 +37,49 @@ from rico.hashing import (
     typed_array_sha256,
 )
 from rico.serialization import model_json_bytes
+from rico.types import RefitScope
+
+
+class ResponseCoordinateDiagnostics(BaseModel):
+    """Persisted schema for legacy coordinate metadata consumed by frozen bundles."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    method: Literal["persisted_decoder_ridge"] = "persisted_decoder_ridge"
+    component_count: int = Field(gt=0)
+    encoding_ridge: float = Field(gt=0.0)
+    coefficient_sparsity: float = Field(ge=0.0, le=1.0)
+    mean_reconstruction_rmse: float = Field(ge=0.0)
+    maximum_reconstruction_rmse: float = Field(ge=0.0)
+    device: str = Field(min_length=1)
+    precision: Literal["float32"] = "float32"
+    input_transfer_count: int = Field(gt=0)
+    input_transfer_bytes: int = Field(gt=0)
+    peak_device_memory_bytes: int = Field(ge=0)
+    elapsed_seconds: float = Field(gt=0.0)
+
+
+class ResponseCoordinateMetadata(BaseModel):
+    """Schema retained only to validate already-produced response bundles."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = 1
+    fitted_splits: tuple[Literal["fit", "tune"], ...] = ("fit", "tune")
+    cell_count: int = Field(gt=0)
+    response_gene_count: int = Field(gt=0)
+    component_count: int = Field(gt=0)
+    cell_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    perturbation_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    split_labels_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    response_gene_ids_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_cellwise_residuals_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    source_response_programs_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decoder_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    coefficients_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    eigenvalues_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reconstruction_rmse_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    diagnostics: ResponseCoordinateDiagnostics
 
 
 class SourceArtifactIdentity(BaseModel):
@@ -79,6 +121,7 @@ class HoldShiftRidgeDiagnostics(BaseModel):
     method: Literal["control_state_ridge_fit_tune_selected"] = (
         "control_state_ridge_fit_tune_selected"
     )
+    refit_scope: RefitScope = "fit_and_tune"
     fit_response_rows: int = Field(gt=0)
     tune_response_rows: int = Field(gt=0)
     hold_response_rows: Literal[0] = 0
@@ -888,13 +931,20 @@ def _predict_hold_shift(
             best_score = score
             best_penalty = penalty
 
+    if config.refit_scope == "fit_only":
+        refit_x = descriptors.fit
+        refit_y = fit_shift
+    else:
+        refit_x = np.concatenate((descriptors.fit, descriptors.tune), axis=0)
+        refit_y = np.concatenate((fit_shift, tune_shift), axis=0)
     hold = _ridge_predict(
-        np.concatenate((descriptors.fit, descriptors.tune), axis=0),
-        np.concatenate((fit_shift, tune_shift), axis=0),
+        refit_x,
+        refit_y,
         descriptors.hold,
         best_penalty,
     )
     return hold, HoldShiftRidgeDiagnostics(
+        refit_scope=config.refit_scope,
         fit_response_rows=fit_shift.shape[0],
         tune_response_rows=tune_shift.shape[0],
         control_state_component_count=descriptors.fit.shape[1],

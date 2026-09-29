@@ -1,0 +1,104 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_fitting": false,
+  "baseline_config": "configs/frozen_direct_mil_teacher_response210_candidate_2026-09-27.json",
+  "complete210_inverse": {
+    "lossy_inverse": false,
+    "orthogonality_max_error": 7.002805824107838e-08,
+    "roundtrip_max_error": 2.002716064453125e-05,
+    "roundtrip_relative_error": 4.7531955260637915e-07
+  },
+  "controls": "Existing cluster predictor, control20, program bank, matching anchors and gene shift remain frozen",
+  "coupled_contract_arms": {
+    "full_contract48": [
+      "historical230",
+      "core84_response40",
+      "historical",
+      48
+    ],
+    "full_inputs_current10": [
+      "historical230",
+      "core84_response40",
+      "current",
+      10
+    ],
+    "historical_objective48": [
+      "response210",
+      "family64",
+      "historical",
+      48
+    ]
+  },
+  "github_run_id": "36340633240",
+  "historical_contract": "Additive four-head MIL; cell matched-response coefficients plus control coordinates; core plus structured response40 query; raw coefficient MSE plus gene MSE; teacher48",
+  "historical_normalization": {
+    "historical210": {
+      "padding_positions_in_normalization": 101752,
+      "width": 210
+    },
+    "historical230": {
+      "padding_positions_in_normalization": 101752,
+      "width": 230
+    }
+  },
+  "input_hashes": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36338248321-1/teachers/response_complement146/bags.npz": "5283653d908666eaca6fe52b73679f10fd0fc993ac7c7f32c907d8e4e770944a",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36338248321-1/transforms.npz": "b724037c79bcc84f0b96220208c285c4eb16ca5fa18e086f7e025ff02cdee8c5",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw/matched_control_residuals.npz": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36307344349-1/controls/fit.npz": "e83bb5f4e91c7b5352bbd05dfad4dce1790f0be798ce9e305411abf476b0b807",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36307344349-1/family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36307344349-1/response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36307344349-1/response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+  },
+  "legal_reconstruction_differences": [
+    "Rebuilt FIT-only response basis and block/control-tail transforms",
+    "Current20-D frozen predicted control state retained rather than old19-D state",
+    "Privileged query features only for FIT teacher donors; no TUNE/HOLD response-cell teacher",
+    "Clean deterministic current constructor and batch seed123551 retained for controlled comparisons",
+    "Fixed teacher endpoints evaluated through deployable student TUNE instead of privileged TUNE teacher checkpoint selection"
+  ],
+  "response40": "raw-hard16 + rotated-semantic16(one-hot) + rotated-spectral8; FIT-only usage graph/varimax recipe",
+  "selection": "Best positive canonical TUNE delta versus promoted response210; confirm only the winner on two fixed student seeds. No minimum-effect cutoff.",
+  "single_factor_arms": {
+    "cell_control20": [
+      "response230",
+      "family64",
+      "current",
+      10
+    ],
+    "control_tail64": [
+      "response210",
+      "family_tail64",
+      "current",
+      10
+    ],
+    "current_objective48": [
+      "response210",
+      "family64",
+      "current",
+      48
+    ],
+    "historical_objective10": [
+      "response210",
+      "family64",
+      "historical",
+      10
+    ],
+    "raw_coefficient_bag": [
+      "historical210",
+      "family64",
+      "current",
+      10
+    ],
+    "response40": [
+      "response210",
+      "family_response40",
+      "current",
+      10
+    ]
+  },
+  "source_commit": "2125b0d0b309414152222d2be7d59dd5313dd855",
+  "student": "Frozen descriptor/objective/scorer/decoder/control path; retrain student16 per teacher"
+}

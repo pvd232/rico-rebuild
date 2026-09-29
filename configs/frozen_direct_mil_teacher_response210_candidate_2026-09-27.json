@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "name": "response210_teacher",
+  "status": "Promoted experimental candidate at user direction",
+  "selected": "response_complement146:none",
+  "canonical_seed": 123460,
+  "student_epoch": 16,
+  "teacher_epoch": 10,
+  "source_commit": "48b97825293f775292d9f2d9e2b455b10d2422d0",
+  "github_run_id": "36338248321",
+  "viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "167c746767db2fb5f1e50fe6bef03d16482238687d622301f3e38771aa141238",
+    "workspace": "rico_rebuild"
+  },
+  "upstream_config": "configs/frozen_direct_mil_modern_family_candidate_2026-09-27.json",
+  "upstream_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "e7676f01836e4f1777d86a03ecfff50f723dea34beb5be55a8556ea5f5c8a862",
+    "workspace": "rico_rebuild"
+  },
+  "population_contract": "historical_treated_current_controls_v1",
+  "changed_components": [
+    "teacher.cell_information.response_complement146",
+    "student.retrained_against_changed_teacher"
+  ],
+  "teacher": {
+    "cell_input_width": 210,
+    "conditioning_width": 64,
+    "identity_width": 128,
+    "construction": "Existing cell-response64 unchanged; append its orthogonal146-D complement from the same FIT-only response210 basis",
+    "initialization": "Original teacher weights copied; added input columns initialized to zero",
+    "checkpoint": "experiments/direct_mil_press_graph/36338248321/teachers/response_complement146/teacher.pt",
+    "checkpoint_sha256": "03b47868a73747a926b0ef3eb94227f6efe4c4aaa86c5c762ef6d9e7f7037499",
+    "keys": "experiments/direct_mil_press_graph/36338248321/teachers/response_complement146/keys.npz",
+    "keys_sha256": "d19cc0ce31b29f1bd935d87569723a629584a775395edd068b45c6811f84b7a9",
+    "bags": "experiments/direct_mil_press_graph/36338248321/teachers/response_complement146/bags.npz",
+    "bags_sha256": "5283653d908666eaca6fe52b73679f10fd0fc993ac7c7f32c907d8e4e770944a"
+  },
+  "selection": {
+    "rule": "TUNE-positive paired comparison versus the immutable reference; user waived the minimum-effect screening cutoff and requested promotion",
+    "canonical_TUNE_delta": 9.935671065441909e-06,
+    "canonical_HOLD_delta": 0.0036822848678528253,
+    "original_minimum_TUNE_delta": 0.0002,
+    "screening_cutoff_waived_by_user": true,
+    "canonical_TUNE_and_HOLD_available_at_promotion": true,
+    "original_screen_freeze_preserved": "reports/direct_mil_gap/crossfit/36338248321/tune_freeze.json",
+    "confirmation_policy": "Two additional fixed student seeds for robustness; no parameter or epoch reselection"
+  },
+  "metrics": {
+    "canonical_TUNE": 0.3671113180542514,
+    "canonical_HOLD": 0.5893032106354843,
+    "mean_TUNE": 0.36668284535305545,
+    "mean_HOLD": 0.5889724652798266,
+    "n_seeds": 3,
+    "canonical_remaining_gap_to_historical": 0.019183224109233787
+  },
+  "architecture": {
+    "student": [
+      176,
+      256,
+      256,
+      128
+    ],
+    "student_descriptor": "modern five-block family144 + physical interaction PCA32",
+    "family_similarity": "current response-aligned four-source Family64, separate from student descriptor",
+    "teacher": "response210 teacher, 64-D Family conditioning, epoch10"
+  },
+  "scorer": {
+    "temperature": 0.2,
+    "family_weight": 4.0,
+    "donors": 1427,
+    "FIT_self_donor_excluded": true
+  },
+  "loss": {
+    "coefficient_MSE_weight": 1.0,
+    "coefficient_correlation_loss_weight": 0.2,
+    "identity_cosine_loss_weight": 1.0
+  },
+  "readout": "response decoder plus frozen gene shift; no added Step03 calibration",
+  "control_branch": {
+    "reference": "configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json",
+    "cluster_predictor": "unchanged",
+    "ctrl19_control20": "unchanged",
+    "gene_shift_penalty": 10000.0,
+    "original_control_predictor_family_branch": "unchanged"
+  },
+  "inherited_inputs": {
+    "descriptor": {
+      "path": "experiments/direct_mil_press_graph/36307344349/descriptor.npz",
+      "sha256": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70"
+    },
+    "family_similarity": {
+      "path": "experiments/direct_mil_press_graph/36307344349/family.npz",
+      "sha256": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8"
+    },
+    "response_targets": {
+      "path": "experiments/direct_mil_press_graph/36307344349/response_targets.npz",
+      "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "response64_bags": {
+      "path": "experiments/direct_mil_press_graph/36307344349/response64_bags.npz",
+      "sha256": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59"
+    },
+    "teacher": {
+      "path": "experiments/direct_mil_press_graph/36307344349/teacher10/teacher.pt",
+      "sha256": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534"
+    },
+    "teacher_keys": {
+      "path": "experiments/direct_mil_press_graph/36307344349/teacher10/keys.npz",
+      "sha256": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+    }
+  },
+  "per_seed": {
+    "123460": {
+      "source_commit": "48b97825293f775292d9f2d9e2b455b10d2422d0",
+      "github_run_id": "36338248321",
+      "viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "167c746767db2fb5f1e50fe6bef03d16482238687d622301f3e38771aa141238",
+        "workspace": "rico_rebuild"
+      },
+      "student_checkpoint": "experiments/direct_mil_press_graph/36338248321/arms/response_complement146_s123460/model.pt",
+      "checkpoint_sha256": "dc24b86adc3639694e687100381e56d45209cc27d65bd7b72ac76bcf966c1750",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36338248321/arms/response_complement146_s123460/hold.npz",
+      "HOLD_prediction_sha256": "7a8cbaa9273c3e8f3fab0dae40b764c24e64609781845c6d27923bccb36b092e",
+      "TUNE_PD": 0.3671113180542514,
+      "HOLD_PD": 0.5893032106354843,
+      "original_truth_HOLD_PD": 0.5769634316860232,
+      "input_artifact_hashes": {
+        "descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "family_similarity": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+        "probe_bags": "5283653d908666eaca6fe52b73679f10fd0fc993ac7c7f32c907d8e4e770944a",
+        "probe_teacher_keys": "d19cc0ce31b29f1bd935d87569723a629584a775395edd068b45c6811f84b7a9",
+        "response64_bags": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+        "response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+        "teacher": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "teacher_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+      }
+    },
+    "123461": {
+      "source_commit": "05dc95810dc07f145033e004809d978b140a25bc",
+      "github_run_id": "36339349819",
+      "viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "e339fccea12f86e4185dc9e98fdd070295b1beaa8360a71a3ed261f20902d572",
+        "workspace": "rico_rebuild"
+      },
+      "student_checkpoint": "experiments/direct_mil_press_graph/36339349819/arms/response_complement146_s123461/model.pt",
+      "checkpoint_sha256": "fa1b629924bf08e8d561374ef7acf9275e8988d8ac6a97334d1175bbf9a85fd2",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36339349819/arms/response_complement146_s123461/hold.npz",
+      "HOLD_prediction_sha256": "9deed148b71cb342feda52b37dcfb1fee523bfe4c3c60476690a46a72d896d76",
+      "TUNE_PD": 0.3664895652215361,
+      "HOLD_PD": 0.5896658997860221,
+      "original_truth_HOLD_PD": 0.5771950893787846,
+      "input_artifact_hashes": {
+        "descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "family_similarity": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+        "probe_bags": "5283653d908666eaca6fe52b73679f10fd0fc993ac7c7f32c907d8e4e770944a",
+        "probe_teacher_keys": "d19cc0ce31b29f1bd935d87569723a629584a775395edd068b45c6811f84b7a9",
+        "response64_bags": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+        "response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+        "teacher": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "teacher_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+      }
+    },
+    "123462": {
+      "source_commit": "05dc95810dc07f145033e004809d978b140a25bc",
+      "github_run_id": "36339349819",
+      "viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "e339fccea12f86e4185dc9e98fdd070295b1beaa8360a71a3ed261f20902d572",
+        "workspace": "rico_rebuild"
+      },
+      "student_checkpoint": "experiments/direct_mil_press_graph/36339349819/arms/response_complement146_s123462/model.pt",
+      "checkpoint_sha256": "33480c23e6daae54fa587bcfe3396a7df09a239f96a2e525e8b26f4ac2964773",
+      "HOLD_prediction": "experiments/direct_mil_press_graph/36339349819/arms/response_complement146_s123462/hold.npz",
+      "HOLD_prediction_sha256": "ef44ce59e3907c3c85e25cf0d0e3f25f0f937a231db3350b666dc54747791d64",
+      "TUNE_PD": 0.36644765278337893,
+      "HOLD_PD": 0.5879482854179734,
+      "original_truth_HOLD_PD": 0.5755733480944604,
+      "input_artifact_hashes": {
+        "descriptor": "e7bb5e6adc6b4122f078a9d35a514f6a30e0b73c5195d51089562e14f9236e70",
+        "family_similarity": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+        "probe_bags": "5283653d908666eaca6fe52b73679f10fd0fc993ac7c7f32c907d8e4e770944a",
+        "probe_teacher_keys": "d19cc0ce31b29f1bd935d87569723a629584a775395edd068b45c6811f84b7a9",
+        "response64_bags": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+        "response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+        "teacher": "9f4d1247125c2fef0ee20e6b9ee8a5a8daef98b0545cff5d28e8de0fa9149534",
+        "teacher_keys": "e77c7d045090250cb68fa709d48060db8d862d7f3a0e315e0b5306c0f818eee9"
+      }
+    }
+  },
+  "legality": {
+    "FIT_used_for_fitting": true,
+    "FIT_plus_TUNE_refit": false,
+    "TUNE_used_for_fitting": false,
+    "HOLD_used_for_fitting": false,
+    "HOLD_response_truth_access_before_prediction_freeze": false
+  },
+  "replay": {
+    "student_max_abs_error": 0.0,
+    "teacher_keys_max_abs_error": 0.0
+  },
+  "metadata_correction": "The original screen results used a cell_normalization prefix in changed_components. This arm changes cell information; raw run records remain unmodified.",
+  "report": "reports/direct_mil_gap/TEACHER_PROBE_RESULTS.md"
+}

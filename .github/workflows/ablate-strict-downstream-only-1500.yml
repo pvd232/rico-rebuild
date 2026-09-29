@@ -1,0 +1,197 @@
+name: Ablate Strict Downstream Only at 1500
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/ablate-strict-downstream-only-1500.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ablate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Refit downstream only with old response basis frozen
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          import numpy as np
+          import torch
+
+          from rico.config import Cluster64DescriptorConfig, ResponseTargetBundleConfig
+          from rico.domain.cluster64 import build_cluster64_descriptors, load_cluster64_hopfield_arrays, write_cluster64_descriptors
+          from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig, build_ctrl19_holdout, write_ctrl19_holdout
+          from rico.domain.graph_refine import family64_full_matrix, graph_candidates
+          from rico.domain.graph_svd_impute import apply_graph_policy_to_hold, build_imputed_descriptors, frozen_descriptor_blocks, tune_graph_policy
+          from rico.domain.hopfield import HopfieldConstructionConfig, HopfieldEncoder, configure_reproducible_torch, load_global_control_scoring_truth, predict_raw_gene_readout, train_v1938_encoder
+          from rico.domain.response_targets import build_response_target_bundle, write_response_target_bundle
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import Family64Config, assemble_family64, load_prior_build
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          OUT=EXP/"ablate_strict_downstream_only_1500"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          state=EXP/"states/1500/control_state.npz"
+          old_base=OLD/"direct_response_target_base.npz"
+          old_base_meta=OLD/"direct_response_target_base.json"
+          scoring=OLD/"global_control_scoring_truth.npz"
+          splits_path=PROD/"inputs/regenerated/split_identity.npz"
+
+          # coefficient target archive from old response basis
+          with np.load(old_base,allow_pickle=False) as z:
+              coeff=OUT/"coefficient_targets.npz"
+              np.savez_compressed(
+                  coeff,
+                  coefficient_targets_fit=np.asarray(z["coefficient_targets_fit"]),
+                  coefficient_targets_tune=np.asarray(z["coefficient_targets_tune"]),
+                  perts_fit=np.asarray(z["perts_fit"]),
+                  perts_tune=np.asarray(z["perts_tune"]),
+              )
+
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          prior_paths={
+              "gene_family":PROD/"inputs/regenerated/priors/gene_family.npz",
+              "protein_domains":PROD/"inputs/regenerated/priors/protein_domains.npz",
+              "subcellular":PROD/"inputs/regenerated/priors/subcellular.npz",
+              "corum":PROD/"inputs/regenerated/priors/corum.npz",
+              "pathway_hallmark":PROD/"inputs/regenerated/priors/pathway_hallmark.npz",
+              "ppi_spectral":PROD/"inputs/regenerated/priors/ppi_spectral.npz",
+              "joung_tfatlas":PROD/"inputs/regenerated/priors/joung_tfatlas.npz",
+          }
+          graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
+          grn_paths={
+              "grn_ppr_src":graph_dir/"grn_ppr_src.npz",
+              "grn_ppr_snk":graph_dir/"grn_ppr_snk.npz",
+              "grn_ripple":graph_dir/"grn_ripple.npz",
+          }
+          catalog=load_gene_catalog(catalog_path)
+          blocks={name:load_prior_build(path,catalog=catalog) for name,path in prior_paths.items() if name!="joung_tfatlas"}
+          for name,path in grn_paths.items():
+              blocks[name]=load_prior_build(path,catalog=catalog)
+          source_names=("gene_family","protein_domains","subcellular","corum","pathway_hallmark","ppi_spectral","grn_ppr_src","grn_ppr_snk","grn_ripple")
+          penalties={name:1.0 for name in source_names}; penalties["ppi_spectral"]=0.25
+          fam=assemble_family64(
+              catalog,blocks,splits_path,coeff,
+              Family64Config(
+                  refit_scope="fit_only",
+                  target_mode="direct_whiten_svd64",
+                  dimensions=64,
+                  source_names=source_names,
+                  penalties=penalties,
+                  ridge_scale=100000.0,
+              ),
+          )
+          family=OUT/"family64.npz"
+          np.savez_compressed(
+              family,
+              family64_fit=fam.features["fit"],family64_tune=fam.features["tune"],
+              family64_hold_proxy=fam.features["hold_proxy"],
+              perts_fit=np.asarray(fam.labels["fit"]),perts_tune=np.asarray(fam.labels["tune"]),
+              perts_hold_proxy=np.asarray(fam.labels["hold_proxy"]),
+              hgnc_ids_fit=np.asarray(fam.hgnc_ids["fit"]),hgnc_ids_tune=np.asarray(fam.hgnc_ids["tune"]),
+              hgnc_ids_hold_proxy=np.asarray(fam.hgnc_ids["hold_proxy"]),
+          )
+
+          # Need canonical perturbation split order for ctrl19, from existing strict run's source.
+          perturbation_splits=None
+          for p in Path("/home/machina/rico").rglob("*.json"):
+              if "perturbation" in p.name.lower() and "split" in p.name.lower():
+                  try:
+                      payload=json.loads(p.read_text())
+                      if all(k in payload for k in ("fit","tune","hold")):
+                          perturbation_splits=p; break
+                  except: pass
+          if perturbation_splits is None:
+              # use source recorded in old matched-control metadata parent input cache
+              candidates=list(Path("/home/machina/rico/.viper").rglob("*perturbation*split*.json"))
+              if not candidates: raise RuntimeError("perturbation splits not found")
+              perturbation_splits=candidates[0]
+
+          ctrl=build_ctrl19_holdout(
+              control_state=state,
+              perturbation_splits=perturbation_splits,
+              family64=family,
+              config=Ctrl19HoldoutConfig(refit_scope="fit_only",device="cuda",clusters=64,cluster_whitening=True),
+          )
+          ctrl_npz=OUT/"ctrl19.npz"; ctrl_meta=OUT/"ctrl19.json"
+          write_ctrl19_holdout(ctrl_npz,ctrl_meta,ctrl)
+
+          target_cfg=ResponseTargetBundleConfig(refit_scope="fit_only")
+          bundle=build_response_target_bundle(
+              response_target_base=old_base,
+              response_target_base_metadata=old_base_meta,
+              ctrl19_holdout=ctrl_npz,
+              ctrl19_holdout_metadata=ctrl_meta,
+              config=target_cfg,
+          )
+          targets=OUT/"bundle.npz"; targets_meta=OUT/"bundle.json"
+          write_response_target_bundle(targets,targets_meta,bundle)
+
+          desc_cfg=Cluster64DescriptorConfig(
+              refit_scope="fit_only",method="knn_retrieval",retrieval_pool="fit_only",
+              knn_k=16,knn_temperature=0.18,cluster64_scale=2.3,svd64_scale=0.8,family64_scale=1.4,
+          )
+          desc=build_cluster64_descriptors(
+              response_targets_path=targets,ctrl19_holdout_path=ctrl_npz,family64_path=family,
+              method=desc_cfg.method,retrieval_pool=desc_cfg.retrieval_pool,knn_k=desc_cfg.knn_k,
+              knn_temperature=desc_cfg.knn_temperature,cluster64_scale=desc_cfg.cluster64_scale,
+              svd64_scale=desc_cfg.svd64_scale,family64_scale=desc_cfg.family64_scale,
+              ridge_penalty=desc_cfg.ridge_penalty,refit_scope="fit_only",
+              expected_cluster_dimensions=64,expected_dimensions=192,
+          )
+          desc_npz=OUT/"cluster64.npz"; write_cluster64_descriptors(desc_npz,OUT/"cluster64.json",desc)
+
+          feature,labels=frozen_descriptor_blocks(desc_npz)
+          gc,neighbors,edges=graph_candidates(gene_catalog=catalog_path,ppi_spectral=prior_paths["ppi_spectral"],joung_tfatlas=prior_paths["joung_tfatlas"],neighbor_count=64,device=torch.device("cuda"))
+          _,raw_family,flabels,fids=family64_full_matrix(family,gc)
+          policy,_=tune_graph_policy(
+              feature=feature,catalog=gc,split_ids=fids,raw_family=raw_family,
+              neighbors=neighbors,edge_features=edges,
+              relation_candidates=("ppi","grn_forward","grn_reverse","grn_symmetric","ppi_grn_half","all_equal"),
+              step_candidates=(1,2,4,8),alpha_candidates=(0.0,0.25,0.5,0.75,1.0),
+              knn_k=16,knn_temperature=0.18,device=torch.device("cuda"),
+          )
+          hold_svd=apply_graph_policy_to_hold(
+              feature=feature,catalog=gc,split_ids=fids,raw_family=raw_family,
+              neighbors=neighbors,edge_features=edges,policy=policy,device=torch.device("cuda"),
+              refit_scope="fit_only",knn_k=16,knn_temperature=0.18,
+          )
+          refined=OUT/"refined.npz"; np.savez_compressed(refined,**build_imputed_descriptors(desc_npz,hold_svd))
+
+          arrays=load_cluster64_hopfield_arrays(cluster64_descriptors_path=refined,response_targets_path=targets,response_targets_metadata_path=targets_meta)
+          truth,_,_,_=load_global_control_scoring_truth(scoring,targets_meta)
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          train_cfg=spec.train.model_copy(update={"device":"cuda"})
+          con=HopfieldConstructionConfig()
+          configure_reproducible_torch(con.seed,torch.device("cpu"))
+          model=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+          model,hist,_,best_epoch,_=train_v1938_encoder(model,arrays,train_cfg,device=torch.device("cuda"),record_score=rec,checkpoint_directory=OUT/"ckpts")
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda"})
+          configure_reproducible_torch(train_cfg.seed,torch.device("cuda"))
+          pred,_,_=predict_raw_gene_readout(model,arrays,infer_cfg,device=torch.device("cuda"))
+          score=float(pearson_delta(pred["hold"],truth))
+          result={"hold_pearson_delta":score,"selected_epoch":int(best_epoch),"selected_tune":max(r["monitor_coeff_rowwise_mean_correlation"] for r in hist),"graph_policy":policy}
+          print("DOWNSTREAM_ONLY_STRICT_RESULT",json.dumps(result,sort_keys=True),flush=True)
+          PY

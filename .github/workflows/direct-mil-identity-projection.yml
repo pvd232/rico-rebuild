@@ -1,0 +1,40 @@
+name: Direct MIL identity response projection
+on:
+  push:
+    branches: [experiment/direct-mil-identity-20260927]
+    paths: [.github/workflows/direct-mil-identity-projection.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  regularized:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Pin prediction PCA identity heads
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection prepare --out "$OUT"
+      - name: Fit common prediction PCA identities and dependent models
+        run: |
+          set -o pipefail
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection train --out "$OUT" | tee "$OUT/training.log"
+      - name: Report every frozen HOLD arm
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection evaluate --out "$OUT"
+      - name: Replay full response projection and all predictions
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection verify --out "$OUT"
+      - name: Publish verified results and implementation
+        run: |
+          cp src/rico/experiments/direct_mil_identity_{projection,regularized,model,train,assets}.py "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

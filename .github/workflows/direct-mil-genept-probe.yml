@@ -1,0 +1,44 @@
+name: Direct MIL GenePT Information Probe
+
+on:
+  push:
+    branches: [experiment/direct-mil-genept-probe-20260925]
+    paths:
+      - src/rico/experiments/direct_mil_text_probe.py
+      - src/rico/experiments/prepare_genept_probe.py
+      - .github/workflows/direct-mil-genept-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Baseline, GenePT text, and shuffled text
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u \
+            -m rico.experiments.direct_mil_text_probe \
+            --text-npz /home/machina/rico-controlstate-stopping-experiment/genept_text_probe/genept_rico.npz \
+            --out "/home/machina/rico-controlstate-stopping-experiment/genept_text_probe/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Upload compact results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-mil-genept-probe-${{ github.run_id }}
+          path: |
+            /home/machina/rico-controlstate-stopping-experiment/genept_text_probe/${{ github.run_id }}-${{ github.run_attempt }}/*.json
+          if-no-files-found: warn

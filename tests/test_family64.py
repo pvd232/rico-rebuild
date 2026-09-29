@@ -11,6 +11,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 from viper.artifacts import StageArtifactRef
 from viper.authoring import BuildSpecDraft, StageDraftOutputRef, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
@@ -334,6 +335,68 @@ def test_family64_fits_only_fit_targets_and_preserves_frozen_splits(
         )
     with pytest.raises(ValueError, match="forbidden hold"):
         assemble_family64(catalog, blocks, split_identity, forbidden, config)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+def test_family64_cuda_dual_matches_cpu_primal(tmp_path: Path) -> None:
+    """Keep the optimized row-space solve numerically aligned with canonical ridge."""
+    catalog = _catalog()
+    source_names = Family64Config(dimensions=32).source_names
+    blocks = {
+        name: build_pathway_hallmark(
+            catalog,
+            "\n".join(
+                f"{name}_{column}\tdesc\tG{column + 1}" for column in range(10)
+            ),
+            PathwayHallmarkConfig(expected_pathway_count=10),
+        )
+        for name in source_names
+    }
+    split_identity = tmp_path / "core83.npz"
+    coefficients = tmp_path / "coefficients.npz"
+    fit_labels = np.asarray([f"G{index}" for index in range(1, 65)], dtype=object)
+    tune_labels = np.asarray(["G65", "G66", "G67"], dtype=object)
+    hold_labels = np.asarray(["G68", "G69", "G70"], dtype=object)
+    np.savez_compressed(
+        split_identity,
+        perts_fit=fit_labels,
+        perts_tune=tune_labels,
+        perts_hold=hold_labels,
+    )
+    rng = np.random.default_rng(19)
+    np.savez_compressed(
+        coefficients,
+        coefficient_targets_fit=rng.normal(size=(64, 70)).astype(np.float32),
+        coefficient_targets_tune=rng.normal(size=(3, 70)).astype(np.float32),
+        perts_fit=fit_labels,
+        perts_tune=tune_labels,
+    )
+    base = dict(
+        target_mode="direct_svd64",
+        dimensions=32,
+        ridge_scale=10_000.0,
+    )
+    cpu = assemble_family64(
+        catalog,
+        blocks,
+        split_identity,
+        coefficients,
+        Family64Config(**base, compute_device="cpu"),
+    )
+    cuda = assemble_family64(
+        catalog,
+        blocks,
+        split_identity,
+        coefficients,
+        Family64Config(**base, compute_device="cuda"),
+    )
+    for split in ("fit", "tune", "hold_proxy"):
+        np.testing.assert_allclose(
+            cuda.features[split],
+            cpu.features[split],
+            rtol=5.0e-4,
+            atol=5.0e-5,
+        )
 
 
 def test_family64_direct_svd64_fits_raw_coefficient_svd_targets(

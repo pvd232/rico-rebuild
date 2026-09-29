@@ -1,0 +1,1539 @@
+{
+  "hostname": "mantra-rico-l4-regular-2",
+  "policy": {
+    "support_thresholds_fit_median": {
+      "family_knn16_mean_cosine": 0.6552070003591235,
+      "ppi112_knn4_mean_cosine": 0.7711003465968408,
+      "ppi_direct_fit_anchor_mass": 0.7499182224273682
+    },
+    "weak_bin": "support <= FIT median",
+    "strong_bin": "support > FIT median",
+    "fit_self_removed_from_support_neighbors": true,
+    "new_response_fitting": false,
+    "bootstrap_replicates": 2000,
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "arms": [
+      "baseline",
+      "graph",
+      "graph_text",
+      "graph_identity_0.1",
+      "graph_identity_0"
+    ],
+    "family64_caveat": "Existing supervised Family64 has in-sample FIT response influence. Its FIT support threshold can reflect that shift; support binning is not full cross-fitting."
+  },
+  "source_hashes": {
+    "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+    "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+    "/home/machina/rico-controlstate-stopping-experiment/support_diagnostic/20260925/direct_mil_support_diagnostic.py": "c93ef49789bae9d7a0fc1e0f4b947af0cf97e4715a847072410db5a75fb0f13c",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/graph_assets/graph_topology_and_donors.npz": "af7c5674ca17171d7a346f6254b8c11ecc4bdd847012588fff9ff75aef8c25cf",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123460/tune.npz": "da0e2364f7075e8d3aea95934e9a99a962294b0bd9ce9f0261630081e602af8a",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123461/tune.npz": "cc51ed38479c1bad354cc71c9815ed377dde538c4dc980410180bbc2bed3ee47",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123462/tune.npz": "9ad8a35bd5dffdf44afa148a6c5a6d98de545e5b0cc8bc6553d5a2e73d1d4978",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123460/tune.npz": "8c63ab7d81c20bd014f631b3fc892dacc78ffe6bf57bd64f6d7a7e2bd16a32eb",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123461/tune.npz": "2a5dcabba4acbf3e6578f22bd9a9cc9afe3fabd72c65b0d1c88b8f539fa68ca9",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123462/tune.npz": "d589ef5cecb8c7ce3439d4e05af25667d9aac100b3eff947a55993ac01f54914",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123460/tune.npz": "73ff7f270ed0c0bc093634295238da4eed35130fde82d4bb999b4fc3426130a4",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123461/tune.npz": "65fad5e5bd745099932c7f9e76747169066299d27c9a1614f4e291156ea04fb1",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123462/tune.npz": "6aa45d93789bb5ea2c74321f15995d564da0bc774ec0995bb0b8396156d26732",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123460/tune.npz": "89b07a6b72d01d76e4a452cc7d004682fa62f93d0f2cc8b2cc7150f91e70d078",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123461/tune.npz": "564ae40fc19807784db570519368776818e14d75288a4118f90915acc927520d",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123462/tune.npz": "2503748087f6bebeef6d33204edd87937a7bab36e44d066a42575441254ebf5b",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123460/tune.npz": "b7c8aeb0b34cf5cd9102acedc3815e95dac9acd89d895d78363a931b8b176cc4",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123461/tune.npz": "1dcca2b4ca8e43fa91df10f4c0657a6254ba46e364e1f88be05c2c30fcd70d13",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123462/tune.npz": "0a95560276e446d908ce706953bd90e98f27f9b0a9242410d9c9220f096b1c2b",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123460/hold.npz": "72cc9cade3c235584456e5b4a2a7532d6130e1728b9529bcce35c48d129c5a64",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123461/hold.npz": "85502aa1054e03c9b6107a2e5b88696b527f6788cda77cb1c7d7191607ace932",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/baseline/123462/hold.npz": "4f8cbf8aff377fd0a74208b53654fdcbdd3c2121272b6f82945a728624ae2556",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123460/hold.npz": "64d02def2d17b84e79e7025e0479d148d83a6ca6a301cd6757af49b5aa25c6fa",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123461/hold.npz": "ae2353e40861040e398a0d8ef31850d745ea5c911e7eb7fb3f90dc0018cf4f2a",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph/123462/hold.npz": "33ea52ecfea486b3a7c75621974b145d4f250aed122b44ec611af3f99cd6f2d9",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123460/hold.npz": "8be44cee97c490541a3b706e07cc80fe94a7009c1141876b4c33af190944dd0e",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123461/hold.npz": "df2daa93c374e8888f8d250eff27139712b0bc8b82e86f70ddd1e0256fe34d16",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_text/123462/hold.npz": "8db5027a8074413b9f302faefeadacc38d5a16b90013b9c128abda2a48a8e514",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123460/hold.npz": "9a261f23bd5dffc84260fed86ab92178f90223aae67ec25b591184570c250e4a",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123461/hold.npz": "e0bdf430ae54a891e8bc7e305a96118d29c9b88c83b6c75c4a719f9e317c11e4",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0.1/123462/hold.npz": "249cc25b7f136eb30968e77721b1915b906f426a0fca74de24d8689876ebd929",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123460/hold.npz": "add1e329089725ced3cd2c07fbabf57b8db376c5780dffb7ab7622ba6d8eaeef",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123461/hold.npz": "3616cb09779155bff5eec30dab7e2103c8ed72f945e783eb7b93213801b456c1",
+    "/home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/36155519741-1/runs/graph_identity_0/123462/hold.npz": "d57e1994123f0f404bfcb68d361b6ae8cf44d560014a7096d9a037aa7654e7c4"
+  },
+  "split_summary": {
+    "tune": {
+      "n": 357,
+      "scores": {
+        "baseline": {
+          "mean": 0.34769426075208204,
+          "seed_means": [
+            0.3477066411363838,
+            0.34794595500462844,
+            0.3474301861152339
+          ]
+        },
+        "graph": {
+          "mean": 0.34819123758429943,
+          "seed_means": [
+            0.3481002135700201,
+            0.34890983764398775,
+            0.34756366153889034
+          ]
+        },
+        "graph_text": {
+          "mean": 0.3481437199329482,
+          "seed_means": [
+            0.3482619206839358,
+            0.34876636493214797,
+            0.3474028741827608
+          ]
+        },
+        "graph_identity_0.1": {
+          "mean": 0.34880736088996467,
+          "seed_means": [
+            0.34884474169544943,
+            0.3491483800745801,
+            0.3484289608998645
+          ]
+        },
+        "graph_identity_0": {
+          "mean": 0.3462456199282374,
+          "seed_means": [
+            0.3465257301307628,
+            0.34720121667849957,
+            0.3450099129754497
+          ]
+        }
+      },
+      "contrasts": {
+        "graph_minus_baseline": {
+          "n": 357,
+          "mean": 0.0004969768322173647,
+          "seed_means": [
+            0.0003935724336363817,
+            0.0009638826393592566,
+            0.0001334754236564559
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0008730785165141288,
+            0.0018093425696261614
+          ]
+        },
+        "graph_text_minus_baseline": {
+          "n": 357,
+          "mean": 0.0004494591808661674,
+          "seed_means": [
+            0.0005552795475520882,
+            0.000820409927519561,
+            -2.7311932473146885e-05
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0012326276389440006,
+            0.0021898730313843775
+          ]
+        },
+        "graph_text_minus_graph": {
+          "n": 357,
+          "mean": -4.7517651351197194e-05,
+          "seed_means": [
+            0.0001617071139157066,
+            -0.0001434727118396955,
+            -0.00016078735612960277
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0009715609440827101,
+            0.0007900436331542571
+          ]
+        },
+        "identity_0.1_minus_graph": {
+          "n": 357,
+          "mean": 0.0006161233056653063,
+          "seed_means": [
+            0.0007445281254292855,
+            0.00023854243059241067,
+            0.0008652993609742226
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0006868563208879876,
+            0.0018691744529922844
+          ]
+        },
+        "identity_0_minus_graph": {
+          "n": 357,
+          "mean": -0.0019456176560620304,
+          "seed_means": [
+            -0.001574483439257328,
+            -0.0017086209654881032,
+            -0.00255374856344066
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.004982592510547547,
+            0.000992068995593107
+          ]
+        }
+      }
+    },
+    "hold": {
+      "n": 273,
+      "scores": {
+        "baseline": {
+          "mean": 0.572061213339814,
+          "seed_means": [
+            0.5726365769199343,
+            0.5715778664282085,
+            0.5719691966712988
+          ]
+        },
+        "graph": {
+          "mean": 0.5724720097184409,
+          "seed_means": [
+            0.5738538813981159,
+            0.5713393087266864,
+            0.5722228390305202
+          ]
+        },
+        "graph_text": {
+          "mean": 0.573129822973481,
+          "seed_means": [
+            0.5743785957512979,
+            0.5723037853406532,
+            0.5727070878284919
+          ]
+        },
+        "graph_identity_0.1": {
+          "mean": 0.5708570996735904,
+          "seed_means": [
+            0.5726106193062206,
+            0.5686585911077178,
+            0.5713020886068331
+          ]
+        },
+        "graph_identity_0": {
+          "mean": 0.5696137267942363,
+          "seed_means": [
+            0.5708967296527275,
+            0.5689603119304345,
+            0.5689841387995468
+          ]
+        }
+      },
+      "contrasts": {
+        "graph_minus_baseline": {
+          "n": 273,
+          "mean": 0.00041079637862695255,
+          "seed_means": [
+            0.0012173044781814502,
+            -0.0002385577015220611,
+            0.00025364235922146876
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.001353660671074275,
+            0.002068203345128423
+          ]
+        },
+        "graph_text_minus_baseline": {
+          "n": 273,
+          "mean": 0.0010686096336671095,
+          "seed_means": [
+            0.0017420188313634762,
+            0.0007259189124446879,
+            0.0007378911571931646
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0007934643346996336,
+            0.0029072101439035387
+          ]
+        },
+        "graph_text_minus_graph": {
+          "n": 273,
+          "mean": 0.000657813255040157,
+          "seed_means": [
+            0.0005247143531820263,
+            0.0009644766139667491,
+            0.00048424879797169567
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.0003988000638845762,
+            0.0017629976560179644
+          ]
+        },
+        "identity_0.1_minus_graph": {
+          "n": 273,
+          "mean": -0.001614910044850373,
+          "seed_means": [
+            -0.0012432620918952197,
+            -0.002680717618968746,
+            -0.0009207504236871538
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.004037506647916468,
+            0.0006073016269876007
+          ]
+        },
+        "identity_0_minus_graph": {
+          "n": 273,
+          "mean": -0.0028582829242045963,
+          "seed_means": [
+            -0.002957151745388411,
+            -0.0023789967962519806,
+            -0.003238700230973399
+          ],
+          "crossed_bootstrap_ci95": [
+            -0.007116000342593373,
+            0.0017074145653219576
+          ]
+        }
+      }
+    }
+  },
+  "support": {
+    "family_knn16_mean_cosine": {
+      "fit_median_threshold": 0.6552070003591235,
+      "distributions": {
+        "fit": {
+          "mean": 0.6590863444269831,
+          "quantiles_0_25_50_75_100": [
+            0.2981365274784994,
+            0.5252911217410356,
+            0.6552070003591235,
+            0.7865609289266746,
+            0.9900558877850153
+          ],
+          "weak_n": 714,
+          "strong_n": 713
+        },
+        "tune": {
+          "mean": 0.6658135905775512,
+          "quantiles_0_25_50_75_100": [
+            0.2818082526462588,
+            0.532527896316624,
+            0.6591215166392825,
+            0.7916661338745338,
+            0.9845690122267682
+          ],
+          "weak_n": 171,
+          "strong_n": 186
+        },
+        "hold": {
+          "mean": 0.6972924181995661,
+          "quantiles_0_25_50_75_100": [
+            0.3404300707422968,
+            0.5499434196162658,
+            0.694725863500146,
+            0.8443555087106993,
+            0.9852443849792583
+          ],
+          "weak_n": 109,
+          "strong_n": 164
+        }
+      },
+      "split_bins": {
+        "tune": {
+          "weak": {
+            "n": 171,
+            "scores": {
+              "baseline": 0.256328776044936,
+              "graph": 0.2564701017475249,
+              "graph_text": 0.2556884151021738,
+              "graph_identity_0.1": 0.2582515264207109,
+              "graph_identity_0": 0.2566058053126907
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 171,
+                "mean": 0.0001413257025889906,
+                "seed_means": [
+                  0.0003720523793242002,
+                  0.0006972487212479916,
+                  -0.0006453239928052196
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0020780947521750874,
+                  0.0024044437250256784
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 171,
+                "mean": -0.0006403609427621129,
+                "seed_means": [
+                  -0.00039642141832545787,
+                  -0.00038314798522244716,
+                  -0.001141513424738433
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0034597455739694156,
+                  0.0020096960922225304
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 171,
+                "mean": -0.0007816866453511035,
+                "seed_means": [
+                  -0.000768473797649658,
+                  -0.001080396706470439,
+                  -0.0004961894319332134
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0025687075410362084,
+                  0.0006816680608787274
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 171,
+                "mean": 0.0017814246731859466,
+                "seed_means": [
+                  0.002254146839732427,
+                  -0.00013873101939010482,
+                  0.003228858199215519
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0012582692609016206,
+                  0.004711426985268585
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 171,
+                "mean": 0.00013570356516576313,
+                "seed_means": [
+                  0.0013502630648408469,
+                  -0.0013659519269112663,
+                  0.00042279955756770643
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00515626189572799,
+                  0.005255082576323108
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 186,
+            "scores": {
+              "baseline": 0.4316915612086518,
+              "graph": 0.4325155076277855,
+              "graph_text": 0.4331429517934988,
+              "graph_identity_0.1": 0.4320603054826658,
+              "graph_identity_0": 0.42865641723607867
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 186,
+                "mean": 0.0008239464191337729,
+                "seed_means": [
+                  0.0004133569996975807,
+                  0.0012090138221389677,
+                  0.0008494684355647707
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0009257432558597753,
+                  0.0024450103549165706
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 186,
+                "mean": 0.0014513905848470058,
+                "seed_means": [
+                  0.0014302304355362833,
+                  0.001926906718266246,
+                  0.000997034600738487
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00037623844276191094,
+                  0.0033073118471579226
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 186,
+                "mean": 0.0006274441657132327,
+                "seed_means": [
+                  0.0010168734358387034,
+                  0.0007178928961272784,
+                  0.00014756616517371668
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00022631478551797524,
+                  0.001622592517242677
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 186,
+                "mean": -0.00045520214511979854,
+                "seed_means": [
+                  -0.0006433471441719896,
+                  0.0005853906023505302,
+                  -0.0013076498935379363
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0018832792603338683,
+                  0.0010600073321672095
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 186,
+                "mean": -0.0038590903917069376,
+                "seed_means": [
+                  -0.004263363289799197,
+                  -0.0020236554041797128,
+                  -0.0052902524811419
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00717608351388578,
+                  -0.0007414162634128007
+                ]
+              }
+            }
+          }
+        },
+        "hold": {
+          "weak": {
+            "n": 109,
+            "scores": {
+              "baseline": 0.39552462505423264,
+              "graph": 0.3958186785781448,
+              "graph_text": 0.39718573175836525,
+              "graph_identity_0.1": 0.39270045432266515,
+              "graph_identity_0": 0.3935397781545844
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 109,
+                "mean": 0.00029405352391222606,
+                "seed_means": [
+                  0.002433071911006796,
+                  -0.0007370409603369585,
+                  -0.0008138703789331585
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.003700656817900086,
+                  0.004320696350205221
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 109,
+                "mean": 0.0016611067041326524,
+                "seed_means": [
+                  0.003458817020300778,
+                  0.0012369069025268996,
+                  0.0002875961895702812
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.002738036370182357,
+                  0.005794075276034654
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 109,
+                "mean": 0.0013670531802204267,
+                "seed_means": [
+                  0.0010257451092939827,
+                  0.001973947862863858,
+                  0.0011014665685034396
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0009642651693654362,
+                  0.004033735337152604
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 109,
+                "mean": -0.0031182242554797074,
+                "seed_means": [
+                  -0.002951643134651222,
+                  -0.005519648228004528,
+                  -0.0008833814037833729
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.008593516600786338,
+                  0.0018717138367795002
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 109,
+                "mean": -0.0022789004235604705,
+                "seed_means": [
+                  -0.0024630216879004685,
+                  -0.00237118641785854,
+                  -0.0020024931649224053
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.010867021539566691,
+                  0.006419490609530013
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 164,
+            "scores": {
+              "baseline": 0.6893934579930355,
+              "graph": 0.6898818456592473,
+              "graph_text": 0.690068273842064,
+              "graph_identity_0.1": 0.6892660895714616,
+              "graph_identity_0": 0.686638485341322
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 164,
+                "mean": 0.0004883876662117404,
+                "seed_means": [
+                  0.0004092639283158244,
+                  9.27512936658889e-05,
+                  0.0009631477766535077
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0006350300999883676,
+                  0.0016556664862932477
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 164,
+                "mean": 0.0006748158490284255,
+                "seed_means": [
+                  0.0006009761326185626,
+                  0.000386298845865657,
+                  0.0010371725686010567
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0007027265395210203,
+                  0.0019578220773216522
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 164,
+                "mean": 0.0001864281828166851,
+                "seed_means": [
+                  0.00019171220430273822,
+                  0.0002935475521997682,
+                  7.402479194754897e-05
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00047231982539914434,
+                  0.001006585057889601
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 164,
+                "mean": -0.0006157560877857546,
+                "seed_means": [
+                  -0.00010781371591714438,
+                  -0.0007938673971095997,
+                  -0.0009455871503305199
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.002056293410767777,
+                  0.0008979968527590932
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 164,
+                "mean": -0.0032433603179253877,
+                "seed_means": [
+                  -0.0032855674543285688,
+                  -0.002384187840428108,
+                  -0.004060325659019486
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.007484905263911984,
+                  0.000897253221354055
+                ]
+              }
+            }
+          }
+        }
+      },
+      "common_bin_weight_adjusted": {
+        "graph_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.4444444444444444,
+            0.5555555555555556
+          ],
+          "tune": 0.0005205594340027586,
+          "hold": 0.0004020169363008451
+        },
+        "graph_text_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.4444444444444444,
+            0.5555555555555556
+          ],
+          "tune": 0.0005217232392429531,
+          "hold": 0.0011131673401858597
+        },
+        "graph_text_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.4444444444444444,
+            0.5555555555555556
+          ],
+          "tune": 1.1638052401944666e-06,
+          "hold": 0.0007111504038850148
+        },
+        "identity_0.1_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.4444444444444444,
+            0.5555555555555556
+          ],
+          "tune": 0.0005388542185716437,
+          "hold": -0.0017279641623164004
+        },
+        "identity_0_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.4444444444444444,
+            0.5555555555555556
+          ],
+          "tune": -0.0020836264108746263,
+          "hold": -0.0028147114759854244
+        }
+      },
+      "spearman_support_vs_gain": {
+        "tune": {
+          "graph_minus_baseline": 0.04345077432140392,
+          "graph_text_minus_baseline": 0.0728662314213238,
+          "graph_text_minus_graph": -0.031375590848981616,
+          "identity_0.1_minus_graph": -0.050395376278689244,
+          "identity_0_minus_graph": -0.04094232005777015
+        },
+        "hold": {
+          "graph_minus_baseline": 0.010967778464558197,
+          "graph_text_minus_baseline": -0.154930192177938,
+          "graph_text_minus_graph": -0.1766274729993064,
+          "identity_0.1_minus_graph": 0.05765750994389895,
+          "identity_0_minus_graph": 0.09551922958964607
+        }
+      }
+    },
+    "ppi112_knn4_mean_cosine": {
+      "fit_median_threshold": 0.7711003465968408,
+      "distributions": {
+        "fit": {
+          "mean": 0.7459439522069968,
+          "quantiles_0_25_50_75_100": [
+            0.2594911977625537,
+            0.6044597590648508,
+            0.7711003465968408,
+            0.9197828705641643,
+            1.0000000000000002
+          ],
+          "weak_n": 714,
+          "strong_n": 713
+        },
+        "tune": {
+          "mean": 0.737746305164818,
+          "quantiles_0_25_50_75_100": [
+            0.3600142652571042,
+            0.576209795587401,
+            0.7598637762300006,
+            0.9060970011279235,
+            0.9999999999998798
+          ],
+          "weak_n": 188,
+          "strong_n": 169
+        },
+        "hold": {
+          "mean": 0.7716918735784118,
+          "quantiles_0_25_50_75_100": [
+            0.37120772207229813,
+            0.6421249816460427,
+            0.7897758933021157,
+            0.9217942596901969,
+            0.9996969168171059
+          ],
+          "weak_n": 128,
+          "strong_n": 145
+        }
+      },
+      "split_bins": {
+        "tune": {
+          "weak": {
+            "n": 188,
+            "scores": {
+              "baseline": 0.25522249795046126,
+              "graph": 0.25528004030698664,
+              "graph_text": 0.2548349845649488,
+              "graph_identity_0.1": 0.2564833177383048,
+              "graph_identity_0": 0.2544854245375333
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 188,
+                "mean": 5.754235652533419e-05,
+                "seed_means": [
+                  -0.0002886255245543669,
+                  0.0007118174225791234,
+                  -0.00025056482844875366
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.002395415400491045,
+                  0.002376694633841818
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 188,
+                "mean": -0.000387513385512435,
+                "seed_means": [
+                  -0.0004228418760183107,
+                  -0.00021364791879820318,
+                  -0.0005260503617207917
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0030904133429747204,
+                  0.002233247700844145
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 188,
+                "mean": -0.00044505574203776937,
+                "seed_means": [
+                  -0.00013421635146394385,
+                  -0.0009254653413773266,
+                  -0.00027548553327203803
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.002015468347096439,
+                  0.0010229808786520495
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 188,
+                "mean": 0.0012032774313181528,
+                "seed_means": [
+                  0.0013309397270846767,
+                  0.0003546107926834484,
+                  0.0019242817741863332
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.001001861663650445,
+                  0.003527209449402551
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 188,
+                "mean": -0.000794615769453308,
+                "seed_means": [
+                  -0.00022081868326089655,
+                  -0.0009794058915967617,
+                  -0.0011836227335022653
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.005408086232784103,
+                  0.003774738072444798
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 169,
+            "scores": {
+              "baseline": 0.45056225724145904,
+              "graph": 0.45154807242533374,
+              "graph_text": 0.4519427864961664,
+              "graph_identity_0.1": 0.45151103019476985,
+              "graph_identity_0": 0.44832205030369515
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 169,
+                "mean": 0.0009858151838747712,
+                "seed_means": [
+                  0.0011524672036947294,
+                  0.001244286549150173,
+                  0.0005606917987794107
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00036311626703025975,
+                  0.0024792780766768946
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 169,
+                "mean": 0.0013805292547074534,
+                "seed_means": [
+                  0.0016433672850150172,
+                  0.0019707227979795603,
+                  0.0005274976811277836
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0002050123206714221,
+                  0.003111608530109096
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 169,
+                "mean": 0.00039471407083268184,
+                "seed_means": [
+                  0.0004909000813202881,
+                  0.0007264362488293848,
+                  -3.319411765162728e-05
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0005115311400174038,
+                  0.0013087772719535264
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 169,
+                "mean": -3.704223056389567e-05,
+                "seed_means": [
+                  9.218859222683758e-05,
+                  0.0001094249627041559,
+                  -0.0003127402466226807
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.001243393963023848,
+                  0.0011962350618754368
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 169,
+                "mean": -0.003226022121638598,
+                "seed_means": [
+                  -0.0030803353571705167,
+                  -0.002519818799166046,
+                  -0.004077912208579231
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.006460914264514629,
+                  0.00016560125711620466
+                ]
+              }
+            }
+          }
+        },
+        "hold": {
+          "weak": {
+            "n": 128,
+            "scores": {
+              "baseline": 0.46135868390839024,
+              "graph": 0.4619047415922714,
+              "graph_text": 0.4625855437842021,
+              "graph_identity_0.1": 0.4587004929448615,
+              "graph_identity_0": 0.45977064857472955
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 128,
+                "mean": 0.0005460576838812409,
+                "seed_means": [
+                  0.002156912764588699,
+                  -0.0007797958528455329,
+                  0.0002610561399005564
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.003087401754628898,
+                  0.004117128639592119
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 128,
+                "mean": 0.0012268598758118558,
+                "seed_means": [
+                  0.0024067130956006814,
+                  0.0006538367363968823,
+                  0.0006200297954380044
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0025036926512714323,
+                  0.004561196454292023
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 128,
+                "mean": 0.0006808021919306151,
+                "seed_means": [
+                  0.00024980033101198177,
+                  0.001433632589242415,
+                  0.0003589736555374483
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0012763760219792147,
+                  0.0030394135221706834
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 128,
+                "mean": -0.0032042486474099813,
+                "seed_means": [
+                  -0.002738869472471354,
+                  -0.004946871738483074,
+                  -0.0019270047312755175
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.007727583631418658,
+                  0.0010303515973587624
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 128,
+                "mean": -0.002134093017541895,
+                "seed_means": [
+                  -0.002545385940566011,
+                  -0.0027617126490799126,
+                  -0.0010951804629797612
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.009838429566466708,
+                  0.004936147256835597
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 145,
+            "scores": {
+              "baseline": 0.6697848255275535,
+              "graph": 0.6700762188229215,
+              "graph_text": 0.6707137383957411,
+              "graph_identity_0.1": 0.6698643111306755,
+              "graph_identity_0": 0.6665786510155939
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 145,
+                "mean": 0.00029139329536799475,
+                "seed_means": [
+                  0.00038785716328401665,
+                  0.00023922494240486558,
+                  0.00024709778041510206
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0005968551181467376,
+                  0.001218357303940456
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 145,
+                "mean": 0.0009289128681876095,
+                "seed_means": [
+                  0.0011552542394851165,
+                  0.0007895500747489578,
+                  0.0008419342903287541
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00025709271051572123,
+                  0.0021390036726780613
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 145,
+                "mean": 0.0006375195728196148,
+                "seed_means": [
+                  0.0007673970762011,
+                  0.0005503251323440922,
+                  0.0005948365099136521
+                ],
+                "crossed_bootstrap_ci95": [
+                  -1.0928523618963975e-05,
+                  0.0015246105622141609
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 145,
+                "mean": -0.00021190769224602908,
+                "seed_means": [
+                  7.699821647543678e-05,
+                  -0.0006802505341560986,
+                  -3.2470759057425305e-05
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.002006107370933064,
+                  0.0016638088059701785
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 145,
+                "mean": -0.0034975678073275334,
+                "seed_means": [
+                  -0.003320641559300598,
+                  -0.0020411510778935303,
+                  -0.005130910784788472
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.009084133242347652,
+                  0.0014215086790224272
+                ]
+              }
+            }
+          }
+        }
+      },
+      "common_bin_weight_adjusted": {
+        "graph_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.5015873015873016,
+            0.4984126984126984
+          ],
+          "tune": 0.000520205321267752,
+          "hold": 0.00041912971881273407
+        },
+        "graph_text_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.5015873015873016,
+            0.4984126984126984
+          ],
+          "tune": 0.0004937015177082713,
+          "hold": 0.0010783593037578664
+        },
+        "graph_text_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5015873015873016,
+            0.4984126984126984
+          ],
+          "tune": -2.6503803559480983e-05,
+          "hold": 0.0006592295849451324
+        },
+        "identity_0.1_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5015873015873016,
+            0.4984126984126984
+          ],
+          "tune": 0.0005850863617451953,
+          "hold": -0.0017128279173758846
+        },
+        "identity_0_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5015873015873016,
+            0.4984126984126984
+          ],
+          "tune": -0.002006459570383754,
+          "hold": -0.002813666166736642
+        }
+      },
+      "spearman_support_vs_gain": {
+        "tune": {
+          "graph_minus_baseline": -0.06373546845139412,
+          "graph_text_minus_baseline": 0.008415229753944136,
+          "graph_text_minus_graph": 0.00847087940693822,
+          "identity_0.1_minus_graph": -0.06309220066157152,
+          "identity_0_minus_graph": -0.094321941946071
+        },
+        "hold": {
+          "graph_minus_baseline": 0.00560243749380718,
+          "graph_text_minus_baseline": -0.0955805679936208,
+          "graph_text_minus_graph": -0.05047914730181798,
+          "identity_0.1_minus_graph": 0.07805429864253394,
+          "identity_0_minus_graph": -0.01502731918146259
+        }
+      }
+    },
+    "ppi_direct_fit_anchor_mass": {
+      "fit_median_threshold": 0.7499182224273682,
+      "distributions": {
+        "fit": {
+          "mean": 0.6963942774480761,
+          "quantiles_0_25_50_75_100": [
+            0.0,
+            0.5002525821328163,
+            0.7499182224273682,
+            0.75522131472826,
+            1.000000074505806
+          ],
+          "weak_n": 714,
+          "strong_n": 713
+        },
+        "tune": {
+          "mean": 0.7168015081758926,
+          "quantiles_0_25_50_75_100": [
+            0.0,
+            0.5021350085735321,
+            0.7498307675123215,
+            0.9999999552965164,
+            1.0000000596046448
+          ],
+          "weak_n": 183,
+          "strong_n": 174
+        },
+        "hold": {
+          "mean": 0.6700066714496403,
+          "quantiles_0_25_50_75_100": [
+            0.0,
+            0.49983392655849457,
+            0.7488282024860382,
+            0.7528189569711685,
+            1.0000000596046448
+          ],
+          "weak_n": 150,
+          "strong_n": 123
+        }
+      },
+      "split_bins": {
+        "tune": {
+          "weak": {
+            "n": 183,
+            "scores": {
+              "baseline": 0.3796818748725848,
+              "graph": 0.37982282271079154,
+              "graph_text": 0.37995438712316665,
+              "graph_identity_0.1": 0.3805695288505771,
+              "graph_identity_0": 0.3779201304672481
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 183,
+                "mean": 0.00014094783820674126,
+                "seed_means": [
+                  0.00045529313582904935,
+                  0.0002478618549742601,
+                  -0.00028031147618308547
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0015567335064098796,
+                  0.0018118783710519568
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 183,
+                "mean": 0.00027251225058185825,
+                "seed_means": [
+                  0.0005554097857040425,
+                  0.0004256274281844382,
+                  -0.000163500462142906
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0016645786196512716,
+                  0.0021707443324413926
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 183,
+                "mean": 0.0001315644123751169,
+                "seed_means": [
+                  0.0001001166498749935,
+                  0.00017776557321017776,
+                  0.0001168110140401796
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0007581853989796727,
+                  0.000936293504677016
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 183,
+                "mean": 0.0007467061397854999,
+                "seed_means": [
+                  0.0013498948153782722,
+                  0.0002513446413706676,
+                  0.0006388789626075594
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0009482578569727842,
+                  0.0024789210359289137
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 183,
+                "mean": -0.0019026922435434982,
+                "seed_means": [
+                  -0.000548747644953963,
+                  -0.001920113686303322,
+                  -0.003239215399373208
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.005912400134633361,
+                  0.001964214164818088
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 174,
+            "scores": {
+              "baseline": 0.31405211486672563,
+              "graph": 0.3149235359857473,
+              "graph_text": 0.3146876734053046,
+              "graph_identity_0.1": 0.3154023221727689,
+              "graph_identity_0": 0.3129327726372089
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 174,
+                "mean": 0.000871421119021641,
+                "seed_means": [
+                  0.0003286592813303003,
+                  0.0017169389815572696,
+                  0.000568665094177353
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0014628108510434615,
+                  0.0030432807368482376
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 174,
+                "mean": 0.0006355585385789755,
+                "seed_means": [
+                  0.0005551425729439985,
+                  0.0012356122113030526,
+                  0.00011592083148987565
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0021677655398725593,
+                  0.0031427006280950512
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 174,
+                "mean": -0.00023586258044266557,
+                "seed_means": [
+                  0.0002264832916136981,
+                  -0.00048132677025421714,
+                  -0.00045274426268747733
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0017730283955101494,
+                  0.0012897541524102849
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 174,
+                "mean": 0.00047878618702165433,
+                "seed_means": [
+                  0.00010784936531052286,
+                  0.00022507803649803715,
+                  0.0011034311592564036
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0015826271566602918,
+                  0.002682296105827352
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 174,
+                "mean": -0.001990763348538418,
+                "seed_means": [
+                  -0.00265327453326604,
+                  -0.0014861889660100277,
+                  -0.0018328265463391862
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.006288136923430815,
+                  0.002334783239224702
+                ]
+              }
+            }
+          }
+        },
+        "hold": {
+          "weak": {
+            "n": 150,
+            "scores": {
+              "baseline": 0.5622507951480379,
+              "graph": 0.5620094172287707,
+              "graph_text": 0.563551991269862,
+              "graph_identity_0.1": 0.5600016449253764,
+              "graph_identity_0": 0.558917063053709
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 150,
+                "mean": -0.00024137791926722016,
+                "seed_means": [
+                  0.0007734900739302923,
+                  -0.0009958387331202398,
+                  -0.0005017850986117127
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0028156229129657987,
+                  0.002150053295627376
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 150,
+                "mean": 0.0013011961218241897,
+                "seed_means": [
+                  0.0018112702332483935,
+                  0.001227344507898287,
+                  0.0008649736243258887
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0014884749655220328,
+                  0.003752669879165732
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 150,
+                "mean": 0.0015425740410914097,
+                "seed_means": [
+                  0.0010377801593181013,
+                  0.002223183241018527,
+                  0.0013667587229376013
+                ],
+                "crossed_bootstrap_ci95": [
+                  0.0001501456816625847,
+                  0.003367490937099672
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 150,
+                "mean": -0.002007772303394307,
+                "seed_means": [
+                  -0.0014743390264377934,
+                  -0.003410397082820549,
+                  -0.0011385808009245783
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.005385870151532327,
+                  0.0012253522595539995
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 150,
+                "mean": -0.0030923541750616265,
+                "seed_means": [
+                  -0.0036325179733488135,
+                  -0.0019026064707356341,
+                  -0.0037419380811004347
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.00865799205853356,
+                  0.0024516333551141078
+                ]
+              }
+            }
+          },
+          "strong": {
+            "n": 123,
+            "scores": {
+              "baseline": 0.5840251379639311,
+              "graph": 0.585231268852185,
+              "graph_text": 0.5848101055388699,
+              "graph_identity_0.1": 0.584095459122632,
+              "graph_identity_0": 0.582658438672928
+            },
+            "contrasts": {
+              "graph_minus_baseline": {
+                "n": 123,
+                "mean": 0.0012061308882539926,
+                "seed_means": [
+                  0.0017585415565365206,
+                  0.0006849557516464497,
+                  0.0011748953565790074
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0008049213583445658,
+                  0.003504236641193405
+                ]
+              },
+              "graph_text_minus_baseline": {
+                "n": 123,
+                "mean": 0.0007849675749389633,
+                "seed_means": [
+                  0.0016575659022355289,
+                  0.00011442428384273809,
+                  0.000582912538738623
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0016916260486530001,
+                  0.003330203871128765
+                ]
+              },
+              "graph_text_minus_graph": {
+                "n": 123,
+                "mean": -0.00042116331331502936,
+                "seed_means": [
+                  -0.00010097565430099198,
+                  -0.0005705314678037117,
+                  -0.0005919828178403845
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.0019238979287695991,
+                  0.0010878772550914405
+                ]
+              },
+              "identity_0.1_minus_graph": {
+                "n": 123,
+                "mean": -0.0011358097295528927,
+                "seed_means": [
+                  -0.0009614609522091541,
+                  -0.001790864614271425,
+                  -0.0006551036221780987
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.004356208428728181,
+                  0.0018086004387380902
+                ]
+              },
+              "identity_0_minus_graph": {
+                "n": 123,
+                "mean": -0.0025728301792569985,
+                "seed_means": [
+                  -0.0021335343942171887,
+                  -0.0029599606078572808,
+                  -0.0026249955356965273
+                ],
+                "crossed_bootstrap_ci95": [
+                  -0.009767760730031877,
+                  0.004015922736749833
+                ]
+              }
+            }
+          }
+        }
+      },
+      "common_bin_weight_adjusted": {
+        "graph_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.5285714285714286,
+            0.4714285714285714
+          ],
+          "tune": 0.0004853138134480511,
+          "hold": 0.0004410190899927801
+        },
+        "graph_text_minus_baseline": {
+          "pooled_weights_weak_strong": [
+            0.5285714285714286,
+            0.4714285714285714
+          ],
+          "tune": 0.00044366264349478496,
+          "hold": 0.0010578312354354402
+        },
+        "graph_text_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5285714285714286,
+            0.4714285714285714
+          ],
+          "tune": -4.165116995326626e-05,
+          "hold": 0.0006168121454426599
+        },
+        "identity_0.1_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5285714285714286,
+            0.4714285714285714
+          ],
+          "tune": 0.0006204010191968298,
+          "hold": -0.001596704232869069
+        },
+        "identity_0_minus_graph": {
+          "pooled_weights_weak_strong": [
+            0.5285714285714286,
+            0.4714285714285714
+          ],
+          "tune": -0.001944211478755389,
+          "hold": -0.002847435719896588
+        }
+      },
+      "spearman_support_vs_gain": {
+        "tune": {
+          "graph_minus_baseline": 0.15185247553249268,
+          "graph_text_minus_baseline": 0.11683124939081008,
+          "graph_text_minus_graph": -0.00011053697338148128,
+          "identity_0.1_minus_graph": -0.03835026210135068,
+          "identity_0_minus_graph": -0.023797502361185184
+        },
+        "hold": {
+          "graph_minus_baseline": 0.05471327870226788,
+          "graph_text_minus_baseline": -0.03212987633551178,
+          "graph_text_minus_graph": -0.08050135177693894,
+          "identity_0.1_minus_graph": 0.032658679444226256,
+          "identity_0_minus_graph": 0.04714428652042273
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Diagnostic uses already observed TUNE and HOLD outcomes; it is exploratory and cannot select an independently validated winner.",
+    "Three matched student seeds share the same teacher, data split, feature construction and response decoder.",
+    "Crossed bootstrap intervals are descriptive and ignore prior model selection and repeated HOLD reuse.",
+    "A weak-support bin means weaker support relative to the FIT reference; it does not establish absence of close biological neighbors or out-of-distribution generalization.",
+    "PPI112 cosine measures the student feature block. PPI direct FIT-anchor mass measures the actual graph root edges; these are different support definitions.",
+    "Common-bin-weight adjustment controls only a coarse marginal support mixture and cannot identify the cause of TUNE/HOLD ranking differences."
+  ]
+}

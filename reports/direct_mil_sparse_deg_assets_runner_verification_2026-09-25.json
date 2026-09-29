@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "runner": "mantra-rico-l4-regular-2",
+  "project": "mantra-477901",
+  "zone": "us-east4-a",
+  "source_runner": "mantra-rico-l4",
+  "source_zone": "us-east1-d",
+  "directory": "/home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs",
+  "files": [
+    {
+      "name": "deg_assets.npz",
+      "sha256": "b25a1777527124eb4148558c5f5632b60d631ccf9d6a2275d41f5694eeb7bef4",
+      "bytes": 85618979
+    },
+    {
+      "name": "metadata.json",
+      "sha256": "e2406d1463cdeb71963c9cf7e178fbf0ce898c57c9767bed0ecc0e391895032a",
+      "bytes": 6443
+    },
+    {
+      "name": "direct_mil_sparse_deg_assets.py",
+      "sha256": "5e968c5a8324baf63bf4be77ff3535575f3b921431b0455d70708f02b69fbb38",
+      "bytes": 12672
+    }
+  ],
+  "validation": {
+    "full_file_sha256_verified_after_transfer": true,
+    "response_gene_axis_equal": true,
+    "fit_perturbation_axis_equal": true,
+    "matched_mean_max_abs_difference": 0,
+    "p_values_threshold_disagreements": 0
+  },
+  "regression_checks": {
+    "mean_preserving_cell_variance_corruption": "rejected_by_expected_producer_typed_hash",
+    "pvalue_formula_scipy_max_abs": 1.1102230246251565e-16,
+    "constant_null_pvalue": 1,
+    "constant_nonzero_pvalue": 0
+  },
+  "bounded_priors": {
+    "raw_gene_family": {
+      "shape": [
+        2057,
+        8810
+      ],
+      "dtype": "float32",
+      "values": [
+        0,
+        1
+      ],
+      "present_rows": 2057
+    },
+    "raw_corum": {
+      "shape": [
+        2057,
+        128
+      ],
+      "dtype": "float32",
+      "values": [
+        0,
+        1
+      ],
+      "present_rows": 214
+    }
+  }
+}

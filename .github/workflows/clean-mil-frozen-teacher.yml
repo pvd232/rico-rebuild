@@ -1,0 +1,57 @@
+name: Clean MIL Frozen Teacher
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/experiments/clean_mil_frozen_teacher.py"
+      - ".github/workflows/clean-mil-frozen-teacher.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-mil-frozen-teacher
+  cancel-in-progress: true
+
+jobs:
+  frozen-teacher:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compile frozen-teacher MIL
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_frozen_teacher.py
+
+      - name: Run frozen-teacher MIL
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_frozen_teacher
+          rm -rf "$OUT"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_frozen_teacher             2>&1 | tee /home/machina/clean_mil_frozen_teacher.log
+
+      - name: Print frozen-teacher evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_frozen_teacher
+          echo "===== SUMMARY ====="
+          cat "$OUT/summary.json" 2>/dev/null
+          echo "===== TUNE RANKING ====="
+          cat "$OUT/tune_ranking.json" 2>/dev/null
+          echo "===== LOG TAIL ====="
+          tail -400 /home/machina/clean_mil_frozen_teacher.log 2>/dev/null

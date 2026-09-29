@@ -1,0 +1,141 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": false,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "changed_components": [],
+  "github_run_id": "36291627460",
+  "immutable_root": {
+    "architecture": {
+      "auxiliary_identity": "Frozen Family64 cosine",
+      "student_input": "176D: frozen response-supervised Family64 + PPI112",
+      "student_query_dimension": 128,
+      "teacher_decoder_memory_control_shift_frozen": true,
+      "unified_graph_encoder_selected": false
+    },
+    "arm": "aligned_legacy",
+    "canonical_metrics": {
+      "hold_PearsonDelta": 0.574751385138619,
+      "tune_PearsonDelta": 0.34798872555138527
+    },
+    "canonical_seed": 123460,
+    "checkpoint": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "path": "experiments/direct_mil_press_graph/36160635802/selected.pt",
+      "prefix": "viper",
+      "revision": "42d50112b7887b1e94166b16691a3846295918b74cfc802644f0cfd13bcc5b69",
+      "sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+      "workspace": "rico_rebuild"
+    },
+    "configuration": "aligned_legacy@16",
+    "epochs": 16,
+    "hold_evaluated_after_selection": true,
+    "hold_truth_opened_at_selection": false,
+    "implementation": "rico.experiments.direct_mil_unified_encoder_panel",
+    "inference": {
+      "all_fit_donors": true,
+      "auxiliary_identity_cosine_weight": 4.0,
+      "auxiliary_identity_source": "Family64",
+      "formula": "5*cos(student(Family64+PPI112), teacher_key_i) + 4*cos(Family64_p, Family64_i)",
+      "query_teacher_cosine_weight": 5.0,
+      "temperature": 0.2
+    },
+    "input_receipt": "reports/direct_mil_targeted_inputs.ref.json",
+    "limitations": "Student-seed robustness only; teacher/split fixed. HOLD is a repeatedly observed development set, not an independent test. q-only is a diagnostic, not a selectable model.",
+    "manifest_sha256": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+    "mean_metrics": {
+      "hold_PearsonDelta": 0.5747010007434407,
+      "tune_PearsonDelta": 0.34780626792491814
+    },
+    "paired_hold_uncertainty": {
+      "bootstrap_draws": 2000,
+      "caveat": "Only three student seeds; teacher and split fixed. These intervals are descriptive, omit model-selection uncertainty, and do not make repeatedly observed HOLD an independent test.",
+      "ci95_crossed_seed_and_perturbation": [
+        -0.00029988068248153763,
+        0.005801292432332806
+      ],
+      "ci95_perturbations_given_three_seeds": [
+        1.552993163155182e-05,
+        0.0052100743221791335
+      ],
+      "ci95_seeds_given_fixed_perturbations": [
+        0.0020572513330339094,
+        0.003747302659161679
+      ],
+      "excluded_perturbations": 0,
+      "mean_paired_delta": 0.002639787403626719,
+      "n_perturbations": 273,
+      "n_seeds": 3
+    },
+    "production_promotion": false,
+    "production_status": "Experimental candidate frozen; original production config and branch unchanged.",
+    "report": "reports/direct_mil_unified_encoder_2026-09-25.md",
+    "result_prefix": "experiments/direct_mil_press_graph/36160635802",
+    "result_snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "42d50112b7887b1e94166b16691a3846295918b74cfc802644f0cfd13bcc5b69",
+      "workspace": "rico_rebuild"
+    },
+    "run_id": "36160635802",
+    "schema": "rico.direct_mil.unified_encoder_candidate_freeze.v1",
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "selected_on": "Within each arm select epoch by greatest mean TUNE; choose greatest mean TUNE among representatives exceeding original baseline mean and beating it in >=2/3 matched seeds, or retain baseline. Ties retain earlier arm/epoch. Fixed canonical seed, never best seed.",
+    "selection_scope": "This bounded panel only; not a global TUNE winner over all historical experiments.",
+    "source_commit": "95187fabb09db342ab848f5c9c77c2a9c8eb4f2a",
+    "status": "FROZEN_EXPERIMENTAL_CANDIDATE",
+    "target": {
+      "achieved": false,
+      "metric": "PearsonDelta",
+      "value": 0.62
+    },
+    "training": {
+      "auxiliary_identity_cosine_weight": 4.0,
+      "batch_size": 128,
+      "epochs": 16,
+      "gradient_clip": 5.0,
+      "learning_rate": 0.001,
+      "loss": "coefficient_MSE + .2*(1-coefficient_corr) + (1-cos(query,teacher))",
+      "self_donation_excluded": true,
+      "temperature": 0.2,
+      "weight_decay": 0.0001
+    },
+    "tune_freeze_sha256": "e255c78b659a1ecc7c58959413703c24be0b294815c4debe58b8bd18b02a81d6",
+    "upstream_freeze": "configs/frozen_direct_mil_1500_clean_2026-09-25.json",
+    "verification": {
+      "github_sha": "95187fabb09db342ab848f5c9c77c2a9c8eb4f2a",
+      "host": "mantra-rico-l4-regular-2",
+      "max_absolute_errors": {
+        "fit_identity_z": 0.0,
+        "fit_student_query": 0.0,
+        "hold_coefficients": 0.0,
+        "hold_coefficients_q_only": 0.0,
+        "hold_gene_delta": 0.0,
+        "hold_gene_delta_q_only": 0.0,
+        "hold_identity_z": 0.0,
+        "hold_student_query": 0.0,
+        "tune_coefficients": 0.0,
+        "tune_coefficients_q_only": 0.0,
+        "tune_gene_delta": 0.0,
+        "tune_gene_delta_q_only": 0.0,
+        "tune_identity_z": 0.0,
+        "tune_student_query": 0.0
+      },
+      "prediction_tolerance": 1e-06,
+      "run_id": "36160635802",
+      "selected_checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+      "verified": true
+    }
+  },
+  "selection": "None: replay existing TUNE-selected epoch16",
+  "source_commit": "10654acbe362bfc5f1717653fb64126946dfc2a5",
+  "tolerance": 1e-06
+}

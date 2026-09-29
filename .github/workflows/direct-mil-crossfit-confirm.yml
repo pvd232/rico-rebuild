@@ -1,0 +1,61 @@
+name: Direct MIL crossfit selected calibration confirmation
+on:
+  push:
+    branches: [experiment/direct-mil-crossfit-20260927]
+    paths:
+      - .github/workflows/direct-mil-crossfit-confirm.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  confirmation:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/${{ github.run_id }}-${{ github.run_attempt }}
+      SCREEN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36337302608-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirm predeclared TUNE gate
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import os,json
+          from pathlib import Path
+          z=json.loads((Path(os.environ['SCREEN'])/'tune_freeze.json').read_text())
+          assert z['promotion_gate_passed'] and z['selected']=='OOF_lower_shrink'
+          PY
+      - name: Train only the two extra student seeds with the existing fold inputs
+        run: |
+          for fold in 0 1 2; do
+            for seed in 123461 123462; do
+              /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train student --fold "$fold" --seed "$seed"
+              /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train verify --fold "$fold" --seed "$seed"
+            done
+          done
+      - name: Fit the single preselected readout and freeze paired mean TUNE
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration fit_panel --out "$OUT" --confirm "$SCREEN"
+      - name: Evaluate all completed confirmation arms
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration evaluate --out "$OUT"
+      - name: Fresh-process replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration verify --out "$OUT"
+      - name: Pin additional fold students and verification
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          out=Path(os.environ['OUT']);work=Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1')
+          for k in range(3):
+              for seed in (123461,123462):shutil.copytree(work/f'fold{k}/student{seed}',out/f'crossfit/fold{k}/student{seed}',copy_function=os.link)
+          shutil.copyfile(Path(os.environ['SCREEN'])/'cloud_results.ref.json',out/'canonical_screen_cloud.ref.json')
+          PY
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

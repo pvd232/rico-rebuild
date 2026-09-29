@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
+import torch
 from pydantic import BaseModel, ConfigDict, Field
 from viper.config import BuildConfig as ViperBuildConfig
 
@@ -19,6 +20,7 @@ from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
 from rico.priors.uniprot import UniProtFeatureRow
+from rico.types import RefitScope, refit_splits
 
 
 class PriorBuildConfig(ViperBuildConfig):
@@ -107,6 +109,10 @@ class PathwayHallmarkConfig(PriorBuildConfig):
 class Family64Config(PriorBuildConfig):
     """Configure the retained grouped-ridge family64 transform."""
 
+    refit_scope: RefitScope = Field(
+        default="fit_and_tune",
+        description="Response-bearing splits allowed to fit direct response SVD target geometry.",
+    )
     target_mode: Literal[
         "coefficient_then_svd", "direct_svd64", "direct_whiten_svd64"
     ] = Field(
@@ -149,6 +155,13 @@ class Family64Config(PriorBuildConfig):
         default=10_000.0,
         gt=0.0,
         description="Global multiplier applied to each source ridge penalty.",
+    )
+    compute_device: Literal["cpu", "cuda"] = Field(
+        default="cpu",
+        description=(
+            "Linear-algebra device for grouped ridge. CUDA uses the dual FIT-row "
+            "solve so wide biological-prior matrices remain GPU resident."
+        ),
     )
 
 
@@ -241,6 +254,7 @@ class Family64Metadata(BaseModel):
         default="coefficient_then_svd",
         description="Grouped-ridge target construction used for family64 rows.",
     )
+    refit_scope: RefitScope = "fit_and_tune"
     split_hgnc_ids: dict[str, tuple[str, ...]] = Field(
         description="Canonical HGNC identities retained for fit, tune, and hold_proxy.",
     )
@@ -739,6 +753,7 @@ def assemble_family64(
             coefficients,
             config.dimensions,
             whiten=config.target_mode == "direct_whiten_svd64",
+            refit_scope=config.refit_scope,
         )
         predicted = _grouped_ridge_predictions(augmented, ridge_targets, widths, config)
         features = predicted
@@ -757,6 +772,7 @@ def assemble_family64(
         penalties={name: config.penalties[name] for name in config.source_names},
         ridge_scale=config.ridge_scale,
         target_mode=config.target_mode,
+        refit_scope=config.refit_scope,
         split_hgnc_ids=split_ids,
         coefficient_width=coefficients["fit"].shape[1],
         dimensions=config.dimensions,
@@ -831,7 +847,39 @@ def _grouped_ridge_predictions(
     widths: dict[str, int],
     config: Family64Config,
 ) -> dict[str, np.ndarray]:
-    """Fit source-penalized ridge on fit rows and predict every split."""
+    """Fit source-penalized ridge and predict every split."""
+    if config.compute_device == "cuda":
+        return _grouped_ridge_predictions_cuda_dual(
+            augmented, coefficients, widths, config
+        )
+    return _grouped_ridge_predictions_cpu_primal(
+        augmented, coefficients, widths, config
+    )
+
+
+def _ridge_penalty_vector(
+    widths: dict[str, int],
+    config: Family64Config,
+) -> np.ndarray:
+    """Return positive per-feature penalties, excluding the intercept column."""
+    penalties = np.empty(sum(widths.values()), dtype=np.float32)
+    cursor = 0
+    for name in config.source_names:
+        end = cursor + widths[name]
+        penalties[cursor:end] = config.penalties[name] * config.ridge_scale
+        cursor = end
+    if np.any(penalties <= 0.0):
+        raise ValueError("family64 feature ridge penalties must be positive")
+    return penalties
+
+
+def _grouped_ridge_predictions_cpu_primal(
+    augmented: dict[str, np.ndarray],
+    coefficients: dict[str, np.ndarray],
+    widths: dict[str, int],
+    config: Family64Config,
+) -> dict[str, np.ndarray]:
+    """Retain the historical CPU primal solve for canonical reproducibility."""
     diagonal = np.ones(augmented["fit"].shape[1], dtype=np.float32)
     cursor = 0
     for name in config.source_names:
@@ -847,23 +895,79 @@ def _grouped_ridge_predictions(
     }
 
 
+def _grouped_ridge_predictions_cuda_dual(
+    augmented: dict[str, np.ndarray],
+    coefficients: dict[str, np.ndarray],
+    widths: dict[str, int],
+    config: Family64Config,
+) -> dict[str, np.ndarray]:
+    """Solve wide grouped ridge in FIT-row space while keeping tensors on CUDA.
+
+    The standardized source columns are separated from the unpenalized intercept.
+    Centering X and Y analytically eliminates that intercept, after which the
+    generalized ridge identity reduces the solve from p x p to n_fit x n_fit:
+
+        beta = Lambda^-1 X.T (I + X Lambda^-1 X.T)^-1 Y.
+    """
+    if not torch.cuda.is_available():
+        raise RuntimeError("family64 CUDA ridge requested but CUDA is unavailable")
+
+    device = torch.device("cuda")
+    fit_x = torch.as_tensor(
+        augmented["fit"][:, :-1], device=device, dtype=torch.float32
+    )
+    fit_y = torch.as_tensor(
+        coefficients["fit"], device=device, dtype=torch.float32
+    )
+    x_mean = fit_x.mean(dim=0, keepdim=True)
+    y_mean = fit_y.mean(dim=0, keepdim=True)
+    centered_x = fit_x - x_mean
+    centered_y = fit_y - y_mean
+
+    penalty = torch.as_tensor(
+        _ridge_penalty_vector(widths, config),
+        device=device,
+        dtype=torch.float32,
+    )
+    inverse_penalty = penalty.reciprocal()
+    weighted_x = centered_x * inverse_penalty.unsqueeze(0)
+    kernel = weighted_x @ centered_x.T
+    kernel = 0.5 * (kernel + kernel.T)
+    kernel.diagonal().add_(1.0)
+
+    # The row-space system is symmetric positive definite because Lambda > 0.
+    factor = torch.linalg.cholesky(kernel)
+    dual = torch.cholesky_solve(centered_y, factor)
+    beta = inverse_penalty.unsqueeze(1) * (centered_x.T @ dual)
+
+    predictions: dict[str, np.ndarray] = {}
+    for split, values in augmented.items():
+        split_x = torch.as_tensor(
+            values[:, :-1], device=device, dtype=torch.float32
+        )
+        prediction = (split_x - x_mean) @ beta + y_mean
+        predictions[split] = prediction.detach().cpu().numpy().astype(np.float32)
+    return predictions
+
+
 def _direct_svd64_coefficient_targets(
     coefficients: dict[str, np.ndarray],
     dimensions: int,
     *,
     whiten: bool = False,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> dict[str, np.ndarray]:
-    """Project fit and tune response coefficients onto one centered SVD basis."""
+    """Project response coefficients onto one split-scoped centered SVD basis."""
     combined = np.concatenate(
-        (
-            np.asarray(coefficients["fit"], dtype=np.float32),
-            np.asarray(coefficients["tune"], dtype=np.float32),
+        tuple(
+            np.asarray(coefficients[split], dtype=np.float32 if refit_scope == "fit_and_tune" else np.float64)
+            for split in refit_splits(refit_scope)
         ),
         axis=0,
     )
     mean = combined.mean(axis=0, keepdims=True)
     centered = combined - mean
-    _, singular_values, vt = np.linalg.svd(centered, full_matrices=False)
+    _, singular_values, vt = np.linalg.svd(centered.astype(np.float64), full_matrices=False)
     rank = min(dimensions, vt.shape[0])
     if rank != dimensions:
         raise ValueError(

@@ -1,0 +1,57 @@
+{
+  "name": "learned_projection_and_plain_cosine_probe",
+  "status": "closed_negative_no_promotion",
+  "source_commit": "746ccbedd0082581a246869a1d03760706887735",
+  "github_run_id": "36359200027",
+  "viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "e8e538b4b63fa86fd988aa5946a380f0a2706a838281e910c0b4035642e1b6b4",
+    "workspace": "rico_rebuild"
+  },
+  "canonical_seed": 123460,
+  "evaluation_population": "historical_treated_current_controls_v1",
+  "completed_results": 8,
+  "best_diagnostic": {
+    "arm": "fixed_cos176_e16_s123460",
+    "tune_PD": 0.3447336288522955,
+    "step03_hold_PD": 0.5680134202292324,
+    "checkpoint_sha256": "37f0bc5f5aae9ed5da9e652a9f95cb6e0fdc463121c59b3778b062bc5422c7e9",
+    "hold_prediction_sha256": "df0c8e78e56f29672c620b9a7778c5b036a708366b7c17c86c0def234b4f475a",
+    "projection_checkpoint_sha256": "b5670c3a6103ee5df7c7ebf05181cfbe46be500bb9e04a009ab6a761aa84eeef",
+    "teacher_checkpoint_sha256": "7c3f1dfb9de0134557215ef7e717760e159ec548063744d5ea201c68052c6241",
+    "input_artifact_hashes": {
+      "biological_identity": "4a5e1386f4f340438c04283085efacfdb4735b709c74bf516955944b186f6532",
+      "decoder": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+      "fusion_checkpoint": "f91ffc5f118b3806589c5f0c7a7050e640778120557150b2ecc9a8675d43a27a",
+      "projection_checkpoint": "b5670c3a6103ee5df7c7ebf05181cfbe46be500bb9e04a009ab6a761aa84eeef",
+      "response_targets": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+      "shared_identity": "09c39f5aba4af44dba6de3ce766be2629e5dbf8adbfc1e038eb77a3f9dc1c1df",
+      "shifts": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+      "source_tokens": "94958c10fe950d9db83382269cbc1aa8c97a7791b83ef62bf30e83d8ac8a3299",
+      "student_projection_PCA": "b97d6a7dc65848932a48a893fd8ba994c0a5073cc20d207fd2644248872a270c",
+      "student_projection_ridge": "f036e0a92916ac500e633cb72177f1407e3899eddeaa2e512859abb013863a01",
+      "teacher": "7c3f1dfb9de0134557215ef7e717760e159ec548063744d5ea201c68052c6241",
+      "teacher_bags": "b22ffea29aeadbc4954419f7fd0cdc60f14b370ec44879e59fbe67ae498809e0",
+      "teacher_keys": "5ceaa3d858edcac519cc4de4444656e8ee2d5d95d66f75d63efe826e59681013"
+    }
+  },
+  "exact_fusion_reference_HOLD": 0.5880502408712037,
+  "previous_production_HOLD": 0.5902556829332624,
+  "production_config_unchanged": "configs/frozen_direct_mil_ppi_only_source_candidate_2026-09-27.json",
+  "production_config_sha256": "2e82bcd35993688671e2a5d564000987ee8af0c51e78e9672b748b553fd9dcc9",
+  "matched_unfrozen_minus_fixed_HOLD": -0.013071085003625416,
+  "fresh_process_max_error": 0.0,
+  "all_cloud_files_verified": true,
+  "verified_files": 103,
+  "limitations": [
+    "Canonical seed and bounded16epoch budget only; no new model merits confirmation.",
+    "Teacher weights frozen during joint encoder/projection/student training; keys refresh every epoch and checkpoint.",
+    "Nonlinear arm has a separate FIT teacher-conditioning fit; fixed/unfrozen share initial teacher and exact initial projection.",
+    "Exact pinned source contract retained; global identifier corrections remain pending.",
+    "Ridge/PCA hashes inherited by the shared data adapter are reference-only for nonlinear model computation.",
+    "No claim that all regularization or all ridge-free models have been ruled out."
+  ]
+}

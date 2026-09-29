@@ -1,0 +1,31 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_parameter_fitting": true,
+  "HOLD_is_independent_test": false,
+  "HOLD_used_for_parameter_fitting": false,
+  "TUNE_used_for_parameter_fitting": false,
+  "all_predictions_frozen_before_this_HOLD_evaluation": true,
+  "canonical_seed": 123460,
+  "fixed": "Response210 basis, targets, donor values, decoder, cluster controls, ctrl19, gene shift; old FIT teacher cell bags/frame/objective; T0.2 and family4 scorer, student loss/optimizer.",
+  "github_run_id": "36367284609",
+  "initialization": "Same seeded student blueprint;64-wide arms copy original first64 input weights. Teacher64 init unchanged; teacher176 replaces only query input linear under seed123471, preserving every other original initialized tensor.",
+  "learning": "Every changed teacher fits anew on observed FIT targets using the selected identity. No saved old teacher/student outputs are regression targets.",
+  "population_contract": "historical_treated_current_controls_v1",
+  "root_revision": "78c7cd6896861bd4261605cb399b91956ba2fa8a028bb6b73c447f1ff18bffb8",
+  "root_run": "36365010576",
+  "selection": "User-authorized HOLD development screen; TUNE broad consistency check, not tiny-difference ranking. Confirm promising clean candidates over paired seeds.",
+  "source_commit": "2fa679dbb228e92146734026985b05cfd2cb2570",
+  "source_goal": "One PPI entry into a shared biological identity used by teacher conditioning, student and similarity. Drop-append-only is a labeled incomplete diagnostic.",
+  "student_epochs": [
+    8,
+    16,
+    20
+  ],
+  "teacher_epoch": 25,
+  "variants": [
+    "drop_append_diagnostic",
+    "spectral_family64",
+    "physical_family64",
+    "split_identity176"
+  ]
+}

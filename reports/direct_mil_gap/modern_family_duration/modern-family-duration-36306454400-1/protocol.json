@@ -1,0 +1,46 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "duration_selection": "best modern retrained variant by mean TUNE among the prior screen plus new rank64 arms; compare against current at identical checkpoints",
+  "epochs": [
+    8,
+    16,
+    32,
+    48,
+    64,
+    80,
+    96
+  ],
+  "github_run_id": "36306454400",
+  "new_rank_arms": {
+    "family64_both": {
+      "descriptor": "family64",
+      "similarity": "family64"
+    },
+    "family64_similarity": {
+      "frozen_student": true,
+      "similarity": "family64"
+    },
+    "family64_student": {
+      "descriptor": "family64"
+    }
+  },
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "13e1fc5a9225213eb40bb43fa18ab53e91fb9aafb08a886bd05fbe1e23b76892",
+    "workspace": "rico_rebuild"
+  },
+  "rank": "leading64 columns of the same FIT-PCA144; keep existing PPI112; no new fitted response information",
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "selection": "mean TUNE, never best HOLD or individual seed",
+  "source_commit": "287f7e66ead8390d411d8b4e3f304bb3eafb804c"
+}

@@ -1,0 +1,44 @@
+name: Direct MIL response population seed confirmation
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-response-population-seeds.yml
+      - src/rico/experiments/direct_mil_response_population_seeds.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-response-population-seeds-regular-2
+  cancel-in-progress: false
+jobs:
+  confirmation:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirm fixed response recipes at two additional seeds
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population_seeds run --out "$OUT"
+      - name: Verify all three seeds in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population_seeds verify --out "$OUT"
+      - name: Publish verified confirmation to ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_response_population*.py reports/direct_mil_gap/RESPONSE_POPULATION_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: response-population-seeds-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md

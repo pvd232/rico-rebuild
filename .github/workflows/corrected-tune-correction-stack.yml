@@ -1,0 +1,354 @@
+name: Corrected TUNE Correction Stack
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/corrected-tune-correction-stack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tune:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: TUNE-select corrections under deployment-faithful semantics
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              predict_raw_gene_readout,
+          )
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"corrected_tune_correction_stack"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64_gnn.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          ckdir=ROOT/"checkpoints"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          for p in (desc,targets,meta,ctrl,ckdir,scoring):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              tune_truth=np.asarray(z["global_delta_tune"],dtype=np.float32)
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              decoder=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              p_tune=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+              p_hold=np.asarray(z["cluster_probability_hold"],dtype=np.float32)
+
+          # Deployment-faithful shift: both TUNE and HOLD are predicted from
+          # predicted control state. Penalty is selected on TUNE, fit remains FIT-only.
+          pred_ctrl_tune=(p_tune@decoder).astype(np.float32)
+          pred_ctrl_hold=(p_hold@decoder).astype(np.float32)
+          fit_shift=np.asarray(arrays0.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays0.gene_shift["tune"],dtype=np.float32)
+          shift_rows=[]
+          for penalty in ResponseTargetBundleConfig().ridge_penalties:
+              pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,float(penalty))
+              shift_rows.append({
+                  "penalty":float(penalty),
+                  "rowcorr":_row_correlation_mean(pred,tune_shift_truth),
+                  "rmse":float(np.sqrt(np.mean((pred-tune_shift_truth)**2))),
+              })
+          shift_rows.sort(key=lambda r:r["rowcorr"],reverse=True)
+          shift_best=shift_rows[0]
+          penalty=shift_best["penalty"]
+          tune_shift_pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,penalty)
+          hold_shift_pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_hold,penalty)
+          print("CORRECTED_SHIFT_BEST",json.dumps(shift_best,sort_keys=True),flush=True)
+
+          pseudo=replace(
+              arrays0,
+              feature={
+                  "fit":np.asarray(arrays0.feature["fit"],dtype=np.float32).copy(),
+                  "tune":np.asarray(arrays0.feature["tune"],dtype=np.float32).copy(),
+                  "hold":np.asarray(arrays0.feature["tune"],dtype=np.float32).copy(),
+              },
+              gene_shift={
+                  **{k:np.asarray(v,dtype=np.float32).copy() for k,v in arrays0.gene_shift.items()},
+                  "hold":tune_shift_pred,
+              },
+              perturbations={
+                  **{k:np.asarray(v).copy() for k,v in arrays0.perturbations.items()},
+                  "hold":np.asarray(arrays0.perturbations["tune"]).copy(),
+              },
+          )
+          hold_arrays=replace(
+              arrays0,
+              gene_shift={
+                  **{k:np.asarray(v,dtype=np.float32).copy() for k,v in arrays0.gene_shift.items()},
+                  "hold":hold_shift_pred,
+              },
+          )
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          device=torch.device("cuda")
+
+          cp=ckdir/"epoch-090.pt"
+          if not cp.exists(): raise FileNotFoundError(cp)
+          payload=torch.load(cp,map_location="cpu",weights_only=False)
+          model=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          model.load_state_dict(payload["state_dict"]);model.to(device).eval()
+
+          # Start from the deployment-faithful raw Hopfield winner from run 36048159398.
+          cfg=spec.infer.model_copy(update={
+              "device":"cuda",
+              "topk":1200,
+              "adaptive_uncertainty_enabled":True,
+              "adaptive_tau_min":0.05,
+              "adaptive_tau_max":0.40,
+              "adaptive_theta":0.70,
+              "dual_space_enabled":False,
+              "prior_fusion_enabled":False,
+              "residual_correction_enabled":False,
+              "snr_weighting_enabled":False,
+              "iterative_steps":1,
+              # IMPORTANT: Family64 is columns 128:192 in [Control64;Response64;Family64].
+              "prior_feature_start":128,
+              "prior_feature_end":192,
+              "prior_prediction_space":"coefficient",
+              "residual_correction_mode":"full_composite_loo",
+          })
+
+          def tune_score(c):
+              configure_reproducible_torch(int(payload["seed"]),device)
+              pred,_,_=predict_raw_gene_readout(model,pseudo,c,device=device)
+              return float(pearson_delta(pred["hold"],tune_truth))
+
+          stages={}
+          raw=tune_score(cfg)
+          stages["raw_hopfield"]={"tune_pd":raw}
+          print("CORRECTED_RAW_HOPFIELD",json.dumps(stages["raw_hopfield"],sort_keys=True),flush=True)
+
+          # Residual field.
+          rows=[]
+          for name,on,ridge,weight in [
+              ("off",False,2500.0,0.0),
+              ("light",True,25000.0,.15),
+              ("moderate",True,5000.0,.30),
+              ("strong",True,2500.0,.50),
+              ("strong_lowridge",True,1000.0,.55),
+          ]:
+              c=cfg.model_copy(update={
+                  "residual_correction_enabled":on,
+                  "residual_ridge_lambda":ridge,
+                  "residual_weight":weight,
+              })
+              rows.append({"name":name,"enabled":on,"ridge":ridge,"weight":weight,"tune_pd":tune_score(c)})
+          rows.sort(key=lambda r:r["tune_pd"],reverse=True)
+          b=rows[0];stages["residual"]=rows
+          cfg=cfg.model_copy(update={
+              "residual_correction_enabled":b["enabled"],
+              "residual_ridge_lambda":b["ridge"],
+              "residual_weight":b["weight"],
+          })
+          print("CORRECTED_RESIDUAL_BEST",json.dumps(b,sort_keys=True),flush=True)
+
+          # Family64 coefficient prior fusion. This is now semantically the actual Family64 block.
+          rows=[]
+          for name,on,ridge,thresh,weight in [
+              ("off",False,500.0,.70,0.0),
+              ("light",True,1000.0,.60,.30),
+              ("moderate",True,500.0,.60,.40),
+              ("strong",True,500.0,.70,.50),
+              ("strong_lowridge",True,100.0,.70,.50),
+          ]:
+              c=cfg.model_copy(update={
+                  "prior_fusion_enabled":on,
+                  "prior_ridge_lambda":ridge,
+                  "prior_blend_thresh":thresh,
+                  "prior_blend_weight":weight,
+              })
+              rows.append({"name":name,"enabled":on,"ridge":ridge,"thresh":thresh,"weight":weight,"tune_pd":tune_score(c)})
+          rows.sort(key=lambda r:r["tune_pd"],reverse=True)
+          b=rows[0];stages["prior"]=rows
+          cfg=cfg.model_copy(update={
+              "prior_fusion_enabled":b["enabled"],
+              "prior_ridge_lambda":b["ridge"],
+              "prior_blend_thresh":b["thresh"],
+              "prior_blend_weight":b["weight"],
+          })
+          print("CORRECTED_PRIOR_BEST",json.dumps(b,sort_keys=True),flush=True)
+
+          # Dual-space reconstruction.
+          rows=[]
+          for name,on,bw,ow,th in [
+              ("off",False,.25,.40,.50),
+              ("light",True,.10,.40,.40),
+              ("moderate",True,.20,.40,.40),
+              ("current",True,.25,.40,.50),
+          ]:
+              c=cfg.model_copy(update={
+                  "dual_space_enabled":on,
+                  "dual_space_base_weight":bw,
+                  "dual_space_ood_weight":ow,
+                  "dual_space_thresh":th,
+              })
+              rows.append({"name":name,"enabled":on,"bw":bw,"ow":ow,"th":th,"tune_pd":tune_score(c)})
+          rows.sort(key=lambda r:r["tune_pd"],reverse=True)
+          b=rows[0];stages["dual"]=rows
+          cfg=cfg.model_copy(update={
+              "dual_space_enabled":b["enabled"],
+              "dual_space_base_weight":b["bw"],
+              "dual_space_ood_weight":b["ow"],
+              "dual_space_thresh":b["th"],
+          })
+          print("CORRECTED_DUAL_BEST",json.dumps(b,sort_keys=True),flush=True)
+
+          # SNR weighting.
+          rows=[]
+          for name,on,alpha,power in [
+              ("off",False,.25,.40),
+              ("mild",True,.20,.20),
+              ("current",True,.25,.40),
+              ("strong",True,.40,.40),
+          ]:
+              c=cfg.model_copy(update={
+                  "snr_weighting_enabled":on,
+                  "snr_alpha":alpha,
+                  "snr_power":power,
+              })
+              rows.append({"name":name,"enabled":on,"alpha":alpha,"power":power,"tune_pd":tune_score(c)})
+          rows.sort(key=lambda r:r["tune_pd"],reverse=True)
+          b=rows[0];stages["snr"]=rows
+          cfg=cfg.model_copy(update={
+              "snr_weighting_enabled":b["enabled"],
+              "snr_alpha":b["alpha"],
+              "snr_power":b["power"],
+          })
+          print("CORRECTED_SNR_BEST",json.dumps(b,sort_keys=True),flush=True)
+
+          # Small final joint ratchet around the selected stack.
+          variants={
+              "selected":{},
+              "raw":{
+                  "residual_correction_enabled":False,
+                  "prior_fusion_enabled":False,
+                  "dual_space_enabled":False,
+                  "snr_weighting_enabled":False,
+              },
+              "adaptive_residual":{"prior_fusion_enabled":False,"dual_space_enabled":False,"snr_weighting_enabled":False},
+              "adaptive_prior":{"residual_correction_enabled":False,"dual_space_enabled":False,"snr_weighting_enabled":False},
+              "no_dual":{"dual_space_enabled":False},
+              "no_snr":{"snr_weighting_enabled":False},
+              "no_dual_no_snr":{"dual_space_enabled":False,"snr_weighting_enabled":False},
+          }
+          rows=[]
+          for name,upd in variants.items():
+              c=cfg.model_copy(update=upd)
+              rows.append({"name":name,"updates":upd,"tune_pd":tune_score(c)})
+          rows.sort(key=lambda r:r["tune_pd"],reverse=True)
+          winner=rows[0]
+          cfg=cfg.model_copy(update=winner["updates"])
+          selected_tune=tune_score(cfg)
+          stages["joint_ratchet"]=rows
+          print("CORRECTED_JOINT_WINNER",json.dumps(winner,sort_keys=True),flush=True)
+
+          def sha(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""): h.update(c)
+              return h.hexdigest()
+
+          frozen={
+              "source_commit":"${{ github.sha }}",
+              "family64_sources":["gene_family","ppi_spectral","grn_ppr_src","corum"],
+              "family64_ridge_scale":100000.0,
+              "family64_ppi_penalty_ratio":0.125,
+              "descriptor":"Control64 + GNN-Response64 + Family64",
+              "gene_shift":{"penalty":penalty,"tune_rowcorr":shift_best["rowcorr"],"input_regime":"predicted control state"},
+              "checkpoint_epoch":90,
+              "checkpoint_sha256":sha(cp),
+              "selection_surface":"TUNE with predicted control state, predicted gene shift, and GNN-predicted Response64",
+              "selected_tune_pd":selected_tune,
+              "inference":cfg.model_dump(mode="json"),
+              "stages":stages,
+          }
+          fp=OUT/"frozen_config.json"
+          fp.write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          frozen_sha=sha(fp)
+          print("CORRECTED_FROZEN_SHA",frozen_sha,flush=True)
+
+          # HOLD is loaded only after freeze.
+          with np.load(scoring,allow_pickle=False) as z:
+              hold_truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          configure_reproducible_torch(int(payload["seed"]),device)
+          pred,_,_=predict_raw_gene_readout(model,hold_arrays,cfg,device=device)
+          hold=float(pearson_delta(pred["hold"],hold_truth))
+          configure_reproducible_torch(int(payload["seed"]),device)
+          pred2,_,_=predict_raw_gene_readout(model,hold_arrays,cfg,device=device)
+          hold2=float(pearson_delta(pred2["hold"],hold_truth))
+          if hold!=hold2: raise RuntimeError((hold,hold2))
+
+          # Also report the corrected raw baseline under the exact same predicted shift.
+          raw_cfg=cfg.model_copy(update={
+              "residual_correction_enabled":False,
+              "prior_fusion_enabled":False,
+              "dual_space_enabled":False,
+              "snr_weighting_enabled":False,
+          })
+          configure_reproducible_torch(int(payload["seed"]),device)
+          raw_pred,_,_=predict_raw_gene_readout(model,hold_arrays,raw_cfg,device=device)
+          raw_hold=float(pearson_delta(raw_pred["hold"],hold_truth))
+
+          summary={
+              "selected_tune_pd":selected_tune,
+              "hold_pd":hold,
+              "hold_replay_pd":hold2,
+              "raw_hold_pd":raw_hold,
+              "delta_vs_raw_hold":hold-raw_hold,
+              "predicted_shift_tune_rowcorr":shift_best["rowcorr"],
+              "selected_shift_penalty":penalty,
+              "frozen_config_sha256":frozen_sha,
+              "stages":stages,
+              "note":"All downstream correction selection used deployment-faithful TUNE: predicted Control64-derived gene shift and GNN-predicted Response64. Prior fusion uses the actual Family64 block at columns 128:192. HOLD truth was loaded only after frozen_config.json was written.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("CORRECTED_STACK_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/corrected_tune_correction_stack/frozen_config.json 2>/dev/null || true
+          cat /home/machina/rico-controlstate-stopping-experiment/corrected_tune_correction_stack/summary.json 2>/dev/null || true

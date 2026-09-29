@@ -1,0 +1,132 @@
+name: Sweep FIT-Only Response Basis
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/sweep-fit-only-response-basis.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Sweep FIT-only response basis hyperparameters
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          STRICT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"fit_only_response_basis_sweep"
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          with np.load(OLD/"matched_control_residuals.npz",allow_pickle=False) as z:
+              residuals=np.asarray(z["residuals"],dtype=np.float32)
+              splits=np.asarray(z["split_labels"]).astype(str)
+          fit=np.asarray(residuals[splits=="fit"],dtype=np.float32)
+          tune=np.asarray(residuals[splits=="tune"],dtype=np.float32)
+
+          device=torch.device("cuda")
+          xfit=torch.as_tensor(fit,device=device)
+          xtune=torch.as_tensor(tune,device=device)
+          print("SVD_START",list(xfit.shape),flush=True)
+          _,singular,vt=torch.linalg.svd(xfit,full_matrices=False)
+          print("SVD_DONE",flush=True)
+
+          ranks=(128,160,192,210,224,256,288,320,384)
+          thresholds=(0.0,0.05,0.10,0.15,0.20,0.25)
+          dict_ridges=(1e-4,1e-3,1e-2)
+          encoding_ridge=1e-3
+
+          def rowcorr_torch(a,b):
+              a0=a-a.mean(dim=1,keepdim=True)
+              b0=b-b.mean(dim=1,keepdim=True)
+              den=torch.linalg.vector_norm(a0,dim=1)*torch.linalg.vector_norm(b0,dim=1)
+              return ((a0*b0).sum(dim=1)/torch.clamp(den,min=1e-8)).mean()
+
+          rows=[]
+          for k in ranks:
+              components=vt[:k]
+              raw_fit=xfit@components.T
+              # Orthogonal FIT-only SVD ceiling before thresholded dictionary refit.
+              svd_fit=xfit@components.T@components
+              svd_tune=xtune@components.T@components
+              svd_row={
+                  "rank":k,
+                  "method":"orthogonal_svd_ceiling",
+                  "fit_rowcorr":float(rowcorr_torch(svd_fit,xfit).detach().cpu()),
+                  "tune_rowcorr":float(rowcorr_torch(svd_tune,xtune).detach().cpu()),
+                  "fit_rmse":float(torch.sqrt((svd_fit-xfit).square().mean()).detach().cpu()),
+                  "tune_rmse":float(torch.sqrt((svd_tune-xtune).square().mean()).detach().cpu()),
+              }
+              rows.append(svd_row)
+              print("RESPONSE_BASIS_ROW",json.dumps(svd_row,sort_keys=True),flush=True)
+
+              for threshold in thresholds:
+                  coeff=torch.sign(raw_fit)*torch.clamp_min(raw_fit.abs()-threshold,0.0)
+                  gram=coeff.T@coeff
+                  rhs=coeff.T@xfit
+                  eye=torch.eye(k,device=device,dtype=xfit.dtype)
+                  for ridge in dict_ridges:
+                      programs=torch.linalg.solve(gram+ridge*eye,rhs).T.contiguous()
+                      # Exact response-coordinate projection used downstream.
+                      encoding_basis=programs-programs.mean(dim=0,keepdim=True)
+                      eg=encoding_basis.T@encoding_basis
+                      projection=encoding_basis@torch.linalg.solve(
+                          eg+encoding_ridge*eye,eye
+                      )
+                      fit_coeff=xfit@projection
+                      tune_coeff=xtune@projection
+                      fit_dec=fit_coeff@programs.T
+                      tune_dec=tune_coeff@programs.T
+                      row={
+                          "rank":k,
+                          "threshold":threshold,
+                          "dictionary_ridge":ridge,
+                          "method":"thresholded_program_decoder",
+                          "fit_rowcorr":float(rowcorr_torch(fit_dec,xfit).detach().cpu()),
+                          "tune_rowcorr":float(rowcorr_torch(tune_dec,xtune).detach().cpu()),
+                          "fit_rmse":float(torch.sqrt((fit_dec-xfit).square().mean()).detach().cpu()),
+                          "tune_rmse":float(torch.sqrt((tune_dec-xtune).square().mean()).detach().cpu()),
+                          "coefficient_sparsity":float((coeff==0).float().mean().detach().cpu()),
+                      }
+                      rows.append(row)
+                      print("RESPONSE_BASIS_ROW",json.dumps(row,sort_keys=True),flush=True)
+                      del programs,encoding_basis,eg,projection,fit_coeff,tune_coeff,fit_dec,tune_dec
+                  del coeff,gram,rhs,eye
+              del components,raw_fit,svd_fit,svd_tune
+              torch.cuda.empty_cache()
+
+          candidates=[r for r in rows if r["method"]=="thresholded_program_decoder"]
+          best_corr=max(candidates,key=lambda r:r["tune_rowcorr"])
+          best_rmse=min(candidates,key=lambda r:r["tune_rmse"])
+          summary={
+              "strict_current_reference":{"rank":210,"threshold":0.15,"dictionary_ridge":1e-3},
+              "legacy_tune_decoded_rowcorr":0.6624252006347454,
+              "strict_tune_decoded_rowcorr":0.5907288397801161,
+              "best_tune_rowcorr":best_corr,
+              "best_tune_rmse":best_rmse,
+              "top10":sorted(candidates,key=lambda r:r["tune_rowcorr"],reverse=True)[:10],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("RESPONSE_BASIS_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY

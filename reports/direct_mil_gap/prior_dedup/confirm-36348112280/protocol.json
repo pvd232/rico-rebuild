@@ -1,0 +1,27 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_truth_before_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "arms": [
+    "source_ppi_only",
+    "source_restart_only"
+  ],
+  "dedup_scope": "New student descriptor only. Existing Family64 similarity and teacher conditioning stay fixed to isolate its effect.",
+  "fixed": "Teacher keys, Family64 similarity, response basis/targets/donor values, decoder, scorer, losses, controls and gene shift.",
+  "github_run_id": "36348112280",
+  "intervention": "Replace only PPI_Joung_source256 with same-run repaired PPI-only or restart-only source view; rebuild grouped-ridge Family144 and matched student.",
+  "root_config": "configs/frozen_direct_mil_teacher_raw210_candidate_2026-09-27.json",
+  "selection": "Maximum canonical TUNE; confirm a positive candidate with paired seeds123461/123462; no minimum improvement cutoff.",
+  "source_commit": "491221fd70311bafecdc1ab49dabc4dbebcb1fc4",
+  "source_revision": "5480fe7e3ebf4d84aac2de99defc6699068fb5b6c244a39dd48a180df926b8b7",
+  "source_sha256": {
+    "AlphaGenome": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+    "family_source_blocks": "baaeeef391129e854d13146a5b0dc7481599829df026eb2fbd361dd5d6bbad9d",
+    "primitive_features": "498075865c90cc3c2dbf8d6c2897de8be2aac2d360b52fca6455b8b833c5c097",
+    "source_arrays": "aa9cd59e9f9186b706547942c9389ce742da4bedc2b63169a7efbd8cb5e3aec1"
+  },
+  "student_epoch": 16,
+  "student_seed": 123460,
+  "teacher_fixed": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/36340633240-1/teachers/raw_coefficient_bag"
+}

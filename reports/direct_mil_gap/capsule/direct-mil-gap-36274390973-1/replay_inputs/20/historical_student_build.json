@@ -1,0 +1,60 @@
+{
+  "array_sha256": {
+    "fit": "3eb26445517b3f43939ab1ebae3555068372ac363dca01bcb35b24fdab62e400",
+    "hold": "4e3d22e68318a3e8fe08ba69a2e04e16df61a10bcaecaf4f81e870d25775d3a4",
+    "tune": "18199038c6e24af89dac076a11a68932fe1a22ab3290de35031c686470da6f7d"
+  },
+  "build_report_schema": "build.v1",
+  "command": "generated inside run_student_prior_response_gcn_direct_coeff_mil_probe.py::write_student_input_build",
+  "created_utc": "2026-07-19T04:42:22.780643+00:00",
+  "input_name": "family64_raw_interaction",
+  "output_files": {
+    "student_features": {
+      "bytes": 1366979,
+      "path": "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/input_builds/family64_raw_interaction/inputs/student_features/features.npz",
+      "sha256": "1240821cbc704a898127c7fc305719c68a898cadf7bc006fd50a9cafb32793e5"
+    }
+  },
+  "script": "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/student_prior_response_gcn_direct_coeff_mil_probe/scripts/run_student_prior_response_gcn_direct_coeff_mil_probe.py",
+  "script_sha256": "8b0714c80a10c4802dd248d351c04ee5aa911942e197d6036842cf3f834348bb",
+  "shapes": {
+    "fit": [
+      1427,
+      176
+    ],
+    "hold": [
+      273,
+      176
+    ],
+    "tune": [
+      357,
+      176
+    ]
+  },
+  "source_files": [
+    {
+      "bytes": 1122658,
+      "path": "experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz",
+      "role": "family64",
+      "sha256": "ea240504e699af234ff04ca7f833fe4425f4ed35048bcaae4cf3fed1d22f1fa8"
+    },
+    {
+      "bytes": 878,
+      "path": "experiments/v1938_sota_clean_repro/specs/paths/family64_source_paths.yaml",
+      "role": "family64_source_paths_yaml",
+      "sha256": "021bb277e79aff92a11a1c098ff5f1aba038ed9826ee63083e5f6adc53e47ca8"
+    },
+    {
+      "bytes": 749030,
+      "path": "experiments/inputs/biological_prior_rows/ppi/interaction_explicit_union_2057_raw.npz",
+      "role": "raw_interaction",
+      "sha256": "f9f7c6c0065b464b8d9e927690bea115a0f764cf668d276de8fbbb5b2f37aba1"
+    }
+  ],
+  "status": "completed",
+  "transform": {
+    "extra_width": 32,
+    "raw_prior": "raw_interaction",
+    "type": "concat_fit_standardized_raw_prior_pca"
+  }
+}

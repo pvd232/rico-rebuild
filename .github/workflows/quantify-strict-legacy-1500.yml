@@ -1,0 +1,207 @@
+name: Quantify Strict vs Legacy 1500 Drift
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/quantify-strict-legacy-1500.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quantify:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Quantify stage drift
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          OLD=EXP/"candidates/1500"
+          NEW=EXP/"strict_fit_only_1500"
+
+          def load(path):
+              with np.load(path,allow_pickle=False) as z:
+                  return {k:np.asarray(z[k]) for k in z.files}
+
+          def rowcorr(a,b):
+              a=np.asarray(a,dtype=np.float64); b=np.asarray(b,dtype=np.float64)
+              a=a-a.mean(axis=1,keepdims=True); b=b-b.mean(axis=1,keepdims=True)
+              den=np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1)
+              return np.sum(a*b,axis=1)/np.maximum(den,1e-12)
+
+          def cosrows(a,b):
+              a=np.asarray(a,dtype=np.float64); b=np.asarray(b,dtype=np.float64)
+              den=np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1)
+              return np.sum(a*b,axis=1)/np.maximum(den,1e-12)
+
+          def rmse(a,b):
+              return float(np.sqrt(np.mean((np.asarray(a,dtype=np.float64)-np.asarray(b,dtype=np.float64))**2)))
+
+          def relfro(a,b):
+              a=np.asarray(a,dtype=np.float64); b=np.asarray(b,dtype=np.float64)
+              return float(np.linalg.norm(a-b)/max(np.linalg.norm(a),1e-12))
+
+          def orthonormal_columns(x):
+              q,_=np.linalg.qr(np.asarray(x,dtype=np.float64))
+              return q
+
+          def subspace_stats(a,b):
+              qa=orthonormal_columns(a); qb=orthonormal_columns(b)
+              s=np.linalg.svd(qa.T@qb,compute_uv=False)
+              s=np.clip(s,-1,1)
+              angles=np.degrees(np.arccos(s))
+              return {
+                  "min_cos":float(s.min()),
+                  "mean_cos":float(s.mean()),
+                  "principal_angle_mean_deg":float(angles.mean()),
+                  "principal_angle_max_deg":float(angles.max()),
+                  "chordal_distance":float(np.sqrt(np.sum(1-s*s))),
+              }
+
+          def procrustes_fit_apply(x_fit,y_fit,x_all):
+              u,_,vt=np.linalg.svd(
+                  np.asarray(x_fit,dtype=np.float64).T @ np.asarray(y_fit,dtype=np.float64),
+                  full_matrices=False,
+              )
+              r=u@vt
+              return np.asarray(x_all,dtype=np.float64)@r
+
+          oldp=load(OLD/"response_program_bank.npz")
+          newp=load(NEW/"response_program_bank.npz")
+          oldt=load(OLD/"direct_response_target_bundle.npz")
+          newt=load(NEW/"response_target_bundle.npz")
+          oldfam=load(OLD/"direct_family64.npz")
+          newfam=load(NEW/"family64.npz")
+          oldctrl=load(OLD/"direct_ctrl19_holdout.npz")
+          newctrl=load(NEW/"ctrl19_holdout.npz")
+          olddesc=load(OLD/"direct_cluster64_refined.npz")
+          newdesc=load(NEW/"cluster64_graph_svd.npz")
+          truth=load(NEW/"global_control_scoring_truth.npz")
+
+          out={}
+          out["response_program_subspace"]=subspace_stats(
+              oldp["programs"],newp["programs"]
+          )
+          out["response_program_rmse"]={
+              "old_mean":float(oldp["reconstruction_rmse"].mean()),
+              "old_fit":float(oldp["reconstruction_rmse"][:1427].mean()),
+              "old_tune":float(oldp["reconstruction_rmse"][1427:].mean()),
+              "new_mean":float(newp["reconstruction_rmse"].mean()),
+              "new_fit":float(newp["reconstruction_rmse"][:1427].mean()),
+              "new_tune":float(newp["reconstruction_rmse"][1427:].mean()),
+          }
+
+          # Compare decoded perturbation targets on their common gene surface.
+          out["decoded_target_quality"]={}
+          for split in ("fit","tune"):
+              md=newt[f"matched_delta_{split}"]
+              old_dec=oldt[f"coefficient_targets_{split}"]@oldt["response_decoder"].T
+              new_dec=newt[f"coefficient_targets_{split}"]@newt["response_decoder"].T
+              out["decoded_target_quality"][split]={
+                  "old_vs_matched_rowcorr":float(rowcorr(old_dec,md).mean()),
+                  "new_vs_matched_rowcorr":float(rowcorr(new_dec,md).mean()),
+                  "old_rmse":rmse(old_dec,md),
+                  "new_rmse":rmse(new_dec,md),
+                  "old_new_rowcorr":float(rowcorr(old_dec,new_dec).mean()),
+              }
+
+          # Orthogonally align coefficient spaces on FIT and report residual drift.
+          aligned_new_fit=procrustes_fit_apply(
+              newt["coefficient_targets_fit"],oldt["coefficient_targets_fit"],
+              newt["coefficient_targets_fit"],
+          )
+          aligned_new_tune=procrustes_fit_apply(
+              newt["coefficient_targets_fit"],oldt["coefficient_targets_fit"],
+              newt["coefficient_targets_tune"],
+          )
+          out["coefficient_geometry_after_fit_procrustes"]={
+              "fit_rowcorr":float(rowcorr(aligned_new_fit,oldt["coefficient_targets_fit"]).mean()),
+              "tune_rowcorr":float(rowcorr(aligned_new_tune,oldt["coefficient_targets_tune"]).mean()),
+              "fit_rel_fro":relfro(oldt["coefficient_targets_fit"],aligned_new_fit),
+              "tune_rel_fro":relfro(oldt["coefficient_targets_tune"],aligned_new_tune),
+          }
+
+          # Family64 is another learned coordinate system; align on FIT.
+          af=procrustes_fit_apply(
+              newfam["family64_fit"],oldfam["family64_fit"],newfam["family64_fit"]
+          )
+          at=procrustes_fit_apply(
+              newfam["family64_fit"],oldfam["family64_fit"],newfam["family64_tune"]
+          )
+          ah=procrustes_fit_apply(
+              newfam["family64_fit"],oldfam["family64_fit"],newfam["family64_hold_proxy"]
+          )
+          out["family64_after_fit_procrustes"]={
+              "fit_rowcorr":float(rowcorr(af,oldfam["family64_fit"]).mean()),
+              "tune_rowcorr":float(rowcorr(at,oldfam["family64_tune"]).mean()),
+              "hold_rowcorr":float(rowcorr(ah,oldfam["family64_hold_proxy"]).mean()),
+          }
+
+          # ctrl19 is in the same 20D physical control basis.
+          out["ctrl19"]={}
+          for split in ("fit","tune","hold"):
+              a=oldctrl[f"ctrl19_{split}"]; b=newctrl[f"ctrl19_{split}"]
+              out["ctrl19"][split]={
+                  "rowcorr":float(rowcorr(a,b).mean()),
+                  "cosine":float(cosrows(a,b).mean()),
+                  "rmse":rmse(a,b),
+                  "rel_fro":relfro(a,b),
+              }
+
+          # Hold-shift predictions are same 5K-gene space.
+          out["gene_shift_hold"]={
+              "rowcorr":float(rowcorr(oldt["gene_shift_hold"],newt["gene_shift_hold"]).mean()),
+              "cosine":float(cosrows(oldt["gene_shift_hold"],newt["gene_shift_hold"]).mean()),
+              "rmse":rmse(oldt["gene_shift_hold"],newt["gene_shift_hold"]),
+              "rel_fro":relfro(oldt["gene_shift_hold"],newt["gene_shift_hold"]),
+          }
+          # FIT/TUNE shifts must be identical because they come from observed truth.
+          out["gene_shift_observed_identity"]={
+              split:float(np.max(np.abs(oldt[f"gene_shift_{split}"]-newt[f"gene_shift_{split}"])))
+              for split in ("fit","tune")
+          }
+
+          # Descriptor block drift. Cluster block is directly comparable;
+          # SVD/family blocks are learned coordinates, so also report Procrustes-aligned.
+          out["descriptor_direct"]={}
+          for split,key in (("fit","feature_fit"),("tune","feature_tune"),("hold","feature_hold_proxy")):
+              a=olddesc[key]; b=newdesc[key]
+              out["descriptor_direct"][split]={
+                  "cluster_rowcorr":float(rowcorr(a[:,:64],b[:,:64]).mean()),
+                  "svd_rowcorr":float(rowcorr(a[:,64:128],b[:,64:128]).mean()),
+                  "family_rowcorr":float(rowcorr(a[:,128:192],b[:,128:192]).mean()),
+                  "whole_cosine":float(cosrows(a,b).mean()),
+              }
+
+          # Use FIT blockwise Procrustes to compare learned coordinate blocks.
+          out["descriptor_aligned"]={}
+          for name,sl in (("svd",slice(64,128)),("family",slice(128,192))):
+              oldfit=olddesc["feature_fit"][:,sl]
+              newfit=newdesc["feature_fit"][:,sl]
+              u,_,vt=np.linalg.svd(newfit.T@oldfit,full_matrices=False)
+              r=u@vt
+              out["descriptor_aligned"][name]={}
+              for split,key in (("fit","feature_fit"),("tune","feature_tune"),("hold","feature_hold_proxy")):
+                  aligned=newdesc[key][:,sl]@r
+                  out["descriptor_aligned"][name][split]={
+                      "rowcorr":float(rowcorr(aligned,olddesc[key][:,sl]).mean()),
+                      "rel_fro":relfro(olddesc[key][:,sl],aligned),
+                  }
+
+          print("STRICT_LEGACY_DRIFT",json.dumps(out,sort_keys=True),flush=True)
+          (EXP/"strict_legacy_1500_drift.json").write_text(json.dumps(out,indent=2,sort_keys=True))
+          PY

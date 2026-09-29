@@ -1,0 +1,62 @@
+name: Direct MIL 1500 Light Broad Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - "src/rico/experiments/direct_mil_1500_semantic_sweep.py"
+      - ".github/workflows/direct-mil-1500-f176-focus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: direct-mil-1500-f176-focus
+  cancel-in-progress: true
+
+jobs:
+  focus:
+    if: ${{ false }}
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compile semantic sweep
+        shell: bash
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_1500_semantic_sweep.py
+
+      - name: Run semantic recovery sweep
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          nvidia-smi
+          rm -rf /home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_semantic_sweep
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_1500_semantic_sweep             2>&1 | tee /home/machina/direct_mil_1500_semantic_sweep.log
+
+      - name: Print semantic sweep evidence
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_semantic_sweep
+          echo "===== TUNE RANKING ====="
+          cat "$OUT/tune_ranking.json" 2>/dev/null
+          echo "===== SUMMARY ====="
+          cat "$OUT/summary.json" 2>/dev/null
+          echo "===== LOG TAIL ====="
+          tail -500 /home/machina/direct_mil_1500_semantic_sweep.log 2>/dev/null
+# focused sweep trigger

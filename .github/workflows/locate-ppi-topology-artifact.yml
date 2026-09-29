@@ -1,0 +1,44 @@
+name: Locate PPI Topology Artifact
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/locate-ppi-topology-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Locate likely PPI graph artifacts
+        shell: bash
+        run: |
+          set -euxo pipefail
+          find /home/machina/rico /home/machina/rico-controlstate-stopping-experiment /home/machina/rico-fullstack-controlstate-ablation             -type f \( -iname '*ppi*' -o -iname '*interaction*' -o -iname '*union*' \) 2>/dev/null | head -300
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from pathlib import Path
+          import numpy as np
+          roots=[Path('/home/machina/rico'),Path('/home/machina/rico-controlstate-stopping-experiment'),Path('/home/machina/rico-fullstack-controlstate-ablation')]
+          for root in roots:
+              if not root.exists(): continue
+              for p in root.rglob('*.npz'):
+                  name=p.name.lower()
+                  if 'ppi' not in name and 'interaction' not in name and 'union' not in name:
+                      continue
+                  try:
+                      with np.load(p,allow_pickle=False) as z:
+                          keys=list(z.files)
+                          shapes={k:list(z[k].shape) for k in keys[:15]}
+                      print('NPZ',p,'KEYS',keys[:15],'SHAPES',shapes,flush=True)
+                  except Exception as e:
+                      print('NPZ_ERR',p,type(e).__name__,str(e)[:200],flush=True)
+          PY

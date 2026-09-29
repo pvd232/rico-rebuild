@@ -1,0 +1,26 @@
+{
+  "FIT_plus_TUNE_refit": false,
+  "FIT_used_for_fitting": true,
+  "HOLD_response_truth_access_before_prediction_freeze": false,
+  "TUNE_used_for_selection_only": true,
+  "diagonal_metric": "Same288 coordinates, gradient restricted to diagonal; retains source axes and limits capacity to288 scalars",
+  "fixed": "Shared fusion288, student176, rebuilt common-identity teacher, all source support and control/response contracts",
+  "gate": "If best TUNE is within0.005 of fusion reference0.359344051, fit aligned fixed and diagonal-learned heads; otherwise stop without further fitting.",
+  "github_run_id": "36358010046",
+  "options": {
+    "ppi2": 2.0,
+    "ppi8": 8.0,
+    "ppi_only": 1.0
+  },
+  "parent_viper": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "d05d22f2d6d64486b8bfcf0996d229236ac995fe29624188133120e0157f7ea8",
+    "workspace": "rico_rebuild"
+  },
+  "rationale": "Previous TUNE rose monotonically through PPI weights0,0.5,1; close this unresolved boundary with saved representations.",
+  "source_commit": "b5a30f3ccd8e47adc0debcbf96b65d63f04dde59",
+  "source_identifier_corrections_pending": true
+}

@@ -1,0 +1,80 @@
+{
+  "all_predictions_replay_exact": true,
+  "baseline_unchanged": true,
+  "candidate_receipt": "configs/frozen_direct_mil_direct304_candidate_2026-09-29.json",
+  "candidate_receipt_sha256": "9bc20003cacd20d06288a6fad360618d438600428c2638fe95d3af0658109b4d",
+  "clip_diagnostics": {
+    "baseline192": {
+      "clipped_steps": 0,
+      "max_gradient_norm": 0.6428011655807495
+    },
+    "direct304_lr003": {
+      "clipped_steps": 0,
+      "max_gradient_norm": 0.6420779824256897
+    },
+    "direct304_lr01": {
+      "clipped_steps": 0,
+      "max_gradient_norm": 0.6416651606559753
+    },
+    "direct304_lr03": {
+      "clipped_steps": 0,
+      "max_gradient_norm": 0.6404654383659363
+    },
+    "direct304_lr1": {
+      "clipped_steps": 0,
+      "max_gradient_norm": 0.6367385983467102
+    }
+  },
+  "highest_observed_HOLD_direct304": "direct304_lr01",
+  "next_unresolved_issue": "Biological weighting/normalization after removing H; higher metric LR alone did not recover HOLD",
+  "no_more_runs_queued": true,
+  "projection_and_anchor_removed": true,
+  "results": [
+    {
+      "HOLD_PD": 0.5907602484196287,
+      "TUNE_PD": 0.36663203299193164,
+      "arm": "baseline192",
+      "delta_HOLD": 0.0,
+      "delta_TUNE": 0.0,
+      "parameters": 217475,
+      "run_id": "36545885541"
+    },
+    {
+      "HOLD_PD": 0.5862593092803706,
+      "TUNE_PD": 0.3651014172091347,
+      "arm": "direct304_lr003",
+      "delta_HOLD": -0.004500939139258087,
+      "delta_TUNE": -0.0015306157827969513,
+      "parameters": 261763,
+      "run_id": "36545885541"
+    },
+    {
+      "HOLD_PD": 0.5864490151736369,
+      "TUNE_PD": 0.36544807916877486,
+      "arm": "direct304_lr01",
+      "delta_HOLD": -0.004311233245991808,
+      "delta_TUNE": -0.0011839538231567803,
+      "parameters": 261763,
+      "run_id": "36545885541"
+    },
+    {
+      "HOLD_PD": 0.5859093740000166,
+      "TUNE_PD": 0.3654600555180975,
+      "arm": "direct304_lr03",
+      "delta_HOLD": -0.004850874419612072,
+      "delta_TUNE": -0.0011719774738341293,
+      "parameters": 261763,
+      "run_id": "36546296062"
+    },
+    {
+      "HOLD_PD": 0.5855589481090696,
+      "TUNE_PD": 0.36523175257403145,
+      "arm": "direct304_lr1",
+      "delta_HOLD": -0.005201300310559098,
+      "delta_TUNE": -0.0014002804179001904,
+      "parameters": 261763,
+      "run_id": "36546296062"
+    }
+  ],
+  "selected_by_TUNE": "direct304_lr03"
+}

@@ -1,0 +1,259 @@
+{
+  "purpose": "diagnostic TUNE selection only; no production default changed",
+  "selected_variant": "old_cells",
+  "teacher_epoch": 25,
+  "student_epoch": 16,
+  "github_run_id": "36303089979",
+  "source_commit": "7e038fde786f6abae78978e072a3e05f3fa2700e",
+  "snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "3e32ffc798173b458581a7c53cbb7c8a37d78ebcc3c4bf46dedb0057935d2bc0",
+    "workspace": "rico_rebuild"
+  },
+  "artifact_prefix": "experiments/direct_mil_press_graph/36303089979/",
+  "selection": {
+    "HOLD_truth_opened_for_new_arms": false,
+    "all_predictions_frozen": true,
+    "mean_TUNE": {
+      "old_cells": 0.3646293834396137,
+      "restored_cells": 0.3643227802541223
+    },
+    "prediction_hashes": {
+      "old_cells_s123460": "b57612f149c2a7cf85743cea11fd2ed942bab4b6fb7875adb9bd0040969c03cc",
+      "old_cells_s123461": "d10e5d1d1b6955f6751f151d09e95817b0134d8163ccd92cb9de8a6a0a629cae",
+      "old_cells_s123462": "7e88ec8a9ab04b385dddf20c6add7ac183e2476aca812ba8bf1cf928dace0ea4",
+      "restored_cells_s123460": "66418bdb2729923021cd7003dcc145271a2d0e6ca8e474e90704a1e7f390a585",
+      "restored_cells_s123461": "8fd44f3ffaaf464a0d60de9699daac2bab0598d90b0fedf89331ff5f3b0257b2",
+      "restored_cells_s123462": "3999e46d24ab4d27e76432e6c98dbded55ab2eda944575e20c994d8ce265e2d1"
+    },
+    "selected": "old_cells"
+  },
+  "summary": {
+    "restored_minus_old_mean_HOLD": -0.00047596806943694947,
+    "restored_minus_old_mean_TUNE": -0.0003066031854914164,
+    "selected": "old_cells",
+    "variants": {
+      "old_cells": {
+        "mean_HOLD": 0.5870005769292228,
+        "mean_TUNE": 0.3646293834396137
+      },
+      "restored_cells": {
+        "mean_HOLD": 0.5865246088597859,
+        "mean_TUNE": 0.3643227802541223
+      }
+    }
+  },
+  "teacher": {
+    "path": "teachers/old_cells/teacher.pt",
+    "FIT_evaluation_terms": {
+      "coefficient_MSE_standardized": 0.5249913334846497,
+      "decoded_gene_MSE": 0.0015206271782517433,
+      "retrieval_MSE_standardized": 0.883327305316925,
+      "retrieval_corr_loss": 0.24835127592086792
+    },
+    "FIT_selected_return_ignored": true,
+    "checkpoint_sha256": "91a8d5d5f3c69779b85d37d8188ff0000e5b6c19087479f03808920a4965864b",
+    "epoch": 25,
+    "keys_sha256": "c696d81ab7da9b7b83ea3ab6cb08c7cfd65f35193ad08002420660073c821583",
+    "original_function_metadata": {
+      "best_epoch": 15,
+      "fit_loo_coeff_rowcorr": 0.7527354955673218,
+      "history": [
+        {
+          "epoch": 1,
+          "fit_loo_coeff_rowcorr": 0.7135922312736511,
+          "loss": 1.944258064031601
+        },
+        {
+          "epoch": 5,
+          "fit_loo_coeff_rowcorr": 0.7465070486068726,
+          "loss": 1.7169126744071643
+        },
+        {
+          "epoch": 10,
+          "fit_loo_coeff_rowcorr": 0.7507240176200867,
+          "loss": 1.6547186573346455
+        },
+        {
+          "epoch": 15,
+          "fit_loo_coeff_rowcorr": 0.7527354955673218,
+          "loss": 1.601993590593338
+        },
+        {
+          "epoch": 20,
+          "fit_loo_coeff_rowcorr": 0.7498863935470581,
+          "loss": 1.63901686668396
+        },
+        {
+          "epoch": 25,
+          "fit_loo_coeff_rowcorr": 0.7516487240791321,
+          "loss": 1.5534346103668213
+        }
+      ]
+    },
+    "original_function_sha256": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6"
+  },
+  "students": {
+    "123460": {
+      "path": "arms/old_cells_s123460/model.pt",
+      "sha256": "37ad9b4f4ccbe15f5b6cb0fbde981c1ac6ece76a9c32994d1f8b9638f99d9f8c",
+      "hold_prediction_sha256": "b57612f149c2a7cf85743cea11fd2ed942bab4b6fb7875adb9bd0040969c03cc"
+    },
+    "123461": {
+      "path": "arms/old_cells_s123461/model.pt",
+      "sha256": "73130ecdf4494dd0d96ed07ec1dbc97f779d40adaee1a9c40d42ae3b6b3f198d",
+      "hold_prediction_sha256": "d10e5d1d1b6955f6751f151d09e95817b0134d8163ccd92cb9de8a6a0a629cae"
+    },
+    "123462": {
+      "path": "arms/old_cells_s123462/model.pt",
+      "sha256": "9a53d8365e2c0227bb9d5c7c5a20f95b2ca2466be3575e3b69408ba533361390",
+      "hold_prediction_sha256": "7e88ec8a9ab04b385dddf20c6add7ac183e2476aca812ba8bf1cf928dace0ea4"
+    }
+  },
+  "input_manifest": {
+    "files_sha256": {
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+      "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+      "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91",
+      "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+      "old_response64_bags.npz": "73542d2a1057fe9b555756b557cb530babecc5427bf5a664186c1800f834d418",
+      "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+      "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+    },
+    "protocol": {
+      "FIT_plus_TUNE_refit": false,
+      "FIT_used_for_fitting": true,
+      "HOLD_response_truth_access_before_freeze": false,
+      "TUNE_used_for_selection_only": true,
+      "changed_components": [
+        "FIT teacher cell pool, with its deterministic bag sampling and OT recomputed by the same recipe"
+      ],
+      "feature_hashes": {
+        "family.npz": "e012da7abb71ad96ce67fc316ee3633572803dee81457a450058e29389654ab8",
+        "response64_bags.npz": "987d921e0448048f24e0add3fe7c78c564ab35cd2e839356a3155689d0521d59",
+        "response_targets.npz": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd"
+      },
+      "fixed": [
+        "response210 decoder and coefficient targets",
+        "teacher response64 projection and normalization",
+        "Family64 and PPI112",
+        "all teacher/student hyperparameters and seeds",
+        "control programs, deployed control predictor and shift",
+        "1427 donor values and inference scorer"
+      ],
+      "github_run_id": "36303089979",
+      "interpretation": "Conditional effect of teacher cell population at fixed restored response representation and targets; includes population-induced OT and bag-composition changes",
+      "old_atlas_sha256": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b",
+      "parent_viper": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "028200a748566f3d3096d3736bb230fdfef9c74180046c6cdf857d6e0c8024cf",
+        "workspace": "rico_rebuild"
+      },
+      "selection": "mean TUNE PD over three paired student seeds; no checkpoint or hyperparameter search",
+      "source_commit": "7e038fde786f6abae78978e072a3e05f3fa2700e",
+      "source_hashes": {
+        "control_program_bank.npz": "4432d031f609bfa6a5a6aa2d23194da26d1bbd83d3c7dc5106143a70469c2104",
+        "control_state.npz": "abb27ebd81bc8655b9f6b1255f96997295506dfa60218aceec375073ed6844c3",
+        "matched_control_residuals.npz": "56c2749b6830b7b5c61da7db21253543c01990b1eeb5e90a01db144d0faee091"
+      },
+      "student_epoch": 16,
+      "student_seeds": [
+        123460,
+        123461,
+        123462
+      ],
+      "teacher_epoch": 25,
+      "teacher_seed": 123460,
+      "variants": [
+        "old_cells",
+        "restored_cells"
+      ]
+    },
+    "teacher_checkpoints": {
+      "old_cells": {
+        "FIT_evaluation_terms": {
+          "coefficient_MSE_standardized": 0.5249913334846497,
+          "decoded_gene_MSE": 0.0015206271782517433,
+          "retrieval_MSE_standardized": 0.883327305316925,
+          "retrieval_corr_loss": 0.24835127592086792
+        },
+        "FIT_selected_return_ignored": true,
+        "checkpoint_sha256": "91a8d5d5f3c69779b85d37d8188ff0000e5b6c19087479f03808920a4965864b",
+        "epoch": 25,
+        "keys_sha256": "c696d81ab7da9b7b83ea3ab6cb08c7cfd65f35193ad08002420660073c821583",
+        "original_function_metadata": {
+          "best_epoch": 15,
+          "fit_loo_coeff_rowcorr": 0.7527354955673218,
+          "history": [
+            {
+              "epoch": 1,
+              "fit_loo_coeff_rowcorr": 0.7135922312736511,
+              "loss": 1.944258064031601
+            },
+            {
+              "epoch": 5,
+              "fit_loo_coeff_rowcorr": 0.7465070486068726,
+              "loss": 1.7169126744071643
+            },
+            {
+              "epoch": 10,
+              "fit_loo_coeff_rowcorr": 0.7507240176200867,
+              "loss": 1.6547186573346455
+            },
+            {
+              "epoch": 15,
+              "fit_loo_coeff_rowcorr": 0.7527354955673218,
+              "loss": 1.601993590593338
+            },
+            {
+              "epoch": 20,
+              "fit_loo_coeff_rowcorr": 0.7498863935470581,
+              "loss": 1.63901686668396
+            },
+            {
+              "epoch": 25,
+              "fit_loo_coeff_rowcorr": 0.7516487240791321,
+              "loss": 1.5534346103668213
+            }
+          ]
+        },
+        "original_function_sha256": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6"
+      },
+      "restored_cells": {
+        "FIT_evaluation_terms": {
+          "coefficient_MSE_standardized": 0.5234531164169312,
+          "decoded_gene_MSE": 0.0015137402806431055,
+          "retrieval_MSE_standardized": 0.8833078145980835,
+          "retrieval_corr_loss": 0.24681878089904785
+        },
+        "checkpoint_sha256": "551b7d93ffdbdb5c65fd5a95edf160debee90719e8e843c29b5bc2251682b0f5",
+        "epoch": 25,
+        "keys_sha256": "0cb20e5a1b7d0a032e6a6ec8f9ee86830eb889581e2a75c72714c9915d005923"
+      }
+    }
+  },
+  "verification": {
+    "verified": true,
+    "max_absolute_error": 0.0,
+    "all_cloud_files_verified": true
+  }
+}

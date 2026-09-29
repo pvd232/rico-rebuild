@@ -1,0 +1,44 @@
+name: Direct MIL balanced final readout and inference bundle
+on:
+  push:
+    branches: [integration/direct-mil-staged-20260929]
+    paths: [.github/workflows/direct-mil-balanced-finish.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  finish:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_balanced_finish/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: TUNE-select bounded readout and export self-contained inference
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_finish run --out "$OUT"
+      - name: Fresh-process exact bundle and readout-grid replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_finish verify --out "$OUT"
+      - name: Publish verified bundle and calibration receipts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_balanced_finish.py tools/balanced304_predict.py "$OUT/code/"
+          cp .github/workflows/direct-mil-balanced-finish.yml reports/direct_mil_integration_staged/BALANCED_FINISH_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balanced-finish-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/bundle/manifest.json
+            ${{ env.OUT }}/bundle/README.md

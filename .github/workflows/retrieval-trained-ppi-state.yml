@@ -1,0 +1,293 @@
+name: Retrieval-Trained PPI State
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/retrieval-trained-ppi-state.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Train one 64D PPI state for retrieval
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.domain.hopfield.training import centered_l2, topk_distribution
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          WIDTH=64
+          PPI_K=4
+          PPI_POWER=.35
+          AUX_WEIGHTS=(0.0,0.05,0.2)
+          GNN_EPOCHS=350
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"retrieval_trained_ppi_state"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""): h.update(c)
+              return h.hexdigest()
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          feat,labels=frozen_descriptor_blocks(desc)
+          control={s:np.asarray(feat[s][:,:64],dtype=np.float32) for s in ("fit","tune","hold")}
+          response64_fit=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+          response64_tune=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+          family_block={s:np.asarray(feat[s][:,128:192],dtype=np.float32) for s in ("fit","tune","hold")}
+
+          base_arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          coeff_fit=np.asarray(base_arrays.coefficient["fit"],dtype=np.float32)
+          coeff_tune=np.asarray(base_arrays.coefficient["tune"],dtype=np.float32)
+
+          with np.load(family,allow_pickle=False) as z:
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+          n=len(catalog.genes)
+
+          pi=np.empty((n,PPI_K),dtype=np.int64);pw=np.empty((n,PPI_K),dtype=np.float32)
+          rows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),rows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=PPI_K-1,axis=1)[:,:PPI_K]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**PPI_POWER
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              pi[st:en]=ii;pw[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(pi,device=device)
+          tpw=torch.as_tensor(pw,device=device)
+          fit_nodes=torch.as_tensor(idx["fit"],device=device)
+          tune_nodes=torch.as_tensor(idx["tune"],device=device)
+          hold_nodes=torch.as_tensor(idx["hold"],device=device)
+
+          control_all=np.zeros((n,64),dtype=np.float32)
+          for s in ("fit","tune","hold"): control_all[idx[s]]=control[s]
+          xall=torch.as_tensor(control_all,device=device)
+          yresp=torch.as_tensor(response64_fit,device=device)
+          cfit=torch.as_tensor(coeff_fit,device=device)
+          ctune=torch.as_tensor(coeff_tune,device=device)
+
+          # Exact Hopfield coefficient-neighborhood target.
+          utility=centered_l2(cfit)@centered_l2(cfit).T
+          utility.fill_diagonal_(-1e9)
+          target=topk_distribution(utility,1600,.043).detach()
+
+          class RetrievalState(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.node=nn.Sequential(nn.Linear(64,128),nn.GELU(),nn.Linear(128,64))
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,x):
+                  base=self.node(x)
+                  msg=(tpw[:,:,None]*base[tpi]).sum(1)
+                  h=base+torch.sigmoid(self.alpha_logit)*self.msg(msg-base)
+                  return h,F.normalize(h,dim=1)
+
+          def response_loss(pred,target):
+              pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+              corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+              return F.mse_loss(pred,target)+.05*(1-corr.mean())
+
+          def tune_coeff_score(zfit,ztune):
+              sim=ztune@zfit.T
+              sel=torch.topk(sim,k=min(1600,sim.shape[1]),dim=1)
+              w=torch.softmax(sel.values/.041,dim=1)
+              pred=torch.einsum("nk,nkd->nd",w,cfit[sel.indices])
+              return rowcorr(pred.detach().cpu().numpy(),coeff_tune)
+
+          candidates={}
+          states={}
+          for aux in AUX_WEIGHTS:
+              torch.manual_seed(SEED);np.random.seed(SEED)
+              m=RetrievalState().to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-4)
+              for ep in range(GNN_EPOCHS):
+                  h,z=m(xall)
+                  zf=z[fit_nodes]
+                  logits=zf@zf.T/.041
+                  logits.fill_diagonal_(-1e9)
+                  kl=F.kl_div(F.log_softmax(logits,dim=1),target,reduction="batchmean")
+                  rl=response_loss(h[fit_nodes],yresp)
+                  loss=kl+aux*rl
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
+              m.eval()
+              with torch.no_grad():
+                  h,z=m(xall)
+                  score=tune_coeff_score(z[fit_nodes],z[tune_nodes])
+                  resp_corr=rowcorr(h[tune_nodes].cpu().numpy(),response64_tune)
+                  alpha=float(torch.sigmoid(m.alpha_logit).cpu())
+              path=OUT/f"state_aux_{str(aux).replace('.','p')}.pt"
+              torch.save({"state_dict":m.state_dict(),"aux_weight":aux},path)
+              candidates[str(aux)]={
+                  "tune_coeff_rowcorr":score,
+                  "tune_response64_rowcorr":resp_corr,
+                  "alpha":alpha,
+                  "sha256":sha256(path),
+              }
+              states[aux]={
+                  "fit":h[fit_nodes].cpu().numpy().astype(np.float32),
+                  "tune":h[tune_nodes].cpu().numpy().astype(np.float32),
+                  "hold":h[hold_nodes].cpu().numpy().astype(np.float32),
+              }
+              print("RETRIEVAL_STATE_AUX",json.dumps({"aux":aux,**candidates[str(aux)]},sort_keys=True),flush=True)
+              del m;torch.cuda.empty_cache()
+
+          best_aux=max(AUX_WEIGHTS,key=lambda a:candidates[str(a)]["tune_coeff_rowcorr"])
+          state=states[best_aux]
+
+          # Bundle retrieval state + Family64 as auxiliary prior features.
+          # Retrieval models below explicitly ignore Family64 in the key.
+          dpath=OUT/"state_plus_family.npz"
+          np.savez_compressed(
+              dpath,
+              feature_fit=np.concatenate([state["fit"],family_block["fit"]],axis=1).astype(np.float32),
+              feature_tune=np.concatenate([state["tune"],family_block["tune"]],axis=1).astype(np.float32),
+              feature_hold_proxy=np.concatenate([state["hold"],family_block["hold"]],axis=1).astype(np.float32),
+              perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+          )
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=dpath,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          truth,_,_,_=load_global_control_scoring_truth(scoring,meta)
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          infer_cfg=spec.infer.model_copy(update={
+              "device":"cuda","topk":600,
+              "prior_feature_start":64,"prior_feature_end":128,
+          })
+
+          class StateIdentity(nn.Module):
+              def forward(self,x): return F.normalize(x[:,:64],dim=1)
+
+          # Maximal simplification: no Hopfield encoder, state itself is the key.
+          identity=StateIdentity().to(device).eval()
+          configure_reproducible_torch(SEED,device)
+          pred,_,_=predict_raw_gene_readout(identity,arrays,infer_cfg,device=device)
+          identity_hold=float(pearson_delta(pred["hold"],truth))
+
+          # Conservative simplification: retain existing encoder, but it may see only state64.
+          class StateSliceEncoder(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.encoder=HopfieldEncoder(64,384,128)
+              def forward(self,x): return self.encoder(x[:,:64])
+
+          train_cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+          configure_reproducible_torch(SEED,torch.device("cpu"))
+          sm=StateSliceEncoder()
+          ck=OUT/"state_encoder_ckpts"
+          sm,hist,_,_,_=train_v1938_encoder(sm,arrays,train_cfg,device=device,record_score=rec,checkpoint_directory=ck)
+          selected_epoch=int(max(hist,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"])["epoch"])
+
+          rows=[]
+          for ep in sorted(set([40,90,150,180,selected_epoch])):
+              cp=ck/f"epoch-{ep:03d}.pt"
+              if not cp.exists(): continue
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              mm=StateSliceEncoder()
+              mm.load_state_dict(payload["state_dict"]);mm.to(device).eval()
+              configure_reproducible_torch(SEED,device)
+              pp,_,_=predict_raw_gene_readout(mm,arrays,infer_cfg,device=device)
+              rows.append({"epoch":ep,"hold_pd":float(pearson_delta(pp["hold"],truth))})
+          e150=next(r for r in rows if r["epoch"]==150)
+          sel=next(r for r in rows if r["epoch"]==selected_epoch)
+
+          summary={
+              "reference_unified_knn_ppi":0.5785236425543068,
+              "selected_aux_weight_by_tune":best_aux,
+              "aux_candidates":candidates,
+              "identity_state_key_hold_pd":identity_hold,
+              "state_encoder_epoch150_hold_pd":e150["hold_pd"],
+              "state_encoder_monitor_selected_epoch":selected_epoch,
+              "state_encoder_monitor_selected_hold_pd":sel["hold_pd"],
+              "state_encoder_epoch_rows":rows,
+              "delta_identity_vs_reference":identity_hold-0.5785236425543068,
+              "delta_encoder150_vs_reference":e150["hold_pd"]-0.5785236425543068,
+              "source_commit":"${{ github.sha }}",
+              "note":"One 64D Control64->PPI state is trained directly on the exact FIT coefficient-neighborhood KL objective, with optional Response64 auxiliary selected on TUNE coefficient retrieval. Family64 is retained only as an auxiliary prior/residual feature; retrieval keys ignore it. Identity removes the Hopfield encoder entirely; StateSliceEncoder retains the encoder but only consumes the single 64D state."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("RETRIEVAL_STATE_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/retrieval_trained_ppi_state/summary.json 2>/dev/null || true

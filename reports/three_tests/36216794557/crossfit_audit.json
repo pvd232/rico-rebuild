@@ -1,0 +1,383 @@
+{
+  "scope": "New descriptor preprocessing, response target truncation, regression, output scaling and control network refitted per outer fold. Teacher, outcome/control definitions, raw graph features and correction frozen.",
+  "feature_change": "Reconstruct rank-64 predictions in 210 coefficient axes to avoid fold-SVD alignment leakage. Both reconstructed in-sample and OOF baselines use these 210 descriptors; not exact Family64 parity.",
+  "control_training": "Outer-fold in-sample descriptor training; held query labels excluded from the entire feature chain. Not inner-cross-fitted control training.",
+  "source": {
+    "path": "/home/machina/rico-controlstate-stopping-experiment/three_tests_inputs_20260926/raw.npz",
+    "sha256": "490ab786bf40cd877151c4b7be87faa67179303afb2c6335df51909cec705448",
+    "widths": {
+      "gene_family": 8810,
+      "ppi_spectral": 128,
+      "grn_ppr_src": 256,
+      "corum": 128
+    },
+    "sources": {
+      "/home/machina/rico/inputs/regenerated/priors/gene_family.npz": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz": "6fc3527edf5d81f2d054a8d72c6be886e3c4244a207c4dcc8158a29eecae7421",
+      "/home/machina/rico/inputs/regenerated/priors/corum.npz": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab"
+    },
+    "control_target_scope": "Frozen cluster definition; observed proportions averaged in exact control-state cell order",
+    "counts": [
+      5,
+      1965,
+      197151
+    ]
+  },
+  "contexts": [
+    {
+      "fold": -1,
+      "train_rows": 1427,
+      "held_rows": 1427,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1427,
+          "width": 8810,
+          "std_floor": 0.0005131022551631607
+        },
+        "ppi_spectral": {
+          "training_rows": 1427,
+          "width": 128,
+          "std_floor": 0.028731934179772593
+        },
+        "grn_ppr_src": {
+          "training_rows": 1427,
+          "width": 256,
+          "std_floor": 4.724347363605865e-05
+        },
+        "corum": {
+          "training_rows": 1427,
+          "width": 128,
+          "std_floor": 0.00037479675042913587
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1427,
+          "training_singular_values": [
+            48.6447607917616,
+            41.15286015704425,
+            30.607699912679955,
+            25.526796799024677,
+            21.41268310182841
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.30454492568969727,
+        "training_rows": 1427
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.02811581641435623,
+          "coefficient_correlation": 0.5459607839584351,
+          "control_KL": 0.2780272960662842,
+          "descriptor_RMS": 1.0
+        },
+        "validation": {
+          "coefficient_MSE": 0.02811581641435623,
+          "coefficient_correlation": 0.5459607839584351,
+          "control_KL": 0.2780272960662842,
+          "descriptor_RMS": 1.0
+        }
+      },
+      "seconds": 1.1713948470060132
+    },
+    {
+      "fold": 0,
+      "train_rows": 1141,
+      "held_rows": 286,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1141,
+          "width": 8810,
+          "std_floor": 0.0005110905397082566
+        },
+        "ppi_spectral": {
+          "training_rows": 1141,
+          "width": 128,
+          "std_floor": 0.02877486728708952
+        },
+        "grn_ppr_src": {
+          "training_rows": 1141,
+          "width": 256,
+          "std_floor": 4.745433324066647e-05
+        },
+        "corum": {
+          "training_rows": 1141,
+          "width": 128,
+          "std_floor": 0.00036880501077777325
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1141,
+          "training_singular_values": [
+            43.935465459017706,
+            36.5857923209097,
+            27.71514770045937,
+            22.435406964198513,
+            19.5528665338713
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.2884807884693146,
+        "training_rows": 1141
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.029666539281606674,
+          "coefficient_correlation": 0.5339933037757874,
+          "control_KL": 0.2570759654045105,
+          "descriptor_RMS": 0.9999999403953552
+        },
+        "validation": {
+          "coefficient_MSE": 0.029235757887363434,
+          "coefficient_correlation": 0.4737396836280823,
+          "control_KL": 0.5394585728645325,
+          "descriptor_RMS": 0.5448641777038574
+        }
+      },
+      "seconds": 1.0381130130044767
+    },
+    {
+      "fold": 1,
+      "train_rows": 1141,
+      "held_rows": 286,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1141,
+          "width": 8810,
+          "std_floor": 0.0005145825231319407
+        },
+        "ppi_spectral": {
+          "training_rows": 1141,
+          "width": 128,
+          "std_floor": 0.028881050414375754
+        },
+        "grn_ppr_src": {
+          "training_rows": 1141,
+          "width": 256,
+          "std_floor": 4.7555965613276805e-05
+        },
+        "corum": {
+          "training_rows": 1141,
+          "width": 128,
+          "std_floor": 0.000379755723808822
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1141,
+          "training_singular_values": [
+            43.022758580125334,
+            36.9007201007454,
+            27.63482036337481,
+            23.273896000366058,
+            19.643845267879428
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.2877976596355438,
+        "training_rows": 1141
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.02895784191787243,
+          "coefficient_correlation": 0.5351274609565735,
+          "control_KL": 0.2568310797214508,
+          "descriptor_RMS": 0.9999999403953552
+        },
+        "validation": {
+          "coefficient_MSE": 0.0317237451672554,
+          "coefficient_correlation": 0.4898354113101959,
+          "control_KL": 0.5492470264434814,
+          "descriptor_RMS": 0.6634897589683533
+        }
+      },
+      "seconds": 1.0418452919984702
+    },
+    {
+      "fold": 2,
+      "train_rows": 1142,
+      "held_rows": 285,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1142,
+          "width": 8810,
+          "std_floor": 0.0005178065139469851
+        },
+        "ppi_spectral": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.029529290129547876
+        },
+        "grn_ppr_src": {
+          "training_rows": 1142,
+          "width": 256,
+          "std_floor": 4.7105120879480515e-05
+        },
+        "corum": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.000389347356837403
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1142,
+          "training_singular_values": [
+            41.91223873400408,
+            37.36072998794832,
+            27.493879968625873,
+            23.472054263028056,
+            19.658647823987994
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.2870533764362335,
+        "training_rows": 1142
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.029324304312467575,
+          "coefficient_correlation": 0.5361351370811462,
+          "control_KL": 0.2561902105808258,
+          "descriptor_RMS": 1.0
+        },
+        "validation": {
+          "coefficient_MSE": 0.031391650438308716,
+          "coefficient_correlation": 0.4818854033946991,
+          "control_KL": 0.5090298056602478,
+          "descriptor_RMS": 0.7224064469337463
+        }
+      },
+      "seconds": 1.0358680150020518
+    },
+    {
+      "fold": 3,
+      "train_rows": 1142,
+      "held_rows": 285,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1142,
+          "width": 8810,
+          "std_floor": 0.0005091626775565832
+        },
+        "ppi_spectral": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.027818562204083117
+        },
+        "grn_ppr_src": {
+          "training_rows": 1142,
+          "width": 256,
+          "std_floor": 4.6757884739260064e-05
+        },
+        "corum": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.00035926362433906837
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1142,
+          "training_singular_values": [
+            43.84401926789591,
+            36.82745993426354,
+            27.116783214296348,
+            22.021843586539738,
+            18.893848967618947
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.2817362844944,
+        "training_rows": 1142
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.028724730014801025,
+          "coefficient_correlation": 0.5359208583831787,
+          "control_KL": 0.2514156103134155,
+          "descriptor_RMS": 1.0
+        },
+        "validation": {
+          "coefficient_MSE": 0.03322789818048477,
+          "coefficient_correlation": 0.4668853282928467,
+          "control_KL": 0.5917482972145081,
+          "descriptor_RMS": 0.6519548892974854
+        }
+      },
+      "seconds": 1.039231064998603
+    },
+    {
+      "fold": 4,
+      "train_rows": 1142,
+      "held_rows": 285,
+      "normalization": {
+        "gene_family": {
+          "training_rows": 1142,
+          "width": 8810,
+          "std_floor": 0.0005125866338062773
+        },
+        "ppi_spectral": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.028618401602359258
+        },
+        "grn_ppr_src": {
+          "training_rows": 1142,
+          "width": 256,
+          "std_floor": 4.731597040819633e-05
+        },
+        "corum": {
+          "training_rows": 1142,
+          "width": 128,
+          "std_floor": 0.0003759616124878011
+        },
+        "target_projection": {
+          "rank": 64,
+          "coordinate_output": 210,
+          "fit_rows": 1142,
+          "training_singular_values": [
+            44.94530711129168,
+            36.521866921994594,
+            27.07172064390307,
+            23.064138957390533,
+            18.195231088190756
+          ]
+        }
+      },
+      "control": {
+        "epochs": 400,
+        "last_training_KL": 0.28074902296066284,
+        "training_rows": 1142
+      },
+      "errors": {
+        "train": {
+          "coefficient_MSE": 0.028042778372764587,
+          "coefficient_correlation": 0.5338416695594788,
+          "control_KL": 0.25033292174339294,
+          "descriptor_RMS": 1.0
+        },
+        "validation": {
+          "coefficient_MSE": 0.036365557461977005,
+          "coefficient_correlation": 0.47535037994384766,
+          "control_KL": 0.5743312239646912,
+          "descriptor_RMS": 0.6544697880744934
+        }
+      },
+      "seconds": 1.033938890999707
+    }
+  ]
+}

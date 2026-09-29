@@ -1,0 +1,346 @@
+name: End-to-End Control PPI GNN
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/end-to-end-control-ppi-gnn.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Train end-to-end Control64 to PPI-GNN to Response64
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          FOLDS=5
+          MAX_EPOCHS=400
+          PPI_K=4
+          PPI_POWER=.35
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          REPRO=EXP/"reproduce_0577363_historical_ppi_hold"
+          OUT=EXP/"end_to_end_control_ppi_gnn"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          frozen_encoder=REPRO/"checkpoints_rep0"/"epoch-150.pt"
+
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,frozen_encoder):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""): h.update(c)
+              return h.hexdigest()
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True)
+              bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          feat,labels=frozen_descriptor_blocks(desc)
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          truth,_,_,_=load_global_control_scoring_truth(scoring,meta)
+
+          control={s:np.asarray(feat[s][:,:64],dtype=np.float32) for s in ("fit","tune","hold")}
+          response_true={s:np.asarray(feat[s][:,64:128],dtype=np.float32) for s in ("fit","tune")}
+          family_block={s:np.asarray(feat[s][:,128:192],dtype=np.float32) for s in ("fit","tune","hold")}
+
+          with np.load(family,allow_pickle=False) as z:
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+          n=len(catalog.genes)
+
+          pi=np.empty((n,PPI_K),dtype=np.int64)
+          pw=np.empty((n,PPI_K),dtype=np.float32)
+          allrows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=PPI_K-1,axis=1)[:,:PPI_K]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**PPI_POWER
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              pi[st:en]=ii
+              pw[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(pi,device=device)
+          tpw=torch.as_tensor(pw,device=device)
+          fit_nodes=torch.as_tensor(idx["fit"],device=device)
+          tune_nodes=torch.as_tensor(idx["tune"],device=device)
+          hold_nodes=torch.as_tensor(idx["hold"],device=device)
+
+          control_all=np.zeros((n,64),dtype=np.float32)
+          for s in ("fit","tune","hold"):
+              control_all[idx[s]]=control[s]
+          xall=torch.as_tensor(control_all,device=device)
+
+          class EndToEndPPIGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.node=nn.Sequential(
+                      nn.Linear(64,128),
+                      nn.GELU(),
+                  )
+                  self.readout=nn.Sequential(
+                      nn.Linear(256,128),
+                      nn.GELU(),
+                      nn.Linear(128,64),
+                  )
+              def forward(self,x):
+                  z=self.node(x)
+                  m=(tpw[:,:,None]*z[tpi]).sum(1)
+                  return self.readout(torch.cat([z,m],dim=1))
+
+          def response_loss(pred,target):
+              mse=F.mse_loss(pred,target)
+              pa=pred-pred.mean(1,keepdim=True)
+              ta=target-target.mean(1,keepdim=True)
+              corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+              return mse+.05*(1-corr.mean())
+
+          yfit=torch.as_tensor(response_true["fit"],device=device)
+          ytune=torch.as_tensor(response_true["tune"],device=device)
+
+          # 1) Train on all FIT, use TUNE only to select training duration/checkpoint.
+          torch.manual_seed(SEED);np.random.seed(SEED)
+          final_model=EndToEndPPIGNN().to(device)
+          opt=torch.optim.AdamW(final_model.parameters(),lr=2e-3,weight_decay=1e-4)
+          best_state=None
+          best_epoch=None
+          best_tune=float("inf")
+          history=[]
+          for ep in range(1,MAX_EPOCHS+1):
+              final_model.train()
+              out=final_model(xall)
+              loss=response_loss(out[fit_nodes],yfit)
+              opt.zero_grad();loss.backward()
+              torch.nn.utils.clip_grad_norm_(final_model.parameters(),5.0)
+              opt.step()
+
+              if ep==1 or ep%10==0:
+                  final_model.eval()
+                  with torch.no_grad():
+                      out=final_model(xall)
+                      tl=response_loss(out[tune_nodes],ytune)
+                      tc=rowcorr(
+                          out[tune_nodes].detach().cpu().numpy(),
+                          response_true["tune"],
+                      )
+                  value=float(tl.cpu())
+                  history.append({"epoch":ep,"tune_loss":value,"tune_rowcorr":tc})
+                  if value<best_tune:
+                      best_tune=value
+                      best_epoch=ep
+                      best_state={k:v.detach().cpu().clone() for k,v in final_model.state_dict().items()}
+
+          if best_state is None: raise RuntimeError("no GNN checkpoint selected")
+          final_model.load_state_dict(best_state)
+          final_model.eval()
+          with torch.no_grad():
+              out=final_model(xall)
+              pred_tune=out[tune_nodes].cpu().numpy().astype(np.float32)
+              pred_hold=out[hold_nodes].cpu().numpy().astype(np.float32)
+
+          final_path=OUT/"end_to_end_ppi_gnn.pt"
+          torch.save({
+              "state_dict":best_state,
+              "selected_epoch":best_epoch,
+              "ppi_k":PPI_K,
+              "ppi_power":PPI_POWER,
+              "architecture":"64->128; PPI aggregate; [128,128]->128->64",
+          },final_path)
+
+          # 2) Cross-fit FIT response predictions using the TUNE-selected duration.
+          nfit=len(idx["fit"])
+          fit_rows=np.arange(nfit)
+          perm=np.random.default_rng(SEED).permutation(nfit)
+          fold_id=np.empty(nfit,dtype=np.int64)
+          for fold,part in enumerate(np.array_split(perm,FOLDS)):
+              fold_id[part]=fold
+          oof=np.empty_like(response_true["fit"])
+
+          for fold in range(FOLDS):
+              tr=fit_rows[fold_id!=fold]
+              va=fit_rows[fold_id==fold]
+              torch.manual_seed(SEED+fold+1);np.random.seed(SEED+fold+1)
+              m=EndToEndPPIGNN().to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-4)
+              tr_t=torch.as_tensor(tr,device=device)
+              target=torch.as_tensor(response_true["fit"][tr],device=device)
+              for _ in range(best_epoch):
+                  m.train()
+                  out=m(xall)
+                  loss=response_loss(out[fit_nodes[tr_t]],target)
+                  opt.zero_grad();loss.backward()
+                  torch.nn.utils.clip_grad_norm_(m.parameters(),5.0)
+                  opt.step()
+              m.eval()
+              with torch.no_grad():
+                  out=m(xall)
+                  va_t=torch.as_tensor(va,device=device)
+                  oof[va]=out[fit_nodes[va_t]].cpu().numpy().astype(np.float32)
+              del m;torch.cuda.empty_cache()
+
+          diagnostics={
+              "selected_epoch":best_epoch,
+              "selected_tune_loss":best_tune,
+              "tune_rowcorr":rowcorr(pred_tune,response_true["tune"]),
+              "tune_rmse":float(np.sqrt(np.mean((pred_tune-response_true["tune"])**2))),
+              "oof_fit_rowcorr":rowcorr(oof,response_true["fit"]),
+              "oof_fit_rmse":float(np.sqrt(np.mean((oof-response_true["fit"])**2))),
+          }
+          print("E2E_PPI_GNN_DIAGNOSTICS",json.dumps(diagnostics,sort_keys=True),flush=True)
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          infer_cfg=spec.infer.model_copy(update={"device":"cuda","topk":600})
+
+          # A) Isolate response-estimator substitution under the existing frozen encoder.
+          frozen_features={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+          frozen_features["hold"][:,64:128]=pred_hold
+          frozen_arrays=arrays0.__class__(
+              feature=frozen_features,
+              coefficient=arrays0.coefficient,
+              matched_delta=arrays0.matched_delta,
+              gene_shift=arrays0.gene_shift,
+              perturbations=arrays0.perturbations,
+              genes=arrays0.genes,
+              response_decoder=arrays0.response_decoder,
+              bundle_digest=arrays0.bundle_digest,
+              response_target_bundle_id=arrays0.response_target_bundle_id,
+              source_digests=arrays0.source_digests,
+          )
+          payload=torch.load(frozen_encoder,map_location="cpu",weights_only=False)
+          frozen=HopfieldEncoder(frozen_arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          frozen.load_state_dict(payload["state_dict"]);frozen.to(device).eval()
+          configure_reproducible_torch(SEED,device)
+          pred,_,_=predict_raw_gene_readout(frozen,frozen_arrays,infer_cfg,device=device)
+          substitution_hold=float(pearson_delta(pred["hold"],truth))
+
+          # B) Deployment-faithful query: OOF FIT, all-FIT model for TUNE/HOLD.
+          dpath=OUT/"deployment_faithful_descriptor.npz"
+          np.savez_compressed(
+              dpath,
+              feature_fit=np.concatenate([control["fit"],oof,family_block["fit"]],axis=1).astype(np.float32),
+              feature_tune=np.concatenate([control["tune"],pred_tune,family_block["tune"]],axis=1).astype(np.float32),
+              feature_hold_proxy=np.concatenate([control["hold"],pred_hold,family_block["hold"]],axis=1).astype(np.float32),
+              perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+          )
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=dpath,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          train_cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+          configure_reproducible_torch(SEED,torch.device("cpu"))
+          enc=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+          ck=OUT/"encoder_ckpts"
+          enc,hist,_,_,_=train_v1938_encoder(
+              enc,arrays,train_cfg,device=device,record_score=rec,checkpoint_directory=ck
+          )
+          selected=int(max(hist,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"])["epoch"])
+
+          rows=[]
+          for ep in sorted(set([40,90,150,180,selected])):
+              cp=ck/f"epoch-{ep:03d}.pt"
+              if not cp.exists(): continue
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              mm=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+              mm.load_state_dict(payload["state_dict"]);mm.to(device).eval()
+              configure_reproducible_torch(SEED,device)
+              pp,_,_=predict_raw_gene_readout(mm,arrays,infer_cfg,device=device)
+              rows.append({"epoch":ep,"hold_pd":float(pearson_delta(pp["hold"],truth))})
+
+          e150=next(r for r in rows if r["epoch"]==150)
+          sel=next(r for r in rows if r["epoch"]==selected)
+
+          summary={
+              "reference_knn_learned_ppi":0.5785236425543068,
+              "prior_control_seed_old_ppi":0.5771725941803979,
+              "gnn_diagnostics":diagnostics,
+              "substitution_only_frozen_encoder_hold_pd":substitution_hold,
+              "deployment_faithful_epoch150_hold_pd":e150["hold_pd"],
+              "deployment_faithful_monitor_selected_epoch":selected,
+              "deployment_faithful_monitor_selected_hold_pd":sel["hold_pd"],
+              "deployment_faithful_epoch_rows":rows,
+              "delta_substitution_vs_reference":substitution_hold-0.5785236425543068,
+              "delta_clean150_vs_reference":e150["hold_pd"]-0.5785236425543068,
+              "gnn_sha256":sha256(final_path),
+              "source_commit":"${{ github.sha }}",
+              "note":"Single end-to-end Control64->128 node encoder + PPI aggregation + [node,message]->128->Response64 model. No KNN response retrieval and no inherited residual GNN rule. GNN training uses FIT response labels only; TUNE selects epoch. Hopfield clean run uses 5-fold OOF FIT GNN predictions."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("E2E_PPI_GNN_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/end_to_end_control_ppi_gnn/summary.json 2>/dev/null || true

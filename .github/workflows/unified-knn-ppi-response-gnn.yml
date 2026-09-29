@@ -1,0 +1,289 @@
+name: Unified KNN PPI Response GNN
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/unified-knn-ppi-response-gnn.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unify:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Train unified KNN PPI response models
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          torch.manual_seed(SEED); np.random.seed(SEED)
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          REPRO=EXP/"reproduce_0577363_historical_ppi_hold"
+          OUT=EXP/"unified_knn_ppi_response_gnn"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          ckpt=REPRO/"checkpoints_rep0"/"epoch-150.pt"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,ckpt):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          feat,_=frozen_descriptor_blocks(desc)
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          with np.load(family,allow_pickle=False) as z:
+              fam={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+
+          fit_svd=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+          artifact_hold=np.asarray(feat["hold"][:,64:128],dtype=np.float32)
+
+          # ---------------------------------------------------------------
+          # KNN relation: exact Family64 FIT-standardized cosine KNN.
+          # ---------------------------------------------------------------
+          fm=fam["fit"].mean(0,keepdims=True)
+          fs=np.maximum(fam["fit"].std(0,keepdims=True),1e-6)
+          fz={s:((fam[s]-fm)/fs).astype(np.float32) for s in fam}
+          fN=fz["fit"]/np.maximum(np.linalg.norm(fz["fit"],axis=1,keepdims=True),1e-8)
+
+          def knn_seed(query, *, leave_self=False):
+              q=query/np.maximum(np.linalg.norm(query,axis=1,keepdims=True),1e-8)
+              sim=q@fN.T
+              if leave_self:
+                  np.fill_diagonal(sim,-np.inf)
+              kk=min(16,sim.shape[1]-(1 if leave_self else 0))
+              ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+              sv=np.take_along_axis(sim,ni,axis=1)
+              lg=sv/0.18;lg-=lg.max(1,keepdims=True)
+              ww=np.exp(lg);ww/=ww.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",ww,fit_svd[ni]).astype(np.float32)
+
+          fit_knn=knn_seed(fz["fit"],leave_self=True)
+          tune_knn=knn_seed(fz["tune"])
+          hold_knn=knn_seed(fz["hold"])
+
+          def rowcorr(a,b):
+              a=a-a.mean(1,keepdims=True);b=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(a*b,1)/np.maximum(np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1),1e-8)))
+
+          parity={
+              "artifact_vs_direct_knn_rmse":float(np.sqrt(np.mean((artifact_hold-hold_knn)**2))),
+              "artifact_vs_direct_knn_rowcorr":rowcorr(artifact_hold,hold_knn),
+          }
+          print("UNIFIED_KNN_PARITY",json.dumps(parity,sort_keys=True),flush=True)
+
+          # ---------------------------------------------------------------
+          # PPI relation fixed to the proven graph: k=4, power=.35.
+          # ---------------------------------------------------------------
+          k=4;power=0.35;n=pnorm.shape[0]
+          ppi_idx=np.empty((n,k),dtype=np.int64);ppi_w=np.empty((n,k),dtype=np.float32)
+          allrows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              ppi_idx[st:en]=ii;ppi_w[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(ppi_idx,device=device)
+          tpw=torch.as_tensor(ppi_w,device=device)
+          split_fit=torch.as_tensor(idx["fit"],device=device)
+          true_fit=torch.as_tensor(fit_svd,device=device)
+          fit_knn_t=torch.as_tensor(fit_knn,device=device)
+
+          def deployment_seed():
+              base=np.zeros((n,64),dtype=np.float32)
+              base[idx["fit"]]=fit_svd
+              base[idx["tune"]]=tune_knn
+              base[idx["hold"]]=hold_knn
+              return torch.as_tensor(base,device=device)
+
+          class SequentialUnified(nn.Module):
+              # Same learned PPI operator as the 0.578105 model, but KNN seed
+              # is computed inside this response module rather than supplied
+              # by an external descriptor artifact.
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp,steps=2):
+                  state=seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      pm=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(pm-seed))
+                  return state
+
+          class JointRelational(nn.Module):
+              # KNN and PPI are explicit edge relations in the same layer.
+              # Identity initialization recovers (1-a)*KNN + a*PPI.
+              def __init__(self):
+                  super().__init__()
+                  self.knn=nn.Linear(64,64,bias=False)
+                  self.ppi=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.knn.weight);nn.init.eye_(self.ppi.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,knn_seed,clamp,steps=2):
+                  state=knn_seed
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      pm=(tpw[:,:,None]*state[tpi]).sum(1)
+                      cand=(1-a)*self.knn(knn_seed)+a*self.ppi(pm)
+                      state=torch.where(clamp[:,None],knn_seed,cand)
+                  return state
+
+          def train(model_cls):
+              torch.manual_seed(SEED);np.random.seed(SEED)
+              m=model_cls().to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-4)
+              rng=np.random.default_rng(SEED)
+              dep=deployment_seed()
+              for ep in range(300):
+                  masked_np=rng.choice(len(idx["fit"]),size=max(64,len(idx["fit"])//5),replace=False)
+                  masked=torch.as_tensor(masked_np,device=device)
+                  seed=dep.clone()
+                  seed[split_fit[masked]]=fit_knn_t[masked]
+                  clamp=torch.zeros(n,dtype=torch.bool,device=device)
+                  clamp[split_fit]=True;clamp[split_fit[masked]]=False
+                  out=m(seed,clamp,steps=2)
+                  pred=out[split_fit[masked]]
+                  target=true_fit[masked]
+                  mse=F.mse_loss(pred,target)
+                  pa=pred-pred.mean(1,keepdim=True);ta=target-target.mean(1,keepdim=True)
+                  corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+                  loss=mse+.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
+              m.eval()
+              with torch.no_grad():
+                  clamp=torch.zeros(n,dtype=torch.bool,device=device);clamp[split_fit]=True
+                  out=m(dep,clamp,steps=2)
+                  hb=out[torch.as_tensor(idx["hold"],device=device)].cpu().numpy()
+                  a=float(torch.sigmoid(m.alpha_logit).cpu())
+              return m,hb,a
+
+          # Frozen downstream model.
+          con=HopfieldConstructionConfig()
+          payload=torch.load(ckpt,map_location="cpu",weights_only=False)
+          enc=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          enc.load_state_dict(payload["state_dict"]);enc.to(device).eval()
+          cfg=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"].infer.model_copy(update={"device":"cuda","topk":600})
+
+          def downstream(block):
+              f={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+              f["hold"][:,64:128]=block
+              arr=replace(arrays0,feature=f)
+              configure_reproducible_torch(SEED,device)
+              p,_,_=predict_raw_gene_readout(enc,arr,cfg,device=device)
+              return float(pearson_delta(p["hold"],truth_hold))
+
+          # Also score fixed historical PPI using direct in-module KNN seed.
+          seed=deployment_seed()
+          clamp=torch.zeros(n,dtype=torch.bool,device=device);clamp[split_fit]=True
+          state=seed.clone()
+          for _ in range(1):
+              pm=(tpw[:,:,None]*state[tpi]).sum(1)
+              state=torch.where(clamp[:,None],seed,(1-.38)*seed+.38*pm)
+          fixed_direct=state[torch.as_tensor(idx["hold"],device=device)].cpu().numpy()
+          fixed_score=downstream(fixed_direct)
+          print("UNIFIED_FIXED_DIRECT",json.dumps({"hold_pd":fixed_score},sort_keys=True),flush=True)
+
+          results={}
+          for name,cls in (("sequential",SequentialUnified),("joint_relational",JointRelational)):
+              m,hb,a=train(cls)
+              path=OUT/f"{name}.pt"
+              torch.save({"state_dict":m.state_dict(),"name":name,"k":4,"power":.35,"steps":2},path)
+              s1=downstream(hb);s2=downstream(hb)
+              if s1!=s2:raise RuntimeError(f"{name} replay mismatch")
+              results[name]={"hold_pd":s1,"hold_replay_pd":s2,"alpha":a,"sha256":sha256(path)}
+              print("UNIFIED_MODEL_ROW",json.dumps({"name":name,**results[name]},sort_keys=True),flush=True)
+
+          summary={
+              "reference_existing_gnn":0.578105063449243,
+              "knn_parity":parity,
+              "fixed_direct_knn_ppi_hold_pd":fixed_score,
+              "results":results,
+              "best":max(([k,v["hold_pd"]] for k,v in results.items()),key=lambda x:x[1]),
+              "checkpoint_sha256":sha256(ckpt),
+              "source_commit":"${{ github.sha }}",
+              "note":"Unified response module computes Family64 KNN message internally and combines it with PPI message passing; downstream encoder/inference frozen.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("UNIFIED_RESPONSE_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/unified_knn_ppi_response_gnn/summary.json 2>/dev/null || true

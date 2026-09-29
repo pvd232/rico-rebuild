@@ -1,0 +1,151 @@
+name: Raw-Prior FIT-Only Recovery Sweep
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/raw-prior-fit-only-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Sweep raw static priors with FIT-only dual predictors
+        shell: bash
+        env:
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json
+          from pathlib import Path
+          import numpy as np
+
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"raw_prior_fit_only_recovery"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          catalog=load_gene_catalog(PROD/"inputs/regenerated/gene_catalog.json")
+          prior_paths={
+              "gene_family":PROD/"inputs/regenerated/priors/gene_family.npz",
+              "protein_domains":PROD/"inputs/regenerated/priors/protein_domains.npz",
+              "subcellular":PROD/"inputs/regenerated/priors/subcellular.npz",
+              "corum":PROD/"inputs/regenerated/priors/corum.npz",
+              "pathway_hallmark":PROD/"inputs/regenerated/priors/pathway_hallmark.npz",
+              "ppi_spectral":PROD/"inputs/regenerated/priors/ppi_spectral.npz",
+          }
+          graph_dir=Path("/home/machina/rico-fullstack-controlstate-ablation/correct_0580_shared")
+          prior_paths.update({
+              "grn_ppr_src":graph_dir/"grn_ppr_src.npz",
+              "grn_ppr_snk":graph_dir/"grn_ppr_snk.npz",
+              "grn_ripple":graph_dir/"grn_ripple.npz",
+          })
+          blocks={k:load_prior_build(v,catalog=catalog).matrix.astype(np.float32) for k,v in prior_paths.items()}
+
+          with np.load(ROOT/"family64.npz",allow_pickle=False) as z:
+              ids={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+          row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={k:np.asarray([row[x] for x in v],dtype=np.int64) for k,v in ids.items()}
+
+          # Standardize each prior on FIT separately, then concatenate.
+          split_parts={k:[] for k in idx}
+          source_ranges={}
+          cursor=0
+          for name,M in blocks.items():
+              mf=M[idx["fit"]]
+              mean=mf.mean(0,keepdims=True)
+              std=np.maximum(mf.std(0,keepdims=True),1e-6)
+              for split in idx:
+                  split_parts[split].append(((M[idx[split]]-mean)/std).astype(np.float32))
+              source_ranges[name]=(cursor,cursor+M.shape[1]);cursor+=M.shape[1]
+          X={k:np.concatenate(v,axis=1).astype(np.float32) for k,v in split_parts.items()}
+          print("RAW_PRIOR_WIDTH",X["fit"].shape[1],json.dumps(source_ranges,sort_keys=True),flush=True)
+
+          with np.load(ROOT/"response_target_bundle.npz",allow_pickle=False) as z:
+              Cfit=np.asarray(z["control_coefficients_fit"],dtype=np.float32)
+              Ctune=np.asarray(z["control_coefficients_tune"],dtype=np.float32)
+              Rfit=np.asarray(z["coefficient_targets_fit"],dtype=np.float32)
+              Rtune=np.asarray(z["coefficient_targets_tune"],dtype=np.float32)
+          _,_,vh=np.linalg.svd(Cfit.astype(np.float64),full_matrices=False)
+          V=vh[:64].T.astype(np.float32)
+          Yfit=Cfit@V;Ytune=Ctune@V
+          ym=Yfit.mean(0,keepdims=True);ys=np.maximum(Yfit.std(0,keepdims=True),1e-6)
+          Yfit=(Yfit-ym)/ys;Ytune=(Ytune-ym)/ys
+
+          def rc(a,b):
+              a=a-a.mean(1,keepdims=True);b=b-b.mean(1,keepdims=True)
+              return np.sum(a*b,1)/np.maximum(np.linalg.norm(a,axis=1)*np.linalg.norm(b,axis=1),1e-8)
+
+          # Build row-space kernels without fitting anything on TUNE.
+          kernels={}
+          # All sources linear.
+          scale=max(X["fit"].shape[1],1)
+          kernels["all_linear"]={
+              "ff":X["fit"]@X["fit"].T/scale,
+              "tf":X["tune"]@X["fit"].T/scale,
+              "hf":X["hold"]@X["fit"].T/scale,
+          }
+          # Source-balanced kernel: each source contributes equally irrespective of width.
+          Kff=np.zeros((X["fit"].shape[0],X["fit"].shape[0]),dtype=np.float32)
+          Ktf=np.zeros((X["tune"].shape[0],X["fit"].shape[0]),dtype=np.float32)
+          Khf=np.zeros((X["hold"].shape[0],X["fit"].shape[0]),dtype=np.float32)
+          for name,(lo,hi) in source_ranges.items():
+              w=max(hi-lo,1)
+              Kff += X["fit"][:,lo:hi]@X["fit"][:,lo:hi].T/w
+              Ktf += X["tune"][:,lo:hi]@X["fit"][:,lo:hi].T/w
+              Khf += X["hold"][:,lo:hi]@X["fit"][:,lo:hi].T/w
+          Kff/=len(source_ranges);Ktf/=len(source_ranges);Khf/=len(source_ranges)
+          kernels["source_balanced"]={"ff":Kff,"tf":Ktf,"hf":Khf}
+
+          rows=[];preds={}
+          for kname,K in kernels.items():
+              eigval,eigvec=np.linalg.eigh((K["ff"]+K["ff"].T)*.5)
+              for lam in (1e-4,1e-3,1e-2,.1,1,10,100,1e3,1e4):
+                  inv=eigvec@np.diag(1/np.maximum(eigval+lam,1e-8))@eigvec.T
+                  alpha=inv@Yfit
+                  tp=K["tf"]@alpha;hp=K["hf"]@alpha
+                  rowm={"kernel":kname,"lambda":lam,"target":"svd64","tune_rowcorr":float(rc(tp,Ytune).mean()),"tune_rmse":float(np.sqrt(np.mean((tp-Ytune)**2)))}
+                  rows.append(rowm);preds[(kname,lam,"svd64")]=(tp.astype(np.float32),hp.astype(np.float32))
+                  print("RAW_PRIOR_ROW",json.dumps(rowm,sort_keys=True),flush=True)
+
+                  # Coefficient target prediction in 210D.
+                  alpha_c=inv@Rfit
+                  tc=K["tf"]@alpha_c;hc=K["hf"]@alpha_c
+                  rowc={"kernel":kname,"lambda":lam,"target":"coeff210","tune_rowcorr":float(rc(tc,Rtune).mean()),"tune_rmse":float(np.sqrt(np.mean((tc-Rtune)**2)))}
+                  rows.append(rowc);preds[(kname,lam,"coeff210")]=(tc.astype(np.float32),hc.astype(np.float32))
+                  print("RAW_PRIOR_ROW",json.dumps(rowc,sort_keys=True),flush=True)
+
+          summary={
+              "raw_width":int(X["fit"].shape[1]),
+              "best_svd":max([r for r in rows if r["target"]=="svd64"],key=lambda r:r["tune_rowcorr"]),
+              "best_coeff":max([r for r in rows if r["target"]=="coeff210"],key=lambda r:r["tune_rowcorr"]),
+              "top_svd":sorted([r for r in rows if r["target"]=="svd64"],key=lambda r:r["tune_rowcorr"],reverse=True)[:10],
+              "top_coeff":sorted([r for r in rows if r["target"]=="coeff210"],key=lambda r:r["tune_rowcorr"],reverse=True)[:10],
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("RAW_PRIOR_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/raw_prior_fit_only_recovery/summary.json 2>/dev/null || true

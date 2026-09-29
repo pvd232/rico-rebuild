@@ -1,0 +1,399 @@
+name: Historical-Semantics Strict FIT Recovery
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/historical-semantics-strict-fit-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Restore historical 0.581 semantics under strict FIT-only rules
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+          import torch.nn.functional as F
+
+          from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
+          from rico.eval.metrics import pearson_delta
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"historical_semantics_strict_fit_recovery"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          targets_path=ROOT/"response_target_bundle.npz"
+          targets_meta=ROOT/"response_target_bundle.json"
+          family_path=ROOT/"family64.npz"
+          ctrl_path=ROOT/"ctrl19_holdout.npz"
+          base_desc_path=ROOT/"cluster64.npz"
+          scoring_path=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+
+          for p in (targets_path,targets_meta,family_path,ctrl_path,base_desc_path,scoring_path,catalog_path,ppi_path):
+              if not p.exists():
+                  raise FileNotFoundError(p)
+
+          with np.load(targets_path,allow_pickle=False) as z:
+              coeff_fit=np.asarray(z["coefficient_targets_fit"],dtype=np.float32)
+              coeff_tune=np.asarray(z["coefficient_targets_tune"],dtype=np.float32)
+              ctrl_coeff_fit=np.asarray(z["control_coefficients_fit"],dtype=np.float32)
+              matched_fit=np.asarray(z["matched_delta_fit"],dtype=np.float32)
+              matched_tune=np.asarray(z["matched_delta_tune"],dtype=np.float32)
+              shift_fit=np.asarray(z["gene_shift_fit"],dtype=np.float32)
+              shift_hold=np.asarray(z["gene_shift_hold"],dtype=np.float32)
+              decoder=np.asarray(z["response_decoder"],dtype=np.float32)
+              perts={
+                  "fit":np.asarray(z["perts_fit"]).astype(str),
+                  "tune":np.asarray(z["perts_tune"]).astype(str),
+                  "hold":np.asarray(z["perts_hold"]).astype(str),
+              }
+          with np.load(scoring_path,allow_pickle=False) as z:
+              truth_tune=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          with np.load(ctrl_path,allow_pickle=False) as z:
+              ctrl={
+                  "fit":np.asarray(z["ctrl19_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["ctrl19_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["ctrl19_hold"],dtype=np.float32),
+              }
+          with np.load(base_desc_path,allow_pickle=False) as z:
+              base_feature={
+                  "fit":np.asarray(z["feature_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["feature_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["feature_hold_proxy"],dtype=np.float32),
+              }
+          with np.load(family_path,allow_pickle=False) as z:
+              family_raw={
+                  "fit":np.asarray(z["family64_fit"],dtype=np.float32),
+                  "tune":np.asarray(z["family64_tune"],dtype=np.float32),
+                  "hold":np.asarray(z["family64_hold_proxy"],dtype=np.float32),
+              }
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          meta=json.loads(targets_meta.read_text())
+          penalty=float(meta["hold_shift_ridge"]["selected_penalty"])
+
+          # Deployment-faithful TUNE shift: selected penalty is fixed, ridge fit is FIT only.
+          Xa=np.concatenate([ctrl["fit"],np.ones((ctrl["fit"].shape[0],1),dtype=np.float32)],1)
+          Xt=np.concatenate([ctrl["tune"],np.ones((ctrl["tune"].shape[0],1),dtype=np.float32)],1)
+          gram=Xa.T@Xa
+          reg=penalty*np.eye(gram.shape[0],dtype=np.float32); reg[-1,-1]=0.0
+          shift_w=np.linalg.solve(gram+reg,Xa.T@shift_fit)
+          shift_tune=(Xt@shift_w).astype(np.float32)
+
+          # ------------------------------------------------------------------
+          # Strict FIT-only response-SVD block, with historical KNN semantics.
+          # ------------------------------------------------------------------
+          # Fit the 64D control-coefficient SVD on FIT only.
+          _,_,vh=np.linalg.svd(ctrl_coeff_fit.astype(np.float64),full_matrices=False)
+          svd_basis=vh[:64].T.astype(np.float32)
+          svd_fit_raw=(ctrl_coeff_fit@svd_basis).astype(np.float32)
+
+          # Family64 KNN uses FIT-standardized family geometry.
+          fm=family_raw["fit"].mean(0,keepdims=True)
+          fs=np.maximum(family_raw["fit"].std(0,keepdims=True),1e-6)
+          famz={s:((family_raw[s]-fm)/fs).astype(np.float32) for s in family_raw}
+
+          def knn_svd(query,k=16,temp=0.18):
+              A=famz["fit"]/np.maximum(np.linalg.norm(famz["fit"],axis=1,keepdims=True),1e-8)
+              B=query/np.maximum(np.linalg.norm(query,axis=1,keepdims=True),1e-8)
+              sim=B@A.T
+              k=min(k,A.shape[0])
+              idx=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              sel=np.take_along_axis(sim,idx,axis=1)
+              logits=sel/float(temp); logits-=logits.max(1,keepdims=True)
+              w=np.exp(logits); w/=w.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",w,svd_fit_raw[idx]).astype(np.float32)
+
+          raw_svd={
+              "fit":svd_fit_raw,
+              "tune":knn_svd(famz["tune"]),
+              "hold":knn_svd(famz["hold"]),
+          }
+          sm=svd_fit_raw.mean(0,keepdims=True)
+          ss=np.maximum(svd_fit_raw.std(0,keepdims=True),1e-6)
+          std_svd={s:((raw_svd[s]-sm)/ss).astype(np.float32) for s in raw_svd}
+
+          # Keep strict FIT-only cluster/family blocks from the governed artifact;
+          # replace only SVD block for TUNE/HOLD deployment parity.
+          cluster={s:base_feature[s][:,:64].copy() for s in base_feature}
+          family={s:base_feature[s][:,128:192].copy() for s in base_feature}
+
+          # ------------------------------------------------------------------
+          # Exact historical PPI operator, except only FIT is clamped/known.
+          # ------------------------------------------------------------------
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          split_rows={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+
+          def ppi_neighbors(k,power):
+              n=pnorm.shape[0]
+              kk=min(k,n-1)
+              inds=np.empty((n,kk),dtype=np.int64)
+              weights=np.empty((n,kk),dtype=np.float32)
+              allrows=np.arange(n)
+              for start in range(0,n,512):
+                  end=min(start+512,n)
+                  sim=pnorm[start:end]@pnorm.T
+                  sim=np.maximum(sim,0.0)
+                  sim[np.arange(end-start),allrows[start:end]]=-np.inf
+                  ii=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+                  vv=np.take_along_axis(sim,ii,axis=1)
+                  order=np.argsort(-vv,axis=1)
+                  ii=np.take_along_axis(ii,order,axis=1)
+                  vv=np.take_along_axis(vv,order,axis=1)
+                  ww=np.power(np.maximum(vv,0.0),power)
+                  rs=ww.sum(1,keepdims=True)
+                  empty=rs[:,0]<=0
+                  if np.any(empty):
+                      ww[empty]=1.0/float(kk); rs=ww.sum(1,keepdims=True)
+                  ww/=rs
+                  inds[start:end]=ii; weights[start:end]=ww.astype(np.float32)
+              return inds,weights
+
+          def ppi_refine(std_blocks,k,alpha,power,steps):
+              n=len(catalog.genes)
+              initial=np.zeros((n,64),dtype=np.float32)
+              for s in ("fit","tune","hold"):
+                  initial[split_rows[s]]=std_blocks[s]
+              known=np.zeros(n,dtype=bool)
+              known[split_rows["fit"]]=True
+              state=initial.copy()
+              idx,w=ppi_neighbors(k,power)
+              for _ in range(steps):
+                  message=np.sum(w[:,:,None]*state[idx],axis=1)
+                  candidate=(1.0-alpha)*initial+alpha*message
+                  state=np.where(known[:,None],initial,candidate).astype(np.float32)
+              return {
+                  "fit":std_blocks["fit"],
+                  "tune":state[split_rows["tune"]].astype(np.float32),
+                  "hold":state[split_rows["hold"]].astype(np.float32),
+              }
+
+          # ------------------------------------------------------------------
+          # Historical encoder training semantics, restored literally.
+          # ------------------------------------------------------------------
+          device=torch.device("cuda")
+          seed=123457
+          hidden=384
+          latent=128
+          sim_temp=0.041
+          target_temp=0.043
+          target_topk=1600
+          pred_topk=1600
+          lr=0.0002
+          wd=0.001
+
+          cf=torch.as_tensor(coeff_fit,device=device)
+          mean=cf.mean(0,keepdim=True)
+          std=cf.std(0,correction=0,keepdim=True).clamp_min(1e-6)
+          target_key=F.normalize((cf-mean)/std,dim=1)
+          utility=target_key@target_key.T
+          utility.fill_diagonal_(-1e9)
+          selected=torch.topk(utility,k=min(target_topk,utility.shape[1]),dim=1)
+          masked=torch.full_like(utility,-1e9)
+          masked.scatter_(1,selected.indices,selected.values)
+          target_prob=torch.softmax(masked/target_temp,dim=1).detach()
+
+          def rowcorr_torch(a,b):
+              a=a-a.mean(1,keepdim=True); b=b-b.mean(1,keepdim=True)
+              den=a.norm(dim=1)*b.norm(dim=1)
+              return float(((a*b).sum(1)/den.clamp_min(1e-8)).mean().detach().cpu())
+
+          # Historical inference, including exact dual-space and prior-fusion ordering.
+          Dfit=torch.as_tensor(matched_fit,device=device)
+          decoder_t=torch.as_tensor(decoder,device=device)
+          coeff_fit_t=torch.as_tensor(coeff_fit,device=device)
+
+          def infer_split(model,fit_feature,query_feature,shift,topk):
+              mf=torch.as_tensor(fit_feature,device=device)
+              qf=torch.as_tensor(query_feature,device=device)
+              with torch.no_grad():
+                  me=model(mf); q=model(qf)
+                  sim=q@me.T
+                  sel=torch.topk(sim,k=min(int(topk),sim.shape[1]),dim=1)
+                  maxsim=sel.values.max(1,keepdim=True).values
+                  gate=torch.sigmoid(25.0*(0.70-maxsim))
+                  tau=0.050+(0.400-0.050)*gate
+                  w=torch.softmax(sel.values/tau,dim=1)
+                  dense=torch.zeros_like(sim); dense.scatter_(1,sel.indices,w)
+                  raw=dense@Dfit
+                  cp=dense@coeff_fit_t
+                  basis=cp@decoder_t.T
+                  mu=0.25+0.40*torch.sigmoid(0.50-maxsim)
+                  pred=(1.0-mu)*raw+mu*basis
+                  shift_t=torch.as_tensor(shift,device=device,dtype=pred.dtype)
+                  pred=pred+shift_t
+
+                  # Historical prior ridge uses descriptor columns 64:128.
+                  pf=mf[:,64:128]
+                  pq=qf[:,64:128]
+                  eye=torch.eye(pf.shape[1],device=device,dtype=pf.dtype)
+                  wr=torch.linalg.solve(pf.T@pf+50.0*eye,pf.T@coeff_fit_t)
+                  pp=(pq@wr)@decoder_t.T+shift_t
+                  ps=F.normalize(pq,dim=1)@F.normalize(pf,dim=1).T
+                  pmax=ps.max(1,keepdim=True).values
+                  blend=0.30*torch.sigmoid(0.45-pmax)
+                  pred=(1.0-blend)*pred+blend*pp
+              return pred.cpu().numpy().astype(np.float32)
+
+          def train_variant(feature):
+              configure_reproducible_torch(seed,device,fast_cuda=False)
+              model=HopfieldEncoder(192,hidden,latent).to(device)
+              xf=torch.as_tensor(feature["fit"],device=device)
+              xt=torch.as_tensor(feature["tune"],device=device)
+              opt=torch.optim.AdamW(model.parameters(),lr=lr,weight_decay=wd,fused=True)
+              states={}
+              hist=[]
+              for ep in range(1,91):
+                  model.train()
+                  emb=model(xf)
+                  logits=emb@emb.T/sim_temp
+                  logits.fill_diagonal_(-1e9)
+                  loss=F.kl_div(F.log_softmax(logits,dim=1),target_prob,reduction="batchmean")
+                  opt.zero_grad(set_to_none=True); loss.backward()
+                  torch.nn.utils.clip_grad_norm_(model.parameters(),5.0); opt.step()
+                  if ep==1 or ep%10==0 or ep==90:
+                      model.eval()
+                      with torch.no_grad():
+                          me=model(xf); tq=model(xt)
+                          sim=tq@me.T
+                          sel=torch.topk(sim,k=min(pred_topk,sim.shape[1]),dim=1)
+                          w=torch.softmax(sel.values/sim_temp,dim=1)
+                          dense=torch.zeros_like(sim); dense.scatter_(1,sel.indices,w)
+                          cp=dense@coeff_fit_t
+                          cc=rowcorr_torch(cp,torch.as_tensor(coeff_tune,device=device))
+                      state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+                      states[ep]=state
+                      hist.append({"epoch":ep,"loss":float(loss.detach().cpu()),"tune_coeff_corr":cc})
+              return model,states,hist
+
+          # Exact parity point plus a small legal neighborhood.
+          variants=[]
+          ppi_specs=[
+              ("none",4,0.0,0.35,1),
+              ("hist",4,0.38,0.35,1),
+              ("alpha20",4,0.20,0.35,1),
+              ("alpha55",4,0.55,0.35,1),
+              ("k8",8,0.38,0.35,1),
+          ]
+          scales=(0.4,0.6,0.8,1.0)
+          for pname,k,alpha,power,steps in ppi_specs:
+              refined=ppi_refine(std_svd,k,alpha,power,steps)
+              for scale in scales:
+                  feature={
+                      s:np.concatenate(
+                          [cluster[s],scale*refined[s],family[s]],axis=1
+                      ).astype(np.float32)
+                      for s in ("fit","tune","hold")
+                  }
+                  # Preserve the historical descriptor scales for cluster/family;
+                  # only the SVD scale is varied.
+                  variants.append((pname,k,alpha,power,steps,scale,feature))
+
+          candidate_rows=[]
+          exact_hold=None
+          trained={}
+          for vi,(pname,k,alpha,power,steps,scale,feature) in enumerate(variants):
+              model,states,hist=train_variant(feature)
+              trained[vi]=(feature,states,hist)
+
+              # Legal selection surface: fake-HOLD TUNE global PD.
+              for ep,state in states.items():
+                  model.load_state_dict(state); model.eval()
+                  for topk in (800,960,1200,1600):
+                      pt=infer_split(model,feature["fit"],feature["tune"],shift_tune,topk)
+                      tpd=float(pearson_delta(pt,truth_tune))
+                      candidate_rows.append({
+                          "variant_index":vi,"ppi":pname,"k":k,"alpha":alpha,
+                          "power":power,"steps":steps,"svd_scale":scale,
+                          "epoch":ep,"topk":topk,"tune_fake_hold_pd":tpd,
+                          "tune_coeff_corr":next(x["tune_coeff_corr"] for x in hist if x["epoch"]==ep),
+                      })
+
+              # Diagnostic exact historical-semantics point. Historical training
+              # restores the best TUNE-monitor checkpoint, not necessarily the final epoch.
+              if pname=="hist" and abs(scale-0.8)<1e-9:
+                  monitor_best=max(hist,key=lambda r:r["tune_coeff_corr"])
+                  monitor_epoch=int(monitor_best["epoch"])
+                  state=states[monitor_epoch]
+                  model.load_state_dict(state); model.eval()
+                  ph=infer_split(model,feature["fit"],feature["hold"],shift_hold,1200)
+                  exact_hold=float(pearson_delta(ph,truth_hold))
+
+                  # Also report the literal final-epoch point for provenance.
+                  model.load_state_dict(states[90]); model.eval()
+                  ph90=infer_split(model,feature["fit"],feature["hold"],shift_hold,1200)
+                  exact_final90=float(pearson_delta(ph90,truth_hold))
+                  print("EXACT_PARITY_DIAGNOSTIC",json.dumps({
+                      "ppi":"hist","svd_scale":0.8,
+                      "monitor_selected_epoch":monitor_epoch,"topk":1200,
+                      "monitor_selected_hold_pd":exact_hold,
+                      "final_epoch90_hold_pd":exact_final90,
+                      "history":hist,
+                  },sort_keys=True),flush=True)
+              del model
+              torch.cuda.empty_cache()
+
+          legal=max(candidate_rows,key=lambda r:r["tune_fake_hold_pd"])
+          vi=int(legal["variant_index"])
+          feature,states,hist=trained[vi]
+          configure_reproducible_torch(seed,device,fast_cuda=False)
+          model=HopfieldEncoder(192,hidden,latent).to(device)
+          model.load_state_dict(states[int(legal["epoch"])]); model.eval()
+          ph=infer_split(model,feature["fit"],feature["hold"],shift_hold,int(legal["topk"]))
+          legal_hold=float(pearson_delta(ph,truth_hold))
+
+          summary={
+              "historical_reference_hold_pd":0.5814273915869309,
+              "strict_previous_reference_hold_pd":0.5743218584658379,
+              "exact_historical_semantics_strict_fit_hold_pd":exact_hold,
+              "legal_winner":legal,
+              "legal_winner_hold_pd":legal_hold,
+              "candidate_count":len(candidate_rows),
+              "protocol":"Strict FIT-only response-derived state; historical 51a1c42 encoder/inference semantics restored; TUNE selects PPI/SVD/checkpoint/topk; HOLD used only for final diagnostics.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True))
+          print("HISTORICAL_STRICT_RECOVERY_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/historical_semantics_strict_fit_recovery/summary.json 2>/dev/null || true

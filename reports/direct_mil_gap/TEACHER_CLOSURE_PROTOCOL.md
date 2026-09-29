@@ -1,0 +1,13 @@
+# Remaining teacher dependency closure
+
+The matched epoch25, three-student-seed comparison leaves mean HOLD -0.001573074 between the original modern frozen teacher and the rebuilt teacher on the same old FIT population. The restored-cell increment is separately measured at -0.000475968. This experiment addresses the remaining variables without reopening ctrl19 or the deployed gene-shift regression.
+
+First reproduce the original teacher from its exact hash-pinned FIT residual-cell file, original Family64 conditioning, original response64 projection/normalization, and original coefficient/decoder/gene reconstruction targets. Use the original teacher training function and require zero parameter/key error at epoch25 against its archived checkpoint. Preserve the original 4096-row projection shape while substituting zeros for every non-FIT row before reading expression. No privileged TUNE cells are read or encoded.
+
+The first screen swaps, one at a time, teacher conditioning identity, response projection/normalization, and reconstruction targets/decoder. Every student still uses the rebuilt Family64, response basis, targets, donor values, existing PPI112 and unchanged control path. Teacher seed123460/epoch25 and student seeds123460/1/2/epoch16 are fixed. The fully original teacher reconstruction is an exact replay gate and endpoint, not a newly selected model.
+
+Use the same old FIT cell residual file and sampling recipe for these component swaps. Separately compare the all-rebuilt teacher from those archived residuals against the already measured all-rebuilt teacher from recomputed old-population OT. Record cell-ID order equality and numeric bag differences, so a sampling or residual-construction difference cannot hide inside a response-projection claim. Treat any such bridge as a separate measured factor and resolve it if nonzero.
+
+After the single-factor screen, run the remaining coupled combinations only as needed for interaction closure. Define any cumulative restoration order from TUNE and known dependencies before looking at cumulative HOLD. Every completed arm reports HOLD; selection remains mean TUNE across paired student seeds. The original teacher and old-population reference students must replay exactly. Freeze all new predictions and the TUNE ranking before evaluation.
+
+No control predictor, control-state bank, gene-shift model or student architecture changes. No FIT+TUNE refit. All numerical execution in GitHub Actions on the self-hosted regular-2 L4; each job has a 15-minute cap. Persist reusable inputs/checkpoints, verify fresh-process teacher and student replay, and publish all files to ViperCloud.

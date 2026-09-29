@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "frozen_at": "2026-09-25",
+  "status": "FROZEN",
+  "selection_policy": "TUNE-only model/config selection; HOLD reported after ranking freeze and not used to choose the frozen configuration.",
+  "source": {
+    "workflow_run_id": 36124919118,
+    "workflow_job_id": 108038701865,
+    "code_commit": "60d17cafcd4fd0953e3820d6ea534e3b6b39996d",
+    "branch": "paper/direct-mil-unified-retrieval"
+  },
+  "architecture": {
+    "teacher": {
+      "topology": "historical StrictMILTeacher topology with clean current-stack inputs",
+      "identity_input": "Family64 perturbation identity",
+      "response_cell_input": "FIT observed response cells projected into uncentered/unrotated direct-SVD64",
+      "hidden_dim": 256,
+      "latent_dim": 128,
+      "attention_heads": 4,
+      "cell_self_attention": true,
+      "residual_layer_norm": true,
+      "attention_pooling": true,
+      "post_pool_key_head": false,
+      "memory_key": "L2-normalized pooled 128D representation",
+      "coefficient_head_input": "unnormalized pooled 128D representation",
+      "core83": false,
+      "response40": false,
+      "cell_control_block": false
+    },
+    "student": {
+      "input": "Family64 perturbation identity only",
+      "hidden_dim": 256,
+      "latent_dim": 128,
+      "initialized_from_teacher_identity_query": true
+    }
+  },
+  "training": {
+    "teacher": {
+      "coefficient_weight": 1,
+      "coefficient_corr_weight": 0.2,
+      "gene_weight": 1,
+      "loo_retrieval_weight": 1,
+      "selected_teacher_epoch": 5,
+      "fit_loo_coeff_rowcorr": 0.716694712638855
+    },
+    "student": {
+      "distill_weight": 0.25,
+      "coefficient_corr_weight": 0.2,
+      "gene_corr_weight": 0.2,
+      "train_temperature": 0.18,
+      "train_identity_weight": 1,
+      "memory": "raw_smooth050",
+      "selected_student_epoch": 30
+    }
+  },
+  "inference": {
+    "identity_weight": 1,
+    "temperature": 0.26,
+    "support": 1024
+  },
+  "metrics": {
+    "tune_PearsonDelta": 0.3445853117013551,
+    "tune_coeff_rowcorr": 0.5803433307277773,
+    "hold_PearsonDelta": 0.5705552717553237
+  },
+  "comparison_context": {
+    "clean_asymmetric_mil_separate_trunks": {
+      "tune_PearsonDelta": 0.3411263364411538,
+      "hold_PearsonDelta": 0.5706353686976421,
+      "note": "Earlier clean MIL baseline; lower TUNE, essentially tied HOLD."
+    },
+    "wider_self_attention_post_key_head": {
+      "best_tune_selected_hold_PearsonDelta": 0.5654186859199021,
+      "best_observed_hold_PearsonDelta": 0.5666227634880914,
+      "teacher_fit_loo_coeff_rowcorr": 0.7016538381576538,
+      "note": "Superseded topology. Included self-attention but used wider attention state and post-pooling key head."
+    }
+  },
+  "notes": [
+    "The final historical-topology bundle improved teacher retrieval geometry relative to the wider/post-key-head topology.",
+    "The final experiment does not isolate 128D attention width from removal of the post-pooling key head; those topology changes were evaluated as a bundle.",
+    "Teacher gene supervision was retained because it won the frozen TUNE ranking; HOLD differences between gene-supervised and unsupervised teacher arms were negligible."
+  ]
+}

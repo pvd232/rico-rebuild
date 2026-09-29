@@ -1,0 +1,204 @@
+experiment: direct_mil_causal_reconstruction
+readout:
+  gene_slope_clip:
+  - 0.75
+  - 1.35
+  gene_slope_ridge: 10.0
+  memory_neighbor_blend: 0.3
+  memory_neighbor_count: 4
+  memory_rank: 192
+  memory_ridge: 1.0
+  memory_svd_backend: numpy_svd
+  memory_svd_seed: 0
+  memory_svd_sign_mode: vt_max_abs_positive
+  memory_transform: ridge_whiten
+  step03_alpha: 1400.0
+  step03_shrink: 0.58
+resolved_runtime_config:
+  paths:
+    barycentric: experiments/v1931_sota_freeze/runs/legal386_responseblock_blend_step01_20260704T000000Z/inputs/response_programs/cellwise_matched_control_coefficients.npz
+    base: experiments/v1938_sota_clean_repro/runs/clean_shared_mil_proto_hyperparam_sweep_20260714T063000Z/projected_step01/proj_scale2p8_temp0p095_p64/candidates/aggregate_proto64_scale2p8_temp0p095/checkpoints/mean/HOPFIELD_PREDICTIONS.npz
+    coeff: experiments/v1938_sota_clean_repro/inputs/coefficient_targets/fit_tune_hold_ctrl19_matched_response_coefficients.npz
+    core83_features: experiments/v1938_sota_clean_repro/inputs/core83/features.npz
+    family64_features: experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/family64/features.npz
+    hold_surface: experiments/v1938_sota_clean_repro/inputs/gene_delta_labels/hold_global_control_log1p_cp10k_gene_deltas.npz
+    modality: experiments/v1938_sota_clean_repro/runs/proto4_query_only/inputs/modality_predictions.npz
+    out: experiments/v1951_direct_mil_causal_reconstruction/teacher/seed_123460/derived/mil_proto/mil_proto_identity_vectors.npz
+    prior_root: data/processed/embeddings/GO/priors
+    projection: experiments/v1931_sota_freeze/runs/legal386_responseblock_blend_step01_20260704T000000Z/inputs/response_programs/cellwise_response_program_coefficients.npz
+    prototype_rho: experiments/v1938_sota_clean_repro/runs/proto4_query_only/inputs/prototype_rho.npz
+    response40_features: experiments/v1938_sota_clean_repro/runs/matrix_fit_only_bold_step02_20260715T083000Z/reproduce_top_donor_long_train_standard_spread/out/input_root/inputs/response40/features.npz
+    run_root: experiments/v1951_direct_mil_causal_reconstruction/teacher/seed_123460/build/build
+    surface: experiments/v1931_sota_freeze/runs/legal386_responseblock_blend_step01_20260704T000000Z/inputs/gene_delta_labels/fit_tune_ctrl19_matched_log1p_cp10k_gene_deltas.npz
+  prior_sets:
+    grn_diffusion:
+    - grn_ppr_src_d256.npz
+    - grn_ppr_snk_d256.npz
+    - grn_polarized_ppr_src_d256.npz
+    - grn_polarized_ppr_snk_d256.npz
+    none: []
+    protein_function:
+    - gene_family_functional_class_v542c_perts.npz
+    - protein_domains_v542c_perts.npz
+    - pathways_highres_v542c_perts.npz
+    - ptm_uniprot_tfidf_svd256_v423_v408_perts_seed0.npz
+    regulatory_function:
+    - dorothea_grn_multihot_perts.npz
+    - pathway_hallmark_multihot_perts.npz
+    - regulator_class_onehot_v1.npz
+    - subcellular_localization_v542c_perts.npz
+  runtime:
+    all_splits:
+    - fit
+    - tune
+    - hold
+    bag_mode: matched_response_coeff_control_program
+    batch_size: 128
+    cells_per_pert: 192
+    descriptor_hold_mode: direct
+    device: cuda
+    force_bags: false
+    gene_loss_weight: 1.0
+    hidden_dim: 256
+    latent_dim: 128
+    prior_dim: 0
+    prior_set: none
+    proto_count: 11
+    proto_student_value_mode: direct_coeff
+    prototype_feature_mode: none
+    prototype_hidden_dim: 128
+    score_family_block_grid: false
+    seed: 123460
+    student_architecture: proto4
+    student_epochs: 96
+    student_input_source: family64
+    student_lr: 0.001
+    student_temp: 0.06
+    student_z_weight: 1.0
+    teacher_bag_context: self_attention
+    teacher_conditioning_mode: additive
+    teacher_context_heads: 4
+    teacher_distill_temp: 0.06
+    teacher_distill_topk: 64
+    teacher_epochs: 48
+    teacher_lr: 0.001
+    teacher_query_source: core_response
+    train_splits:
+    - fit
+    - tune
+    use_predicted_modality: false
+  training:
+    corr_loss_weight: 0.0
+    eval_every: 8
+    grad_clip: 5.0
+    optimizer_fused_on_cuda: true
+    optimizer_weight_decay: 0.0001
+    prior_pca_niter: 2
+    prior_pca_seed_offset: 71
+    prior_pca_sign_mode: vt_max_abs_positive
+    proto4_batch_seed_offset: 29
+    proto4_checkpoint_selection: monitor_best
+    proto4_model_seed_offset: 23
+    proto4_monitor:
+      metric: coeff_rowcorr
+      patience_evals: 0
+      split: tune
+    proto4_score_logit_bonus_grid:
+    - - 0.0
+      - 0.0
+    - - 0.1
+      - 0.1
+    - - 0.2
+      - 0.1
+    proto4_score_temp_grid:
+    - 0.04
+    - 0.06
+    - 0.08
+    - 0.1
+    proto_combined_graph_core_weight: 0.5
+    proto_combined_graph_family_weight: 0.5
+    proto_combined_graph_response_weight: 0.5
+    proto_combined_graph_weight: 0.0
+    proto_family_graph_temp: 0.08
+    proto_family_graph_topk: 32
+    proto_family_graph_weight: 0.0
+    proto_residual_mode_target: ''
+    proto_residual_mode_weight: 0.0
+    proto_response_graph_block_weight: 1.5
+    proto_response_graph_temp: 0.08
+    proto_response_graph_topk: 32
+    proto_response_graph_weight: 0.0
+    proto_selection_metric: fit_coeff
+    proto_spread_weight: 0.035
+    proto_structure_block_weight: 0.1
+    proto_structure_family_weight: 0.2
+    proto_structure_modality_weight: 0.0
+    proto_structure_rho_weight: 0.0
+    proto_structure_train_weight: 0.0
+    prototype_feature_model_seed_offset: 83
+    score_logit_bonus_grid:
+    - - 0.0
+      - 0.0
+    - - 0.1
+      - 0.0
+    - - 0.0
+      - 0.1
+    - - 0.1
+      - 0.1
+    - - 0.2
+      - 0.1
+    - - 0.1
+      - 0.2
+    score_temp_grid:
+    - 0.04
+    - 0.06
+    - 0.08
+    - 0.1
+    - 0.16
+    - 0.25
+    score_temp_grid_family_block:
+    - 0.06
+    - 0.08
+    - 0.1
+    scoreboard_topk: 32
+    student_attention_kl_weight: 0.0
+    student_batch_seed_offset: 19
+    student_model_seed_offset: 17
+    student_monitor:
+      metric: coeff_rowcorr
+      patience_evals: 0
+      split: fit
+    student_negative_count: 32
+    student_negative_mode: random
+    student_ranking_margin: 0.15
+    student_ranking_weight: 0.0
+    student_teacher_mix_weight: 0.0
+    teacher_attention_prior_weight: 0.0
+    teacher_batch_seed_offset: 0
+    teacher_effect_gene_loss_weight: 0.0
+    teacher_effect_gene_topk: 100
+    teacher_model_seed_offset: 0
+    teacher_monitor:
+      metric: coeff_rowcorr
+      patience_evals: 0
+      split: tune
+    teacher_noneffect_huber_delta: 0.05
+    teacher_noneffect_huber_weight: 0.0
+    teacher_responder_em_steps: 20
+    teacher_responder_min_separation: 0.5
+training:
+  checkpoint_selection: monitor_best
+  control_temperature: 0.08
+  donor_support: 1427
+  donor_temperature: 0.1
+  evaluation_interval: 8
+  seed: 123460
+  slot_count: 1
+  student_epochs: 96
+  teacher_epochs: 48
+variant: transformed_training_memory
+variant_contract:
+  control_weight: 0.125
+  family_weight: 12.0
+  perturbation_identity: historical_fit_plus_tune_completion
+  training_memory: ridge_whiten_teacher_smooth

@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rico:loss-study-decisions:2026-09-25",
+  "title": "Loss-study TUNE decisions",
+  "description": "Read-only selection and confirmation receipts; runtime artifacts retain their separate existing schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/first"
+    },
+    {
+      "$ref": "#/$defs/confirmation"
+    }
+  ],
+  "$defs": {
+    "selection": {
+      "type": "object",
+      "description": "One completed and verified TUNE-only selection.",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "description": "Local directory containing compact original run evidence."
+        },
+        "variant": {
+          "type": "string",
+          "description": "Registered loss functional form name."
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Initialization seed recorded by the run policy."
+        },
+        "selected_step": {
+          "type": "integer",
+          "description": "Full-FIT update selected from 8, 16, 32 and 64 by maximum TUNE PD."
+        },
+        "TUNE_PearsonDelta": {
+          "type": "number",
+          "description": "Selected checkpoint global-control gene Pearson Delta on TUNE."
+        },
+        "eligible_TUNE_scores": {
+          "type": "object",
+          "description": "TUNE PD at each eligible checkpoint, keyed by completed update."
+        },
+        "policy": {
+          "type": "object",
+          "description": "Original executable run policy, checked for protocol and matched-run consistency."
+        },
+        "initial_state_sha256": {
+          "type": "string",
+          "description": "Digest of the initial model parameters used to establish matched initialization.",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "tune_freeze_sha256": {
+          "type": "string",
+          "description": "Digest of the original TUNE selection receipt bytes.",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "history_sha256": {
+          "type": "string",
+          "description": "Digest of every original per-update scalar record.",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "run_id": {
+          "type": "string",
+          "description": "GitHub Actions run identity from the original manifest."
+        },
+        "source_commit": {
+          "type": "string",
+          "description": "Git revision actually executed by this run."
+        },
+        "source_and_input_hashes": {
+          "type": "object",
+          "description": "Complete frozen source and input identities; only run-local normalizer paths are canonicalized and authorization paths excluded."
+        },
+        "parameter_inventory_sha256": {
+          "type": "string",
+          "description": "Digest of sorted trainable tensor names, shapes and scalar counts, equal across all traces.",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "directory",
+        "variant",
+        "seed",
+        "selected_step",
+        "TUNE_PearsonDelta",
+        "eligible_TUNE_scores",
+        "policy",
+        "initial_state_sha256",
+        "tune_freeze_sha256",
+        "history_sha256",
+        "run_id",
+        "source_commit",
+        "source_and_input_hashes",
+        "parameter_inventory_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "first": {
+      "type": "object",
+      "description": "first protocol decision.",
+      "properties": {
+        "selected_candidate": {
+          "type": "string",
+          "enum": [
+            "teacher_0p2",
+            "projected_gene"
+          ],
+          "description": "Best first-seed candidate; this is not production promotion."
+        },
+        "threshold": {
+          "const": 0.003,
+          "description": "Predeclared minimum TUNE PD improvement, not a p-value."
+        },
+        "HOLD_used_for_decision": {
+          "const": false,
+          "description": "HOLD score artifacts are not read to make this decision."
+        },
+        "production_promotion": {
+          "const": false,
+          "description": "The retained production model is not replaced automatically."
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selection"
+          },
+          "description": "Ordered verified run evidence for this protocol transition.",
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "reason": {
+          "type": "string",
+          "description": "Bounded conclusion supported by the registered comparison."
+        },
+        "artifact": {
+          "const": "first_seed_loss_decision",
+          "description": "First-seed transition discriminator."
+        },
+        "seed": {
+          "const": 123460,
+          "description": "Registered first comparison seed."
+        },
+        "candidate_improvements": {
+          "type": "object",
+          "description": "Each candidate TUNE PD minus its matched baseline."
+        },
+        "confirmation_required": {
+          "type": "boolean",
+          "description": "Whether the best candidate reaches the unchanged +0.003 threshold."
+        },
+        "candidate_tie_order": {
+          "const": [
+            "teacher_0p2",
+            "projected_gene"
+          ],
+          "description": "Earlier candidate wins an exact tie."
+        }
+      },
+      "required": [
+        "selected_candidate",
+        "threshold",
+        "HOLD_used_for_decision",
+        "production_promotion",
+        "runs",
+        "reason",
+        "artifact",
+        "seed",
+        "candidate_improvements",
+        "confirmation_required",
+        "candidate_tie_order"
+      ],
+      "additionalProperties": false
+    },
+    "confirmation": {
+      "type": "object",
+      "description": "confirmation protocol decision.",
+      "properties": {
+        "selected_candidate": {
+          "type": "string",
+          "enum": [
+            "teacher_0p2",
+            "projected_gene"
+          ],
+          "description": "Best first-seed candidate; this is not production promotion."
+        },
+        "threshold": {
+          "const": 0.003,
+          "description": "Predeclared minimum TUNE PD improvement, not a p-value."
+        },
+        "HOLD_used_for_decision": {
+          "const": false,
+          "description": "HOLD score artifacts are not read to make this decision."
+        },
+        "production_promotion": {
+          "const": false,
+          "description": "The retained production model is not replaced automatically."
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selection"
+          },
+          "description": "Ordered verified run evidence for this protocol transition.",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "reason": {
+          "type": "string",
+          "description": "Bounded conclusion supported by the registered comparison."
+        },
+        "artifact": {
+          "const": "confirmed_loss_decision",
+          "description": "Two-seed transition discriminator."
+        },
+        "first_seed_effect": {
+          "type": "number",
+          "description": "Selected candidate minus matched baseline for seed 123460."
+        },
+        "second_seed_effect": {
+          "type": "number",
+          "description": "Same candidate minus matched baseline for seed 123461."
+        },
+        "criterion_passed_on_both_seeds": {
+          "type": "boolean",
+          "description": "Both verified seed effects meet the declared improvement threshold."
+        }
+      },
+      "required": [
+        "selected_candidate",
+        "threshold",
+        "HOLD_used_for_decision",
+        "production_promotion",
+        "runs",
+        "reason",
+        "artifact",
+        "first_seed_effect",
+        "second_seed_effect",
+        "criterion_passed_on_both_seeds"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

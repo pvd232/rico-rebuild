@@ -1,0 +1,54 @@
+name: Direct MIL HOLD truth provenance audit
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-gap-truth.yml
+      - tools/direct_mil_gap_truth_audit.py
+      - tools/direct_mil_gap_truth_rebuild.py
+      - tools/direct_mil_gap_truth_cause.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-gap-truth-regular-2
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 60
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Reconstruct both truth matrices with verified axes
+        run: |
+          PRIOR=/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36276785167-1/reconstruction
+          # QC replay also needs the normalized source; rebuild after temporary caches are cleared.
+          if test -f "$PRIOR/runner_verification.json" && test -f /dev/shm/direct_mil_truth/historical_atlas.h5ad; then
+            mkdir -p "$OUT"
+            cp -a "$PRIOR" "$OUT/reconstruction"
+          else
+            /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_truth_rebuild.py --out "$OUT/reconstruction"
+          fi
+      - name: Verify raw QC mask and frozen prediction truth counterfactuals
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_truth_cause.py --out "$OUT/cause" --reconstruction "$OUT/reconstruction"
+          cp "$OUT/cause/runner_verification.json" "$OUT/runner_verification.json"
+      - name: Persist verified audit
+        run: |
+          mkdir -p "$OUT/code"
+          cp tools/direct_mil_gap_truth_audit.py tools/direct_mil_gap_truth_rebuild.py tools/direct_mil_gap_truth_cause.py "$OUT/code/"
+          cp -r reports/direct_mil_gap/truth_source_evidence "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-truth-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

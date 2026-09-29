@@ -1,0 +1,713 @@
+{
+  "cloud_results_ref": {
+    "all_cloud_files_verified": true,
+    "bytes": 160332589,
+    "files": 48,
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "fdfceea80cbbb00eebb2b7ce3eabe8edc3b8947291638cb42f932950a10d48d1",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "control64_input_audit": {
+    "fit": {
+      "coordinate_std_quantiles": [
+        0.0018626265227794647,
+        0.010211313609033823,
+        0.03681543841958046
+      ],
+      "legacy_row_l2_norm_mean": 42.68693542480469,
+      "maximum": 0.5287097096443176,
+      "mean_entropy": 3.810133934020996,
+      "minimum": 0.00015938842261675745,
+      "row_l2_norm_quantiles": [
+        0.14166225492954254,
+        0.15948466956615448,
+        0.543849766254425
+      ],
+      "row_sum_max_error": 2.384185791015625e-07,
+      "shape": [
+        1427,
+        64
+      ]
+    },
+    "hold": {
+      "coordinate_std_quantiles": [
+        0.0020778172183781862,
+        0.009951341897249222,
+        0.03805379942059517
+      ],
+      "legacy_row_l2_norm_mean": 41.665950775146484,
+      "maximum": 0.3649495542049408,
+      "mean_entropy": 3.811575412750244,
+      "minimum": 0.0001786398934200406,
+      "row_l2_norm_quantiles": [
+        0.14172610640525818,
+        0.1587660014629364,
+        0.38758984208106995
+      ],
+      "row_sum_max_error": 1.1920928955078125e-07,
+      "shape": [
+        273,
+        64
+      ]
+    },
+    "tune": {
+      "coordinate_std_quantiles": [
+        0.0017053332412615418,
+        0.00930154463276267,
+        0.02760673686861992
+      ],
+      "legacy_row_l2_norm_mean": 37.0936279296875,
+      "maximum": 0.2796962261199951,
+      "mean_entropy": 3.8267319202423096,
+      "minimum": 0.00015490294026676565,
+      "row_l2_norm_quantiles": [
+        0.14276449382305145,
+        0.15845006704330444,
+        0.341972291469574
+      ],
+      "row_sum_max_error": 1.1920928955078125e-07,
+      "shape": [
+        357,
+        64
+      ]
+    }
+  },
+  "initialization_checks": {
+    "123460": {
+      "copied_parameters_bit_identical": true,
+      "extra_weights_zero": true,
+      "initial_query_max_absolute_errors": {
+        "fit": 0.0,
+        "hold": 0.0,
+        "tune": 0.0
+      },
+      "rng_preserved": true
+    },
+    "123461": {
+      "copied_parameters_bit_identical": true,
+      "extra_weights_zero": true,
+      "initial_query_max_absolute_errors": {
+        "fit": 0.0,
+        "hold": 0.0,
+        "tune": 0.0
+      },
+      "rng_preserved": true
+    },
+    "123462": {
+      "copied_parameters_bit_identical": true,
+      "extra_weights_zero": true,
+      "initial_query_max_absolute_errors": {
+        "fit": 0.0,
+        "hold": 0.0,
+        "tune": 0.0
+      },
+      "rng_preserved": true
+    }
+  },
+  "manifest": {
+    "files_sha256": {
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_control64_panel.py": "356be4720c87894b39bf1ad12e822bdd068cf961dee63561f8e5ccafe1e142b8",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604",
+      "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c",
+      "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e",
+      "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/manifest.json": "7cee235a72073314ac4ee269d4ae1327e4f9aa5498f85e19e61afb770412905f",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123460/16/hold.npz": "28b1a83dc5fc569948fcecdc561696a1135d17310b20d671cf4bd6df6c10b0e5",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123460/16/model.pt": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123460/16/tune.npz": "3c222a0a5289db0e962800beb934937e91e278e4f0f0cbb58c5a223aab65cecc",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123461/16/hold.npz": "64719b75b958688e25f34e419763c3cf70e4e7d2b385a07e73eba5a7acbd3c19",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123461/16/model.pt": "f38154b528d9e53267a4099b6c3795849e8dfe2ea543bd8a6c0852d56d664b2c",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123461/16/tune.npz": "e3e97d2acde5119e75eae96e13bd2f591c7b2ed6f29e38cb0c7d818aaae53618",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123462/16/hold.npz": "e1a21a863c15091a977c978ffa655d1d69de5bc2ce37f58d1a8e89769608750f",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123462/16/model.pt": "e0a5d2bcfa0586cc9dd4986cfba2ce4045935b4680075312b0599d4cf7f92ea1",
+      "/home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/runs/aligned_legacy/123462/16/tune.npz": "802e657202d58f7c70dec9b60d42f983aecb950a1562984054a03b9f60de092a",
+      "configs/frozen_direct_mil_1500_clean_2026-09-25.json": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91"
+    },
+    "github_sha": "7cc16cd7effdc234704b54757e24843825c4bf1c",
+    "gpu": "NVIDIA L4",
+    "host": "mantra-rico-l4-regular-2",
+    "outputs_sha256": {
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/control64_input_audit.json": "e123f216327cba06af0143ca213e660ffdf410f003614ddef42d24481e82c7bb",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/control64_inputs.npz": "2a245ae71382d3eb4651a411ebccbc14b2d92d649cd8cdc79a529b731e18f1ab",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/hold_row_scores.npz": "94d4d830f0e409b1f73d61805471e93b152947abad7c6cdebeda614c4247a6d8",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/initialization_checks.json": "f9e06d8609a47b24b4b3f2aeb33d69804c01a348e159f067bcf469fa3cdafc0a",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/predeclared_policy.json": "afc9b54df60e7c3b9a9313c2db90b1923adef7cc726578761d01ae576cb476a7",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/fit_identity.npz": "aaa324c524fdf1dab4d9bffcc0ad154aa70a4af3606ca23239e2b57ec83c5e62",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/hold.npz": "28b1a83dc5fc569948fcecdc561696a1135d17310b20d671cf4bd6df6c10b0e5",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/model.pt": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/result.json": "26d29778cb6e1e22b04cc51d7767157b5d3305b6828eb4d325fb46da5b6b9fe4",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/tune.npz": "3c222a0a5289db0e962800beb934937e91e278e4f0f0cbb58c5a223aab65cecc",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/fit_identity.npz": "3e345429a88f90b4c5932f205cba9a20a9a2ebbbb689ce5a13b0181c2d601156",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/hold.npz": "64719b75b958688e25f34e419763c3cf70e4e7d2b385a07e73eba5a7acbd3c19",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/model.pt": "f38154b528d9e53267a4099b6c3795849e8dfe2ea543bd8a6c0852d56d664b2c",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/result.json": "e43cef571ef46036cca13870eb7c4f682c87dd95b655da8363f50126e6d7a65a",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/tune.npz": "e3e97d2acde5119e75eae96e13bd2f591c7b2ed6f29e38cb0c7d818aaae53618",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/fit_identity.npz": "6d27430c52418b10c4bce761e0f81b6ef04ce18f4a1250503990bfd1652efac2",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/hold.npz": "e1a21a863c15091a977c978ffa655d1d69de5bc2ce37f58d1a8e89769608750f",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/model.pt": "e0a5d2bcfa0586cc9dd4986cfba2ce4045935b4680075312b0599d4cf7f92ea1",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/result.json": "a2667a1fad51f89e42a7c6854a16942babcb7b73b48445b51dc9e2d5be06efd1",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/tune.npz": "802e657202d58f7c70dec9b60d42f983aecb950a1562984054a03b9f60de092a",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/fit_identity.npz": "0253edd2ca079039477f5a5a34a8eb53d3a8c8be158b9322d356143c2f34f7cd",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/hold.npz": "e1324820213eb6822600a77bd2717c88342cf5b645b6ced3794e7c2d517b187d",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/model.pt": "576521d8f101c5bab50eddcdf40904b6a808d691113ebeb0021a5aefffab35b4",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/result.json": "75210b21e8c67ada9180b4c1ef516e446d007ff7e93e5bbe64253b4cf9300592",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/tune.npz": "0f36f9e6555e4aa020fac32870037f96050f3966f88686f66a9f55283a08e92d",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/fit_identity.npz": "0cd6d7790b07e9d04bd6d7e5cc2e06e70de450fad79762a56b1b8d80fddab62a",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/hold.npz": "18e55cced6df89731831c4ec9060efc6344092afaec12d22917725e676460205",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/model.pt": "bedc9090d7c52c3c524b41f1fa18121c9a1965f2bf67754074a4e4291ef0c145",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/result.json": "ead5a13c65c9ebe180805aa2ffd706663f27183ddc1c061ed60c5a4ac9b92940",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/tune.npz": "75c66d75212f13510b0a9968dc5de70e5a36c56e198f6505b27b1736a428c9f7",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/fit_identity.npz": "41a95619c8196c05a22ea8ed0483ed40f4a3c61d19cdcbe11ae652d4a3052c72",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/hold.npz": "d9d4b4d88c990c77c1c00dd7baa09ae27525f9816855870a10b683e1ad4c976b",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/model.pt": "e30c5d50bc9b51cb14eb126bd85cbc37fb9eb91efd52e65327157d99be61c2cb",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/result.json": "b2dfb9d992f1755a362055c1aae86c3d39de7cb5c7561b3a419085f7cde98a20",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/tune.npz": "c19fd89baa26abd25af4af266fa0d22a490bb29736b8281d98146effa04be871",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/selected.json": "592e73d89a3dfbbb20e5a73ff281cd1b54184b8a6e27d21e9f1b78465d9b8cd4",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/self_test.json": "83db3847d35c24b93ef0b15b64de7c759b8669daff1280e99988bdeeed0b828f",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/summary.json": "9e1b34ec19f8517a0da348d27f4a24f6433370dbda7e5e0311d21435f6c0701e",
+      "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/tune_freeze.json": "ddb9062d89b85b015967dcffa67776b767b1219a5b133e6ef9f96c65da292bd2"
+    },
+    "provenance_roles": {
+      "base_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py",
+        "sha256": "2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6"
+      },
+      "control": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/ctrl19_holdout.npz",
+        "sha256": "08207159fa838d793d05702b3578446fa018c4f950bb45f2bca1bd45edbd887f"
+      },
+      "domain_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/direct_mil.py",
+        "sha256": "4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799"
+      },
+      "family": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/family64.npz",
+        "sha256": "121e48b76ca786b906c94988ad9df47a2ea0655519f96b168eb736d1dbf91c30"
+      },
+      "features": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/features.npz",
+        "sha256": "1968047921d09301cd68898d4e5793c8ca133354ac24a771718712289a0bfe69"
+      },
+      "freeze": {
+        "original_path": "configs/frozen_direct_mil_1500_clean_2026-09-25.json",
+        "path": "configs/frozen_direct_mil_1500_clean_2026-09-25.json",
+        "sha256": "b12fbcd419543a4a8aec0e953f1485742cf15a08a2876d67672b9ed446d08e91"
+      },
+      "loader": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/loader_diagnostics.json",
+        "sha256": "d8f3ca1c07c3667686b5f8bf8b3d3f0e2812389631061e26ba410d163442659e"
+      },
+      "metrics_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/eval/metrics.py",
+        "sha256": "ee71f4815eb353af88e587faba6c5b1a1f801bbe1407eb3648ae61c02ed8cc01"
+      },
+      "panel_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_unified_encoder_panel.py",
+        "sha256": "68bae69f17c20a008d979201533af5abe314414ff582bab2388a9a60bbf233e3"
+      },
+      "response": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/stack/response_target_bundle.npz",
+        "sha256": "ca774eef180eeb5f906d454adfa09a3a3b37a19b4b569dc95c8bfcdb64845a7c"
+      },
+      "scoring": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/strict_fit_only_1500/global_control_scoring_truth.npz",
+        "sha256": "cab3e8d540bd9f7f17d32047de896fa4ebe00387efae98277b468995f41cad66"
+      },
+      "shift_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/clean_mil_behavior_distill.py",
+        "sha256": "042ec9a534b0c28fb9c1098414e88278ed1dd451cc3db6b2431926d2c6fedc8f"
+      },
+      "teacher": {
+        "original_path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/36146908076-1/teacher_keys.npy",
+        "sha256": "e3e36cb29c2544cf00d732bdd22c666cbc2c4736cb01d710972948a799ebedac"
+      },
+      "uncertainty_source": {
+        "original_path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py",
+        "path": "/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_seed_identity_panel.py",
+        "sha256": "5814a8a248bc0abb8591751cf01988133cafdfd55bb42be4fdd264edf2613604"
+      }
+    },
+    "run_id": "36171148923"
+  },
+  "predeclared_policy": {
+    "arms": [
+      "baseline",
+      "control64"
+    ],
+    "comparator": "Saved aligned_legacy@16, freshly replayed for every seed",
+    "control_input": "Raw frozen cluster_probability_* on every split; no scaling or observed student control inputs",
+    "epochs": 16,
+    "fixed": "Teacher, 1427 donor memory, decoder, additive shift, family weight 4, temperature .2, optimizer and minibatch seeds",
+    "hold_truth_opened": false,
+    "initialization": "All original parameters copied exactly; 64 extra first-layer columns zero; RNG preserved",
+    "new_fits": 3,
+    "production_promotion": false,
+    "regime": "FIT predictions are in-sample; upstream Family64 is response-supervised; no cross-fitting in this engineering ablation",
+    "remaining_family64_dependencies": [
+      "First 64 legacy student inputs",
+      "Auxiliary identity cosine",
+      "Control64 predictor"
+    ],
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "selection": "Fixed epoch16; eligible if mean TUNE gain>0 and >=2/3 paired TUNE seed wins; otherwise baseline; canonical seed123460"
+  },
+  "runner_verification": {
+    "github_sha": "7cc16cd7effdc234704b54757e24843825c4bf1c",
+    "host": "mantra-rico-l4-regular-2",
+    "max_absolute_errors": {
+      "baseline/123460/hold/coefficients": 0.0,
+      "baseline/123460/hold/coefficients_q_only": 0.0,
+      "baseline/123460/hold/gene_delta": 0.0,
+      "baseline/123460/hold/gene_delta_q_only": 0.0,
+      "baseline/123460/hold/identity_z": 0.0,
+      "baseline/123460/hold/student_query": 0.0,
+      "baseline/123460/tune/coefficients": 0.0,
+      "baseline/123460/tune/coefficients_q_only": 0.0,
+      "baseline/123460/tune/gene_delta": 0.0,
+      "baseline/123460/tune/gene_delta_q_only": 0.0,
+      "baseline/123460/tune/identity_z": 0.0,
+      "baseline/123460/tune/student_query": 0.0,
+      "baseline/123461/hold/coefficients": 0.0,
+      "baseline/123461/hold/coefficients_q_only": 0.0,
+      "baseline/123461/hold/gene_delta": 0.0,
+      "baseline/123461/hold/gene_delta_q_only": 0.0,
+      "baseline/123461/hold/identity_z": 0.0,
+      "baseline/123461/hold/student_query": 0.0,
+      "baseline/123461/tune/coefficients": 0.0,
+      "baseline/123461/tune/coefficients_q_only": 0.0,
+      "baseline/123461/tune/gene_delta": 0.0,
+      "baseline/123461/tune/gene_delta_q_only": 0.0,
+      "baseline/123461/tune/identity_z": 0.0,
+      "baseline/123461/tune/student_query": 0.0,
+      "baseline/123462/hold/coefficients": 0.0,
+      "baseline/123462/hold/coefficients_q_only": 0.0,
+      "baseline/123462/hold/gene_delta": 0.0,
+      "baseline/123462/hold/gene_delta_q_only": 0.0,
+      "baseline/123462/hold/identity_z": 0.0,
+      "baseline/123462/hold/student_query": 0.0,
+      "baseline/123462/tune/coefficients": 0.0,
+      "baseline/123462/tune/coefficients_q_only": 0.0,
+      "baseline/123462/tune/gene_delta": 0.0,
+      "baseline/123462/tune/gene_delta_q_only": 0.0,
+      "baseline/123462/tune/identity_z": 0.0,
+      "baseline/123462/tune/student_query": 0.0,
+      "control64/123460/hold/coefficients": 0.0,
+      "control64/123460/hold/coefficients_q_only": 0.0,
+      "control64/123460/hold/gene_delta": 0.0,
+      "control64/123460/hold/gene_delta_q_only": 0.0,
+      "control64/123460/hold/identity_z": 0.0,
+      "control64/123460/hold/student_query": 0.0,
+      "control64/123460/tune/coefficients": 0.0,
+      "control64/123460/tune/coefficients_q_only": 0.0,
+      "control64/123460/tune/gene_delta": 0.0,
+      "control64/123460/tune/gene_delta_q_only": 0.0,
+      "control64/123460/tune/identity_z": 0.0,
+      "control64/123460/tune/student_query": 0.0,
+      "control64/123461/hold/coefficients": 0.0,
+      "control64/123461/hold/coefficients_q_only": 0.0,
+      "control64/123461/hold/gene_delta": 0.0,
+      "control64/123461/hold/gene_delta_q_only": 0.0,
+      "control64/123461/hold/identity_z": 0.0,
+      "control64/123461/hold/student_query": 0.0,
+      "control64/123461/tune/coefficients": 0.0,
+      "control64/123461/tune/coefficients_q_only": 0.0,
+      "control64/123461/tune/gene_delta": 0.0,
+      "control64/123461/tune/gene_delta_q_only": 0.0,
+      "control64/123461/tune/identity_z": 0.0,
+      "control64/123461/tune/student_query": 0.0,
+      "control64/123462/hold/coefficients": 0.0,
+      "control64/123462/hold/coefficients_q_only": 0.0,
+      "control64/123462/hold/gene_delta": 0.0,
+      "control64/123462/hold/gene_delta_q_only": 0.0,
+      "control64/123462/hold/identity_z": 0.0,
+      "control64/123462/hold/student_query": 0.0,
+      "control64/123462/tune/coefficients": 0.0,
+      "control64/123462/tune/coefficients_q_only": 0.0,
+      "control64/123462/tune/gene_delta": 0.0,
+      "control64/123462/tune/gene_delta_q_only": 0.0,
+      "control64/123462/tune/identity_z": 0.0,
+      "control64/123462/tune/student_query": 0.0
+    },
+    "models": 6,
+    "prediction_tolerance": 1e-06,
+    "verified": true
+  },
+  "selected": {
+    "arm": "control64",
+    "canonical_seed": 123460,
+    "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/model.pt",
+    "checkpoint_sha256": "576521d8f101c5bab50eddcdf40904b6a808d691113ebeb0021a5aefffab35b4",
+    "collapse": {
+      "identity_z": {
+        "centered_stable_rank": 20.41596031188965,
+        "dimension": 64,
+        "mean_coordinate_std": 1.0,
+        "norm_mean": 5.483687877655029,
+        "pairwise_cosine_mean": 0.017576193436980247
+      },
+      "student_query": {
+        "centered_stable_rank": 6.95167350769043,
+        "dimension": 128,
+        "mean_coordinate_std": 0.07982632517814636,
+        "norm_mean": 0.9999999403953552,
+        "pairwise_cosine_mean": 0.16792887449264526
+      }
+    },
+    "control64_eligible": true,
+    "epoch": 16,
+    "hold_PearsonDelta": 0.5747715440017674,
+    "hold_truth_opened": false,
+    "mean_tune_gain": 5.135733437968323e-05,
+    "production_promotion": false,
+    "reused_checkpoint": false,
+    "seed": 123460,
+    "selected_arm": "control64",
+    "status": "EXPERIMENT_ONLY",
+    "training": {
+      "coefficient_MSE": 0.01684718004738291,
+      "coefficient_corr_loss": 0.3208182950814565,
+      "control_weight_gradient_norm_max": 0.0030365714337676764,
+      "control_weight_norm": 4.2827582359313965,
+      "elapsed_seconds": 1.356430697000178,
+      "epoch": 16,
+      "identity_loss": 0.16974467039108276,
+      "loss": 0.250755508740743,
+      "parameter_count": 161153
+    },
+    "tune_PearsonDelta": 0.3480530133699524,
+    "tune_seed_wins": 3
+  },
+  "summary": {
+    "aggregate": {
+      "baseline": {
+        "hold": {
+          "mean": 0.5747010007434407,
+          "sample_sd": 0.0010416051313372528
+        },
+        "tune": {
+          "mean": 0.34780626792491814,
+          "sample_sd": 0.00033575120054899475
+        }
+      },
+      "control64": {
+        "hold": {
+          "mean": 0.5747102739742532,
+          "sample_sd": 0.0010505322661834458
+        },
+        "tune": {
+          "mean": 0.3478576252592979,
+          "sample_sd": 0.0003355019026400901
+        }
+      }
+    },
+    "caveat": "FIT predictions are in-sample; upstream Family64 is response-supervised; no cross-fitting in this engineering ablation",
+    "new_fits": 3,
+    "paired_hold_uncertainty": {
+      "bootstrap_draws": 2000,
+      "caveat": "Only three student seeds; teacher and split fixed. These intervals are descriptive, omit model-selection uncertainty, and do not make repeatedly observed HOLD an independent test.",
+      "ci95_crossed_seed_and_perturbation": [
+        -7.251378826265834e-05,
+        8.586916831901822e-05
+      ],
+      "ci95_perturbations_given_three_seeds": [
+        -6.283598655752783e-05,
+        7.599278720476184e-05
+      ],
+      "ci95_seeds_given_fixed_perturbations": [
+        -4.670170368139826e-06,
+        2.0158863148480098e-05
+      ],
+      "excluded_perturbations": 0,
+      "mean_paired_delta": 9.273230812605818e-06,
+      "n_perturbations": 273,
+      "n_seeds": 3
+    },
+    "production_promotion": false,
+    "results": {
+      "baseline": {
+        "123460": {
+          "arm": "baseline",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123460/model.pt",
+          "checkpoint_sha256": "3a64a2580ed159a0297767a509cf985fa16bfc54c81d4feeda42cbf8e2afb8e1",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 6.941822528839111,
+              "dimension": 128,
+              "mean_coordinate_std": 0.07985150814056396,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.16738983988761902
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.574751385138619,
+          "hold_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          },
+          "reused_checkpoint": true,
+          "seed": 123460,
+          "training": null,
+          "tune_PearsonDelta": 0.34798872555138527,
+          "tune_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          }
+        },
+        "123461": {
+          "arm": "baseline",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123461/model.pt",
+          "checkpoint_sha256": "f38154b528d9e53267a4099b6c3795849e8dfe2ea543bd8a6c0852d56d664b2c",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 7.246410846710205,
+              "dimension": 128,
+              "mean_coordinate_std": 0.07988547533750534,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.16637548804283142
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.5736351177612425,
+          "hold_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          },
+          "reused_checkpoint": true,
+          "seed": 123461,
+          "training": null,
+          "tune_PearsonDelta": 0.3480112835708364,
+          "tune_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          }
+        },
+        "123462": {
+          "arm": "baseline",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/baseline/123462/model.pt",
+          "checkpoint_sha256": "e0a5d2bcfa0586cc9dd4986cfba2ce4045935b4680075312b0599d4cf7f92ea1",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 7.2673492431640625,
+              "dimension": 128,
+              "mean_coordinate_std": 0.08006659895181656,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.16256147623062134
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.5757164993304604,
+          "hold_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          },
+          "reused_checkpoint": true,
+          "seed": 123462,
+          "training": null,
+          "tune_PearsonDelta": 0.34741879465253295,
+          "tune_cached_replay_errors": {
+            "coefficients": 0.0,
+            "coefficients_q_only": 0.0,
+            "gene_delta": 0.0,
+            "gene_delta_q_only": 0.0,
+            "identity_z": 0.0,
+            "student_query": 0.0
+          }
+        }
+      },
+      "control64": {
+        "123460": {
+          "arm": "control64",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123460/model.pt",
+          "checkpoint_sha256": "576521d8f101c5bab50eddcdf40904b6a808d691113ebeb0021a5aefffab35b4",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 6.95167350769043,
+              "dimension": 128,
+              "mean_coordinate_std": 0.07982632517814636,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.16792887449264526
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.5747715440017674,
+          "reused_checkpoint": false,
+          "seed": 123460,
+          "training": {
+            "coefficient_MSE": 0.01684718004738291,
+            "coefficient_corr_loss": 0.3208182950814565,
+            "control_weight_gradient_norm_max": 0.0030365714337676764,
+            "control_weight_norm": 4.2827582359313965,
+            "elapsed_seconds": 1.356430697000178,
+            "epoch": 16,
+            "identity_loss": 0.16974467039108276,
+            "loss": 0.250755508740743,
+            "parameter_count": 161153
+          },
+          "tune_PearsonDelta": 0.3480530133699524
+        },
+        "123461": {
+          "arm": "control64",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123461/model.pt",
+          "checkpoint_sha256": "bedc9090d7c52c3c524b41f1fa18121c9a1965f2bf67754074a4e4291ef0c145",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 7.232411861419678,
+              "dimension": 128,
+              "mean_coordinate_std": 0.07987912744283676,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.16649208962917328
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.5736304475908743,
+          "reused_checkpoint": false,
+          "seed": 123461,
+          "training": {
+            "coefficient_MSE": 0.016245296768223245,
+            "coefficient_corr_loss": 0.3139616996049881,
+            "control_weight_gradient_norm_max": 0.0042397319339215755,
+            "control_weight_norm": 4.311710834503174,
+            "elapsed_seconds": 1.0889944570008083,
+            "epoch": 16,
+            "identity_loss": 0.1738311251004537,
+            "loss": 0.25286875913540524,
+            "parameter_count": 161153
+          },
+          "tune_PearsonDelta": 0.3480496364702953
+        },
+        "123462": {
+          "arm": "control64",
+          "checkpoint": "/home/machina/rico-controlstate-stopping-experiment/control64_panel/36171148923-1/runs/control64/123462/model.pt",
+          "checkpoint_sha256": "e30c5d50bc9b51cb14eb126bd85cbc37fb9eb91efd52e65327157d99be61c2cb",
+          "collapse": {
+            "identity_z": {
+              "centered_stable_rank": 20.41596031188965,
+              "dimension": 64,
+              "mean_coordinate_std": 1.0,
+              "norm_mean": 5.483687877655029,
+              "pairwise_cosine_mean": 0.017576193436980247
+            },
+            "student_query": {
+              "centered_stable_rank": 7.268102169036865,
+              "dimension": 128,
+              "mean_coordinate_std": 0.08006736636161804,
+              "norm_mean": 0.9999999403953552,
+              "pairwise_cosine_mean": 0.1625453531742096
+            }
+          },
+          "epoch": 16,
+          "hold_PearsonDelta": 0.5757288303301179,
+          "reused_checkpoint": false,
+          "seed": 123462,
+          "training": {
+            "coefficient_MSE": 0.017287719917173188,
+            "coefficient_corr_loss": 0.317910502354304,
+            "control_weight_gradient_norm_max": 0.004171454813331366,
+            "control_weight_norm": 4.393846035003662,
+            "elapsed_seconds": 1.0941188010001497,
+            "epoch": 16,
+            "identity_loss": 0.17666178941726685,
+            "loss": 0.2575316093862057,
+            "parameter_count": 161153
+          },
+          "tune_PearsonDelta": 0.3474702259376459
+        }
+      }
+    },
+    "selection": {
+      "canonical_seed": 123460,
+      "control64_eligible": true,
+      "epoch": 16,
+      "hold_truth_opened": false,
+      "mean_tune_gain": 5.135733437968323e-05,
+      "production_promotion": false,
+      "selected_arm": "control64",
+      "tune_seed_wins": 3
+    }
+  }
+}

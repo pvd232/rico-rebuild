@@ -1,0 +1,45 @@
+name: Confirm Direct MIL graph seeds and identity loss
+on:
+  push:
+    branches: [experiment/direct-mil-press-graph-20260925]
+    paths:
+      - .github/workflows/direct-mil-seed-identity-panel.yml
+      - src/rico/experiments/direct_mil_seed_identity_panel.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  seed-identity:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/seed_identity_panel/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Verify requested runner and immutable inputs
+        run: |
+          /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+      - name: Confirm two new seeds and conditionally test identity weights
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_seed_identity_panel --out "$OUT"
+      - name: Verify frozen canonical model in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_seed_identity_panel --verify --out "$OUT"
+      - name: Pin selected model and complete experiment in ViperCloud
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_seed_identity_panel.py src/rico/experiments/direct_mil_graph_probe.py src/rico/domain/direct_mil.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json reports/direct_mil_press_graph_reference.json configs/frozen_direct_mil_1500_clean_2026-09-25.json "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-mil-seed-identity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/**/*.json
+          if-no-files-found: warn

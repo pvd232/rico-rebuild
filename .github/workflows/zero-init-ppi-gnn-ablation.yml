@@ -1,0 +1,257 @@
+name: Zero-Init PPI GNN Ablation
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/zero-init-ppi-gnn-ablation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ablate:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compare KNN-init and zero-init PPI GNN
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          torch.manual_seed(SEED); np.random.seed(SEED)
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          REPRO=EXP/"reproduce_0577363_historical_ppi_hold"
+          OUT=EXP/"zero_init_ppi_gnn_ablation"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          ckpt=REPRO/"checkpoints_rep0"/"epoch-150.pt"
+
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path,ckpt):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+
+          feat,_=frozen_descriptor_blocks(desc)
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              truth_hold=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          with np.load(family,allow_pickle=False) as z:
+              family_fit=np.asarray(z["family64_fit"],dtype=np.float32)
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+
+          k=4; power=0.35
+          n=pnorm.shape[0]
+          inds=np.empty((n,k),dtype=np.int64); ws=np.empty((n,k),dtype=np.float32)
+          allrows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**power
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              inds[st:en]=ii; ws[st:en]=vv
+
+          fit_svd=np.asarray(feat["fit"][:,64:128],dtype=np.float32)
+          tune_init=np.asarray(feat["tune"][:,64:128],dtype=np.float32)
+          hold_init=np.asarray(feat["hold"][:,64:128],dtype=np.float32)
+
+          # Recreate the exact KNN proxy used by the successful 0.578105 GNN,
+          # only so we can train the control arm identically.
+          fm=family_fit.mean(0,keepdims=True)
+          fs=np.maximum(family_fit.std(0,keepdims=True),1e-6)
+          fz=(family_fit-fm)/fs
+          fn=fz/np.maximum(np.linalg.norm(fz,axis=1,keepdims=True),1e-8)
+          sim=fn@fn.T; np.fill_diagonal(sim,-np.inf)
+          kk=min(16,sim.shape[1]-1)
+          ni=np.argpartition(-sim,kth=kk-1,axis=1)[:,:kk]
+          sv=np.take_along_axis(sim,ni,axis=1)
+          lg=sv/0.18; lg-=lg.max(1,keepdims=True)
+          nw=np.exp(lg); nw/=nw.sum(1,keepdims=True)
+          fit_proxy=np.einsum("nk,nkd->nd",nw,fit_svd[ni]).astype(np.float32)
+
+          tind=torch.as_tensor(inds,device="cuda")
+          tw=torch.as_tensor(ws,device="cuda")
+          split_fit=torch.as_tensor(idx["fit"],device="cuda")
+          true_fit=torch.as_tensor(fit_svd,device="cuda")
+          proxy_fit=torch.as_tensor(fit_proxy,device="cuda")
+
+          class PpiGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(0.38/0.62),dtype=torch.float32))
+              def forward(self,initial,clamp_mask,steps=2):
+                  state=initial
+                  a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(steps):
+                      msg=(tw[:,:,None]*state[tind]).sum(1)
+                      delta=self.msg(msg-initial)
+                      cand=initial+a*delta
+                      state=torch.where(clamp_mask[:,None],initial,cand)
+                  return state
+
+          def train_variant(mode):
+              torch.manual_seed(SEED); np.random.seed(SEED)
+              g=PpiGNN().cuda()
+              opt=torch.optim.AdamW(g.parameters(),lr=2e-3,weight_decay=1e-4)
+              rng=np.random.default_rng(SEED)
+
+              # Deployment base is identical across arms except unseen initialization.
+              base=np.zeros((n,64),dtype=np.float32)
+              base[idx["fit"]]=fit_svd
+              if mode=="knn":
+                  base[idx["tune"]]=tune_init
+                  base[idx["hold"]]=hold_init
+              elif mode=="zero":
+                  # Explicitly no response proxy for unseen nodes.
+                  pass
+              else:
+                  raise ValueError(mode)
+              base_all=torch.as_tensor(base,device="cuda")
+
+              for ep in range(300):
+                  masked_np=rng.choice(len(idx["fit"]),size=max(64,len(idx["fit"])//5),replace=False)
+                  masked=torch.as_tensor(masked_np,device="cuda")
+                  init=base_all.clone()
+
+                  # Masked FIT nodes must look like deployment nodes.
+                  if mode=="knn":
+                      init[split_fit[masked]]=proxy_fit[masked]
+                  else:
+                      init[split_fit[masked]]=0.0
+
+                  clamp=torch.zeros(n,dtype=torch.bool,device="cuda")
+                  clamp[split_fit]=True
+                  clamp[split_fit[masked]]=False
+
+                  out=g(init,clamp,steps=2)
+                  pred=out[split_fit[masked]]
+                  target=true_fit[masked]
+                  mse=F.mse_loss(pred,target)
+                  pa=pred-pred.mean(1,keepdim=True)
+                  ta=target-target.mean(1,keepdim=True)
+                  corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+                  loss=mse+0.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(g.parameters(),5.0);opt.step()
+
+              g.eval()
+              with torch.no_grad():
+                  clamp=torch.zeros(n,dtype=torch.bool,device="cuda")
+                  clamp[split_fit]=True
+                  gout=g(base_all,clamp,steps=2)
+                  hold_block=gout[torch.as_tensor(idx["hold"],device="cuda")].cpu().numpy()
+                  learned_alpha=float(torch.sigmoid(g.alpha_logit).cpu())
+              return g,hold_block,learned_alpha
+
+          con=HopfieldConstructionConfig()
+          payload=torch.load(ckpt,map_location="cpu",weights_only=False)
+          device=torch.device("cuda")
+          model=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          model.load_state_dict(payload["state_dict"]);model.to(device).eval()
+          cfg=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"].infer.model_copy(update={"device":"cuda","topk":600})
+
+          def score(block):
+              f={s:np.asarray(arrays0.feature[s],dtype=np.float32).copy() for s in ("fit","tune","hold")}
+              f["hold"][:,64:128]=block
+              arr=replace(arrays0,feature=f)
+              configure_reproducible_torch(SEED,device)
+              pred,_,_=predict_raw_gene_readout(model,arr,cfg,device=device)
+              return float(pearson_delta(pred["hold"],truth_hold))
+
+          results={}
+          for mode in ("knn","zero"):
+              g,block,a=train_variant(mode)
+              path=OUT/f"ppi_gnn_{mode}.pt"
+              torch.save({"state_dict":g.state_dict(),"mode":mode,"steps":2,"k":4,"power":0.35},path)
+              s1=score(block)
+              s2=score(block)
+              if s1!=s2: raise RuntimeError(f"{mode} replay mismatch: {s1} != {s2}")
+              results[mode]={
+                  "hold_pd":s1,
+                  "hold_replay_pd":s2,
+                  "learned_alpha":a,
+                  "sha256":sha256(path),
+              }
+              print("ZERO_INIT_ABLATION_ROW",json.dumps({"mode":mode,**results[mode]},sort_keys=True),flush=True)
+
+          summary={
+              "reference_previous_gnn":0.578105063449243,
+              "results":results,
+              "delta_zero_vs_knn":results["zero"]["hold_pd"]-results["knn"]["hold_pd"],
+              "delta_zero_vs_previous":results["zero"]["hold_pd"]-0.578105063449243,
+              "checkpoint_sha256":sha256(ckpt),
+              "source_commit":"${{ github.sha }}",
+              "note":"Only unseen/masked response-state initialization differs: KNN proxy versus zero. Graph, training objective, encoder, and inference are otherwise matched.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("ZERO_INIT_ABLATION_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/zero_init_ppi_gnn_ablation/summary.json 2>/dev/null || true

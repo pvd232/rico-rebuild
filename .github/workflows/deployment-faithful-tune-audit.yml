@@ -1,0 +1,199 @@
+name: Deployment-Faithful TUNE Audit
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/deployment-faithful-tune-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Rebuild deployment-faithful TUNE shift and sweep raw Hopfield
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json
+          from dataclasses import replace
+          from pathlib import Path
+          import numpy as np
+          import torch
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.hopfield import HopfieldConstructionConfig, HopfieldEncoder, configure_reproducible_torch, predict_raw_gene_readout
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"deployment_faithful_tune_audit"
+          OUT.mkdir(parents=True,exist_ok=True)
+          desc=ROOT/"cluster64_gnn.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          ckdir=ROOT/"checkpoints"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          for p in (desc,targets,meta,ctrl,ckdir,scoring):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays0=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          with np.load(scoring,allow_pickle=False) as z:
+              tune_truth=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              hold_truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              decoder=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              p_tune=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+              p_hold=np.asarray(z["cluster_probability_hold"],dtype=np.float32)
+          pred_ctrl_tune=(p_tune@decoder).astype(np.float32)
+          pred_ctrl_hold=(p_hold@decoder).astype(np.float32)
+          fit_shift=np.asarray(arrays0.gene_shift["fit"],dtype=np.float32)
+          tune_shift=np.asarray(arrays0.gene_shift["tune"],dtype=np.float32)
+
+          shift_rows=[]
+          best=None
+          for penalty in ResponseTargetBundleConfig().ridge_penalties:
+              tune_pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,float(penalty))
+              rc=_row_correlation_mean(tune_pred,tune_shift)
+              rmse=float(np.sqrt(np.mean((tune_pred-tune_shift)**2)))
+              row={"penalty":float(penalty),"tune_shift_rowcorr":rc,"tune_shift_rmse":rmse}
+              shift_rows.append(row)
+              if best is None or rc>best["tune_shift_rowcorr"]:
+                  best=row
+          penalty=best["penalty"]
+          tune_shift_pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_tune,penalty)
+          hold_shift_pred=_ridge_predict(ctrl_fit,fit_shift,pred_ctrl_hold,penalty)
+          print("DEPLOY_SHIFT_SELECTION",json.dumps({"best":best,"all":shift_rows},sort_keys=True),flush=True)
+
+          pseudo=replace(
+              arrays0,
+              feature={
+                  "fit":np.asarray(arrays0.feature["fit"],dtype=np.float32).copy(),
+                  "tune":np.asarray(arrays0.feature["tune"],dtype=np.float32).copy(),
+                  "hold":np.asarray(arrays0.feature["tune"],dtype=np.float32).copy(),
+              },
+              gene_shift={
+                  **{k:np.asarray(v,dtype=np.float32).copy() for k,v in arrays0.gene_shift.items()},
+                  "hold":tune_shift_pred,
+              },
+              perturbations={
+                  **{k:np.asarray(v).copy() for k,v in arrays0.perturbations.items()},
+                  "hold":np.asarray(arrays0.perturbations["tune"]).copy(),
+              },
+          )
+          hold_arrays=replace(
+              arrays0,
+              gene_shift={**{k:np.asarray(v,dtype=np.float32).copy() for k,v in arrays0.gene_shift.items()},"hold":hold_shift_pred},
+          )
+
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig();device=torch.device("cuda")
+          base=spec.infer.model_copy(update={
+              "device":"cuda",
+              "dual_space_enabled":False,
+              "prior_fusion_enabled":False,
+              "residual_correction_enabled":False,
+              "snr_weighting_enabled":False,
+              "iterative_steps":1,
+          })
+          regimes=[
+              ("adaptive_current",True,.055,.05,.40,.70),
+              ("adaptive_moderate",True,.055,.04,.30,.70),
+              ("fixed_040",False,.040,.05,.40,.70),
+              ("fixed_055",False,.055,.05,.40,.70),
+              ("fixed_070",False,.070,.05,.40,.70),
+          ]
+          topks=(200,300,400,600,800,960,1200,1600)
+          rows=[];state={}
+          for cp in sorted(ckdir.glob("epoch-*.pt")):
+              payload=torch.load(cp,map_location="cpu",weights_only=False)
+              epoch=int(payload["epoch"])
+              m=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+              m.load_state_dict(payload["state_dict"]);m.to(device).eval()
+              for topk in topks:
+                  for name,adaptive,temp,tmin,tmax,theta in regimes:
+                      cfg=base.model_copy(update={
+                          "topk":topk,"adaptive_uncertainty_enabled":adaptive,
+                          "temperature":temp,"adaptive_tau_min":tmin,
+                          "adaptive_tau_max":tmax,"adaptive_theta":theta,
+                      })
+                      configure_reproducible_torch(int(payload["seed"]),device)
+                      pred,_,_=predict_raw_gene_readout(m,pseudo,cfg,device=device)
+                      score=float(pearson_delta(pred["hold"],tune_truth))
+                      row={"epoch":epoch,"topk":topk,"regime":name,"adaptive":adaptive,
+                           "temperature":temp,"tau_min":tmin,"tau_max":tmax,"theta":theta,
+                           "deploy_tune_pd":score}
+                      rows.append(row);state[(epoch,topk,name)]=(cp,payload,cfg)
+              del m;torch.cuda.empty_cache()
+          rows.sort(key=lambda r:r["deploy_tune_pd"],reverse=True)
+          best_h=rows[0]
+          cp,payload,cfg=state[(best_h["epoch"],best_h["topk"],best_h["regime"])]
+
+          def sha(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""):h.update(c)
+              return h.hexdigest()
+          frozen={
+              "source_commit":"${{ github.sha }}",
+              "shift_selection":best,
+              "hopfield_selection":best_h,
+              "top20":rows[:20],
+              "family64_sources":["gene_family","ppi_spectral","grn_ppr_src","corum"],
+              "family64_ridge_scale":100000.0,
+              "family64_ppi_penalty_ratio":0.125,
+              "corrections":{"dual":False,"prior":False,"residual":False,"snr":False},
+              "selection_surface":"TUNE with predicted Control64-derived gene shift and deployment GNN-Response64",
+              "checkpoint_sha256":sha(cp),
+          }
+          fp=OUT/"frozen_config.json";fp.write_text(json.dumps(frozen,indent=2,sort_keys=True)+"\n")
+          frozen_sha=sha(fp)
+          print("DEPLOY_TUNE_HOPFIELD_BEST",json.dumps(best_h,sort_keys=True),flush=True)
+          print("DEPLOY_TUNE_HOPFIELD_TOP20",json.dumps(rows[:20],sort_keys=True),flush=True)
+
+          m=HopfieldEncoder(arrays0.feature_dim,con.hidden_dim,con.latent_dim)
+          m.load_state_dict(payload["state_dict"]);m.to(device).eval()
+          configure_reproducible_torch(int(payload["seed"]),device)
+          pred,_,_=predict_raw_gene_readout(m,hold_arrays,cfg,device=device)
+          hold=float(pearson_delta(pred["hold"],hold_truth))
+          summary={
+              "predicted_shift_tune_rowcorr":best["tune_shift_rowcorr"],
+              "selected_shift_penalty":penalty,
+              "selected_deploy_tune_pd":best_h["deploy_tune_pd"],
+              "hold_pd":hold,
+              "best":best_h,
+              "frozen_config_sha256":frozen_sha,
+              "note":"TUNE and HOLD both use predicted control state for gene-shift prediction and GNN-predicted Response64. Raw Hopfield only; no post-retrieval corrections.",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("DEPLOY_FAITHFUL_TUNE_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/deployment_faithful_tune_audit/summary.json 2>/dev/null || true

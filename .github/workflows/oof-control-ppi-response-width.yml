@@ -1,0 +1,318 @@
+name: OOF Control PPI Response Width Ablation
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/oof-control-ppi-response-width.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Crossfit Control to PPI-GNN response widths and train Hopfield
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import hashlib, json, math
+          from pathlib import Path
+          from types import SimpleNamespace
+
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig, HopfieldEncoder,
+              configure_reproducible_torch, load_global_control_scoring_truth,
+              predict_raw_gene_readout, train_v1938_encoder,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          FOLDS=5
+          GNN_EPOCHS=300
+          WIDTHS=(64,96,128)
+          PPI_K=4
+          PPI_POWER=.35
+          SVD_SCALE=.8
+
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"strict_fit_only_1500"
+          OUT=EXP/"oof_control_ppi_response_width"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          desc=ROOT/"cluster64.npz"
+          family=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          scoring=ROOT/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          for p in (desc,family,targets,meta,scoring,catalog_path,ppi_path):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          def sha256(path):
+              h=hashlib.sha256()
+              with open(path,"rb") as f:
+                  for c in iter(lambda:f.read(1<<20),b""): h.update(c)
+              return h.hexdigest()
+
+          def rowcorr(a,b):
+              aa=a-a.mean(1,keepdims=True)
+              bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          feat,labels=frozen_descriptor_blocks(desc)
+          control={s:np.asarray(feat[s][:,:64],dtype=np.float32) for s in ("fit","tune","hold")}
+          family_block={s:np.asarray(feat[s][:,128:192],dtype=np.float32) for s in ("fit","tune","hold")}
+
+          with np.load(targets,allow_pickle=False) as z:
+              coeff_fit=np.asarray(z["control_coefficients_fit"],dtype=np.float32)
+              coeff_tune=np.asarray(z["control_coefficients_tune"],dtype=np.float32)
+
+          # Generalize the exact current Response64 construction:
+          # uncentered FIT-only coefficient SVD -> projection -> FIT standardization -> scale .8.
+          def response_targets(width):
+              _,_,vh=np.linalg.svd(coeff_fit.astype(np.float64),full_matrices=False)
+              if vh.shape[0] < width:
+                  raise RuntimeError(f"response rank {vh.shape[0]} < requested width {width}")
+              basis=vh[:width].T.astype(np.float32)
+              raw_fit=coeff_fit@basis
+              raw_tune=coeff_tune@basis
+              mu=raw_fit.mean(0,keepdims=True)
+              sd=np.maximum(raw_fit.std(0,keepdims=True),1e-6)
+              fit=(SVD_SCALE*(raw_fit-mu)/sd).astype(np.float32)
+              tune=(SVD_SCALE*(raw_tune-mu)/sd).astype(np.float32)
+              return fit,tune,basis
+
+          # Sanity: width64 must reconstruct the existing FIT/TUNE descriptor block exactly-ish.
+          r64f,r64t,_=response_targets(64)
+          parity={
+              "fit_rmse":float(np.sqrt(np.mean((r64f-feat["fit"][:,64:128])**2))),
+              "tune_rmse":float(np.sqrt(np.mean((r64t-feat["tune"][:,64:128])**2))),
+              "fit_rowcorr":rowcorr(r64f,np.asarray(feat["fit"][:,64:128],dtype=np.float32)),
+              "tune_rowcorr":rowcorr(r64t,np.asarray(feat["tune"][:,64:128],dtype=np.float32)),
+          }
+          print("RESPONSE_WIDTH_PARITY",json.dumps(parity,sort_keys=True),flush=True)
+
+          with np.load(family,allow_pickle=False) as z:
+              hgnc={
+                  "fit":np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune":np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold":np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          idx={s:np.asarray([id_to_row[x] for x in hgnc[s]],dtype=np.int64) for s in hgnc}
+          n=len(catalog.genes)
+
+          # Fixed proven PPI graph neighborhood.
+          pi=np.empty((n,PPI_K),dtype=np.int64)
+          pw=np.empty((n,PPI_K),dtype=np.float32)
+          rows=np.arange(n)
+          for st in range(0,n,512):
+              en=min(st+512,n)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),rows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=PPI_K-1,axis=1)[:,:PPI_K]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**PPI_POWER
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              pi[st:en]=ii;pw[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(pi,device=device)
+          tpw=torch.as_tensor(pw,device=device)
+          fit_nodes=torch.as_tensor(idx["fit"],device=device)
+          tune_nodes=torch.as_tensor(idx["tune"],device=device)
+          hold_nodes=torch.as_tensor(idx["hold"],device=device)
+
+          control_all=np.zeros((n,64),dtype=np.float32)
+          for s in ("fit","tune","hold"):
+              control_all[idx[s]]=control[s]
+          x_all=torch.as_tensor(control_all,device=device)
+
+          class ControlPPIGNN(nn.Module):
+              def __init__(self,width):
+                  super().__init__()
+                  self.node=nn.Sequential(
+                      nn.Linear(64,128),
+                      nn.GELU(),
+                      nn.Linear(128,width),
+                  )
+                  self.msg=nn.Linear(width,width,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,x):
+                  z=self.node(x)
+                  msg=(tpw[:,:,None]*z[tpi]).sum(1)
+                  a=torch.sigmoid(self.alpha_logit)
+                  return z+a*self.msg(msg-z)
+
+          def loss_fn(pred,target):
+              pa=pred-pred.mean(1,keepdim=True)
+              ta=target-target.mean(1,keepdim=True)
+              corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+              return F.mse_loss(pred,target)+.05*(1-corr.mean())
+
+          nfit=len(idx["fit"])
+          fit_rows=np.arange(nfit)
+          perm=np.random.default_rng(SEED).permutation(nfit)
+          fold_id=np.empty(nfit,dtype=np.int64)
+          for fold,part in enumerate(np.array_split(perm,FOLDS)):
+              fold_id[part]=fold
+
+          def train_gnn(width,yfit,train_rows,seed_offset):
+              torch.manual_seed(SEED+seed_offset);np.random.seed(SEED+seed_offset)
+              m=ControlPPIGNN(width).to(device)
+              opt=torch.optim.AdamW(m.parameters(),lr=2e-3,weight_decay=1e-4)
+              tr=torch.as_tensor(train_rows,device=device)
+              target=torch.as_tensor(yfit[train_rows],device=device)
+              for _ in range(GNN_EPOCHS):
+                  m.train()
+                  out=m(x_all)
+                  loss=loss_fn(out[fit_nodes[tr]],target)
+                  opt.zero_grad();loss.backward()
+                  torch.nn.utils.clip_grad_norm_(m.parameters(),5.0);opt.step()
+              m.eval()
+              return m
+
+          predicted={}
+          gnn_results={}
+          for width in WIDTHS:
+              yfit,ytune,basis=response_targets(width)
+              oof=np.empty_like(yfit)
+              for fold in range(FOLDS):
+                  tr=fit_rows[fold_id!=fold]
+                  va=fit_rows[fold_id==fold]
+                  m=train_gnn(width,yfit,tr,width*100+fold)
+                  with torch.no_grad():
+                      out=m(x_all)
+                      oof[va]=out[fit_nodes[torch.as_tensor(va,device=device)]].cpu().numpy().astype(np.float32)
+                  del m;torch.cuda.empty_cache()
+
+              m=train_gnn(width,yfit,fit_rows,width*1000)
+              with torch.no_grad():
+                  out=m(x_all)
+                  tune=out[tune_nodes].cpu().numpy().astype(np.float32)
+                  hold=out[hold_nodes].cpu().numpy().astype(np.float32)
+                  alpha=float(torch.sigmoid(m.alpha_logit).cpu())
+              path=OUT/f"control_ppi_response{width}.pt"
+              torch.save({"state_dict":m.state_dict(),"width":width,"ppi_k":PPI_K,"ppi_power":PPI_POWER,"folds":FOLDS},path)
+              predicted[width]={"fit":oof,"tune":tune,"hold":hold}
+              gnn_results[str(width)]={
+                  "oof_fit_rowcorr":rowcorr(oof,yfit),
+                  "oof_fit_rmse":float(np.sqrt(np.mean((oof-yfit)**2))),
+                  "tune_rowcorr":rowcorr(tune,ytune),
+                  "tune_rmse":float(np.sqrt(np.mean((tune-ytune)**2))),
+                  "alpha":alpha,
+                  "sha256":sha256(path),
+              }
+              print("RESPONSE_WIDTH_GNN",json.dumps({"width":width,**gnn_results[str(width)]},sort_keys=True),flush=True)
+              del m;torch.cuda.empty_cache()
+
+          truth,_,_,_=load_global_control_scoring_truth(scoring,meta)
+          spec=CLUSTER64_VARIANTS["cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"]
+          con=HopfieldConstructionConfig()
+          def rec(v,*,epoch=None,step=None): return SimpleNamespace(value=float(v))
+
+          surfaces={}
+          for width in WIDTHS:
+              for surface in ("full","response_only"):
+                  if surface=="full":
+                      fa={
+                          s:np.concatenate([control[s],predicted[width][s],family_block[s]],axis=1).astype(np.float32)
+                          for s in ("fit","tune","hold")
+                      }
+                  else:
+                      fa={s:predicted[width][s].astype(np.float32) for s in ("fit","tune","hold")}
+
+                  dpath=OUT/f"{surface}_{width}.npz"
+                  np.savez_compressed(
+                      dpath,
+                      feature_fit=fa["fit"],feature_tune=fa["tune"],feature_hold_proxy=fa["hold"],
+                      perts_fit=labels["fit"],perts_tune=labels["tune"],perts_hold=labels["hold"],
+                  )
+                  arrays=load_cluster64_hopfield_arrays(
+                      cluster64_descriptors_path=dpath,
+                      response_targets_path=targets,
+                      response_targets_metadata_path=meta,
+                  )
+                  cfg=spec.train.model_copy(update={"device":"cuda","epochs":180})
+                  configure_reproducible_torch(SEED,torch.device("cpu"))
+                  enc=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                  ck=OUT/f"ckpt_{surface}_{width}"
+                  enc,hist,_,_,_=train_v1938_encoder(
+                      enc,arrays,cfg,device=device,record_score=rec,checkpoint_directory=ck
+                  )
+                  monitor_epoch=int(max(hist,key=lambda r:r["monitor_coeff_rowwise_mean_correlation"])["epoch"])
+                  eval_rows=[]
+                  for ep in sorted(set([40,90,150,180,monitor_epoch])):
+                      cp=ck/f"epoch-{ep:03d}.pt"
+                      if not cp.exists(): continue
+                      payload=torch.load(cp,map_location="cpu",weights_only=False)
+                      mm=HopfieldEncoder(arrays.feature_dim,con.hidden_dim,con.latent_dim)
+                      mm.load_state_dict(payload["state_dict"]);mm.to(device).eval()
+                      icfg=spec.infer.model_copy(update={"device":"cuda","topk":600})
+                      configure_reproducible_torch(SEED,device)
+                      pp,_,_=predict_raw_gene_readout(mm,arrays,icfg,device=device)
+                      eval_rows.append({"epoch":ep,"hold_pd":float(pearson_delta(pp["hold"],truth))})
+                      del mm
+                  selected_row=next(r for r in eval_rows if r["epoch"]==monitor_epoch)
+                  key=f"{surface}_{width}"
+                  surfaces[key]={
+                      "feature_dim":arrays.feature_dim,
+                      "monitor_selected_epoch":monitor_epoch,
+                      "monitor_selected_hold_pd":selected_row["hold_pd"],
+                      "epoch_rows":eval_rows,
+                  }
+                  print("RESPONSE_WIDTH_SURFACE",json.dumps({"surface":surface,"width":width,**surfaces[key]},sort_keys=True),flush=True)
+                  del enc;torch.cuda.empty_cache()
+
+          summary={
+              "reference_unified_knn_ppi":0.5785236425543068,
+              "ppi_k":PPI_K,
+              "ppi_power":PPI_POWER,
+              "response_widths":list(WIDTHS),
+              "response64_parity":parity,
+              "gnn_by_width":gnn_results,
+              "surfaces":surfaces,
+              "source_commit":"${{ github.sha }}",
+              "note":"Response width d in {64,96,128} is the perturbation embedding width fed to Hopfield. For each d, FIT response targets use the exact current uncentered FIT-only control-coefficient SVD generalized to d and scaled .8. Control64->PPI-GNN predicts response_d. FIT Hopfield queries use 5-fold OOF predictions; TUNE/HOLD use the all-FIT GNN. PPI graph stays fixed at k=4."
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("RESPONSE_WIDTH_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/oof_control_ppi_response_width/summary.json 2>/dev/null || true

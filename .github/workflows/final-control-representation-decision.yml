@@ -1,0 +1,347 @@
+name: Final Control Representation Decision
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/final-control-representation-decision.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Compare Control64 and raw control-state variants
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+          import json, math
+          from pathlib import Path
+          import numpy as np
+          import torch
+          import torch.nn as nn
+          import torch.nn.functional as F
+
+          from rico.config import ResponseTargetBundleConfig
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import HopfieldEncoder, configure_reproducible_torch
+          from rico.domain.response_targets import _ridge_predict, _row_correlation_mean
+          from rico.eval.metrics import pearson_delta
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          SEED=123457
+          EXP=Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT=EXP/"family64_compact_retune"/"r1e5_p0125"
+          OUT=EXP/"final_control_representation_decision"
+          PROD=Path("/home/machina/rico")
+          OUT.mkdir(parents=True,exist_ok=True)
+
+          final_desc=ROOT/"cluster64_gnn.npz"
+          base_desc=ROOT/"cluster64.npz"
+          family_path=ROOT/"family64.npz"
+          targets=ROOT/"response_target_bundle.npz"
+          meta=ROOT/"response_target_bundle.json"
+          ctrl=ROOT/"ctrl19_holdout.npz"
+          scoring=EXP/"strict_fit_only_1500"/"global_control_scoring_truth.npz"
+          catalog_path=PROD/"inputs/regenerated/gene_catalog.json"
+          ppi_path=PROD/"inputs/regenerated/priors/ppi_spectral.npz"
+          for p in (final_desc,base_desc,family_path,targets,meta,ctrl,scoring,catalog_path,ppi_path):
+              if not p.exists(): raise FileNotFoundError(p)
+
+          arrays=load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=final_desc,
+              response_targets_path=targets,
+              response_targets_metadata_path=meta,
+          )
+          feat_base,_=frozen_descriptor_blocks(base_desc)
+          feat_final,_=frozen_descriptor_blocks(final_desc)
+
+          with np.load(family_path,allow_pickle=False) as z:
+              fam_fit=np.asarray(z["family64_fit"],dtype=np.float32)
+              hgnc_fit=np.asarray(z["hgnc_ids_fit"]).astype(str)
+
+          # Production Control64 is already standardized/scaled in the descriptor.
+          C64_fit=np.asarray(feat_final["fit"][:,:64],dtype=np.float32)
+          C64_tune=np.asarray(feat_final["tune"][:,:64],dtype=np.float32)
+          C64_hold=np.asarray(feat_final["hold"][:,:64],dtype=np.float32)
+
+          # Raw control state: observed FIT coefficients versus predicted coefficients.
+          with np.load(ctrl,allow_pickle=False) as z:
+              ctrl_true_fit=np.asarray(z["ctrl19_fit"],dtype=np.float32)
+              dec=np.asarray(z["cluster_decoder"],dtype=np.float32)
+              p_fit=np.asarray(z["cluster_probability_fit"],dtype=np.float32)
+              p_tune=np.asarray(z["cluster_probability_tune"],dtype=np.float32)
+              p_hold=np.asarray(z["cluster_probability_hold"],dtype=np.float32)
+
+          ctrl_pred_fit=(p_fit@dec).astype(np.float32)
+          ctrl_pred_tune=(p_tune@dec).astype(np.float32)
+          ctrl_pred_hold=(p_hold@dec).astype(np.float32)
+
+          # One transform for true and predicted values: observed FIT defines the memory coordinate system.
+          cm=ctrl_true_fit.mean(0,keepdims=True)
+          cs=np.maximum(ctrl_true_fit.std(0,keepdims=True),1e-6)
+          def stdctrl(x):
+              return (2.3*(x-cm)/cs).astype(np.float32)
+
+          C20_true_fit=stdctrl(ctrl_true_fit)
+          C20_pred_fit=stdctrl(ctrl_pred_fit)
+          C20_pred_tune=stdctrl(ctrl_pred_tune)
+          C20_pred_hold=stdctrl(ctrl_pred_hold)
+
+          # Response64: observed for FIT memory, OOF-predicted for FIT query,
+          # production-predicted for TUNE/HOLD query.
+          R_obs=np.asarray(feat_base["fit"][:,64:128],dtype=np.float32)
+          R_tune=np.asarray(feat_final["tune"][:,64:128],dtype=np.float32)
+          R_hold=np.asarray(feat_final["hold"][:,64:128],dtype=np.float32)
+
+          catalog=load_gene_catalog(catalog_path)
+          ppi=load_prior_build(ppi_path,catalog=catalog)
+          id_to_row={g.hgnc_id:i for i,g in enumerate(catalog.genes)}
+          fit_gene_rows=np.asarray([id_to_row[x] for x in hgnc_fit],dtype=np.int64)
+          pmat=np.asarray(ppi.matrix,dtype=np.float32)
+          pnorm=pmat/np.maximum(np.linalg.norm(pmat,axis=1,keepdims=True),1e-12)
+          n_genes=pnorm.shape[0];ppi_k=4
+          ppi_idx=np.empty((n_genes,ppi_k),dtype=np.int64)
+          ppi_w=np.empty((n_genes,ppi_k),dtype=np.float32)
+          allrows=np.arange(n_genes)
+          for st in range(0,n_genes,512):
+              en=min(st+512,n_genes)
+              sim=pnorm[st:en]@pnorm.T
+              sim[np.arange(en-st),allrows[st:en]]=-np.inf
+              ii=np.argpartition(-sim,kth=ppi_k-1,axis=1)[:,:ppi_k]
+              vv=np.take_along_axis(sim,ii,axis=1)
+              vv=np.maximum(vv,0.0)**.35
+              vv/=np.maximum(vv.sum(1,keepdims=True),1e-8)
+              ppi_idx[st:en]=ii;ppi_w[st:en]=vv
+
+          device=torch.device("cuda")
+          tpi=torch.as_tensor(ppi_idx,device=device)
+          tpw=torch.as_tensor(ppi_w,device=device)
+
+          class SimpleGNN(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.msg=nn.Linear(64,64,bias=False)
+                  nn.init.eye_(self.msg.weight)
+                  self.alpha_logit=nn.Parameter(torch.tensor(math.log(.38/.62),dtype=torch.float32))
+              def forward(self,seed,clamp):
+                  state=seed;a=torch.sigmoid(self.alpha_logit)
+                  for _ in range(2):
+                      msg=(tpw[:,:,None]*state[tpi]).sum(1)
+                      state=torch.where(clamp[:,None],seed,seed+a*self.msg(msg-seed))
+                  return state
+
+          fm=fam_fit.mean(0,keepdims=True)
+          fs=np.maximum(fam_fit.std(0,keepdims=True),1e-6)
+          fz=((fam_fit-fm)/fs).astype(np.float32)
+          n_fit=len(fz)
+          rng=np.random.default_rng(SEED)
+          order=rng.permutation(n_fit)
+          folds=np.empty(n_fit,dtype=np.int64);folds[order]=np.arange(n_fit)%5
+
+          def knn_predict(tr,qu,leave_self=False):
+              a=fz[tr];b=fz[qu]
+              a=a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-8)
+              b=b/np.maximum(np.linalg.norm(b,axis=1,keepdims=True),1e-8)
+              sim=b@a.T
+              if leave_self and np.array_equal(tr,qu): np.fill_diagonal(sim,-np.inf)
+              k=min(16,sim.shape[1]-(1 if leave_self else 0))
+              idx=np.argpartition(-sim,kth=k-1,axis=1)[:,:k]
+              sv=np.take_along_axis(sim,idx,axis=1)
+              lg=sv/.18;lg-=lg.max(1,keepdims=True)
+              w=np.exp(lg);w/=w.sum(1,keepdims=True)
+              return np.einsum("nk,nkd->nd",w,R_obs[tr][idx]).astype(np.float32)
+
+          R_oof=np.zeros_like(R_obs)
+          for fold in range(5):
+              tr=np.where(folds!=fold)[0];va=np.where(folds==fold)[0]
+              train_knn=knn_predict(tr,tr,True)
+              val_knn=knn_predict(tr,va,False)
+              base=np.zeros((n_genes,64),dtype=np.float32)
+              base[fit_gene_rows[tr]]=R_obs[tr]
+              base[fit_gene_rows[va]]=val_knn
+              dep=torch.as_tensor(base,device=device)
+              tr_rows=torch.as_tensor(fit_gene_rows[tr],device=device)
+              true_tr=torch.as_tensor(R_obs[tr],device=device)
+              knn_tr=torch.as_tensor(train_knn,device=device)
+              configure_reproducible_torch(SEED+fold,device)
+              gnn=SimpleGNN().to(device)
+              opt=torch.optim.AdamW(gnn.parameters(),lr=2e-3,weight_decay=1e-4)
+              frng=np.random.default_rng(SEED+fold)
+              for _ in range(300):
+                  mloc=frng.choice(len(tr),size=max(64,len(tr)//5),replace=False)
+                  mloc_t=torch.as_tensor(mloc,device=device)
+                  seed=dep.clone();seed[tr_rows[mloc_t]]=knn_tr[mloc_t]
+                  clamp=torch.zeros(n_genes,dtype=torch.bool,device=device)
+                  clamp[tr_rows]=True;clamp[tr_rows[mloc_t]]=False
+                  out=gnn(seed,clamp)
+                  pred=out[tr_rows[mloc_t]];tar=true_tr[mloc_t]
+                  pa=pred-pred.mean(1,keepdim=True);ta=tar-tar.mean(1,keepdim=True)
+                  corr=(pa*ta).sum(1)/(pa.norm(dim=1)*ta.norm(dim=1)).clamp_min(1e-8)
+                  loss=F.mse_loss(pred,tar)+.05*(1-corr.mean())
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(gnn.parameters(),5.0);opt.step()
+              gnn.eval()
+              with torch.no_grad():
+                  clamp=torch.zeros(n_genes,dtype=torch.bool,device=device);clamp[tr_rows]=True
+                  out=gnn(dep,clamp)
+                  R_oof[va]=out[torch.as_tensor(fit_gene_rows[va],device=device)].cpu().numpy()
+              del gnn,opt
+              torch.cuda.empty_cache()
+
+          F_fit=np.asarray(feat_final["fit"][:,128:192],dtype=np.float32)
+          F_tune=np.asarray(feat_final["tune"][:,128:192],dtype=np.float32)
+          F_hold=np.asarray(feat_final["hold"][:,128:192],dtype=np.float32)
+
+          def rc(a,b):
+              aa=a-a.mean(1,keepdims=True);bb=b-b.mean(1,keepdims=True)
+              return float(np.mean(np.sum(aa*bb,1)/np.maximum(np.linalg.norm(aa,axis=1)*np.linalg.norm(bb,axis=1),1e-8)))
+
+          print("CONTROL_DECISION_VIEW_QUALITY",json.dumps({
+              "response_oof_vs_observed":rc(R_oof,R_obs),
+              "ctrl20_pred_vs_true_fit":rc(C20_pred_fit,C20_true_fit),
+              "ctrl20_dim":int(C20_true_fit.shape[1]),
+          },sort_keys=True),flush=True)
+
+          variants=[
+              {
+                  "name":"c64_predpred_response_asym",
+                  "K":np.concatenate([C64_fit,R_obs,F_fit],axis=1).astype(np.float32),
+                  "Qfit":np.concatenate([C64_fit,R_oof,F_fit],axis=1).astype(np.float32),
+                  "Qtune":np.concatenate([C64_tune,R_tune,F_tune],axis=1).astype(np.float32),
+                  "Qhold":np.concatenate([C64_hold,R_hold,F_hold],axis=1).astype(np.float32),
+              },
+              {
+                  "name":"ctrl20_predpred_response_asym",
+                  "K":np.concatenate([C20_pred_fit,R_obs,F_fit],axis=1).astype(np.float32),
+                  "Qfit":np.concatenate([C20_pred_fit,R_oof,F_fit],axis=1).astype(np.float32),
+                  "Qtune":np.concatenate([C20_pred_tune,R_tune,F_tune],axis=1).astype(np.float32),
+                  "Qhold":np.concatenate([C20_pred_hold,R_hold,F_hold],axis=1).astype(np.float32),
+              },
+              {
+                  "name":"ctrl20_truepred_response_asym",
+                  "K":np.concatenate([C20_true_fit,R_obs,F_fit],axis=1).astype(np.float32),
+                  "Qfit":np.concatenate([C20_pred_fit,R_oof,F_fit],axis=1).astype(np.float32),
+                  "Qtune":np.concatenate([C20_pred_tune,R_tune,F_tune],axis=1).astype(np.float32),
+                  "Qhold":np.concatenate([C20_pred_hold,R_hold,F_hold],axis=1).astype(np.float32),
+              },
+          ]
+
+          coeff_np=np.asarray(arrays.coefficient["fit"],dtype=np.float32)
+          values_np=np.asarray(arrays.matched_delta["fit"],dtype=np.float32)
+          coeff=torch.as_tensor(coeff_np,device=device)
+          values=torch.as_tensor(values_np,device=device)
+
+          def centered_l2(x):
+              y=x-x.mean(1,keepdim=True);return F.normalize(y,dim=1)
+          utility=centered_l2(coeff)@centered_l2(coeff).T
+          utility.fill_diagonal_(-1e9)
+          tk=min(1600,n_fit-1)
+          top=torch.topk(utility,k=tk,dim=1)
+          target=torch.zeros_like(utility)
+          target.scatter_(1,top.indices,F.softmax(top.values/.043,dim=1))
+          target=target.detach()
+
+          fit_shift=np.asarray(arrays.gene_shift["fit"],dtype=np.float32)
+          tune_shift_truth=np.asarray(arrays.gene_shift["tune"],dtype=np.float32)
+          penalties=[]
+          for lam in ResponseTargetBundleConfig().ridge_penalties:
+              pred=_ridge_predict(ctrl_true_fit,fit_shift,ctrl_pred_tune,float(lam))
+              penalties.append((float(lam),_row_correlation_mean(pred,tune_shift_truth)))
+          shift_penalty=max(penalties,key=lambda x:x[1])[0]
+          tune_shift=_ridge_predict(ctrl_true_fit,fit_shift,ctrl_pred_tune,shift_penalty)
+          hold_shift=_ridge_predict(ctrl_true_fit,fit_shift,ctrl_pred_hold,shift_penalty)
+          with np.load(scoring,allow_pickle=False) as z:
+              tune_truth=np.asarray(z["global_delta_tune"],dtype=np.float32)
+              hold_truth=np.asarray(z["global_delta_hold"],dtype=np.float32)
+
+          def retrieve(q,k):
+              sim=q@k.T
+              sel=torch.topk(sim,k=min(1200,k.shape[0]),dim=1)
+              mx=sel.values.max(1,keepdim=True).values
+              tau=.05+.35*torch.sigmoid(25.0*(.70-mx))
+              w=F.softmax(sel.values/tau,dim=1)
+              dense=torch.zeros_like(sim);dense.scatter_(1,sel.indices,w)
+              return dense
+
+          def eval_pd(model,kx,qx,shift,truth):
+              model.eval()
+              with torch.no_grad():
+                  W=retrieve(model(qx),model(kx))
+                  pred=(W@values).cpu().numpy().astype(np.float32)+shift
+              return float(pearson_delta(pred,truth))
+
+          results=[]
+          for v in variants:
+              dim=v["K"].shape[1]
+              kx=torch.as_tensor(v["K"],device=device)
+              qf=torch.as_tensor(v["Qfit"],device=device)
+              qt=torch.as_tensor(v["Qtune"],device=device)
+              qh=torch.as_tensor(v["Qhold"],device=device)
+
+              configure_reproducible_torch(SEED,device)
+              model=HopfieldEncoder(dim,384,128).to(device)
+              opt=torch.optim.AdamW(model.parameters(),lr=2e-4,weight_decay=1e-3)
+              best=None;best_state=None;history=[]
+              for epoch in range(1,121):
+                  model.train()
+                  kemb=model(kx);qemb=model(qf)
+                  logits=qemb@kemb.T/.041
+                  rows=torch.arange(n_fit,device=device)
+                  logits[rows,rows]=-1e9
+                  loss=F.kl_div(F.log_softmax(logits,dim=1),target,reduction="batchmean")
+                  opt.zero_grad();loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),5.0);opt.step()
+                  if epoch==1 or epoch%5==0:
+                      tune_pd=eval_pd(model,kx,qt,tune_shift,tune_truth)
+                      row={"epoch":epoch,"loss":float(loss.detach().cpu()),"tune_pd":tune_pd}
+                      history.append(row)
+                      if best is None or tune_pd>best["tune_pd"]:
+                          best=row.copy();best_state={k:t.detach().cpu().clone() for k,t in model.state_dict().items()}
+              model.load_state_dict(best_state)
+              hold_pd=eval_pd(model,kx,qh,hold_shift,hold_truth)
+              out={"name":v["name"],"input_dim":dim,"best":best,"hold_pd":hold_pd,"history":history}
+              results.append(out)
+              print("CONTROL_DECISION_ROW",json.dumps({k:x for k,x in out.items() if k!="history"},sort_keys=True),flush=True)
+              del model,opt
+              torch.cuda.empty_cache()
+
+          summary={
+              "results":results,
+              "shift_penalty":shift_penalty,
+              "raw_symmetric_reference_hold":0.5728126425146555,
+              "frozen_corrected_reference_hold":0.5742265340441273,
+              "descriptor_contract":{
+                  "c64":"key/query use production-predicted Control64; key observed Response64; query OOF/deployment Response64",
+                  "ctrl20_predpred":"Control64 removed; key/query use predicted raw control coefficients; key observed Response64; query OOF/deployment Response64",
+                  "ctrl20_truepred":"Control64 removed; key uses observed raw control coefficients; query uses predicted raw control coefficients; key observed Response64; query OOF/deployment Response64",
+              },
+              "view_quality":{
+                  "response_oof_vs_observed":rc(R_oof,R_obs),
+                  "ctrl20_pred_vs_true_fit":rc(C20_pred_fit,C20_true_fit),
+              },
+              "source_commit":"${{ github.sha }}",
+          }
+          (OUT/"summary.json").write_text(json.dumps(summary,indent=2,sort_keys=True)+"\n")
+          print("CONTROL_DECISION_SUMMARY",json.dumps(summary,sort_keys=True),flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/final_control_representation_decision/summary.json 2>/dev/null || true

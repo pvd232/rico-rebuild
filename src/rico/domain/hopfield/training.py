@@ -243,7 +243,7 @@ def train_hopfield_encoder(
     HopfieldEncoder, list[dict[str, float]], torch.optim.Optimizer, int, StateDict
 ]:
     """Train the Hopfield encoder on coefficient retrieval targets and retain scored checkpoints."""
-    configure_reproducible_torch(config.seed, device)
+    configure_reproducible_torch(config.seed, device, fast_cuda=config.fast_cuda)
     model.to(device)
     features = torch.as_tensor(
         np.concatenate(
@@ -280,21 +280,24 @@ def train_hopfield_encoder(
     target = topk_distribution(
         utility, config.target_topk, config.target_temperature
     ).detach()
-    bank = _whitened_pca_bank(coefficients, config.bank_rank)
-    bank = _smooth_bank(
-        bank,
-        coefficients,
-        neighbor_count=config.bank_neighbor_count,
-        blend=config.bank_neighbor_blend,
-    )
-    normalized_bank = _apply_coefficient_geometry(bank, geometry)
-    bank_utility = target_key @ normalized_bank.T
-    bank_utility.fill_diagonal_(-1.0e9)
-    bank_target = topk_distribution(
-        bank_utility,
-        config.bank_posterior_topk,
-        config.bank_posterior_temperature,
-    ).detach()
+    normalized_bank: torch.Tensor | None = None
+    bank_target: torch.Tensor | None = None
+    if config.bank_posterior_weight > 0.0:
+        bank = _whitened_pca_bank(coefficients, config.bank_rank)
+        bank = _smooth_bank(
+            bank,
+            coefficients,
+            neighbor_count=config.bank_neighbor_count,
+            blend=config.bank_neighbor_blend,
+        )
+        normalized_bank = _apply_coefficient_geometry(bank, geometry)
+        bank_utility = target_key @ normalized_bank.T
+        bank_utility.fill_diagonal_(-1.0e9)
+        bank_target = topk_distribution(
+            bank_utility,
+            config.bank_posterior_topk,
+            config.bank_posterior_temperature,
+        ).detach()
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config.learning_rate,
@@ -318,18 +321,21 @@ def train_hopfield_encoder(
         kl_loss = functional.kl_div(
             functional.log_softmax(logits, dim=1), target, reduction="batchmean"
         )
-        predicted_bank_logits = (
-            _apply_coefficient_geometry(predicted_coefficients, geometry)
-            @ normalized_bank.T
-        )
-        predicted_bank_logits.fill_diagonal_(-1.0e9)
-        bank_loss = functional.kl_div(
-            functional.log_softmax(
-                predicted_bank_logits / config.bank_posterior_temperature, dim=1
-            ),
-            bank_target,
-            reduction="batchmean",
-        )
+        if normalized_bank is not None and bank_target is not None:
+            predicted_bank_logits = (
+                _apply_coefficient_geometry(predicted_coefficients, geometry) @ normalized_bank.T
+            )
+            predicted_bank_logits.fill_diagonal_(-1.0e9)
+            bank_loss = functional.kl_div(
+                functional.log_softmax(
+                    predicted_bank_logits / config.bank_posterior_temperature,
+                    dim=1,
+                ),
+                bank_target,
+                reduction="batchmean",
+            )
+        else:
+            bank_loss = torch.zeros((), device=device, dtype=kl_loss.dtype)
         loss = kl_loss + config.bank_posterior_weight * bank_loss
         optimizer.zero_grad(set_to_none=True)
         loss.backward()

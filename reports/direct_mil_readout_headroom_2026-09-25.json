@@ -1,0 +1,227 @@
+{
+  "actual_models": [
+    {
+      "arm": "dense",
+      "centered_gene_MSE": 0.002811211519751503,
+      "coefficient_replay_max_absolute_error": 1.1480515968997906e-06,
+      "decode_replay_max_absolute_error": 6.519683068972881e-07,
+      "epoch": 8,
+      "seed": 123460,
+      "tune_PearsonDelta": 0.33175821404434497
+    },
+    {
+      "arm": "dense",
+      "centered_gene_MSE": 0.0028475213335155468,
+      "coefficient_replay_max_absolute_error": 1.279876673532243e-06,
+      "decode_replay_max_absolute_error": 8.690539390343588e-07,
+      "epoch": 8,
+      "seed": 123461,
+      "tune_PearsonDelta": 0.32584640777878693
+    },
+    {
+      "arm": "dense",
+      "centered_gene_MSE": 0.0028352251551779536,
+      "coefficient_replay_max_absolute_error": 8.623743630309377e-07,
+      "decode_replay_max_absolute_error": 6.296647149239831e-07,
+      "epoch": 8,
+      "seed": 123462,
+      "tune_PearsonDelta": 0.3301916287781577
+    },
+    {
+      "arm": "sparse",
+      "centered_gene_MSE": 0.0028135924052630746,
+      "coefficient_replay_max_absolute_error": 1.0290021643655223e-06,
+      "decode_replay_max_absolute_error": 7.245557215318499e-07,
+      "epoch": 8,
+      "seed": 123460,
+      "tune_PearsonDelta": 0.33212119227071635
+    },
+    {
+      "arm": "sparse",
+      "centered_gene_MSE": 0.0028518048654004196,
+      "coefficient_replay_max_absolute_error": 1.3872519710744768e-06,
+      "decode_replay_max_absolute_error": 7.869231460899684e-07,
+      "epoch": 8,
+      "seed": 123461,
+      "tune_PearsonDelta": 0.3262134500400778
+    },
+    {
+      "arm": "sparse",
+      "centered_gene_MSE": 0.0028460132848152314,
+      "coefficient_replay_max_absolute_error": 1.480643002871318e-06,
+      "decode_replay_max_absolute_error": 8.692473134619405e-07,
+      "epoch": 8,
+      "seed": 123462,
+      "tune_PearsonDelta": 0.32936587264880257
+    },
+    {
+      "arm": "sparse_adapert",
+      "centered_gene_MSE": 0.0028336666870601534,
+      "coefficient_replay_max_absolute_error": 9.302899117713537e-07,
+      "decode_replay_max_absolute_error": 6.335629412212995e-07,
+      "epoch": 8,
+      "seed": 123460,
+      "tune_PearsonDelta": 0.33069822085630685
+    },
+    {
+      "arm": "sparse_adapert",
+      "centered_gene_MSE": 0.0028572209931562683,
+      "coefficient_replay_max_absolute_error": 1.0618921661986747e-06,
+      "decode_replay_max_absolute_error": 8.819786672109586e-07,
+      "epoch": 8,
+      "seed": 123461,
+      "tune_PearsonDelta": 0.33023615182534755
+    },
+    {
+      "arm": "sparse_adapert",
+      "centered_gene_MSE": 0.0028512611110317605,
+      "coefficient_replay_max_absolute_error": 7.746061143620864e-07,
+      "decode_replay_max_absolute_error": 6.314931350059894e-07,
+      "epoch": 8,
+      "seed": 123462,
+      "tune_PearsonDelta": 0.32905067647454717
+    }
+  ],
+  "candidate": {
+    "aggregate": {
+      "dense": {
+        "mean_TUNE": 0.32926541686709654,
+        "sample_sd": 0.00306280340676912
+      },
+      "sparse": {
+        "mean_TUNE": 0.3292335049865322,
+        "sample_sd": 0.0029560946304928643
+      },
+      "sparse_adapert": {
+        "mean_TUNE": 0.32999501638540046,
+        "sample_sd": 0.0008498295992525833
+      }
+    },
+    "available": true,
+    "candidate": "/home/machina/rico-controlstate-stopping-experiment/sparse_hetero_panel/36174478400-1",
+    "candidate_github_sha": "5ac4dda543b957ae6b6fd8498daf27d9148a2137",
+    "epochs": {
+      "dense": 8,
+      "sparse": 8,
+      "sparse_adapert": 8
+    },
+    "selected_arm": "dense"
+  },
+  "convergence": {
+    "absolute_FW_gap_quantiles_min_median_p90_max": [
+      2.741343926970785e-06,
+      0.0005244474810525701,
+      0.0009457566442040656,
+      0.0019097904665916765
+    ],
+    "all_rows_converged": false,
+    "claim": "best found feasible centered-MSE mixture; certified gap reported per row; not a Pearson bound",
+    "gap_denominator": "0.5 * ||center(TUNE_truth - fixed_shift)||^2",
+    "relative_FW_gap_quantiles_min_median_p90_max": [
+      3.384578979182564e-08,
+      0.00010832939802257243,
+      0.0002785418923442685,
+      0.0005473256738308406
+    ],
+    "relative_gap_tolerance": 1e-06,
+    "rows_converged": 3,
+    "rows_total": 357
+  },
+  "geometry": {
+    "U_orthogonality_max_error": 7.893685705084863e-14,
+    "bound_uses_full_thin_U_not_rank_truncation": true,
+    "decoder_columns": 210,
+    "discarded_modes_affect_MSE_oracles": false,
+    "full_thin_U_columns_for_bound": 210,
+    "numerical_rank": 210,
+    "rank_tolerance": 4.8657808173897865e-12,
+    "singular_max": 4.38270573521263,
+    "singular_min": 0.7331731534085947,
+    "svd_reconstruction_relative_frobenius_error": 6.594138213903879e-14,
+    "zero_centered_truth_rows": 0
+  },
+  "hold_response_arrays_opened": false,
+  "interpretation": [
+    "Oracles use TUNE labels and are not deployable models.",
+    "The two MSE-oracle Pearson values are achievable diagnostics, not Pearson ceilings.",
+    "The full-thin-U-plus-fixed-shift projection is a generous Pearson upper bound, subject to numerical tolerance.",
+    "If numerical decoder modes were discarded, the MSE oracles describe that explicitly retained subspace.",
+    "No claim about HOLD, model promotion or reaching0.62 is made."
+  ],
+  "mathematical_checks": {
+    "bound_max_error": 0.0,
+    "free_coefficient_max_error": 0.0,
+    "free_pearson_max_error": 0.0,
+    "free_prediction_max_error": 0.0,
+    "free_squared_error_max_error": 0.0,
+    "objective_reduction_max_error": 2.2648549702353193e-12,
+    "simplex_FW_gap_max_error": 0.0,
+    "simplex_coefficient_max_error": 0.0,
+    "simplex_minimum_weight": 0.0,
+    "simplex_pearson_max_error": 0.0,
+    "simplex_prediction_max_error": 0.0,
+    "simplex_relative_FW_gap_max_error": 0.0,
+    "simplex_squared_error_max_error": 0.0,
+    "simplex_sum_max_error": 4.440892098500626e-16,
+    "uniform_pearson_max_error": 0.0
+  },
+  "new_student_fits": 0,
+  "oracle_centered_gene_MSE": {
+    "simplex": 0.0019748172471971167,
+    "unrestricted_coefficients": 0.0017096511875452922
+  },
+  "oracle_metrics": {
+    "free_pearson_rows": 0.5958673245576737,
+    "generous_Pearson_bound": 0.5967489918913393,
+    "simplex_pearson_rows": 0.5345788625095921,
+    "uniform_pearson_rows": 0.21964745544893513
+  },
+  "schema": "rico.direct-mil.tune-readout-headroom.v1",
+  "seconds": 11.534421972999553,
+  "solver": {
+    "history": [
+      {
+        "iteration": 1,
+        "relative_FW_gap_max": 1.683079211569405,
+        "relative_FW_gap_mean": 0.439876283051478,
+        "variable_objective_mean": 1.655561080780983
+      },
+      {
+        "iteration": 100,
+        "relative_FW_gap_max": 0.04553865830960791,
+        "relative_FW_gap_mean": 0.009479227749466178,
+        "variable_objective_mean": 0.6700270760434508
+      },
+      {
+        "iteration": 250,
+        "relative_FW_gap_max": 0.008787930760111204,
+        "relative_FW_gap_mean": 0.0018792202389657097,
+        "variable_objective_mean": 0.6631194159115358
+      },
+      {
+        "iteration": 500,
+        "relative_FW_gap_max": 0.002311548695987328,
+        "relative_FW_gap_mean": 0.0005424285922553112,
+        "variable_objective_mean": 0.6629279284099914
+      },
+      {
+        "iteration": 750,
+        "relative_FW_gap_max": 0.0010745497887187146,
+        "relative_FW_gap_mean": 0.0002369359242050219,
+        "variable_objective_mean": 0.6629171606546245
+      },
+      {
+        "iteration": 1000,
+        "relative_FW_gap_max": 0.0005473256738308406,
+        "relative_FW_gap_mean": 0.00013626444389751134,
+        "variable_objective_mean": 0.6629151491295003
+      }
+    ],
+    "improvement_min": 0.09216849730896859,
+    "iterations": 1000,
+    "lipschitz": 2290.9937640434687,
+    "zero_donor_variation": false
+  },
+  "split": "TUNE only",
+  "unlabeled_HOLD_inputs_read_by_pinned_loader": true
+}

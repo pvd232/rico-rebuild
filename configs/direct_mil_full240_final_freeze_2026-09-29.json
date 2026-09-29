@@ -1,0 +1,82 @@
+{
+  "HOLD_is_independent_test": false,
+  "additional_training": false,
+  "aspirational_HOLD": 0.595,
+  "canonical_checkpoint": {
+    "HOLD_PD": 0.5901421284129432,
+    "TUNE_PD": 0.3666266062642814,
+    "artifact": {
+      "path": "experiments/direct_mil_press_graph/36550500694/joint/C_balance_pre/epoch16/model.pt",
+      "sha256": "2843bd9fcab150b1c21c2daba8142a8a323e3fc5ac1b15640007d4efbe921197",
+      "snapshot": "trained_balanced304"
+    },
+    "student_seed": 123460
+  },
+  "checkpoint_changed": false,
+  "date": "2026-09-29",
+  "ensemble_created": false,
+  "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+  "frozen_receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87",
+  "inference_bundle": {
+    "bundle_key": "frozen_baseline",
+    "manifest_sha256": "f612ef50fb629b9bf1dd0f2b438ebefc6881f0d54dff880598a1ae51cce62f32",
+    "prediction_replay_max_error": 0.0,
+    "receipt": "configs/direct_mil_balanced304_inference_bundle_2026-09-29.json",
+    "receipt_sha256": "6a1816a266519540cbcb60d029316f647344d776a154703c1ad41fef4b768051",
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "ca8fd82d035220aafeb96d753fe173628ed9cf6679c3bebd2fa3dd59d6dcd864",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "schema": "rico.direct_mil.full240_final_freeze.v1",
+  "selected_architecture": "Full240 teacher FiLM: Family64 + interaction112 + Control64; learned C304 student scorer",
+  "service_deployed": false,
+  "status": "user_approved_final_modeling_baseline",
+  "student_seed_validation": {
+    "HOLD_PD": [
+      0.5901421284129432,
+      0.5923696944674782,
+      0.5907296294212931
+    ],
+    "HOLD_mean": 0.5910804841005716,
+    "HOLD_sample_SD": 0.0011544855504976288,
+    "TUNE_mean": 0.36635698109495474,
+    "ensemble": false,
+    "independent_full_pipeline_replications": false,
+    "report": "reports/direct_mil_integration_staged/BALANCED_VALIDATION_RESULTS.md",
+    "run_id": "36554612243",
+    "snapshot_revision": "6eb0ed4f009c7e1ab32a9bd09014dad0f58a4f5267ed2c559baa30abdbf10a6b",
+    "student_epochs": 16,
+    "student_seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "teacher_fixed_across_student_seeds": true,
+    "teacher_seed": 123460
+  },
+  "supersedes_pointer": {
+    "baseline_id": "direct_mil_balanced304_restricted_film_teacher25_student16",
+    "canonical_HOLD": 0.5903061120551993,
+    "canonical_TUNE": 0.3661651138618522,
+    "deployed_service": false,
+    "frozen_receipt": "configs/frozen_direct_mil_restricted_film_baseline_2026-09-29.json",
+    "grouped_ridge_retained": true,
+    "inference_bundle_status": "Restricted-FiLM checkpoint and teacher keys frozen; prior full240 standalone bundles are not this baseline",
+    "receipt_sha256": "c9e94372b0253401812d72420d1a9542765df6a112fdc5ffc38e118d45cd62c8",
+    "recipe_frozen": true,
+    "schema": "rico.direct_mil.merged_baseline_pointer.v1",
+    "selection": "Explicit user-approved, HOLD-informed promotion of restricted Family64+Control64 FiLM; prior TUNE tie rule superseded",
+    "supersedes": {
+      "frozen_receipt": "configs/frozen_direct_mil_balanced304_baseline_2026-09-29.json",
+      "receipt_sha256": "0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87"
+    },
+    "training_scope": "End-to-end optimization of the student and learned retrieval scorer on fixed upstream features; teacher frozen"
+  },
+  "target_reached": false,
+  "user_authorization": "User selected 0.591080 still stands and instructed: then fuck it freeze this. are we done? FAST"
+}

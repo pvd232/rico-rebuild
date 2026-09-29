@@ -1,0 +1,33 @@
+{
+  "FIT_only": true,
+  "HOLD_is_independent_test": false,
+  "adaptive_followup_to": "36545885541",
+  "architecture": "Direct normalized response128 + jointly normalized full biological176 -> shared W304 -> normalize",
+  "arms": [
+    "direct304_lr03",
+    "direct304_lr1"
+  ],
+  "baseline_control_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_direct304/36545885541-1",
+  "diagnostics": "Each epoch fixed FIT128 and hidden mask; per-loss gradients/norms/conflicts, actual first-step updates, input/component magnitudes, singular spectrum, donor concentration and block permutation sensitivity",
+  "fixed": "Teacher keys,student/GNN initialization,raw-cosine distillation,coherent20% withholding,VarPro,all data/normalization/readout",
+  "followup_informed_by_prior_HOLD_and_FIT_diagnostics": true,
+  "github_run_id": "36546296062",
+  "goal": "Remove the projection/anchor while seeking parity; a positive lift is not required to justify the architecture",
+  "matrix_rates": {
+    "direct304_lr03": 0.3,
+    "direct304_lr1": 1.0
+  },
+  "neutral_initialization": "W=I304; initial response and total biology norms equal; no separate family/interaction weights",
+  "no_teacher_retraining": true,
+  "regularization": "0.1*||W.T W-I304||^2/304, same per-column convention as original full metric",
+  "removed": [
+    "H176->64",
+    "H Family64 initialization anchor",
+    "H optimizer group"
+  ],
+  "seed": 123460,
+  "selection": "Highest TUNE among direct304 arms at fixed16, freeze before HOLD; baseline is comparator, not architecture veto",
+  "source_commit": "c689a48aab892e0f706596179bb7533c32bac284",
+  "student_epochs": 16,
+  "teacher_epochs": 25
+}

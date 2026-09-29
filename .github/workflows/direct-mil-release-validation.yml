@@ -1,0 +1,26 @@
+name: Direct MIL release merge validation
+on:
+  push:
+    branches: [release/direct-mil-full240-20260929]
+    paths: [.github/workflows/direct-mil-release-validation.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 8
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Shared producer and Hopfield merge regressions
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_family64.py tests/test_ctrl19_holdout.py tests/test_cluster64_descriptor_parameterization.py tests/test_hopfield_training_geometry.py tests/test_run_cluster64_hopfield.py

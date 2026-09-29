@@ -1,0 +1,1847 @@
+{
+  "scope": "Read-only inference on saved GenePT graph checkpoints at epoch32, all three seeds. No labels read.",
+  "runs": {
+    "genept_ppi/123460": {
+      "checkpoint_sha256": "a50dc0c0f388b5562c851e779cda385be577306afd276cbf8aa618c6e040b9c8",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 9.85192311484615,
+            "cosine_mean": 0.017655696338424218,
+            "stable_rank": 7.3949148144510986
+          },
+          "weighted_branches": {
+            "norm_mean": 2.414828145813019,
+            "cosine_mean": 0.07139888727899504,
+            "stable_rank": 4.985469669627472
+          },
+          "post_graph": {
+            "norm_mean": 11.366211904133571,
+            "cosine_mean": 0.0660273790385352,
+            "stable_rank": 5.52752066879587
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 9.730168026291667,
+            "cosine_mean": 0.018145780898530698,
+            "stable_rank": 7.724023230891889
+          },
+          "weighted_branches": {
+            "norm_mean": 2.207407007408267,
+            "cosine_mean": 0.07281166837000237,
+            "stable_rank": 5.623733500595025
+          },
+          "post_graph": {
+            "norm_mean": 11.356341290965474,
+            "cosine_mean": 0.06609468998560518,
+            "stable_rank": 5.856275527621916
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 9.820255340922468,
+            "cosine_mean": 0.03239053730495351,
+            "stable_rank": 7.887809971356344
+          },
+          "weighted_branches": {
+            "norm_mean": 1.9857807935057379,
+            "cosine_mean": 0.06152058079436007,
+            "stable_rank": 5.526722736716308
+          },
+          "post_graph": {
+            "norm_mean": 11.4070563847163,
+            "cosine_mean": 0.05806046983555136,
+            "stable_rank": 5.525461253070073
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.1364139854164302,
+              "median": 0.04309037700295448,
+              "p10": 0.005890887882560492,
+              "p90": 0.4229403078556061,
+              "min": 0.0003800400299951434,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 40.73808380575053,
+              "median": 24.313495635986328,
+              "p10": 3.104116296768188,
+              "p90": 95.66918029785157,
+              "min": 1.0,
+              "max": 517.949951171875
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.11106686276763271,
+              "median": 0.04199353978037834,
+              "p10": 0.006826195679605007,
+              "p90": 0.30324708223342955,
+              "min": 0.001193295349366963,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 42.630469853470636,
+              "median": 26.186687469482422,
+              "p10": 4.6770072937011715,
+              "p90": 99.09679412841798,
+              "min": 1.0,
+              "max": 304.8722229003906
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.057734583775280894,
+              "median": 0.022877825424075127,
+              "p10": 0.005284046567976475,
+              "p90": 0.12251483798027044,
+              "min": 0.001466514659114182,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 59.69004973168775,
+              "median": 44.2774543762207,
+              "p10": 12.082994651794435,
+              "p90": 117.84280853271484,
+              "min": 1.0,
+              "max": 559.4154663085938
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 0.0,
+        "isolated_self_grad_abs_max_float64": 0.0,
+        "self_half_score_weight_grad_abs_max_float64": 0.0,
+        "message_half_score_weight_grad_abs_max_float64": 0.0
+      }
+    },
+    "genept_ppi/123461": {
+      "checkpoint_sha256": "44c2c3fd54bbba30458bb3597d05e05a168cfedc56cca1bbdb56d4eaf23b5060",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 9.912842842512454,
+            "cosine_mean": 0.01815877289109753,
+            "stable_rank": 7.180441845681717
+          },
+          "weighted_branches": {
+            "norm_mean": 2.4888868573352987,
+            "cosine_mean": 0.0521985435012186,
+            "stable_rank": 5.6838183200916585
+          },
+          "post_graph": {
+            "norm_mean": 11.262873724311577,
+            "cosine_mean": 0.04934709962955103,
+            "stable_rank": 6.333384863838654
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 9.808448378510262,
+            "cosine_mean": 0.01785762531507303,
+            "stable_rank": 7.656021535791326
+          },
+          "weighted_branches": {
+            "norm_mean": 2.279882825298344,
+            "cosine_mean": 0.04602289442759601,
+            "stable_rank": 5.828592445289546
+          },
+          "post_graph": {
+            "norm_mean": 11.259266232876302,
+            "cosine_mean": 0.0498460643839469,
+            "stable_rank": 6.524129833296229
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 9.877931362520323,
+            "cosine_mean": 0.02190001982624472,
+            "stable_rank": 7.654780188433399
+          },
+          "weighted_branches": {
+            "norm_mean": 2.0991141604136323,
+            "cosine_mean": 0.057917654505425305,
+            "stable_rank": 4.653633516859758
+          },
+          "post_graph": {
+            "norm_mean": 11.37469466456172,
+            "cosine_mean": 0.0594962433503874,
+            "stable_rank": 5.7069280621022624
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.15284444968666527,
+              "median": 0.05435148999094963,
+              "p10": 0.009470255486667157,
+              "p90": 0.4934570074081423,
+              "min": 0.00042287042015232146,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 37.700578376139134,
+              "median": 23.407922744750977,
+              "p10": 2.9327948570251463,
+              "p90": 85.71411590576176,
+              "min": 1.0,
+              "max": 506.1870422363281
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.12607870171292024,
+              "median": 0.05287105590105057,
+              "p10": 0.008976921066641807,
+              "p90": 0.29560832977294976,
+              "min": 0.000967406842391938,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 39.622317026643195,
+              "median": 25.48871612548828,
+              "p10": 4.613576126098633,
+              "p90": 95.72379302978518,
+              "min": 1.0,
+              "max": 256.577392578125
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.06619823932640882,
+              "median": 0.028984958305954933,
+              "p10": 0.007174243219196796,
+              "p90": 0.1615273445844651,
+              "min": 0.0010071010328829288,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 56.10932022922642,
+              "median": 40.24144744873047,
+              "p10": 10.599823951721193,
+              "p90": 121.74488067626955,
+              "min": 1.0,
+              "max": 633.0153198242188
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 0.0,
+        "isolated_self_grad_abs_max_float64": 0.0,
+        "self_half_score_weight_grad_abs_max_float64": 0.0,
+        "message_half_score_weight_grad_abs_max_float64": 0.0
+      }
+    },
+    "genept_ppi/123462": {
+      "checkpoint_sha256": "6e9eed78e531355829a2da1dc4f8c9b266ed782d8df8b3284ea9c35c12779cd5",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 9.974954434177414,
+            "cosine_mean": 0.02157827763253389,
+            "stable_rank": 7.434987141851576
+          },
+          "weighted_branches": {
+            "norm_mean": 2.6092843590796044,
+            "cosine_mean": 0.050710500447128055,
+            "stable_rank": 4.882851108487994
+          },
+          "post_graph": {
+            "norm_mean": 11.333461030778372,
+            "cosine_mean": 0.06070135542337863,
+            "stable_rank": 5.854254985231772
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 9.898044083956348,
+            "cosine_mean": 0.022257524425631784,
+            "stable_rank": 7.819748558491725
+          },
+          "weighted_branches": {
+            "norm_mean": 2.3536961624299124,
+            "cosine_mean": 0.04901259721307438,
+            "stable_rank": 4.847183699616783
+          },
+          "post_graph": {
+            "norm_mean": 11.332838002367648,
+            "cosine_mean": 0.07495643170540564,
+            "stable_rank": 5.969341507561721
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 9.96119966455492,
+            "cosine_mean": 0.026216594988635697,
+            "stable_rank": 7.175942337615624
+          },
+          "weighted_branches": {
+            "norm_mean": 2.2739431495299467,
+            "cosine_mean": 0.050849743846622865,
+            "stable_rank": 4.6417270079877655
+          },
+          "post_graph": {
+            "norm_mean": 11.333789470625334,
+            "cosine_mean": 0.06971746762358276,
+            "stable_rank": 5.524754338709517
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 1.0,
+              "winner_fraction": 1.0
+            }
+          },
+          "effective_channels": {
+            "mean": 1.0,
+            "median": 1.0,
+            "p10": 1.0,
+            "p90": 1.0,
+            "min": 1.0,
+            "max": 1.0
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.15763402421134456,
+              "median": 0.054255411028862,
+              "p10": 0.009425717778503895,
+              "p90": 0.5298486232757572,
+              "min": 0.0005678011220879853,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 36.66204733504394,
+              "median": 22.072736740112305,
+              "p10": 2.662865400314331,
+              "p90": 83.54789123535161,
+              "min": 1.0,
+              "max": 483.07354736328125
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.13324128557257459,
+              "median": 0.05741763487458229,
+              "p10": 0.009578578174114227,
+              "p90": 0.33886610269546524,
+              "min": 0.0012409721966832876,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 38.51555242525095,
+              "median": 24.04592514038086,
+              "p10": 4.260485363006592,
+              "p90": 84.11573638916016,
+              "min": 1.0,
+              "max": 294.8045349121094
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.06659554164078864,
+              "median": 0.0302051343023777,
+              "p10": 0.00896602775901556,
+              "p90": 0.15450007021427156,
+              "min": 0.0005414750194177032,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 52.09391140675807,
+              "median": 37.52077865600586,
+              "p10": 9.33342685699463,
+              "p90": 111.57839813232424,
+              "min": 1.0,
+              "max": 428.92132568359375
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 0.0,
+        "isolated_self_grad_abs_max_float64": 0.0,
+        "self_half_score_weight_grad_abs_max_float64": 0.0,
+        "message_half_score_weight_grad_abs_max_float64": 0.0
+      }
+    },
+    "genept_hetero/123460": {
+      "checkpoint_sha256": "3e20ac524bda535f5d91eced0fc7f4301ae78e1fcef307307a9c015813416643",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 8.293780633596084,
+            "cosine_mean": 0.019812701215026075,
+            "stable_rank": 13.12007340692019
+          },
+          "weighted_branches": {
+            "norm_mean": 1.1804422620876818,
+            "cosine_mean": 0.1288000501348023,
+            "stable_rank": 8.126630772736991
+          },
+          "post_graph": {
+            "norm_mean": 10.234936041218445,
+            "cosine_mean": 0.03793378194637134,
+            "stable_rank": 7.4398720511051835
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.20580250024795532,
+              "winner_fraction": 0.173090398311615
+            },
+            "grn": {
+              "weight_mean": 0.20167195796966553,
+              "winner_fraction": 0.24386826157569885
+            },
+            "grn_reverse": {
+              "weight_mean": 0.19984330236911774,
+              "winner_fraction": 0.2578836679458618
+            },
+            "go": {
+              "weight_mean": 0.18869397044181824,
+              "winner_fraction": 0.046250876039266586
+            },
+            "depmap": {
+              "weight_mean": 0.20398825407028198,
+              "winner_fraction": 0.27890679240226746
+            }
+          },
+          "effective_channels": {
+            "mean": 4.881212975983864,
+            "median": 4.923067569732666,
+            "p10": 4.7457685470581055,
+            "p90": 4.979625511169433,
+            "min": 4.13826322555542,
+            "max": 4.998904228210449
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 8.205829171283614,
+            "cosine_mean": 0.01836208603187024,
+            "stable_rank": 11.030480651211947
+          },
+          "weighted_branches": {
+            "norm_mean": 1.0928665594460358,
+            "cosine_mean": 0.13720577213554738,
+            "stable_rank": 7.990184485144234
+          },
+          "post_graph": {
+            "norm_mean": 10.087738875377314,
+            "cosine_mean": 0.03915528902217279,
+            "stable_rank": 7.612765288465758
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.2052869200706482,
+              "winner_fraction": 0.14565826952457428
+            },
+            "grn": {
+              "weight_mean": 0.202334925532341,
+              "winner_fraction": 0.26050421595573425
+            },
+            "grn_reverse": {
+              "weight_mean": 0.20035690069198608,
+              "winner_fraction": 0.2661064565181732
+            },
+            "go": {
+              "weight_mean": 0.18871355056762695,
+              "winner_fraction": 0.03921568766236305
+            },
+            "depmap": {
+              "weight_mean": 0.20330771803855896,
+              "winner_fraction": 0.2885154187679291
+            }
+          },
+          "effective_channels": {
+            "mean": 4.884025925013866,
+            "median": 4.924818515777588,
+            "p10": 4.747873401641845,
+            "p90": 4.982169818878174,
+            "min": 4.1883440017700195,
+            "max": 4.997605323791504
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 8.285449190405973,
+            "cosine_mean": 0.017135624136589808,
+            "stable_rank": 9.507852121159287
+          },
+          "weighted_branches": {
+            "norm_mean": 1.1346269979030719,
+            "cosine_mean": 0.1426306793553671,
+            "stable_rank": 5.51100844015563
+          },
+          "post_graph": {
+            "norm_mean": 10.191815430550644,
+            "cosine_mean": 0.042426683507668844,
+            "stable_rank": 7.395493344589909
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.20643052458763123,
+              "winner_fraction": 0.17216117680072784
+            },
+            "grn": {
+              "weight_mean": 0.1973675936460495,
+              "winner_fraction": 0.21611721813678741
+            },
+            "grn_reverse": {
+              "weight_mean": 0.20831318199634552,
+              "winner_fraction": 0.32967033982276917
+            },
+            "go": {
+              "weight_mean": 0.18936608731746674,
+              "winner_fraction": 0.04029304161667824
+            },
+            "depmap": {
+              "weight_mean": 0.19852261245250702,
+              "winner_fraction": 0.24175824224948883
+            }
+          },
+          "effective_channels": {
+            "mean": 4.869909457671336,
+            "median": 4.929042816162109,
+            "p10": 4.677908134460449,
+            "p90": 4.982815933227539,
+            "min": 4.202203750610352,
+            "max": 4.997007846832275
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.06861210454163727,
+              "median": 0.01571975275874138,
+              "p10": 0.0026728768832981584,
+              "p90": 0.12748329639434822,
+              "min": 0.00018548060324974358,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 60.324830145458286,
+              "median": 37.96262741088867,
+              "p10": 4.872132682800292,
+              "p90": 141.57154541015626,
+              "min": 1.0,
+              "max": 810.6134033203125
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.06149501692125749,
+              "median": 0.01587589457631111,
+              "p10": 0.0027495576534420254,
+              "p90": 0.100113669037819,
+              "min": 0.00039035771624185145,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 57.40920751368632,
+              "median": 37.073707580566406,
+              "p10": 7.345524311065675,
+              "p90": 125.0726043701172,
+              "min": 1.0,
+              "max": 482.1335144042969
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.024537465181753922,
+              "median": 0.010132740251719952,
+              "p10": 0.0021756928414106372,
+              "p90": 0.04275445118546491,
+              "min": 0.00016200098616536707,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 81.6030531104231,
+              "median": 59.50853729248047,
+              "p10": 16.397935485839845,
+              "p90": 181.03807678222657,
+              "min": 1.0,
+              "max": 645.4984741210938
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        },
+        "grn": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.9326130864083161,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.011529163457453251,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.9849369587727836,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 29.777217864990234
+            },
+            "zero_nonself_degree_fraction": 0.9215136766433716
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9107383779857924,
+              "median": 1.0,
+              "p10": 0.5291926264762878,
+              "p90": 1.0,
+              "min": 0.016353435814380646,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 2.179386860516225,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 2.107854199409495,
+              "min": 1.0,
+              "max": 27.518342971801758
+            },
+            "zero_nonself_degree_fraction": 0.8963585495948792
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.9286555357263747,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.030587701126933098,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.8745206686166616,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 26.838537216186523
+            },
+            "zero_nonself_degree_fraction": 0.9194139242172241
+          }
+        },
+        "grn_reverse": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.9785670614768716,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.003740479703992605,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 2.121801345600644,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 70.84335327148438
+            },
+            "zero_nonself_degree_fraction": 0.9782760739326477
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9917072328211901,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.006043591070920229,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.4327166795062751,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 62.094852447509766
+            },
+            "zero_nonself_degree_fraction": 0.9915966391563416
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.9927305337433932,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.002995132002979517,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.412292955559252,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 66.59667205810547
+            },
+            "zero_nonself_degree_fraction": 0.9926739931106567
+          }
+        },
+        "go": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.10707002858442535,
+              "median": 0.047769807279109955,
+              "p10": 0.011313455551862715,
+              "p90": 0.24255348443984986,
+              "min": 0.0007407116354443133,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 10.752162241317546,
+              "median": 8.976165771484375,
+              "p10": 3.2114124298095703,
+              "p90": 19.912063598632827,
+              "min": 1.0,
+              "max": 40.98488235473633
+            },
+            "zero_nonself_degree_fraction": 0.02102312631905079
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.1112084864845489,
+              "median": 0.04821431636810303,
+              "p10": 0.010132597945630551,
+              "p90": 0.2678139925003054,
+              "min": 0.0017985696904361248,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 10.448591295744524,
+              "median": 9.131754875183105,
+              "p10": 3.3119837284088134,
+              "p90": 18.246634292602543,
+              "min": 1.0,
+              "max": 39.60070037841797
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.07489730057480572,
+              "median": 0.03053492121398449,
+              "p10": 0.010034563392400742,
+              "p90": 0.18115069866180428,
+              "min": 0.0021248594857752323,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 13.14504701750619,
+              "median": 10.800722122192383,
+              "p10": 4.7741364479064945,
+              "p90": 24.413534545898436,
+              "min": 1.0,
+              "max": 41.0787239074707
+            },
+            "zero_nonself_degree_fraction": 0.010989011265337467
+          }
+        },
+        "depmap": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.09861304739673055,
+              "median": 0.029802199453115463,
+              "p10": 0.009162800014019012,
+              "p90": 0.08727105259895328,
+              "min": 0.0007898928015492857,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 21.363196866196525,
+              "median": 18.43471908569336,
+              "p10": 11.47352123260498,
+              "p90": 34.96765136718751,
+              "min": 1.0,
+              "max": 130.54531860351562
+            },
+            "zero_nonself_degree_fraction": 0.06657323241233826
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.08201572536986519,
+              "median": 0.031058121472597122,
+              "p10": 0.008155226707458496,
+              "p90": 0.08737391531467444,
+              "min": 0.002255053957924247,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 22.085100769662724,
+              "median": 17.984758377075195,
+              "p10": 12.858028602600097,
+              "p90": 38.54629058837891,
+              "min": 1.0,
+              "max": 95.7327880859375
+            },
+            "zero_nonself_degree_fraction": 0.0476190485060215
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.06026213722185815,
+              "median": 0.032149966806173325,
+              "p10": 0.010536244697868824,
+              "p90": 0.0745292142033577,
+              "min": 0.0018852223875001073,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 21.90751702794225,
+              "median": 19.06730079650879,
+              "p10": 13.546066665649414,
+              "p90": 32.885327148437504,
+              "min": 1.0,
+              "max": 155.34042358398438
+            },
+            "zero_nonself_degree_fraction": 0.025641025975346565
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 5.513429641723633e-07,
+        "isolated_self_grad_abs_max_float64": 5.898059818321144e-17,
+        "self_half_score_weight_grad_abs_max_float64": 1.0418749196716703e-14,
+        "message_half_score_weight_grad_abs_max_float64": 78.56154610557104
+      }
+    },
+    "genept_hetero/123461": {
+      "checkpoint_sha256": "5d6975890dc9b465b19ab2681ffb54cbd232138f89c0d4a218a92305108f4c32",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 8.366757409612191,
+            "cosine_mean": 0.01941923828345049,
+            "stable_rank": 12.634368346309182
+          },
+          "weighted_branches": {
+            "norm_mean": 1.308842023219521,
+            "cosine_mean": 0.1365768374329348,
+            "stable_rank": 6.892624690035794
+          },
+          "post_graph": {
+            "norm_mean": 10.332049202871778,
+            "cosine_mean": 0.04673252056481925,
+            "stable_rank": 7.385093636429321
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.20247572660446167,
+              "winner_fraction": 0.16117729246616364
+            },
+            "grn": {
+              "weight_mean": 0.20522625744342804,
+              "winner_fraction": 0.266292929649353
+            },
+            "grn_reverse": {
+              "weight_mean": 0.20428483188152313,
+              "winner_fraction": 0.30763840675354004
+            },
+            "go": {
+              "weight_mean": 0.18521112203598022,
+              "winner_fraction": 0.046951647847890854
+            },
+            "depmap": {
+              "weight_mean": 0.20280203223228455,
+              "winner_fraction": 0.21793973445892334
+            }
+          },
+          "effective_channels": {
+            "mean": 4.91427911438972,
+            "median": 4.939462661743164,
+            "p10": 4.81432695388794,
+            "p90": 4.984500598907471,
+            "min": 4.310270309448242,
+            "max": 4.998927116394043
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 8.27657268321558,
+            "cosine_mean": 0.023112221465284178,
+            "stable_rank": 11.95166545091637
+          },
+          "weighted_branches": {
+            "norm_mean": 1.1962668946954065,
+            "cosine_mean": 0.14640107926590396,
+            "stable_rank": 7.148985338866142
+          },
+          "post_graph": {
+            "norm_mean": 10.179036598200465,
+            "cosine_mean": 0.05020960871247506,
+            "stable_rank": 7.3449377165091665
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.20180195569992065,
+              "winner_fraction": 0.16526611149311066
+            },
+            "grn": {
+              "weight_mean": 0.20280569791793823,
+              "winner_fraction": 0.26050421595573425
+            },
+            "grn_reverse": {
+              "weight_mean": 0.206412672996521,
+              "winner_fraction": 0.3613445460796356
+            },
+            "go": {
+              "weight_mean": 0.18662875890731812,
+              "winner_fraction": 0.042016807943582535
+            },
+            "depmap": {
+              "weight_mean": 0.2023509442806244,
+              "winner_fraction": 0.17086835205554962
+            }
+          },
+          "effective_channels": {
+            "mean": 4.9238999003455755,
+            "median": 4.9421515464782715,
+            "p10": 4.8338292121887205,
+            "p90": 4.985969543457031,
+            "min": 4.590278625488281,
+            "max": 4.999863147735596
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 8.33470348220584,
+            "cosine_mean": 0.024028520991692507,
+            "stable_rank": 11.171453443344445
+          },
+          "weighted_branches": {
+            "norm_mean": 1.2042688169678157,
+            "cosine_mean": 0.12741603680414956,
+            "stable_rank": 5.099970530285428
+          },
+          "post_graph": {
+            "norm_mean": 10.255009862129326,
+            "cosine_mean": 0.03599492483000903,
+            "stable_rank": 6.890686763133854
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.2012699991464615,
+              "winner_fraction": 0.13919414579868317
+            },
+            "grn": {
+              "weight_mean": 0.20501872897148132,
+              "winner_fraction": 0.2380952388048172
+            },
+            "grn_reverse": {
+              "weight_mean": 0.2015264928340912,
+              "winner_fraction": 0.3223443329334259
+            },
+            "go": {
+              "weight_mean": 0.1861364245414734,
+              "winner_fraction": 0.05860805884003639
+            },
+            "depmap": {
+              "weight_mean": 0.2060483694076538,
+              "winner_fraction": 0.24175824224948883
+            }
+          },
+          "effective_channels": {
+            "mean": 4.929437703702039,
+            "median": 4.948117733001709,
+            "p10": 4.848999309539795,
+            "p90": 4.986455821990967,
+            "min": 4.647336959838867,
+            "max": 4.9976115226745605
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.07019155906926865,
+              "median": 0.017570650205016136,
+              "p10": 0.0033093648962676525,
+              "p90": 0.1359533697366717,
+              "min": 0.00030897752731107175,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 63.0820632801243,
+              "median": 39.03150177001953,
+              "p10": 5.148408889770507,
+              "p90": 145.77900085449218,
+              "min": 1.0,
+              "max": 842.26904296875
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.06279071639419119,
+              "median": 0.01654479093849659,
+              "p10": 0.003299545776098967,
+              "p90": 0.10093485713005072,
+              "min": 0.0003623737720772624,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 60.12467422438603,
+              "median": 36.74774932861328,
+              "p10": 7.775160121917724,
+              "p90": 140.38125000000002,
+              "min": 1.0,
+              "max": 499.3369445800781
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.024243797807128684,
+              "median": 0.011183913797140121,
+              "p10": 0.0029249692335724833,
+              "p90": 0.04316129088401795,
+              "min": 0.0005014775088056922,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 85.31597400410271,
+              "median": 57.771663665771484,
+              "p10": 17.114826202392578,
+              "p90": 192.9846435546875,
+              "min": 1.0,
+              "max": 582.229248046875
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        },
+        "grn": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.930380693191079,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.006266503594815731,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.9054532501358374,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 32.48340606689453
+            },
+            "zero_nonself_degree_fraction": 0.9215136766433716
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9065124701437246,
+              "median": 1.0,
+              "p10": 0.3744073450565342,
+              "p90": 1.0,
+              "min": 0.021020432934165,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 2.058255398974699,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 2.1563030481338634,
+              "min": 1.0,
+              "max": 27.88599395751953
+            },
+            "zero_nonself_degree_fraction": 0.8963585495948792
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.9276557950500822,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.03879119083285332,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.7611124380167587,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 23.20749282836914
+            },
+            "zero_nonself_degree_fraction": 0.9194139242172241
+          }
+        },
+        "grn_reverse": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.9784889685411983,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.002014092868193984,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 2.2491500736870127,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 81.47315979003906
+            },
+            "zero_nonself_degree_fraction": 0.9782760739326477
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9916413895777982,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.00487673282623291,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.490211048713919,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 74.60553741455078
+            },
+            "zero_nonself_degree_fraction": 0.9915966391563416
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.9927502538507375,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.007625030819326639,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.5086790930220495,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 71.38833618164062
+            },
+            "zero_nonself_degree_fraction": 0.9926739931106567
+          }
+        },
+        "go": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.10038746084584564,
+              "median": 0.0477762334048748,
+              "p10": 0.014398270659148693,
+              "p90": 0.22089423537254355,
+              "min": 0.0017395825125277042,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 12.638325161506183,
+              "median": 10.836163520812988,
+              "p10": 3.541794729232788,
+              "p90": 23.506182479858403,
+              "min": 1.0,
+              "max": 42.20218276977539
+            },
+            "zero_nonself_degree_fraction": 0.02102312631905079
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.10826127211033713,
+              "median": 0.04985332489013672,
+              "p10": 0.013480436615645887,
+              "p90": 0.23760992586612717,
+              "min": 0.004687841050326824,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 11.979149054078494,
+              "median": 10.396499633789062,
+              "p10": 3.481298828125,
+              "p90": 22.87896957397461,
+              "min": 1.0,
+              "max": 39.43347930908203
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.0705028928649158,
+              "median": 0.03445298969745636,
+              "p10": 0.011311785131692887,
+              "p90": 0.1541491001844406,
+              "min": 0.0016837227158248425,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 15.483643414773347,
+              "median": 13.331412315368652,
+              "p10": 5.637193202972412,
+              "p90": 29.069012451171876,
+              "min": 1.0,
+              "max": 40.66746520996094
+            },
+            "zero_nonself_degree_fraction": 0.010989011265337467
+          }
+        },
+        "depmap": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.09860558177338953,
+              "median": 0.03001295030117035,
+              "p10": 0.010993593186140061,
+              "p90": 0.08835278153419503,
+              "min": 0.001293096924200654,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 21.905807338399157,
+              "median": 18.773836135864258,
+              "p10": 11.7792329788208,
+              "p90": 35.80324630737305,
+              "min": 1.0,
+              "max": 136.9007568359375
+            },
+            "zero_nonself_degree_fraction": 0.06657323241233826
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.0798005299709205,
+              "median": 0.028212208300828934,
+              "p10": 0.009773342870175838,
+              "p90": 0.0850790083408356,
+              "min": 0.0024055317044258118,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 22.76895220406583,
+              "median": 18.654638290405273,
+              "p10": 12.600959396362304,
+              "p90": 36.716796112060585,
+              "min": 1.0,
+              "max": 117.19994354248047
+            },
+            "zero_nonself_degree_fraction": 0.0476190485060215
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.060194324500749616,
+              "median": 0.03004172444343567,
+              "p10": 0.01157093308866024,
+              "p90": 0.07253653407096865,
+              "min": 0.0034215711057186127,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 22.354205536755014,
+              "median": 19.91716957092285,
+              "p10": 14.173366928100586,
+              "p90": 32.43878326416016,
+              "min": 1.0,
+              "max": 142.92337036132812
+            },
+            "zero_nonself_degree_fraction": 0.025641025975346565
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 1.0132789611816406e-06,
+        "isolated_self_grad_abs_max_float64": 4.85722573273506e-17,
+        "self_half_score_weight_grad_abs_max_float64": 1.4759027333610675e-14,
+        "message_half_score_weight_grad_abs_max_float64": 89.37455345967095
+      }
+    },
+    "genept_hetero/123462": {
+      "checkpoint_sha256": "7dca44fdc284c257a039d97781c5744f4ff14b7550641e50eca8e64621a57615",
+      "split": {
+        "fit": {
+          "pre_graph": {
+            "norm_mean": 8.574661022986046,
+            "cosine_mean": 0.019744810015048957,
+            "stable_rank": 12.461834820309164
+          },
+          "weighted_branches": {
+            "norm_mean": 1.3052660236173916,
+            "cosine_mean": 0.10523474766587333,
+            "stable_rank": 7.6908185096586115
+          },
+          "post_graph": {
+            "norm_mean": 10.667730726590925,
+            "cosine_mean": 0.036433315594744324,
+            "stable_rank": 7.699765383380066
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.1934666633605957,
+              "winner_fraction": 0.08128941804170609
+            },
+            "grn": {
+              "weight_mean": 0.19453461468219757,
+              "winner_fraction": 0.1969166100025177
+            },
+            "grn_reverse": {
+              "weight_mean": 0.19964028894901276,
+              "winner_fraction": 0.2382620871067047
+            },
+            "go": {
+              "weight_mean": 0.19592614471912384,
+              "winner_fraction": 0.13875262439250946
+            },
+            "depmap": {
+              "weight_mean": 0.21643228828907013,
+              "winner_fraction": 0.34477925300598145
+            }
+          },
+          "effective_channels": {
+            "mean": 4.865385874218262,
+            "median": 4.899119853973389,
+            "p10": 4.719568347930908,
+            "p90": 4.968989562988281,
+            "min": 3.8121581077575684,
+            "max": 4.998997688293457
+          }
+        },
+        "tune": {
+          "pre_graph": {
+            "norm_mean": 8.450605885488203,
+            "cosine_mean": 0.019953892159214802,
+            "stable_rank": 11.19455491896868
+          },
+          "weighted_branches": {
+            "norm_mean": 1.1970785557412447,
+            "cosine_mean": 0.11775996450962667,
+            "stable_rank": 7.455773543345085
+          },
+          "post_graph": {
+            "norm_mean": 10.508062427394107,
+            "cosine_mean": 0.04438288442458073,
+            "stable_rank": 7.70316001741096
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.19222193956375122,
+              "winner_fraction": 0.08123249560594559
+            },
+            "grn": {
+              "weight_mean": 0.19357062876224518,
+              "winner_fraction": 0.1596638709306717
+            },
+            "grn_reverse": {
+              "weight_mean": 0.2007313370704651,
+              "winner_fraction": 0.22689075767993927
+            },
+            "go": {
+              "weight_mean": 0.19794631004333496,
+              "winner_fraction": 0.17086835205554962
+            },
+            "depmap": {
+              "weight_mean": 0.21552975475788116,
+              "winner_fraction": 0.3613445460796356
+            }
+          },
+          "effective_channels": {
+            "mean": 4.8793908901909155,
+            "median": 4.916334629058838,
+            "p10": 4.745389747619629,
+            "p90": 4.971352481842041,
+            "min": 4.267750263214111,
+            "max": 4.998138427734375
+          }
+        },
+        "hold": {
+          "pre_graph": {
+            "norm_mean": 8.539265651641827,
+            "cosine_mean": 0.020033154107000538,
+            "stable_rank": 9.998675007346597
+          },
+          "weighted_branches": {
+            "norm_mean": 1.2225503702050398,
+            "cosine_mean": 0.1236288699176905,
+            "stable_rank": 5.805383852852602
+          },
+          "post_graph": {
+            "norm_mean": 10.670901977060204,
+            "cosine_mean": 0.036380245571824295,
+            "stable_rank": 7.185096420309856
+          },
+          "channels": {
+            "ppi": {
+              "weight_mean": 0.18833310902118683,
+              "winner_fraction": 0.03663003817200661
+            },
+            "grn": {
+              "weight_mean": 0.1971946358680725,
+              "winner_fraction": 0.21245421469211578
+            },
+            "grn_reverse": {
+              "weight_mean": 0.19879260659217834,
+              "winner_fraction": 0.20512820780277252
+            },
+            "go": {
+              "weight_mean": 0.19961778819561005,
+              "winner_fraction": 0.19413919746875763
+            },
+            "depmap": {
+              "weight_mean": 0.21606189012527466,
+              "winner_fraction": 0.35164836049079895
+            }
+          },
+          "effective_channels": {
+            "mean": 4.88353738505325,
+            "median": 4.910094738006592,
+            "p10": 4.768632984161377,
+            "p90": 4.971342277526856,
+            "min": 4.366270065307617,
+            "max": 4.991919040679932
+          }
+        }
+      },
+      "relations": {
+        "ppi": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.0704200566608036,
+              "median": 0.01597829908132553,
+              "p10": 0.0031933612190186977,
+              "p90": 0.12779030203819275,
+              "min": 0.00012732853065244853,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 58.15784771992096,
+              "median": 35.25479507446289,
+              "p10": 4.76697654724121,
+              "p90": 140.22378845214845,
+              "min": 1.0,
+              "max": 772.5007934570312
+            },
+            "zero_nonself_degree_fraction": 0.02382620796561241
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.06666948889401424,
+              "median": 0.014813007786870003,
+              "p10": 0.0030148943420499567,
+              "p90": 0.10691877603530889,
+              "min": 0.0002434949274174869,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 55.46785929723948,
+              "median": 33.517173767089844,
+              "p10": 6.081152057647706,
+              "p90": 135.60585021972665,
+              "min": 1.0,
+              "max": 505.27581787109375
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.02625354076916908,
+              "median": 0.009837019257247448,
+              "p10": 0.002434899145737291,
+              "p90": 0.05369434729218483,
+              "min": 0.00018777174409478903,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 78.35296979491964,
+              "median": 55.19456100463867,
+              "p10": 15.763380050659181,
+              "p90": 172.21488342285164,
+              "min": 1.0,
+              "max": 603.336669921875
+            },
+            "zero_nonself_degree_fraction": 0.0036630036775022745
+          }
+        },
+        "grn": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.9307321149649617,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.010541985742747784,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.8577872001798987,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 31.033893585205078
+            },
+            "zero_nonself_degree_fraction": 0.9215136766433716
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9069980264273512,
+              "median": 1.0,
+              "p10": 0.3341297566890717,
+              "p90": 1.0,
+              "min": 0.007856952957808971,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.9443896047207487,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 2.1232426881790465,
+              "min": 1.0,
+              "max": 29.580524444580078
+            },
+            "zero_nonself_degree_fraction": 0.8963585495948792
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.9308264696008557,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.02726931869983673,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.7495873830257318,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 24.794164657592773
+            },
+            "zero_nonself_degree_fraction": 0.9194139242172241
+          }
+        },
+        "grn_reverse": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.9787556828771729,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.004973633214831352,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 2.011040927483305,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 80.8387222290039
+            },
+            "zero_nonself_degree_fraction": 0.9782760739326477
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.9918055977484509,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.010013713501393795,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.3927415853121035,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 62.10089874267578
+            },
+            "zero_nonself_degree_fraction": 0.9915966391563416
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.992718351407884,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 0.004061168059706688,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 1.447385990575993,
+              "median": 1.0,
+              "p10": 1.0,
+              "p90": 1.0,
+              "min": 1.0,
+              "max": 64.67923736572266
+            },
+            "zero_nonself_degree_fraction": 0.9926739931106567
+          }
+        },
+        "go": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.10365953563395026,
+              "median": 0.04885310307145119,
+              "p10": 0.013433949835598468,
+              "p90": 0.21922892034053823,
+              "min": 0.0014966229209676385,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 12.560664320376342,
+              "median": 10.782215118408203,
+              "p10": 3.578172302246094,
+              "p90": 23.76457252502442,
+              "min": 1.0,
+              "max": 42.05435562133789
+            },
+            "zero_nonself_degree_fraction": 0.02102312631905079
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.10674169360847846,
+              "median": 0.0502113401889801,
+              "p10": 0.014415925927460193,
+              "p90": 0.222502821683884,
+              "min": 0.002230689860880375,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 12.22140821889669,
+              "median": 9.917299270629883,
+              "p10": 3.464854335784912,
+              "p90": 22.536212539672853,
+              "min": 1.0,
+              "max": 39.69552993774414
+            },
+            "zero_nonself_degree_fraction": 0.02240896411240101
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.07217584672424901,
+              "median": 0.03716005012392998,
+              "p10": 0.009063593856990338,
+              "p90": 0.15015537142753607,
+              "min": 0.0020558484829962254,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 15.261926702527337,
+              "median": 12.80034065246582,
+              "p10": 5.416142177581787,
+              "p90": 30.885438919067408,
+              "min": 1.0,
+              "max": 40.11505126953125
+            },
+            "zero_nonself_degree_fraction": 0.010989011265337467
+          }
+        },
+        "depmap": {
+          "fit": {
+            "self_weight": {
+              "mean": 0.09975145834210292,
+              "median": 0.03063427098095417,
+              "p10": 0.01025275606662035,
+              "p90": 0.09992025643587114,
+              "min": 0.0011760704219341278,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 21.57273619276874,
+              "median": 18.525653839111328,
+              "p10": 11.605966567993164,
+              "p90": 35.08466339111328,
+              "min": 1.0,
+              "max": 138.1160430908203
+            },
+            "zero_nonself_degree_fraction": 0.06657323241233826
+          },
+          "tune": {
+            "self_weight": {
+              "mean": 0.08075048476235852,
+              "median": 0.028506338596343994,
+              "p10": 0.009398807026445865,
+              "p90": 0.07787951976060872,
+              "min": 0.003182807471603155,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 22.819164599357197,
+              "median": 18.4339542388916,
+              "p10": 13.134559631347656,
+              "p90": 37.5945770263672,
+              "min": 1.0,
+              "max": 107.91505432128906
+            },
+            "zero_nonself_degree_fraction": 0.0476190485060215
+          },
+          "hold": {
+            "self_weight": {
+              "mean": 0.06104113225954766,
+              "median": 0.02903810515999794,
+              "p10": 0.011120702885091305,
+              "p90": 0.07816208750009541,
+              "min": 0.001976208295673132,
+              "max": 1.0
+            },
+            "effective_neighbors_including_self": {
+              "mean": 21.624998326703306,
+              "median": 18.73206329345703,
+              "p10": 14.14841823577881,
+              "p90": 33.919184875488284,
+              "min": 1.0,
+              "max": 139.88922119140625
+            },
+            "zero_nonself_degree_fraction": 0.025641025975346565
+          }
+        }
+      },
+      "direct_self_cancellation": {
+        "changed_self_max_channel_weight_change_float32": 6.556510925292969e-07,
+        "isolated_self_grad_abs_max_float64": 5.204170427930421e-17,
+        "self_half_score_weight_grad_abs_max_float64": 9.886189089591824e-15,
+        "message_half_score_weight_grad_abs_max_float64": 123.65815023553408
+      }
+    }
+  }
+}

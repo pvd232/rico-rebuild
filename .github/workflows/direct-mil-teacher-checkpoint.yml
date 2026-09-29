@@ -1,0 +1,51 @@
+name: Direct MIL teacher checkpoint audit
+on:
+  push:
+    branches: [experiment/direct-mil-gap-20260926]
+    paths:
+      - .github/workflows/direct-mil-teacher-checkpoint.yml
+      - src/rico/experiments/direct_mil_teacher_checkpoint.py
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-teacher-checkpoint-regular-2
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: [self-hosted, linux, x64, rico-l4-regular-2]
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Restore verified response features and archived teacher provenance
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_checkpoint prepare --out "$OUT"
+      - name: Run original teacher function and require epoch40 implementation parity
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_checkpoint train_teacher --out "$OUT"
+      - name: Match student settings, confirm reference seeds, and freeze TUNE ranking
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_checkpoint students --out "$OUT"
+      - name: Report HOLD for all fifteen completed comparisons
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_checkpoint evaluate --out "$OUT"
+      - name: Fresh-process replay of every student and all four teacher checkpoints
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_checkpoint verify --out "$OUT"
+      - name: Publish verified artifacts
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_teacher_checkpoint.py src/rico/experiments/direct_mil_aligned_population.py src/rico/experiments/direct_mil_1500_clean_recovery.py reports/direct_mil_gap/TEACHER_CHECKPOINT_PROTOCOL.md "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teacher-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/results.md
+          if-no-files-found: warn

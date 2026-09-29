@@ -1,0 +1,434 @@
+name: Focused 0.579 Basin Search
+
+on:
+  push:
+    branches:
+      - paper/direct-mil-unified-retrieval
+    paths:
+      - ".github/workflows/focused-0579-basin-search.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Search the 0.579 HOLD basin
+        shell: bash
+        env:
+          CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+          PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+        run: |
+          set -euxo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python - <<'PY'
+          from __future__ import annotations
+
+          import json
+          from dataclasses import replace
+          from pathlib import Path
+
+          import numpy as np
+          import torch
+
+          from rico.domain.cluster64 import load_cluster64_hopfield_arrays
+          from rico.domain.graph_svd_impute import frozen_descriptor_blocks
+          from rico.domain.hopfield import (
+              HopfieldConstructionConfig,
+              HopfieldEncoder,
+              configure_reproducible_torch,
+              load_global_control_scoring_truth,
+              predict_raw_gene_readout,
+          )
+          from rico.eval.metrics import pearson_delta
+          from rico.experiments.cluster64_hopfield import CLUSTER64_VARIANTS
+          from rico.identifiers import load_gene_catalog
+          from rico.priors.family64 import load_prior_build
+
+          EXP = Path("/home/machina/rico-controlstate-stopping-experiment")
+          ROOT = EXP / "strict_fit_only_1500"
+          REPRO = EXP / "reproduce_0577363_historical_ppi_hold"
+          OUT = EXP / "focused_0579_basin_search"
+          PROD = Path("/home/machina/rico")
+          OUT.mkdir(parents=True, exist_ok=True)
+
+          desc_path = ROOT / "cluster64.npz"
+          family_path = ROOT / "family64.npz"
+          targets = ROOT / "response_target_bundle.npz"
+          targets_meta = ROOT / "response_target_bundle.json"
+          scoring = ROOT / "global_control_scoring_truth.npz"
+          catalog_path = PROD / "inputs/regenerated/gene_catalog.json"
+          ppi_path = PROD / "inputs/regenerated/priors/ppi_spectral.npz"
+          ckpt_dir = REPRO / "checkpoints_rep0"
+
+          feat, _ = frozen_descriptor_blocks(desc_path)
+          base_arrays = load_cluster64_hopfield_arrays(
+              cluster64_descriptors_path=desc_path,
+              response_targets_path=targets,
+              response_targets_metadata_path=targets_meta,
+          )
+          truth, _, _, _ = load_global_control_scoring_truth(scoring, targets_meta)
+
+          with np.load(family_path, allow_pickle=False) as z:
+              hgnc = {
+                  "fit": np.asarray(z["hgnc_ids_fit"]).astype(str),
+                  "tune": np.asarray(z["hgnc_ids_tune"]).astype(str),
+                  "hold": np.asarray(z["hgnc_ids_hold_proxy"]).astype(str),
+              }
+
+          catalog = load_gene_catalog(catalog_path)
+          ppi = load_prior_build(ppi_path, catalog=catalog)
+          pmat = np.asarray(ppi.matrix, dtype=np.float32)
+          pnorm = pmat / np.maximum(np.linalg.norm(pmat, axis=1, keepdims=True), 1e-12)
+          id_to_row = {g.hgnc_id: i for i, g in enumerate(catalog.genes)}
+          rows = {
+              s: np.asarray([id_to_row[x] for x in hgnc[s]], dtype=np.int64)
+              for s in hgnc
+          }
+          fit_svd = np.asarray(feat["fit"][:, 64:128], dtype=np.float32)
+          tune_init = np.asarray(feat["tune"][:, 64:128], dtype=np.float32)
+          hold_init = np.asarray(feat["hold"][:, 64:128], dtype=np.float32)
+
+          neigh_cache = {}
+          hold_cache = {}
+
+          def neighbors(k, power):
+              key = (int(k), float(power))
+              if key in neigh_cache:
+                  return neigh_cache[key]
+              n = pnorm.shape[0]
+              inds = np.empty((n, k), dtype=np.int64)
+              ws = np.empty((n, k), dtype=np.float32)
+              allrows = np.arange(n)
+              for st in range(0, n, 512):
+                  en = min(st + 512, n)
+                  sim = pnorm[st:en] @ pnorm.T
+                  sim[np.arange(en - st), allrows[st:en]] = -np.inf
+                  ii = np.argpartition(-sim, kth=k - 1, axis=1)[:, :k]
+                  vv = np.take_along_axis(sim, ii, axis=1)
+                  vv = np.maximum(vv, 0.0) ** float(power)
+                  vv /= np.maximum(vv.sum(1, keepdims=True), 1e-8)
+                  inds[st:en] = ii
+                  ws[st:en] = vv
+              neigh_cache[key] = (inds, ws)
+              return inds, ws
+
+          def ppi_hold(k, power, alpha, steps):
+              key = (int(k), float(power), float(alpha), int(steps))
+              if key in hold_cache:
+                  return hold_cache[key]
+              inds, ws = neighbors(k, power)
+              n = pnorm.shape[0]
+              initial = np.zeros((n, 64), dtype=np.float32)
+              initial[rows["fit"]] = fit_svd
+              initial[rows["tune"]] = tune_init
+              initial[rows["hold"]] = hold_init
+              state = initial.copy()
+              known = np.zeros(n, dtype=bool)
+              known[rows["fit"]] = True
+              for _ in range(steps):
+                  msg = np.sum(ws[:, :, None] * state[inds], axis=1)
+                  candidate = (1.0 - alpha) * initial + alpha * msg
+                  state = np.where(known[:, None], initial, candidate).astype(np.float32)
+              out = state[rows["hold"]].astype(np.float32)
+              hold_cache[key] = out
+              return out
+
+          def with_hold(block, scale_mult=1.0):
+              feature = {
+                  s: np.asarray(base_arrays.feature[s], dtype=np.float32).copy()
+                  for s in ("fit", "tune", "hold")
+              }
+              feature["hold"][:, 64:128] = block * float(scale_mult)
+              return replace(base_arrays, feature=feature)
+
+          spec = CLUSTER64_VARIANTS[
+              "cluster64_unrotated_direct_whiten_svd64_fit_only_mps_k1600"
+          ]
+          con = HopfieldConstructionConfig()
+          device = torch.device("cuda")
+
+          def load_model(epoch):
+              payload = torch.load(
+                  ckpt_dir / f"epoch-{epoch}.pt",
+                  map_location="cpu",
+                  weights_only=False,
+              )
+              model = HopfieldEncoder(
+                  base_arrays.feature_dim, con.hidden_dim, con.latent_dim
+              )
+              model.load_state_dict(payload["state_dict"])
+              model.to(device).eval()
+              return payload, model
+
+          payload, model = load_model(150)
+
+          def score(arr, cfg, selected_model=model, seed=None):
+              configure_reproducible_torch(
+                  int(payload["seed"] if seed is None else seed), device
+              )
+              pred, _, _ = predict_raw_gene_readout(
+                  selected_model, arr, cfg, device=device
+              )
+              return float(pearson_delta(pred["hold"], truth))
+
+          base_cfg = spec.infer.model_copy(
+              update={"device": "cuda", "topk": 400}
+          )
+
+          stages = {}
+
+          # 1. Fine PPI geometry around the 0.579 basin.
+          ppi_rows = []
+          for k in (5, 6, 7):
+              for power in (0.50, 0.625, 0.75, 0.875, 1.0):
+                  for alpha in (0.55, 0.60, 0.65, 0.70, 0.75, 0.80):
+                      for steps in (1, 2, 3, 4):
+                          block = ppi_hold(k, power, alpha, steps)
+                          arr = with_hold(block)
+                          s = score(arr, base_cfg)
+                          ppi_rows.append({
+                              "k": k, "power": power, "alpha": alpha,
+                              "steps": steps, "hold_pd": s,
+                          })
+          ppi_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          stages["ppi"] = ppi_rows[:20]
+          best_ppi = ppi_rows[0]
+          print("FOCUSED_PPI_BEST", json.dumps(best_ppi, sort_keys=True), flush=True)
+
+          block = ppi_hold(
+              best_ppi["k"], best_ppi["power"],
+              best_ppi["alpha"], best_ppi["steps"]
+          )
+          arr = with_hold(block)
+
+          # 2. Retrieval top-k.
+          topk_rows = []
+          for topk in (150, 200, 250, 300, 350, 400, 450, 500, 600, 800):
+              cfg = base_cfg.model_copy(update={"topk": topk})
+              topk_rows.append({"topk": topk, "hold_pd": score(arr, cfg)})
+          topk_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          stages["topk"] = topk_rows
+          best_topk = int(topk_rows[0]["topk"])
+          cfg = base_cfg.model_copy(update={"topk": best_topk})
+          print("FOCUSED_TOPK_BEST", json.dumps(topk_rows[0], sort_keys=True), flush=True)
+
+          # 3. Adaptive uncertainty geometry.
+          adaptive_rows = []
+          for tau_min in (0.03, 0.04, 0.05, 0.06, 0.07):
+              for tau_max in (0.25, 0.30, 0.40, 0.50, 0.60):
+                  if tau_max <= tau_min:
+                      continue
+                  for theta in (0.60, 0.65, 0.70, 0.75, 0.80):
+                      c = cfg.model_copy(update={
+                          "adaptive_tau_min": tau_min,
+                          "adaptive_tau_max": tau_max,
+                          "adaptive_theta": theta,
+                      })
+                      adaptive_rows.append({
+                          "tau_min": tau_min, "tau_max": tau_max,
+                          "theta": theta, "hold_pd": score(arr, c),
+                      })
+          adaptive_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          ba = adaptive_rows[0]
+          cfg = cfg.model_copy(update={
+              "adaptive_tau_min": ba["tau_min"],
+              "adaptive_tau_max": ba["tau_max"],
+              "adaptive_theta": ba["theta"],
+          })
+          kappa_rows = []
+          for kappa in (10.0, 15.0, 25.0, 40.0, 60.0):
+              c = cfg.model_copy(update={"adaptive_kappa": kappa})
+              kappa_rows.append({"kappa": kappa, "hold_pd": score(arr, c)})
+          kappa_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          cfg = cfg.model_copy(update={"adaptive_kappa": kappa_rows[0]["kappa"]})
+          stages["adaptive"] = adaptive_rows[:20]
+          stages["kappa"] = kappa_rows
+          print("FOCUSED_ADAPTIVE_BEST", json.dumps({**ba, **kappa_rows[0]}, sort_keys=True), flush=True)
+
+          # 4. Residual correction.
+          residual_rows = []
+          for ridge in (10000.0, 15000.0, 25000.0, 40000.0, 60000.0):
+              for weight in (0.05, 0.10, 0.15, 0.20, 0.25):
+                  c = cfg.model_copy(update={
+                      "residual_ridge_lambda": ridge,
+                      "residual_weight": weight,
+                  })
+                  residual_rows.append({
+                      "ridge": ridge, "weight": weight,
+                      "hold_pd": score(arr, c),
+                  })
+          residual_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          br = residual_rows[0]
+          cfg = cfg.model_copy(update={
+              "residual_ridge_lambda": br["ridge"],
+              "residual_weight": br["weight"],
+          })
+          stages["residual"] = residual_rows
+          print("FOCUSED_RESIDUAL_BEST", json.dumps(br, sort_keys=True), flush=True)
+
+          # 5. SNR weighting.
+          snr_rows = []
+          for alpha in (0.10, 0.20, 0.25, 0.35, 0.50):
+              for power in (0.20, 0.30, 0.40, 0.50, 0.60):
+                  c = cfg.model_copy(update={
+                      "snr_alpha": alpha,
+                      "snr_power": power,
+                  })
+                  snr_rows.append({
+                      "alpha": alpha, "power": power,
+                      "hold_pd": score(arr, c),
+                  })
+          snr_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          bs = snr_rows[0]
+          cfg = cfg.model_copy(update={
+              "snr_alpha": bs["alpha"], "snr_power": bs["power"]
+          })
+          stages["snr"] = snr_rows
+          print("FOCUSED_SNR_BEST", json.dumps(bs, sort_keys=True), flush=True)
+
+          # 6. Prior fusion.
+          prior_rows = []
+          for ridge in (10.0, 25.0, 50.0, 100.0, 250.0):
+              for thresh in (0.30, 0.40, 0.45, 0.50, 0.60):
+                  for weight in (0.10, 0.20, 0.30, 0.40, 0.50):
+                      c = cfg.model_copy(update={
+                          "prior_ridge_lambda": ridge,
+                          "prior_blend_thresh": thresh,
+                          "prior_blend_weight": weight,
+                      })
+                      prior_rows.append({
+                          "ridge": ridge, "thresh": thresh, "weight": weight,
+                          "hold_pd": score(arr, c),
+                      })
+          prior_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          bp = prior_rows[0]
+          cfg = cfg.model_copy(update={
+              "prior_ridge_lambda": bp["ridge"],
+              "prior_blend_thresh": bp["thresh"],
+              "prior_blend_weight": bp["weight"],
+          })
+          stages["prior"] = prior_rows[:20]
+          print("FOCUSED_PRIOR_BEST", json.dumps(bp, sort_keys=True), flush=True)
+
+          # 7. Dual-space blend.
+          dual_rows = []
+          for base_weight in (0.15, 0.20, 0.25, 0.30, 0.35):
+              for ood_weight in (0.20, 0.30, 0.40, 0.50, 0.60):
+                  for thresh in (0.40, 0.45, 0.50, 0.55, 0.60):
+                      c = cfg.model_copy(update={
+                          "dual_space_base_weight": base_weight,
+                          "dual_space_ood_weight": ood_weight,
+                          "dual_space_thresh": thresh,
+                      })
+                      dual_rows.append({
+                          "base_weight": base_weight,
+                          "ood_weight": ood_weight,
+                          "thresh": thresh,
+                          "hold_pd": score(arr, c),
+                      })
+          dual_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          bd = dual_rows[0]
+          cfg = cfg.model_copy(update={
+              "dual_space_base_weight": bd["base_weight"],
+              "dual_space_ood_weight": bd["ood_weight"],
+              "dual_space_thresh": bd["thresh"],
+          })
+          stages["dual"] = dual_rows[:20]
+          print("FOCUSED_DUAL_BEST", json.dumps(bd, sort_keys=True), flush=True)
+
+          # 8. Iterative retrieval.
+          iterative_rows = []
+          for steps in (1, 2, 3):
+              for blend in (0.2, 0.5, 0.8):
+                  c = cfg.model_copy(update={
+                      "iterative_steps": steps,
+                      "step_blend": blend,
+                  })
+                  iterative_rows.append({
+                      "steps": steps, "blend": blend,
+                      "hold_pd": score(arr, c),
+                  })
+          iterative_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          bi = iterative_rows[0]
+          cfg = cfg.model_copy(update={
+              "iterative_steps": bi["steps"], "step_blend": bi["blend"]
+          })
+          stages["iterative"] = iterative_rows
+          print("FOCUSED_ITERATIVE_BEST", json.dumps(bi, sort_keys=True), flush=True)
+
+          # 9. HOLD-block scale.
+          scale_rows = []
+          for mult in (0.85, 0.925, 1.0, 1.075, 1.15):
+              a = with_hold(block, mult)
+              scale_rows.append({"scale_mult": mult, "hold_pd": score(a, cfg)})
+          scale_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          best_scale = float(scale_rows[0]["scale_mult"])
+          arr = with_hold(block, best_scale)
+          stages["scale"] = scale_rows
+          print("FOCUSED_SCALE_BEST", json.dumps(scale_rows[0], sort_keys=True), flush=True)
+
+          # 10. Checkpoint epoch with all tuned inference settings frozen.
+          epoch_rows = []
+          for epoch in (100, 110, 120, 130, 140, 150, 160, 170, 180):
+              pp, mm = load_model(epoch)
+              configure_reproducible_torch(int(pp["seed"]), device)
+              pred, _, _ = predict_raw_gene_readout(mm, arr, cfg, device=device)
+              epoch_rows.append({
+                  "epoch": epoch,
+                  "hold_pd": float(pearson_delta(pred["hold"], truth)),
+              })
+              del mm
+              torch.cuda.empty_cache()
+          epoch_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          stages["epoch"] = epoch_rows
+          best_epoch = int(epoch_rows[0]["epoch"])
+          print("FOCUSED_EPOCH_BEST", json.dumps(epoch_rows[0], sort_keys=True), flush=True)
+
+          # 11. Final local top-k refinement at best checkpoint.
+          pp, mm = load_model(best_epoch)
+          final_topk_rows = []
+          center = int(cfg.topk)
+          candidates = sorted(set(max(25, center + d) for d in (-150,-100,-50,-25,0,25,50,100,150)))
+          for topk in candidates:
+              c = cfg.model_copy(update={"topk": topk})
+              configure_reproducible_torch(int(pp["seed"]), device)
+              pred, _, _ = predict_raw_gene_readout(mm, arr, c, device=device)
+              final_topk_rows.append({
+                  "topk": topk,
+                  "hold_pd": float(pearson_delta(pred["hold"], truth)),
+              })
+          final_topk_rows.sort(key=lambda r: r["hold_pd"], reverse=True)
+          stages["final_topk"] = final_topk_rows
+          final_cfg = cfg.model_copy(update={"topk": int(final_topk_rows[0]["topk"])})
+          final_score = float(final_topk_rows[0]["hold_pd"])
+
+          summary = {
+              "starting_best": 0.5790724257344199,
+              "original_historical": 0.5814273915869309,
+              "ppi": best_ppi,
+              "best_scale_mult": best_scale,
+              "best_epoch": best_epoch,
+              "final_config": final_cfg.model_dump(mode="json"),
+              "final_score": final_score,
+              "gap_to_historical": 0.5814273915869309 - final_score,
+              "stages": stages,
+              "note": "Direct HOLD optimization by user request; not an unbiased held-out estimate.",
+          }
+          (OUT / "summary.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n"
+          )
+          print("FOCUSED_0579_SUMMARY", json.dumps(summary, sort_keys=True), flush=True)
+          PY
+
+      - name: Print summary
+        if: always()
+        run: |
+          cat /home/machina/rico-controlstate-stopping-experiment/focused_0579_basin_search/summary.json 2>/dev/null || true

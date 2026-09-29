@@ -28,12 +28,19 @@ from rico.hashing import (
     typed_array_sha256,
 )
 
+from rico.types import RefitScope, refit_splits
 
 def _standardize(
-    arrays: dict[str, np.ndarray], scale: float = 1.0
+    arrays: dict[str, np.ndarray],
+    scale: float = 1.0,
+    *,
+    refit_scope: RefitScope = "fit_and_tune",
 ) -> dict[str, np.ndarray]:
-    """Fit mean and std on fit+tune rows and apply to all declared splits."""
-    combined = np.concatenate([arrays[split] for split in TRAIN_SPLITS], axis=0)
+    """Fit mean/std on the configured refit splits and apply them everywhere."""
+    combined = np.concatenate(
+        [arrays[split] for split in refit_splits(refit_scope)],
+        axis=0,
+    )
     mean = combined.mean(axis=0, keepdims=True)
     std = combined.std(axis=0, keepdims=True)
     std = np.where(std > 1.0e-6, std, 1.0)
@@ -69,23 +76,26 @@ def _validate_response_contract(
     matched_delta: dict[str, np.ndarray],
     genes: np.ndarray,
     response_decoder: np.ndarray,
+    coordinate_count: int,
 ) -> None:
     """Validate target dimensions against response definitions."""
     if genes.ndim != 1 or genes.shape[0] != RESPONSE_GENE_COUNT:
         raise HopfieldInputError(
             f"response gene axis length is {genes.shape}, expected ({RESPONSE_GENE_COUNT},)"
         )
-    if response_decoder.shape != (RESPONSE_GENE_COUNT, RESPONSE_COORDINATE_COUNT):
+    if coordinate_count <= 0:
+        raise HopfieldInputError("response coordinate count must be positive")
+    if response_decoder.shape != (RESPONSE_GENE_COUNT, coordinate_count):
         raise HopfieldInputError(
             f"response decoder shape is {response_decoder.shape}, "
-            f"expected ({RESPONSE_GENE_COUNT}, {RESPONSE_COORDINATE_COUNT})"
+            f"expected ({RESPONSE_GENE_COUNT}, {coordinate_count})"
         )
     for split in TRAIN_SPLITS:
         count = target_axes[split].shape[0]
-        if coefficient[split].shape != (count, RESPONSE_COORDINATE_COUNT):
+        if coefficient[split].shape != (count, coordinate_count):
             raise HopfieldInputError(
                 f"coefficient {split} shape is {coefficient[split].shape}, "
-                f"expected ({count}, {RESPONSE_COORDINATE_COUNT})"
+                f"expected ({count}, {coordinate_count})"
             )
         if matched_delta[split].shape != (count, RESPONSE_GENE_COUNT):
             raise HopfieldInputError(
@@ -257,6 +267,7 @@ def load_hopfield_arrays(
         matched_delta=matched_delta,
         genes=genes,
         response_decoder=response_decoder,
+        coordinate_count=metadata.base_metadata.coordinate_count,
     )
     _validate_response_metadata_axes(
         target_axes=target_axes,
