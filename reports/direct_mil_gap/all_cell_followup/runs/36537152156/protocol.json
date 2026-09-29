@@ -1,0 +1,41 @@
+{
+  "FIT_only_parameter_fitting": true,
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_guided_development_selection": true,
+  "HOLD_is_independent_test": false,
+  "TUNE_guardrail": "mean baseline minus0.0015",
+  "attention_caveat": "Pooling weights are descriptive; self-attention also mixes cells. Original192 counterfactual changes context and measures key sensitivity, not biological causality.",
+  "baseline_mean_HOLD": 0.5890486098108859,
+  "baseline_receipt": "configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json",
+  "baseline_receipt_sha256": "5aa1272591c3a2af6c226139b34609b5f4b7046fb9529162926f3af95782ed82",
+  "caps": "After original screen, compare384 and all cells using fixed baseline normalization; preserve perturbation batch and optimizer schedule.",
+  "confirmation": "Canonical seed first. Confirm a gain with all3 fixed student seeds; teacher seed remains123460.",
+  "diagnostic_population": "FIT only. Added means absent from the original deterministic192 bag, distinct from restored-versus-retained population.",
+  "followup": "Attention on added cells and all-valid-FIT normalization of all-cell teacher.",
+  "full210": "Direct raw FIT expression -> pinned coefficient encoder and identical OT anchors; never lift64-D bags.",
+  "full210_initialization": "Map original64-D first-layer weights through saved projection and affine normalizers; preserve all other initialized tensors. Complement directions initially have zero functional weight and are trainable.",
+  "github_run_id": "36537152156",
+  "huber": "Only standardized head coefficient MSE becomes2*Huber(delta1); factor2 matches MSE local curvature. Gene MSE, retrieval MSE and0.2 retrieval correlation unchanged.",
+  "magnitude": "RMS of exact raw210 matched-control residual coefficients; no TUNE/HOLD response data.",
+  "matched_comparison": "Saved all_cells teacher and newly trained all_cells_fit_normalized teacher; only cell-input normalization differs.",
+  "metric_LR": 0.003,
+  "promotion": "Confirm promising canonical arms across all3 fixed student seeds; shared teacher seed fixed, no independent teacher-seed claim; fresh-process exact replay required.",
+  "sampling": "Eight per-perturbation magnitude quantiles, proportional integer quotas, uniform without replacement inside strata; no extreme oversampling.",
+  "sampling_normalizer": "Frozen valid sampled FIT baseline moments to isolate sampling.",
+  "scorer": {
+    "all_donors": 1427,
+    "family_weight": 4.0,
+    "temperature": 0.2
+  },
+  "source_commit": "198838667d7f90b27bb5221fb467454f88a9cea2",
+  "source_run": "36536709915",
+  "student_LR": 0.001,
+  "student_epoch": 16,
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_epoch": 25,
+  "teacher_seed": 123460
+}

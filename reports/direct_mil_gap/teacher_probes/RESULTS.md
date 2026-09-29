@@ -82,3 +82,5 @@ In the Huber arm, retrieval-MSE gradient magnitude remained comparable to recons
 Each run folder contains raw seed-level scores, loss histories, grouped diagnostics where applicable, checkpoint/prediction/input hashes, exact replay checks and the complete Viper reference. Numerical checkpoint and prediction paths are `experiments/direct_mil_press_graph/<run>/variants/<variant>/` and `experiments/direct_mil_press_graph/<run>/arms/<arm>/`; the saved cell bags are under `inputs/`.
 
 Retained receipt: [`frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json`](../../../configs/frozen_direct_mil_aligned_retuned_candidate_2026-09-29.json), originally pinned at `120b508c5da2dce50053b09b8682786ec2db8748`. No combined variant was run because the individual probes did not produce a confirmed gain.
+
+Follow-up: [all-cell normalization and added-cell attention](../all_cell_followup/RESULTS.md) documents the three-seed normalization comparison and the overlap of the original192 and384-cell samples.

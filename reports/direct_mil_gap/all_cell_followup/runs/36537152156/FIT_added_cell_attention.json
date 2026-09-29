@@ -1,0 +1,203 @@
+{
+  "FIT_only": true,
+  "added_cell_definition": "Cell ID absent from that perturbation original192 bag.",
+  "original192_counterfactual": "Same trained teacher and its own normalization; remove added cells, recompute full self-attention and pooling. No retraining.",
+  "pooling_attention_is_not_causal_attribution": true,
+  "variants": {
+    "all_cells": {
+      "added_cells": 30305,
+      "affected_perts": {
+        "added_attention_mass": {
+          "max": 0.9035114645957947,
+          "mean": 0.2755183209083043,
+          "n": 288,
+          "p50": 0.23816686123609543,
+          "p90": 0.5639328181743621
+        },
+        "added_attention_mass_divided_by_count_fraction": {
+          "max": 1.2196067065000533,
+          "mean": 0.999067332058013,
+          "n": 288,
+          "p50": 0.9986889549504513,
+          "p90": 1.0479202390407643
+        },
+        "added_count_fraction": {
+          "max": 0.9038076152304609,
+          "mean": 0.2755252356486005,
+          "n": 288,
+          "p50": 0.2350597609561753,
+          "p90": 0.5554481593550527
+        },
+        "effective_cells_simpson": {
+          "max": 1891.1334228515625,
+          "mean": 280.69958835177954,
+          "n": 288,
+          "p50": 238.29248809814453,
+          "p90": 412.6260437011719
+        },
+        "head_standardized_RMSE_change_vs_original192": {
+          "max": 0.17527273793227072,
+          "mean": 0.059339387969676666,
+          "n": 288,
+          "p50": 0.055224292047153206,
+          "p90": 0.10220126366739408
+        },
+        "key_cosine_below_095_count": 8,
+        "key_cosine_min_vs_original192": 0.9151141757765878,
+        "key_cosine_p10_vs_original192": 0.9784689582694481,
+        "key_cosine_vs_original192": {
+          "max": 0.9999074372279841,
+          "mean": 0.9908076455701862,
+          "n": 288,
+          "p50": 0.9947714322156902,
+          "p90": 0.9990101278272775
+        },
+        "top1_attention_mass": {
+          "max": 0.011548017151653767,
+          "mean": 0.007286261643053472,
+          "n": 288,
+          "p50": 0.007480705855414271,
+          "p90": 0.009836402535438538
+        }
+      },
+      "affected_perturbations": 288,
+      "counterfactual_is_pure_cell_removal": true,
+      "hooked_teacher_keys_bit_exact": true,
+      "input_sha256": "ab288e482320ba72c74dc273ae1e3fc81c04142c6cc46075e7519cb3efd6de45",
+      "original192_cells_missing": 0,
+      "sampled_cells": 202537,
+      "teacher_checkpoint_sha256": "2dd5af2a880fe7248e94dc591e790d86f55a768114f109071b327b46a2040e5f",
+      "unchanged_bag_key_max_error": 8.940696716308594e-08
+    },
+    "all_cells_fit_normalized": {
+      "added_cells": 30305,
+      "affected_perts": {
+        "added_attention_mass": {
+          "max": 0.9034203290939331,
+          "mean": 0.2755393713127382,
+          "n": 288,
+          "p50": 0.2382790446281433,
+          "p90": 0.5639280021190644
+        },
+        "added_attention_mass_divided_by_count_fraction": {
+          "max": 1.2207851350307464,
+          "mean": 0.999087708686036,
+          "n": 288,
+          "p50": 0.9985817469980406,
+          "p90": 1.047679083171216
+        },
+        "added_count_fraction": {
+          "max": 0.9038076152304609,
+          "mean": 0.2755252356486005,
+          "n": 288,
+          "p50": 0.2350597609561753,
+          "p90": 0.5554481593550527
+        },
+        "effective_cells_simpson": {
+          "max": 1891.8974609375,
+          "mean": 280.73133341471356,
+          "n": 288,
+          "p50": 238.41971588134766,
+          "p90": 412.63330078125
+        },
+        "head_standardized_RMSE_change_vs_original192": {
+          "max": 0.17747628364468868,
+          "mean": 0.059783661335047075,
+          "n": 288,
+          "p50": 0.05623148157769345,
+          "p90": 0.10206132427941438
+        },
+        "key_cosine_below_095_count": 8,
+        "key_cosine_min_vs_original192": 0.9158220339201693,
+        "key_cosine_p10_vs_original192": 0.9784845235529421,
+        "key_cosine_vs_original192": {
+          "max": 0.9999067809865247,
+          "mean": 0.9907710776983494,
+          "n": 288,
+          "p50": 0.994727946945603,
+          "p90": 0.9990133581074258
+        },
+        "top1_attention_mass": {
+          "max": 0.011631576344370842,
+          "mean": 0.0072822015402683364,
+          "n": 288,
+          "p50": 0.007484468864277005,
+          "p90": 0.009833448100835085
+        }
+      },
+      "affected_perturbations": 288,
+      "counterfactual_is_pure_cell_removal": true,
+      "hooked_teacher_keys_bit_exact": true,
+      "input_sha256": "6aebc8029183de49ee63ca2b92a0b411424b55f4ebe2e2e83db7728499c9d6e5",
+      "original192_cells_missing": 0,
+      "sampled_cells": 202537,
+      "teacher_checkpoint_sha256": "796511ef49c54324c9db77e9b6bf46082692e7c1f61c05f3fb4ff20fcf7eadc5",
+      "unchanged_bag_key_max_error": 7.450580596923828e-08
+    },
+    "cap384": {
+      "added_cells": 25460,
+      "affected_perts": {
+        "added_attention_mass": {
+          "max": 0.8958368301391602,
+          "mean": 0.27544242578248185,
+          "n": 288,
+          "p50": 0.2381281703710556,
+          "p90": 0.562844866514206
+        },
+        "added_attention_mass_divided_by_count_fraction": {
+          "max": 1.2213680282235144,
+          "mean": 0.9987887867828831,
+          "n": 288,
+          "p50": 0.9981065633819954,
+          "p90": 1.046778744302298
+        },
+        "added_count_fraction": {
+          "max": 0.8958333333333334,
+          "mean": 0.2754516475279543,
+          "n": 288,
+          "p50": 0.2350597609561753,
+          "p90": 0.5536458333333334
+        },
+        "effective_cells_simpson": {
+          "max": 370.921875,
+          "mean": 258.6521043777466,
+          "n": 288,
+          "p50": 238.18868255615234,
+          "p90": 361.08116760253904
+        },
+        "head_standardized_RMSE_change_vs_original192": {
+          "max": 0.18025342321544313,
+          "mean": 0.060219182655670216,
+          "n": 288,
+          "p50": 0.054710930174220254,
+          "p90": 0.10267968575895038
+        },
+        "key_cosine_below_095_count": 9,
+        "key_cosine_min_vs_original192": 0.9012358391072358,
+        "key_cosine_p10_vs_original192": 0.9773900988500013,
+        "key_cosine_vs_original192": {
+          "max": 0.999906446966394,
+          "mean": 0.9902782767432545,
+          "n": 288,
+          "p50": 0.9946181139957594,
+          "p90": 0.9990123888719844
+        },
+        "top1_attention_mass": {
+          "max": 0.011692972853779793,
+          "mean": 0.007515945713546696,
+          "n": 288,
+          "p50": 0.007581046316772699,
+          "p90": 0.00988284982740879
+        }
+      },
+      "affected_perturbations": 288,
+      "counterfactual_is_pure_cell_removal": false,
+      "hooked_teacher_keys_bit_exact": true,
+      "input_sha256": "8478f86fb6e9e1906a821a85912b112380a242e3e4c0a4527fad7dd37d394598",
+      "original192_cells_missing": 1826,
+      "sampled_cells": 195866,
+      "teacher_checkpoint_sha256": "5074291773122b56e60aab90999e4eddf70fc2a193c32665ffb220f03dac22f6",
+      "unchanged_bag_key_max_error": 1.1920928955078125e-07
+    }
+  }
+}
