@@ -26,6 +26,16 @@ def context(out,teacher=25):
 def prepare(args):
     from viper.gcs import GcsProvider
     from viper.references import GcsStageResultSnapshotRef
+    if os.environ.get('RESUME_RUN'):
+        previous=Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_aligned_retune')/(os.environ['RESUME_RUN']+'-1')
+        rows=c.panel.read_json(previous/'results.json')
+        for r in rows:
+            folder=previous/'arms'/r['arm']
+            assert c.base.sha(folder/'model.pt')==r['checkpoint_sha256']
+            assert c.base.sha(folder/'hold.npz')==r['hold_prediction_sha256']
+        shutil.copytree(previous,args.out)
+        protocol=c.panel.read_json(args.out/'protocol.json');protocol.update(resumed_from_run=os.environ['RESUME_RUN'],resume_source_commit=os.environ['GITHUB_SHA'],resume_run_id=os.environ['GITHUB_RUN_ID'],resume_reason='JSON serialization of numpy bool in summary; saved numerical results unaffected')
+        c.write(args.out/'protocol.json',protocol);f.verify(argparse.Namespace(out=ROOT));return
     args.out.mkdir(parents=True,exist_ok=False);(args.out/'code').mkdir()
     snap=GcsStageResultSnapshotRef(kind='gcs',bucket=s.a.BUCKET,prefix='viper',owner='pvd232',workspace='rico_rebuild',revision=REV)
     provider=GcsProvider(args.out,s.a.BUCKET);prefix=f'experiments/direct_mil_press_graph/{RUN}/';cache=Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_intact_full_alignment')/(RUN+'-1')
@@ -107,12 +117,13 @@ def rank(rows):
     for name,rr in configs.items():
         assert {r['seed'] for r in rr}==set(SEEDS)
         result.append({'config':name,'mean_HOLD':float(np.mean([r['step03_hold_PD'] for r in rr])),'mean_TUNE':float(np.mean([r['tune_PD'] for r in rr])),
-          'eligible':rr[0]['train_inference_aligned'] and np.mean([r['tune_PD'] for r in rr])>=floor,
+          'eligible':bool(rr[0]['train_inference_aligned'] and np.mean([r['tune_PD'] for r in rr])>=floor),
           **{k:rr[0][k] for k in ('temperature','family_weight','teacher_epoch','student_epoch','phase')}})
     return sorted(result,key=lambda x:x['mean_HOLD'],reverse=True)
 
 def run(args):
-    rows=train_curve(args.out,25,.2,4.,(8,12,16,24,32),'checkpoint',True);evaluate_rows(args.out,rows)
+    if (args.out/'results.json').exists():rows=c.panel.read_json(args.out/'results.json')
+    else:rows=train_curve(args.out,25,.2,4.,(8,12,16,24,32),'checkpoint',True);evaluate_rows(args.out,rows)
     screen=rank(rows);c.write(args.out/'screen_summary.json',screen)
     diagnostics=[r for r in screen if r['phase']=='inference_only'];best_counter=max(diagnostics,key=lambda x:x['mean_HOLD'])
     if best_counter['mean_HOLD']>.5887063997763065+.0002:

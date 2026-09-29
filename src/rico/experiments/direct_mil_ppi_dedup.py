@@ -125,7 +125,7 @@ def train_teacher(out,mode,*,response_frame="current",teacher_inputs_path=None,t
     if mode=='drop_append_diagnostic':
         source=out/'parent'/s.TEACHER
         for n in ('teacher.pt','keys.npz'):shutil.copyfile(source/n,folder/n)
-        c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':teacher_epochs});return
+        c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':25});return
     response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(teacher_inputs_path or out/'parent/archive/36304741914/teacher_inputs.npz');f=response[response_frame+'_fit'];width=ident['identity_fit'].shape[1]
     assert response_frame in ('current','rebuilt')
     bags=inp['old_bags' if response_frame=='current' else 'new_bags']
