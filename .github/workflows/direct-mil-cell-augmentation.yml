@@ -1,0 +1,48 @@
+name: Expanded MIL teacher cell augmentation
+on:
+  push:
+    branches: [experiment/direct-mil-cell-augmentation-20260929]
+    paths:
+      - src/rico/experiments/direct_mil_cell_augmentation.py
+      - src/rico/experiments/direct_mil_external_splits.py
+      - .github/workflows/direct-mil-cell-augmentation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Check GPU and storage
+        run: |
+          nvidia-smi --query-gpu=name,memory.free --format=csv
+          df -h /home/machina/rico-controlstate-stopping-experiment
+      - name: Export complete FIT cell population and verify original inputs
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/direct_mil_cell_augmentation.py src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_cell_augmentation prepare --out "$OUT" 2>&1 | tee "$OUT/prepare.log"
+      - name: Archive verified cell cache
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teacher-cell-receipts
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/*.log
+          if-no-files-found: warn
