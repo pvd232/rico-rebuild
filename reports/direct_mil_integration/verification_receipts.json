@@ -1,0 +1,1825 @@
+{
+  "runs": {
+    "36519640500-1": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123460,
+            "tune_PD": 0.365924528294993,
+            "tune_effective_donors": 307.6534423828125,
+            "hold_PD": 0.5891693835470055,
+            "hold_effective_donors": 238.7176055908203,
+            "temperature": 0.11389108002185822,
+            "delta_vs_a": -0.0017594865938372894
+          },
+          {
+            "epoch": 32,
+            "seed": 123460,
+            "tune_PD": 0.36605212267989795,
+            "tune_effective_donors": 306.0890808105469,
+            "hold_PD": 0.589645086572756,
+            "hold_effective_donors": 235.3511199951172,
+            "temperature": 0.11369191110134125,
+            "delta_vs_a": -0.0012837835680867826
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123460,
+          "tune_PD": 0.36605212267989795,
+          "tune_effective_donors": 306.0890808105469,
+          "hold_PD": 0.589645086572756,
+          "hold_effective_donors": 235.3511199951172,
+          "temperature": 0.11369191110134125,
+          "delta_vs_a": -0.0012837835680867826
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.36605212267989795,
+          "hold": 0.589645086572756
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "b43d0840b7e8c8406973d7a2cae077a788f95ae94147439f3e82d3e244dabc6c"
+        },
+        "prefix": "experiments/direct_mil_integration/36519640500-1/",
+        "files": 28,
+        "bytes": 61861951,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123460,
+        "source_commit": "e4dc9a7352b89bba5bef6c72ba6475ec7e6ff179",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.0370585098862648,
+          "matrix": 0.021455960348248482,
+          "student.msg.weight": 0.00033607971272431314,
+          "student.text_projection.weight": 0.0009674138273112476
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "8013e52bda7756d59d4016e3a7810a9a48437f8f2ebb8ff9106df70ef0854001",
+          "inputs.pt": "f18a9047b546ec00273bd5586f4dca20c5505fa6c79d74e09299b2cac8f31e1d"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "e4dc9a7352b89bba5bef6c72ba6475ec7e6ff179",
+        "training_only_inputs_excluded": true
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "2f50fa15a8e24bd2694113321a1bb361ff75b3e57df32b56cada8456e8fb4d62",
+          "bytes": 2371845
+        },
+        "bundle/student.pt": {
+          "sha256": "8013e52bda7756d59d4016e3a7810a9a48437f8f2ebb8ff9106df70ef0854001",
+          "bytes": 977523
+        },
+        "bundle/inputs.pt": {
+          "sha256": "f18a9047b546ec00273bd5586f4dca20c5505fa6c79d74e09299b2cac8f31e1d",
+          "bytes": 26536661
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "1448422c97634b4b5b3429f2e7d7249a6f162af06669b1d907deef87f7a466be",
+          "bytes": 1284815
+        },
+        "teacher/keys.npy": {
+          "sha256": "06ef617048525bb94df23e6789266cb43c378d8c2a0a00d09fd4a3f2b097f874",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "9d197d4890786e539911d4db88f80ba20272636d0b17fb7e32acf6604921a425",
+          "bytes": 493
+        }
+      }
+    },
+    "36519872777-1-teacher_prior": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123460,
+            "variant": "teacher_prior",
+            "tune_PD": 0.36605618410256435,
+            "tune_effective_donors": 316.9210510253906,
+            "hold_PD": 0.5886403888154305,
+            "hold_effective_donors": 244.46267700195312,
+            "temperature": 0.11387931555509567,
+            "delta_vs_a": -0.0022884813254123726
+          },
+          {
+            "epoch": 32,
+            "seed": 123460,
+            "variant": "teacher_prior",
+            "tune_PD": 0.366188046371539,
+            "tune_effective_donors": 315.38922119140625,
+            "hold_PD": 0.5889498592011677,
+            "hold_effective_donors": 241.08230590820312,
+            "temperature": 0.11368022859096527,
+            "delta_vs_a": -0.0019790109396751188
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123460,
+          "variant": "teacher_prior",
+          "tune_PD": 0.366188046371539,
+          "tune_effective_donors": 315.38922119140625,
+          "hold_PD": 0.5889498592011677,
+          "hold_effective_donors": 241.08230590820312,
+          "temperature": 0.11368022859096527,
+          "delta_vs_a": -0.0019790109396751188
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.366188046371539,
+          "hold": 0.5889498592011677
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "2ad0cf2c7295773649e09910fd04a6e250d342e325cd9efb43cce00b429b9cb3"
+        },
+        "prefix": "experiments/direct_mil_integration/36519872777-1-teacher_prior/",
+        "files": 30,
+        "bytes": 63563802,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123460,
+        "variant": "teacher_prior",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.0370585098862648,
+          "matrix": 0.021455960348248482,
+          "student.msg.weight": 0.00033607950899749994,
+          "student.text_projection.weight": 0.0009674137691035867
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "a9c3365f7a0ee0525473090ff0368c70880ab330f3868de8b731bd983f62e80b",
+          "inputs.pt": "5e54211eb981a014f087c13aa226ccf8fe5987cf1c71fe3f6bb4e096713643ea"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "training_only_inputs_excluded": true,
+        "identity_projection": false
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "73b3ab0b57cfb5ef0a8a966d03fb248ec54c92b03252ebc9f12efcc9d5baa90b",
+          "bytes": 2543877
+        },
+        "bundle/student.pt": {
+          "sha256": "a9c3365f7a0ee0525473090ff0368c70880ab330f3868de8b731bd983f62e80b",
+          "bytes": 977523
+        },
+        "bundle/inputs.pt": {
+          "sha256": "5e54211eb981a014f087c13aa226ccf8fe5987cf1c71fe3f6bb4e096713643ea",
+          "bytes": 27541457
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "3187026e91c1ff35c55d19e55eef1bcc30ecc72445796336bc97e073f2ce2d7d",
+          "bytes": 1456847
+        },
+        "teacher/keys.npy": {
+          "sha256": "4ec4a83647e28f50f2e6d43b66bc509d4b9c680d38f48e84b47065b8f90828cc",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "d3cf437bf079563f2653dc0a4ac8df58a2af39674adc57fa8f655e69f9a45adf",
+          "bytes": 525
+        }
+      }
+    },
+    "36519872777-1-metric_prior": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123460,
+            "variant": "metric_prior",
+            "tune_PD": 0.36611448611181624,
+            "tune_effective_donors": 339.2889709472656,
+            "hold_PD": 0.5907894358582746,
+            "hold_effective_donors": 261.9507141113281,
+            "temperature": 0.1138230487704277,
+            "delta_vs_a": -0.00013943428256824042
+          },
+          {
+            "epoch": 32,
+            "seed": 123460,
+            "variant": "metric_prior",
+            "tune_PD": 0.3659805693346027,
+            "tune_effective_donors": 336.05499267578125,
+            "hold_PD": 0.5907149511550643,
+            "hold_effective_donors": 257.34881591796875,
+            "temperature": 0.1136183962225914,
+            "delta_vs_a": -0.000213918985778494
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123460,
+          "variant": "metric_prior",
+          "tune_PD": 0.3659805693346027,
+          "tune_effective_donors": 336.05499267578125,
+          "hold_PD": 0.5907149511550643,
+          "hold_effective_donors": 257.34881591796875,
+          "temperature": 0.1136183962225914,
+          "delta_vs_a": -0.000213918985778494
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.3659805693346027,
+          "hold": 0.5907149511550643
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "5be32388896c10fba81bca60a30fdab7b0ded1835dea7e11a7273bbfea3197be"
+        },
+        "prefix": "experiments/direct_mil_integration/36519872777-1-metric_prior/",
+        "files": 30,
+        "bytes": 63149310,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123460,
+        "variant": "metric_prior",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.03716738149523735,
+          "matrix": 0.021077414974570274,
+          "student.msg.weight": 0.0003358721442054957,
+          "student.text_projection.weight": 0.0009666775586083531
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "db4f956adc6d699cd9d7a2fd128f796a3aa2a14d0de5525ab8a6ec0c04a21db0",
+          "inputs.pt": "b1af94d47fe229da0b118d6666036680b8e52e8320abf094b4736beb7ce80454"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "training_only_inputs_excluded": true,
+        "identity_projection": true
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "0ee2d993f3810a87521151d6ace3fdd9e49576721ed6057d5f5084d797628b1a",
+          "bytes": 2462541
+        },
+        "bundle/student.pt": {
+          "sha256": "db4f956adc6d699cd9d7a2fd128f796a3aa2a14d0de5525ab8a6ec0c04a21db0",
+          "bytes": 1068141
+        },
+        "bundle/inputs.pt": {
+          "sha256": "b1af94d47fe229da0b118d6666036680b8e52e8320abf094b4736beb7ce80454",
+          "bytes": 27541457
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "1448422c97634b4b5b3429f2e7d7249a6f162af06669b1d907deef87f7a466be",
+          "bytes": 1284815
+        },
+        "teacher/keys.npy": {
+          "sha256": "06ef617048525bb94df23e6789266cb43c378d8c2a0a00d09fd4a3f2b097f874",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "02a78b4c6a3ad843972c5c582b50135f87f78e262ef8a82700f141db33509d13",
+          "bytes": 524
+        }
+      }
+    },
+    "36519872777-1-full_prior": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123460,
+            "variant": "full_prior",
+            "tune_PD": 0.36600627580423456,
+            "tune_effective_donors": 346.6336975097656,
+            "hold_PD": 0.5900481823090203,
+            "hold_effective_donors": 267.5070495605469,
+            "temperature": 0.11381702125072479,
+            "delta_vs_a": -0.0008806878318224909
+          },
+          {
+            "epoch": 32,
+            "seed": 123460,
+            "variant": "full_prior",
+            "tune_PD": 0.36592179485940185,
+            "tune_effective_donors": 343.6427001953125,
+            "hold_PD": 0.5898665625444773,
+            "hold_effective_donors": 263.1097106933594,
+            "temperature": 0.11361240595579147,
+            "delta_vs_a": -0.001062307596365497
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123460,
+          "variant": "full_prior",
+          "tune_PD": 0.36592179485940185,
+          "tune_effective_donors": 343.6427001953125,
+          "hold_PD": 0.5898665625444773,
+          "hold_effective_donors": 263.1097106933594,
+          "temperature": 0.11361240595579147,
+          "delta_vs_a": -0.001062307596365497
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.36592179485940185,
+          "hold": 0.5898665625444773
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "28a15c9bdef27248afafcd4880fa79ad06efe9fc474cce677510ea2217c2ccb3"
+        },
+        "prefix": "experiments/direct_mil_integration/36519872777-1-full_prior/",
+        "files": 30,
+        "bytes": 63836559,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123460,
+        "variant": "full_prior",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.03716737776994705,
+          "matrix": 0.021077413111925125,
+          "student.msg.weight": 0.000335871969582513,
+          "student.text_projection.weight": 0.0009666775586083531
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "be12b78be7646e860165f85956e5e6e67084d9bf7a670f791771610db9e08918",
+          "inputs.pt": "5e54211eb981a014f087c13aa226ccf8fe5987cf1c71fe3f6bb4e096713643ea"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "training_only_inputs_excluded": true,
+        "identity_projection": true
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "423847d27c6f126b7655be1a899edac01bd442643c688b74995cbff7ea14f41a",
+          "bytes": 2634573
+        },
+        "bundle/student.pt": {
+          "sha256": "be12b78be7646e860165f85956e5e6e67084d9bf7a670f791771610db9e08918",
+          "bytes": 1068141
+        },
+        "bundle/inputs.pt": {
+          "sha256": "5e54211eb981a014f087c13aa226ccf8fe5987cf1c71fe3f6bb4e096713643ea",
+          "bytes": 27541457
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "3187026e91c1ff35c55d19e55eef1bcc30ecc72445796336bc97e073f2ce2d7d",
+          "bytes": 1456847
+        },
+        "teacher/keys.npy": {
+          "sha256": "4ec4a83647e28f50f2e6d43b66bc509d4b9c680d38f48e84b47065b8f90828cc",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "5ed5038a808642ebcfa7b963571b89e8aca3bc3f856565b2e678e88ffa3cb4b1",
+          "bytes": 524
+        }
+      }
+    },
+    "36520189339-1-metric_prior": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123461,
+            "variant": "metric_prior",
+            "tune_PD": 0.3667881474175937,
+            "tune_effective_donors": 329.787109375,
+            "hold_PD": 0.5925889396804754,
+            "hold_effective_donors": 257.20306396484375,
+            "temperature": 0.11382123082876205,
+            "delta_vs_a": 0.0016600695396326026
+          },
+          {
+            "epoch": 32,
+            "seed": 123461,
+            "variant": "metric_prior",
+            "tune_PD": 0.36660237649363187,
+            "tune_effective_donors": 326.61968994140625,
+            "hold_PD": 0.5921383092491113,
+            "hold_effective_donors": 253.31338500976562,
+            "temperature": 0.11361566931009293,
+            "delta_vs_a": 0.0012094391082684286
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123461,
+          "variant": "metric_prior",
+          "tune_PD": 0.36660237649363187,
+          "tune_effective_donors": 326.61968994140625,
+          "hold_PD": 0.5921383092491113,
+          "hold_effective_donors": 253.31338500976562,
+          "temperature": 0.11361566931009293,
+          "delta_vs_a": 0.0012094391082684286
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.36660237649363187,
+          "hold": 0.5921383092491113
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "682bcf737182f73d607a663452e617f0d6d3472bc1c715d1407d3a9498991cab"
+        },
+        "prefix": "experiments/direct_mil_integration/36520189339-1-metric_prior/",
+        "files": 30,
+        "bytes": 63149106,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123461,
+        "variant": "metric_prior",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.03762579336762428,
+          "matrix": 0.0216715969145298,
+          "student.msg.weight": 0.00030056119430810213,
+          "student.text_projection.weight": 0.0011429041624069214
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "646a7245e99e54bad04b7743f42e2fd6efbef56b7c189b7fc4fc5aaff7ec49d3",
+          "inputs.pt": "1ca9834432123413646880c92f54609575af77e7bc2be99ef6948177df251ff3"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "training_only_inputs_excluded": true,
+        "identity_projection": true
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "814899a26219445b351e6c5a4ed4b37b7b7c31b098b94435df09ef2f87f0de8e",
+          "bytes": 2462541
+        },
+        "bundle/student.pt": {
+          "sha256": "646a7245e99e54bad04b7743f42e2fd6efbef56b7c189b7fc4fc5aaff7ec49d3",
+          "bytes": 1068141
+        },
+        "bundle/inputs.pt": {
+          "sha256": "1ca9834432123413646880c92f54609575af77e7bc2be99ef6948177df251ff3",
+          "bytes": 27541457
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "8d8d6d808259f7c6e18241f4dee0e4053acb722602fbdbc0e2c2d427644914f9",
+          "bytes": 1284815
+        },
+        "teacher/keys.npy": {
+          "sha256": "16465c7732d2a165a6e27f7d7e6f9941c95cc1835c1a82df6e4f98974dd70893",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "3017b10fe5c4665cfa975a4b10f15d72c74e2dac830a3752d89ee74a6275f4a0",
+          "bytes": 524
+        }
+      }
+    },
+    "36520064531-1-metric_prior": {
+      "results.json": {
+        "rows": [
+          {
+            "epoch": 16,
+            "seed": 123462,
+            "variant": "metric_prior",
+            "tune_PD": 0.3650525075253021,
+            "tune_effective_donors": 333.48126220703125,
+            "hold_PD": 0.5924419497295317,
+            "hold_effective_donors": 255.5489959716797,
+            "temperature": 0.11382169276475906,
+            "delta_vs_a": 0.0015130795886888482
+          },
+          {
+            "epoch": 32,
+            "seed": 123462,
+            "variant": "metric_prior",
+            "tune_PD": 0.3643109978065759,
+            "tune_effective_donors": 330.9921875,
+            "hold_PD": 0.5923324916339074,
+            "hold_effective_donors": 252.2687225341797,
+            "temperature": 0.11361756175756454,
+            "delta_vs_a": 0.0014036214930646107
+          }
+        ],
+        "baseline": {
+          "a_tune": 0.3672722104375529,
+          "a_hold": 0.5909288701408428,
+          "b_original_tune": 0.34892060248113893,
+          "b_common_truth_tune": 0.3647059160187103,
+          "b_original_hold": 0.5794729497141041,
+          "b_common_truth_hold": 0.5891255707710381
+        },
+        "primary": {
+          "epoch": 32,
+          "seed": 123462,
+          "variant": "metric_prior",
+          "tune_PD": 0.3643109978065759,
+          "tune_effective_donors": 330.9921875,
+          "hold_PD": 0.5923324916339074,
+          "hold_effective_donors": 252.2687225341797,
+          "temperature": 0.11361756175756454,
+          "delta_vs_a": 0.0014036214930646107
+        },
+        "old_predictor_supervision": false,
+        "teacher_frozen_verified": true,
+        "production_promoted": false
+      },
+      "runner_verification.json": {
+        "verified": true,
+        "fresh_process": true,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "max_error": 0,
+        "scores": {
+          "tune": 0.3643109978065759,
+          "hold": 0.5923324916339074
+        },
+        "inference_requires_teacher_cells": false,
+        "inference_requires_query_responses": false,
+        "inference_requires_experiment_imports": false,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service"
+      },
+      "standalone_serving_verification.json": {
+        "verified": true,
+        "experiment_modules_imported": false,
+        "errors": {
+          "tune": {
+            "coefficients": 0,
+            "gene_delta": 0
+          },
+          "hold": {
+            "coefficients": 0,
+            "gene_delta": 0
+          }
+        },
+        "query_reordering_verified": true,
+        "unknown_gene_rejected": true,
+        "inference_inputs_contain_no_teacher_cells_or_query_truth": true,
+        "verifier_sha256": "fd8d61447659c92d1346c67a3699b526b0d0900468429011f8580757d523ce90"
+      },
+      "cloud_results.ref.json": {
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "53bd931727f21930b96e3c0362bec3dfdbeff53b96b3b837c02c0ab906af3f4f"
+        },
+        "prefix": "experiments/direct_mil_integration/36520064531-1-metric_prior/",
+        "files": 30,
+        "bytes": 63148575,
+        "all_cloud_files_verified": true
+      },
+      "protocol.json": {
+        "seed": 123462,
+        "variant": "metric_prior",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "source_a": "8f06a253a875402e2ef944bfe4cd754436a62467",
+        "source_b": "5a24c45d7fbe64a57beab8237066f71284a004f4",
+        "teacher_epochs": 15,
+        "student_epochs": 32,
+        "primary_endpoint": 32,
+        "diagnostic_endpoint": 16,
+        "fresh_initialization": true,
+        "old_prediction_supervision": false,
+        "ensemble": false,
+        "HOLD_is_adaptive_development": true,
+        "HOLD_used_for_epoch_selection": false,
+        "graph": "Original spectral topology; rebuilt FIT response seeds and non-interaction KNN",
+        "raw210_cell_inputs": false,
+        "production_promotion": false
+      },
+      "preflight.json": {
+        "passed": true,
+        "hidden_donor_poison_invariant": true,
+        "ordinary_graph_parity": true,
+        "teacher_frozen": true,
+        "trained_path_gradient_norms": {
+          "log_temperature": 0.03886086121201515,
+          "matrix": 0.02213597483932972,
+          "student.msg.weight": 0.0003614303714130074,
+          "student.text_projection.weight": 0.0011593587696552277
+        }
+      },
+      "bundle/manifest.json": {
+        "schema": "rico.unified_direct_mil.catalog.v1",
+        "sha256": {
+          "student.pt": "5e7dac8504e203a601eca33bb340f6a7b72ff5b744505e97b046e486ebd1aafb",
+          "inputs.pt": "7458631a2551016e0ad1c5bb0061da887d6ca0fd2c64a0c1babfac7ef9e231af"
+        },
+        "readout_gain": 1,
+        "control_shift_ridge": 10000,
+        "active_students": 1,
+        "scope": "Pinned catalog; no arbitrary-new-gene feature service",
+        "source_commit": "7efc90f93e24d08bb0578e4de37da12fc65faffe",
+        "training_only_inputs_excluded": true,
+        "identity_projection": true
+      },
+      "artifacts": {
+        "checkpoint_e32.pt": {
+          "sha256": "d34354ea669bea43e236dd61c29528448af5cd2040f0e12d97d74dac223ad35d",
+          "bytes": 2462541
+        },
+        "bundle/student.pt": {
+          "sha256": "5e7dac8504e203a601eca33bb340f6a7b72ff5b744505e97b046e486ebd1aafb",
+          "bytes": 1068141
+        },
+        "bundle/inputs.pt": {
+          "sha256": "7458631a2551016e0ad1c5bb0061da887d6ca0fd2c64a0c1babfac7ef9e231af",
+          "bytes": 27541457
+        },
+        "teacher/epoch15.pt": {
+          "sha256": "f5541e9ea601aebe39150d4d2e45776f0a4409d8b0ccbe70da2ca15dc3f8e534",
+          "bytes": 1284815
+        },
+        "teacher/keys.npy": {
+          "sha256": "2b60f9dcc249137da791aa68661b4f6b0e149faa0d024b33a58f31ed9361f78c",
+          "bytes": 730752
+        },
+        "bundle/manifest.json": {
+          "sha256": "db154931cf37798e7dd099375b257763151f215bb86d38db8767e9b72330b052",
+          "bytes": 524
+        }
+      }
+    }
+  },
+  "canonical_input_contract": {
+    "a_snapshot": {
+      "kind": "gcs",
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "prefix": "viper",
+      "owner": "pvd232",
+      "workspace": "rico_rebuild",
+      "revision": "74918d786f42d8ebd4449af444209924d1e51614684fc1e7e34eb531685cb21f"
+    },
+    "a_files": {
+      "identities/split_go_learned/identity.npz": {
+        "sha256": "7aaaab4a9958c55633cda087e7f3a77b22d8dcd77f144b46d70a6bd3685e363a",
+        "bytes": 1367881,
+        "arrays": {
+          "identity_fit": [
+            [
+              1427,
+              176
+            ],
+            "float32"
+          ],
+          "identity_tune": [
+            [
+              357,
+              176
+            ],
+            "float32"
+          ],
+          "identity_hold": [
+            [
+              273,
+              176
+            ],
+            "float32"
+          ],
+          "perts_fit": [
+            [
+              1427
+            ],
+            "<U10"
+          ],
+          "perts_tune": [
+            [
+              357
+            ],
+            "<U9"
+          ],
+          "perts_hold": [
+            [
+              273
+            ],
+            "<U11"
+          ]
+        }
+      },
+      "identities/split_go_learned/metadata.json": {
+        "sha256": "0b70bce68f9abc075a4c310209de39e4ad7ae90347e47eaf89531fbae390cdb9",
+        "bytes": 1754
+      },
+      "teachers/split_go_learned/keys.npz": {
+        "sha256": "57a853a7a62f7067cc832097c91bf5726b931664d9ebd41445c33a1c7de6ca3c",
+        "bytes": 678472,
+        "arrays": {
+          "keys": [
+            [
+              1427,
+              128
+            ],
+            "float32"
+          ]
+        }
+      },
+      "parent/fixed/response_targets.npz": {
+        "sha256": "5f4218035d4034dae0ee5b2971b2d911201ffe27fddbf5dffa5c0e0edb7d2cdd",
+        "bytes": 84345329,
+        "arrays": {
+          "decoder_current": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ],
+          "decoder_rebuilt": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ],
+          "singular_values_rebuilt": [
+            [
+              211
+            ],
+            "float32"
+          ],
+          "projection_current": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ],
+          "projection_rebuilt": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ],
+          "current_fit": [
+            [
+              1427,
+              210
+            ],
+            "float32"
+          ],
+          "restored_fit": [
+            [
+              1427,
+              210
+            ],
+            "float32"
+          ],
+          "rebuilt_fit": [
+            [
+              1427,
+              210
+            ],
+            "float32"
+          ],
+          "matched_current_fit": [
+            [
+              1427,
+              5000
+            ],
+            "float32"
+          ],
+          "matched_restored_fit": [
+            [
+              1427,
+              5000
+            ],
+            "float32"
+          ],
+          "current_tune": [
+            [
+              357,
+              210
+            ],
+            "float32"
+          ],
+          "restored_tune": [
+            [
+              357,
+              210
+            ],
+            "float32"
+          ],
+          "rebuilt_tune": [
+            [
+              357,
+              210
+            ],
+            "float32"
+          ],
+          "matched_current_tune": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ],
+          "matched_restored_tune": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ]
+        }
+      },
+      "parent/fixed/decoder.npz": {
+        "sha256": "2ad2b1cfe949a203f8f1a357470304a1085b3e0bac241be129f3ab12ac6be113",
+        "bytes": 3915382,
+        "arrays": {
+          "decoder": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ]
+        }
+      },
+      "parent/fixed/shifts.npz": {
+        "sha256": "925585cea4df4cdee33fabea63ebeae733226bd3978ba10ddd6e234462a460e4",
+        "bytes": 38319172,
+        "arrays": {
+          "fit": [
+            [
+              1427,
+              5000
+            ],
+            "float32"
+          ],
+          "tune": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ],
+          "hold": [
+            [
+              273,
+              5000
+            ],
+            "float32"
+          ]
+        }
+      },
+      "parent/labels/tune.npz": {
+        "sha256": "8f32977ae34facb0d34522ae966a34761e792427491105000ddb88bede67e161",
+        "bytes": 13794726,
+        "arrays": {
+          "perts": [
+            [
+              357
+            ],
+            "<U9"
+          ],
+          "gene_delta": [
+            [
+              357,
+              5000
+            ],
+            "float64"
+          ],
+          "current_gene_delta": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ],
+          "response_gene_ids": [
+            [
+              5000
+            ],
+            "<U15"
+          ],
+          "treated_counts": [
+            [
+              357
+            ],
+            "int64"
+          ],
+          "control_count": [
+            [],
+            "int64"
+          ]
+        }
+      },
+      "parent/labels/hold.npz": {
+        "sha256": "59737f1eca4f8f9a8ad0672b06eb661fa8eb9f4a1d2e4828417e9c48a4ef49f3",
+        "bytes": 10610138,
+        "arrays": {
+          "perts": [
+            [
+              273
+            ],
+            "<U11"
+          ],
+          "gene_delta": [
+            [
+              273,
+              5000
+            ],
+            "float64"
+          ],
+          "current_gene_delta": [
+            [
+              273,
+              5000
+            ],
+            "float32"
+          ],
+          "response_gene_ids": [
+            [
+              5000
+            ],
+            "<U15"
+          ],
+          "treated_counts": [
+            [
+              273
+            ],
+            "int64"
+          ],
+          "control_count": [
+            [],
+            "int64"
+          ]
+        }
+      },
+      "parent/archive/36304741914/teacher_inputs.npz": {
+        "sha256": "c71cedc0a357c0ff0fac1e78b3ea5944cd683b3c85bc9c575b231ad8ca456876",
+        "bytes": 89713132,
+        "arrays": {
+          "identity_old": [
+            [
+              1427,
+              64
+            ],
+            "float32"
+          ],
+          "identity_new": [
+            [
+              1427,
+              64
+            ],
+            "float32"
+          ],
+          "old_basis": [
+            [
+              210,
+              64
+            ],
+            "float32"
+          ],
+          "old_singular_values": [
+            [
+              210
+            ],
+            "float64"
+          ],
+          "old_encoder": [
+            [
+              5000,
+              210
+            ],
+            "float32"
+          ],
+          "old_projection": [
+            [
+              5000,
+              64
+            ],
+            "float32"
+          ],
+          "new_projection": [
+            [
+              5000,
+              64
+            ],
+            "float32"
+          ],
+          "old_mean": [
+            [
+              1,
+              64
+            ],
+            "float32"
+          ],
+          "new_mean": [
+            [
+              1,
+              64
+            ],
+            "float32"
+          ],
+          "old_std": [
+            [
+              1,
+              64
+            ],
+            "float32"
+          ],
+          "new_std": [
+            [
+              1,
+              64
+            ],
+            "float32"
+          ],
+          "old_bags": [
+            [
+              1427,
+              192,
+              64
+            ],
+            "float32"
+          ],
+          "new_bags": [
+            [
+              1427,
+              192,
+              64
+            ],
+            "float32"
+          ],
+          "masks": [
+            [
+              1427,
+              192
+            ],
+            "bool"
+          ],
+          "cell_ids": [
+            [
+              1427,
+              192
+            ],
+            "<U19"
+          ]
+        }
+      },
+      "arms/split_go_learned_e16_s123460/model.pt": {
+        "sha256": "02c208eec6758607748e65ccbf7b9635bfa064503c7d7fa5b17bb77fa3480e39",
+        "bytes": 673115
+      },
+      "arms/split_go_learned_e16_s123460/tune.npz": {
+        "sha256": "7c5a02e47a12a4565ad97f73340ebe12cca81fbed9dd7c192f309020e555f92f",
+        "bytes": 14161827,
+        "arrays": {
+          "perts": [
+            [
+              357
+            ],
+            "<U9"
+          ],
+          "coefficients": [
+            [
+              357,
+              210
+            ],
+            "float32"
+          ],
+          "coefficients_q_only": [
+            [
+              357,
+              210
+            ],
+            "float32"
+          ],
+          "student_query": [
+            [
+              357,
+              128
+            ],
+            "float32"
+          ],
+          "identity_z": [
+            [
+              357,
+              64
+            ],
+            "float32"
+          ],
+          "gene_delta": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ],
+          "gene_delta_q_only": [
+            [
+              357,
+              5000
+            ],
+            "float32"
+          ]
+        }
+      },
+      "arms/split_go_learned_e16_s123460/hold.npz": {
+        "sha256": "d7e4a1fbd284a7adc3a83e357ed69779bde9c8298d5f7242ec962228edeea9ba",
+        "bytes": 10824617,
+        "arrays": {
+          "perts": [
+            [
+              273
+            ],
+            "<U11"
+          ],
+          "coefficients": [
+            [
+              273,
+              210
+            ],
+            "float32"
+          ],
+          "coefficients_q_only": [
+            [
+              273,
+              210
+            ],
+            "float32"
+          ],
+          "student_query": [
+            [
+              273,
+              128
+            ],
+            "float32"
+          ],
+          "identity_z": [
+            [
+              273,
+              64
+            ],
+            "float32"
+          ],
+          "gene_delta": [
+            [
+              273,
+              5000
+            ],
+            "float32"
+          ],
+          "gene_delta_q_only": [
+            [
+              273,
+              5000
+            ],
+            "float32"
+          ]
+        }
+      },
+      "b/fit_inputs.pt": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/fit_inputs.pt",
+        "sha256": "8c06a429f6c5955685501b40541c54a7910e2352011c1d9de7c40962abdf3129",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/fit_inputs.pt"
+      },
+      "b/inference_context.pt": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/inference_context.pt",
+        "sha256": "189873cfca1e54a358043e710b5dabbf411ec467dfb251d5a085815e9d583422",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/inference_context.pt"
+      },
+      "b/graph_tensors.pt": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/graph_tensors.pt",
+        "sha256": "b2ead4040510520aa258fbecb9892bca37f389dda7fcbbd91dca438ce111872c",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/graph_tensors.pt"
+      },
+      "b/teacher_cell_selection.npz": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/teacher_cell_selection.npz",
+        "sha256": "00e0f67fc4a45898db463aac0f0552b08955aafca82984784ccb36b8dedfc128",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/teacher_cell_selection.npz"
+      },
+      "b/input_manifest.json": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/input_manifest.json",
+        "sha256": "121029cf135a947cac8c5e3d4be49d69357231e810c55ca298256d1fbf1515a1",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/input_manifest.json"
+      },
+      "b/evaluation_arrays.npz": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/evaluation_arrays.npz",
+        "sha256": "c6091da73714e8c0b239d1e34ef6d097d5b63bc890610bbf3fbf2887e30700dd",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "viper_path": "experiments/direct_mil_varpro_episodic/36483787217-1/evaluation_arrays.npz"
+      },
+      "b_reference": {
+        "sha256": "70a195e5b84ce3bfe62f7aa4f5846fc4aeeb06c26c990dba97a5ff0356201631",
+        "bytes": 4036945,
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        },
+        "path": "experiments/direct_mil_varpro_episodic/36483787217-1/checkpoints/matrix_lr003_t123460_s123460_student32.pt"
+      },
+      "b/graph_topology_and_donors.npz": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration_inputs_20260929/b/graph_topology_and_donors.npz",
+        "sha256": "af7c5674ca17171d7a346f6254b8c11ecc4bdd847012588fff9ff75aef8c25cf",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "ea8cec297be1e76027a34c22c6243ba523d1880991eec7a00d2441d2c4d71566"
+        },
+        "viper_path": "experiments/direct_mil_film_single_refine/36338557029-1/graph/graph_topology_and_donors.npz"
+      },
+      "teacher_bag_equality": false,
+      "teacher_mask_equality": true,
+      "teacher_coeff_equality": true,
+      "teacher_decoder_equality": true
+    },
+    "teacher_bag_difference_from_b_max": 0.00000762939453125,
+    "teacher_input": "A archived old_bags exactly",
+    "teacher_target": "current_fit, decoder_current, matched_current_fit",
+    "student_target": "rebuilt_fit",
+    "graph_response": "New SVD64 from rebuilt_fit",
+    "teacher_condition": "A non-interaction64 plus B predicted Control64",
+    "student_features": "A non-interaction64 plus intact interaction112/FIT_RMS, then learned G64",
+    "metric": "Shared192 on response128 and learned biology176->64; initial [I64,0], anchor0.1/64; no additive family logit",
+    "PPI_scope": "Non-interaction64 excludes PPI; interaction112 and original spectral topology remain separate overlapping evidence paths",
+    "readout": "coefficients @ rebuilt_decoder.T + shift_ridge10000; gain1",
+    "train_splits": [
+      "fit"
+    ],
+    "perts": {
+      "fit": 1427,
+      "tune": 357,
+      "hold": 273
+    },
+    "variant": "metric_prior"
+  },
+  "parent_b_same_truth": {
+    "rows": [
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123460,
+        "original_HOLD": 0.5794729497141041,
+        "common_truth_HOLD": 0.5891255707710381,
+        "prediction_sha256": "bc2e469875b951d8bc465f2c80787aefc7fa2a423382ce26dc77caf6570f8a34",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        }
+      },
+      {
+        "teacher_seed": 123460,
+        "student_seed": 123461,
+        "original_HOLD": 0.5795553264709808,
+        "common_truth_HOLD": 0.5893879838774939,
+        "prediction_sha256": "e95caf3bb8a4737c48957357a27f21b4fc8f42df78c3fe49cf58013d7907ad27",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        }
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123460,
+        "original_HOLD": 0.5790637258974494,
+        "common_truth_HOLD": 0.5886514338661407,
+        "prediction_sha256": "af268036cf20c8b97233b43c98da199bc668ae99899898a7761af4039dfece6e",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        }
+      },
+      {
+        "teacher_seed": 123461,
+        "student_seed": 123461,
+        "original_HOLD": 0.5789601309207294,
+        "common_truth_HOLD": 0.5886775760743004,
+        "prediction_sha256": "192068f12a7ce42840955ba01f01bc3d1f42878b26c80dcf7a683f3e3472d3b3",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "908651d3a3c43b6754d38d6d7960ebd9ba67f946197af3863edf7af58961f810"
+        }
+      },
+      {
+        "teacher_seed": 123462,
+        "student_seed": 123460,
+        "original_HOLD": 0.5790023268992206,
+        "common_truth_HOLD": 0.5886349726129975,
+        "prediction_sha256": "0b1889d58bb2396b0b5e3402f245e6f847767cb182a70a2d4595a13024f86415",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "3e128c0b897a976131476c240ab242ac9c46aa6cb2a576ca322c52f6bdf77cb9"
+        }
+      },
+      {
+        "teacher_seed": 123462,
+        "student_seed": 123461,
+        "original_HOLD": 0.5784446296305091,
+        "common_truth_HOLD": 0.5881784332695734,
+        "prediction_sha256": "8808e9f89c6eab7e350f1f7a5914d2809b7b0d7d8b4226df27e7c7dd5c550e1b",
+        "snapshot": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "3e128c0b897a976131476c240ab242ac9c46aa6cb2a576ca322c52f6bdf77cb9"
+        }
+      }
+    ],
+    "common_truth_mean": 0.5887759950785907,
+    "common_truth_worst": 0.5881784332695734,
+    "no_parameter_fitting": true
+  },
+  "gain_check": {
+    "source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_integration/36519872777-1-metric_prior",
+    "gains_from_parent_receipts": [
+      1,
+      1.1
+    ],
+    "tune_scores": {
+      "1.0": 0.3659805693346027,
+      "1.1": 0.3658493030700095
+    },
+    "selected_gain": 1,
+    "selected_HOLD": 0.5907149511550643,
+    "selection": "TUNE only; same existing ridge10000 shift; no refit, epoch selection, or ensemble"
+  }
+}
