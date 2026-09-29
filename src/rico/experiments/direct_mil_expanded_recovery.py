@@ -76,6 +76,10 @@ ARMS.update({
     'mean_task_width512':dict(MEAN_BASE,student_width=512),
     'mean_task_residual':dict(MEAN_BASE,student_residual=True),
     'mean_task_family_noise02':dict(MEAN_BASE,family_noise=.2),
+    'mean_task_family_noise04':dict(MEAN_BASE,family_noise=.4),
+    'mean_task_family_noise06':dict(MEAN_BASE,family_noise=.6),
+    'mean_task_width128_noise04':dict(MEAN_BASE,student_width=128,family_noise=.4),
+    'mean_task_noise04_e24':dict(MEAN_BASE,family_noise=.4,epochs=24),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
