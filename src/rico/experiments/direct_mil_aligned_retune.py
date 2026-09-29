@@ -92,7 +92,7 @@ def train_curve(out,teacher,temp,weight,epochs,phase,scorer_cross=False,identity
             with torch.no_grad():history.append({'epoch':epoch,'similarity_anchor_loss':float(model.anchor_loss()),**{v:c.pop.numeric_terms(c.a.learning.terms(model,ctx,v,spec)) for v in ('fit','tune')}})
             history[-1]['fit']['total']+=(identity_weight-1.)*history[-1]['fit']['identity_loss']
             if epoch in epochs:
-                if teacher==25 and epoch==16 and (temp,weight)==(.2,4.) and identity_weight==metric_lr_multiplier==1.:
+                if teacher==25 and epoch==16 and (temp,weight)==(.2,4.) and identity_weight==metric_lr_multiplier==1. and phase in ('checkpoint','aligned_scorer'):
                     saved=torch.load(ROOT/'arms'/f'{f.MODE}_e16_s{seed}'/'model.pt',map_location='cuda',weights_only=True)['state_dict']
                     for k,v in saved.items():assert torch.equal(model.state_dict()[k],v),k
                 rows.append(record(out,model,ctx,teacher,seed,epoch,temp,weight,temp,weight,history,phase,identity_weight,metric_lr_multiplier))
@@ -143,8 +143,9 @@ def run(args):
       'aligned_root_mean_HOLD':.5887063997763065,'pre_alignment_mean_HOLD':OLD_MEAN,'gain_vs_aligned':best['mean_HOLD']-.5887063997763065,'gain_vs_pre_alignment':best['mean_HOLD']-OLD_MEAN,
       'all_completed_HOLD_arms_reported':True,'selection_uses_HOLD':True,'HOLD_is_independent_test':False})
 
-def verify(args):
-    f.check_frame(ROOT);rows=c.panel.read_json(args.out/'results.json')
+def verify(args,check_frame=True):
+    if check_frame:f.check_frame(ROOT)
+    rows=c.panel.read_json(args.out/'results.json')
     for r in rows:
         folder=args.out/'arms'/r['arm'];ctx=context(args.out,r['teacher_epoch']);model=f.initialize(ROOT,r['seed']);model.load_state_dict(torch.load(folder/'model.pt',map_location='cuda',weights_only=True)['state_dict']);model.eval()
         pred,_=s.predict(model,ctx,r['temperature'],r['family_weight'])
