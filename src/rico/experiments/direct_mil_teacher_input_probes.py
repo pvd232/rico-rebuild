@@ -319,13 +319,69 @@ def diagnostics(args):
     gc.collect(); torch.cuda.empty_cache()
 
 
-def gradient_snapshot(terms, model):
-    parameters = [p for p in model.parameters() if p.requires_grad]
+def gradient_snapshot(terms, model, groups=False):
+    named = [(name, p) for name, p in model.named_parameters() if p.requires_grad]
+    parameters = [p for name, p in named]
     result = {}
     for name, loss in terms.items():
         gradients = torch.autograd.grad(loss, parameters, retain_graph=True, allow_unused=True)
-        result[name] = float(torch.sqrt(sum(g.square().sum() for g in gradients if g is not None)))
+        if groups:
+            result[name] = {}
+            for group, predicate in (
+                ('all_parameters', lambda name: True),
+                ('teacher_key_trunk', lambda name: not name.startswith('coeff_head.')),
+                ('coefficient_head', lambda name: name.startswith('coeff_head.')),
+            ):
+                values = [g.square().sum() for (parameter_name, _), g in zip(named, gradients)
+                          if g is not None and predicate(parameter_name)]
+                result[name][group] = float(torch.sqrt(torch.stack(values).sum())) if values else 0.
+        else:
+            result[name] = float(torch.sqrt(sum(g.square().sum() for g in gradients if g is not None)))
     return result
+
+
+def final_gradient_diagnostics(out):
+    """Matched checkpoint diagnostics distinguish key-trunk and head-only gradients."""
+    base = c.load(out/'active/aligned_teacher_inputs.npz')
+    response = c.load(out/'active/parent/fixed/response_targets.npz')
+    identity = torch.as_tensor(c.load(out/'active/identities'/f.MODE/'identity.npz')['identity_fit'], device='cuda')
+    coeff = torch.as_tensor(response['rebuilt_fit'], device='cuda')
+    mean = torch.as_tensor(response['rebuilt_fit'].mean(0, keepdims=True), device='cuda')
+    std = torch.as_tensor(np.maximum(response['rebuilt_fit'].std(0, keepdims=True), 1e-6), device='cuda')
+    decoder = torch.as_tensor(response['decoder_rebuilt'], device='cuda')
+    matched = torch.as_tensor(response['matched_restored_fit'], device='cuda')
+    indices = torch.randperm(len(identity), generator=torch.Generator(device='cuda').manual_seed(123751), device='cuda')[:32]
+    report = {'scope': 'Same32 FIT perturbations, frozen epoch25 teacher and final key bank; no optimizer step.',
+              'FIT_indices': indices.cpu().tolist(), 'variants': {}}
+    for folder in sorted((out/'variants').iterdir()):
+        if not (folder/'teacher.pt').exists():
+            continue
+        variant = folder.name
+        inp = c.load(out/'inputs'/(variant+'.npz'))
+        model = initialize_teacher(inp, base)
+        model.load_state_dict(torch.load(folder/'teacher.pt', map_location='cuda', weights_only=True)['state_dict'])
+        model.train()
+        bag = torch.as_tensor(inp['new_bags'][indices.cpu().numpy()], device='cuda')
+        mask = torch.as_tensor(inp['masks'][indices.cpu().numpy()], device='cuda')
+        end = int(mask.sum(1).max())
+        key, pred_z = model(identity[indices], bag[:, :end], mask[:, :end])
+        bank = torch.as_tensor(c.load(folder/'keys.npz')['keys'], device='cuda')
+        logits = key@bank.T/.10
+        logits[torch.arange(len(indices), device='cuda'), indices] = -1e9
+        retr = torch.softmax(logits, 1)@coeff
+        target = (coeff[indices]-mean)/std
+        terms = {
+            'coefficient_reconstruction': 2.*F.huber_loss(pred_z, target, delta=1.) if variant == 'huber' else F.mse_loss(pred_z, target),
+            'gene_MSE': F.mse_loss((pred_z*std+mean)@decoder.T, matched[indices]),
+            'retrieval_MSE': F.mse_loss((retr-mean)/std, target),
+            'weighted_retrieval_corr': .20*(1.-c.base.rowcorr_t(retr, coeff[indices]).mean()),
+        }
+        report['variants'][variant] = {'loss_terms': {k: float(v.detach()) for k, v in terms.items()},
+                                      'gradient_L2': gradient_snapshot(terms, model, groups=True),
+                                      'checkpoint_sha256': c.base.sha(folder/'teacher.pt')}
+        del model, bag, mask, key, pred_z, logits, retr, terms
+        gc.collect(); torch.cuda.empty_cache()
+    c.write(out/'loss_gradient_diagnostics.json', report)
 
 
 def train_teacher(out, variant, inp):
@@ -502,6 +558,7 @@ def verify(args):
         for split in d.SPLITS:
             for key, value in c.load(folder/(split+'.npz')).items():
                 np.testing.assert_array_equal(pred[split][key], value)
+    final_gradient_diagnostics(args.out)
     c.write(args.out/'runner_verification.json', {'verified': True, 'maximum_absolute_error': 0.,
                                                'arms_replayed': len(rows), 'all_teacher_keys_exact': True,
                                                'pinned_baseline_all_seeds_exact': True, 'FIT_only_fitting': True,
