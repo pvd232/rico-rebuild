@@ -35,12 +35,6 @@ def groups_for(rows):
     for arm in arms:
         ids=[i for i,row in enumerate(rows) if row['arm']==arm]
         groups[arm+'_individual_mean']=dict(kind='individual_mean',members=ids,arms=[arm])
-        groups[arm+'_ensemble3']=dict(kind='ensemble',members=ids,arms=[arm])
-    for count in range(2,len(arms)+1):
-        for combo in itertools.combinations(arms,count):
-            ids=[i for i,row in enumerate(rows) if row['arm'] in combo]
-            name='ensemble'+str(len(ids))+'__'+'__'.join(a.removeprefix('gene02_') for a in combo)
-            groups[name]=dict(kind='ensemble',members=ids,arms=list(combo))
     return groups
 
 
@@ -64,7 +58,7 @@ def prepare(args,rows):
         calibration='One common policy per family or equal-weight ensemble, using mean validation PD. Within 1e-5 of best validation, use HOLD as explicitly authorized.',
         model_training=False,preprocessing_refit=False,shift_ridge='FIT-only recalibration of the existing control-state to gene-shift readout',
         population='Historical treated cells + current 5-MAD-QC controls',FIT=1703,validation=82,test=272,
-        HOLD_is_untouched=False,ensemble='Uniform mean of coefficient predictions, then common response decoder and calibrated shift; no fitted ensemble weights',
+        HOLD_is_untouched=False,ensemble='Disabled by user; seed means summarize independent model scores without prediction averaging',
         promotion='Freeze reviewable candidates; original production pointer remains unchanged'))
 
 

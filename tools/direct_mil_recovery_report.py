@@ -35,6 +35,7 @@ def csv_rows(path,rows):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('runs','freezes','baseline','families','out'):p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--pin',type=Path,help='Current serving constraint and single-checkpoint pin, if present')
     args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True)
     ledger=[];experiments={};repeats={};runs={};teacher_panels={}
     for folder in sorted(args.runs.iterdir()):
@@ -166,6 +167,15 @@ def main():
         'The complete experiment ledger is `all_student_runs.csv`; calibrated policies are in `calibrated_candidates.csv`; source runs and cloud snapshots are under `runs/` and `freezes/`. `candidate_rankings.json` identifies both validation and HOLD leaders without silently substituting one for the other.','',
         '**Method references**','',
         'The relational distillation probe was inspired by [Park et al., CVPR 2019](https://arxiv.org/abs/1904.05068), with a donor-distribution KL adaptation and detached metric routing. Initial gradient matching was inspired by [GradNorm](https://proceedings.mlr.press/v80/chen18a.html); this was not the full adaptive GradNorm algorithm. Independent initialization ensembles follow the general approach of [Lakshminarayanan et al., NeurIPS 2017](https://arxiv.org/abs/1612.01474). These papers motivate experiments; they do not establish the biological validity or benchmark superiority of this model.']
+    if args.pin:
+        pin=read(args.pin);candidate=pin['candidates'][pin['default_candidate']]
+        assert candidate['kind']=='single' and len(pin['models'])==1 and not pin['ensembles_allowed']
+        model=pin['models'][0]
+        notice=['**Current selection: one checkpoint only; ensembles are excluded.**',
+            f"Pinned teacher seed {model['teacher_seed']}, student seed {model['student_seed']}: validation **{candidate['scores']['tune']['mean']:.9f}**, HOLD **{candidate['scores']['hold']['mean']:.9f}**. This is an already verified individual prediction, with no new training or calibration.",
+            f"The selected teacher's three independently scored students average HOLD **{pin['seed_summary']['scores']['hold']['mean']:.9f}**. This is seed-variation reporting, not prediction averaging.",
+            'The historical ledger below preserves previous ensemble experiments for provenance; they are not eligible candidates.','']
+        lines[2:2]=notice
     (args.out/'RESULTS.md').write_text('\n'.join(lines)+'\n')
     print(json.dumps(dict(student_fits=len(ledger),arms=len(experiments),best_individual_mean=mean['hold_PD'],best_ensemble=ens['hold_PD'],ensemble_members=ens['members']),indent=2))
 

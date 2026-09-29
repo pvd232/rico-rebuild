@@ -1,5 +1,10 @@
 # Expanded MIL recovery results
 
+**Current selection: one checkpoint only; ensembles are excluded.**
+Pinned teacher seed 123462, student seed 123461: validation **0.661876971**, HOLD **0.618759316**. This is an already verified individual prediction, with no new training or calibration.
+The selected teacher's three independently scored students average HOLD **0.616979570**. This is seed-variation reporting, not prediction averaging.
+The historical ledger below preserves previous ensemble experiments for provenance; they are not eligible candidates.
+
 Best calibrated individual-model mean: **0.617203787 HOLD PD**. Best tested ensemble: **0.618616902**, using **9 models**.
 The 0.620 target was not reached. The original expanded baseline was **0.614178125** as a three-student-seed mean.
 
