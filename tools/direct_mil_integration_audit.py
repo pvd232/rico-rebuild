@@ -40,12 +40,16 @@ def sha(path):
 def main():
     OUT.mkdir(exist_ok=True)
     free = shutil.disk_usage(ROOT).free
-    if free < 3_000_000_000:
-        raise RuntimeError(f'Insufficient free space: {free}')
     snapshot = GcsStageResultSnapshotRef(kind='gcs', bucket='mantra-mlfg-prod-uscentral1-8e7a',
         prefix='viper', owner='pvd232', workspace='rico_rebuild', revision=REV)
     provider = GcsProvider(OUT, snapshot.bucket)
     manifest = {entry.path: entry for entry in provider.list_files(snapshot)}
+    missing = sum(manifest[PREFIX + rel].bytes for rel in FILES
+                  if not (OUT / 'a' / rel).exists())
+    print('DISK', json.dumps({'free': free, 'missing_inputs': missing,
+                            'reserve_for_sprint': 800_000_000}), flush=True)
+    if free < missing + 800_000_000:
+        raise RuntimeError('Insufficient space for selected inputs and bounded sprint')
     receipts = {}
     for rel in FILES:
         entry = manifest[PREFIX + rel]
