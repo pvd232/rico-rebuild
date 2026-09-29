@@ -1,0 +1,39 @@
+{
+  "A_context": "Aligned original25 teacher, graph off, with CURRENT C304 scorer and training recipe. This is not a replay of original A scorer/training.",
+  "HOLD_is_independent_test": false,
+  "additional_students": 3,
+  "arms": {
+    "A_context": [
+      false,
+      false
+    ],
+    "both": [
+      true,
+      true
+    ],
+    "graph_only": [
+      false,
+      true
+    ],
+    "teacher_only": [
+      true,
+      false
+    ]
+  },
+  "baseline_pointer_changed": false,
+  "graph_factor": "Original spectral response graph plus unknown-node GenePT jointly on/off",
+  "individual_teacher_components_identified": false,
+  "interaction": "PD(both)-PD(teacher_only)-PD(graph_only)+PD(A_context)",
+  "matched": "Same fresh student initialization, shared C304 learned balance, all176, W0.3x,20% donor hiding, VarPro, LR schedule, loss weights, gain1 and shift10000",
+  "no_seed_or_budget_sweep": true,
+  "no_teacher_refit": true,
+  "reused_both": "Frozen canonical C16 from36550500694; require exact state/prediction replay",
+  "run_id": "36555453915",
+  "selection": "TUNE ranking frozen before new HOLD scores; no automatic replacement of frozen baseline",
+  "source_commit": "a3104c2b3cfa20abf05c95343e1be32d10068e36",
+  "student_epochs": 16,
+  "student_seed": 123460,
+  "teacher_epochs": 25,
+  "teacher_factor": "Original aligned25 teacher versus merged25 teacher with Control64, full176+64 FiLM, fading response anchor",
+  "teacher_seed": 123460
+}
