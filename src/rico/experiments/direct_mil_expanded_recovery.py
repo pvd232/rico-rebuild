@@ -80,6 +80,10 @@ ARMS.update({
     'mean_task_family_noise06':dict(MEAN_BASE,family_noise=.6),
     'mean_task_width128_noise04':dict(MEAN_BASE,student_width=128,family_noise=.4),
     'mean_task_noise04_e24':dict(MEAN_BASE,family_noise=.4,epochs=24),
+    'mean_task_family_noise08':dict(MEAN_BASE,family_noise=.8),
+    'mean_task_family_noise10':dict(MEAN_BASE,family_noise=1.),
+    'mean_task_noise06_encoder':dict(MEAN_BASE,family_noise=.6,noise_scope='encoder'),
+    'mean_task_noise06_scorer':dict(MEAN_BASE,family_noise=.6,noise_scope='scorer'),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
@@ -243,6 +247,7 @@ def train_reliable_teacher(args,fit,bags,mode='reliable',seed=123460):
 
 
 def keys_path(out,cfg):
+    if cfg.get('teacher_keys_relative'):return out/cfg['teacher_keys_relative']
     return (out/teacher_name(cfg['teacher'],cfg.get('teacher_seed',123460))/'keys.npz') if cfg.get('teacher') else SOURCE/'teacher25/keys.npz'
 
 
@@ -289,14 +294,16 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     if model.training and cfg.get('family_noise'):
         noise=torch.randn_like(query_identity[:,:64])*features[:,:64].std(0,unbiased=False)*cfg['family_noise']
         query_identity=torch.cat((query_identity[:,:64]+noise,query_identity[:,64:]),1)
-    query = model.query(query_identity, episode.build(idx, hidden))
-    pred, weights = model.retrieve(query, query_identity, features, keys, fit['memory'], idx, hidden)
+    encoder_identity=features[idx] if cfg.get('noise_scope')=='scorer' else query_identity
+    scorer_identity=features[idx] if cfg.get('noise_scope')=='encoder' else query_identity
+    query = model.query(encoder_identity, episode.build(idx, hidden))
+    pred, weights = model.retrieve(query, scorer_identity, features, keys, fit['memory'], idx, hidden)
     assert float(weights[:, hidden].abs().max()) == 0.
     parts = prediction_terms(pred, fit, idx, cfg)
     parts['metric_regularization'] = model.penalty()
-    parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx], dim=1).mean())
+    parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx].detach(), dim=1).mean())
     if cfg.get('reliability'):
-        parts['alignment']=cfg['alignment']*(weights_for(fit,cfg,idx)*(1-F.cosine_similarity(query,keys[idx],dim=1))).mean()
+        parts['alignment']=cfg['alignment']*(weights_for(fit,cfg,idx)*(1-F.cosine_similarity(query,keys[idx].detach(),dim=1))).mean()
     if cfg.get('relational'):
         parts['relational']=cfg['relational']*cfg['relational_scale']*relational_loss(model,query,features,keys,idx,hidden)
     full = model.query(features, ctx['graph']['fit'])
