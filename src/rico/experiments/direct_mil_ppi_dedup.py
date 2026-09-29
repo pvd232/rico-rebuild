@@ -120,14 +120,16 @@ def prepare(args):
         'all_predictions_frozen_before_this_HOLD_evaluation':True,'population_contract':'historical_treated_current_controls_v1'})
 
 
-def train_teacher(out,mode):
+def train_teacher(out,mode,*,response_frame="current"):
     folder=out/'teachers'/mode;folder.mkdir(parents=True);ident=c.load(out/'identities'/mode/'identity.npz')
     if mode=='drop_append_diagnostic':
         source=out/'parent'/s.TEACHER
         for n in ('teacher.pt','keys.npz'):shutil.copyfile(source/n,folder/n)
         c.write(folder/'metadata.json',{'reused_root_teacher':True,'identity_width':64,'epoch':25});return
-    response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(out/'parent/archive/36304741914/teacher_inputs.npz');f=response['current_fit'];width=ident['identity_fit'].shape[1]
-    bundle=SimpleNamespace(identity={'fit':ident['identity_fit']},bags_fit=inp['old_bags'],masks_fit=inp['masks'],coeff={'fit':f},coefficient_mean=f.mean(0,keepdims=True),coefficient_std=np.maximum(f.std(0,keepdims=True),1e-6),decoder=response['decoder_current'],matched_fit=response['matched_current_fit'])
+    response=c.load(out/'parent/fixed/response_targets.npz');inp=c.load(out/'parent/archive/36304741914/teacher_inputs.npz');f=response[response_frame+'_fit'];width=ident['identity_fit'].shape[1]
+    assert response_frame in ('current','rebuilt')
+    bags=inp['old_bags' if response_frame=='current' else 'new_bags']
+    bundle=SimpleNamespace(identity={'fit':ident['identity_fit']},bags_fit=bags,masks_fit=inp['masks'],coeff={'fit':f},coefficient_mean=f.mean(0,keepdims=True),coefficient_std=np.maximum(f.std(0,keepdims=True),1e-6),decoder=response['decoder_'+response_frame],matched_fit=response['matched_current_fit' if response_frame=='current' else 'matched_restored_fit'])
     original=c.base.PrivilegedTeacher;old_epochs=c.base.TEACHER_EPOCHS;captured={}
     class Observed(original):
         def __init__(self,identity_dim,latent_dim):
@@ -152,7 +154,7 @@ def train_teacher(out,mode):
     finally:c.base.PrivilegedTeacher=original;c.base.TEACHER_EPOCHS=old_epochs
     torch.save({'state_dict':captured['state'],'epoch':25,'identity_width':width},folder/'teacher.pt')
     model=original(width,128).cuda();model.load_state_dict(captured['state']);model.eval()
-    keys,_=c.tp.teacher_forward(model,{'family_fit':ident['identity_fit']},{'bags':inp['old_bags'],'masks':inp['masks']})
+    keys,_=c.tp.teacher_forward(model,{'family_fit':ident['identity_fit']},{'bags':bags,'masks':inp['masks']})
     c.save(folder/'keys.npz',keys=keys);c.save(folder/'query.npz',query=ident['identity_fit'])
     c.write(folder/'metadata.json',{'identity_width':width,'epoch':25,'teacher_training_metadata':metadata,'state':'Exact epoch25, original routine FIT-best return ignored.','identity_sha256':s.array_sha(ident['identity_fit']),'checkpoint_sha256':c.base.sha(folder/'teacher.pt'),'keys_sha256':c.base.sha(folder/'keys.npz')})
     print('DEDUP_TEACHER_DONE',mode,flush=True);del model;gc.collect();torch.cuda.empty_cache()
@@ -227,7 +229,7 @@ def verify(args):
         saved=c.load(args.out/'identities'/mode/'identity.npz')
         for v in SPLITS:np.testing.assert_array_equal(ident[mode][v],saved['identity_'+v])
         model=c.base.PrivilegedTeacher(saved['identity_fit'].shape[1],128).cuda();model.load_state_dict(torch.load(args.out/'teachers'/mode/'teacher.pt',map_location='cuda',weights_only=False)['state_dict']);model.eval()
-        keys,_=c.tp.teacher_forward(model,{'family_fit':saved['identity_fit']},{'bags':inp['old_bags'],'masks':inp['masks']});np.testing.assert_array_equal(keys,c.load(args.out/'teachers'/mode/'keys.npz')['keys']);teacher_errors[mode]=0.
+        keys,_=c.tp.teacher_forward(model,{'family_fit':saved['identity_fit']},{'bags':bags,'masks':inp['masks']});np.testing.assert_array_equal(keys,c.load(args.out/'teachers'/mode/'keys.npz')['keys']);teacher_errors[mode]=0.
     for r in c.panel.read_json(args.out/'results.json'):
         folder=args.out/'arms'/r['arm'];assert c.base.sha(folder/'model.pt')==r['checkpoint_sha256'];d=data(args.out,r['mode']);assert d['hashes']==r['input_artifact_hashes']
         model=initialize(r['input_width'],r['seed']);model.load_state_dict(torch.load(folder/'model.pt',map_location='cuda',weights_only=False)['state_dict']);model.eval();pred,_=s.predict(model,d,.2,4.)
