@@ -56,7 +56,7 @@ def loss(model, ctx, fit, keys, idx, episode, hidden, space, weight):
     pred, weights = model.retrieve(query, features[idx], features, keys, fit['memory'], idx, hidden)
     assert float(weights[:, hidden].abs().max()) == 0.
     full = model.query(features, ctx['graph']['fit'])
-    alignment = (metric_alignment(model, query, keys[idx], features[idx]) if space == 'metric'
+    alignment = (metric_alignment(model, query, keys[idx], features[idx], detach_metric=space=='metric_stop') if space.startswith('metric')
                  else 1-F.cosine_similarity(query, keys[idx], dim=1).mean())
     parts = dict(coefficient=F.mse_loss(pred, fit['memory'][idx]),
         correlation=.2*(1-c.base.rowcorr_t(pred, fit['memory'][idx]).mean()),
@@ -72,18 +72,21 @@ def prepare(args):
     c.write(args.out/'input_references.json', dict(files=hashes(),
         baseline_receipt=c.panel.read_json(PIN), baseline_receipt_sha256=c.base.sha(PIN),
         teacher_keys=str(CALIBRATED/'teacher25/keys.npz'), upstream=str(SOURCE)))
+    followup = args.route_retrieval_only
     c.write(args.out/'protocol.json', dict(source_commit=os.environ['GITHUB_SHA'],
         github_run_id=os.environ['GITHUB_RUN_ID'], arms=ARMS, student_seed=SEED,
         teacher_seed=SEED, teacher_epochs=25, student_epochs=16,
         teacher='Reused hash-pinned frozen teacher25 keys; no teacher update',
-        primary='metric2 versus raw1; raw0p5 controls initial loss scale of metric1',
-        metric='Exact TransferStudent.embed on both sides; frozen teacher response; live shared W and H gradients on both sides',
+        primary=('metric_stop2 and metric_stop1 versus raw1' if followup else 'metric2 versus raw1; raw0p5 controls initial loss scale of metric1'),
+        metric=('Exact same embed values; W/H detached for alignment only, remain trained by retrieval and existing anchors' if followup else 'Exact TransferStudent.embed on both sides; frozen teacher response; live shared W and H gradients on both sides'),
         fixed='H0.3x,W0.03x,T0.1x,Gram/H anchors,20% coherent withholding,VarPro,graph/GenePT,all inputs and readout gain1',
-        selection='Maximum TUNE PD over four fixed16 checkpoints; exact ties prefer raw1 then metric2 then metric1 then raw0p5',
+        selection='Maximum TUNE PD over listed fixed16 checkpoints; exact ties favor listed arm order',
         diagnostic='Raw and metric alignment, response/biology W energy, Gram deviation and retrieval sensitivity to response permutation',
         fitting='FIT only', HOLD_is_independent_test=False, production_pointer_change=False,
-        no_teacher_retraining=True, no_architecture_sweep=True))
-    recipe.emit('PREPARED', {'arms':4, 'teacher_reused':True})
+        no_teacher_retraining=True, no_architecture_sweep=True,
+        adaptive_followup_to=('36543551064' if followup else None),
+        prior_HOLD_results_informed_followup=followup))
+    recipe.emit('PREPARED', {'arms':len(ARMS), 'teacher_reused':True})
 
 
 def preflight(args):
@@ -109,18 +112,26 @@ def preflight(args):
     changed = metric_alignment(model,q,target,features)
     wgrad, hgrad = torch.autograd.grad(changed,(model.matrix,model.core.metric.weight))
     assert float(wgrad.norm()) > 0 and float(hgrad.norm()) > 0
+    stopped = metric_alignment(model,q,target,features,detach_metric=True)
+    assert torch.equal(stopped,changed)
+    sq, sw, sh = torch.autograd.grad(stopped,(q,model.matrix,model.core.metric.weight),allow_unused=True)
+    assert float(sq.norm())>0 and sw is None and sh is None
     assert abs(float(metric_alignment(model,q,q,features).detach())) < 1e-6
     hidden = episode.hide(idx,torch.Generator(device='cuda').manual_seed(SEED+7441))
     poisoned = episode.values.clone(); poisoned[hidden] += 1000.
     assert torch.equal(episode.build(idx,hidden)['seed'],episode.build(idx,hidden,poisoned)['seed'])
     # Evaluate the full new objective, including masked retrieval, with finite gradients.
-    total, _ = loss(model,ctx,fit,keys,idx,episode,hidden,'metric',2.)
+    space = 'metric_stop' if args.route_retrieval_only else 'metric'
+    total, _ = loss(model,ctx,fit,keys,idx,episode,hidden,space,2.)
     total.backward()
     assert all(p.grad is None or torch.isfinite(p.grad).all() for p in model.parameters())
+    assert float(model.matrix.grad.norm())>0 and float(model.core.metric.weight.grad.norm())>0
     c.write(args.out/'preflight.json',dict(verified=True, initial_weight2_loss_error=scale_error,
         initial_response_gradient_error=gradient_error, teacher_target_detached=True,
         shared_W_gradient_norm=float(wgrad.norm()), shared_H_gradient_norm=float(hgrad.norm()),
-        hidden_donor_mutation_invariant=True, finite_full_loss_gradients=True))
+        hidden_donor_mutation_invariant=True, finite_full_loss_gradients=True,
+        detached_metric_forward_exact=True, detached_metric_response_gradient_live=True,
+        detached_metric_alignment_only_W_H_gradients_absent=True))
     recipe.emit('PREFLIGHT',c.panel.read_json(args.out/'preflight.json'))
 
 
@@ -214,13 +225,14 @@ def run(args):
     c.write(args.out/'results.json',rows)
     c.write(args.out/'summary.json',dict(selected=selected,selection_sha256=selection_sha,
         baseline=dict(TUNE_PD=BASELINE_TUNE,HOLD_PD=BASELINE_HOLD), fixed_epochs=16,
-        single_seed=True, all_four_arms_complete=True, production_pointers_changed=False))
+        single_seed=True, all_arms_complete=True, number_of_arms=len(ARMS),
+        gradient_routing_followup=args.route_retrieval_only, production_pointers_changed=False))
 
 
 def verify(args):
     assert hashes() == c.panel.read_json(args.out/'input_references.json')['files']
     ctx,fit,keys,episode = load(); rows = c.panel.read_json(args.out/'results.json')
-    assert len(rows)==4 and c.panel.read_json(args.out/'preflight.json')['verified']
+    assert len(rows)==len(ARMS) and c.panel.read_json(args.out/'preflight.json')['verified']
     for row in rows:
         path = args.out/row['model_path']; assert c.base.sha(path)==row['checkpoint_sha256']
         saved = torch.load(path,map_location='cuda',weights_only=True)
@@ -233,16 +245,20 @@ def verify(args):
         del model,saved; gc.collect(); torch.cuda.empty_cache()
     assert rows[0]['control_training_exact']
     assert c.base.sha(args.out/'tune_selection.json')==c.panel.read_json(args.out/'summary.json')['selection_sha256']
-    c.write(args.out/'runner_verification.json',dict(verified=True,checkpoints_replayed=4,
+    c.write(args.out/'runner_verification.json',dict(verified=True,checkpoints_replayed=len(rows),
         prediction_replay_max_error=0., baseline_model_optimizer_predictions_exact=True,
         source_hashes_unchanged=True, TUNE_selection_frozen_before_HOLD=True))
-    recipe.emit('VERIFIED',{'checkpoints':4})
+    recipe.emit('VERIFIED',{'checkpoints':len(rows)})
 
 
 def main():
+    global ARMS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('prepare','preflight','run','verify'))
-    parser.add_argument('--out',type=Path,required=True); args = parser.parse_args()
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--route-retrieval-only',action='store_true'); args = parser.parse_args()
+    if args.route_retrieval_only:
+        ARMS=(('raw1','raw',1.),('metric_stop2','metric_stop',2.),('metric_stop1','metric_stop',1.))
     stage.t.s.a.b.guard(); c.base.seed_all(SEED); stage.d.PRESERVE_QUERY_CORE = True
     c.a.frozen.representations = stage.representations
     torch.backends.mha.set_fastpath_enabled(False)

@@ -80,10 +80,13 @@ class TransferStudent(nn.Module):
     def query(self, features, graph):
         return self.core(features, graph) if self.graph_enabled else self.core.student(features)
 
-    def embed(self, response, identity):
+    def embed(self, response, identity, *, detach_metric=False):
         biology = self.core.metric(identity)
+        if detach_metric:
+            biology = biology.detach()
         value = torch.cat((F.normalize(response, dim=1), F.normalize(biology, dim=1)), 1)
-        return F.normalize(F.linear(value, self.matrix), dim=1)
+        matrix = self.matrix.detach() if detach_metric else self.matrix
+        return F.normalize(F.linear(value, matrix), dim=1)
 
     def retrieve(self, query, identity, fit_identity, keys, memory, idx=None, hidden=None):
         logits = self.embed(query, identity) @ self.embed(keys, fit_identity).T
