@@ -37,6 +37,20 @@ def shift_inputs(ctx):
     stack=readout.panel.SOURCE/'stack'
     paths=[stack/'ctrl19_holdout.npz',stack/'response_target_bundle.npz']
     ctrl=c.load(paths[0]); response=c.load(paths[1]); pin=c.panel.read_json(OLD_PIN)
+    required=[('inputs/'+s+'.npz',pin['frozen_control_prediction_artifacts'][s]) for s in stage.SPLITS]
+    required.append(('models/retuned_shift.npz',pin['model_artifacts']['gene_shift']))
+    if any(not (OLD_READOUT/name).exists() for name,_ in required):
+        from viper.gcs import GcsProvider
+        from viper.references import GcsStageResultSnapshotRef
+        snapshot=GcsStageResultSnapshotRef(**pin['snapshot'])
+        provider=GcsProvider(OLD_READOUT,snapshot.bucket,prefix=snapshot.prefix)
+        entries={e.path:e for e in provider.list_files(snapshot)}
+        for name,ref in required:
+            target=OLD_READOUT/name
+            if not target.exists():
+                entry=entries[ref['path']]; assert entry.sha256==ref['sha256']
+                target.parent.mkdir(parents=True,exist_ok=True)
+                provider.fetch_to_path(provider.file_ref(snapshot,entry.path),entry,target)
     values={}
     for split in stage.SPLITS:
         path=OLD_READOUT/'inputs'/f'{split}.npz'; paths.append(path)
