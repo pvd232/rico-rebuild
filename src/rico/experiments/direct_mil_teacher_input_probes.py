@@ -191,11 +191,11 @@ def build(args):
         'counts': stats(base['counts']), 'parameters_fitted_on_TUNE_or_HOLD': False})
 
 
-def initialize_teacher(inp, base):
-    c.base.seed_all(123460)
+def initialize_teacher(inp, base, seed=123460):
+    c.base.seed_all(seed)
     model = c.base.PrivilegedTeacher(64, 128)
     with torch.random.fork_rng(devices=[0]):
-        torch.manual_seed(123471)
+        torch.manual_seed(seed+11)
         old = model.identity_query[0]
         expanded = nn.Linear(176, old.out_features)
         with torch.no_grad():

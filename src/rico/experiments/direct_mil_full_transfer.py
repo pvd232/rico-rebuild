@@ -42,9 +42,9 @@ def copy_link(src, dst):
 
 
 class FilmTeacher(nn.Module):
-    def __init__(self, inputs):
+    def __init__(self, inputs, seed=SEED):
         super().__init__()
-        self.encoder = parent.initialize_teacher(inputs, inputs)
+        self.encoder = parent.initialize_teacher(inputs, inputs, seed=seed)
         with torch.random.fork_rng(devices=[0]):
             old = self.encoder.identity_query[0]
             new = nn.Linear(240, old.out_features, device='cuda')

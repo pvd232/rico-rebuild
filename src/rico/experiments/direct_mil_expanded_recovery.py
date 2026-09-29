@@ -57,6 +57,8 @@ ARMS = {
     'gene02_task_anchor_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene_anchor'),
     'gene02_projected_anchor_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='anchor_projected'),
     'gene02_task_projected_anchor_teacher': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene_anchor_projected'),
+    'gene02_task_teacher_t123461': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene', teacher_seed=123461),
+    'gene02_task_teacher_t123462': dict(BASE, coef_corr=0., gene_corr=.2, mse=.1, reliability='all', teacher='gene', teacher_seed=123462),
 }
 
 
@@ -126,12 +128,16 @@ def gene_anchor(fit,folder,projected=False):
     return coordinates.float()
 
 
-def train_reliable_teacher(args,fit,bags,mode='reliable'):
-    folder=args.out/f'teacher_{mode}';folder.mkdir()
-    c.base.seed_all(x.SEEDS[0]);model=recipe.FilmTeacher(bags)
+def teacher_name(mode,seed=123460):
+    return 'teacher_'+mode+(f'_s{seed}' if seed!=123460 else '')
+
+
+def train_reliable_teacher(args,fit,bags,mode='reliable',seed=123460):
+    folder=args.out/teacher_name(mode,seed);folder.mkdir()
+    c.base.seed_all(seed);model=recipe.FilmTeacher(bags,seed=seed)
     coordinates=gene_anchor(fit,folder,'projected' in mode) if 'anchor' in mode else recipe.anchor_targets(fit,folder)
     opt=torch.optim.AdamW(model.parameters(),lr=.001,weight_decay=.0001,fused=True)
-    generator=torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+91)
+    generator=torch.Generator(device='cuda').manual_seed(seed+91)
     history=[];diagnostics=[]
     def losses(bank,idx,epoch):
         key,z=model(fit['identity'][idx],fit['bag'][idx],fit['mask'][idx])
@@ -173,15 +179,15 @@ def train_reliable_teacher(args,fit,bags,mode='reliable'):
             for n,v in parts.items():sums[n]=sums.get(n,0.)+len(idx)*float(v.detach())
         history.append(dict(epoch=epoch,losses={n:v/len(bank) for n,v in sums.items()},max_gradient_norm=max(norms)))
         c.write(folder/'history.json',history)
-        if epoch in (1,5,15,25):recipe.emit('RELIABLE_TEACHER',dict(mode=mode,**history[-1]))
+        if epoch in (1,5,15,25):recipe.emit('RELIABLE_TEACHER',dict(mode=mode,teacher_seed=seed,**history[-1]))
     model.eval();keys=recipe.teacher_bank(model,fit)
-    torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=x.SEEDS[0],epoch=25),folder/'teacher.pt')
+    torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=seed,epoch=25,mode=mode),folder/'teacher.pt')
     c.save(folder/'keys.npz',keys=keys.cpu().numpy())
     return keys
 
 
 def keys_path(out,cfg):
-    return (out/f"teacher_{cfg['teacher']}"/'keys.npz') if cfg.get('teacher') else SOURCE/'teacher25/keys.npz'
+    return (out/teacher_name(cfg['teacher'],cfg.get('teacher_seed',123460))/'keys.npz') if cfg.get('teacher') else SOURCE/'teacher25/keys.npz'
 
 
 def row_pd(p, y):
@@ -369,11 +375,12 @@ def run(args):
     expected=c.panel.pearson_delta(test.cpu().numpy(),fit['global_truth'][idx].cpu().numpy())
     assert abs(float(row_pd(test,fit['global_truth'][idx]).mean())-expected)<1e-6
     del probe,a,ap,z,zp;gc.collect()
-    teachers={mode:train_reliable_teacher(args,fit,bags,mode) for mode in sorted({ARMS[a]['teacher'] for a in args.arms if ARMS[a].get('teacher')})}
+    teacher_ids=sorted({(ARMS[a]['teacher'],ARMS[a].get('teacher_seed',123460)) for a in args.arms if ARMS[a].get('teacher')})
+    teachers={key:train_reliable_teacher(args,fit,bags,*key) for key in teacher_ids}
     rows=[]
     for arm in args.arms:
         cfg=ARMS[arm].copy()
-        keys=teachers[cfg['teacher']] if cfg.get('teacher') else base_keys
+        keys=teachers[(cfg['teacher'],cfg.get('teacher_seed',123460))] if cfg.get('teacher') else base_keys
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=model_for(seed,cfg,fit);opt=b.optimizer(model,True)
