@@ -1,0 +1,45 @@
+{
+  "FIT_only_parameter_fitting": true,
+  "FIT_plus_TUNE_refit": false,
+  "HOLD_is_independent_test": false,
+  "conditional_interaction": "Only if best identity and metric-rate single-factor arms each improve mean HOLD >0.0001, combine their settings.",
+  "fixed": "Fully response-aligned population/encoder/targets/bags/teacher keys/shared prior/controls/shift/scorerT0.2,family4; same student initialization and minibatch order.",
+  "github_run_id": "36527274175",
+  "hypotheses": "Rebuilt teacher geometry changes useful distillation pressure; learned similarity head may need a separate adaptation rate.",
+  "previous_negative_screen_runs": [
+    "36526824218",
+    "36527035076"
+  ],
+  "probes": [
+    [
+      "identity050",
+      0.5,
+      1.0
+    ],
+    [
+      "identity150",
+      1.5,
+      1.0
+    ],
+    [
+      "metric_lr003",
+      1.0,
+      3.0
+    ]
+  ],
+  "root_revision": "4009e5d9ca7be768f1f969a7e3ef743946127035aff0d4c5dbf01d4ddf696829",
+  "root_run": "36526124468",
+  "selection": "Highest paired three-seed mean HOLD with mean TUNE >= root minus0.0015; identical train/inference scorer required; explicit authorized development selection.",
+  "source_commit": "946aa2007ea90f39bf5250339799918ec4946c4b",
+  "student_epochs": [
+    12,
+    16,
+    24
+  ],
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_epoch": 25
+}
