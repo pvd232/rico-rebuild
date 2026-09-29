@@ -89,6 +89,11 @@ ARMS.update({
     'mean_task_noise06_align2':dict(MEAN_BASE,family_noise=.6,alignment=2.),
     'mean_task_noise06_hide10':dict(MEAN_BASE,family_noise=.6,withholding=.1),
     'mean_task_noise06_batch64':dict(MEAN_BASE,family_noise=.6,batch_size=64),
+    'mean_task_response_gate3':dict(MEAN_BASE,response_balance_rate=3.),
+    'mean_task_noise06_gate3':dict(MEAN_BASE,family_noise=.6,response_balance_rate=3.),
+    'mean_task_noise06_gate03':dict(MEAN_BASE,family_noise=.6,response_balance_rate=.3),
+    'mean_task_noise06_t123461':dict(MEAN_BASE,family_noise=.6,teacher_seed=123461),
+    'mean_task_noise06_t123462':dict(MEAN_BASE,family_noise=.6,teacher_seed=123462),
 })
 CALIBRATED=stage.ROOT/'direct_mil_recovery_freeze/36568672547-1'
 
@@ -131,6 +136,7 @@ class ValueCalibratedStudent(x.BalancedIdentityMetricStudent):
 
 def model_for(seed,cfg,fit):
     model=x.model_for(SOURCE,seed)
+    if cfg.get('response_balance_rate'):model=ResponseBalancedStudent(model.core)
     if cfg.get('student_width'):
         width=cfg['student_width'];student=model.core.student
         scalar=c.panel.read_json(SOURCE/'active/identities/split_go_learned/metadata.json')['interaction_scalar']
@@ -163,6 +169,25 @@ class ResidualStudentBlock(torch.nn.Module):
 
     def forward(self,value):
         return value+self.down(F.silu(self.up(self.norm(value))))
+
+
+class ResponseBalancedStudent(x.BalancedIdentityMetricStudent):
+    """Learn response/biology scale without penalizing it as metric distortion."""
+    def __init__(self,core):
+        super().__init__(core,'pre',.1)
+        self.log_response_biology_ratio=torch.nn.Parameter(self.matrix.new_zeros(()))
+
+    def embed(self,response,identity):
+        gain=(self.log_response_biology_ratio/2).exp()
+        value=torch.cat((gain*F.normalize(response,dim=1),self.biology(identity)/gain),1)
+        return F.normalize(F.linear(value,self.matrix),dim=1)
+
+
+def parameter_groups(named):
+    groups=b.direct.parameter_groups(named)
+    ids=[i for i,(name,_) in enumerate(named) if name=='log_response_biology_ratio']
+    if ids:groups['log_response_biology_ratio']=ids
+    return groups
 
 
 def reliability(bags,fit,out):
@@ -333,7 +358,7 @@ def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
     hidden = hide_for(episode,idx,torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8871),cfg)
     _, parts, q, weights = objective(model, ctx, fit, keys, idx, episode, hidden, cfg)
     named = [(n,p) for n,p in model.named_parameters() if p.requires_grad]
-    params = [p for _,p in named]; groups = b.direct.parameter_groups(named)
+    params = [p for _,p in named]; groups = parameter_groups(named)
     grads = {}
     for name, term in parts.items():
         values = torch.autograd.grad(term, params, retain_graph=True, allow_unused=True)
@@ -366,6 +391,8 @@ def diagnostic(model, ctx, fit, keys, episode, idx, epoch, cfg):
         result['geometry']=dict(family_interaction_ratio=float(model.scales()[0]/model.scales()[64]),
             temperature=float(model.log_temperature.exp()),W_condition=float(singular.max()/singular.min()),
             W_change_norm=float((model.matrix-model.eye).norm()))
+        if hasattr(model,'log_response_biology_ratio'):
+            result['geometry']['response_biology_amplitude_ratio']=float(model.log_response_biology_ratio.exp())
         if hasattr(model,'value_exponent'):
             result['geometry']['value_exponent']=float(model.value_exponent)
             result['geometry']['value_gain']=float(model.log_value_gain.exp())
@@ -496,6 +523,11 @@ def run(args):
         for seed in args.seeds:
             folder=args.out/arm/f's{seed}';folder.mkdir(parents=True,exist_ok=False)
             model=model_for(seed,cfg,fit);opt=b.optimizer(model,True)
+            if cfg.get('response_balance_rate'):
+                with torch.no_grad():
+                    identity=ctx['student_features']['fit'][:64]
+                    expected=x.BalancedIdentityMetricStudent.embed(model,keys[:64],identity)
+                    assert torch.equal(model.embed(keys[:64],identity),expected),'Initial scorer drift'
             opt.param_groups[-1]['multiplier']=cfg['ratio_rate'];opt.param_groups[-1]['lr']=.001*cfg['ratio_rate']
             opt.param_groups[2]['multiplier']=cfg.get('temperature_rate',.1)
             opt.param_groups[2]['lr']=.001*opt.param_groups[2]['multiplier']
@@ -504,9 +536,12 @@ def run(args):
             if cfg.get('value_calibration'):
                 opt.add_param_group(dict(params=[p for p in (model.log_value_gain,model.value_exponent) if p.requires_grad],
                     lr=.01,multiplier=10.,weight_decay=0.))
+            if cfg.get('response_balance_rate'):
+                rate=cfg['response_balance_rate']
+                opt.add_param_group(dict(params=[model.log_response_biology_ratio],lr=.001*rate,multiplier=rate,weight_decay=0.))
             order_gen=torch.Generator(device='cuda').manual_seed(seed+29)
             hide_gen=torch.Generator(device='cuda').manual_seed(seed+7441)
-            named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];groups=b.direct.parameter_groups(named)
+            named=[(n,p) for n,p in model.named_parameters() if p.requires_grad];groups=parameter_groups(named)
             if cfg.get('relational'):
                 hidden=episode.hide(idx,torch.Generator(device='cuda').manual_seed(x.SEEDS[0]+8871))
                 q=model.query(ctx['student_features']['fit'][idx],episode.build(idx,hidden))
