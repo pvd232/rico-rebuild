@@ -40,9 +40,8 @@ def main():
     prepared=PreparedEpisodes(ep,[(idx,hidden)])
     out=dict(revision=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],device=torch.cuda.get_device_name(),
         setup_seconds=time.perf_counter()-started,arms={},protocol='Identical initialization, RNG, masks, complete FIT reconstruction and full objective. Reference files pinned at 0b7ab61. Three matched updates plus one warmup per implementation; no TUNE/HOLD selection.')
-    from rico.domain.resident_regulatory_graph import coalesce_fixed_descriptor
     reference_ctx=ctx
-    fast_ctx=dict(ctx,graph={k:coalesce_fixed_descriptor(v,8) for k,v in ctx['graph'].items()})
+    fast_ctx=ctx
     saved_grad=None;saved_after=None;saved_loss=None
     for label,classes in [('reference',reference),('optimized',current)]:
         for obj,cls in zip((model.core,model.activity,model.shared_decoder),classes):obj.__class__=cls
@@ -58,7 +57,7 @@ def main():
             cache=model.core.reuse_evidence() if label=='optimized' else contextlib.nullcontext()
             with cache:total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
             opt.zero_grad(set_to_none=True);gopt.zero_grad(set_to_none=True);total.backward()
-            if step==0:
+            if step in (0,3):
                 grads={n:p.grad.detach().clone() for n,p in model.named_parameters() if p.grad is not None}
                 losses=torch.stack([v.detach().float() for v in parts.values()])
                 if label=='reference':saved_grad=grads;saved_loss=losses
@@ -69,7 +68,7 @@ def main():
                         torch.testing.assert_close(g,saved_grad[n],rtol=3e-4,atol=2e-6,msg=n)
                         errors[n]=float((g-saved_grad[n]).abs().max())
                     torch.testing.assert_close(losses,saved_loss,rtol=2e-5,atol=2e-6)
-                    out['parity']=dict(max_gradient_absolute_error=max(errors.values()),worst_gradient=max(errors,key=errors.get),
+                    out['parity']=dict(step=step,max_gradient_absolute_error=max(errors.values()),worst_gradient=max(errors,key=errors.get),
                         max_loss_absolute_error=float((losses-saved_loss).abs().max()),gradients_checked=len(errors))
                 del grads,losses
             norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=False)
@@ -77,7 +76,7 @@ def main():
             opt.step();constrain(model,'real')
             torch.cuda.synchronize()
             records.append(dict(seconds=time.perf_counter()-tick,loss=float(total.detach()),gradient_norm=float(norm)))
-            if step==0:
+            if step in (0,3):
                 after={n:p.detach().clone() for n,p in model.named_parameters()}
                 if label=='reference':saved_after=after
                 else:

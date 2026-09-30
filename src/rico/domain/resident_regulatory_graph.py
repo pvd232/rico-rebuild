@@ -32,43 +32,6 @@ def packed_edges(edges, source_count, target_count):
                 active=tuple(bool(len(e[0])) for e in edges))
 
 
-@torch.no_grad()
-def coalesce_fixed_descriptor(graph, packs_per_group=8):
-    """Combine independent fixed episodes without rebuilding or changing edges.
-
-    All offsets/layouts are compiled once on CUDA. Query identities and student
-    MLP batches are unchanged; only independent graph chunks are coalesced.
-    """
-    if graph.get('hidden') is not None or graph.get('values') is not None:
-        raise ValueError('Only fixed unmasked descriptors may be coalesced')
-    if packs_per_group<1:raise ValueError('packs_per_group must be positive')
-    merged=[]
-    for start in range(0,len(graph['packs']),packs_per_group):
-        group=graph['packs'][start:start+packs_per_group]
-        node_offsets=[];first_offsets=[];query_offsets=[];ns=fs=qs=0
-        for pack in group:
-            node_offsets.append(ns);first_offsets.append(fs);query_offsets.append(qs)
-            ns+=len(pack['nodes']);fs+=len(pack['first']);qs+=len(pack['root_first'])
-        cat=lambda key:torch.cat([pack[key] for pack in group])
-        result={k:cat(k) for k in ('seed','text','nodes')}
-        for key,offsets in [('owner',query_offsets),('first',node_offsets),
-                            ('root_first',first_offsets),('region_positions',node_offsets)]:
-            result[key]=torch.cat([pack[key]+offset for pack,offset in zip(group,offsets)])
-        layers=[]
-        for layer in range(2):
-            es=[pack['packed_edges'][layer] for pack in group]
-            so=node_offsets if layer==0 else first_offsets
-            to=first_offsets if layer==0 else query_offsets
-            e={k:torch.cat([x[k] for x in es]) for k in ('pair','relation','prior','log_prior','present')}
-            e.update(src=torch.cat([x['src']+o for x,o in zip(es,so)]),
-                     dst=torch.cat([x['dst']+o for x,o in zip(es,to)]),
-                     source_count=ns if layer==0 else fs,target_count=fs if layer==0 else qs,
-                     active=tuple(any(x['active'][r] for x in es) for r in range(12)))
-            layers.append(e)
-        result['packed_edges']=layers;merged.append(result)
-    return dict(graph,packs=merged,pack_chunk=graph['pack_chunk']*packs_per_group)
-
-
 class ResidentRegulatoryEpisodes(RegulatoryEpisodes):
     """CSR tables for arbitrary root batches and reusable full-split packs."""
 
@@ -194,7 +157,8 @@ def vectorized_layer(layer, source, target, edge, gates, eta, gene_target, activ
     dst = edge['relation'] * len(target) + edge['dst']
     projected = kv.index_select(0, src).reshape(-1, 2, 2, 32)
     k, v = projected[:, 0], projected[:, 1]
-    attention = torch.stack([weight(op.attention, r) for r, op in enumerate(operators)]).index_select(0,edge['relation'])
+    attention_weights = torch.stack([weight(op.attention, r) for r, op in enumerate(operators)])
+    attention = F.embedding(edge['relation'],attention_weights.flatten(1)).reshape(-1,2,32)
     score = (F.leaky_relu(k + q.index_select(0, dst).reshape(-1, 2, 32), .2) * attention).sum(-1)
     score = score + edge['log_prior'][:, None]
     alpha = incoming_softmax(score, dst, 12 * len(target))
