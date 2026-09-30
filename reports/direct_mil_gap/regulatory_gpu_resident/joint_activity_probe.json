@@ -1,0 +1,180 @@
+{
+  "protocol": "Matched 3-step joint integration check from hetero epoch16. All previously trainable backbone/student/scorer parameters remain trainable. Activity features enter the same student input layer, then its shared nonlinear layers and donor retrieval head. Existing full response objective and teacher term unchanged. No frozen-backbone residual targets or separate correction head. No TUNE/HOLD training or selection.",
+  "graph_sha256": "ad694a9ec4a51d362558f72ad70601b29eb5149a07591e49f0c6318f9e009323",
+  "script_sha256": "73eb96a651de6d05e3819f510bb166366fbfb332502e10b0451ef80d9f4fe340",
+  "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+  "paths": [
+    "curated_signed",
+    "curated_unsigned",
+    "ag_proximal",
+    "ag_distal",
+    "curated_signed->curated_signed",
+    "curated_signed->curated_unsigned",
+    "curated_signed->ag_proximal",
+    "curated_signed->ag_distal",
+    "curated_unsigned->curated_signed",
+    "curated_unsigned->curated_unsigned",
+    "curated_unsigned->ag_proximal",
+    "curated_unsigned->ag_distal",
+    "ag_proximal->curated_signed",
+    "ag_proximal->curated_unsigned",
+    "ag_proximal->ag_proximal",
+    "ag_proximal->ag_distal",
+    "ag_distal->curated_signed",
+    "ag_distal->curated_unsigned",
+    "ag_distal->ag_proximal",
+    "ag_distal->ag_distal"
+  ],
+  "activity_representation": {
+    "nodes": 18522,
+    "output_positions": 5000,
+    "paths": 20,
+    "mixing": "Learned convex mixture of 20 directed path responses plus null; full 5000-position activity vector enters student input.",
+    "initial_input_weights": "zero; initial query equals successful checkpoint; route gradients open after the input projection updates"
+  },
+  "arms": {
+    "hetero_continuation": {
+      "initial": {
+        "tune_PD": 0.6625077604370405,
+        "hold_PD": 0.6188527192565487
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10969644039869308,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915337085724,
+            "reconstruction": 0.0938816225887895
+          },
+          "student_gradient": 0.1746637225151062,
+          "hetero_graph_gradient": 0.021157214418053627,
+          "scorer_gradient": 0.0052411360666155815,
+          "total_gradient": 0.1802729368209839
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.002514714142307639,
+            "gene_correlation": 0.09689214080572128,
+            "metric_regularization": 0.0006556249572895467,
+            "alignment": 0.23602576553821564,
+            "reconstruction": 0.09387585045694574
+          },
+          "student_gradient": 0.15844684839248657,
+          "hetero_graph_gradient": 0.015890756621956825,
+          "scorer_gradient": 0.005423946306109428,
+          "total_gradient": 0.16378842294216156
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.0021903079468756914,
+            "gene_correlation": 0.0972224697470665,
+            "metric_regularization": 0.0006557412561960518,
+            "alignment": 0.2430269867181778,
+            "reconstruction": 0.09387063667145142
+          },
+          "student_gradient": 0.1598258763551712,
+          "hetero_graph_gradient": 0.01784750260412693,
+          "scorer_gradient": 0.004372474737465382,
+          "total_gradient": 0.1651686728000641
+        }
+      ],
+      "after": {
+        "tune_PD": 0.6625181726605409,
+        "hold_PD": 0.6187280997061007
+      },
+      "shared_parameter_update_norm": 0.14762021601200104
+    },
+    "joint_activity": {
+      "initial": {
+        "tune_PD": 0.6625077604370405,
+        "hold_PD": 0.6188527192565487
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10969644039869308,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915337085724,
+            "reconstruction": 0.0938816225887895
+          },
+          "student_gradient": 0.1746637225151062,
+          "hetero_graph_gradient": 0.021157214418053627,
+          "scorer_gradient": 0.0052411360666155815,
+          "activity_input_gradient": 0.0002099967241520062,
+          "activity_route_gradient": 0.0,
+          "total_gradient": 0.18027307093143463
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.002514722989872098,
+            "gene_correlation": 0.09689215570688248,
+            "metric_regularization": 0.0006556249572895467,
+            "alignment": 0.2360263615846634,
+            "reconstruction": 0.09387583104285734
+          },
+          "student_gradient": 0.15844666957855225,
+          "hetero_graph_gradient": 0.015890896320343018,
+          "scorer_gradient": 0.005423950031399727,
+          "activity_input_gradient": 6.901394226588309e-05,
+          "activity_route_gradient": 4.312582007059973e-07,
+          "total_gradient": 0.16378836333751678
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.0021903098095208406,
+            "gene_correlation": 0.09722241014242172,
+            "metric_regularization": 0.0006557412561960518,
+            "alignment": 0.24302726984024048,
+            "reconstruction": 0.09387060092610287
+          },
+          "student_gradient": 0.15982620418071747,
+          "hetero_graph_gradient": 0.017847375944256783,
+          "scorer_gradient": 0.004372505471110344,
+          "activity_input_gradient": 6.892213423270732e-05,
+          "activity_route_gradient": 2.206881077881917e-07,
+          "total_gradient": 0.16516898572444916
+        }
+      ],
+      "after": {
+        "tune_PD": 0.6625161114726165,
+        "hold_PD": 0.6187289402485627
+      },
+      "shared_parameter_update_norm": 0.14762307703495026,
+      "activity_route_weights": [
+        0.04763191193342209,
+        0.04759960621595383,
+        0.047612182796001434,
+        0.047614481300115585,
+        0.04761979356408119,
+        0.04762637987732887,
+        0.0476352795958519,
+        0.04763318598270416,
+        0.047620054334402084,
+        0.04760139808058739,
+        0.04759827256202698,
+        0.04760020598769188,
+        0.047629836946725845,
+        0.04762386903166771,
+        0.04760186746716499,
+        0.04761077091097832,
+        0.047630444169044495,
+        0.047631412744522095,
+        0.04761892557144165,
+        0.04762914404273033,
+        0.04763094335794449
+      ],
+      "activity_input_weight_norm": 0.4848478436470032
+    }
+  },
+  "status": "complete",
+  "seconds": 30.163825580995763,
+  "interpretation": "Gradient-flow and optimization integration check only; three warm-start steps cannot establish generalization or select an architecture."
+}

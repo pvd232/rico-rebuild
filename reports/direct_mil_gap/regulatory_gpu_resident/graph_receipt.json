@@ -1,0 +1,181 @@
+{
+  "schema": "rico.regulatory_activity_graph.v1",
+  "coverage": {
+    "curated_signed": {
+      "edges": 23171,
+      "regulators": 994,
+      "targets": 5438,
+      "measured_targets": 1573,
+      "direct_perturbations": {
+        "fit": 83,
+        "tune": 4,
+        "hold": 9
+      }
+    },
+    "curated_unsigned": {
+      "edges": 46429,
+      "regulators": 937,
+      "targets": 10111,
+      "measured_targets": 2996,
+      "direct_perturbations": {
+        "fit": 61,
+        "tune": 3,
+        "hold": 7
+      }
+    },
+    "ag_proximal": {
+      "edges": 156423,
+      "regulators": 267,
+      "targets": 13982,
+      "measured_targets": 4501,
+      "direct_perturbations": {
+        "fit": 48,
+        "tune": 2,
+        "hold": 5
+      }
+    },
+    "ag_distal": {
+      "edges": 182473,
+      "regulators": 267,
+      "targets": 5299,
+      "measured_targets": 1827,
+      "direct_perturbations": {
+        "fit": 48,
+        "tune": 2,
+        "hold": 5
+      }
+    },
+    "union": {
+      "nodes": 18522,
+      "edges": 379779,
+      "measured_targets": 4822,
+      "direct_perturbations": {
+        "fit": 115,
+        "tune": 6,
+        "hold": 14
+      },
+      "perturbations_reaching_output_in_1hop": {
+        "fit": 99,
+        "tune": 5,
+        "hold": 9
+      },
+      "perturbations_reaching_output_in_2hops": {
+        "fit": 107,
+        "tune": 6,
+        "hold": 10
+      }
+    }
+  },
+  "ag_context": {
+    "total": 18455,
+    "covered": 16358,
+    "fit_threshold_genes": 1623,
+    "proteins": 267,
+    "tracks": 306,
+    "covered_perts": {
+      "fit": 1623,
+      "tune": 80,
+      "hold": 260
+    },
+    "output_genes_covered": 4922
+  },
+  "semantics": {
+    "ag_proximal": "Unsigned candidate: central +/-1024bp of archived 16kb TSS profile; mean same-protein tracks, maximum over 2 bins; FIT-target 95th percentile. 1024bp pooled bins.",
+    "ag_distal": "Unsigned candidate: existing element-local occupancy rule, all mapped binding proteins; exact-coordinate ABC destinations expanded. Equal incoming cis-link weights.",
+    "curated": "Full DoRothEA/CollecTRI directed prior; unambiguous signs retained; conflicting or absent signs unsigned.",
+    "activity": "Nodes represent activity under an intervention. No reverse edges, PPI/GO similarity edges, or response labels added."
+  },
+  "legacy_track_axis_verified": true,
+  "unresolved_AG_tracks": [
+    "EFO:0002067 TF ChIP-seq POLR2AphosphoS2",
+    "EFO:0002067 TF ChIP-seq POLR2AphosphoS5"
+  ],
+  "curated_unresolved_records": 24492,
+  "curated_unresolved_sources": {
+    "FOSB_JUN": 887,
+    "FOSB_JUNB": 887,
+    "FOSB_JUND": 887,
+    "FOSL1_JUN": 887,
+    "FOSL1_JUNB": 887,
+    "FOSL1_JUND": 887,
+    "FOSL2_JUN": 887,
+    "FOSL2_JUNB": 887,
+    "FOSL2_JUND": 887,
+    "FOS_JUN": 887,
+    "FOS_JUNB": 887,
+    "FOS_JUND": 887,
+    "JUNB_JUND": 887,
+    "JUN_JUNB": 887,
+    "JUN_JUND": 887,
+    "NFKB1_NFKB2": 1114,
+    "NFKB1_REL": 1114,
+    "NFKB1_RELA": 1114,
+    "NFKB1_RELB": 1114,
+    "NFKB2_REL": 1114,
+    "NFKB2_RELA": 1114,
+    "NFKB2_RELB": 1114,
+    "RELA_RELB": 1114,
+    "REL_RELA": 1114,
+    "REL_RELB": 1114
+  },
+  "curated_unresolved_targets": {
+    "C10ORF105": 1,
+    "C10ORF53": 1,
+    "C10ORF90": 2,
+    "C11ORF24": 1,
+    "C11ORF91": 1,
+    "C11ORF96": 1,
+    "C12ORF42": 1,
+    "C14ORF132": 1,
+    "C15ORF39": 1,
+    "C15ORF61": 1,
+    "C16ORF54": 1,
+    "C17ORF67": 2,
+    "C17ORF99": 1,
+    "C18ORF21": 1,
+    "C1ORF174": 1,
+    "C1ORF21": 2,
+    "C1ORF210": 1,
+    "C1ORF52": 1,
+    "C1ORF87": 1,
+    "C20ORF204": 1,
+    "C2ORF42": 1,
+    "C2ORF88": 1,
+    "C3ORF38": 1,
+    "C4ORF33": 1,
+    "C4ORF36": 1,
+    "C5ORF22": 2,
+    "C5ORF47": 2,
+    "C5ORF58": 1,
+    "C6ORF118": 1,
+    "C6ORF47": 1,
+    "C8ORF76": 2,
+    "C8ORF82": 1,
+    "C9ORF153": 1,
+    "C9ORF40": 1,
+    "C9ORF43": 2,
+    "CXORF58": 1,
+    "IQCA1": 1,
+    "IQCD": 1,
+    "MGU": 1,
+    "SMAP": 1
+  },
+  "curated_sign_conflicts": 77,
+  "cached_cis_links_before": 6377,
+  "cached_cis_links_after": 12088,
+  "response_values_read": false,
+  "source_sha256": {
+    "/home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/36095850817/payloads/54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa/hgnc_complete_set.json": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa",
+    "/home/machina/rico-controlstate-stopping-experiment/ag_context_parallel_20260925/full/export/full_context_tracks.npz": "a860cf747b1a94bc089fd8957376729e03ee468afec7cc76c0dc98228e5e9554",
+    "/home/machina/rico-controlstate-stopping-experiment/ag_context_parallel_20260925/full/export/spec.json": "a24b75f432ff900ba9527985bd5e1ef5d96aeef92d0636ee5ff5d5e79d7b5e4d",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_acquisition/20260930/K562_binding_mapping.json": "0bf5b55880dac7dbfde63c26c4b90b7ac82f552604ac416fc09bb2008e67d6fb",
+    "/home/machina/rico-controlstate-stopping-experiment/regulatory_upgrade_alphagenome/36133408575/features/source_axes.npz": "44e396a858694ede02e99b89c2c4240d1f0beac74d49362f51d39494b5ad20cf",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/raw/grn/signed_edges.json": "6579217fc10675a6fc2c2c2b41d27e80b71feedb91d7da5ca4ead11f9c19c0ee",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/raw/grn/unsigned_edges.json": "3a495cf7a536a593111de9f2c5607eb5fc86f3176efa5c1cbf3891275f151338",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930/sources/ENCFF431MXT.bed.gz": "66344129e5a30b9c1e3630cc3e98ee8f4cd7165cf294cce5f20897d65c9223fa",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets/asset_receipt.json": "a03feb053398b3e9ae09005ddb407f8b3db2d5da784fb23dc92ab10e60ff7846"
+  },
+  "graph_sha256": "ad694a9ec4a51d362558f72ad70601b29eb5149a07591e49f0c6318f9e009323",
+  "script_sha256": "7f60da83f5c9dd07cb79af9795ace0e419bb6d52177e64a98c315d59886b009f",
+  "seconds": 14.385387842005002
+}

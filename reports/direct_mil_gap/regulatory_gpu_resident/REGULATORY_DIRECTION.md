@@ -64,14 +64,14 @@ perturbation: apply the intervention at its source, use evidence to parameterize
 directed effects, and predict downstream gene responses. Regions can mediate edge
 weights without supplying an independent additive response vector.
 
-Start with a small, sparse linear activity model on the supported subset, keeping
-the existing backbone frozen. Use a shared, strongly regularized edge model rather
-than unconstrained per-edge coefficients that cannot generalize to unseen source
-perturbations. Train against measured FIT response residuals and test by leaving
-entire regulators out within FIT. Compare true edges with degree-preserving shuffled
-edges and the disabled branch. This tests incremental predictive value before a
-full training run. Any selected candidate still requires paired TUNE/HOLD reporting;
-repeatedly inspected HOLD must not become a tuning target.
+Update after the user's explicit correction on 2026-09-30: integrate activity
+features into the jointly trained predictor and optimize the full response
+objective. The proposed frozen-backbone residual experiment was rejected and
+its result provides no basis for judging the joint architecture. The broader
+graph and a matched joint optimization check are documented in
+`ACTIVITY_COVERAGE_AND_JOINT_PROBE.md`. Any selected candidate still requires
+paired TUNE/HOLD reporting; repeatedly inspected HOLD must not become a tuning
+target.
 
 The causal interpretation requires explicit structural assumptions and appropriate
 intervention semantics. A static Bayesian network requires acyclicity; biological
