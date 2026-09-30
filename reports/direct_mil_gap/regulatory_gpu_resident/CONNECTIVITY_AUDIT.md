@@ -138,6 +138,10 @@ longer run of the same ineffective initialization.
 ## Reproducibility
 
 - Source/graph builder: `tools/expand_activity_connectivity.py`.
+- Executed experiment scripts are pinned by commit `1d7ba73c` and the receipt
+  hashes. A subsequent storage-only refactor caches the decoder and calibrated
+  shifts on CUDA before forwards, eliminating repeated host transfers. This
+  does not change the objective or restart training.
 - CUDA sparse propagation and stratified null: `tools/directed_activity_features.py`.
 - Joint comparison: `tools/probe_joint_regulatory_activity.py --paired --steps 6`.
 - Checkpoint-only effect check: `tools/diagnose_activity_use.py`.

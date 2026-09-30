@@ -76,6 +76,9 @@ def main():
     graph = np.load(graph_path, allow_pickle=False)
     ctx, _, fit, ep, keys, shift, _ = j.context(j.ASSETS)
     ctx = dict(ctx, graph={s: prepare(ep, ep.roots[s]) for s in j.x.SPLITS})
+    # Cache readout constants outside every forward and optimization step.
+    ctx['decoder'] = torch.as_tensor(ctx['decoder'], device='cuda')
+    shift = {s: torch.as_tensor(value, device='cuda') for s, value in shift.items()}
     all_roots = np.concatenate([graph['nodes_' + s] for s in j.x.SPLITS])
     relations = graph['relation_names'] if 'relation_names' in graph else RELATIONS
     active_nodes = np.unique(np.concatenate([graph[r + '_edges'][0] for r in relations]))
@@ -202,7 +205,7 @@ def main():
             assert any(row['activity_route_gradient'] > 0 for row in trace[1:])
             assert all(row['student_gradient'] > 0 and row['hetero_graph_gradient'] > 0 and row['scorer_gradient'] > 0 for row in trace)
             result['arms'][label]['activity_route_weights'] = model.core.activity_routes.softmax(0).detach().cpu().tolist()
-            result['arms'][label]['activity_input_weight_norm'] = float(model.core.activity_input.weight.norm())
+            result['arms'][label]['activity_input_weight_norm'] = float(model.core.activity_input.weight.detach().norm())
             torch.save(dict(state_dict=j.stage.cpu(model.state_dict()), steps=args.steps, graph_sha256=receipt['graph_sha256'],
                             role='capped_joint_diagnostic_only'), args.assets / (label + '.pt' if args.paired else 'joint_activity_smoke.pt'))
         write()

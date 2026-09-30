@@ -28,6 +28,8 @@ def main():
     receipt = json.loads((args.assets / 'graph_receipt.json').read_text())
     assert sha(args.assets / 'activity_graph.npz') == receipt['graph_sha256']
     ctx, _, fit, ep, keys, shift, _ = j.context(j.ASSETS)
+    ctx = dict(ctx, decoder=torch.as_tensor(ctx['decoder'], device='cuda'))
+    shift = {s: torch.as_tensor(value, device='cuda') for s, value in shift.items()}
     roots = np.concatenate([graph['nodes_' + s] for s in j.x.SPLITS])
     active = np.unique(np.concatenate([graph[r + '_edges'][0] for r in graph['relation_names']]))
     selected = np.flatnonzero(np.isin(roots, active))
