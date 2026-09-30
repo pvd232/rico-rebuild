@@ -14,6 +14,7 @@ from probe_joint_process_activity import prepare, PreparedEpisodes, sha
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.ag_context_route import configure_ag_route
 
 
 def load_environment(a, training_file='full_training.json'):
@@ -51,6 +52,9 @@ def load_model(a,env,label='real',checkpoint_suffix='_full'):
     assert sha(path)==training['arms'][label]['checkpoint_sha256']
     saved=torch.load(path,map_location='cuda',weights_only=True)
     model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
+    if 'ag_route' in saved:
+        configure_ag_route(model.core,saved['ag_route'],saved.get('context_cap',.1))
+    if 'core_active' in saved:model.core.active=saved['core_active']
     model.activity=MechanismActivity(graph)
     decoder=SignedActivitySharedDecoder if saved.get('decoder_mode')=='signed_activity_unit_directions' else SharedMechanismDecoder
     model.shared_decoder=decoder(ctx['decoder'],len(model.activity.outputs))
