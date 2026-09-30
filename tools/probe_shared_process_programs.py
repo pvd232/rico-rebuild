@@ -268,7 +268,7 @@ def main():
         for split in ('tune','hold'):
             d=scores_gpu['program_real_'+split]-scores_gpu[control+'_'+split]
             ix=torch.randint(len(d),(2000,len(d)),device='cuda',generator=torch.Generator(device='cuda').manual_seed(889101))
-            ci=torch.quantile(d[ix].mean(1),torch.tensor([.025,.975],device='cuda'))
+            ci=torch.quantile(d[ix].mean(1),d.new_tensor([.025,.975]))
             result['paired_differences'][control][split]=dict(mean=float(d.mean()),conditional_identity_bootstrap_CI95=ci.cpu().tolist())
     result.update(status='complete',seconds=time.perf_counter()-started,peak_cuda_bytes=torch.cuda.max_memory_allocated(),
         interpretation='Fixed short diagnostic; initialization already learns from all FIT. The sampled FIT score is in-sample for program initialization. Paired intervals are conditional on one seed and checkpoint, not across-training uncertainty.')

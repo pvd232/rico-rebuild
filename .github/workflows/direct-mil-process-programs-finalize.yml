@@ -1,0 +1,46 @@
+name: Replay and finalize shared process programs
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-process-programs-finalize.yml, tools/finalize_shared_process_programs.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs_final/${{ github.run_id }}-1
+jobs:
+  finalize:
+    if: github.event.head_commit.message == 'Finalize saved shared process programs without retraining'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Strict reload and paired uncertainty
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/finalize_shared_process_programs.py \
+            --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --checkpoints "$ROOT/direct_mil_fresh_unified/36764918167-1" \
+            --completed-run "$ROOT/direct_mil_process_programs/36780362934-1" \
+            --out "$OUT" 2>&1 | tee "$OUT/finalize.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-process-programs-final-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30
