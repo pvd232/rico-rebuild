@@ -1,0 +1,49 @@
+{
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36752355877",
+  "job_id": 110013878847,
+  "code_sha": "ec8f3630ef1c8748c11c568dc9a50e1469d0acb3",
+  "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36752355877/artifacts/11114973373",
+  "artifact_digest": "sha256:5688de0fefa8b1936aecf28de656a6aa161d9aa441191e30c42e946a517a0455",
+  "checkpoint_sha256": "484e268071d33ead5d273f3eeea4d2a240bb47136ce86d295b6b408397832d62",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "seconds": 57.81121968801017,
+  "compute_cap_seconds": 90,
+  "peak_cuda_bytes": 4217102848,
+  "training_updates": 0,
+  "gradient_FIT_queries": 128,
+  "curve_queries": {
+    "FIT": 1703,
+    "TUNE": 82,
+    "HOLD": 272
+  },
+  "curve_conditions": 132,
+  "parity": {
+    "fit": [
+      2.221642148025893e-9,
+      2.750664140904746e-10
+    ],
+    "tune": [
+      2.0605439576826257e-9,
+      0
+    ],
+    "hold": [
+      1.3898960871117083e-9,
+      9.669559597469402e-10
+    ]
+  },
+  "finite_difference_errors": {
+    "clean_LOO": 4.884838109009415e-8,
+    "clean_hidden_train": 4.15969315659126e-8,
+    "noisy_hidden_train": 3.3932254728252786e-8
+  },
+  "source_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
+  "verification": "Checkpoint and graph SHA256 verified before loading. Full/off scores replayed; cached signed-gain curves and their gradients tested against direct forward (2 CPU tests). FIT gain derivatives checked with central differences.",
+  "publication_provenance": "Aggregate JSON recovered without numerical changes from successful Actions ACTIVITY_PRESSURE_RESULT log record. Per-query score arrays remain only in the existing Actions artifact.",
+  "limitations": [
+    "Gradient conditions use one fixed FIT batch and one fixed donor mask/noise draw. Curve evaluation uses all queries.",
+    "Virtual gain gradients are not measured optimizer updates.",
+    "No gain or channel subset fitted or selected; HOLD is repeatedly inspected development evidence.",
+    "Post-bound gain tests hold raw normalization fixed, so they do not isolate its causal contribution."
+  ],
+  "artifact_retention": "30 days; aggregate metrics, plot, code and receipts remain in Git."
+}
