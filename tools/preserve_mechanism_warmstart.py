@@ -81,7 +81,12 @@ def main():
     for target,prior in zip(opt.param_groups,original_opt.param_groups,strict=True):
         for key,value in prior.items():
             if key!='params':target[key]=copy.deepcopy(value)
-    warm.activity=copy.deepcopy(source.activity);warm.shared_decoder=copy.deepcopy(source.shared_decoder)
+    # CSR tensors do not support Python deepcopy in this runtime. Rebuild only
+    # immutable buffers from the same pinned graph, then strictly restore every
+    # learned parameter and calibration buffer before any evaluation.
+    warm.activity=type(source.activity)(graph)
+    warm.activity.load_state_dict(source.activity.state_dict(),strict=True)
+    warm.shared_decoder=copy.deepcopy(source.shared_decoder)
     opt.add_param_group(dict(params=list(warm.activity.parameters())+[p for n,p in warm.shared_decoder.named_parameters() if n!='activity_gain'],
                              lr=.001,multiplier=1.,weight_decay=0.))
     opt.add_param_group(dict(params=[warm.shared_decoder.activity_gain],lr=.05,multiplier=1.,weight_decay=0.))
