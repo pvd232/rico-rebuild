@@ -8,7 +8,7 @@ import torch.nn.functional as F
 
 class MechanismActivity(nn.Module):
     def __init__(self, graph, device='cuda'):
-        super().__init__();self.depth=12;self.enabled=True;self.shuffled=False
+        super().__init__();self.depth=12;self.enabled=True;self.shuffled=False;self.execution="vectorized"
         self.names=tuple(map(str,graph['relation_names']));self.outputs=tuple(map(str,graph['output_relations']))
         self.n_states=len(graph['state_ids']);self.n_queries=len(graph['hgnc_ids']);self.n_genes=len(graph['output_genes'])
         device=torch.device(device)
@@ -27,12 +27,17 @@ class MechanismActivity(nn.Module):
         for i,name in enumerate(self.names):
             if name=='complex_required_component':continue
             ix=graph[f'edge_{i}_index'];np.add.at(mass,ix[1],np.abs(graph[f'edge_{i}_weight']))
-        kinds=[]
+        kinds=[];sources=[];targets=[];roles=[];weights=[];unknown=[]
         for i,name in enumerate(self.names):
             ix=graph[f'edge_{i}_index'];value=graph[f'edge_{i}_weight']
             if name=='complex_required_component':buf('component_source',ix[0]);buf('component_target',ix[1]);kinds.append(0);continue
-            matrix(f'adjacency_{i}',ix[::-1].copy(),value/mass[ix[1]],(self.n_states,self.n_states))
+            normalized=value/mass[ix[1]]
+            matrix(f'adjacency_{i}',ix[::-1].copy(),normalized,(self.n_states,self.n_states))
+            sources.append(ix[0]);targets.append(ix[1]);weights.append(normalized)
+            roles.append(np.full(len(value),i,np.int64));unknown.append(np.full(len(value),'unknown' in name,bool))
             kinds.append(-1 if 'negative' in name or name=='product_to_inhibitor' else (0 if 'unknown' in name else 1))
+        for name,parts in (('edge_source',sources),('edge_target',targets),('edge_role',roles),('edge_weight',weights),('edge_unknown',unknown)):
+            buf(name,np.concatenate(parts))
         buf('relation_sign',kinds,torch.float32)
         initial=torch.zeros(len(self.names),device=device)
         for i,name in enumerate(self.names):
@@ -74,12 +79,20 @@ class MechanismActivity(nn.Module):
         seed=self.seed(queries);state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
         availability=(self.query_nodes[queries,None]!=self.stress_required[None]).to(seed.dtype)
         source_gain=self.source_gains()
+        if disabled_relations:
+            coeff=coeff*coeff.new_tensor([name not in disabled_relations for name in self.names])
+        edge_gain=coeff[self.edge_role]*self.edge_weight*torch.where(self.edge_unknown,source_gain[self.edge_source],1.)
         for _ in range(self.depth if depth is None else depth):
             incoming=torch.zeros_like(state)
-            for i,name in enumerate(self.names):
-                if name in disabled_relations or name=='complex_required_component':continue
-                value=state*source_gain if 'unknown' in name else state
-                incoming=incoming+coeff[i]*torch.sparse.mm(getattr(self,f'adjacency_{i}'),value.T).T
+            if self.execution=='reference':
+                for i,name in enumerate(self.names):
+                    if name=='complex_required_component':continue
+                    value=state*source_gain if 'unknown' in name else state
+                    incoming=incoming+coeff[i]*torch.sparse.mm(getattr(self,f'adjacency_{i}'),value.T).T
+            else:
+                # One batched gather/scatter across all typed edges. Avoid one
+                # full state-sized dense intermediate for each sparse relation.
+                incoming=incoming.index_add(1,self.edge_target,state[:,self.edge_source]*edge_gain)
             if 'complex_required_component' not in disabled_relations:
                 component=state.new_zeros(state.shape).scatter_reduce(1,self.component_target[None].expand(len(queries),-1),state[:,self.component_source],reduce='amin',include_self=True)
                 incoming=incoming+.5*component

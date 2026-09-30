@@ -55,3 +55,16 @@ def test_disconnected_channel_keeps_finite_gradients():
     assert torch.equal(y[1],torch.zeros_like(y[1]))
     y.square().sum().backward()
     assert all(torch.isfinite(p.grad).all() for p in m.parameters() if p.grad is not None)
+
+
+def test_vectorized_activity_matches_sparse_reference_values_and_gradients():
+    graph=toy()
+    graph['relation_names']=np.array(list(graph['relation_names'])+['signal_positive','signal_negative'])
+    graph['edge_2_index']=np.array([[2,3],[3,4]]);graph['edge_2_weight']=np.array([.7,.2],np.float32)
+    graph['edge_3_index']=np.array([[4],[3]]);graph['edge_3_weight']=np.array([.9],np.float32)
+    m=MechanismActivity(graph,device='cpu');q=torch.tensor([0,1])
+    params=[m.relation_logits,m.seed_logits,m.propagation_logit,m.process_source_logits]
+    a=m.states(q);ga=torch.autograd.grad(a.square().sum(),params)
+    m.execution='reference';b=m.states(q);gb=torch.autograd.grad(b.square().sum(),params)
+    torch.testing.assert_close(a,b,rtol=1e-6,atol=1e-7)
+    for x,y in zip(ga,gb):torch.testing.assert_close(x,y,rtol=1e-5,atol=1e-7)

@@ -189,6 +189,10 @@ def main():
             if label=='real':
                 result['route_checks']=route_checks(model.activity,graph,model.gene_readout)
                 with torch.no_grad():
+                    packed=model.activity.states(idx[:2]);model.activity.execution='reference'
+                    reference=model.activity.states(idx[:2]);model.activity.execution='vectorized'
+                    torch.testing.assert_close(packed,reference,rtol=1e-5,atol=1e-7)
+                    result['vectorized_reference_max_abs']=float((packed-reference).abs().max())
                     correct=model.activity(idx);model.activity.shuffled=True;wrong=model.activity(idx);model.activity.shuffled=False
                     torch.testing.assert_close(correct.square().sum(1),wrong.square().sum(1),rtol=1e-6,atol=1e-5)
                     assert torch.equal(correct.ne(0).any(1),wrong.ne(0).any(1))
