@@ -1,0 +1,26 @@
+{
+  "assembly": "GRCh38",
+  "axis": "region, channel, spatial_bin; channel groups ATAC, histone, binding",
+  "expected_regions": 7378,
+  "expected_windows": 959,
+  "metadata_sha256": "2d57c16783e68e9332a4cbc28e9daeb16dab0763940a3ba825ec4d351eeead76",
+  "model_version": "ALL_FOLDS",
+  "model_weight_hash_exposed": false,
+  "native_storage": "Element/context union, including intersecting boundary bins",
+  "normalization_performed": false,
+  "ontology": "EFO:0002067",
+  "outputs": [
+    "atac",
+    "chip_histone",
+    "chip_tf"
+  ],
+  "plan_sha256": "2fcf555e723726911ae73dc717965cd179caec4bdd0cfc1c183479c6c5ab4d0e",
+  "pooling": "16 overlap-weighted means of native bin values; original API units",
+  "region_identity": "Join by chromosome/start/end, not by row number across asset versions",
+  "regions_sha256": "dc8efaf10ec53bc62c59c163be3a2b6321dda28b7195cba63c3a9679365e31d8",
+  "schema": "rico.regulatory_ag_crops.v1",
+  "sdk_version": "0.9.0",
+  "source_sha256": "4d0b0808b945a67b424473a22739836b82b30fa61fbc8ffa95d5641c88967f76",
+  "training_performed": false,
+  "usage_note": "Current public API FAQ restricts training other ML models with outputs; resolve terms before MIL incorporation"
+}
