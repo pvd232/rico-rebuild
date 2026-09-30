@@ -42,7 +42,7 @@ def main():
         setup_seconds=time.perf_counter()-started,arms={},protocol='Identical initialization, RNG, masks, complete FIT reconstruction and full objective. Reference files pinned at 0b7ab61. Three matched updates plus one warmup per implementation; no TUNE/HOLD selection.')
     reference_ctx=ctx
     fast_ctx=ctx
-    saved_grad=None;saved_after=None;saved_loss=None
+    saved_grad={};saved_after={};saved_loss={}
     for label,classes in [('reference',reference),('optimized',current)]:
         for obj,cls in zip((model.core,model.activity,model.shared_decoder),classes):obj.__class__=cls
         ctx=reference_ctx if label=='reference' else fast_ctx
@@ -60,16 +60,16 @@ def main():
             if step in (0,3):
                 grads={n:p.grad.detach().clone() for n,p in model.named_parameters() if p.grad is not None}
                 losses=torch.stack([v.detach().float() for v in parts.values()])
-                if label=='reference':saved_grad=grads;saved_loss=losses
+                if label=='reference':saved_grad[step]=grads;saved_loss[step]=losses
                 else:
-                    assert set(grads)==set(saved_grad)
+                    assert set(grads)==set(saved_grad[step])
                     errors={}
                     for n,g in grads.items():
-                        torch.testing.assert_close(g,saved_grad[n],rtol=3e-4,atol=2e-6,msg=n)
-                        errors[n]=float((g-saved_grad[n]).abs().max())
-                    torch.testing.assert_close(losses,saved_loss,rtol=2e-5,atol=2e-6)
+                        torch.testing.assert_close(g,saved_grad[step][n],rtol=3e-4,atol=2e-6,msg=n)
+                        errors[n]=float((g-saved_grad[step][n]).abs().max())
+                    torch.testing.assert_close(losses,saved_loss[step],rtol=2e-5,atol=2e-6)
                     out['parity']=dict(step=step,max_gradient_absolute_error=max(errors.values()),worst_gradient=max(errors,key=errors.get),
-                        max_loss_absolute_error=float((losses-saved_loss).abs().max()),gradients_checked=len(errors))
+                        max_loss_absolute_error=float((losses-saved_loss[step]).abs().max()),gradients_checked=len(errors))
                 del grads,losses
             norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=False)
             torch._assert_async(torch.isfinite(norm),'Nonfinite gradient')
@@ -78,12 +78,12 @@ def main():
             records.append(dict(seconds=time.perf_counter()-tick,loss=float(total.detach()),gradient_norm=float(norm)))
             if step in (0,3):
                 after={n:p.detach().clone() for n,p in model.named_parameters()}
-                if label=='reference':saved_after=after
+                if label=='reference':saved_after[step]=after
                 else:
                     errors={}
                     for n,v in after.items():
-                        torch.testing.assert_close(v,saved_after[n],rtol=3e-4,atol=3e-5,msg=n)
-                        errors[n]=float((v-saved_after[n]).abs().max())
+                        torch.testing.assert_close(v,saved_after[step][n],rtol=3e-4,atol=3e-5,msg=n)
+                        errors[n]=float((v-saved_after[step][n]).abs().max())
                     out['parity']['max_update_absolute_error']=max(errors.values())
                     out['parity']['worst_update']=max(errors,key=errors.get)
                 del after
