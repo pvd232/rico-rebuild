@@ -1679,14 +1679,14 @@
     }
   ],
   "latest_decoder_followup": {
-    "status": "two_epoch_correction_stable_mechanism_gain_unestablished",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
-    "code_revision": "f9601d9ec124d9add5ca7e5796e79df5de31e3ca",
-    "report": "calibrated_decoder_probe_v1/RESULTS.md",
-    "receipt": "calibrated_decoder_probe_v1/github_receipt.json",
-    "epochs_per_arm": 2,
-    "updates_per_arm": 28,
-    "interpretation": "Inherited linear calibration remains exact and nonlinear decoder harm is negligible. Real mechanism influence falls to 5.22% of FIT calibration RMS; real HOLD 0.617112 versus shuffled 0.617018 and real-checkpoint mechanism-off 0.618171. No demonstrated useful biological contribution.",
+    "status": "channel_audit_complete_translation_and_calibration_unresolved",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36751174004",
+    "code_revision": "eb28b1cff3c57053fb8d6eb2f86caf68db8420d9",
+    "report": "channel_audit_v1/RESULTS.md",
+    "receipt": "channel_audit_v1/github_receipt.json",
+    "training_updates": 0,
+    "seconds": 41.25727223299327,
+    "interpretation": "Removing distal AG terminal activity recovers 56% of the current HOLD mechanism penalty. It also hurts alone despite a small correct-target advantage over shuffling on TUNE/HOLD. No standalone channel improves both splits over all-off. RNA-process and eCLIP routes also hurt alone. Shared decoder sign translation and fixed channel normalization need FIT-only causal diagnosis; HOLD is exploratory development evidence.",
     "prior_assets_changed": false,
     "external_response_supervision_added": false
   },
@@ -1699,6 +1699,18 @@
       "report": "decoder_pressure_v1/RESULTS.md",
       "receipt": "decoder_pressure_v1/github_receipt.json",
       "interpretation": "Unequal inherited response-factor weights cause more measured HOLD harm than common amplitude. Fixing the inherited linear transfer prevents immediate decoder-only degradation; real mechanism remains active and harmful after three updates. No full constrained run yet.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "two_epoch_correction_stable_mechanism_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
+      "code_revision": "f9601d9ec124d9add5ca7e5796e79df5de31e3ca",
+      "report": "calibrated_decoder_probe_v1/RESULTS.md",
+      "receipt": "calibrated_decoder_probe_v1/github_receipt.json",
+      "epochs_per_arm": 2,
+      "updates_per_arm": 28,
+      "interpretation": "Inherited linear calibration remains exact and nonlinear decoder harm is negligible. Real mechanism influence falls to 5.22% of FIT calibration RMS; real HOLD 0.617112 versus shuffled 0.617018 and real-checkpoint mechanism-off 0.618171. No demonstrated useful biological contribution.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
     }

@@ -1,0 +1,38 @@
+{
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36751174004",
+  "job_id": 110009877201,
+  "code_sha": "eb28b1cff3c57053fb8d6eb2f86caf68db8420d9",
+  "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36751174004/artifacts/11115006200",
+  "artifact_digest": "sha256:f958ee387b7825bc17383579b79f4218bb4f118d6952b4539db65f69ae4da361",
+  "compute_seconds": 41.25727223299327,
+  "compute_cap_seconds": 90,
+  "peak_cuda_bytes": 3742967808,
+  "checkpoint_sha256": "484e268071d33ead5d273f3eeea4d2a240bb47136ce86d295b6b408397832d62",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "source_checkpoint_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
+  "training_updates": 0,
+  "queries": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272
+  },
+  "conditions": 54,
+  "verification": {
+    "cached_full_max_abs_error": 6.705522537231445e-7,
+    "fit_full_score_error": 2.2661036935822665e-9,
+    "fit_off_score_error": 2.2769763852181768e-10,
+    "tune_full_score_error": 2.0335362282963843e-9,
+    "tune_off_score_error": 0,
+    "hold_full_score_error": 1.321727505221304e-9,
+    "hold_off_score_error": 9.669559597469402e-10
+  },
+  "local_tests": "Cached intervention predictions agree with direct nonlinear forward for all four intervention kinds, including inactive channels and shuffle norm/support preservation; decoder calibration tests also passed (4 tests).",
+  "failed_attempt": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36751023915",
+    "code_sha": "a92c909f9273d2cedd36f8b08ad45540ad383ca2",
+    "reason": "Coverage-count buffer int32 versus sum int64. Failed before scoring; corrected count and floating RMS buffers; model/checkpoint unchanged."
+  },
+  "publication_provenance": "Aggregate channel_audit.json recovered from successful job CHANNEL_RESULT log record without numerical changes. Per-query channel_scores.npz remains only in the existing Actions artifact.",
+  "artifact_retention": "30 days (expires 2026-10-30). Aggregate metrics, code, plots and receipts remain in Git.",
+  "limitation": "Single saved real two-epoch checkpoint, one fixed target permutation; no retraining or channel selection. HOLD is repeatedly inspected development evidence."
+}

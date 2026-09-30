@@ -1,5 +1,7 @@
 # Shared mechanistic expression decoder
 
+Latest: the [41-second channel audit](channel_audit_v1/RESULTS.md) is complete. Removing distal AG terminal activity recovers 56% of the current HOLD mechanism penalty; that channel also hurts alone. Correct distal targets outperform shuffled targets slightly on TUNE/HOLD, but no standalone channel improves both splits over all-off. RNA-process and eCLIP channels also hurt alone. The next unresolved issue is signed activity-to-expression translation and channel calibration, not solely channel interactions. The original AG backbone remains active throughout these interventions. No new training run was launched.
+
 Latest: the [fixed two-epoch constrained probe](calibrated_decoder_probe_v1/RESULTS.md) completed in 314 seconds. The linear calibration correction remains stable and the nonlinear decoder adds negligible harm, but the real mechanism still reduces HOLD by 0.001059 when enabled. Its influence falls to 5.22% of the fixed FIT response RMS; correct and shuffled evidence remain nearly tied. No full constrained run has been performed.
 
 Status: the integration check and full matched comparison are complete. The full predictive result is negative; see [results, curves and checkpoint diagnosis](shared_decoder_full_v1/RESULTS.md).
