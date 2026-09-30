@@ -38,7 +38,7 @@ jobs:
             --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
             --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
             --pair direct --out "$OUT" 2>&1 | tee "$OUT/direct.log"
-      - name: Propagated activities paired with the same rewire
+      - name: Propagated activities with real memberships
         shell: bash
         run: |
           set -o pipefail
@@ -47,7 +47,18 @@ jobs:
             --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
             --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
             --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
-            --pair propagated --out "$OUT" 2>&1 | tee "$OUT/propagated.log"
+            --pair propagated --out "$OUT" --stop-after-arm real 2>&1 | tee "$OUT/propagated.log"
+      - name: Propagated activities with the same rewire
+        shell: bash
+        run: |
+          set -o pipefail
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/compare_fresh_process_depth.py \
+            --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --pair propagated --out "$OUT" --resume-pair \
+            --parent-revision "${{ github.sha }}" --parent-run-id "${{ github.run_id }}" 2>&1 | tee "$OUT/completion.log"
       - name: Verify pairing and consolidate results
         run: /home/machina/rico/.venv/bin/python -u tools/finalize_fresh_process_depth.py --out "$OUT"
       - uses: actions/upload-artifact@v4

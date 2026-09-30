@@ -13,7 +13,8 @@ def paired(left, right):
 
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--out',type=Path,required=True);a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--graph-run',type=Path);a=ap.parse_args()
     direct=json.loads((a.out/'direct.json').read_text());prop=json.loads((a.out/'propagated.json').read_text())
     assert direct['status']==prop['status']=='complete'
     for key in ('revision','run_id','manifest_sha256','zero_update_initialization_sha256','program_basis_sha256','rewired_seed_sha256'):
@@ -39,6 +40,35 @@ def main():
     for left,right in (('direct_real','direct_rewired'),('propagated_real','propagated_rewired'),('propagated_real','direct_real'),('propagated_rewired','direct_rewired')):
         out['comparisons'][left+'__minus__'+right]={s:paired(values[left+'_'+s],values[right+'_'+s]) for s in ('tune','hold')}
     out['propagation_change_in_real_advantage']={s:paired(values['propagated_real_'+s]-values['propagated_rewired_'+s],values['direct_real_'+s]-values['direct_rewired_'+s]) for s in ('tune','hold')}
+    if a.graph_run is not None:
+        import hashlib
+        import os
+        import torch
+        from rico.domain.mechanism_activity import MechanismActivity
+        from rico.domain.shared_process_programs import ProcessPrograms
+        torch.set_num_threads(1);torch.backends.cuda.matmul.allow_tf32=False
+        gp=a.graph_run/'mechanism_graph.npz'
+        assert hashlib.sha256(gp.read_bytes()).hexdigest()==out['manifest']['graph_sha256']
+        graph=dict(np.load(gp,allow_pickle=False));masks={};coverage={}
+        with torch.no_grad():
+            for label,arm in arms.items():
+                cp=a.out/(label+'.pt')
+                assert hashlib.sha256(cp.read_bytes()).hexdigest()==arm['checkpoint_sha256']
+                saved=torch.load(cp,map_location='cuda',weights_only=True)
+                base=MechanismActivity(graph);base.execution='fused'
+                model=ProcessPrograms(base,graph,saved['rank']);model.program_depth=saved['program_depth']
+                model.load_state_dict({n[len('activity.'):]:v for n,v in saved['state_dict'].items() if n.startswith('activity.')},strict=True)
+                q=torch.arange(base.n_queries,device='cuda')
+                mask=torch.cat([model.activities(ix).norm(dim=1).gt(1e-8) for ix in q.split(128)]).cpu().numpy()
+                masks[label]=mask
+                coverage[label]={s:dict(nonzero=int(mask[graph['splits']==s].sum()),total=int((graph['splits']==s).sum())) for s in ('fit','tune','hold')}
+                del model,base,saved
+            mismatch={}
+            for depth in ('direct','propagated'):
+                mismatch[depth]={s:graph['hgnc_ids'][(graph['splits']==s)&(masks[depth+'_real']!=masks[depth+'_rewired'])].astype(str).tolist() for s in ('fit','tune','hold')}
+        out['effective_activity_coverage']=dict(after_one_FIT_pass=coverage,real_rewired_mismatches=mismatch,
+            threshold='L2 norm of pooled activity > 1e-8; membership degrees remain exactly matched. Signed role combination and pooling can cancel an activity.',
+            revision=os.environ.get('GITHUB_SHA'),run_id=os.environ.get('GITHUB_RUN_ID'))
     (a.out/'comparison.json').write_text(json.dumps(out,indent=2)+'\n')
     print('FRESH_DEPTH_COMPARISON',json.dumps(out),flush=True)
 

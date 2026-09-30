@@ -51,6 +51,7 @@ def main():
     ap.add_argument('--resume-pair', action='store_true')
     ap.add_argument('--parent-revision')
     ap.add_argument('--parent-run-id')
+    ap.add_argument('--stop-after-arm', choices=('real', 'rewired'))
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
@@ -248,6 +249,9 @@ def main():
         write(path, result); print('FRESH_DEPTH_ARM', label, json.dumps(arm), flush=True)
         del model, opt, gain_opt, cache, after, off, before, streams, null
         gc.collect(); torch.cuda.empty_cache()
+        if a.stop_after_arm==assignment:
+            print('FRESH_DEPTH_STAGED',label,'saved; remaining arm is untrained',flush=True)
+            return
     assert len({x['stream_sha256'] for x in result['arms'].values()}) == 1
     result['real_minus_rewired'] = {}
     for s in ('tune', 'hold'):
