@@ -145,8 +145,8 @@ def train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,
             gradient_groups=gradients,training_seconds=time.perf_counter()-start,peak_GPU_bytes=torch.cuda.max_memory_allocated())
         row['AG_map_geometry']=map_geometry(evidence_maps(model.core))
         if model.ag_projection_bound:
-            assert max(row['AG_map_geometry'][k] for k in ('first_max','second_max'))<=model.ag_projection_bound+1e-5
-            assert row['AG_map_geometry']['combined_max']<=model.ag_projection_bound**2+1e-5
+            assert max(row['AG_map_geometry'][k] for k in ('first_max','second_max'))<=model.ag_projection_bound+1e-5,row['AG_map_geometry']
+            assert row['AG_map_geometry']['combined_max']<=model.ag_projection_bound**2+1e-5,row['AG_map_geometry']
         if epochs:
             row['scores'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
             if hasattr(model,'activity'):
@@ -231,6 +231,8 @@ def main():
             arm['initial'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         else:arm['initial']=arm['unconstrained_initial']
         arm['initial_AG_map_geometry']=map_geometry(evidence_maps(model.core))
+        # Measure actual training movement separately from the initial projection.
+        original={n:v.detach().clone() for n,v in model.named_parameters() if n in original}
         train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,offsets,arm,label,a.epochs,a.out,write)
         if a.epochs:
             streams=[v['training_stream_sha256'] for v in result['arms'].values() if 'training_stream_sha256' in v]

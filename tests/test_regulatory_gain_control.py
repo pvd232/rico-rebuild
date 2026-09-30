@@ -39,3 +39,17 @@ def test_uniform_pressure_and_unused_gradient():
     assert result['first']['log_scale_pressure']==pytest.approx(5.)
     assert result['second']['gradient_norm']==0.
     assert result['combined_log_gain_descent']==pytest.approx(1.)
+
+
+@pytest.mark.parametrize('device',['cpu','cuda'])
+def test_float32_repeated_boundary_projection_remains_feasible(device):
+    if device=='cuda' and not torch.cuda.is_available():pytest.skip('CUDA unavailable')
+    generator=torch.Generator(device=device).manual_seed(4017)
+    weights=tuple(torch.randn(64,64,device=device,generator=generator)/4 for _ in range(2))
+    for _ in range(4):
+        project_spectral_ball_(weights,1.)
+        # Independent double-precision measurement avoids a float32 SVD
+        # measurement error being mistaken for an infeasible projection.
+        for w in weights:assert float(torch.linalg.matrix_norm(w.double(),2))<=1.+1e-6
+        assert float(torch.linalg.matrix_norm(weights[1].double()@weights[0].double(),2))<=1.+2e-6
+        for w in weights:w.add_(torch.randn(64,64,device=device,generator=generator)*.001)

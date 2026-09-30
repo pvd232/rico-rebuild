@@ -40,4 +40,12 @@ will become useful. Those limitations remain explicit so the result can be
 attributed to the gain constraint. Correct evidence must still beat the matched
 null before any biological-information benefit is claimed.
 
-Status: code and fixed protocol prepared; execution receipt pending.
+Status: dispatched at [9bbe9c97](https://github.com/pvd232/rico-rebuild/commit/9bbe9c97e13c026b8ffa86db4dec9dfb9df47540),
+[GitHub Actions run 36714313756](https://github.com/pvd232/rico-rebuild/actions/runs/36714313756).
+The [execution receipt](mechanism_gain_v1/github_receipt.json) will distinguish
+completed measurements from pending work.
+
+The first attempt failed its spectral-feasibility assertion during integration,
+before full training. Projection and norm measurement now use float64 on the
+same GPU, with one cast back into the float32 model. A repeated-projection
+regression test runs on CPU and CUDA. The failure is preserved in the receipt.

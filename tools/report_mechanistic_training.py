@@ -20,7 +20,7 @@ def main():
             boot=delta[rng.integers(0,len(delta),size=(10000,len(delta)))].mean(1)
             contrasts[other][split]=dict(mean_delta=float(delta.mean()),wins=int((delta>0).sum()),n=len(delta),
                 target_bootstrap_95=np.quantile(boot,[.025,.975]).tolist())
-    metadata=dict(scores=rows,paired=contrasts,seconds=result['seconds'],
+    metadata=dict(scores=rows,paired=contrasts,seconds=result['seconds'],protocol=result['protocol'],
         original_AG_checkpoint=dict(tune_PD=.6623397739,hold_PD=.6181879518),
         previous_successful_heterograph=dict(tune_PD=.662507760,hold_PD=.618852720),
         scope='Descriptive single-seed comparison; target bootstrap assumes exchangeable perturbations and does not capture seed or study-selection uncertainty. HOLD is development evidence.',
@@ -47,7 +47,9 @@ def main():
         ax.axhline(metadata['original_AG_checkpoint'][split+'_PD'],ls=':',color='#656b73',lw=1.1,label='Starting AG checkpoint')
         ax.axhline(metadata['previous_successful_heterograph'][split+'_PD'],ls='--',color='#54529b',lw=1.1,label='Previous heterogeneous baseline')
     axes[0,0].legend(frameon=False,fontsize=9);axes[1,1].legend(frameon=False,fontsize=8)
-    fig.suptitle('Mechanistic heterograph: fixed 16-epoch matched continuation\nAll backbone and activity parameters trained jointly; final epoch fixed in advance',fontsize=13)
+    bound=result['protocol'].get('ag_projection_bound',0.)
+    condition=f'Original AG map spectral bound {bound:g}; ' if bound else ''
+    fig.suptitle('Mechanistic heterograph: fixed 16-epoch matched continuation\n'+condition+'joint optimization; final epoch fixed in advance',fontsize=13)
     fig.savefig(a.folder/'training_curves.png',dpi=180);fig.savefig(a.folder/'training_curves.svg');plt.close(fig)
     print(json.dumps(metadata,indent=2))
 

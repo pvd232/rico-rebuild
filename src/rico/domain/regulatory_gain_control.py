@@ -16,17 +16,22 @@ def project_spectral_ball_(weights, bound=1.):
     """
     if bound <= 0:
         raise ValueError('bound must be positive')
+    # Clipping many singular values to the same boundary is ill-conditioned
+    # for float32 CUDA singular vectors. Compute the small projection in
+    # float64 on the SAME device, then cast the correction back once.
+    # The state and training activations retain their original dtype.
     batch = torch.stack(tuple(weights))
+    if batch.dtype in (torch.float16,torch.bfloat16,torch.float32):batch=batch.double()
     u, s, vh = torch.linalg.svd(batch, full_matrices=False)
     excess = (s-bound).clamp_min(0)
     correction = (u*excess.unsqueeze(-2))@vh
-    for weight, delta in zip(weights, correction):weight.sub_(delta)
+    for weight, delta in zip(weights, correction):weight.sub_(delta.to(weight.dtype))
     return dict(max_before=s[:,0],removed_squared_norm=excess.square().sum(-1))
 
 
 @torch.no_grad()
 def map_geometry(weights):
-    first, second = weights
+    first, second = (w.double() for w in weights)
     s = torch.linalg.svdvals(torch.stack((first,second,second@first)))
     return dict(first_max=float(s[0,0]),second_max=float(s[1,0]),combined_max=float(s[2,0]),
                 first_min=float(s[0,-1]),second_min=float(s[1,-1]),combined_min=float(s[2,-1]))
