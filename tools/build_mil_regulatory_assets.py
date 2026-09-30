@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 import torch
 
+from mil_regulatory_promoters import build_region_topology, build_with_frozen_features
+
 ROOT = Path('/home/machina/rico-controlstate-stopping-experiment')
 PREVIOUS = ROOT/'direct_mil_ag_relations/36642732215-1/assets'
 AG = ROOT/'direct_mil_gap/modern_descriptor_sources/alphagenome_raw.npz'
@@ -57,6 +59,12 @@ def source(folder, accession):
 
 
 def main(args):
+    if args.frozen_feature_reference is not None:
+        build_with_frozen_features(
+            args.frozen_feature_reference, args.out, PREVIOUS/'ag_normalization.npz',
+            ROOT/'direct_mil_identity/sources_v1',
+        )
+        return
     args.out.mkdir(parents=True,exist_ok=True);folder=args.out/'sources'
     files={};receipts={}
     for label,accession in SOURCES.items():
@@ -96,24 +104,8 @@ def main(args):
         write(args.out/'coordinate_issue.json',coordinate)
         raise ValueError('Cache/TSS coordinate discordance; do not join regulatory tracks')
 
-    regions=[];lookup={};edge_rows=[]
-    def region(chrom,start,end):
-        key=(str(chrom),int(start),int(end))
-        if key not in lookup:
-            lookup[key]=len(regions);regions.append(key)
-        return lookup[key]
-    # Exact cache-centered promoters provide every existing node a local region.
-    for g,iv in enumerate(intervals):
-        center=centers[g];rid=region(iv[0],center-1024,center+1024)
-        edge_rows.append(dict(region=rid,gene=g,promoter=1.,abc_score=0.,distance=0.,contact=0.,
-            contact_present=0.,dhs=0.,h3k27ac=0.,measured_present=0.,published_abc=0.))
-    for row in abc.to_dict('records'):
-        rid=region(row['chr'],row['start'],row['end'])
-        edge_rows.append(dict(region=rid,gene=int(row['gene_index']),promoter=float(str(row['isSelfPromoter']).upper()=='TRUE'),
-            abc_score=float(row['ABC.Score']),distance=float(row['distance']),contact=float(row['hic_contact']),
-            contact_present=1.,dhs=float(row['normalized_dhs_enh']),h3k27ac=float(row['normalized_h3k27ac_enh']),
-            measured_present=1.,published_abc=1.))
-    edges=pd.DataFrame(edge_rows).groupby(['region','gene'],as_index=False).max()
+    regions,edges,promoter_audit=build_region_topology(abc,intervals,ids,names)
+    promoter_audit.to_csv(args.out/'promoter_selection.tsv.gz',sep='\t',index=False)
     rframe=pd.DataFrame(regions,columns=['chr','start','end']);rframe.insert(0,'region',np.arange(len(regions)))
     rframe['center']=((rframe.start+rframe.end)//2).astype(int)
     rframe['profile_start']=rframe.center-1024;rframe['profile_end']=rframe.center+1024
@@ -239,6 +231,9 @@ def main(args):
         current_cache_API_revision='unrecorded; immutable cache SHA pinned',broader_AG_fetched=False,
         no_TUNE_HOLD_response_labels_used=True,no_external_functional_labels_used_by_first_graph=True)
     write(args.out/'asset_receipt.json',dict(coverage=coverage,coordinates=coordinate,sources=receipts,
+        promoter_selection=dict(rule='Same gene and chromosome; ABC isSelfPromoter; start <= cached TSS < end',
+            genes_with_covering_ABC_self_promoter=int((~promoter_audit.use_fallback).sum()),
+            fallback_promoters_retained=int(promoter_audit.use_fallback.sum()),all_published_ABC_links_preserved=True),
         AG_cache=dict(path=str(AG),sha256=AG_SHA,metadata=raw_metadata),track_names=track_names,
         normalization='FIT-linked regions only; log1p per-track moments, explicit missingness; no hard feature clipping',
         occupancy_thresholds=occ_threshold,occupancy_rule='Raw peak >= regulator FIT-region 95th percentile; discovery support only, not a p-value or fold-enrichment cutoff',
@@ -248,4 +243,6 @@ def main(args):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--frozen-feature-reference',type=Path,
+        help='Prune redundant fallback promoters while inheriting all surviving features and FIT normalization')
     main(parser.parse_args())

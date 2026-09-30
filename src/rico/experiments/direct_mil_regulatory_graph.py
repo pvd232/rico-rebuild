@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -22,10 +23,18 @@ original_setup,original_diagnostic,original_groups,original_activations=j.setup,
 def setup(args):
     ctx,legacy,fit,episode,keys,shift,refs=original_setup(args)
     destination=args.out/'regulatory_assets';destination.mkdir(exist_ok=True)
-    receipt=json.loads((ASSETS/'asset_receipt.json').read_text())
-    for name in ('asset_receipt.json','regulatory_features.npz','regions.tsv.gz','region_gene_edges.tsv.gz',
-                 'regulator_region_edges.tsv.gz','AG_request_manifest.json','AG_missing_regions.tsv.gz'):
-        shutil.copy2(ASSETS/name,destination/name)
+    receipt=json.loads((args.assets/'asset_receipt.json').read_text())
+    # Copy the complete declared asset set so the topology audit travels with
+    # the checkpoint. Never fall back silently to an older feature directory.
+    for name,expected_sha256 in receipt['assets'].items():
+        source=args.assets/name
+        if j.c.base.sha(source)!=expected_sha256:
+            raise ValueError(f'Regulatory asset checksum mismatch: {name}')
+        target=destination/name
+        if source.resolve()!=target.resolve():
+            shutil.copy2(source,target)
+    if args.assets.resolve()!=destination.resolve():
+        shutil.copy2(args.assets/'asset_receipt.json',destination/'asset_receipt.json')
     features=np.load(destination/'regulatory_features.npz')
     np.testing.assert_array_equal(features['hgnc_ids'],j.c.load(args.out/'assets/ag_normalization.npz')['hgnc_ids'])
     data={k:features[k] for k in features.files}
@@ -46,8 +55,8 @@ def model_for(seed,arm,fit,episode,chunk):
     return model,cfg
 
 
-def baseline(seed,legacy,fit,episode,keys,shift,refs):
-    return {s:j.c.load(REFERENCE/'hetero'/f's{seed}'/f'{s}.npz') for s in j.x.SPLITS}
+def baseline(seed,legacy,fit,episode,keys,shift,refs,*,reference_root,reference_arm):
+    return {s:j.c.load(reference_root/reference_arm/f's{seed}'/f'{s}.npz') for s in j.x.SPLITS}
 
 
 def groups(named):
@@ -85,12 +94,15 @@ def diagnostic(*args):
 
 
 def run(args):
-    j.setup=setup;j.model_for=model_for;j.baseline=baseline;j.groups=groups;j.activations=activations
+    j.setup=setup;j.model_for=model_for;j.groups=groups;j.activations=activations
+    j.baseline=partial(baseline,reference_root=args.reference,reference_arm=args.reference_arm)
     j.diagnostic=diagnostic;j.RELATIONS=RELATIONS
     j.preflight=lambda *unused:dict(skipped=True,reason='No extra tests or replay requested',initial={},estimated_seconds_per_arm=600.)
     j.run(args)
     protocol=j.c.panel.read_json(args.out/'protocol.json')
-    protocol.update(architecture='Joint gene/region two-layer graph; 8 existing gene relations plus occupancy and cis in both traversal directions',
+    protocol.update(asset_source=str(args.assets),asset_receipt_sha256=j.c.base.sha(args.assets/'asset_receipt.json'),
+        comparison_reference=dict(root=str(args.reference),arm=args.reference_arm),
+        architecture='Joint gene/region two-layer graph; 8 existing gene relations plus occupancy and cis in both traversal directions',
         input_semantics='Genes carry response64/KNN/GenePT; regions carry learned multimodal evidence64, never measured responses',
         AG_scope='Existing16kb cache only; missing distal profiles explicitly masked, no new AG predictions',
         region_encoder='Separate16->32 ATAC,160->32 histone,4896->32 binding,4->32 measured; fusion129->64',
@@ -98,7 +110,7 @@ def run(args):
         initialization='Named RNG; inherited student/metric/GenePT and zero graph-to-student; existing relation maps unchanged',
         new_occupancy_candidates='Regulator FIT-linked region95th percentile; fixed before response training, not statistical significance',
         rE2G_used=False,tests_run=False,checkpoint_replay_run=False,teacher_retrained=False,
-        interpretation='Compound topology+region encoder pilot; no standalone AG or distal performance attribution')
+        interpretation='See asset receipt for topology intervention; no standalone AG or distal performance attribution')
     j.c.write(args.out/'protocol.json',protocol)
 
 
@@ -119,6 +131,9 @@ def publish(args):
 def main():
     p=argparse.ArgumentParser();p.add_argument('phase',choices=('run','publish'));p.add_argument('--out',type=Path,required=True)
     p.add_argument('--seeds',nargs='+',type=int,default=[123460]);p.add_argument('--arms',nargs='+',choices=('regulatory','regulatory_flat'),default=['regulatory'])
+    p.add_argument('--assets',type=Path,default=ASSETS)
+    p.add_argument('--reference',type=Path,default=REFERENCE)
+    p.add_argument('--reference-arm',choices=('hetero','regulatory','regulatory_flat'),default='hetero')
     p.add_argument('--chunk',type=int,default=128);args=p.parse_args();args.preflight_only=False
     j.stage.d.PRESERVE_QUERY_CORE=True;torch.backends.mha.set_fastpath_enabled(False);j.c.base.seed_all(123460)
     globals()[args.phase](args)

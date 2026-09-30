@@ -1,4 +1,4 @@
-name: Direct MIL regulatory region graph
+name: Direct MIL regulatory promoter dedup
 on:
   push:
     branches: [experiment/direct-mil-regulatory-20260930]
@@ -21,18 +21,27 @@ jobs:
       MKL_NUM_THREADS: '1'
       PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/${{ github.run_id }}-${{ github.run_attempt }}
+      PARENT_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930
+      REFERENCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36666594835-1
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+      - name: Remove redundant fallback promoters with frozen surviving features
+        run: |
+          mkdir -p "$OUT/regulatory_assets"
+          /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_assets.py --out "$OUT/regulatory_assets" --frozen-feature-reference "$PARENT_ASSETS" | tee "$OUT/asset_build.log"
       - name: Train one matched student seed with gradient and magnitude logging
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --chunk 64 --seeds 123460 --arms regulatory
+        run: |
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$OUT/regulatory_assets" --reference "$REFERENCE" --reference-arm regulatory --chunk 64 --seeds 123460 --arms regulatory
+      - name: Summarize matched score and existing diagnostics
+        run: /home/machina/rico/.venv/bin/python -u tools/summarize_mil_regulatory_graph.py --out "$OUT"
       - name: Archive outputs and code without extra replay
         run: |
           mkdir -p "$OUT/code" "$OUT/regulatory_assets/sources"
-          cp src/rico/domain/regulatory_response_graph.py src/rico/experiments/direct_mil_regulatory_graph.py tools/build_mil_regulatory_assets.py "$OUT/code/"
+          cp src/rico/domain/regulatory_response_graph.py src/rico/experiments/direct_mil_regulatory_graph.py tools/build_mil_regulatory_assets.py tools/mil_regulatory_promoters.py tools/summarize_mil_regulatory_graph.py "$OUT/code/"
           cp .github/workflows/direct-mil-regulatory-graph.yml "$OUT/code/"
-          cp /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930/sources/* "$OUT/regulatory_assets/sources/"
+          cp "$PARENT_ASSETS"/sources/* "$OUT/regulatory_assets/sources/"
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

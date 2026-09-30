@@ -12,7 +12,11 @@ def read(path):return json.loads(path.read_text())
 def main(args):
     root=args.out;folder=root/'regulatory/s123460';rows=read(root/'results.json')
     result=next(v for v in rows if v['arm']=='regulatory')
-    reference=read(Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_hetero/36659796544-1/hetero/s123460/result.json'))
+    protocol=read(root/'protocol.json')
+    comparison=protocol.get('comparison_reference',dict(
+        root='/home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_hetero/36659796544-1',arm='hetero'))
+    reference=read(Path(comparison['root'])/comparison['arm']/'s123460/result.json')
+    full_hetero=read(Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_hetero/36659796544-1/hetero/s123460/result.json'))
     steps=read(folder/'step_gradients.json');diagnostics=read(folder/'diagnostics.json')
     diagnostics=[v for v in diagnostics if 'per_loss' in v]
     group_names=steps[-1]['gradient']['groups']
@@ -42,7 +46,10 @@ def main(args):
         groups[split]={k:dict(n=int(m.sum()),PD=float(saved['pearson_delta'][m].mean()),
             delta_reference=float(delta[m].mean())) for k,m in masks.items() if m.any()}
     activations=[a for v in steps for a in v['activations']]
-    payload=dict(result=result,reference=reference,
+    payload=dict(result=result,reference=reference,comparison_reference=comparison,
+        full_hetero_reference=full_hetero,
+        delta_full_hetero={s:result[s+'_PD']-full_hetero[s+'_PD'] for s in ('tune','hold')},
+        promoter_selection=receipt.get('promoter_selection'),
         delta={s:result[s+'_PD']-reference[s+'_PD'] for s in ('tune','hold')},
         shared_initialization_matches=result['initial_shared_sha256']==reference['initial_shared_sha256'],
         training_stream_matches=result['training_stream_sha256']==reference['training_stream_sha256'],
