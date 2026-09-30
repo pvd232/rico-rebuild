@@ -210,6 +210,33 @@ def preflight(args,ctx,legacy,fit,episode,keys,shift):
     with torch.no_grad():
         gh=models['hetero'].core.one(pack);ga=models['hetero_ag'].core.one(pack)
         torch.testing.assert_close(gh,ga,rtol=0,atol=0)
+    # Independent full-global-graph oracle for the compact two-hop compiler.
+    core=models['hetero_ag'].core;root=episode.roots['fit'][idx[1]]
+    full_score=episode.similarity.clone();full_score[:,idx[1]]=-torch.inf
+    full_score[:,hidden]=-torch.inf;top=full_score.topk(16,dim=-1)
+    proxy=((top.values/.18).softmax(-1)[...,None]*episode.values[top.indices]).sum(1)
+    observed=(episode.row>=0)&(~hidden[episode.row.clamp_min(0)])
+    seed_all=torch.where(observed[:,None],episode.values[episode.row.clamp_min(0)],proxy)
+    h0=seed_all+core.text_projection(episode.text*(~observed)[:,None]);all_edges=[];root_edges=[]
+    for relation in range(8):
+        es=[];ed=[];ew=[];ea=[]
+        for destination,rels in enumerate(episode.adjacency):
+            ns,ws,ps=rels[relation];es.extend(ns);ed.extend([destination]*len(ns));ew.extend(ws);ea.extend(ps)
+        all_edges.append(tuple(torch.as_tensor(v,device='cuda',dtype=torch.float32 if k==2 else torch.long) for k,v in enumerate((es,ed,ew,ea))))
+        ns,ws,ps=episode.adjacency[int(root)][relation]
+        root_edges.append((torch.as_tensor(ns,device='cuda'),torch.zeros(len(ns),device='cuda',dtype=torch.long),
+                           torch.as_tensor(ws,device='cuda'),torch.as_tensor(ps,device='cuda')))
+    support,_=core.ag(False)
+    first,_=core.layers[0](h0,h0,all_edges,core.active,support,core.eta)
+    dense,_=core.layers[1](first,first[root][None],root_edges,core.active,support,core.eta)
+    compact=core.one(episode.prepare(root[None],hidden))
+    torch.testing.assert_close(dense,compact,rtol=1e-5,atol=1e-6)
+    parameter=core.layers[0].messages['depmap'].value.weight
+    gd=torch.autograd.grad(dense.square().sum(),parameter)[0]
+    gcpt=torch.autograd.grad(compact.square().sum(),parameter)[0]
+    torch.testing.assert_close(gd,gcpt,rtol=2e-4,atol=1e-6)
+    dense_error=float((dense-compact).abs().max())
+    del first,dense,compact,h0,gd,gcpt,full_score,proxy
     # Exact chunk/checkpoint equivalence, with a nonzero diagnostic projection.
     probe=models['hetero_ag'];core=probe.core
     with torch.random.fork_rng(devices=[0]):
@@ -245,7 +272,8 @@ def preflight(args,ctx,legacy,fit,episode,keys,shift):
     torch.cuda.synchronize();elapsed=time.time()-start
     result=dict(passed=True,initial=initial,initial_query_bitwise_parity=True,AG_graph_bitwise_parity=True,
        constructor_RNG_unchanged=True,poison_errors=poison_errors,KNN_direct_mask_errors=knn_errors,
-       chunk_query_and_gradient_parity=True,AG_singleton_derivative=float(derivative),first_two_steps=flow,
+       chunk_query_and_gradient_parity=True,dense_global_graph_parity=True,dense_max_error=dense_error,
+       AG_singleton_derivative=float(derivative),first_two_steps=flow,
        two_full_steps_seconds=elapsed,peak_GPU_GB=torch.cuda.max_memory_allocated()/1e9,
        full_step_seconds=step_times,estimated_seconds_per_arm=step_times[-1]*14*16,chunk=args.chunk,
        initialization='Common original zero graph-to-student and zero GenePT projection; nonzero identity relation/self maps, small named-seed attention/gates, blend0.38; graph gradients start after first optimizer update')
