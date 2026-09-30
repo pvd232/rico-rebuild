@@ -2,6 +2,7 @@
 import argparse
 import copy
 import gc
+import hashlib
 import json
 from pathlib import Path
 import time
@@ -80,19 +81,75 @@ def objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift):
     return total,parts
 
 
+def train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,offsets,arm,label,epochs,out,write):
+    """Matched fixed-budget continuation; every FIT row appears once per epoch."""
+    order_rng=torch.Generator(device='cuda').manual_seed(123489)
+    hide_rng=torch.Generator(device='cuda').manual_seed(130901)
+    stream=hashlib.sha256();history=[]
+    groups=('core.region_encoder.','core.occupancy_encoder.','core.cis_encoder.','core.student.')+(
+        ('activity.','gene_readout.') if hasattr(model,'activity') else ())
+    torch.cuda.manual_seed(343434)
+    for epoch in range(1,(epochs or 1)+1):
+        start=time.perf_counter();model.train()
+        lr=(.001 if epoch<=8 else .0003) if epochs else .0003
+        for group in opt.param_groups:group['lr']=lr*group['multiplier']
+        order=torch.randperm(len(keys),device='cuda',generator=order_rng) if epochs else idx
+        sums={};norms=[];hidden_stream=[];count=0
+        for step,ix in enumerate(order.split(128) if epochs else (idx,)):
+            if epochs:
+                hidden=j.r.hide_for(ep,ix,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(ix,hidden)])
+            hidden_stream.append(hidden.detach());count+=len(ix)
+            total,parts=objective(model,ctx,fit,keys,ix,prepared,hidden,cfg,shift)
+            if label=='real' and step==0 and epoch in (1,8,16):
+                pressure={}
+                for name,loss in parts.items():
+                    g=torch.autograd.grad(loss,[model.gene_readout.gain_logit,model.activity.relation_logits],allow_unused=True,retain_graph=True)
+                    pressure[name]=[None if x is None else (-x.detach()).cpu().tolist() for x in g]
+                arm.setdefault('signed_loss_pressure',{})[str(epoch)]=pressure
+            opt.zero_grad(set_to_none=True);total.backward()
+            norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);norms.append(norm.detach())
+            if step==0:
+                gradients={prefix:float(torch.stack([v.grad.detach().square().sum() for n,v in model.named_parameters() if n.startswith(prefix) and v.grad is not None]).sum().sqrt()) for prefix in groups}
+                assert all(v>0 for v in gradients.values()),gradients
+                if hasattr(model,'activity'):
+                    arm['activity_gradients']={n:float(v.grad.norm()) if v.grad is not None else None for n,v in model.activity.named_parameters()}
+                    assert all(arm['activity_gradients'][n]>0 for n in ('relation_logits','output_logits','process_source_logits'))
+                    before=float(model.gene_readout.gain_logit.detach())
+            opt.step();model.core.constrain()
+            if hasattr(model,'activity'):model.gene_readout.constrain()
+            if step==0 and hasattr(model,'activity'):arm.setdefault('gain_updates',[]).append(dict(epoch=epoch,before=before,after=float(model.gene_readout.gain_logit.detach())))
+            for name,value in parts.items():sums[name]=sums.get(name,0.)+len(ix)*value.detach()
+            del total,parts
+        stream.update(order.cpu().numpy().tobytes());stream.update(torch.stack(hidden_stream).cpu().numpy().tobytes())
+        row=dict(epoch=epoch,lr=lr,examples=count,updates=len(norms),losses={k:float(v/count) for k,v in sums.items()},
+            max_gradient_norm=float(torch.stack(norms).max()),clipped_steps=int(torch.stack(norms).gt(5.).sum()),
+            gradient_groups=gradients,training_seconds=time.perf_counter()-start,peak_GPU_bytes=torch.cuda.max_memory_allocated())
+        if epochs:
+            row['scores'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            if hasattr(model,'activity'):
+                row['readout_gain']=float(.1*model.gene_readout.gain_logit.sigmoid())
+                row['activity_rho']=float(.8*model.activity.propagation_logit.sigmoid())
+            checkpoint=out/(label+'_latest.pt')
+            torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),epoch=epoch,config=cfg),checkpoint)
+        history.append(row);arm.update(history=history,losses=row['losses'],gradient_norm=row['max_gradient_norm'],gradient_groups=gradients,training_stream_sha256=stream.hexdigest())
+        write();print('EPOCH',label,json.dumps(row),flush=True)
+    arm['trained_epochs']=epochs;arm['training_updates']=sum(r['updates'] for r in history)
+
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True);p.add_argument('--epochs',type=int,choices=(0,16),default=0);a=p.parse_args()
     started=time.perf_counter();torch.set_num_threads(1);torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.mha.set_fastpath_enabled(False);j.stage.d.PRESERVE_QUERY_CORE=True;j.c.base.seed_all(123460)
     receipt=json.loads((a.out/'graph_receipt.json').read_text());assert sha(a.out/'mechanism_graph.npz')==receipt['graph_sha256']
     graph=dict(np.load(a.out/'mechanism_graph.npz',allow_pickle=False))
     result=dict(status='in_progress',graph=receipt,script_sha256=sha(__file__),checkpoint_sha256=sha(a.checkpoint),arms={},
-        protocol=dict(steps=1,batch_size=32,calibration_FIT_queries=128,teacher_alignment=1.,joint_optimization=True,
+        protocol=dict(epochs=a.epochs,steps=1 if not a.epochs else 16*14,batch_size=128 if a.epochs else 32,calibration_FIT_queries=128,teacher_alignment=1.,joint_optimization=True,
             expression_readout='Shared SiLU gene readout of AG-backed retrieved expression and target-specific mechanism channels; no baseline-error targets',
             null='Permute terminal output gene identities after activity calculation; exact per-query channel coverage and norms retained',
             inference='Twelve bounded directed activity updates; transcription and RNA-processing terminal outputs never feed back as protein activity',
-            scope='Integration and route checks with one matched update, not a converged accuracy comparison; HOLD is development evidence'))
-    write=lambda:(a.out/'integration.json').write_text(json.dumps(result,indent=2)+'\n');write()
+            scope=('Fixed 16-epoch continuation from the same reviewed checkpoint and Adam state; final epoch chosen in advance; FIT PD uses fixed 128-query monitor; HOLD is development evidence' if a.epochs else 'Integration and route checks with one matched update, not a converged accuracy comparison; HOLD is development evidence')))
+    result_name='full_training.json' if a.epochs else 'integration.json'
+    write=lambda:(a.out/result_name).write_text(json.dumps(result,indent=2)+'\n');write()
     ctx,_,fit,ep,keys,shift,_=j.context(j.ASSETS)
     np.testing.assert_array_equal(graph['output_genes'],j.c.load(j.r.SOURCE/'inputs.npz')['genes'].astype(str))
     agpath=a.regulatory_assets/'asset_receipt.json';assert sha(agpath)=='a03feb053398b3e9ae09005ddb407f8b3db2d5da784fb23dc92ab10e60ff7846'
@@ -111,7 +168,8 @@ def main():
         arm_start=time.perf_counter();model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
         model.load_state_dict(saved['state_dict'],strict=True);opt=j.optimizer(model,cfg);opt.load_state_dict(copy.deepcopy(saved['optimizer']))
         hidden=j.r.hide_for(ep,idx,torch.Generator(device='cuda').manual_seed(142331),cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
-        monitor=(idx,prepare(ep,ep.roots['fit'][idx]));original={n:v.detach().clone() for n,v in model.named_parameters() if v.requires_grad}
+        monitor_idx=order[:128] if a.epochs else idx
+        monitor=(monitor_idx,prepare(ep,ep.roots['fit'][monitor_idx]));original={n:v.detach().clone() for n,v in model.named_parameters() if v.requires_grad}
         arm=result['arms'][label]={}
         if label!='AG_continuation':
             model.activity=MechanismActivity(graph);model.activity.calibrate(order[:128]);model.activity.shuffled=label=='target_shuffled'
@@ -137,26 +195,12 @@ def main():
         if label=='AG_continuation':
             reference=json.loads((a.checkpoint.parent/'result.json').read_text())
             for s in ('tune','hold'):assert abs(arm['initial'][s+'_PD']-reference[s+'_PD'])<3e-7
-            fit_reference=float((initial['fit']['prediction']-shift['fit'][idx]).square().mean().sqrt())
+            fit_reference=float((initial['fit']['prediction']-shift['fit'][monitor_idx]).square().mean().sqrt())
             result['FIT_expression_reference_RMS']=fit_reference
-        torch.cuda.manual_seed(343434);model.train();total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
-        if label=='real':
-            pressure={}
-            for name,loss in parts.items():
-                g=torch.autograd.grad(loss,[model.gene_readout.gain_logit,model.activity.relation_logits],allow_unused=True,retain_graph=True)
-                pressure[name]=[None if x is None else (-x.detach()).cpu().tolist() for x in g]
-            arm['signed_loss_pressure']=pressure
-        opt.zero_grad(set_to_none=True);total.backward();norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
-        groups=('core.region_encoder.','core.occupancy_encoder.','core.cis_encoder.','core.student.')+(('activity.','gene_readout.') if label!='AG_continuation' else ())
-        gradients={prefix:float(torch.stack([v.grad.detach().square().sum() for n,v in model.named_parameters() if n.startswith(prefix) and v.grad is not None]).sum().sqrt()) for prefix in groups}
-        assert all(v>0 for v in gradients.values()),gradients
-        if label!='AG_continuation':
-            arm['activity_gradients']={n:float(v.grad.norm()) if v.grad is not None else None for n,v in model.activity.named_parameters()}
-            assert arm['activity_gradients']['relation_logits']>0 and arm['activity_gradients']['output_logits']>0 and arm['activity_gradients']['process_source_logits']>0
-        opt.step();model.core.constrain()
-        if label!='AG_continuation':model.gene_readout.constrain()
-        arm.update(losses={k:float(v.detach()) for k,v in parts.items()},gradient_norm=float(norm),gradient_groups=gradients)
-        del total,parts
+        train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,offsets,arm,label,a.epochs,a.out,write)
+        if a.epochs:
+            streams=[v['training_stream_sha256'] for v in result['arms'].values() if 'training_stream_sha256' in v]
+            assert len(set(streams))==1,'Matched FIT/hiding streams drifted'
         arm['after'],after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         for s in j.x.SPLITS:score_arrays[label+'_'+s]=after[s]['pd'].cpu().numpy()
         arm['backbone_update_norm']=float(torch.stack([(v.detach()-original[n]).square().sum() for n,v in model.named_parameters() if n in original]).sum().sqrt())
@@ -168,10 +212,10 @@ def main():
             model.core.active[8:]=[False]*4;arm['AG_backbone_relations_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.core.active[8:]=[True]*4
             arm['AG_backbone_prediction_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
             assert arm['AG_backbone_prediction_RMS']['fit']>1e-6
-        checkpoint=a.out/(label+'.pt');torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),graph_sha256=receipt['graph_sha256'],steps=1),checkpoint)
+        checkpoint=a.out/(label+('_full' if a.epochs else '')+'.pt');torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),graph_sha256=receipt['graph_sha256'],steps=arm['training_updates'],epoch=a.epochs,config=cfg),checkpoint)
         arm['checkpoint_sha256']=sha(checkpoint);arm['seconds']=time.perf_counter()-arm_start;write();print('ARM_COMPLETE',label,json.dumps(arm['after']),flush=True)
         del model,opt,original;gc.collect();torch.cuda.empty_cache()
-    np.savez_compressed(a.out/'per_perturbation_scores.npz',**score_arrays)
+    np.savez_compressed(a.out/('full_per_perturbation_scores.npz' if a.epochs else 'per_perturbation_scores.npz'),**score_arrays)
     result.update(status='complete',seconds=time.perf_counter()-started,max_cuda_allocated_bytes=torch.cuda.max_memory_allocated());write()
     print('COMPLETE',result['seconds'],flush=True)
 

@@ -148,8 +148,10 @@ def main():
         cache[key]=out;return out
     eclip,eclip_receipt=eclip_targets(a.sources,catalog,resolve)
     write_jsonl(a.out/'eclip_target_witnesses.jsonl.gz',eclip)
+    print('ECLIP_COMPILED',json.dumps(eclip_receipt),flush=True)
     camnodes,camedges,camreceipt=gocam_records(a.sources/'pathway_like_go_cams.ttl.tar.gz',uniprot)
     write_jsonl(a.out/'gocam_witnesses.jsonl.gz',camedges)
+    print('GOCAM_COMPILED',json.dumps(camreceipt),flush=True)
     stress=[('mitochondrial_dysfunction',None),('OMA1_active','OMA1'),('DELE1_cytosolic_cleaved','DELE1'),
             ('HRI_active','EIF2AK1'),('eIF2alpha_phosphorylated','EIF2S1'),('ATF4_translation','ATF4'),
             ('ribosome_collision',None),('ZAKalpha_active','MAP3K20'),('GCN2_active','EIF2AK4')]
@@ -157,7 +159,7 @@ def main():
     ids=list(z['hgnc_ids'])+extra_genes+list(proc['process_ids'])+[r['id'] for r in camnodes]+['STRESS:'+s for s,_ in stress]
     assert len(ids)==len(set(ids));axis={s:i for i,s in enumerate(ids)};n=len(ids)
     for h in z['hgnc_ids']:
-        assert str(h).startswith('COMPLEX:') or str(h) in canonical, h
+        assert str(h).startswith(('COMPLEX:','UNMAPPED:ENSG')) or str(h) in canonical, h
     pindex=np.array([axis[s] for s in proc['process_ids']]);gindex=np.array([axis[s] for s in z['hgnc_ids']])
     output_hgnc=z['hgnc_ids'][z['output_nodes']];outaxis={h:i for i,h in enumerate(output_hgnc)}
     edges=defaultdict(dict);terminal=defaultdict(dict);witnesses=[]
@@ -273,6 +275,8 @@ def main():
     receipt=dict(schema='rico.mechanism_graph.v1',graph_sha256=sha(a.out/'mechanism_graph.npz'),depth=depth,
         canonical_catalog_sha256=sha(assets/'process_v1/gene_catalog_extended.json'),process_graph_sha256=sha(process_path),
         signaling_AG_graph_sha256=sha(activity_path),sources_receipt_sha256=sha(a.sources/'source_receipt.json'),
+        inherited_unresolved_axis_ids=[str(h) for h in z['hgnc_ids'] if str(h).startswith('UNMAPPED:')],
+        unresolved_policy='Preserve pinned expression-axis placeholders; no alias mapping or new external joins.',
         states=n,edges={k:len(v) for k,v in edges.items()},outputs={k:len(v) for k,v in terminal.items()},
         eclip=eclip_receipt,gocam=camreceipt,coverage_by_output=coverage,
         coverage={split:int(has[proc['splits']==split].sum()) for split in ('fit','tune','hold')},
