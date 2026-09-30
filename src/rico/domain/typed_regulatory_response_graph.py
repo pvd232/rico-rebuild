@@ -13,6 +13,7 @@ from torch import nn
 
 from rico.domain.joint_response_graph import JointLayer, RelationAttention, named_seed
 from rico.domain.regulatory_response_graph import RELATIONS, RegulatoryResponseCore
+from rico.domain.ag_context_route import apply_gene_route
 
 
 def encoder(inputs, outputs):
@@ -146,6 +147,7 @@ class TypedRegulatoryLayer(JointLayer):
         blend = torch.where(gene_target[:, None], self.mix_logit.sigmoid(), self.region_mix_logit.sigmoid())
         blend = blend * present.any(1, keepdim=True)
         output = (1 - blend) * self_state + blend * contributions.sum(1)
+        output = apply_gene_route(self,target,message,present,established,regulatory,share,output,gene_target)
         return output, dict(message=message, relation_weight=weights, contribution=contributions,
             relation_logits=logits, present=present, regulatory_share=share, output=output, attention=attention)
 

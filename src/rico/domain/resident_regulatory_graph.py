@@ -14,6 +14,7 @@ from torch.utils.checkpoint import checkpoint
 from rico.domain.joint_response_graph import incoming_softmax
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes, RELATIONS
 from rico.domain.typed_regulatory_response_graph import TypedRegulatoryResponseCore, masked_softmax
+from rico.domain.ag_context_route import apply_gene_route
 
 
 def packed_edges(edges, source_count, target_count):
@@ -175,7 +176,8 @@ def vectorized_layer(layer, source, target, edge, gates, eta, gene_target, activ
     self_state = torch.where(gene_target[:, None], layer.self_projection(target), layer.region_self_projection(target))
     blend = torch.where(gene_target[:, None], layer.mix_logit.sigmoid(), layer.region_mix_logit.sigmoid())
     blend = blend * present.any(1, keepdim=True)
-    return (1 - blend) * self_state + blend * (weights[..., None] * message).sum(1)
+    output=(1 - blend) * self_state + blend * (weights[..., None] * message).sum(1)
+    return apply_gene_route(layer,target,message,present,established,regulatory,share,output,gene_target)
 
 
 class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
