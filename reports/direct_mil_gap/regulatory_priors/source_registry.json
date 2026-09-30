@@ -1679,14 +1679,14 @@
     }
   ],
   "latest_decoder_followup": {
-    "status": "signed_activity_joint_check_complete_predictive_gain_unestablished",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153",
-    "code_revision": "688ee20ed3ebe42d6cfa5eab2ec74ca8860610a0",
-    "report": "signed_activity_v1/RESULTS.md",
-    "receipt": "signed_activity_v1/github_receipt.json",
-    "updates_per_arm": 4,
-    "seconds": 70.96957871498307,
-    "interpretation": "Bounded signed calibration learns from FIT jointly with the AG backbone. Real activity influence grows 15.2x to 0.518% of FIT response RMS. Correct targets beat shuffled targets by 0.000052 TUNE / 0.000013 HOLD, but lose 0.000008 HOLD to activity-disabled control. Control continuation itself loses 0.000209 HOLD. No full training or established predictive gain.",
+    "status": "baseline_replayed_full_model_recovery_not_achieved",
+    "audit_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755547115",
+    "optimizer_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755832631",
+    "prediction_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36756257731",
+    "code_revision": "9c928b3e2377c4d81827061ae36ce75914189ee4",
+    "report": "baseline_recovery_v1/RESULTS.md",
+    "receipt": "baseline_recovery_v1/github_receipt.json",
+    "interpretation": "Baseline replays at HOLD 0.618852720. Existing AG routes hurt before continuation. Resetting Adam worsens recovery; clean direct expression finishing improves FIT while reducing HOLD to 0.618119943. Neither harmful continuation nor initial AG-route harm is fixed. No full run.",
     "prior_assets_changed": false,
     "external_response_supervision_added": false
   },
@@ -1735,6 +1735,18 @@
       "training_updates": 0,
       "seconds": 57.81121968801017,
       "interpretation": "Actual expression loss asks dominant harmful channels to shrink on clean FIT and under training augmentation. Distal AG reversal fails; weaker positive strength removes most of its penalty but retains no tested HOLD benefit. Weak reversed RNA-process input yields tiny FIT/TUNE/HOLD improvements; matched shuffling removes those gains. Raw normalization rule and actual optimizer updates remain untested causally.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "signed_activity_joint_check_complete_predictive_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153",
+      "code_revision": "688ee20ed3ebe42d6cfa5eab2ec74ca8860610a0",
+      "report": "signed_activity_v1/RESULTS.md",
+      "receipt": "signed_activity_v1/github_receipt.json",
+      "updates_per_arm": 4,
+      "seconds": 70.96957871498307,
+      "interpretation": "Bounded signed calibration learns from FIT jointly with the AG backbone. Real activity influence grows 15.2x to 0.518% of FIT response RMS. Correct targets beat shuffled targets by 0.000052 TUNE / 0.000013 HOLD, but lose 0.000008 HOLD to activity-disabled control. Control continuation itself loses 0.000209 HOLD. No full training or established predictive gain.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
     }
