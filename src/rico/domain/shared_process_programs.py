@@ -15,6 +15,9 @@ class ProcessPrograms(nn.Module):
     def __init__(self, base, graph, rank, node_table=None):
         super().__init__()
         self.base=base;self.enabled=True;self.program_enabled=True;self.shuffled=False
+        # Execution is explicit; batching is promoted only after measured parity
+        # and throughput. These diagnostic controls do not change checkpoint keys.
+        self.execution='separate';self.program_depth=None;self.output_mask=None
         self.outputs=(*base.outputs,'learned_process_program')
         self.n_genes=base.n_genes
         nodes=np.flatnonzero(np.isin(graph['state_ids'],graph.get('process_ids',[])) | (graph['process_group']>=0))
@@ -35,25 +38,38 @@ class ProcessPrograms(nn.Module):
 
     def activities(self,queries):
         b=self.base
-        effects=torch.cat((-b.seed_logits[:2].sigmoid(),b.seed_logits[2:3].sigmoid(),b.seed_logits[3:].tanh()))
-        values=b.seed_value_table[queries]*effects[b.seed_role_table[queries]]
-        # Explicit process membership seeds only; gene KO and its terminal
-        # routes remain in base. The null changes only these membership seeds.
-        seed=values.new_zeros((len(queries),b.n_states)).scatter_add(1,self.program_seed_nodes[queries],values)
-        state=b.states(queries,seed=seed).index_select(1,self.process_nodes)
-        pooled=state.new_zeros((len(queries),len(self.pool_count))).index_add(1,self.pool_index,state)/self.pool_count
+        seed=b.process_seed(queries,self.program_seed_nodes)
+        return self.pool_states(b.states(queries,seed=seed,depth=self.program_depth))
+
+    def pool_states(self,state):
+        state=state.index_select(1,self.process_nodes)
+        pooled=state.new_zeros((len(state),len(self.pool_count))).index_add(1,self.pool_index,state)/self.pool_count
         return F.normalize(pooled,dim=1,eps=1e-8)
 
     def field(self,queries):
-        raw=(self.activities(queries)@self.U)@self.V.T
+        return self.field_from_activities(self.activities(queries))
+
+    def field_from_activities(self,activity):
+        raw=(activity@self.U)@self.V.T
         rms=raw.square().mean(1,keepdim=True).clamp_min(1e-20).sqrt()
         return raw/torch.maximum(rms,self.field_scale)
 
     def forward(self,queries):
         if not self.enabled:return self.field_scale.new_zeros((len(queries),self.n_genes,len(self.outputs)))
-        old=self.base(queries)
-        field=self.field(queries) if self.program_enabled else old.new_zeros(old.shape[:2])
-        return torch.cat((old,field[...,None]),-1)
+        b=self.base
+        if self.execution=='batched' and b.enabled and self.program_enabled and self.program_depth in (None,b.depth):
+            # Distinct seed configurations share parameters, not states. Stack
+            # the independent query batches; nonlinear propagation is unchanged.
+            seed=torch.cat((b.seed(queries),b.process_seed(queries,self.program_seed_nodes)))
+            state=b.states(torch.cat((queries,queries)),seed=seed)
+            old=b.bound_outputs(b.outputs_from_states(state[:len(queries)]))
+            if b.shuffled:old=old[:,b.null_output_permutation]
+            field=self.field_from_activities(self.pool_states(state[len(queries):]))
+        else:
+            old=b(queries)
+            field=self.field(queries) if self.program_enabled else old.new_zeros(old.shape[:2])
+        value=torch.cat((old,field[...,None]),-1)
+        return value if self.output_mask is None else value*self.output_mask
 
     @torch.no_grad()
     def constrain(self):

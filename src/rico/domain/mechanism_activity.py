@@ -85,11 +85,16 @@ class MechanismActivity(nn.Module):
     def coefficients(self):
         return torch.where(self.relation_sign!=0,.5*self.relation_sign*self.relation_logits.sigmoid(),.5*self.relation_logits.tanh())
 
+    def process_seed(self,queries,node_table=None):
+        """Canonical typed membership seed, optionally with controlled assignments."""
+        effects=torch.cat((-self.seed_logits[:2].sigmoid(),self.seed_logits[2:3].sigmoid(),self.seed_logits[3:].tanh()))
+        values=self.seed_value_table[queries]*effects[self.seed_role_table[queries]]
+        nodes=self.seed_node_table if node_table is None else node_table
+        return values.new_zeros((len(queries),self.n_states)).scatter_add(1,nodes[queries],values)
+
     def seed(self,queries):
         if self.execution=='fused':
-            effects=torch.cat((-self.seed_logits[:2].sigmoid(),self.seed_logits[2:3].sigmoid(),self.seed_logits[3:].tanh()))
-            values=self.seed_value_table[queries]*effects[self.seed_role_table[queries]]
-            seed=values.new_zeros((len(queries),self.n_states)).scatter_add(1,self.seed_node_table[queries],values)
+            seed=self.process_seed(queries)
             return seed.scatter_add(1,self.query_nodes[queries,None],-torch.ones((len(queries),1),device=queries.device))
         onehot=torch.zeros((self.n_queries,len(queries)),device=queries.device)
         onehot[queries,torch.arange(len(queries),device=queries.device)]=1.
@@ -129,13 +134,17 @@ class MechanismActivity(nn.Module):
 
     def raw_outputs(self,queries,*,disabled_relations=(),depth=None):
         state=self.states(queries,disabled_relations=disabled_relations,depth=depth)
+        return self.outputs_from_states(state)
+
+    def outputs_from_states(self,state):
+        """Apply the unchanged terminal map to explicitly supplied activity states."""
         signs=self.output_sign[:,None]
         gain=torch.where(signs!=0,signs*self.output_logits.sigmoid(),self.output_logits.tanh())
         source_gain=self.source_gains()
         if self.execution=='fused':
             joined=torch.cat((state,state*source_gain),1)
             value=torch.sparse.mm(self.terminal_packed,joined.T).T
-            return value.reshape(len(queries),self.n_genes,len(self.outputs))*gain.T
+            return value.reshape(len(state),self.n_genes,len(self.outputs))*gain.T
         return torch.stack([torch.sparse.mm(getattr(self,f'terminal_{i}'),(state*source_gain if 'unknown' in name else state).T).T*gain[i]
                             for i,name in enumerate(self.outputs)],-1)
 
