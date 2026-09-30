@@ -2,6 +2,11 @@ name: Direct MIL regulatory region graph
 on:
   workflow_dispatch:
     inputs:
+      study:
+        description: Standard regulatory run or matched gain-diagnostic study
+        type: choice
+        options: [standard, gain_study]
+        default: standard
       execution:
         description: Resident CUDA implementation or historical reference
         type: choice
@@ -33,7 +38,11 @@ concurrency:
   group: direct-mil-crossfit-rico-l4
   cancel-in-progress: false
 jobs:
+  gain-study:
+    if: inputs.study == 'gain_study'
+    uses: ./.github/workflows/direct-mil-regulatory-gain-study.yml
   pilot:
+    if: inputs.study != 'gain_study'
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 35
     defaults:

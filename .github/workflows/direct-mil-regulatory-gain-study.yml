@@ -1,0 +1,47 @@
+name: Direct MIL regulatory gain study
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_gain_study/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Check projection, derivatives and resident execution
+        run: |
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_regulatory_gain_control.py tests/test_resident_regulatory_graph.py
+          /home/machina/rico/.venv/bin/python -u tools/train_regulatory_gain_study.py --out "$OUT" --preflight-only
+      - name: Run matched pair and the prespecified conditional evidence control
+        run: |
+          /home/machina/rico/.venv/bin/python -u tools/train_regulatory_gain_study.py --out "$OUT" --allow-conditional-shuffle | tee "$OUT/training.log"
+      - name: Archive reproducible code and outputs
+        run: |
+          mkdir -p "$OUT/code"
+          cp tools/train_regulatory_gain_study.py tools/probe_cis_source_paths.py tools/probe_regulatory_checkpoint_reliance.py tools/probe_cis_content_mixing.py "$OUT/code/"
+          cp src/rico/domain/regulatory_gain_control.py src/rico/domain/typed_regulatory_response_graph.py src/rico/domain/resident_regulatory_graph.py "$OUT/code/"
+          cp .github/workflows/direct-mil-regulatory-gain-study.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-gain-study-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/preflight/*.json
+            ${{ env.OUT }}/*/s123460/*.json
+          if-no-files-found: warn
