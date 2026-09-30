@@ -48,6 +48,9 @@ def main():
     for name in ('run', 'graph-run', 'regulatory-assets', 'out'):
         ap.add_argument('--' + name, type=Path, required=True)
     ap.add_argument('--pair', choices=('direct', 'propagated'), required=True)
+    ap.add_argument('--resume-pair', action='store_true')
+    ap.add_argument('--parent-revision')
+    ap.add_argument('--parent-run-id')
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
@@ -66,8 +69,8 @@ def main():
         common = torch.load(common_path, map_location='cpu', weights_only=True)
         assert common['training_updates'] == 0
         assert common['input_manifest_sha256'] == manifest_hash
-        assert common['revision'] == os.environ['GITHUB_SHA']
-        assert common['run_id'] == os.environ['GITHUB_RUN_ID']
+        assert common['revision'] == (a.parent_revision if a.resume_pair else os.environ['GITHUB_SHA'])
+        assert common['run_id'] == (a.parent_run_id if a.resume_pair else os.environ['GITHUB_RUN_ID'])
     else:
         assert a.pair == 'direct'
         m, _, initial = initialize(env, monitor, 'real')
@@ -99,6 +102,15 @@ def main():
             selection='Rank, gains, budget and endpoint fixed before scores. TUNE/HOLD do not select a model. One-pass screen; HOLD is development evidence.'),
         arms={})
     path = a.out/(a.pair+'.json')
+    if a.resume_pair:
+        previous=json.loads(path.read_text())
+        assert previous['status']=='running'
+        assert previous['revision']==a.parent_revision and previous['run_id']==a.parent_run_id
+        for key in ('manifest_sha256','zero_update_initialization_sha256','program_basis_sha256'):
+            assert previous[key]==result[key],key
+        result=previous
+        result['completion_run']=dict(revision=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],
+            scope='Reuse completed arm by verified checkpoint replay; train only the unfinished arm from the same zero-update initialization. No additional updates to completed arms.')
     scores = {}; arrays = {}
     for assignment in ('real', 'rewired'):
         label = a.pair+'_'+assignment
@@ -112,9 +124,25 @@ def main():
         model.activity = ProcessPrograms(model.activity, graph, RANK, null if assignment == 'rewired' else None)
         model.activity.base.enabled = False
         model.activity.program_depth = 0 if a.pair == 'direct' else 12
+        if a.resume_pair and label in result['arms'] and result['arms'][label].get('checkpoint_replay_verified'):
+            checkpoint=a.out/(label+'.pt');arm=result['arms'][label]
+            assert sha(checkpoint)==arm['checkpoint_sha256']
+            saved=torch.load(checkpoint,map_location='cuda',weights_only=True)
+            assert saved['initial_sha256']==result['zero_update_initialization_sha256']
+            assert saved['manifest_sha256']==manifest_hash
+            model.load_state_dict(saved['state_dict'],strict=True)
+            replay,after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            assert max(abs(replay[k]-arm['after'][k]) for k in replay)<3e-7
+            for s in truth:
+                scores[label+'_'+s]=after[s]['pd'].detach().clone()
+                arrays[label+'_'+s]=after[s]['pd'].cpu().numpy()
+            print('FRESH_DEPTH_REUSED',label,json.dumps(replay),flush=True)
+            del model,after,null,saved
+            gc.collect();torch.cuda.empty_cache()
+            continue
         with torch.no_grad():
             model.shared_decoder.activity_gain[:-1].zero_()
-        arm = result['arms'][label] = dict(initialization=initial,
+        arm = result['arms'][label] = dict(initialization=initial,training_revision=os.environ['GITHUB_SHA'],
             base_common_sha256=initial['common_core_sha256'],
             parameter_count=sum(p.numel() for p in model.parameters()),
             U_shape=list(model.activity.U.shape), V_shape=list(model.activity.V.shape),
@@ -227,6 +255,7 @@ def main():
         ix = torch.randint(len(d), (2000,len(d)), device='cuda', generator=torch.Generator(device='cuda').manual_seed(77812))
         result['real_minus_rewired'][s] = dict(mean=float(d.mean()), conditional_CI95=torch.quantile(d[ix].mean(1), d.new_tensor([.025,.975])).cpu().tolist())
     result.update(status='complete', seconds=time.perf_counter()-started)
+    if a.resume_pair:result['seconds_scope']='Completion invocation only; original interrupted pair has a separate ninety-second wall budget.'
     np.savez_compressed(a.out/(a.pair+'_scores.npz'), **arrays)
     write(path, result); print('FRESH_DEPTH_RESULT', json.dumps(result), flush=True)
 

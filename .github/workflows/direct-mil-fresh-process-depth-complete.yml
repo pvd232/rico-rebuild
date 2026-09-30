@@ -1,0 +1,47 @@
+name: Complete interrupted fresh process control
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-fresh-process-depth-complete.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_process_depth/36786631837-1
+jobs:
+  complete:
+    if: github.event.head_commit.message == 'Complete missing propagated process control'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Resume only unfinished control from zero-update initialization
+        shell: bash
+        run: |
+          set -o pipefail
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/compare_fresh_process_depth.py \
+            --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --pair propagated --out "$OUT" --resume-pair \
+            --parent-revision 83f627f16526814fee3b0df63422cb4170fc5f23 \
+            --parent-run-id 36786631837 2>&1 | tee "$OUT/completion.log"
+      - name: Verify pairing and consolidate results
+        run: /home/machina/rico/.venv/bin/python -u tools/finalize_fresh_process_depth.py --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-process-depth-completed-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

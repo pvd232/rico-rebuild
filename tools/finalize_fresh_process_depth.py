@@ -33,6 +33,8 @@ def main():
         program_basis_sha256=direct['program_basis_sha256'],rewired_seed_sha256=direct['rewired_seed_sha256'],
         all_pairing_checks_passed=True,arms=arms,comparisons={},
         pair_seconds=dict(direct=direct['seconds'],propagated=prop['seconds']),
+        completion_run=prop.get('completion_run'),
+        runtime_note=prop.get('seconds_scope','Uninterrupted pair invocation durations.'),
         interpretation='One full FIT pass from fresh predictor initialization with pre-existing upstream FIT inputs. These endpoints test early learning, not convergence. Existing process grouping includes graph refinement; depth zero is not raw independent biological membership. Conditional intervals do not quantify across-seed uncertainty.')
     for left,right in (('direct_real','direct_rewired'),('propagated_real','propagated_rewired'),('propagated_real','direct_real'),('propagated_rewired','direct_rewired')):
         out['comparisons'][left+'__minus__'+right]={s:paired(values[left+'_'+s],values[right+'_'+s]) for s in ('tune','hold')}
