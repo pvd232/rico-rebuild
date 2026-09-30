@@ -15,13 +15,13 @@ from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 
 
-def load_environment(a):
+def load_environment(a, training_file='full_training.json'):
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.mha.set_fastpath_enabled(False)
     j.stage.d.PRESERVE_QUERY_CORE=True
     j.c.base.seed_all(123460)
-    training=json.loads((a.run/'full_training.json').read_text())
+    training=json.loads((a.run/training_file).read_text())
     graph=dict(np.load(a.graph_run/'mechanism_graph.npz',allow_pickle=False))
     assert sha(a.graph_run/'mechanism_graph.npz')==training['graph_sha256']
     ctx,_,fit,ep,keys,shift,_=j.context(j.ASSETS)
@@ -44,9 +44,9 @@ def load_environment(a):
     return training,graph,ctx,fit,ep,keys,shift,truth,offsets
 
 
-def load_model(a,env,label='real'):
+def load_model(a,env,label='real',checkpoint_suffix='_full'):
     training,graph,ctx,fit,ep,*_=env
-    path=a.run/(label+'_full.pt')
+    path=a.run/(label+checkpoint_suffix+'.pt')
     assert sha(path)==training['arms'][label]['checkpoint_sha256']
     saved=torch.load(path,map_location='cuda',weights_only=True)
     model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
