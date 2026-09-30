@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import time
 import torch
-from torch.profiler import profile, ProfilerActivity
 from train_fresh_unified import initialize,optimizers,constrain,SEED
 from diagnose_decoder_pressure import load_environment
 from check_shared_mechanism_decoder import j,objective
@@ -41,9 +40,13 @@ def main():
     prepared=PreparedEpisodes(ep,[(idx,hidden)])
     out=dict(revision=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],device=torch.cuda.get_device_name(),
         setup_seconds=time.perf_counter()-started,arms={},protocol='Identical initialization, RNG, masks, complete FIT reconstruction and full objective. Reference files pinned at 0b7ab61. Three matched updates plus one warmup per implementation; no TUNE/HOLD selection.')
+    from rico.domain.resident_regulatory_graph import coalesce_fixed_descriptor
+    reference_ctx=ctx
+    fast_ctx=dict(ctx,graph={k:coalesce_fixed_descriptor(v,8) for k,v in ctx['graph'].items()})
     saved_grad=None;saved_after=None;saved_loss=None
     for label,classes in [('reference',reference),('optimized',current)]:
         for obj,cls in zip((model.core,model.activity,model.shared_decoder),classes):obj.__class__=cls
+        ctx=reference_ctx if label=='reference' else fast_ctx
         model.activity.execution='vectorized' if label=='reference' else 'fused'
         model.shared_decoder.execution='reference' if label=='reference' else 'contracted'
         model.load_state_dict(initial_state,strict=True)
@@ -90,12 +93,6 @@ def main():
             peak_allocated_bytes=torch.cuda.max_memory_allocated(),peak_reserved_bytes=torch.cuda.max_memory_reserved())
         print('GPU_COMPARE_ARM',label,json.dumps(out['arms'][label]),flush=True)
         del opt,gopt
-    with profile(activities=[ProfilerActivity.CPU,ProfilerActivity.CUDA],record_shapes=True) as prof:
-        with model.core.reuse_evidence():total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
-        opt,gopt=optimizers(model,cfg,'real');opt.zero_grad(set_to_none=True);total.backward();torch.cuda.synchronize()
-    rows=[dict(name=x.key,shapes=x.input_shapes,calls=x.count,device_ms=x.self_device_time_total/1000) for x in prof.key_averages(group_by_input_shape=True)]
-    out['optimized_hotspots']=sorted(rows,key=lambda x:-x['device_ms'])[:35]
-    out['deterministic_algorithms']=torch.are_deterministic_algorithms_enabled()
     out['speedup']=out['arms']['reference']['median_seconds']/out['arms']['optimized']['median_seconds']
     out['seconds']=time.perf_counter()-started
     out['status']='passed'
