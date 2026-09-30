@@ -1,6 +1,6 @@
 # Shared mechanistic expression decoder
 
-Status: implementation complete; GitHub Actions integration pending.
+Status: the 62.75-second GPU integration check passed; full matched comparison pending.
 
 The previous model changed predictions by only about 0.03% RMS when its new
 mechanism input was removed. Its final HOLD score was essentially unchanged.
@@ -60,3 +60,31 @@ Code: `src/rico/domain/shared_mechanism_decoder.py`.
 Runner: `tools/check_shared_mechanism_decoder.py`.
 Actions entry points: `shared_decoder_check`, `shared_decoder_full` in
 `direct-mil-regulatory-graph.yml`.
+
+## Integration result
+
+[Actions run](https://github.com/pvd232/rico-rebuild/actions/runs/36731027928),
+[raw integration record](shared_decoder_v1/integration.json), and
+[checkpoint hashes](shared_decoder_v1/github_receipt.json).
+
+The mechanism remains substantial after three matched updates: disabling it
+changes FIT predictions by 26.96% of the fixed calibration expression RMS.
+The expression loss directly reaches relation logits (gradient norm 0.00217),
+process-source logits (0.000415), and terminal effects (0.000690). All three
+parameter groups actually move. Peak allocated CUDA memory is 11.41 GB; no
+gradient was clipped and all checkpoint replays match. Initial parameters and
+FIT/hiding streams match exactly across arms.
+
+There is a concrete concern: the flexible decoder itself starts overfitting
+quickly. The disabled-input control improves FIT from 0.42265 to 0.43083 while
+TUNE drops from 0.66199 to 0.63822 and HOLD from 0.61868 to 0.59659. The real
+arm recovers some of its deliberate initial disturbance (FIT 0.38457 to
+0.41593, TUNE 0.60411 to 0.63285, HOLD 0.56712 to 0.59200). The shuffled
+arm reaches 0.63186 TUNE and 0.59185 HOLD. These three-update differences do
+not establish convergence or useful biology. Disabling the real arm's activity
+raises TUNE to 0.65184 and HOLD to 0.60868 at this early checkpoint.
+
+The predefined FIT-only functional gate passes. The fixed full comparison is
+needed to determine whether the initial deterioration recovers and whether
+real evidence outperforms the matched null after training. No predictive
+success is claimed from this integration check.

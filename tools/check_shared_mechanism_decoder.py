@@ -159,6 +159,8 @@ def main():
             row['decoder_geometry']=model.shared_decoder.geometry()
             assert max(row['decoder_geometry'][k] for k in ('input_spectral','output_spectral'))<=1.50001
             history.append(row);arm['history']=history;write();print('EPOCH',label,json.dumps(row),flush=True)
+            if a.full:
+                print(f'::notice title=Shared decoder {label} epoch {epoch}::'+json.dumps(dict(scores=row['scores'],max_gradient_norm=row['max_gradient_norm'],seconds=row['seconds'])),flush=True)
         arm['after'],after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         arm['parameter_update_norms']={prefix:float(torch.stack([(v.detach()-before[n]).square().sum() for n,v in model.named_parameters() if n.startswith(prefix)]).sum().sqrt()) for prefix in ('core.','activity.','shared_decoder.')}
         assert arm['parameter_update_norms']['core.']>0 and arm['parameter_update_norms']['shared_decoder.']>0
