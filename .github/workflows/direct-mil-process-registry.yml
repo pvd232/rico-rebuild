@@ -1,0 +1,35 @@
+name: Finalize process evidence source registry
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-process-registry.yml, tools/finalize_process_evidence_registry.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_registry/${{ github.run_id }}-1
+jobs:
+  registry:
+    if: github.event.head_commit.message == 'Finalize component source registry and lineage'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Complete source index without model evaluation or training
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          timeout 20s /home/machina/rico/.venv/bin/python -u tools/finalize_process_evidence_registry.py \
+            --audit /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_cleanup/36783845845-1 \
+            --out "$OUT" 2>&1 | tee "$OUT/registry.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: process-evidence-registry-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

@@ -57,7 +57,8 @@ def graph_audit(graph,ep,a):
         for row in records:
             key=(row['source'],row['target'],row['relation'],row['component']=='terminal')
             row['witness_records']=witnesses.get(key,0) if row['component']!='heterogeneous' else None
-            row['asset']='regulatory_features.npz + relations.pt' if row['component']=='heterogeneous' else 'mechanism_graph.npz'
+            row['asset']=('interaction_graph.pt' if row['relation']=='interaction' else
+                          ('relations.pt' if row['relation'] in RELATIONS[:8] else 'regulatory_features.npz')) if row['component']=='heterogeneous' else 'mechanism_graph.npz'
             handle.write(json.dumps(row)+'\n')
     seeds=np.stack((graph['seed_query'],graph['seed_node'],graph['seed_role']),1)
     return dict(tables=summaries,seed_rows=len(seeds),unique_typed_seeds=len(np.unique(seeds,axis=0)),
