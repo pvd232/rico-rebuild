@@ -64,6 +64,7 @@ def main():
     p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true')
     p.add_argument('--preserve-factor-gains',action='store_true')
     p.add_argument('--signed-activity',action='store_true')
+    p.add_argument('--reset-backbone-moments',action='store_true')
     p.add_argument('--integration-steps',type=int,default=3)
     p.add_argument('--probe-epochs',type=int,choices=(1,2,3,4),default=0)
     a=p.parse_args()
@@ -111,6 +112,8 @@ def main():
             channel_parameterization='Each free activity-column norm is replaced by a unit direction and signed gain, with total gain L1 <=1; same mixed hidden units, fixed inherited linear response map',
             learning_rate='Backbone .0003 with inherited moments; new directions/activity/output .001; new signed gains .05; all jointly optimized',
             bounds='Effective input/output spectral <=1.5; factor gains fixed at one; per-query activity prediction RMS <=25% of fixed FIT response RMS while channel RMS <=1')
+    if a.reset_backbone_moments:
+        result['protocol']['optimizer_intervention']='Clear inherited Adam moments and step counters; retain all weights, groups, rates, objective and matched data streams'
     write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
     initial_decoder=None;calibration=None;per_scores={}
     for label in ('decoder_control','real','target_shuffled'):
@@ -139,6 +142,8 @@ def main():
         new_parameters=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters() if n!='activity_gain']
         opt.add_param_group(dict(params=new_parameters,lr=.001,multiplier=1.,weight_decay=0.))
         if a.signed_activity:opt.add_param_group(dict(params=[model.shared_decoder.activity_gain],lr=.05,multiplier=1.,weight_decay=0.))
+        inherited_optimizer=copy.deepcopy(opt.state_dict()) if a.reset_backbone_moments and label=='real' else None
+        if a.reset_backbone_moments:opt.state.clear()
         actual=[id(p) for g in opt.param_groups for p in g['params'] if p.requires_grad]
         assert len(actual)==len(set(actual)) and set(actual)=={id(p) for p in model.parameters() if p.requires_grad}
         assert all(v.is_cuda for v in model.parameters()) and all(v.is_cuda for v in model.activity.buffers())
@@ -166,6 +171,11 @@ def main():
                 hidden=j.r.hide_for(ep,idx,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
                 stream.update(hidden.cpu().numpy().tobytes())
                 total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
+                term_gradients=None
+                if inherited_optimizer is not None and epoch==1 and step==0:
+                    parameters=[v for v in model.parameters() if v.requires_grad]
+                    term_gradients={name:torch.autograd.grad(value,parameters,retain_graph=True,allow_unused=True)
+                                    for name,value in parts.items()}
                 if label!='decoder_control' and step==0 and epoch in (1,8,16,epochs):
                     named=[(n,v) for n,v in model.named_parameters() if n.startswith(('activity.','shared_decoder.'))]
                     gradients=torch.autograd.grad(parts['gene_correlation'],[v for n,v in named],retain_graph=True,allow_unused=True)
@@ -177,7 +187,24 @@ def main():
                         arm.setdefault('signed_gain_loss_gradients',{})[str(epoch)]=g.detach().cpu().tolist()
                 opt.zero_grad(set_to_none=True);total.backward()
                 norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);norms.append(float(norm))
+                if term_gradients is not None:before_step=copy.deepcopy(model.state_dict())
                 opt.step();model.core.constrain();project_spectral_ball_(evidence_maps(model.core),1.);model.shared_decoder.constrain()
+                if term_gradients is not None:
+                    named=[(n,v) for n,v in model.named_parameters() if v.requires_grad]
+                    def directional_change():
+                        delta=[v.detach()-before_step[n] for n,v in named]
+                        return dict(parameter_update_norm=float(sum(d.square().sum() for d in delta).sqrt()),
+                            weighted_loss_first_order_change={name:float(sum((g*d).sum() for g,d in zip(gs,delta) if g is not None))
+                                                             for name,gs in term_gradients.items()})
+                    pressure=dict(fresh_Adam=directional_change(),interpretation='Gradient dot actual constrained update on the identical FIT minibatch; negative means locally decreases that weighted loss')
+                    after_step=copy.deepcopy(model.state_dict());after_optimizer=copy.deepcopy(opt.state_dict())
+                    model.load_state_dict(before_step,strict=True);opt.load_state_dict(inherited_optimizer)
+                    opt.step();model.core.constrain();project_spectral_ball_(evidence_maps(model.core),1.);model.shared_decoder.constrain()
+                    pressure['inherited_Adam']=directional_change()
+                    model.load_state_dict(after_step,strict=True);opt.load_state_dict(after_optimizer)
+                    arm['matched_optimizer_pressure']=pressure
+                    del term_gradients,before_step,after_step,after_optimizer,inherited_optimizer
+                    inherited_optimizer=None
                 if a.signed_activity:arm.setdefault('gain_updates',[]).append(dict(epoch=epoch,step=step+1,gains=model.shared_decoder.activity_gain.detach().cpu().tolist()))
                 for name,value in parts.items():losses[name]=losses.get(name,0.)+len(idx)*float(value.detach())
                 count+=len(idx);del total,parts
