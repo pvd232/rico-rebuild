@@ -140,6 +140,7 @@ def main():
     for label,state in [('initial',initial['state_dict']),('real_final',checkpoints['real']['state_dict']),
                         ('shuffled_final',checkpoints['target_shuffled']['state_dict'])]:
         raw,bounded,info=activity_snapshot(graph,state)
+        assert np.isfinite(raw).all() and np.isfinite(bounded).all()
         arrays[label+'_raw_channel_rms']=raw
         arrays[label+'_bounded_channel_rms']=bounded
         audit['activity'][label]=dict(parameters=info,by_split={})
@@ -149,6 +150,8 @@ def main():
             ref=np.sqrt((bounded[fit]**2).mean(1))
             ref=np.median(ref[depth[fit]>=0])
             audit['activity'][label]['by_split'][split]=dict(
+                active_FIT_median_RMS=float(ref),
+                bounded_RMS_by_structural_depth={str(d):summary(rms[depth[mask]==d]) for d in range(-1,13)},
                 bounded_RMS_all=summary(rms),
                 bounded_RMS_reachable=summary(rms[depth[mask]>=0]),
                 reachable_below_one_percent_active_FIT_median=int(((depth[mask]>=0)&(rms<.01*ref)).sum()),
