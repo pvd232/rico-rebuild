@@ -36,7 +36,7 @@ def main():
       'encode_files.json':'https://www.encodeproject.org/search/?type=File&assay_title=eCLIP&biosample_ontology.term_name=K562&file_format=bed&status=released&format=json&limit=all',
       'encode_experiments.json':'https://www.encodeproject.org/search/?type=Experiment&assay_title=eCLIP&biosample_ontology.term_name=K562&format=json&limit=all',
       'gencode.v29.annotation.gtf.gz':'https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_29/gencode.v29.annotation.gtf.gz',
-      'pathway_like_go_cams.ttl.tar.gz':'https://current.geneontology.org/products/pathway_like_go_cams.ttl.tar.gz',
+      'pathway_like_go_cams.ttl.tar.gz':'https://current.geneontology.org/products/ttl/pathway-like_go-cams.tar.gz',
     }
     # Receipts are serialized after each completed future, not concurrently.
     with ThreadPoolExecutor(max_workers=4) as pool:

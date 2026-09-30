@@ -1,0 +1,48 @@
+import numpy as np
+import torch
+
+from rico.domain.mechanism_activity import MechanismActivity,JointGeneReadout
+
+
+def toy():
+    return dict(state_ids=np.array(['g0','g1','complex','process','RNA_controller']),
+        hgnc_ids=np.array(['g0','g1']),output_genes=np.array(['rna0','rna1']),
+        query_gene_nodes=np.array([0,1]),stress_nodes=np.array([],np.int64),stress_required_gene=np.array([],np.int64),
+        seed_query=np.array([0,1]),seed_node=np.array([3,3]),seed_role=np.array([0,0]),seed_value=np.ones(2,np.float32),
+        process_group=np.array([-1,-1,-1,0,-1]),
+        relation_names=np.array(['complex_required_component','product_state_to_activity_unknown']),
+        edge_0_index=np.array([[0,1],[2,2]]),edge_0_weight=np.ones(2,np.float32),
+        edge_1_index=np.array([[3],[4]]),edge_1_weight=np.ones(1,np.float32),
+        output_relations=np.array(['RNA_process_target_unknown']),
+        output_0_index=np.array([[4],[1]]),output_0_weight=np.ones(1,np.float32))
+
+
+def test_RNA_route_direction_and_learnable_unknown_effect():
+    m=MechanismActivity(toy(),device='cpu');queries=torch.tensor([0,1])
+    y=m.raw_outputs(queries);assert y[:,1].abs().min()>0
+    assert torch.equal(y[:,0],torch.zeros_like(y[:,0]))
+    cut=m.raw_outputs(queries,disabled_relations=('product_state_to_activity_unknown',))
+    assert torch.equal(cut,torch.zeros_like(cut))
+    grads=torch.autograd.grad(y.square().sum(),[m.relation_logits,m.process_source_logits,m.output_logits])
+    assert all(g.abs().max()>0 for g in grads)
+
+
+def test_required_components_and_matched_target_null():
+    m=MechanismActivity(toy(),device='cpu');queries=torch.tensor([0,1])
+    s=m.states(queries);torch.testing.assert_close(s[0,2],s[1,2])
+    m.calibrate(queries);a=m(queries);m.shuffled=True;b=m(queries)
+    torch.testing.assert_close(a.square().sum(1),b.square().sum(1))
+    assert torch.equal(a.ne(0).any(1),b.ne(0).any(1))
+
+
+def test_shared_expression_readout_replay_and_joint_gradients():
+    readout=JointGeneReadout(2,.3,device='cpu')
+    base=torch.randn(4,7,requires_grad=True);features=torch.zeros(4,7,2)
+    torch.testing.assert_close(readout(base,features),base,rtol=1e-6,atol=3e-7)
+    features=torch.randn(4,7,2,requires_grad=True)
+    loss=readout(base,features).square().mean();loss.backward()
+    assert base.grad.abs().sum()>0 and features.grad.abs().sum()>0
+    with torch.no_grad():readout.input.weight.add_(1);readout.output.weight.add_(1)
+    readout.constrain()
+    assert float((readout.input.weight-readout.initial_input).norm())<.100001
+    assert float((readout.output.weight-readout.initial_output).norm())<.100001

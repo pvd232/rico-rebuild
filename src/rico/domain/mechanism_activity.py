@@ -1,0 +1,134 @@
+"""GPU activity dynamics with target-specific transcription and RNA outputs."""
+import math
+import numpy as np
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+
+class MechanismActivity(nn.Module):
+    def __init__(self, graph, device='cuda'):
+        super().__init__();self.depth=12;self.enabled=True;self.shuffled=False
+        self.names=tuple(map(str,graph['relation_names']));self.outputs=tuple(map(str,graph['output_relations']))
+        self.n_states=len(graph['state_ids']);self.n_queries=len(graph['hgnc_ids']);self.n_genes=len(graph['output_genes'])
+        device=torch.device(device)
+        def buf(name,value,dtype=None):self.register_buffer(name,torch.as_tensor(value,device=device,dtype=dtype),persistent=False)
+        def matrix(name,index,value,shape):
+            m=torch.sparse_coo_tensor(torch.as_tensor(index,device=device),torch.as_tensor(value,device=device),shape).coalesce().to_sparse_csr()
+            self.register_buffer(name,m,persistent=False)
+        buf('query_nodes',graph['query_gene_nodes']);buf('stress_nodes',graph['stress_nodes']);buf('stress_required',graph['stress_required_gene'])
+        buf('process_group',graph['process_group'])
+        self.process_source_logits=nn.Parameter(torch.full((int(graph['process_group'].max())+1,),math.atanh(.5),device=device))
+        for role in range(7):
+            keep=graph['seed_role']==role
+            matrix(f'seed_{role}',np.stack((graph['seed_node'][keep],graph['seed_query'][keep])),graph['seed_value'][keep],(self.n_states,self.n_queries))
+        mass=np.ones(self.n_states,np.float32)
+        for i,name in enumerate(self.names):
+            if name=='complex_required_component':continue
+            ix=graph[f'edge_{i}_index'];np.add.at(mass,ix[1],np.abs(graph[f'edge_{i}_weight']))
+        kinds=[]
+        for i,name in enumerate(self.names):
+            ix=graph[f'edge_{i}_index'];value=graph[f'edge_{i}_weight']
+            if name=='complex_required_component':buf('component_source',ix[0]);buf('component_target',ix[1]);kinds.append(0);continue
+            matrix(f'adjacency_{i}',ix[::-1].copy(),value/mass[ix[1]],(self.n_states,self.n_states))
+            kinds.append(-1 if 'negative' in name or name=='product_to_inhibitor' else (0 if 'unknown' in name else 1))
+        buf('relation_sign',kinds,torch.float32)
+        initial=torch.zeros(len(self.names),device=device)
+        for i,name in enumerate(self.names):
+            if kinds[i]==0:initial[i]=math.atanh(-.2 if 'engagement' in name else .2)
+        self.relation_logits=nn.Parameter(initial)
+        self.seed_logits=nn.Parameter(torch.zeros(7,device=device));self.seed_logits.data[3:]=math.atanh(-.1)
+        self.propagation_logit=nn.Parameter(torch.zeros((),device=device))
+        signs=[]
+        for i,name in enumerate(self.outputs):
+            ix=graph[f'output_{i}_index'];values=graph[f'output_{i}_weight']
+            mass=np.ones(self.n_genes,np.float32);np.add.at(mass,ix[1],np.abs(values))
+            matrix(f'terminal_{i}',ix[::-1].copy(),values/mass[ix[1]],(self.n_genes,self.n_states))
+            signs.append(-1 if name.endswith('_negative') else (1 if name.endswith('_positive') else 0))
+        buf('output_sign',signs,torch.float32)
+        self.output_logits=nn.Parameter(torch.full((len(self.outputs),self.n_genes),math.atanh(.2),device=device))
+        self.register_buffer('calibration',torch.ones(len(self.outputs),device=device))
+        rng=np.random.default_rng(91517);buf('null_output_permutation',rng.permutation(self.n_genes))
+
+    def coefficients(self):
+        return torch.where(self.relation_sign!=0,.5*self.relation_sign*self.relation_logits.sigmoid(),.5*self.relation_logits.tanh())
+
+    def seed(self,queries):
+        onehot=torch.zeros((self.n_queries,len(queries)),device=queries.device)
+        onehot[queries,torch.arange(len(queries),device=queries.device)]=1.
+        effects=torch.cat((-self.seed_logits[:2].sigmoid(),self.seed_logits[2:3].sigmoid(),self.seed_logits[3:].tanh()))
+        value=onehot.new_zeros((self.n_states,len(queries)))
+        for r in range(7):value=value+effects[r]*torch.sparse.mm(getattr(self,f'seed_{r}'),onehot)
+        value=value.T;value=value.scatter_add(1,self.query_nodes[queries,None],-torch.ones((len(queries),1),device=queries.device))
+        return value
+
+    def states(self,queries,*,disabled_relations=(),depth=None):
+        seed=self.seed(queries);state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
+        availability=(self.query_nodes[queries,None]!=self.stress_required[None]).to(seed.dtype)
+        source_gain=torch.where(self.process_group>=0,self.process_source_logits[self.process_group.clamp_min(0)].tanh(),torch.ones_like(self.process_group,dtype=seed.dtype))
+        for _ in range(self.depth if depth is None else depth):
+            incoming=torch.zeros_like(state)
+            for i,name in enumerate(self.names):
+                if name in disabled_relations or name=='complex_required_component':continue
+                value=state*source_gain if 'unknown' in name else state
+                incoming=incoming+coeff[i]*torch.sparse.mm(getattr(self,f'adjacency_{i}'),value.T).T
+            if 'complex_required_component' not in disabled_relations:
+                component=state.new_zeros(state.shape).scatter_reduce(1,self.component_target[None].expand(len(queries),-1),state[:,self.component_source],reduce='amin',include_self=True)
+                incoming=incoming+.5*component
+            state=(seed+rho*incoming).tanh()
+            # A required protein's direct knockdown prevents activation of its
+            # curated stress-state instance. Negative generic activity persists.
+            state=state.index_copy(1,self.stress_nodes,state[:,self.stress_nodes]*availability)
+        return state
+
+    def raw_outputs(self,queries,*,disabled_relations=(),depth=None):
+        state=self.states(queries,disabled_relations=disabled_relations,depth=depth)
+        signs=self.output_sign[:,None]
+        gain=torch.where(signs!=0,signs*self.output_logits.sigmoid(),self.output_logits.tanh())
+        source_gain=torch.where(self.process_group>=0,self.process_source_logits[self.process_group.clamp_min(0)].tanh(),torch.ones_like(self.process_group,dtype=state.dtype))
+        return torch.stack([torch.sparse.mm(getattr(self,f'terminal_{i}'),(state*source_gain if 'unknown' in name else state).T).T*gain[i]
+                            for i,name in enumerate(self.outputs)],-1)
+
+    @torch.no_grad()
+    def calibrate(self,fit_queries):
+        raw=self.raw_outputs(fit_queries);rms=raw.square().mean(1).sqrt()
+        for c in range(len(self.outputs)):
+            active=rms[:,c]>1e-12
+            self.calibration[c]=rms[active,c].median().reciprocal() if bool(active.any()) else 1.
+
+    def forward(self,queries):
+        if not self.enabled:return self.calibration.new_zeros((len(queries),self.n_genes,len(self.outputs)))
+        raw=self.raw_outputs(queries)*self.calibration
+        # Channel-wise radial bound preserves target patterns and query severity.
+        value=raw/(1.+raw.square().mean(1,keepdim=True).sqrt())
+        return value[:,self.null_output_permutation] if self.shuffled else value
+
+
+class JointGeneReadout(nn.Module):
+    """One shared nonlinear gene readout over retrieval and mechanistic inputs.
+
+The existing predictor and every new parameter optimize the same FIT gene loss.
+There is no separately fitted baseline-error target or frozen prediction arm.
+SiLU(x)-SiLU(-x)=x gives an auditable baseline-preserving initialization.
+"""
+    def __init__(self,channels,fit_response_rms,device='cuda'):
+        super().__init__();d=channels+1
+        self.register_buffer('response_scale',torch.tensor(fit_response_rms,device=device))
+        self.gain_logit=nn.Parameter(torch.tensor(math.log(.4/.6),device=device))
+        self.input=nn.Linear(d,2*d,bias=False,device=device);self.output=nn.Linear(2*d,1,bias=False,device=device)
+        initial=torch.cat((torch.eye(d,device=device),-torch.eye(d,device=device)))
+        out=torch.cat((torch.ones(d,device=device),-torch.ones(d,device=device)))[None]
+        with torch.no_grad():self.input.weight.copy_(initial);self.output.weight.copy_(out)
+        self.register_buffer('initial_input',initial);self.register_buffer('initial_output',out)
+
+    def forward(self,base_expression,mechanism):
+        gain=.1*self.gain_logit.sigmoid()
+        features=torch.cat((base_expression[...,None]/self.response_scale,
+                            gain*mechanism/mechanism.shape[-1]),dim=-1)
+        return self.response_scale*self.output(F.silu(self.input(features))).squeeze(-1)
+
+    @torch.no_grad()
+    def constrain(self):
+        # Bound both projection changes, avoiding compensating unbounded gains.
+        for parameter,initial in ((self.input.weight,self.initial_input),(self.output.weight,self.initial_output)):
+            change=parameter-initial;parameter.copy_(initial+change/(change.norm()/.1).clamp_min(1.))
