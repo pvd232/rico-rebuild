@@ -89,15 +89,21 @@ def make_base():
 
 
 @pytest.mark.parametrize('arm', ['regulatory', 'regulatory_flat'])
-def test_shared_evidence_full_model_gradients(arm):
+@pytest.mark.parametrize('cis_gate', ['learned', 'unit'])
+def test_shared_evidence_full_model_gradients(arm, cis_gate):
     reference, resident = fixture()
-    a = TypedRegulatoryResponseCore(make_base(), reference, 22, arm, 4)
-    b = ResidentTypedRegulatoryCore(make_base(), resident, 22, arm, 4)
+    a = TypedRegulatoryResponseCore(make_base(), reference, 22, arm, 4, cis_gate=cis_gate)
+    b = ResidentTypedRegulatoryCore(make_base(), resident, 22, arm, 4, cis_gate=cis_gate)
     # Nonzero heads expose gate/encoder gradients that neutral initialization hides.
     with torch.no_grad():
         a.occupancy_encoder.head[-1].weight.normal_(0, .02)
         a.cis_encoder.head[-1].weight.normal_(0, .02)
     b.load_state_dict(a.state_dict(), strict=True)
+    if cis_gate == 'unit':
+        _, gates = b.all_evidence()
+        assert torch.equal(gates[6:], torch.ones_like(gates[6:]))
+        assert not any(p.requires_grad for p in b.cis_encoder.parameters())
+        assert all(p.requires_grad for p in b.occupancy_encoder.parameters())
     for mask in (None, torch.arange(reference.n) < 3):
         roots = torch.tensor([0, 2, 25, 1, 4])
         identity = torch.randn(5, 128)

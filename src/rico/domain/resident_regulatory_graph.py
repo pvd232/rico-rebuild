@@ -196,7 +196,8 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
         auxiliary = torch.cat((a['measured'][region], a['region_log_length'][region, None],
                                a['availability'][region, None].to(context.dtype)), 1)
         occupancy = self.occupancy_encoder(binding, atac, histone, auxiliary)
-        cis = self.cis_encoder(a['edge_features'], encoded[self.cis_region_index])
+        cis = (encoded.new_zeros(len(self.cis_region_index)) if self.cis_gate == 'unit' else
+               self.cis_encoder(a['edge_features'], encoded[self.cis_region_index]))
         return encoded, 2 * torch.cat((occupancy, cis)).sigmoid()
 
     def one_resident(self, pack, encoded, gates):

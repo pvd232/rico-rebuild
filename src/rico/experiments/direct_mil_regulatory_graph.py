@@ -59,13 +59,16 @@ def setup(args):
     return ctx,legacy,fit,episode,keys,shift,refs
 
 
-def model_for(seed,arm,fit,episode,chunk,*,architecture,distillation_weight,initial_regulatory_share,execution='reference'):
+def model_for(seed,arm,fit,episode,chunk,*,architecture,distillation_weight,initial_regulatory_share,execution='reference',cis_gate='learned'):
     j.a.register();cfg=j.r.ARMS[j.old.parent.ARM].copy();model=j.r.model_for(seed,cfg,fit)
     cfg['alignment']=distillation_weight
+    cfg['cis_gate']=cis_gate
     if architecture=='typed':
         core = ResidentTypedRegulatoryCore if execution == 'resident' else TypedRegulatoryResponseCore
-        model.core=core(model.core,episode,seed,arm,chunk,initial_regulatory_share)
-    else:model.core=RegulatoryResponseCore(model.core,episode,seed,arm,chunk)
+        model.core=core(model.core,episode,seed,arm,chunk,initial_regulatory_share,cis_gate=cis_gate)
+    else:
+        if cis_gate != 'learned':raise ValueError('Fixed cis gates require typed architecture')
+        model.core=RegulatoryResponseCore(model.core,episode,seed,arm,chunk)
     return model,cfg
 
 
@@ -144,6 +147,8 @@ def resident_preflight(args, *unused):
     check = j.c.panel.read_json(args.verification)
     if not check.get('passed') or check['chunk'] != args.chunk:
         raise ValueError('Missing successful parity/timing gate for this graph chunk size')
+    if check.get('cis_gate', 'learned') != args.cis_gate:
+        raise ValueError('Verification used a different cis gate policy')
     if check['asset_receipt_sha256'] != j.c.base.sha(args.assets/'asset_receipt.json'):
         raise ValueError('Verification used different regulatory assets')
     for name, digest in check['source_sha256'].items():
@@ -156,7 +161,7 @@ def resident_preflight(args, *unused):
 def run(args):
     j.setup=setup;j.groups=groups;j.activations=activations
     j.model_for=partial(model_for,architecture=args.architecture,distillation_weight=args.distillation_weight,
-        initial_regulatory_share=args.initial_regulatory_share,execution=args.execution)
+        initial_regulatory_share=args.initial_regulatory_share,execution=args.execution,cis_gate=args.cis_gate)
     j.baseline=partial(baseline,reference_root=args.reference,reference_arm=args.reference_arm)
     j.diagnostic=diagnostic;j.RELATIONS=RELATIONS
     j.preflight = resident_preflight if args.execution == 'resident' else (lambda *unused:dict(
@@ -175,7 +180,7 @@ def run(args):
         rE2G_used=False,tests_run=False,checkpoint_replay_run=False,teacher_retrained=False,
         interpretation='See asset receipt for topology intervention; no standalone AG or distal performance attribution')
     protocol.update(architecture_variant=args.architecture,distillation_weight=args.distillation_weight,
-        execution=args.execution,
+        execution=args.execution,cis_gate=args.cis_gate,
         objective=f'coefficient0.1 + genePearson0.2 + raw teacher cosine{args.distillation_weight:g} + varpro0.1 + metricGram0.1; inherited reliability weights',
         optimizer='AdamW: student/graph/region/gates1x with weight_decay1e-4; metric0.3x, temperature0.1x, biological balance30x without decay',
         diagnostics='Message, attention-logit, edge-message and parameter gradients; contribution gradients excluded from attribution')
@@ -190,6 +195,9 @@ def run(args):
             initial_regulatory_share=args.initial_regulatory_share,
             initialization='Named RNG; orthogonal cross-type translations; separate region self map; learned regulatory share inside both joint layers',
             new_occupancy_candidates='Element-only regulator FIT-region95th percentile; context cannot create occupancy')
+        if args.cis_gate == 'unit':
+            protocol.update(cis_intervention='Both cis traversal directions use gate1; cis encoder frozen and bypassed; occupancy gate remains learned')
+    protocol['selection']='Fixed final epoch16; TUNE comparison; HOLD reported as exploratory development evidence'
     j.c.write(args.out/'protocol.json',protocol)
 
 
@@ -217,6 +225,7 @@ def main():
     p.add_argument('--distillation-weight',type=float,choices=(0.,1.),default=1.)
     p.add_argument('--initial-regulatory-share',type=float,default=.05)
     p.add_argument('--execution',choices=('reference','resident'),default='reference')
+    p.add_argument('--cis-gate',choices=('learned','unit'),default='learned')
     p.add_argument('--verification',type=Path)
     p.add_argument('--chunk',type=int,default=128);args=p.parse_args();args.preflight_only=False
     j.stage.d.PRESERVE_QUERY_CORE=True;torch.backends.mha.set_fastpath_enabled(False);j.c.base.seed_all(123460)

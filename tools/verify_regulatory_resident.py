@@ -20,6 +20,7 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--reference', type=Path, required=True)
     p.add_argument('--chunk', type=int, default=64)
+    p.add_argument('--cis-gate', choices=('learned', 'unit'), default='learned')
     args = p.parse_args()
     args.assets = args.reference / 'regulatory_assets'
     args.architecture, args.execution = 'typed', 'reference'
@@ -32,14 +33,27 @@ def main():
     rctx = dict(ctx, graph=rep.fixed_descriptors)
     checkpoint = torch.load(args.reference / 'regulatory/s123460/model.pt', map_location='cuda', weights_only=True)
     models, configs = {}, {}
+    initial = {}
+    archived_initial = json.loads((args.reference/'regulatory/s123460/initialization.json').read_text())
     for execution, episode in [('reference', ep), ('resident', rep)]:
         m, cfg = rg.model_for(123460, 'regulatory', fit, episode, args.chunk, architecture='typed',
-                             distillation_weight=1., initial_regulatory_share=.05, execution=execution)
+                             distillation_weight=1., initial_regulatory_share=.05, execution=execution, cis_gate=args.cis_gate)
+        initial[execution] = dict(full_sha256=j.state_hash(m.state_dict().items()), shared_sha256=j.shared_hash(m),
+                                  cuda_rng_sha256=j.state_hash([('rng',torch.cuda.get_rng_state())]))
+        for key, value in initial[execution].items():
+            assert value == archived_initial[key], (execution, key, value, archived_initial[key])
         m.load_state_dict(checkpoint['state_dict'], strict=True)
         models[execution], configs[execution] = m, cfg
     idx = torch.randperm(len(keys), device='cuda', generator=torch.Generator(device='cuda').manual_seed(132161))[:128]
     hidden = ep.hide(idx, torch.Generator(device='cuda').manual_seed(132331))
-    evidence = {}
+    evidence = dict(cis_gate=args.cis_gate, matched_initialization=initial)
+    if args.cis_gate == 'unit':
+        _, gate = models['resident'].core.all_evidence()
+        offset = len(rep.regulatory['occupancy_gene'])
+        assert torch.equal(gate[offset:], torch.ones_like(gate[offset:]))
+        assert not any(p.requires_grad for p in models['resident'].core.cis_encoder.parameters())
+        evidence['cis_gates_exactly_one'] = True
+        del gate
     gradients, predictions, losses = {}, {}, {}
     for execution, model in models.items():
         model.eval()
@@ -133,6 +147,7 @@ def main():
     evidence['asset_receipt_sha256'] = j.c.base.sha(args.assets/'asset_receipt.json')
     evidence['source_sha256'] = {name:j.c.base.sha(Path(name)) for name in (
         'src/rico/domain/resident_regulatory_graph.py',
+        'src/rico/domain/typed_regulatory_response_graph.py',
         'src/rico/experiments/direct_mil_regulatory_graph.py',
         'src/rico/experiments/direct_mil_joint_hetero.py',
         'src/rico/experiments/direct_mil_expanded_recovery.py')}

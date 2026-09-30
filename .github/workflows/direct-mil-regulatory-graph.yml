@@ -22,6 +22,11 @@ on:
         type: choice
         options: ['1', '0']
         default: '1'
+      cis_gate:
+        description: Learned cis evidence gate or fixed unit gate
+        type: choice
+        options: [learned, unit]
+        default: learned
 permissions:
   contents: read
 concurrency:
@@ -49,6 +54,7 @@ jobs:
       EVIDENCE_ASSETS: ${{ inputs.evidence_assets }}
       DISTILLATION_WEIGHT: ${{ inputs.distillation_weight }}
       EXECUTION: ${{ inputs.execution }}
+      CIS_GATE: ${{ inputs.cis_gate }}
       TYPED_REFERENCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +77,7 @@ jobs:
           test "$EVIDENCE_ASSETS" = element_context
           /home/machina/rico/.venv/bin/python -m pytest -q tests/test_resident_regulatory_graph.py
           GATE_OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_resident/gate-${{ github.run_id }}-${{ github.run_attempt }}
-          /home/machina/rico/.venv/bin/python -u tools/verify_regulatory_resident.py --out "$GATE_OUT" --reference "$TYPED_REFERENCE" --chunk 64
+          /home/machina/rico/.venv/bin/python -u tools/verify_regulatory_resident.py --out "$GATE_OUT" --reference "$TYPED_REFERENCE" --chunk 64 --cis-gate "$CIS_GATE"
           mkdir -p "$OUT"
           cp "$GATE_OUT/verification.json" "$OUT/verification.json"
       - name: Train one matched student seed with gradient and magnitude logging
@@ -82,7 +88,8 @@ jobs:
             EXTRA=(--verification "$OUT/verification.json")
             ASSET_SOURCE="$TYPED_REFERENCE/regulatory_assets"
           fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$ASSET_SOURCE" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --execution "$EXECUTION" "${EXTRA[@]}" --chunk 64 --seeds 123460 --arms regulatory
+          if [ "$CIS_GATE" = unit ]; then REFERENCE="$TYPED_REFERENCE"; fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$ASSET_SOURCE" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --execution "$EXECUTION" --cis-gate "$CIS_GATE" "${EXTRA[@]}" --chunk 64 --seeds 123460 --arms regulatory
       - name: Summarize matched score and existing diagnostics
         run: /home/machina/rico/.venv/bin/python -u tools/summarize_mil_regulatory_graph.py --out "$OUT"
       - name: Archive outputs and code without extra replay

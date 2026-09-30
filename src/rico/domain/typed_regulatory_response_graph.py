@@ -151,9 +151,11 @@ class TypedRegulatoryLayer(JointLayer):
 
 
 class TypedRegulatoryResponseCore(RegulatoryResponseCore):
-    def __init__(self, base, episode, seed, arm, chunk, initial_regulatory_share=.05):
+    def __init__(self, base, episode, seed, arm, chunk, initial_regulatory_share=.05, cis_gate='learned'):
         if not 0 < initial_regulatory_share < 1:
             raise ValueError("Initial regulatory share must be strictly between zero and one")
+        if cis_gate not in ('learned', 'unit'):
+            raise ValueError('cis_gate must be learned or unit')
         super().__init__(base, episode, seed, arm, chunk)
         device = base.graph_input.weight.device
         self.layers = nn.ModuleList([TypedRegulatoryLayer(seed, layer, initial_regulatory_share) for layer in range(2)]).to(device)
@@ -161,6 +163,9 @@ class TypedRegulatoryResponseCore(RegulatoryResponseCore):
         self.region_encoder = ElementContextEncoder(seed, response_rms).to(device)
         self.occupancy_encoder = JointOccupancyGate(seed).to(device)
         self.cis_encoder = JointCisGate(seed).to(device)
+        self.cis_gate = cis_gate
+        if cis_gate == 'unit':
+            self.cis_encoder.requires_grad_(False)
         self.register_buffer("occupancy_region_index", torch.as_tensor(episode.regulatory["occupancy_region"], device=device), persistent=False)
         self.register_buffer("cis_region_index", torch.as_tensor(episode.regulatory["edge_regions"], device=device), persistent=False)
 
@@ -190,7 +195,8 @@ class TypedRegulatoryResponseCore(RegulatoryResponseCore):
             assets["region_log_length"][indices[occupancy_regions], None],
             assets["availability"][indices[occupancy_regions], None].to(context.dtype)), 1)
         occupancy_logits = self.occupancy_encoder(binding, atac, histone, auxiliary)
-        cis_logits = self.cis_encoder(assets["edge_features"][cis_ids], encoded[cis_regions])
+        cis_logits = (encoded.new_zeros(len(cis_ids)) if self.cis_gate == 'unit' else
+                      self.cis_encoder(assets["edge_features"][cis_ids], encoded[cis_regions]))
         selected_gates = 2 * torch.cat((occupancy_logits, cis_logits)).sigmoid()
         gates = context.new_ones(offset + len(self.cis_region_index)).index_copy(0, pairs, selected_gates)
         return gates, dict(AG_occupancy_binding=binding, AG_occupancy_ATAC=atac,
