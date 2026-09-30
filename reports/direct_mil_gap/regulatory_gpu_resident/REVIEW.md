@@ -121,9 +121,24 @@ Distillation-on confirmation run: `36677515081`. The queued distillation-off
 replay `36677517624` was cancelled after the completed original comparison and
 near-identical refactored training trajectory supplied sufficient evidence;
 repeating both full runs was unnecessary for this execution refactor. The on
-workflow reruns tests and the L4 verification gate on its checked-out code,
-then trains the same 16-epoch recipe at seed 123460. Results and the final gate
-receipt are recorded alongside this review when it finishes.
+workflow reran tests and the L4 verification gate on its checked-out code,
+then completed the same 16-epoch recipe at seed 123460. All workflow steps,
+including remote archival and GitHub artifact upload, succeeded.
+
+| Full training confirmation | Original | Resident |
+| --- | ---: | ---: |
+| TUNE PD | 0.6623397739 | 0.6623397247 |
+| HOLD PD | 0.6181879518 | 0.6181879329 |
+| Training/result runtime | 1,018.50 s | 659.06 s |
+| Peak allocated GPU memory | Not recorded in original result | 12.0432 GB |
+
+Runtime decreased by 35.29% (1.545x speedup); median resident training epoch was
+40.25 seconds. Shared initialization and the complete training RNG/input-stream
+hashes match exactly. The maximum absolute epoch-averaged loss difference was
+2.82e-8. Final TUNE and HOLD differences were -4.92e-8 and -1.89e-8 respectively.
+The corresponding saved receipts are `confirmation_summary.json`,
+`resident_distill_1.json`, `resident_history_distill_1.json`,
+`workflow_verification.json`, and `resident_cloud_results.ref.json`.
 
 HOLD is a development measurement in this project. These are single-seed
 execution replays; tiny accumulated floating-point differences after retraining
