@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import time
 import torch
+from torch.profiler import profile, ProfilerActivity
 from train_fresh_unified import initialize,optimizers,constrain,SEED
 from diagnose_decoder_pressure import load_environment
 from check_shared_mechanism_decoder import j,objective
@@ -89,6 +90,12 @@ def main():
             peak_allocated_bytes=torch.cuda.max_memory_allocated(),peak_reserved_bytes=torch.cuda.max_memory_reserved())
         print('GPU_COMPARE_ARM',label,json.dumps(out['arms'][label]),flush=True)
         del opt,gopt
+    with profile(activities=[ProfilerActivity.CPU,ProfilerActivity.CUDA],record_shapes=True) as prof:
+        with model.core.reuse_evidence():total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
+        opt,gopt=optimizers(model,cfg,'real');opt.zero_grad(set_to_none=True);total.backward();torch.cuda.synchronize()
+    rows=[dict(name=x.key,shapes=x.input_shapes,calls=x.count,device_ms=x.self_device_time_total/1000) for x in prof.key_averages(group_by_input_shape=True)]
+    out['optimized_hotspots']=sorted(rows,key=lambda x:-x['device_ms'])[:35]
+    out['deterministic_algorithms']=torch.are_deterministic_algorithms_enabled()
     out['speedup']=out['arms']['reference']['median_seconds']/out['arms']['optimized']['median_seconds']
     out['seconds']=time.perf_counter()-started
     out['status']='passed'
