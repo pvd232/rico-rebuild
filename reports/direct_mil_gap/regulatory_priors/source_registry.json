@@ -1679,13 +1679,14 @@
     }
   ],
   "latest_decoder_followup": {
-    "status": "learned_mechanism_preserved_baseline_parity_pending",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36757657605",
-    "code_revision": "8cd9ebb67aedee79cd00bc9a7a26eb5f1f7d4d5d",
-    "report": "preserved_mechanism_v1/RESULTS.md",
-    "receipt": "preserved_mechanism_v1/github_receipt.json",
-    "training_updates": 0,
-    "interpretation": "Verified successful backbone restored while preserving learned mechanism, calibration and graph buffers exactly; fixed-input decoder predictions exact and measured mechanism effect retained at 99.99998%. Fresh old AG response-message initialization yields TUNE 0.662405587 / HOLD 0.618767230. Real targets retain an advantage over checkpoint shuffling; HOLD net benefit versus activity disabled remains unproven. Complete baseline parity remains pending.",
+    "status": "historical_baseline_recovered_activity_net_benefit_unproven",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261",
+    "joint_context_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551",
+    "code_revision": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
+    "report": "ag_context_v1/RESULTS.md",
+    "receipt": "ag_context_v1/github_receipt.json",
+    "interpretation": "Bounded AG context removes forced response-message dilution. Joint three-update continuation recovers historical HOLD, and one further full-FIT gain update reaches TUNE 0.662550694 / HOLD 0.618861495. Real still beats shuffled but trails activity-disabled HOLD 0.618870064. Population gain gradients give only a small improvement over inherited minibatch Adam. Fresh unified training, robust net mechanism benefit and long-training stability remain unestablished.",
+    "fresh_predictor_training": false,
     "prior_assets_changed": false,
     "external_response_supervision_added": false
   },
@@ -1758,6 +1759,17 @@
       "report": "baseline_recovery_v1/RESULTS.md",
       "receipt": "baseline_recovery_v1/github_receipt.json",
       "interpretation": "Baseline replays at HOLD 0.618852720. Existing AG routes hurt before continuation. Resetting Adam worsens recovery; clean direct expression finishing improves FIT while reducing HOLD to 0.618119943. Neither harmful continuation nor initial AG-route harm is fixed. No full run.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "learned_mechanism_preserved_baseline_parity_pending",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36757657605",
+      "code_revision": "8cd9ebb67aedee79cd00bc9a7a26eb5f1f7d4d5d",
+      "report": "preserved_mechanism_v1/RESULTS.md",
+      "receipt": "preserved_mechanism_v1/github_receipt.json",
+      "training_updates": 0,
+      "interpretation": "Verified successful backbone restored while preserving learned mechanism, calibration and graph buffers exactly; fixed-input decoder predictions exact and measured mechanism effect retained at 99.99998%. Fresh old AG response-message initialization yields TUNE 0.662405587 / HOLD 0.618767230. Real targets retain an advantage over checkpoint shuffling; HOLD net benefit versus activity disabled remains unproven. Complete baseline parity remains pending.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
     }

@@ -1,0 +1,56 @@
+{
+  "status": "complete",
+  "execution": {
+    "GITHUB_SHA": "781f835d0ff00246eb30cb9b7763d1f354176044",
+    "GITHUB_RUN_ID": "36759344009"
+  },
+  "checkpoint_sha256": "9a86c333565a779058ad63a28deca501035786ddc47de97ccbe1ddf53075caa4",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "protocol": "Checkpoint-only local layer interventions; no fitting/selection. All learned activity/decoder state retained. Layer interventions are not an additive decomposition of the final nonlinear prediction.",
+  "scores": {
+    "legacy_AG": {
+      "fit_PD": 0.4222870209293021,
+      "tune_PD": 0.6624055865340439,
+      "hold_PD": 0.6187672302655717
+    },
+    "dilution_only": {
+      "fit_PD": 0.4222801674511978,
+      "tune_PD": 0.6624207107171572,
+      "hold_PD": 0.618770262389405
+    },
+    "content_only": {
+      "fit_PD": 0.4223098555565201,
+      "tune_PD": 0.6624996780622288,
+      "hold_PD": 0.6188411701216923
+    },
+    "old_AG_disabled": {
+      "fit_PD": 0.42230410436035104,
+      "tune_PD": 0.6625151731276789,
+      "hold_PD": 0.6188445851258244
+    },
+    "neutral_AG_context": {
+      "fit_PD": 0.42230410436022986,
+      "tune_PD": 0.6625151731246436,
+      "hold_PD": 0.618844585125891
+    },
+    "neutral_AG_context_activity_disabled": {
+      "fit_PD": 0.42228380888251243,
+      "tune_PD": 0.6625074619770056,
+      "hold_PD": 0.6188527489605837
+    },
+    "neutral_AG_context_checkpoint_activity_shuffle": {
+      "fit_PD": 0.42226963894684183,
+      "tune_PD": 0.6624924643545702,
+      "hold_PD": 0.6188348471266608
+    }
+  },
+  "neutral_prediction_max_abs": {
+    "fit": 1.1175870895385742e-8,
+    "tune": 1.4901161193847656e-8,
+    "hold": 1.4901161193847656e-8
+  },
+  "mechanism_unchanged": true,
+  "seconds": 30.031313225015765,
+  "interpretation": "Context modulation is a bounded confidence adjustment inside the gene graph. Directed activity carries process-to-expression effects. Neutral initialization gives the established gene computation exactly; later usefulness needs matched training."
+}
+

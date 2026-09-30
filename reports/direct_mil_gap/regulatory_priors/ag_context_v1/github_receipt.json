@@ -1,0 +1,106 @@
+{
+  "status": "completed_diagnostic_followups",
+  "fresh_unified_training_completed": false,
+  "repository": "pvd232/rico-rebuild",
+  "branch": "perf/regulatory-gpu-resident-20260930",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_checkpoint_sha256": "9a86c333565a779058ad63a28deca501035786ddc47de97ccbe1ddf53075caa4",
+  "runs": {
+    "route_diagnosis": {
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36759344009",
+      "job_id": 110037602142,
+      "code_revision": "781f835d0ff00246eb30cb9b7763d1f354176044",
+      "seconds": 30.031313225015765,
+      "artifact": {
+        "id": 11118251862,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36759344009/artifacts/11118251862",
+        "digest": "sha256:83cf35ebb78a5777bb6713abe5b45e23a2b7e820e2b84f6fdb4ebdb57c15080d"
+      }
+    },
+    "joint_training": {
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551",
+      "job_id": 110040383885,
+      "code_revision": "62bb56bda55b36df0f8129c6b346e403d11efab2",
+      "seconds": 70.54027857098845,
+      "artifact": {
+        "id": 11118143534,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551/artifacts/11118143534",
+        "digest": "sha256:de224c6be473bb6338c864e80737867def09e88b7bb32e42eef9cf2b82af3b78"
+      },
+      "checkpoints": {
+        "baseline_control": {
+          "filename": "baseline_control.pt",
+          "sha256": "13a5e70423ac92a583b546677c840d67d89be8c402960d73e15615c5fe8874c2",
+          "replay_verified": true
+        },
+        "activity_disabled": {
+          "filename": "activity_disabled.pt",
+          "sha256": "ae3cd18c0a13a070a0bd2b5af04caaa2db3f9436185696d253c9c0c35cf8d758",
+          "replay_verified": true
+        },
+        "real": {
+          "filename": "real.pt",
+          "sha256": "ec812f4e4e358b9b2a12fcfa0b7254f674ba8185fe8ad93bd7083b18a6dd81d0",
+          "replay_verified": true
+        },
+        "target_shuffled": {
+          "filename": "target_shuffled.pt",
+          "sha256": "6ebd219f0637c91937c75729ddaa0b149b9b5f0a799da043c216b88b2f4a6c30",
+          "replay_verified": true
+        }
+      }
+    },
+    "sampling_diagnosis": {
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36760548001",
+      "job_id": 110041694046,
+      "code_revision": "4766e35872f49be30e518a7db454d7831083cbd0",
+      "seconds": 29.35821019602008,
+      "artifact": {
+        "id": 11118139080,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36760548001/artifacts/11118139080",
+        "digest": "sha256:8a9bfb891a3e6b4418ffdcb2068e4a5de626855606e919aace0eb5785153eb22"
+      }
+    },
+    "population_gain_training": {
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261",
+      "job_id": 110043809485,
+      "code_revision": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
+      "seconds": 55.81081475899555,
+      "artifact": {
+        "id": 11119206125,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261/artifacts/11119206125",
+        "digest": "sha256:18b982a72c067ba22cfe747f79e4f0ad5312a05737ce6466d3e68aafa4eb836b"
+      },
+      "checkpoints": {
+        "activity_disabled": {
+          "filename": "activity_disabled.pt",
+          "sha256": "27cbb32e736a6cb7bce14b349f1fe9905a3177ae813d648f6122d2dd85fc1b58",
+          "replay_verified": true
+        },
+        "standard_real": {
+          "filename": "standard_real.pt",
+          "sha256": "6fd54ff578ea02603fb35b881b40941d6ddc31e04f21e1795c4b1f5d0b921c9a",
+          "replay_verified": true
+        },
+        "full_FIT_real": {
+          "filename": "full_FIT_real.pt",
+          "sha256": "24a64c3617d97772b36a87ddbd2f0431e62e79a2d48f6a18bc85b9f3c74a1c04",
+          "replay_verified": true
+        },
+        "full_FIT_shuffled": {
+          "filename": "full_FIT_shuffled.pt",
+          "sha256": "9a016ca08eae922a3a3157c258f439866125d3c89bcecfff3c4e735d72eb37c3",
+          "replay_verified": true
+        }
+      }
+    }
+  },
+  "retention_days": 30,
+  "failed_attempts": [
+    {
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36760914087",
+      "code_revision": "0a5fc90c585a9ec0202fcf39f23f23d75cd9d7a7",
+      "reason": "Retired signed-gain Adam state remained after moving gains into SGD, causing optimizer serialization KeyError. Removed state, asserted exact combined optimizer coverage, and reran unchanged numerical protocol."
+    }
+  ]
+}
