@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    if: github.event.head_commit.message == 'Test population gradients for shared activity gains'
+    if: github.event.head_commit.message == 'Remove retired Adam gain state before saving population-gradient probe'
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 4
     env:

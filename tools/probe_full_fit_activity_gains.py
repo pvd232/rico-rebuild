@@ -61,8 +61,11 @@ def main():
         opt=optimizer_for(model,cfg,states,3e-5);gain_opt=None
         if label.startswith('full_FIT'):
             for group in opt.param_groups:group['params']=[p for p in group['params'] if p is not gain]
+            opt.state.pop(gain,None)
             gradient=gradients['shuffled' if model.activity.shuffled else 'real']
             gain_opt=torch.optim.SGD([gain],lr=.01/max(float(gradient.norm()),1e-12))
+        covered=[id(p) for optimizer in (opt,gain_opt) if optimizer is not None for group in optimizer.param_groups for p in group['params']]
+        assert len(covered)==len(set(covered)) and set(covered)=={id(p) for p in model.parameters() if p.requires_grad}
         arm=result['arms'][label]={};arm['initial'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         model.train();torch.cuda.manual_seed(464646)
         hidden=j.r.hide_for(ep,batch,torch.Generator(device='cuda').manual_seed(438801),cfg)
