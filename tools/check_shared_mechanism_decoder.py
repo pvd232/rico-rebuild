@@ -1,0 +1,192 @@
+"""Matched shared-decoder check and fixed-budget joint training, on CUDA."""
+import argparse
+import copy
+import gc
+import hashlib
+import json
+from pathlib import Path
+import time
+
+import numpy as np
+import torch
+from torch.utils.checkpoint import checkpoint
+
+from verify_mechanism_integration import j,rg,MechanismActivity,mechanisms
+from probe_joint_process_activity import prepare,PreparedEpisodes,sha
+from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder
+from rico.domain.regulatory_gain_control import evidence_maps,project_spectral_ball_,map_geometry
+from rico.domain.regulatory_response_graph import RegulatoryEpisodes
+from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
+
+
+def predict(model,coefficient,rows):
+    activity=mechanisms(model,rows)
+    if torch.is_grad_enabled():
+        return checkpoint(model.shared_decoder,coefficient,activity,use_reentrant=False)
+    return model.shared_decoder(coefficient,activity)
+
+
+@torch.no_grad()
+def evaluate(model,ctx,keys,shift,truth,monitor,offsets):
+    model.eval();saved=model.log_temperature.clone();scores={};arrays={}
+    try:
+        model.log_temperature.add_(np.log(j.a.POLICY['temperature_multiplier']))
+        for split in j.x.SPLITS:
+            if split=='fit':
+                idx,desc=monitor;identity=ctx['student_features'][split][idx]
+                target=truth[split][idx];off=shift[split][idx];rows=idx
+            else:
+                idx=None;desc=ctx['graph'][split];identity=ctx['student_features'][split]
+                target=truth[split];off=shift[split];rows=torch.arange(len(identity),device='cuda')+offsets[split]
+            query=model.query(identity,desc)
+            coeff,_=model.retrieve(query,identity,ctx['student_features']['fit'],keys,ctx['memory'],idx)
+            prediction=predict(model,coeff,rows)+off
+            pd=j.r.row_pd(prediction,target)
+            scores[split+'_PD']=float(pd.mean());arrays[split]=dict(pd=pd,prediction=prediction)
+    finally:model.log_temperature.copy_(saved)
+    return scores,arrays
+
+
+def objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift):
+    total,parts,_,weights=j.r.objective(model,ctx,fit,keys,idx,prepared,hidden,cfg)
+    weights=weights.pow(1./j.a.POLICY['temperature_multiplier'])
+    weights=weights/weights.sum(1,keepdim=True)
+    prediction=predict(model,weights@fit['memory'],idx)+shift['fit'][idx]
+    reliability=j.r.weights_for(fit,cfg,idx) if cfg.get('reliability')=='all' else 1.
+    loss=cfg['gene_corr']*(reliability*(1-j.r.row_pd(prediction,fit['global_truth'][idx]))).mean()
+    total=total-parts['gene_correlation']+loss;parts['gene_correlation']=loss
+    return total,parts
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--graph-run',type=Path,required=True)
+    p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True)
+    p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true');a=p.parse_args()
+    a.out.mkdir(parents=True,exist_ok=True);started=time.perf_counter();torch.set_num_threads(1)
+    torch.backends.cuda.matmul.allow_tf32=False;torch.backends.mha.set_fastpath_enabled(False)
+    j.stage.d.PRESERVE_QUERY_CORE=True;j.c.base.seed_all(123460)
+    graph=dict(np.load(a.graph_run/'mechanism_graph.npz',allow_pickle=False))
+    graph_receipt=json.loads((a.graph_run/'graph_receipt.json').read_text())
+    assert sha(a.graph_run/'mechanism_graph.npz')==graph_receipt['graph_sha256']
+    ctx,_,fit,ep,keys,shift,_=j.context(j.ASSETS)
+    feature=a.regulatory_assets/'regulatory_features.npz'
+    assert sha(feature)=='77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7'
+    data=dict(np.load(feature,allow_pickle=False))
+    np.testing.assert_array_equal(data['hgnc_ids'],j.c.load(j.ASSETS/'assets/ag_normalization.npz')['hgnc_ids'])
+    np.testing.assert_array_equal(graph['output_genes'],j.c.load(j.r.SOURCE/'inputs.npz')['genes'].astype(str))
+    for k in ('profiles','element_profiles','measured','edge_features','availability','occupancy_profiles','context_occupancy_profiles','region_log_length'):
+        data[k]=torch.as_tensor(data[k],device='cuda')
+    ep=ResidentRegulatoryEpisodes.from_episode(RegulatoryEpisodes(ep,data),64);ctx=dict(ctx,graph=ep.fixed_descriptors)
+    ctx['decoder']=torch.as_tensor(ctx['decoder'],device='cuda');shift={s:torch.as_tensor(v,device='cuda') for s,v in shift.items()}
+    truth={};offsets={};offset=0
+    for s in j.x.SPLITS:
+        np.testing.assert_array_equal(graph['perturbations'][graph['splits']==s],ctx['perts'][s]);offsets[s]=offset;offset+=len(ctx['perts'][s])
+        t=j.c.load(j.r.SOURCE/'truth'/f'{s}.npz');np.testing.assert_array_equal(t['perts'],ctx['perts'][s]);truth[s]=torch.as_tensor(t['historical'],device='cuda')
+    order=torch.randperm(len(keys),device='cuda',generator=torch.Generator(device='cuda').manual_seed(142161))
+    monitor=(order[:128],prepare(ep,ep.roots['fit'][order[:128]]))
+    saved=torch.load(a.checkpoint,map_location='cuda',weights_only=True)
+    result=dict(status='in_progress',graph_sha256=graph_receipt['graph_sha256'],parent_sha256=sha(a.checkpoint),
+        protocol=dict(full=a.full,epochs=16 if a.full else 0,updates_per_arm=224 if a.full else 3,
+            all_backbone_parameters_trainable=True,teacher_alignment=1.,AG_projection_bound=1.,
+            readout='All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip',
+            initialization='FIT input RMS only, both feature blocks unit energy, initial mechanism pattern 50% of retrieved expression RMS; no response labels used',
+            bounds='Absolute spectral norm <=1.5 on both decoder maps; fixed FIT-derived scale; no constraint on distance from initialization',
+            controls='Same decoder, initialization, parent, Adam state, FIT/hiding streams and learning rates; zero mechanism versus real versus target-shuffled',
+            learning_rate='Backbone continues at .0003 for epochs1-8 then .0001; new parameters .001 then .0003; integration uses same initial rates',
+            selection='Fixed endpoint; integration gate uses FIT only; TUNE and HOLD reported, not used to choose/checkpoint/stop; HOLD development evidence'),arms={})
+    target=a.out/('full_training.json' if a.full else 'integration.json')
+    write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
+    initial_decoder=None;calibration=None;per_scores={}
+    for label in ('decoder_control','real','target_shuffled'):
+        start=time.perf_counter();model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
+        model.load_state_dict(saved['state_dict'],strict=True);opt=j.optimizer(model,cfg);opt.load_state_dict(copy.deepcopy(saved['optimizer']))
+        project_spectral_ball_(evidence_maps(model.core),1.)
+        # A private initialization RNG prevents new modules changing training RNG.
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            torch.manual_seed(718181);torch.cuda.manual_seed(718181)
+            model.activity=MechanismActivity(graph);model.activity.calibrate(order[:128])
+            model.shared_decoder=SharedMechanismDecoder(ctx['decoder'],len(model.activity.outputs))
+        if initial_decoder is None:
+            model.eval()
+            with torch.no_grad():
+                query=model.query(ctx['student_features']['fit'][order[:128]],monitor[1])
+                prior=model.log_temperature.clone();model.log_temperature.add_(np.log(j.a.POLICY['temperature_multiplier']))
+                coeff,_=model.retrieve(query,ctx['student_features']['fit'][order[:128]],ctx['student_features']['fit'],keys,ctx['memory'],order[:128])
+                model.log_temperature.copy_(prior)
+                calibration=model.shared_decoder.calibrate(coeff,model.activity(order[:128]))
+            initial_decoder=copy.deepcopy(model.shared_decoder.state_dict())
+            result['calibration']=calibration
+        else:model.shared_decoder.load_state_dict(initial_decoder,strict=True)
+        model.activity.enabled=label!='decoder_control';model.activity.shuffled=label=='target_shuffled'
+        opt.add_param_group(dict(params=list(model.activity.parameters())+list(model.shared_decoder.parameters()),lr=.001,multiplier=1.,weight_decay=0.))
+        actual=[id(p) for g in opt.param_groups for p in g['params'] if p.requires_grad]
+        assert len(actual)==len(set(actual)) and set(actual)=={id(p) for p in model.parameters() if p.requires_grad}
+        assert all(v.is_cuda for v in model.parameters()) and all(v.is_cuda for v in model.activity.buffers())
+        arm=result['arms'][label]={};arm['initial'],initial=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+        arm['initial_parameter_sha256']=j.state_hash(model.named_parameters())
+        if label=='real':
+            model.activity.enabled=False;_,off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.activity.enabled=True
+            ref=(off['fit']['prediction']-shift['fit'][monitor[0]]).square().mean().sqrt()
+            arm['initial_mechanism_relative_RMS']=float((initial['fit']['prediction']-off['fit']['prediction']).square().mean().sqrt()/ref)
+            assert .49<arm['initial_mechanism_relative_RMS']<.51
+        order_rng=torch.Generator(device='cuda').manual_seed(123489);hide_rng=torch.Generator(device='cuda').manual_seed(130901)
+        stream=hashlib.sha256();history=[];torch.cuda.manual_seed(343434)
+        before={n:v.detach().clone() for n,v in model.named_parameters()}
+        for epoch in range(1,17 if a.full else 2):
+            model.train();lr=.0003 if epoch<=8 else .0001
+            for group in opt.param_groups[:-1]:group['lr']=lr*group['multiplier']
+            opt.param_groups[-1]['lr']=.001 if epoch<=8 else .0003
+            indices=torch.randperm(len(keys),device='cuda',generator=order_rng)
+            if not a.full:indices=indices[:96]
+            stream.update(indices.cpu().numpy().tobytes());losses={};norms=[];count=0;tick=time.perf_counter()
+            for step,idx in enumerate(indices.split(128 if a.full else 32)):
+                hidden=j.r.hide_for(ep,idx,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
+                stream.update(hidden.cpu().numpy().tobytes())
+                total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
+                if label!='decoder_control' and step==0 and epoch in (1,8,16):
+                    named=[(n,v) for n,v in model.named_parameters() if n.startswith(('activity.','shared_decoder.'))]
+                    gradients=torch.autograd.grad(parts['gene_correlation'],[v for n,v in named],retain_graph=True,allow_unused=True)
+                    pressure={n:None if g is None else float(g.norm()) for (n,v),g in zip(named,gradients)}
+                    assert all(pressure[n] is not None and pressure[n]>0 for n in ('activity.relation_logits','activity.process_source_logits','activity.output_logits','shared_decoder.input.weight','shared_decoder.output.weight'))
+                    arm.setdefault('actual_expression_loss_gradients',{})[str(epoch)]=pressure
+                opt.zero_grad(set_to_none=True);total.backward()
+                norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);norms.append(float(norm))
+                opt.step();model.core.constrain();project_spectral_ball_(evidence_maps(model.core),1.);model.shared_decoder.constrain()
+                for name,value in parts.items():losses[name]=losses.get(name,0.)+len(idx)*float(value.detach())
+                count+=len(idx);del total,parts
+            row=dict(epoch=epoch,updates=len(norms),examples=count,losses={k:v/count for k,v in losses.items()},max_gradient_norm=max(norms),clipped_steps=sum(n>5 for n in norms),seconds=time.perf_counter()-tick)
+            row['scores'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            row['decoder_geometry']=model.shared_decoder.geometry()
+            assert max(row['decoder_geometry'][k] for k in ('input_spectral','output_spectral'))<=1.50001
+            history.append(row);arm['history']=history;write();print('EPOCH',label,json.dumps(row),flush=True)
+        arm['after'],after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+        arm['parameter_update_norms']={prefix:float(torch.stack([(v.detach()-before[n]).square().sum() for n,v in model.named_parameters() if n.startswith(prefix)]).sum().sqrt()) for prefix in ('core.','activity.','shared_decoder.')}
+        assert arm['parameter_update_norms']['core.']>0 and arm['parameter_update_norms']['shared_decoder.']>0
+        if label=='real':
+            assert arm['parameter_update_norms']['activity.']>0
+            model.activity.enabled=False;arm['mechanism_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.activity.enabled=True
+            arm['mechanism_prediction_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
+            arm['final_mechanism_relative_RMS']=arm['mechanism_prediction_RMS']['fit']/float(ref)
+            assert arm['final_mechanism_relative_RMS']>=.05,'Mechanism became effectively silent'
+            arm['FIT_loss_improved']=arm['after']['fit_PD']>arm['initial']['fit_PD']
+        arm['training_stream_sha256']=stream.hexdigest();arm['AG_map_geometry']=map_geometry(evidence_maps(model.core))
+        checkpoint_path=a.out/(label+('_full' if a.full else '')+'.pt')
+        torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled),checkpoint_path)
+        arm['checkpoint_sha256']=sha(checkpoint_path)
+        # Strict reload and score replay catches unsaved calibration/state errors.
+        model.load_state_dict(torch.load(checkpoint_path,map_location='cuda',weights_only=True)['state_dict'],strict=True)
+        replay,_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+        assert max(abs(replay[k]-arm['after'][k]) for k in replay)<3e-7
+        arm['replay_verified']=True;arm['seconds']=time.perf_counter()-start
+        for s in j.x.SPLITS:per_scores[label+'_'+s]=after[s]['pd'].cpu().numpy()
+        write();print('ARM_COMPLETE',label,json.dumps(arm['after']),flush=True)
+        del model,opt,before,initial,after;gc.collect();torch.cuda.empty_cache()
+    assert len({arm['training_stream_sha256'] for arm in result['arms'].values()})==1
+    assert len({arm['initial_parameter_sha256'] for arm in result['arms'].values()})==1
+    result.update(status='complete',seconds=time.perf_counter()-started,peak_cuda_bytes=torch.cuda.max_memory_allocated(),
+                  ready_for_full_run=result['arms']['real']['FIT_loss_improved'])
+    np.savez_compressed(a.out/('full_scores.npz' if a.full else 'integration_scores.npz'),**per_scores)
+    write();print('COMPLETE',result['seconds'],result['ready_for_full_run'],flush=True)
+
+
+if __name__=='__main__':main()

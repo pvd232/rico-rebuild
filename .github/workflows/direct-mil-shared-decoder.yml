@@ -1,0 +1,67 @@
+name: Shared mechanistic expression decoder
+on:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  shared-decoder:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_shared_decoder/${{ github.run_id }}-${{ github.run_attempt }}
+      GRAPH_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1
+      BASELINE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory/s123460/model.pt
+      REGULATORY_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify shared decoder and preserve pinned graph receipt
+        run: |
+          mkdir -p "$OUT"
+          cp "$GRAPH_RUN/graph_receipt.json" "$OUT/"
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_shared_mechanism_decoder.py tests/test_mechanism_activity.py tests/test_regulatory_gain_control.py
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          r={k:os.environ.get(k) for k in ('GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_REPOSITORY','RUNNER_NAME')}
+          r['run_url']=f"https://github.com/{r['GITHUB_REPOSITORY']}/actions/runs/{r['GITHUB_RUN_ID']}"
+          (Path(os.environ['OUT'])/'execution.json').write_text(json.dumps(r,indent=2)+'\n')
+          PY
+      - name: Check shared prediction sensitivity and expression gradients within 90 seconds
+        run: |
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/check_shared_mechanism_decoder.py --graph-run "$GRAPH_RUN" --out "$OUT" --checkpoint "$BASELINE" --regulatory-assets "$REGULATORY_ASSETS" 2>&1 | tee "$OUT/integration.log"
+      - name: Train fixed full comparison if the FIT integration gate passes
+        if: inputs.full
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['OUT'])/'integration.json').read_text())
+          assert r['status']=='complete' and r['ready_for_full_run'], 'FIT integration gate failed; do not launch full training'
+          PY
+          timeout 3000s /home/machina/rico/.venv/bin/python -u tools/check_shared_mechanism_decoder.py --graph-run "$GRAPH_RUN" --out "$OUT" --checkpoint "$BASELINE" --regulatory-assets "$REGULATORY_ASSETS" --full 2>&1 | tee "$OUT/training.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-decoder-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.npz
+            ${{ env.OUT }}/*.pt
+            ${{ env.OUT }}/*.log
+          if-no-files-found: warn
+          retention-days: 30
