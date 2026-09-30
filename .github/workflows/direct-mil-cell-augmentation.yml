@@ -1,22 +1,10 @@
-name: Joint heterogeneous response graph matched sprint
+name: AG edge profile short sprint
 on:
   workflow_dispatch:
     inputs:
-      seeds:
-        description: Matched student seeds
-        required: true
-        default: '123460'
       arms:
-        description: Fresh matched graph arms
-        required: true
-        default: 'legacy interaction hetero hetero_ag'
-      preflight_only:
-        description: Validate and profile without training the screen
-        type: boolean
-        default: false
-      chunk:
-        description: Exact graph checkpointing chunk size
-        default: '512'
+        description: Matched AG gate inputs
+        default: 'ag_flat ag_profile ag_shuffled'
 permissions:
   contents: read
 concurrency:
@@ -25,48 +13,32 @@ concurrency:
 jobs:
   sprint:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 60
+    timeout-minutes: 25
     env:
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_hetero/${{ github.run_id }}-${{ github.run_attempt }}
-      STUDENT_SEEDS: ${{ inputs.seeds }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_edge_profile/${{ github.run_id }}-${{ github.run_attempt }}
       ARMS: ${{ inputs.arms }}
-      CHUNK: ${{ inputs.chunk }}
-      PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}'}
-      - name: Check GPU and inputs
-        run: |
-          nvidia-smi --query-gpu=name,memory.free,utilization.gpu --format=csv
-          df -h /home/machina/rico-controlstate-stopping-experiment
-      - name: Validate and train matched graph arms
+      - name: Train matched seed with gradient diagnostics
         run: |
           set -euo pipefail
           mkdir -p "$OUT/code"
-          cp src/rico/domain/joint_response_graph.py src/rico/experiments/direct_mil_joint_hetero.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
-          [[ "$STUDENT_SEEDS" =~ ^12346[012](\ 12346[012])*$ ]] || exit 2
+          cp src/rico/domain/joint_response_graph.py src/rico/experiments/direct_mil_joint_hetero.py src/rico/experiments/direct_mil_ag_edge_profile.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
           [[ "$ARMS" =~ ^[a-z_\ ]+$ ]] || exit 2
-          [[ "$CHUNK" =~ ^(8|16|32|64|128|256|512)$ ]] || exit 2
-          extra=()
-          if [[ "$PREFLIGHT_ONLY" == true ]]; then extra+=(--preflight-only); fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_joint_hetero run --out "$OUT" --seeds $STUDENT_SEEDS --arms $ARMS --chunk "$CHUNK" "${extra[@]}" 2>&1 | tee "$OUT/training.log"
-      - name: Replay every checkpoint and prediction
-        if: inputs.preflight_only != true
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_joint_hetero verify --out "$OUT" --chunk "$CHUNK"
-      - name: Archive verified results
-        if: inputs.preflight_only != true
-        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_edge_profile run --out "$OUT" --seeds 123460 --arms $ARMS --chunk 512 2>&1 | tee "$OUT/training.log"
+      - name: Archive experiment outputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_edge_profile publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: joint-heterogeneous-graph-receipts
+          name: ag-edge-profile-receipts
           path: |
             ${{ env.OUT }}/**/*.json
-            ${{ env.OUT }}/**/ag_channels*.npz
             ${{ env.OUT }}/*.log
           if-no-files-found: warn
