@@ -83,6 +83,8 @@ Removing teacher alignment here does not undo the parent's historical training w
 
 ## Recovery decision
 
+Follow-up: [the learned calibrated mechanism is explicitly preserved in the verified baseline warm start](../preserved_mechanism_v1/RESULTS.md). The positive real-versus-shuffled signal is retained; the older AG response-message path is investigated separately.
+
 Keep **0.618852720** as the verified reference and reject these continuation checkpoints as recovery candidates. No full training run was launched. Do not count the regulatory-off diagnostic (0.618871704) as successful integration: it removes the component under investigation and does not recover the reference TUNE score.
 
 The next architecture should start from the verified successful heterogeneous checkpoint, preserve a near-identical prediction at integration, and learn new bounded activity effects jointly. The failed transplant shows that this requires changing how the added route is initialized and integrated, not copying an already harmful trained AG branch onto the baseline. AG topology and assay evidence should remain available, with their contribution measured in prediction units on FIT; the old static-evidence-to-response value path needs an explicit replacement or controlled reparameterization. A small learning rate alone would only slow the observed regression and would not establish useful biology.

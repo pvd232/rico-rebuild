@@ -1679,14 +1679,13 @@
     }
   ],
   "latest_decoder_followup": {
-    "status": "baseline_replayed_full_model_recovery_not_achieved",
-    "audit_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755547115",
-    "optimizer_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755832631",
-    "prediction_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36756257731",
-    "code_revision": "9c928b3e2377c4d81827061ae36ce75914189ee4",
-    "report": "baseline_recovery_v1/RESULTS.md",
-    "receipt": "baseline_recovery_v1/github_receipt.json",
-    "interpretation": "Baseline replays at HOLD 0.618852720. Existing AG routes hurt before continuation. Resetting Adam worsens recovery; clean direct expression finishing improves FIT while reducing HOLD to 0.618119943. Neither harmful continuation nor initial AG-route harm is fixed. No full run.",
+    "status": "learned_mechanism_preserved_baseline_parity_pending",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36757657605",
+    "code_revision": "8cd9ebb67aedee79cd00bc9a7a26eb5f1f7d4d5d",
+    "report": "preserved_mechanism_v1/RESULTS.md",
+    "receipt": "preserved_mechanism_v1/github_receipt.json",
+    "training_updates": 0,
+    "interpretation": "Verified successful backbone restored while preserving learned mechanism, calibration and graph buffers exactly; fixed-input decoder predictions exact and measured mechanism effect retained at 99.99998%. Fresh old AG response-message initialization yields TUNE 0.662405587 / HOLD 0.618767230. Real targets retain an advantage over checkpoint shuffling; HOLD net benefit versus activity disabled remains unproven. Complete baseline parity remains pending.",
     "prior_assets_changed": false,
     "external_response_supervision_added": false
   },
@@ -1747,6 +1746,18 @@
       "updates_per_arm": 4,
       "seconds": 70.96957871498307,
       "interpretation": "Bounded signed calibration learns from FIT jointly with the AG backbone. Real activity influence grows 15.2x to 0.518% of FIT response RMS. Correct targets beat shuffled targets by 0.000052 TUNE / 0.000013 HOLD, but lose 0.000008 HOLD to activity-disabled control. Control continuation itself loses 0.000209 HOLD. No full training or established predictive gain.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "baseline_replayed_full_model_recovery_not_achieved",
+      "audit_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755547115",
+      "optimizer_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755832631",
+      "prediction_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36756257731",
+      "code_revision": "9c928b3e2377c4d81827061ae36ce75914189ee4",
+      "report": "baseline_recovery_v1/RESULTS.md",
+      "receipt": "baseline_recovery_v1/github_receipt.json",
+      "interpretation": "Baseline replays at HOLD 0.618852720. Existing AG routes hurt before continuation. Resetting Adam worsens recovery; clean direct expression finishing improves FIT while reducing HOLD to 0.618119943. Neither harmful continuation nor initial AG-route harm is fixed. No full run.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
     }
