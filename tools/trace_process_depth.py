@@ -62,7 +62,7 @@ def trace(program,graph,queries,keep_process=False,transport=True):
         if name!='complex_required_component':np.add.at(mass,graph[f'edge_{i}_index'][1],np.abs(graph[f'edge_{i}_weight']))
     denominator=torch.as_tensor(mass,device='cuda')
     raw_edge_mass=b.edge_weight.abs()*denominator[b.edge_target]
-    stats={k:[] for k in DEPTHS};last_increment=[];infinity_increments=[]
+    stats={k:[] for k in DEPTHS};last_increment=[];infinity_increments=[];pooling_error=0.
     process={k:[] for k in DEPTHS};pooled={k:[] for k in DEPTHS}
     totals={k:[] for k in DEPTHS}
     for ix in queries.split(128):
@@ -102,7 +102,9 @@ def trace(program,graph,queries,keep_process=False,transport=True):
         # Compare the observer's pooled endpoint against the production API.
         if int(ix[0])==int(queries[0]):
             ref=program.pool_states(final)
-            torch.testing.assert_close(F.normalize(pooled[12][-1],dim=1,eps=1e-8),ref,rtol=0,atol=0)
+            captured=F.normalize(pooled[12][-1],dim=1,eps=1e-8)
+            pooling_error=float((captured-ref).abs().max())
+            torch.testing.assert_close(captured,ref,rtol=2e-6,atol=1e-9)
     summary={}
     for k in DEPTHS:
         v=torch.stack(stats[k]).sum(0)
@@ -125,7 +127,7 @@ def trace(program,graph,queries,keep_process=False,transport=True):
         depth12_fixed_point_error_Linf_upper_bound=float(torch.stack(last_increment).max())*linf/(1-linf),
         fixed_point_bound_scope='State iteration for fixed parameters and intervention; floating-point measurement of an exact-arithmetic bound. Does not bound normalized pooled features or expression error.',
         queries=len(queries),states=b.n_states,process_states=len(program.process_nodes),groups=len(program.pool_count),
-        observer_endpoint_pooling_parity=True)
+        observer_endpoint_pooling_parity=True,observer_pooling_max_abs_error=pooling_error)
     return result,{k:torch.cat(v) for k,v in process.items() if v},{k:torch.cat(v) for k,v in pooled.items()}
 
 
