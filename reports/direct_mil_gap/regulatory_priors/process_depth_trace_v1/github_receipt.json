@@ -1,0 +1,82 @@
+{
+  "schema": "rico.process-depth-trace.receipt.v1",
+  "status": "complete",
+  "run": {
+    "id": 36790464326,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36790464326",
+    "job_id": 110141897174,
+    "revision": "8ba56365e030e2d5a97ee0b22b0f8b3229ba8089",
+    "conclusion": "success"
+  },
+  "first_attempt": {
+    "id": 36790336469,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36790336469",
+    "job_id": 110141483651,
+    "revision": "0f0ea4cb3820643ac4dc738e5bcb4fe95f05e01b",
+    "conclusion": "failure",
+    "reason": "Exact GPU pooling equality check rejected a maximum absolute difference of 1.1641532182693481e-10. Replaced by rtol2e-6/atol1e-9 and recorded actual errors. No graph/model/training equation changed."
+  },
+  "artifacts": {
+    "artifacts": [
+      {
+        "id": 11131222271,
+        "name": "process-depth-trace-36790464326",
+        "size_in_bytes": 113372,
+        "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11131222271",
+        "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11131222271/zip",
+        "expired": false,
+        "created_at": "2026-09-30T23:20:25Z",
+        "expires_at": "2026-10-30T23:20:24Z",
+        "updated_at": "2026-09-30T23:20:25Z",
+        "digest": "sha256:6669dcc92c978d21fa1d5a091121163b878452578952a587a31d5a95cf119c33",
+        "workflow_run": {
+          "id": 36790464326,
+          "repository_id": 1372635622,
+          "head_repository_id": 1372635622,
+          "head_branch": "perf/regulatory-gpu-resident-20260930",
+          "head_sha": "8ba56365e030e2d5a97ee0b22b0f8b3229ba8089"
+        }
+      }
+    ]
+  },
+  "runner_directory": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_depth_trace/36790464326-1",
+  "snapshots": {
+    "fresh": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_process_depth/36786631837-1/zero_update_initialization.pt",
+      "sha256": "757963132a10b41d8daf5cf7cb07baf1f5567bbc89714fbf2edd5cae71e1911b",
+      "readout_validation_eligible": true
+    },
+    "one_pass": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_process_depth/36786631837-1/propagated_real.pt",
+      "sha256": "c6384676075e9a577216505046fc47d7eafa783ddeaf9dbb4cecd202ea671fc7",
+      "readout_validation_eligible": false
+    },
+    "mature": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/program_real.pt",
+      "sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+      "readout_validation_eligible": false
+    }
+  },
+  "input_hashes": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1/mechanism_graph.npz": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8"
+  },
+  "checks": {
+    "tests_passed": 15,
+    "observer_value_and_gradient_parity": true,
+    "original_scores_replayed": true,
+    "neural_training_updates": 0,
+    "topology_changes": 0,
+    "loss_changes": 0
+  },
+  "runtime": {
+    "trace_seconds": 9.695412143977592,
+    "checkpoint_seconds": 32.009324938990176,
+    "trace_peak_cuda_bytes": 1854840832,
+    "checkpoint_peak_cuda_bytes": 4385141248
+  },
+  "scope": "Read-only state/readout diagnosis plus optional observer instrumentation. Diagnostic ridge fits use FIT only. No sparsity architecture or new full training run.",
+  "storage": "Sources, reports and JSON committed to GitHub; per-identity score arrays in the 30-day Actions artifact and runner directory."
+}
