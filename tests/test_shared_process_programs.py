@@ -58,3 +58,18 @@ def test_batched_routes_preserve_values_gradients_and_interventions():
         base.enabled=terminal;p.program_enabled=program;p.program_depth=depth
         p.execution='separate';a=p(q);p.execution='batched';b=p(q)
         torch.testing.assert_close(a,b,rtol=0,atol=0)
+
+
+def test_direct_program_is_membership_only_and_terminal_route_can_be_disabled():
+    graph=toy();base=MechanismActivity(graph,device='cpu');base.execution='fused'
+    p=ProcessPrograms(base,graph,2);p.program_depth=0;base.enabled=False
+    with torch.no_grad():p.U.fill_(.2);p.V.fill_(.3)
+    q=torch.tensor([0,1])
+    expected=p.pool_states(base.process_seed(q).tanh())
+    torch.testing.assert_close(p.activities(q),expected,rtol=0,atol=0)
+    value=p(q)
+    assert torch.equal(value[:,:,:-1],torch.zeros_like(value[:,:,:-1]))
+    grad=torch.autograd.grad(value[:,:,-1].square().sum(),
+        [p.U,p.V,base.relation_logits,base.propagation_logit,base.output_logits],allow_unused=True)
+    assert grad[0].abs().sum()>0 and grad[1].abs().sum()>0
+    assert all(g is None for g in grad[2:])
