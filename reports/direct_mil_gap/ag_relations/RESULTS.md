@@ -95,3 +95,18 @@ Viper revisions (bucket mantra-mlfg-prod-uscentral1-8e7a; owner pvd232; workspac
 - 36643191914-1: `44c96c67583735608a4abe6727ee77d7612c81f008df9cb18f01a779d6579973`; verified=True.
 
 All 12 checkpoints, predictions and detailed diagnostics are archived. Two earlier attempts stopped before training: historical SARS/QARS identifier ambiguity, then a duplicate FIT_reliability basename in the cloud manifest. Both were resolved using existing authenticated identities/artifact hashes; neither produced a training result.
+
+## Closeout
+
+The experimental work is complete. [Closeout receipt](closeout.json) checks the
+three-seed aggregates, all 12 exact replays, and all three authenticated cloud
+archives. The evaluated-candidate receipt SHA256 is
+`ac718331783f8b9321f2eead283c68de9ffac32304d54134834082a22925d502`.
+Model and training computations are unchanged from the successful confirmation;
+subsequent edits package results and clarify reporting labels.
+
+The code and evidence are handed off through
+[PR #4](https://github.com/pvd232/rico-rebuild/pull/4) into
+`experiment/direct-mil-expanded-recovery-20260929`. The experiment has no
+remaining training runs. The candidate is archived for explicit use; this
+closeout does not change a production model pointer.
