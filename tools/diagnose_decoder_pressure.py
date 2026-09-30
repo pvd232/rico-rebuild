@@ -26,14 +26,14 @@ def load_environment(a, training_file='full_training.json'):
     training=json.loads((a.run/training_file).read_text())
     graph=dict(np.load(a.graph_run/'mechanism_graph.npz',allow_pickle=False))
     assert sha(a.graph_run/'mechanism_graph.npz')==training['graph_sha256']
-    ctx,_,fit,ep,keys,shift,_=j.context(j.ASSETS)
+    ctx,_,fit,ep,keys,shift,refs=j.context(j.ASSETS)
     feature=a.regulatory_assets/'regulatory_features.npz'
     assert sha(feature)=='77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7'
     data=dict(np.load(feature,allow_pickle=False))
     for k in ('profiles','element_profiles','measured','edge_features','availability','occupancy_profiles','context_occupancy_profiles','region_log_length'):
         data[k]=torch.as_tensor(data[k],device='cuda')
     ep=ResidentRegulatoryEpisodes.from_episode(RegulatoryEpisodes(ep,data),64)
-    ctx=dict(ctx,graph=ep.fixed_descriptors)
+    ctx=dict(ctx,graph=ep.fixed_descriptors,input_references=refs)
     ctx['decoder']=torch.as_tensor(ctx['decoder'],device='cuda')
     shift={s:torch.as_tensor(v,device='cuda') for s,v in shift.items()}
     truth={};offsets={};offset=0
