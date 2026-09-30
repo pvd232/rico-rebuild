@@ -1,0 +1,49 @@
+{
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153",
+  "job_id": 110019101899,
+  "code_sha": "688ee20ed3ebe42d6cfa5eab2ec74ca8860610a0",
+  "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153/artifacts/11115432401",
+  "artifact_digest": "sha256:f88b33d99f337759fb33bc3a2ddfe4fa5db04e0e5a93b20832cdc3a9f2b15943",
+  "seconds": 70.96957871498307,
+  "compute_cap_seconds": 90,
+  "peak_cuda_bytes": 11405255168,
+  "updates_per_arm": 4,
+  "examples_per_arm": 128,
+  "parent_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "checkpoints": {
+    "decoder_control.pt": {
+      "sha256": "0c842f390115a3e8fdcd70078bcf71c87d4b75d327e8726a60ee0816a55d61b3",
+      "replay_verified": true,
+      "initial_parameter_sha256": "403d6bc4333b49bb08f51b25e3dc0d25405a11ce8d9b2cded4fafa8d972059a6",
+      "training_stream_sha256": "6f26f442e48170bea2c5cff9b8ba6a256069f35227602eda5505bf495b9fa7cc"
+    },
+    "real.pt": {
+      "sha256": "0b8de13786188682d2325e26553162bd594eb051b1eaea80845d5df421f3429e",
+      "replay_verified": true,
+      "initial_parameter_sha256": "403d6bc4333b49bb08f51b25e3dc0d25405a11ce8d9b2cded4fafa8d972059a6",
+      "training_stream_sha256": "6f26f442e48170bea2c5cff9b8ba6a256069f35227602eda5505bf495b9fa7cc"
+    },
+    "target_shuffled.pt": {
+      "sha256": "82a3ed710489a6a318746926e3159d19758a2266dd220b7bc013629962e0b558",
+      "replay_verified": true,
+      "initial_parameter_sha256": "403d6bc4333b49bb08f51b25e3dc0d25405a11ce8d9b2cded4fafa8d972059a6",
+      "training_stream_sha256": "6f26f442e48170bea2c5cff9b8ba6a256069f35227602eda5505bf495b9fa7cc"
+    }
+  },
+  "verification": "Six local tests passed, including signed gains, zero-gain reopening, scale invariance, bounded prediction sensitivity and strict state replay; four decoder tests also ran on L4. Workflow recomputed checkpoint SHA256 hashes. Saved model replay within 3e-7.",
+  "publication_provenance": "Aggregate integration.json recovered unchanged from successful SIGNED_ACTIVITY_RESULT log record. Model binaries, optimizer states and query-level arrays remain in the existing Actions artifact.",
+  "preliminary_attempt": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753557771",
+    "code_sha": "7b85a4c5949d3fc38ff69e0662b34c7b70eb3970",
+    "status": "90-second cap reached before all three six-update arms completed",
+    "correction": "Fixed nearly invisible starting directions and replaced separate channel caps with one shared L1 gain budget. Four updates per arm for the completed check. No paired accuracy conclusion from the incomplete attempt."
+  },
+  "limitations": [
+    "Four updates per arm are an integration/learnability check, not a full training comparison.",
+    "Same original AG parent and initialization across arms; no warm start from the previous two-epoch real/null checkpoints.",
+    "HOLD has been repeatedly inspected and is development evidence.",
+    "Real evidence beats shuffled evidence by a small amount but does not beat activity-disabled HOLD; no validated predictive gain."
+  ],
+  "artifact_retention": "30 days; code, aggregates, report and hashes remain in Git."
+}

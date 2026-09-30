@@ -1679,14 +1679,14 @@
     }
   ],
   "latest_decoder_followup": {
-    "status": "signed_pressure_measured_large_gain_unestablished",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36752355877",
-    "code_revision": "ec8f3630ef1c8748c11c568dc9a50e1469d0acb3",
-    "report": "activity_pressure_v1/RESULTS.md",
-    "receipt": "activity_pressure_v1/github_receipt.json",
-    "training_updates": 0,
-    "seconds": 57.81121968801017,
-    "interpretation": "Actual expression loss asks dominant harmful channels to shrink on clean FIT and under training augmentation. Distal AG reversal fails; weaker positive strength removes most of its penalty but retains no tested HOLD benefit. Weak reversed RNA-process input yields tiny FIT/TUNE/HOLD improvements; matched shuffling removes those gains. Raw normalization rule and actual optimizer updates remain untested causally.",
+    "status": "signed_activity_joint_check_complete_predictive_gain_unestablished",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153",
+    "code_revision": "688ee20ed3ebe42d6cfa5eab2ec74ca8860610a0",
+    "report": "signed_activity_v1/RESULTS.md",
+    "receipt": "signed_activity_v1/github_receipt.json",
+    "updates_per_arm": 4,
+    "seconds": 70.96957871498307,
+    "interpretation": "Bounded signed calibration learns from FIT jointly with the AG backbone. Real activity influence grows 15.2x to 0.518% of FIT response RMS. Correct targets beat shuffled targets by 0.000052 TUNE / 0.000013 HOLD, but lose 0.000008 HOLD to activity-disabled control. Control continuation itself loses 0.000209 HOLD. No full training or established predictive gain.",
     "prior_assets_changed": false,
     "external_response_supervision_added": false
   },
@@ -1723,6 +1723,18 @@
       "training_updates": 0,
       "seconds": 41.25727223299327,
       "interpretation": "Removing distal AG terminal activity recovers 56% of the current HOLD mechanism penalty. It also hurts alone despite a small correct-target advantage over shuffling on TUNE/HOLD. No standalone channel improves both splits over all-off. RNA-process and eCLIP routes also hurt alone. Shared decoder sign translation and fixed channel normalization need FIT-only causal diagnosis; HOLD is exploratory development evidence.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "signed_pressure_measured_large_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36752355877",
+      "code_revision": "ec8f3630ef1c8748c11c568dc9a50e1469d0acb3",
+      "report": "activity_pressure_v1/RESULTS.md",
+      "receipt": "activity_pressure_v1/github_receipt.json",
+      "training_updates": 0,
+      "seconds": 57.81121968801017,
+      "interpretation": "Actual expression loss asks dominant harmful channels to shrink on clean FIT and under training augmentation. Distal AG reversal fails; weaker positive strength removes most of its penalty but retains no tested HOLD benefit. Weak reversed RNA-process input yields tiny FIT/TUNE/HOLD improvements; matched shuffling removes those gains. Raw normalization rule and actual optimizer updates remain untested causally.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
     }
