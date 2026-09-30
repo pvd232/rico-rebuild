@@ -21,6 +21,7 @@ class SharedMechanismDecoder(nn.Module):
         self.register_buffer('output_scale', decoder.new_ones(()))
         d=decoder.shape[1]+channels
         self.width=min(width,d)
+        self.execution='reference'
         self.input=nn.Linear(d,self.width,bias=False,device=decoder.device)
         self.output=nn.Linear(2*self.width,1,bias=False,device=decoder.device)
 
@@ -28,8 +29,21 @@ class SharedMechanismDecoder(nn.Module):
         factors=2*coefficients[:,None,:]*self.basis[None]
         return torch.cat((factors*self.factor_scale,activity*self.activity_scale),-1)
 
+    def projected_features(self, coefficients, activity, weight):
+        """Contract batch/hidden/factor first, avoiding batch/gene/factor storage.
+
+        (b,f) * (h,f) -> (b,h,f), then one GEMM against the fixed (g,f)
+        basis. This is algebraically the same common dense input map, with all
+        coefficient, activity and weight gradients retained.
+        """
+        n=self.basis.shape[1]
+        factors=(2*self.factor_scale*coefficients[:,None,:])*weight[None,:,:n]
+        hidden=F.linear(factors,self.basis).transpose(1,2)
+        return hidden+F.linear(activity*self.activity_scale,weight[:,n:])
+
     def forward(self, coefficients, activity):
-        hidden=self.input(self.features(coefficients,activity))
+        hidden=(self.projected_features(coefficients,activity,self.input.weight)
+                if self.execution=='contracted' else self.input(self.features(coefficients,activity)))
         paired=torch.cat((F.silu(hidden),F.silu(-hidden)),-1)
         return self.output_scale*self.output(paired).squeeze(-1)
 
@@ -151,7 +165,9 @@ class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
 
     def forward(self,coefficients,activity):
         if self._calibrating:return SharedMechanismDecoder.forward(self,coefficients,activity)
-        hidden=F.linear(self.features(coefficients,activity),self.effective_weight())
+        weight=self.effective_weight()
+        hidden=(self.projected_features(coefficients,activity,weight)
+                if self.execution=='contracted' else F.linear(self.features(coefficients,activity),weight))
         paired=torch.cat((F.silu(hidden),F.silu(-hidden)),-1)
         return self.output_scale*self.output(paired).squeeze(-1)
 
@@ -207,3 +223,4 @@ class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
             response_reference_RMS=float(self.response_rms),
             mechanism_RMS_bound_in_reference_units=float(2.4*self.output_scale*self.activity_scale*(self.activity_gain.abs()*self.activity_cap).sum()/self.response_rms))
         return result
+

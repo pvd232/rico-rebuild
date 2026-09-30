@@ -137,9 +137,9 @@ def incoming_softmax(score, destination, count):
     index=destination[:,None].expand_as(score)
     maximum=score.new_full((count,score.shape[1]),-torch.inf)
     maximum.scatter_reduce_(0,index,score.detach(),reduce='amax',include_self=True)
-    value=(score-maximum[destination]).exp()
+    value=(score-maximum.index_select(0,destination)).exp()
     denominator=value.new_zeros(maximum.shape).index_add(0,destination,value)
-    return value/denominator[destination].clamp_min(1e-30)
+    return value/denominator.index_select(0,destination).clamp_min(1e-30)
 
 
 class RelationAttention(nn.Module):
@@ -265,3 +265,4 @@ class JointResponseCore(nn.Module):
 
     @torch.no_grad()
     def constrain(self):self.eta.clamp_(min=0)
+

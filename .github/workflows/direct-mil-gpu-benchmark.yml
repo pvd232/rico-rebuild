@@ -1,0 +1,45 @@
+name: Resident GPU parity and throughput
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-gpu-benchmark.yml, tools/benchmark_unified_gpu.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gpu_benchmark/${{ github.run_id }}-1
+jobs:
+  profile:
+    if: github.event.head_commit.message == 'Verify and benchmark fused resident GPU execution'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+      - name: Compare identical full-objective training updates
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          mkdir -p "$OUT/reference"
+          for FILE in resident_regulatory_graph joint_response_graph mechanism_activity shared_mechanism_decoder; do
+            git show 0b7ab61f659ab61f595121511338d3f071b5bc0d:src/rico/domain/$FILE.py > "$OUT/reference/$FILE.py"
+          done
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_shared_mechanism_decoder.py tests/test_mechanism_activity.py tests/test_resident_regulatory_graph.py tests/test_ag_context_route.py
+          timeout 150s /home/machina/rico/.venv/bin/python -u tools/benchmark_unified_gpu.py --out "$OUT" --reference "$OUT/reference" 2>&1 | tee "$OUT/profile.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resident-gpu-benchmark-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30
+

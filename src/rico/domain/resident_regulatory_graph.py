@@ -6,6 +6,8 @@ Only execution changes: parameters, edge order, donor masks and loss stay fixed.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -155,12 +157,12 @@ def vectorized_layer(layer, source, target, edge, gates, eta, gene_target, activ
     dst = edge['relation'] * len(target) + edge['dst']
     projected = kv.index_select(0, src).reshape(-1, 2, 2, 32)
     k, v = projected[:, 0], projected[:, 1]
-    attention = torch.stack([weight(op.attention, r) for r, op in enumerate(operators)])[edge['relation']]
+    attention = torch.stack([weight(op.attention, r) for r, op in enumerate(operators)]).index_select(0,edge['relation'])
     score = (F.leaky_relu(k + q.index_select(0, dst).reshape(-1, 2, 32), .2) * attention).sum(-1)
     score = score + edge['log_prior'][:, None]
     alpha = incoming_softmax(score, dst, 12 * len(target))
     pair = torch.where(edge['relation'] >= 8, edge['pair'], torch.zeros_like(edge['pair']))
-    multiplier = torch.where(edge['relation'] >= 8, 1 + eta * (gates[pair.clamp_min(0)] - 1), torch.ones_like(pair, dtype=source.dtype))
+    multiplier = torch.where(edge['relation'] >= 8, 1 + eta * (gates.index_select(0,pair.clamp_min(0)) - 1), torch.ones_like(pair, dtype=source.dtype))
     weighted = (alpha * multiplier[:, None])[..., None] * v
     message = source.new_zeros((12 * len(target), 2, 32)).index_add(0, dst, weighted)
     message = message.reshape(12, len(target), 64).transpose(0, 1)
@@ -185,7 +187,25 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
 
     checkpoint_graph = False
 
+    @contextmanager
+    def reuse_evidence(self):
+        """Share deterministic assay encodings within one objective only.
+
+        Both masked queries and the complete FIT reconstruction use the same
+        trainable evidence encoders. Never retain this autograd graph across
+        optimizer updates or checkpoint recomputation.
+        """
+        if hasattr(self, '_objective_evidence'):
+            raise RuntimeError('Evidence reuse contexts must not be nested')
+        self._objective_evidence = self.all_evidence()
+        try:
+            yield
+        finally:
+            del self._objective_evidence
+
     def all_evidence(self):
+        if hasattr(self, '_objective_evidence'):
+            return self._objective_evidence
         a = self.episode.regulatory
         context, element = a['profiles'], a['element_profiles']
         binding = torch.cat((a['occupancy_profiles'], a['context_occupancy_profiles']), 1)
@@ -201,17 +221,17 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
                                a['availability'][region, None].to(context.dtype)), 1)
         occupancy = self.occupancy_encoder(binding, atac, histone, auxiliary)
         cis = (encoded.new_zeros(len(self.cis_region_index)) if self.cis_gate == 'unit' else
-               self.cis_encoder(a['edge_features'], encoded[self.cis_region_index]))
+               self.cis_encoder(a['edge_features'], encoded.index_select(0,self.cis_region_index)))
         return encoded, 2 * torch.cat((occupancy, cis)).sigmoid()
 
     def one_resident(self, pack, encoded, gates):
         active = None if all(self.active) else self.active
         initial = pack['seed'] + self.text_projection(pack['text'])
         rp = pack['region_positions']
-        initial = initial.index_add(0, rp, encoded[pack['nodes'][rp] - self.episode.gene_count])
-        first = vectorized_layer(self.layers[0], initial, initial[pack['first']], pack['packed_edges'][0],
+        initial = initial.index_add(0, rp, encoded.index_select(0,pack['nodes'][rp] - self.episode.gene_count))
+        first = vectorized_layer(self.layers[0], initial, initial.index_select(0,pack['first']), pack['packed_edges'][0],
                                  gates, self.eta, pack['nodes'][pack['first']] < self.episode.gene_count, active)
-        return vectorized_layer(self.layers[1], first, first[pack['root_first']], pack['packed_edges'][1],
+        return vectorized_layer(self.layers[1], first, first.index_select(0,pack['root_first']), pack['packed_edges'][1],
                                 gates, self.eta, torch.ones(len(pack['root_first']), dtype=torch.bool, device=initial.device), active)
 
     def preactivation(self, identity, graph):
@@ -241,3 +261,4 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
             hidden = layer(hidden)
         prototype = F.normalize(self.student.proto(hidden), dim=1)
         return F.normalize(self.student.weight(hidden).softmax(1) * prototype, dim=1)
+

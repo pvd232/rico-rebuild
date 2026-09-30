@@ -23,6 +23,16 @@ class MechanismActivity(nn.Module):
         for role in range(7):
             keep=graph['seed_role']==role
             matrix(f'seed_{role}',np.stack((graph['seed_node'][keep],graph['seed_query'][keep])),graph['seed_value'][keep],(self.n_states,self.n_queries))
+        # One-time ragged-to-padded compilation; each forward gathers only the
+        # requested intervention rows instead of seven sparse one-hot products.
+        counts=np.bincount(graph['seed_query'],minlength=self.n_queries)
+        width=max(1,int(counts.max()))
+        node=np.zeros((self.n_queries,width),np.int64)
+        role=np.zeros_like(node);value=np.zeros(node.shape,np.float32)
+        cursor=np.zeros(self.n_queries,np.int64)
+        for q,n,r,v in zip(graph['seed_query'],graph['seed_node'],graph['seed_role'],graph['seed_value']):
+            k=cursor[q];node[q,k]=n;role[q,k]=r;value[q,k]=v;cursor[q]+=1
+        buf('seed_node_table',node);buf('seed_role_table',role);buf('seed_value_table',value)
         mass=np.ones(self.n_states,np.float32)
         for i,name in enumerate(self.names):
             if name=='complex_required_component':continue
@@ -51,6 +61,15 @@ class MechanismActivity(nn.Module):
             mass=np.ones(self.n_genes,np.float32);np.add.at(mass,ix[1],np.abs(values))
             matrix(f'terminal_{i}',ix[::-1].copy(),values/mass[ix[1]],(self.n_genes,self.n_states))
             signs.append(-1 if name.endswith('_negative') else (1 if name.endswith('_positive') else 0))
+        terminal_index=[];terminal_value=[]
+        for i,name in enumerate(self.outputs):
+            ix=graph[f'output_{i}_index'];values=graph[f'output_{i}_weight']
+            mass=np.ones(self.n_genes,np.float32);np.add.at(mass,ix[1],np.abs(values))
+            terminal_index.append(np.stack((ix[1]*len(self.outputs)+i,
+                ix[0]+(self.n_states if 'unknown' in name else 0))))
+            terminal_value.append(values/mass[ix[1]])
+        matrix('terminal_packed',np.concatenate(terminal_index,axis=1),np.concatenate(terminal_value),
+               (self.n_genes*len(self.outputs),2*self.n_states))
         buf('output_sign',signs,torch.float32)
         self.output_logits=nn.Parameter(torch.full((len(self.outputs),self.n_genes),math.atanh(.2),device=device))
         self.register_buffer('calibration',torch.ones(len(self.outputs),device=device))
@@ -61,12 +80,17 @@ class MechanismActivity(nn.Module):
         # Unseen processes share the FIT-supported mean, avoiding an arbitrary
         # twofold initialization jump from supported (.5) to unsupported (1).
         fallback=torch.where(self.is_process,learned.mean(),torch.ones_like(self.process_group,dtype=learned.dtype))
-        return torch.where(self.process_group>=0,learned[self.process_group.clamp_min(0)],fallback)
+        return torch.where(self.process_group>=0,learned.index_select(0,self.process_group.clamp_min(0)),fallback)
 
     def coefficients(self):
         return torch.where(self.relation_sign!=0,.5*self.relation_sign*self.relation_logits.sigmoid(),.5*self.relation_logits.tanh())
 
     def seed(self,queries):
+        if self.execution=='fused':
+            effects=torch.cat((-self.seed_logits[:2].sigmoid(),self.seed_logits[2:3].sigmoid(),self.seed_logits[3:].tanh()))
+            values=self.seed_value_table[queries]*effects[self.seed_role_table[queries]]
+            seed=values.new_zeros((len(queries),self.n_states)).scatter_add(1,self.seed_node_table[queries],values)
+            return seed.scatter_add(1,self.query_nodes[queries,None],-torch.ones((len(queries),1),device=queries.device))
         onehot=torch.zeros((self.n_queries,len(queries)),device=queries.device)
         onehot[queries,torch.arange(len(queries),device=queries.device)]=1.
         effects=torch.cat((-self.seed_logits[:2].sigmoid(),self.seed_logits[2:3].sigmoid(),self.seed_logits[3:].tanh()))
@@ -81,7 +105,7 @@ class MechanismActivity(nn.Module):
         source_gain=self.source_gains()
         if disabled_relations:
             coeff=coeff*coeff.new_tensor([name not in disabled_relations for name in self.names])
-        edge_gain=coeff[self.edge_role]*self.edge_weight*torch.where(self.edge_unknown,source_gain[self.edge_source],1.)
+        edge_gain=coeff.index_select(0,self.edge_role)*self.edge_weight*torch.where(self.edge_unknown,source_gain.index_select(0,self.edge_source),1.)
         for _ in range(self.depth if depth is None else depth):
             incoming=torch.zeros_like(state)
             if self.execution=='reference':
@@ -92,14 +116,14 @@ class MechanismActivity(nn.Module):
             else:
                 # One batched gather/scatter across all typed edges. Avoid one
                 # full state-sized dense intermediate for each sparse relation.
-                incoming=incoming.index_add(1,self.edge_target,state[:,self.edge_source]*edge_gain)
+                incoming=incoming.index_add(1,self.edge_target,state.index_select(1,self.edge_source)*edge_gain)
             if 'complex_required_component' not in disabled_relations:
-                component=state.new_zeros(state.shape).scatter_reduce(1,self.component_target[None].expand(len(queries),-1),state[:,self.component_source],reduce='amin',include_self=True)
+                component=state.new_zeros(state.shape).scatter_reduce(1,self.component_target[None].expand(len(queries),-1),state.index_select(1,self.component_source),reduce='amin',include_self=True)
                 incoming=incoming+.5*component
             state=(seed+rho*incoming).tanh()
             # A required protein's direct knockdown prevents activation of its
             # curated stress-state instance. Negative generic activity persists.
-            state=state.index_copy(1,self.stress_nodes,state[:,self.stress_nodes]*availability)
+            state=state.index_copy(1,self.stress_nodes,state.index_select(1,self.stress_nodes)*availability)
         return state
 
     def raw_outputs(self,queries,*,disabled_relations=(),depth=None):
@@ -107,6 +131,10 @@ class MechanismActivity(nn.Module):
         signs=self.output_sign[:,None]
         gain=torch.where(signs!=0,signs*self.output_logits.sigmoid(),self.output_logits.tanh())
         source_gain=self.source_gains()
+        if self.execution=='fused':
+            joined=torch.cat((state,state*source_gain),1)
+            value=torch.sparse.mm(self.terminal_packed,joined.T).T
+            return value.reshape(len(queries),self.n_genes,len(self.outputs))*gain.T
         return torch.stack([torch.sparse.mm(getattr(self,f'terminal_{i}'),(state*source_gain if 'unknown' in name else state).T).T*gain[i]
                             for i,name in enumerate(self.outputs)],-1)
 
@@ -157,3 +185,4 @@ SiLU(x)-SiLU(-x)=x gives an auditable baseline-preserving initialization.
         # Bound both projection changes, avoiding compensating unbounded gains.
         for parameter,initial in ((self.input.weight,self.initial_input),(self.output.weight,self.initial_output)):
             change=parameter-initial;parameter.copy_(initial+change/(change.norm()/.1).clamp_min(1.))
+
