@@ -1,0 +1,30 @@
+{
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36732345022",
+  "code_sha": "9f0c8166d0fbf3ffd18b6f41ad437f99bd80d233",
+  "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36732345022/artifacts/11107477604",
+  "artifact_digest": "sha256:4708e39eee55fa74be57f767ac4ade05ff9a57acfb87577f3661d48e28497325",
+  "checkpoint_sha256": {
+    "decoder_control_full.pt": "c8832b7013abe73b36685c6a7ae5ae934262704c7eadf30f47a774c6994a37f9",
+    "real_full.pt": "91e44f6fda1f0511d164f2a58b7e292ccb8745add486b9dc00937ad70a549805",
+    "target_shuffled_full.pt": "1a9200e491ccd0ac38ce6edf59b1096c554e76dd7790ab75e2f50e7fa7163e0f"
+  },
+  "reconstruction": "Same pinned mechanism_graph.npz and AG assets; model architecture and config from checkpoint; instantiate SharedMechanismDecoder and MechanismActivity, restore state_dict strictly and activity_enabled/activity_shuffled flags. All state and calibration in checkpoint; graph topology reconstructed from SHA-pinned graph.",
+  "checkpoint_hashes_verified_on_actions_runner": true,
+  "verification_method": "Independent checkpoint-diagnostic and report Actions jobs read the saved model files and verify SHA256 against full_training.json. The diagnostic job strictly reloads the models and replays all split scores within 3e-7. The 129 MB model archive was not independently downloaded and verified on the assistant workstation.",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "diagnostics": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36734127915",
+    "code_sha": "c3a75bdc79a4a9f88dc80e8a28327961f881dc58",
+    "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36734127915/artifacts/11108115668",
+    "artifact_digest": "sha256:e0df46295c37fbbad20a19c9c7a62717d95ef11309a6a9da96faad38285b4196"
+  },
+  "report": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36736088494",
+    "code_sha": "7fe3153d7b366ead6a41c2c01322e104cc8bdbdf",
+    "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36736088494/artifacts/11106834855",
+    "artifact_digest": "sha256:ac778481a715c6499f00a6bac2415d034d0960646e400a1523e2cb05563bbd8c"
+  },
+  "publication_provenance": "Training JSON, comparison, parameter diagnostics and PNG recovered from REPORT_FILE/REPORT_PNG records in the successful report job log. JSON formatting normalized without changing numerical values. The receipt corrects the report generator's ambiguous downloaded-checkpoint claim. Checkpoint intervention rows are parsed DIAGNOSTIC records from the independent diagnostic job, not a copy of its raw diagnostics.json. Original JSON, per-perturbation NPZs and checkpoints are in the linked Actions artifacts.",
+  "artifact_retention": "Actions artifacts use 30-day retention. Commit-pinned report, numerical summaries, hashes and training curve persist in Git."
+}

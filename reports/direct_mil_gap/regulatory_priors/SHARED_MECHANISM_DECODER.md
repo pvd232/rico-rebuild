@@ -1,6 +1,6 @@
 # Shared mechanistic expression decoder
 
-Status: the 62.75-second GPU integration check passed; full matched comparison pending.
+Status: the integration check and full matched comparison are complete. The full predictive result is negative; see [results, curves and checkpoint diagnosis](shared_decoder_full_v1/RESULTS.md).
 
 The previous model changed predictions by only about 0.03% RMS when its new
 mechanism input was removed. Its final HOLD score was essentially unchanged.
@@ -90,3 +90,9 @@ real evidence outperforms the matched null after training. No predictive
 success is claimed from this integration check.
 
 The first full launch, [36731561679](https://github.com/pvd232/rico-rebuild/actions/runs/36731561679), was stopped during the control arm to correct an orchestration bug: the preflight sensitivity threshold also applied at the full endpoint. The corrected runner records suppression as a valid scientific outcome and saves each epoch checkpoint. This changes result retention only, not model equations, hyperparameters, or the predefined endpoint. The replacement run restarts from the same parent.
+
+## Full result and decoder diagnosis
+
+All three 16-epoch arms completed. Real evidence scores 0.647338 TUNE / 0.603002 HOLD, versus 0.648638 / 0.604136 for shuffled targets and 0.651165 / 0.606043 for the disabled-input training control. The historical heterogeneous reference remains higher.
+
+The decoder attenuates inherited response factors (real-arm median linear gain 0.514554 from 1). Restoring only those gains gives 0.662198 TUNE / 0.616886 HOLD, while disabling only the mechanism gives 0.647689 / 0.603295. The mechanism also shrinks to 1.4225% of fixed FIT calibration RMS. These are diagnostic interventions, not a validated trained replacement. [Full explanation and receipts](shared_decoder_full_v1/RESULTS.md).

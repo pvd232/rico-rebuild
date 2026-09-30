@@ -43,7 +43,7 @@ def main():
     url=f'https://github.com/pvd232/rico-rebuild/actions/runs/{a.run_id}'
     receipt=dict(run_url=url,code_sha=execution['GITHUB_SHA'],
         artifact_url=url+'/artifacts/'+a.artifact_id,artifact_digest=a.artifact_digest,
-        checkpoint_sha256=models,downloaded_checkpoint_hashes_verified=True,
+        checkpoint_sha256=models,checkpoint_hashes_verified=True,
         reconstruction='Same pinned mechanism_graph.npz and AG assets; model architecture and config from checkpoint; instantiate SharedMechanismDecoder and MechanismActivity, restore state_dict strictly and activity_enabled/activity_shuffled flags. All state and calibration in checkpoint; graph topology reconstructed from SHA-pinned graph.')
     (a.out/'github_receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
     (a.out/'decoder_parameter_diagnostics.json').write_text(json.dumps(decoder_diagnostics,indent=2)+'\n')
@@ -79,7 +79,7 @@ def main():
     lines+=['',f'Real minus shuffled: TUNE {delta["target_shuffled"]["tune"]:+.6f}, HOLD {delta["target_shuffled"]["hold"]:+.6f}. Real minus disabled-input training control: TUNE {delta["decoder_control"]["tune"]:+.6f}, HOLD {delta["decoder_control"]["hold"]:+.6f}. These are one-seed descriptive differences, not evidence of repeatability.','',
         f'Disabling the mechanism at the real arm’s saved checkpoint gives TUNE {real["mechanism_disabled"]["tune_PD"]:.6f} and HOLD {real["mechanism_disabled"]["hold_PD"]:.6f}. Prediction sensitivity after training is {100*real["final_mechanism_relative_RMS"]:.2f}% of the fixed FIT calibration RMS. Sensitivity is a measure of use, not of useful biology.','',
         '![Training curves](training_curves.png)','',
-        f'Peak CUDA allocation was {r["peak_cuda_bytes"]/1e9:.2f} GB. All saved-checkpoint scores replayed within 3e-7, all shared and activity parameters stayed on CUDA, and both decoder maps satisfied their absolute spectral norm bounds. Downloaded checkpoint SHA256 hashes were independently verified.','',
+        f'Peak CUDA allocation was {r["peak_cuda_bytes"]/1e9:.2f} GB. All saved-checkpoint scores replayed within 3e-7, all shared and activity parameters stayed on CUDA, and both decoder maps satisfied their absolute spectral norm bounds. Saved checkpoint SHA256 hashes were independently verified.','',
         'The original AG graph and canonical downstream graph are unchanged. This experiment changes how their information enters expression prediction. Teacher alignment remains 1; the new maps receive the actual deployed expression loss. Calibration uses FIT inputs only. The baseline restarts at its existing low learning rate, and both real and shuffled evidence use the same initial parameters, training examples, donor hiding, and update schedule.','',
         'This run tests a candidate architecture. It does not validate the topology as a causal model, settle teacher-alignment usefulness, or establish an independent held-out benchmark result.']
     (a.out/'RESULTS.md').write_text('\n'.join(lines)+'\n')
