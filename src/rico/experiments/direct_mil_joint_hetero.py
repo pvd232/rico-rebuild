@@ -94,9 +94,15 @@ def norm(vs):return math.sqrt(sum(float(v.detach().double().square().sum()) for 
 
 
 def grad_stats(vs,named,group):
-    total=norm(vs);result={}
+    # One device-to-host transfer replaces hundreds of per-parameter scalar
+    # synchronizations. FP64 reductions preserve the existing norm definition.
+    zero=named[0][1].new_zeros((),dtype=torch.float64)
+    squared=torch.stack([v.detach().double().square().sum() if v is not None else zero for v in vs])
+    parameters=torch.stack([p.detach().double().square().sum() for _,p in named])
+    gs,ps=torch.stack((squared,parameters)).cpu().tolist()
+    total=math.sqrt(sum(gs));result={}
     for name,ix in group.items():
-        gn=norm([vs[i] for i in ix]);pn=norm([named[i][1] for i in ix]);count=sum(named[i][1].numel() for i in ix)
+        gn=math.sqrt(sum(gs[i] for i in ix));pn=math.sqrt(sum(ps[i] for i in ix));count=sum(named[i][1].numel() for i in ix)
         result[name]=dict(norm=gn,rms=gn/math.sqrt(count),parameter_norm=pn,
                           relative_norm=gn/pn if pn>1e-12 else None,total_fraction=gn/total if total else 0.,parameters=count)
     return dict(total_norm=total,groups=result)
@@ -383,7 +389,9 @@ def run(args):
             assert torch.equal(train_rng,torch.cuda.get_rng_state()),'Diagnostics consumed training RNG'
             order_gen=torch.Generator(device='cuda').manual_seed(seed+29);hide_gen=torch.Generator(device='cuda').manual_seed(seed+7441)
             stream=hashlib.sha256();history=[];steps=[];failed=None;spikes=0
+            torch.cuda.reset_peak_memory_stats()
             for epoch in range(1,17):
+                epoch_start=time.perf_counter()
                 lr=.001 if epoch<=8 else .0003
                 for g in opt.param_groups:g['lr']=lr*g['multiplier']
                 model.train();order=torch.randperm(len(keys),device='cuda',generator=order_gen);sums=defaultdict(float);norms=[]
@@ -408,7 +416,8 @@ def run(args):
                     for name,value in parts.items():sums[name]+=len(ix)*float(value.detach())
                 c.write(folder/'step_gradients.json',steps)
                 if failed:break
-                history.append(dict(epoch=epoch,lr=lr,losses={k:v/len(keys) for k,v in sums.items()},max_gradient_norm=max(norms),seconds=time.time()-start))
+                history.append(dict(epoch=epoch,lr=lr,losses={k:v/len(keys) for k,v in sums.items()},max_gradient_norm=max(norms),seconds=time.time()-start,
+                    training_epoch_seconds=time.perf_counter()-epoch_start,peak_GPU_allocated_GB=torch.cuda.max_memory_allocated()/1e9))
                 if epoch in (1,8,16):diagnostics.append(diagnostic(model,ac,fit,ep,keys,probe,cfg,epoch,folder));c.write(folder/'diagnostics.json',diagnostics)
                 c.write(folder/'history.json',history);emit('EPOCH',dict(arm=arm,seed=seed,**history[-1]))
             if failed:
@@ -420,7 +429,7 @@ def run(args):
             metric=score_and_profile(folder,pred,reference,fit,definitions)
             torch.save(dict(state_dict=stage.cpu(model.state_dict()),optimizer=stage.cpu(opt.state_dict()),seed=seed,arm=arm,epoch=16,config=cfg),folder/'model.pt')
             row=dict(arm=arm,seed=seed,**metric,seconds=time.time()-start,checkpoint_sha256=c.base.sha(folder/'model.pt'),
-                 prediction_sha256={s:c.base.sha(folder/f'{s}.npz') for s in x.SPLITS},
+                 prediction_sha256={s:c.base.sha(folder/f'{s}.npz') for s in x.SPLITS},peak_GPU_allocated_GB=torch.cuda.max_memory_allocated()/1e9,
                  training_stream_sha256=streams[arm],initial_shared_sha256=init['shared_sha256'],failed=False)
             if arm!='legacy':row['eta']=float(model.core.eta)
             if arm=='legacy':

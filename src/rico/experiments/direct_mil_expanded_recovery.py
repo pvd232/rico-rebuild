@@ -347,7 +347,9 @@ def objective(model, ctx, fit, keys, idx, episode, hidden, cfg):
     scorer_identity=features[idx] if cfg.get('noise_scope')=='encoder' else query_identity
     query = model.query(encoder_identity, episode.build(idx, hidden))
     pred, weights = model.retrieve(query, scorer_identity, features, keys, fit['memory'], idx, hidden)
-    assert float(weights[:, hidden].abs().max()) == 0.
+    # Check on-device without a dynamic boolean gather or scalar GPU sync.
+    torch._assert_async(weights.detach().masked_fill(~hidden[None], 0).abs().amax() == 0,
+                        'Withheld donors received retrieval weight')
     parts = prediction_terms(pred, fit, idx, cfg)
     parts['metric_regularization'] = model.penalty()
     parts['alignment'] = cfg['alignment']*(1-F.cosine_similarity(query, keys[idx].detach(), dim=1).mean())
