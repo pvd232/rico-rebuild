@@ -1,0 +1,43 @@
+name: Joint full-FIT activity-gain probe
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-full-fit-gains.yml, tools/probe_full_fit_activity_gains.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event.head_commit.message == 'Test population gradients for shared activity gains'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 4
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_full_fit_gains/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Matched joint update with full-FIT gain gradients
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_full_fit_activity_gains.py \
+            --run "$ROOT/direct_mil_ag_context_training/36760155551-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --out "$OUT" 2>&1 | tee "$OUT/training.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-fit-gains-${{ github.run_id }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30
