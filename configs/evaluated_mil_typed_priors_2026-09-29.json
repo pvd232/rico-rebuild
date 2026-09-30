@@ -1,0 +1,190 @@
+{
+  "assets": {
+    "input_hashes": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_relations/36642545951-1/assets/depmap/depmap_relation.npz": "233492bdb9ea5652456c46c442c6189946e726d590be9e3ef44c428e9a79f348",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/alphagenome_raw.npz": "e264975ae3d6ba58f276788a4b85d08019ef3894d16334ad9a7501c42cb297e3",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/features.npz": "ea61fcbde4716ca8629ac97566a86f9a2c41b12d4d65f4b00c0da6ba8c4a428b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/relations.npz": "64bbd79e81d726757739eb07d214ff1eb13c158a9db487f9dc8675fb19a31ca0",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+      "/home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/36095850817/payloads/54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa/hgnc_complete_set.json": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa"
+    },
+    "logical_path": "experiments/direct_mil_press_graph/36642732215/assets/relations.pt",
+    "relations_sha256": "a6bdcc9656a7bb00b6496aa12fd2e07ab19e115b53e14ab16772a273e6fd0f2c",
+    "snapshot": {
+      "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+      "kind": "gcs",
+      "owner": "pvd232",
+      "prefix": "viper",
+      "revision": "3380a809dc8f0f0492f0a606d5fb75073c6aee135105f9c918d49655a01b76e5",
+      "workspace": "rico_rebuild"
+    }
+  },
+  "gene_axis": 5000,
+  "identity_width": 176,
+  "implementation_revision": "924d0a9f74db5e82ef94697e515cba4c1217f411",
+  "limitations": [
+    "HOLD is development evidence",
+    "Fixed teacher; only student seeds varied",
+    "AG independent HOLD mean delta is approximately 4.7e-7",
+    "Conservative 8-epoch AG strength; no stronger-modulation conclusion",
+    "Original cached AlphaGenome API revision unrecorded; exact bytes authenticated"
+  ],
+  "metric_width": 304,
+  "metrics": {
+    "control_type": "archived_frozen_baseline",
+    "hold_PD": 0.6185352223633214,
+    "hold_delta_archived": 0.00011358885838045711,
+    "hold_delta_control": 0.00011358885838045711,
+    "seeds": [
+      123461,
+      123462,
+      123460
+    ],
+    "tune_PD": 0.6613069513756192,
+    "tune_delta_archived": 0.00016571482623173317,
+    "tune_delta_control": 0.00016571482623173317
+  },
+  "models": [
+    {
+      "HOLD_PD": 0.6172639264814135,
+      "TUNE_PD": 0.6611366102296758,
+      "checkpoint_path": "experiments/direct_mil_press_graph/36643008816/grn_ag_depmap_frozen/s123460/model.pt",
+      "checkpoint_sha256": "e2bdfe4fb0d2a95f1206923fd4895c5a57d9a01bb07faf81ad80ab7cb0f0cf70",
+      "eta": 0.03577442467212677,
+      "initial_checkpoint_sha256": "196002e81d9a4e6c9681e93d7ad6cf9c7a1d9db460fe822973eff54044b96571",
+      "prediction_sha256": {
+        "fit": "5643579731dfb5248520b9b76c8cef5ecc64e415ac501463c27528fcd5dace5e",
+        "hold": "b4be4b0faaab36ce4eb788a2775e6e4cd25f34f1800139114ce063e66cd6d0ff",
+        "tune": "bfa89fcbcd35c7727886e6e251a3402d9cf31175b35ba26ccad6bb710b5c9e29"
+      },
+      "seed": 123460,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "cfceaa3cab514885338ee9a71513586e90e4a2a6bcbb60aad65e21757b67b21c",
+        "workspace": "rico_rebuild"
+      }
+    },
+    {
+      "HOLD_PD": 0.6196783928997632,
+      "TUNE_PD": 0.6624276954877882,
+      "checkpoint_path": "experiments/direct_mil_press_graph/36643191914/grn_ag_depmap_frozen/s123461/model.pt",
+      "checkpoint_sha256": "822d4128f42b8203bebfcab8943e0815797fc7545e83e4eb806bfa792ac19887",
+      "eta": 0.03153541311621666,
+      "initial_checkpoint_sha256": "c18743c6ddf21b09a446ed4f4791ded87b5325b1a9deb01ecd7d30219727787e",
+      "prediction_sha256": {
+        "fit": "6becdb0d6db531066b4a9a70ecb9e3d804196c78576341d2579081385ef00698",
+        "hold": "b5cf3a323468a05e9d56dc43f47adb25de666f2d33f3a11221f71bd63bcbffbe",
+        "tune": "da3dab1b6b8faa89456bb8b2e6d3569b30a7478aa2a284b9993cac1249ec463b"
+      },
+      "seed": 123461,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "44c96c67583735608a4abe6727ee77d7612c81f008df9cb18f01a779d6579973",
+        "workspace": "rico_rebuild"
+      }
+    },
+    {
+      "HOLD_PD": 0.6186633477087874,
+      "TUNE_PD": 0.6603565484093937,
+      "checkpoint_path": "experiments/direct_mil_press_graph/36643191914/grn_ag_depmap_frozen/s123462/model.pt",
+      "checkpoint_sha256": "ed8563aa56f16cf7dd452ad640f8e75e24646d2f5faa6a797567febed66e7153",
+      "eta": 0.031013943254947662,
+      "initial_checkpoint_sha256": "e18c481e33858c7edb75c220d4a806188bdd6e0b52761629678c4049f80b8028",
+      "prediction_sha256": {
+        "fit": "b0e6747b59a42a0ba060f3c0c5c860984593058971dd3dace5de6618960eedbf",
+        "hold": "11f96b5cb7a6d1b2cfe308c56661d38332fc92c3bc246a5ee6c79b36681c544d",
+        "tune": "914ce330f6ef8f0c5512c0d2e849cfa8e87b9411867a442ea68a6e3a61496ad5"
+      },
+      "seed": 123462,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "44c96c67583735608a4abe6727ee77d7612c81f008df9cb18f01a779d6579973",
+        "workspace": "rico_rebuild"
+      }
+    }
+  ],
+  "name": "expanded_mil_curated_grn_ag_depmap_frozen_adapters",
+  "no_ensemble": true,
+  "policy": {
+    "response_gain": 2,
+    "shift_ridge": 100,
+    "temperature_multiplier": 0.975
+  },
+  "population": "historical treated; current 5-MAD controls",
+  "production_pointer_changed": false,
+  "relation_count": 7,
+  "response_graph_width": 64,
+  "schema_version": 1,
+  "source_runs": {
+    "36642732215-1": {
+      "all_cloud_files_verified": true,
+      "bytes": 324896712,
+      "files": 106,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "3380a809dc8f0f0492f0a606d5fb75073c6aee135105f9c918d49655a01b76e5",
+        "workspace": "rico_rebuild"
+      }
+    },
+    "36643008816-1": {
+      "all_cloud_files_verified": true,
+      "bytes": 136993964,
+      "files": 52,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "cfceaa3cab514885338ee9a71513586e90e4a2a6bcbb60aad65e21757b67b21c",
+        "workspace": "rico_rebuild"
+      }
+    },
+    "36643191914-1": {
+      "all_cloud_files_verified": true,
+      "bytes": 224837210,
+      "files": 86,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "44c96c67583735608a4abe6727ee77d7612c81f008df9cb18f01a779d6579973",
+        "workspace": "rico_rebuild"
+      }
+    }
+  },
+  "split": {
+    "FIT": 1703,
+    "HOLD": 272,
+    "TUNE": 82
+  },
+  "status": "evaluated_candidate",
+  "student_seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "teacher_keys_sha256": "17c40d1c3674e5c8e9aadf84767fb06f323ceee22152f81fd7a62607cf8e6ee7",
+  "teacher_seed": 123460,
+  "training": {
+    "calibration_refit": false,
+    "epochs": 8,
+    "eta_nonnegative": true,
+    "learning_rate": 0.0003,
+    "scope": "Only new relation projections and AG strength; all existing weights frozen",
+    "teacher_retrained": false
+  }
+}

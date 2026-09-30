@@ -256,6 +256,8 @@ def cells(args):
     bags = np.zeros((n,192,64), np.float32); masks = np.zeros((n,192), bool)
     bagids = np.full((n,192),'',dtype=f'U{max(map(len,ids))}')
     cfg = MatchedControlTransportConfig(); errors=[]; counts=[]
+    export_all = getattr(args, 'export_all_cells', False)
+    full_values=[]; full_ids=[]
     for j,p in enumerate(perts):
         ix = np.flatnonzero(labels==p); assert len(ix)>0
         cost = _pairwise_squared_distances(wf[ix],wc)/20.
@@ -266,6 +268,9 @@ def cells(args):
         anchor = tensor(z['matched_control_means'][j])@pt
         residual = tensor(projection[ix])-matched-(anchor-matched.mean(0))
         errors.append(float(abs(residual.mean(0)-tensor(response[j])).max()))
+        if export_all:
+            full_values.append(((residual.cpu().numpy()-mean)/std).astype(np.float32))
+            full_ids.append(ids[ix])
         chosen = c.a._select_even_rows(np.arange(len(ix)),192); k=len(chosen)
         bags[j,:k] = ((residual.cpu().numpy()[chosen]-mean)/std).astype(np.float32)
         masks[j,:k] = True; bagids[j,:k] = ids[ix[chosen]]; counts.append(len(ix))
@@ -277,6 +282,11 @@ def cells(args):
     c.save(out/'teacher_inputs.npz', new_bags=bags,masks=masks,cell_ids=bagids,counts=np.array(counts),
            perts_fit=perts,response_basis=basis,new_mean=mean,new_std=std,
            normalizer_mean=norm_mean,normalizer_std=norm_std,fit_cell_ids=ids)
+    if export_all:
+        values=((np.concatenate(full_values).astype(np.float64)-norm_mean)/norm_std).astype(np.float32)
+        c.save(out/'all_cells.npz',values=values,cell_ids=np.concatenate(full_ids),
+               offsets=np.r_[0,np.cumsum(counts)].astype(np.int64),perts=perts,
+               response_basis=basis,new_mean=mean,new_std=std,normalizer_mean=norm_mean,normalizer_std=norm_std)
     c.write(out/'cell_build.json', dict(FIT_cells=len(ids),restored_cells=len(missing),controls=len(controls),
         maximum_mean_error=max(errors),sampled_cells=int(masks.sum()),TUNE_HOLD_expression_used=False))
     c.write(out/'input_references.json', refs)
