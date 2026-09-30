@@ -68,3 +68,17 @@ def test_vectorized_activity_matches_sparse_reference_values_and_gradients():
     m.execution='reference';b=m.states(q);gb=torch.autograd.grad(b.square().sum(),params)
     torch.testing.assert_close(a,b,rtol=1e-6,atol=1e-7)
     for x,y in zip(ga,gb):torch.testing.assert_close(x,y,rtol=1e-5,atol=1e-7)
+
+
+def test_observer_preserves_values_gradients_and_each_depth():
+    model=MechanismActivity(toy(),device='cpu');model.execution='fused'
+    q=torch.tensor([0,1]);seed=model.process_seed(q);seen={}
+    reference=model.states(q,seed=seed,depth=4)
+    observed=model.states(q,seed=seed,depth=4,observer=lambda k,h:seen.setdefault(k,h))
+    torch.testing.assert_close(observed,reference,rtol=0,atol=0)
+    parameters=[model.relation_logits,model.seed_logits,model.propagation_logit,model.process_source_logits]
+    a=torch.autograd.grad(observed.square().sum(),parameters,retain_graph=True)
+    b=torch.autograd.grad(reference.square().sum(),parameters,retain_graph=True)
+    for x,y in zip(a,b):torch.testing.assert_close(x,y,rtol=0,atol=0)
+    for depth in (0,1,2,4):
+        torch.testing.assert_close(seen[depth],model.states(q,seed=seed,depth=depth),rtol=0,atol=0)

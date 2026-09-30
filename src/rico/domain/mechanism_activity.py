@@ -104,7 +104,7 @@ class MechanismActivity(nn.Module):
         value=value.T;value=value.scatter_add(1,self.query_nodes[queries,None],-torch.ones((len(queries),1),device=queries.device))
         return value
 
-    def states(self,queries,*,disabled_relations=(),depth=None,seed=None):
+    def states(self,queries,*,disabled_relations=(),depth=None,seed=None,observer=None):
         seed=self.seed(queries) if seed is None else seed
         state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
         availability=(self.query_nodes[queries,None]!=self.stress_required[None]).to(seed.dtype)
@@ -112,7 +112,8 @@ class MechanismActivity(nn.Module):
         if disabled_relations:
             coeff=coeff*coeff.new_tensor([name not in disabled_relations for name in self.names])
         edge_gain=coeff.index_select(0,self.edge_role)*self.edge_weight*torch.where(self.edge_unknown,source_gain.index_select(0,self.edge_source),1.)
-        for _ in range(self.depth if depth is None else depth):
+        if observer is not None:observer(0,state)
+        for step in range(self.depth if depth is None else depth):
             incoming=torch.zeros_like(state)
             if self.execution=='reference':
                 for i,name in enumerate(self.names):
@@ -130,6 +131,7 @@ class MechanismActivity(nn.Module):
             # A required protein's direct knockdown prevents activation of its
             # curated stress-state instance. Negative generic activity persists.
             state=state.index_copy(1,self.stress_nodes,state.index_select(1,self.stress_nodes)*availability)
+            if observer is not None:observer(step+1,state)
         return state
 
     def raw_outputs(self,queries,*,disabled_relations=(),depth=None):
