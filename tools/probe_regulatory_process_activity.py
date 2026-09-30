@@ -279,6 +279,7 @@ def main():
             arm['max_gain_fraction']=float(.1*activity.gain_logit.detach().sigmoid())
             with torch.no_grad():arm['final_program_frobenius']=float(activity.program.norm())
         if label=='directed':
+            before_ablation=j.state_hash(model.state_dict().items())
             model.core.active[8:]=[False]*4
             arm['AG_relations_disabled'],ag_off=evaluate(model,ctx,keys,shift,truth,monitor)
             arm['AG_disabled_prediction_rms']={s:float((after_arrays[s]['prediction']-ag_off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
@@ -287,9 +288,16 @@ def main():
             for split in j.x.SPLITS:score_arrays[label+'_AG_disabled_'+split]=ag_off[split]['pd'].cpu().numpy()
             model.core.active[8:]=[True]*4
             restored,restored_arrays=evaluate(model,ctx,keys,shift,truth,monitor)
+            arm['AG_restore_prediction_max_abs']={}
             for split in j.x.SPLITS:
-                torch.testing.assert_close(after_arrays[split]['prediction'],restored_arrays[split]['prediction'],rtol=0,atol=0)
-            arm['AG_restore_exact']=True
+                left,right=after_arrays[split]['prediction'],restored_arrays[split]['prediction']
+                arm['AG_restore_prediction_max_abs'][split]=float((left-right).abs().max())
+                # CUDA segmented reductions can vary at float32 rounding scale.
+                # Assert exact saved state, and record rather than hide the
+                # measured prediction replay error.
+                torch.testing.assert_close(left,right,rtol=1e-6,atol=5e-7)
+            assert before_ablation==j.state_hash(model.state_dict().items())
+            arm['AG_restore_state_exact']=True
         path=args.assets/(label+'.pt')
         torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),
                         steps=args.steps,arm=label,graph_sha256=receipt['graph_sha256']),path)

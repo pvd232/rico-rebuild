@@ -1,0 +1,102 @@
+# The agreed mechanism plan and the implementation gap
+
+The goal is intervention → machinery/process activity → downstream activity or
+RNA processing → expression. It includes the existing AG regulatory graph;
+restoring that graph alone does not fulfill the plan. The implementation drifted
+into process features for donor retrieval before completing the downstream
+mechanisms. The user identified this omission. No model result below closes it.
+
+## What actually runs
+
+[The process compiler](../../../tools/compile_directed_process_graph.py) reads the
+pinned Reactome/CORUM/MitoCarta archive. It creates intervention seeds and joins
+reaction products to reaction inputs, catalysts, activators and inhibitors.
+[The activity module](../../../src/rico/domain/directed_process_activity.py)
+executes two directed state updates with shared typed couplings. It then pools
+states and projects them into a 256-dimensional prediction hidden state. This
+readout is learned from FIT, but is not constrained by RNA target edges or an
+explicit terminal activity-to-gene map.
+
+The first two process probes instantiated the heterogeneous gene predictor and
+omitted the AG region graph entirely. The corrected
+[AG/process core](../../../src/rico/domain/regulatory_process_activity.py)
+retains the full reviewed AG graph and joins both inputs before the shared
+student nonlinear layers. Its predictions still use donor retrieval. Joint
+optimization, bounded scale and a coverage-matched partial rewiring control are
+implemented; those properties do not supply the missing biological links.
+
+The previously acquired OmniPath signaling/complex graph is constructed in
+[expand_activity_connectivity.py](../../../tools/expand_activity_connectivity.py).
+It is not an input to the new directed process compiler or corrected AG/process
+probe. Recovering its identities was useful preparatory work, but its routes
+must be explicitly retained in the unified activity model before claiming that
+coverage is active there.
+
+## What remains absent
+
+The [source registry](source_registry.json) still records GO-CAM, K562 eCLIP and
+the targeted mitochondrial/ribosomal stress mechanisms as not newly ingested.
+Generic Reactome records may overlap particular stress mechanisms; that is not
+equivalent to an audited, traversed machinery-to-stress route. Existing GO-CAM
+descriptor coverage also does not establish that causal activity predicates are
+consumed by this runtime.
+
+Reactome's identified RNA-product candidates are retained in the process archive,
+but the current readout does not use those identities to constrain expression
+targets. K562 expression/compartment feasibility filtering remains incomplete.
+The existing disease/TP53 exclusions are only an initial filter. Complex Portal
+recovery and typed Metabo import remain pending. No external knockdown response
+profiles or PROGENy footprints were imported in these checks.
+
+These gaps explain the mismatch with the agreed experiment: there is a machinery
+assignment and a learned prediction input, but the intended downstream routes
+are still missing. A positive score from this intermediate model would not
+validate those absent mechanisms.
+
+## Resume the original plan
+
+1. Retain the acquired AG TF–region–gene graph and curated TF targets as the
+   transcriptional output route. Retain supported OmniPath signaling and explicit
+   complex identities in the activity graph. Do not propagate one regulator's
+   complete knockout response as though it were a causal activity effect.
+2. Complete missing activity links using Reactome reaction semantics and targeted
+   GO-CAM predicates. Keep required subunits, alternatives, state modifications,
+   compartments and unknown signs distinct. Canonical GeneCatalog identities
+   remain authoritative.
+3. Add RNA-processing output routes using baseline K562 eCLIP and the explicit
+   Reactome RNA candidates. Binding specifies candidate targets; FIT learns
+   response direction and strength. These paths may reach expression without
+   passing through a TF or regulatory element.
+4. Add witnessed machinery-to-stress chains. Keep disruption of mitochondrial
+   machinery, impaired translation and ribosome collisions as distinct states.
+   Learn whether and how strongly a particular perturbation engages each route;
+   do not assign all machinery knockouts to one generic stress program.
+5. Learn unknown downstream effects jointly from FIT, with parameter sharing
+   where FIT cannot distinguish activities. Preserve the bounded scale and
+   coverage-matched controls. Evaluate an explicit activity-to-expression map;
+   a hidden input that only changes donor retrieval is an intermediate model.
+
+Metabo remains in acquisition, beginning with typed allosteric, receptor and
+transporter relationships. Measure what each source adds to the actual missing
+routes; do not count an imported catalogue or a process membership as a completed
+intervention-to-expression mechanism.
+
+Before another accuracy comparison, publish a canonical per-perturbation route
+ledger distinguishing process assignment, supported downstream path and learned
+unknown output. Verify real examples from mitochondrial ribosomes, cytosolic
+ribosomes and RNA-processing machinery through to expression, including edge-cut
+effects, an active AG route, finite gradients and GPU execution. An explicit
+gap is preferable to an invented biological connection.
+
+## Information settings remain unchanged
+
+Baseline binding and curated mechanisms involving held-out genes are allowed.
+External knockdown profiles and response-derived footprints are separate data:
+Setting A excludes TUNE/HOLD intervention identities before constructing any
+derivative; Setting B permits independent external interventions with disclosure
+and target-sample overlap checks. Actual target evaluation responses remain
+excluded in both. These rules apply to inherited derivatives and checkpoints,
+including the still-open DepMap audit. Current Family64 remains Joung-free.
+
+The [AG correction check](AG_PROCESS_INTEGRATION.md) is a narrow implementation
+check, not completion of this plan or evidence that the missing mechanisms work.

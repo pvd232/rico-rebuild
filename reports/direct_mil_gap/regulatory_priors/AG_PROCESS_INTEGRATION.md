@@ -41,7 +41,8 @@ Required checks include original regulatory score replay; independent reference
 parity with AG relations enabled and disabled; nonzero joint gradients through
 AG encoders and process couplings; prediction sensitivity to process disabling
 and separately disabling all four AG relations; exact restoration after the
-AG control; and CUDA residency. The process-off and propagation-off controls
+AG control at saved-state level and float32 prediction tolerance; and CUDA
+residency. The process-off and propagation-off controls
 retain the saved weights and calibration. AG-relation disabling renormalizes
 the remaining relation mixture, so it is a reliance intervention, not a unique
 additive attribution. No TUNE/HOLD response is used for fitting or selection.
