@@ -46,18 +46,21 @@ def all_activities(program,rows):
 
 @torch.no_grad()
 def response_basis(y,rank):
+    y=y.float()
     values,left=torch.linalg.eigh(y@y.T)
     left=left[:,-rank:];values=values[-rank:].clamp_min(1e-10)
     return (y.T@left)/values.sqrt()[None]
 
 @torch.no_grad()
 def ridge(x,y):
+    y=y.to(x.dtype)
     k=x@x.T
     chol=torch.linalg.cholesky(k+.01*len(x)*torch.eye(len(x),device=x.device))
     return torch.cholesky_solve(y,chol)
 
 @torch.no_grad()
 def capacity_check(graph,y,rows):
+    y=y.float()
     # Untrained activity means the FIT validation identities have not influenced
     # the representation. The response basis is also fitted inside training.
     fresh=MechanismActivity(graph);fresh.execution='fused'
@@ -83,6 +86,7 @@ def capacity_check(graph,y,rows):
 
 @torch.no_grad()
 def fit_program(program,rows,y,basis):
+    y=y.to(basis.dtype)
     x=all_activities(program,rows)
     u=x.T@ridge(x,y@basis)
     norm=torch.linalg.eigvalsh(u.T@u)[-1].clamp_min(1e-20).sqrt()
