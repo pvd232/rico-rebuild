@@ -84,3 +84,44 @@ class SharedMechanismDecoder(nn.Module):
         return dict(input_spectral=float(torch.linalg.svdvals(self.input.weight.double())[0]),
                     output_spectral=float(torch.linalg.svdvals(self.output.weight.double())[0]),
                     fixed_output_scale=float(self.output_scale))
+
+
+class CalibratedSharedMechanismDecoder(SharedMechanismDecoder):
+    """Preserve the inherited linear response map within the shared decoder.
+
+    The paired-SiLU odd part is exactly linear. An affine projection fixes its
+    210 response-factor gains at their inherited value of one. Activity columns,
+    mixed nonlinear units, output weights and backbone remain trainable. Forward
+    is inherited unchanged: one shared dense representation and output map.
+    This is a restricted model class, not an inference-time gain replacement.
+    """
+
+    @torch.no_grad()
+    def constrain(self):
+        super().constrain()
+        wp,wm=self.output.weight.double().chunk(2,-1)
+        odd=(.5*(wp-wm)).flatten()
+        square=odd.square().sum()
+        if float(square)<1e-12:raise RuntimeError('Degenerate odd output map')
+        n=self.basis.shape[1]
+        target=torch.ones(n,device=odd.device,dtype=odd.dtype)/(self.factor_scale.double()*self.output_scale.double())
+        # Alternating projections onto two convex sets for fixed output weights:
+        # the input spectral ball and exact inherited linear transfer.
+        weight=self.input.weight.double()
+        for _ in range(32):
+            error=target-odd@weight[:,:n]
+            weight[:,:n].add_(odd[:,None]*error[None]/square)
+            u,s,vh=torch.linalg.svd(weight,full_matrices=False)
+            if float(s[0])<=1.500002:break
+            weight=(u*s.clamp_max(1.5)[None])@vh
+        else:raise RuntimeError('Gain and spectral constraints did not converge; retain no invalid update')
+        self.input.weight.copy_(weight)
+
+    @torch.no_grad()
+    def geometry(self):
+        result=super().geometry()
+        wp,wm=self.output.weight.double().chunk(2,-1)
+        gain=(.5*(wp-wm)@self.input.weight.double()).flatten()[:self.basis.shape[1]]*self.output_scale.double()*self.factor_scale.double()
+        result['max_factor_gain_error']=float((gain-1).abs().max())
+        assert result['max_factor_gain_error']<2e-5
+        return result

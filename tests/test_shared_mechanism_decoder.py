@@ -1,6 +1,6 @@
 import torch
 
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder
+from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder
 
 
 def test_shared_decoder_calibration_direction_gradients_and_replay():
@@ -34,3 +34,27 @@ def test_target_permutation_preserves_initial_effect_norm():
     off=m(coeff,torch.zeros_like(activity));real=m(coeff,activity)-off
     perm=torch.randperm(19);null=m(coeff,activity[:,perm])-off
     torch.testing.assert_close(real.square().sum(1),null.square().sum(1),rtol=1e-5,atol=1e-5)
+
+
+def test_calibration_constraint_keeps_linear_transfer_and_joint_gradients():
+    torch.manual_seed(823)
+    basis=torch.randn(23,11)*.04
+    coefficients=torch.randn(5,11,requires_grad=True)
+    activity=torch.randn(5,23,4,requires_grad=True)
+    model=CalibratedSharedMechanismDecoder(basis,4,width=9)
+    model.calibrate(coefficients,activity)
+    with torch.no_grad():
+        model.input.weight.add_(torch.randn_like(model.input.weight)*.03)
+        model.output.weight.add_(torch.randn_like(model.output.weight)*.03)
+    model.constrain()
+    geometry=model.geometry()
+    assert geometry['max_factor_gain_error']<2e-5
+    assert max(geometry['input_spectral'],geometry['output_spectral'])<1.50001
+    wp,wm=model.output.weight.chunk(2,-1)
+    linear=(.5*(wp-wm)@model.input.weight[:,:11]).flatten()*model.output_scale*model.factor_scale
+    torch.testing.assert_close(2*(coefficients*linear)@basis.T,2*coefficients@basis.T,rtol=1e-5,atol=1e-6)
+    output=model(coefficients,activity)
+    output.square().mean().backward()
+    assert coefficients.grad.norm()>0 and activity.grad.norm()>0
+    assert model.input.weight.grad[:,11:].norm()>0
+    assert model.output.weight.grad.norm()>0

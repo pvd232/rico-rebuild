@@ -13,7 +13,7 @@ from torch.utils.checkpoint import checkpoint
 
 from verify_mechanism_integration import j,rg,MechanismActivity,mechanisms
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder
+from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder
 from rico.domain.regulatory_gain_control import evidence_maps,project_spectral_ball_,map_geometry
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
@@ -61,7 +61,8 @@ def objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--graph-run',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True)
-    p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true');a=p.parse_args()
+    p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true')
+    p.add_argument('--preserve-factor-gains',action='store_true');a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True);started=time.perf_counter();torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32=False;torch.backends.mha.set_fastpath_enabled(False)
     j.stage.d.PRESERVE_QUERY_CORE=True;j.c.base.seed_all(123460)
@@ -87,6 +88,7 @@ def main():
     saved=torch.load(a.checkpoint,map_location='cuda',weights_only=True)
     result=dict(status='in_progress',graph_sha256=graph_receipt['graph_sha256'],parent_sha256=sha(a.checkpoint),
         protocol=dict(full=a.full,epochs=16 if a.full else 0,updates_per_arm=224 if a.full else 3,
+            decoder_mode='inherited_linear_gains_fixed_at_one' if a.preserve_factor_gains else 'free_linear_gains',
             all_backbone_parameters_trainable=True,teacher_alignment=1.,AG_projection_bound=1.,
             readout='All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip',
             initialization='FIT input RMS only, both feature blocks unit energy, initial mechanism pattern 50% of retrieved expression RMS; no response labels used',
@@ -105,7 +107,8 @@ def main():
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
             torch.manual_seed(718181);torch.cuda.manual_seed(718181)
             model.activity=MechanismActivity(graph);model.activity.calibrate(order[:128])
-            model.shared_decoder=SharedMechanismDecoder(ctx['decoder'],len(model.activity.outputs))
+            decoder_class=CalibratedSharedMechanismDecoder if a.preserve_factor_gains else SharedMechanismDecoder
+            model.shared_decoder=decoder_class(ctx['decoder'],len(model.activity.outputs))
         if initial_decoder is None:
             model.eval()
             with torch.no_grad():
@@ -161,7 +164,7 @@ def main():
             history.append(row);arm['history']=history;write();print('EPOCH',label,json.dumps(row),flush=True)
             if a.full:
                 torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,epoch=epoch,
-                    graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled),a.out/(label+'_latest.pt'))
+                    graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled,decoder_mode=result['protocol']['decoder_mode']),a.out/(label+'_latest.pt'))
                 print(f'::notice title=Shared decoder {label} epoch {epoch}::'+json.dumps(dict(scores=row['scores'],max_gradient_norm=row['max_gradient_norm'],seconds=row['seconds'])),flush=True)
         arm['after'],after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         arm['parameter_update_norms']={prefix:float(torch.stack([(v.detach()-before[n]).square().sum() for n,v in model.named_parameters() if n.startswith(prefix)]).sum().sqrt()) for prefix in ('core.','activity.','shared_decoder.')}
@@ -178,7 +181,7 @@ def main():
             arm['FIT_loss_improved']=arm['after']['fit_PD']>arm['initial']['fit_PD']
         arm['training_stream_sha256']=stream.hexdigest();arm['AG_map_geometry']=map_geometry(evidence_maps(model.core))
         checkpoint_path=a.out/(label+('_full' if a.full else '')+'.pt')
-        torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled),checkpoint_path)
+        torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled,decoder_mode=result['protocol']['decoder_mode']),checkpoint_path)
         arm['checkpoint_sha256']=sha(checkpoint_path)
         # Strict reload and score replay catches unsaved calibration/state errors.
         model.load_state_dict(torch.load(checkpoint_path,map_location='cuda',weights_only=True)['state_dict'],strict=True)
