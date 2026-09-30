@@ -1382,9 +1382,9 @@
     "report": "PROCESS_ACTIVITY_BUILD.md"
   },
   "runtime_consumption_audit": {
-    "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
-    "status": "full_16_epoch_matched_continuation_complete_negative_accuracy_result",
+    "code_revision": "61d661d077a19b48f3b1f0895f6faf1894cce2e8",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36715056818",
+    "status": "gain_constrained_full_training_and_diagnostics_complete_negative_accuracy_result",
     "consumed": [
       "Reviewed AG element/context regulatory graph with trained encoders and gates",
       "Reactome typed process seeds and product dependencies",
@@ -1402,30 +1402,30 @@
     ],
     "prediction_path": "Joint backbone and target-specific transcription/RNA activity channels enter a shared nonlinear gene readout",
     "external_response_imports_in_this_probe": false,
-    "scope_receipt": "MECHANISTIC_HETEROGRAPH.md",
-    "integration_receipt": "mechanism_v1/integration.json",
+    "scope_receipt": "MECHANISTIC_GAIN_CORRECTION.md",
+    "integration_receipt": "mechanism_gain_v1/integration.json",
     "source_receipt": "mechanism_v1/source_receipt.json",
-    "graph_receipt": "mechanism_v1/graph_receipt.json",
-    "full_training_receipt": "mechanism_v1/full_training.json",
-    "checkpoint_diagnostics_receipt": "mechanism_v1/diagnostics.json",
-    "github_receipt": "mechanism_v1/github_receipt.json",
+    "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
+    "full_training_receipt": "mechanism_gain_v1/full_training.json",
+    "checkpoint_diagnostics_receipt": "mechanism_gain_v1/diagnostics.json",
+    "github_receipt": "mechanism_gain_v1/github_receipt.json",
     "accuracy": {
       "real": {
-        "fit_PD": 0.43796688547115087,
-        "tune_PD": 0.6608872137987067,
-        "hold_PD": 0.6155111283313514
+        "fit_PD": 0.43751887502961495,
+        "tune_PD": 0.660777397743464,
+        "hold_PD": 0.615823903869451
       },
       "continued_AG_control": {
-        "fit_PD": 0.4362442820087613,
-        "tune_PD": 0.6610105674777961,
-        "hold_PD": 0.6158457062931847
+        "fit_PD": 0.43572011759591867,
+        "tune_PD": 0.6609559472202705,
+        "hold_PD": 0.6159668772923527
       },
       "target_shuffled": {
-        "fit_PD": 0.43780026917264825,
-        "tune_PD": 0.6608112624833753,
-        "hold_PD": 0.615560687903236
+        "fit_PD": 0.4373603576030731,
+        "tune_PD": 0.6607328014175406,
+        "hold_PD": 0.6158254467618358
       },
-      "interpretation": "No demonstrated benefit from correct biological target assignment; all continuations trail the previous heterogeneous baseline. Numerical execution succeeded."
+      "interpretation": "Unit gain constraints modestly improve HOLD relative to unconstrained training, but correct mechanism targets still tie the matched shuffle and trail the historical heterogeneous checkpoint."
     },
     "structural_coverage_at_equal_depth": {
       "full": {
@@ -1465,9 +1465,9 @@
       }
     },
     "unresolved_runtime_limitations": [
-      "Original AG evidence projection gains are unconstrained; combined spectral gain increased from 8.83256 to 14.58204 in the real arm.",
-      "Added shared readout changes base predictions without activity and accounts for most of its FIT gain.",
-      "Unknown terminal coefficients are learnable but none reversed their positive initialization in this run; GO-CAM effects on HOLD are negligible."
+      "Both original AG evidence maps are now bounded and remain feasible; continued training still degrades TUNE and HOLD.",
+      "The extra shared readout can fit the base prediction without mechanism input and dominates its FIT improvement.",
+      "Unsigned terminal gains retain their positive initialization; GO-CAM effects on HOLD remain negligible."
     ]
   },
   "runtime_consumption_history": [
@@ -1497,6 +1497,95 @@
       "external_response_imports_in_this_probe": false,
       "scope_receipt": "PLAN_RECONCILIATION.md",
       "integration_receipt": "ag_process_v1/github_receipt.json"
+    },
+    {
+      "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
+      "status": "full_16_epoch_matched_continuation_complete_negative_accuracy_result",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph with trained encoders and gates",
+        "Reactome typed process seeds and product dependencies",
+        "CORUM and MitoCarta intervention memberships",
+        "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+        "Mapped human GO-CAM enabling/causal activity predicates",
+        "K562 baseline replicated eCLIP target identities",
+        "Reactome identified RNA-product targets",
+        "Witnessed mitochondrial ISR and ribosome collision stress chains"
+      ],
+      "dedicated_imports_not_completed": [
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo",
+        "Additional stress mechanisms"
+      ],
+      "prediction_path": "Joint backbone and target-specific transcription/RNA activity channels enter a shared nonlinear gene readout",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "MECHANISTIC_HETEROGRAPH.md",
+      "integration_receipt": "mechanism_v1/integration.json",
+      "source_receipt": "mechanism_v1/source_receipt.json",
+      "graph_receipt": "mechanism_v1/graph_receipt.json",
+      "full_training_receipt": "mechanism_v1/full_training.json",
+      "checkpoint_diagnostics_receipt": "mechanism_v1/diagnostics.json",
+      "github_receipt": "mechanism_v1/github_receipt.json",
+      "accuracy": {
+        "real": {
+          "fit_PD": 0.43796688547115087,
+          "tune_PD": 0.6608872137987067,
+          "hold_PD": 0.6155111283313514
+        },
+        "continued_AG_control": {
+          "fit_PD": 0.4362442820087613,
+          "tune_PD": 0.6610105674777961,
+          "hold_PD": 0.6158457062931847
+        },
+        "target_shuffled": {
+          "fit_PD": 0.43780026917264825,
+          "tune_PD": 0.6608112624833753,
+          "hold_PD": 0.615560687903236
+        },
+        "interpretation": "No demonstrated benefit from correct biological target assignment; all continuations trail the previous heterogeneous baseline. Numerical execution succeeded."
+      },
+      "structural_coverage_at_equal_depth": {
+        "full": {
+          "fit": 1039,
+          "tune": 62,
+          "hold": 192
+        },
+        "inherited_signaling_TF_only": {
+          "fit": 476,
+          "tune": 27,
+          "hold": 63
+        },
+        "without_eclip_targets": {
+          "fit": 1013,
+          "tune": 62,
+          "hold": 188
+        },
+        "without_GO_CAM": {
+          "fit": 1030,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_stress_engagement": {
+          "fit": 1032,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_process_seeds": {
+          "fit": 537,
+          "tune": 29,
+          "hold": 77
+        },
+        "added_to_inherited_at_same_depth": {
+          "fit": 563,
+          "tune": 35,
+          "hold": 129
+        }
+      },
+      "unresolved_runtime_limitations": [
+        "Original AG evidence projection gains are unconstrained; combined spectral gain increased from 8.83256 to 14.58204 in the real arm.",
+        "Added shared readout changes base predictions without activity and accounts for most of its FIT gain.",
+        "Unknown terminal coefficients are learnable but none reversed their positive initialization in this run; GO-CAM effects on HOLD are negligible."
+      ]
     }
   ]
 }

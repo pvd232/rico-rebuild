@@ -33,7 +33,8 @@ def main():
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':150})
-    fig,axes=plt.subplots(2,2,figsize=(11,7),constrained_layout=True)
+    fig,axes=plt.subplots(2,2,figsize=(12,8.5))
+    fig.subplots_adjust(top=.83,bottom=.075,left=.075,right=.985,hspace=.40,wspace=.20)
     styles={'AG_continuation':('AG continuation','#656b73'),'real':('Real mechanism targets','#007d79'),'target_shuffled':('Shuffled targets','#b65b0b')}
     for name,arm in result['arms'].items():
         h=arm['history'];x=[v['epoch'] for v in h];label,color=styles[name]
@@ -48,9 +49,9 @@ def main():
         ax.axhline(metadata['previous_successful_heterograph'][split+'_PD'],ls='--',color='#54529b',lw=1.1,label='Previous heterogeneous baseline')
     axes[0,0].legend(frameon=False,fontsize=9);axes[1,1].legend(frameon=False,fontsize=8)
     bound=result['protocol'].get('ag_projection_bound',0.)
-    condition=f'Original AG map spectral bound {bound:g}; ' if bound else ''
-    fig.suptitle('Mechanistic heterograph: fixed 16-epoch matched continuation\n'+condition+'joint optimization; final epoch fixed in advance',fontsize=13)
-    fig.savefig(a.folder/'training_curves.png',dpi=180);fig.savefig(a.folder/'training_curves.svg');plt.close(fig)
+    condition=f'Original AG map spectral bound {bound:g}\n' if bound else ''
+    fig.suptitle('Mechanistic heterograph: fixed 16-epoch matched continuation\n'+condition+'Joint optimization; final epoch fixed in advance',fontsize=12,y=.97)
+    fig.savefig(a.folder/'training_curves.png',dpi=180,bbox_inches='tight',pad_inches=.15);fig.savefig(a.folder/'training_curves.svg',bbox_inches='tight',pad_inches=.15);plt.close(fig)
     print(json.dumps(metadata,indent=2))
 
 

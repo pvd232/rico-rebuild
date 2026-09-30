@@ -1,5 +1,11 @@
 # Mechanistic heterograph: downstream routes and full training
 
+**Latest follow-up:** the missing bound on the original AG maps has now been
+implemented, debugged and tested in another full matched experiment. It modestly
+improves HOLD but does not resolve overfitting or establish a benefit from correct
+mechanism evidence. See [the final correction report](MECHANISTIC_GAIN_CORRECTION.md).
+The report below preserves the first, unconstrained experiment.
+
 The model now connects perturbations to explicit activity states and then to
 individual expression outputs. It retains the reviewed AG TF–region–gene graph,
 its encoders and gates, the heterogeneous response backbone, and the acquired

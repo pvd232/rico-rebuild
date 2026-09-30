@@ -1,5 +1,10 @@
 # Mechanism plan: implementation status
 
+The [gain-corrected full follow-up](MECHANISTIC_GAIN_CORRECTION.md) has also
+completed. The dominant original AG map gains are now bounded during training,
+but correct mechanism evidence still ties the matched shuffled control. Stable
+execution and structural coverage have not yielded the intended prediction gain.
+
 The downstream routes described below have now been implemented and passed the
 GPU integration gate. All three fixed 16-epoch training arms and the final
 checkpoint diagnostics have completed. Execution is stable, but the real graph

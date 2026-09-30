@@ -1,0 +1,603 @@
+{
+  "scope": "One fixed subsequent development experiment; no checkpoint or gain-bound search.",
+  "ag_projection_bound": 1.0,
+  "arms": {
+    "AG_continuation": {
+      "scores": {
+        "fit_PD": 0.43572011759591867,
+        "tune_PD": 0.6609559472202705,
+        "hold_PD": 0.6159668772923527
+      },
+      "delta_from_same_unconstrained_arm": {
+        "tune": -5.4620257525561655e-05,
+        "hold": 0.00012117099916797436
+      },
+      "initial_projection_only_delta": {
+        "tune": -0.0003546897845421171,
+        "hold": 0.0004941202559002322
+      },
+      "training_delta_from_projected_start": {
+        "tune": -0.0010291354017983867,
+        "hold": -0.0027151935968912078
+      },
+      "final_AG_geometry": {
+        "first_max": 1.000000015843887,
+        "second_max": 1.0000000173358679,
+        "combined_max": 0.9998491634976994,
+        "first_min": 0.7254747774566053,
+        "second_min": 0.6556295660444846,
+        "combined_min": 0.5305896588199485
+      },
+      "clipped_steps": 0
+    },
+    "real": {
+      "scores": {
+        "fit_PD": 0.43751887502961495,
+        "tune_PD": 0.660777397743464,
+        "hold_PD": 0.615823903869451
+      },
+      "delta_from_same_unconstrained_arm": {
+        "tune": -0.00010981605524273963,
+        "hold": 0.0003127755380996078
+      },
+      "initial_projection_only_delta": {
+        "tune": -0.0003533690890088481,
+        "hold": 0.0004944425946792341
+      },
+      "training_delta_from_projected_start": {
+        "tune": -0.0012255976982391559,
+        "hold": -0.002851011540435988
+      },
+      "final_AG_geometry": {
+        "first_max": 1.0000000182835969,
+        "second_max": 1.0000000173841057,
+        "combined_max": 0.9998501866621194,
+        "first_min": 0.7251924409135995,
+        "second_min": 0.6553120450313081,
+        "combined_min": 0.5302366367381599
+      },
+      "clipped_steps": 0
+    },
+    "target_shuffled": {
+      "scores": {
+        "fit_PD": 0.4373603576030731,
+        "tune_PD": 0.6607328014175406,
+        "hold_PD": 0.6158254467618358
+      },
+      "delta_from_same_unconstrained_arm": {
+        "tune": -7.846106583464518e-05,
+        "hold": 0.00026475885859977843
+      },
+      "initial_projection_only_delta": {
+        "tune": -0.00035366394712421645,
+        "hold": 0.0004945833514743425
+      },
+      "training_delta_from_projected_start": {
+        "tune": -0.0012223868118960146,
+        "hold": -0.0028396022372317864
+      },
+      "final_AG_geometry": {
+        "first_max": 1.0000000152227357,
+        "second_max": 1.0000000195191512,
+        "combined_max": 0.9998533370765641,
+        "first_min": 0.7253104443194176,
+        "second_min": 0.6553198131914247,
+        "combined_min": 0.530195840493733
+      },
+      "clipped_steps": 0
+    }
+  },
+  "real_vs_controls": {
+    "AG_continuation": {
+      "tune": -0.000178549476806511,
+      "hold": -0.00014297342290170434
+    },
+    "target_shuffled": {
+      "tune": 4.459632592335172e-05,
+      "hold": -1.5428923848537224e-06
+    }
+  },
+  "real_loss_pressure": {
+    "1": {
+      "coefficient": {
+        "first": 2.5993090275733266e-06,
+        "second": 3.4498459626775e-06
+      },
+      "gene_correlation": {
+        "first": 3.1683175620855764e-05,
+        "second": 4.750845255330205e-05
+      },
+      "metric_regularization": {
+        "first": -0.0,
+        "second": -0.0
+      },
+      "alignment": {
+        "first": 0.0007465165108442307,
+        "second": 0.0008478044765070081
+      },
+      "reconstruction": {
+        "first": 5.989323653921019e-06,
+        "second": 4.485499630391132e-06
+      }
+    },
+    "8": {
+      "coefficient": {
+        "first": 4.148487278143875e-06,
+        "second": 3.561209950930788e-06
+      },
+      "gene_correlation": {
+        "first": 1.7317108358838595e-05,
+        "second": 1.9682680431287736e-05
+      },
+      "metric_regularization": {
+        "first": -0.0,
+        "second": -0.0
+      },
+      "alignment": {
+        "first": 0.00040025648195296526,
+        "second": 0.0005206946516409516
+      },
+      "reconstruction": {
+        "first": -7.347550763370236e-07,
+        "second": -5.402616807259619e-07
+      }
+    },
+    "16": {
+      "coefficient": {
+        "first": 3.3273531698796432e-06,
+        "second": 3.963273684348678e-06
+      },
+      "gene_correlation": {
+        "first": 4.963475657859817e-05,
+        "second": 6.91865207045339e-05
+      },
+      "metric_regularization": {
+        "first": -0.0,
+        "second": -0.0
+      },
+      "alignment": {
+        "first": 0.0001214774529216811,
+        "second": 0.0004343180335126817
+      },
+      "reconstruction": {
+        "first": -1.1458262179075973e-06,
+        "second": 1.1841540299428743e-06
+      }
+    }
+  },
+  "pressure_interpretation": "Positive radial log-scale pressure favors increasing that map under gradient descent; first minibatch snapshots only. Adam updates and projection effects are recorded separately. Degenerate top singular values are not assigned a unique spectral direction.",
+  "real_Adam_projection_updates": [
+    {
+      "epoch": 1,
+      "before": {
+        "first_max": 1.000000025196946,
+        "second_max": 1.0000000263412299,
+        "combined_max": 0.9999999876399168,
+        "first_min": 0.7724640364114137,
+        "second_min": 0.7036660361447671,
+        "combined_min": 0.5838156019394505
+      },
+      "after_Adam": {
+        "first_max": 1.0154794042384132,
+        "second_max": 1.0159987962468027,
+        "combined_max": 1.0304448941546391,
+        "first_min": 0.7720343831930411,
+        "second_min": 0.7030465086909768,
+        "combined_min": 0.5832623473717692
+      },
+      "after_projection": {
+        "first_max": 1.0000000174410393,
+        "second_max": 1.000000019259112,
+        "combined_max": 0.9999755941894496,
+        "first_min": 0.7720343813172457,
+        "second_min": 0.703046510825947,
+        "combined_min": 0.5832376235248617
+      }
+    },
+    {
+      "epoch": 2,
+      "before": {
+        "first_max": 1.00000001607428,
+        "second_max": 1.0000000182116557,
+        "combined_max": 0.999937446212025,
+        "first_min": 0.767383695904082,
+        "second_min": 0.6959501975040794,
+        "combined_min": 0.5760551887519515
+      },
+      "after_Adam": {
+        "first_max": 1.0254438239390704,
+        "second_max": 1.02504167911615,
+        "combined_max": 1.0498992936931995,
+        "first_min": 0.7671413877926837,
+        "second_min": 0.6950212508695888,
+        "combined_min": 0.5752203944895219
+      },
+      "after_projection": {
+        "first_max": 1.0000000169238923,
+        "second_max": 1.000000016523706,
+        "combined_max": 0.9999420049593578,
+        "first_min": 0.7671413937266531,
+        "second_min": 0.6950212478701123,
+        "combined_min": 0.5751704896919373
+      }
+    },
+    {
+      "epoch": 3,
+      "before": {
+        "first_max": 1.0000000206977766,
+        "second_max": 1.0000000204660189,
+        "combined_max": 0.9999293532620869,
+        "first_min": 0.764969865038726,
+        "second_min": 0.6856171982909981,
+        "combined_min": 0.565714138798567
+      },
+      "after_Adam": {
+        "first_max": 1.0204095564279474,
+        "second_max": 1.0198439569866942,
+        "combined_max": 1.039705751710747,
+        "first_min": 0.7648016051414062,
+        "second_min": 0.6852877145827939,
+        "combined_min": 0.5654036738299345
+      },
+      "after_projection": {
+        "first_max": 1.0000000192171128,
+        "second_max": 1.0000000213613682,
+        "combined_max": 0.9999350571478427,
+        "first_min": 0.7648016058470777,
+        "second_min": 0.6852877169034811,
+        "combined_min": 0.5653859819561935
+      }
+    },
+    {
+      "epoch": 4,
+      "before": {
+        "first_max": 1.0000000157597637,
+        "second_max": 1.0000000188022127,
+        "combined_max": 0.9998980769959124,
+        "first_min": 0.7607602753107892,
+        "second_min": 0.6816150816215929,
+        "combined_min": 0.5615039315230446
+      },
+      "after_Adam": {
+        "first_max": 1.0200955276916988,
+        "second_max": 1.0198088004424173,
+        "combined_max": 1.038957082041398,
+        "first_min": 0.7600968623746567,
+        "second_min": 0.6809748458392704,
+        "combined_min": 0.5608585958729421
+      },
+      "after_projection": {
+        "first_max": 1.0000000170077756,
+        "second_max": 1.000000019828646,
+        "combined_max": 0.9999006093187323,
+        "first_min": 0.7600968659805146,
+        "second_min": 0.6809748423234813,
+        "combined_min": 0.5608371378492037
+      }
+    },
+    {
+      "epoch": 5,
+      "before": {
+        "first_max": 1.000000016195145,
+        "second_max": 1.0000000187959206,
+        "combined_max": 0.999886775223848,
+        "first_min": 0.7531271970136322,
+        "second_min": 0.6744145943672237,
+        "combined_min": 0.5533032117329065
+      },
+      "after_Adam": {
+        "first_max": 1.0141031484871639,
+        "second_max": 1.0150326759113997,
+        "combined_max": 1.027092414239818,
+        "first_min": 0.752866699241515,
+        "second_min": 0.6742951348279491,
+        "combined_min": 0.5532696745450336
+      },
+      "after_projection": {
+        "first_max": 1.0000000146933363,
+        "second_max": 1.000000019273225,
+        "combined_max": 0.9998865775345631,
+        "first_min": 0.7528667035727966,
+        "second_min": 0.6742951374608416,
+        "combined_min": 0.5532544777406279
+      }
+    },
+    {
+      "epoch": 6,
+      "before": {
+        "first_max": 1.000000015336305,
+        "second_max": 1.0000000206864144,
+        "combined_max": 0.9998927003356721,
+        "first_min": 0.7481525812092544,
+        "second_min": 0.672128597195139,
+        "combined_min": 0.5509211877443629
+      },
+      "after_Adam": {
+        "first_max": 1.0125763242965342,
+        "second_max": 1.0113649043133528,
+        "combined_max": 1.021751467762835,
+        "first_min": 0.7477324761266071,
+        "second_min": 0.6718576575084481,
+        "combined_min": 0.5508095819647827
+      },
+      "after_projection": {
+        "first_max": 1.0000000148995052,
+        "second_max": 1.0000000136523952,
+        "combined_max": 0.9998670591427791,
+        "first_min": 0.7477324707580931,
+        "second_min": 0.6718576537750467,
+        "combined_min": 0.5507940124845858
+      }
+    },
+    {
+      "epoch": 7,
+      "before": {
+        "first_max": 1.000000012550561,
+        "second_max": 1.0000000177592754,
+        "combined_max": 0.9998624667809863,
+        "first_min": 0.7427160636614369,
+        "second_min": 0.667345923096244,
+        "combined_min": 0.5464741729736283
+      },
+      "after_Adam": {
+        "first_max": 1.0129459476396565,
+        "second_max": 1.012570297363361,
+        "combined_max": 1.0233965639358236,
+        "first_min": 0.7422082513967467,
+        "second_min": 0.6669438506024847,
+        "combined_min": 0.5460710605361403
+      },
+      "after_projection": {
+        "first_max": 1.000000018870561,
+        "second_max": 1.0000000158224651,
+        "combined_max": 0.9998630125968042,
+        "first_min": 0.7422082521179145,
+        "second_min": 0.6669438473399013,
+        "combined_min": 0.5460524091303364
+      }
+    },
+    {
+      "epoch": 8,
+      "before": {
+        "first_max": 1.0000000151650035,
+        "second_max": 1.000000013798622,
+        "combined_max": 0.9997223915751066,
+        "first_min": 0.7371338840475395,
+        "second_min": 0.6636131352064092,
+        "combined_min": 0.5428030548096531
+      },
+      "after_Adam": {
+        "first_max": 1.0075798795778408,
+        "second_max": 1.0086624721897406,
+        "combined_max": 1.0140294392641918,
+        "first_min": 0.7372641659385788,
+        "second_min": 0.6633502458363632,
+        "combined_min": 0.5424951537285577
+      },
+      "after_projection": {
+        "first_max": 1.0000000155379176,
+        "second_max": 1.0000000178397745,
+        "combined_max": 0.9997020781813358,
+        "first_min": 0.7372641624652158,
+        "second_min": 0.6633502478896227,
+        "combined_min": 0.5424769451689879
+      }
+    },
+    {
+      "epoch": 9,
+      "before": {
+        "first_max": 1.000000015611799,
+        "second_max": 1.000000011615381,
+        "combined_max": 0.9998028440239991,
+        "first_min": 0.7334700105755011,
+        "second_min": 0.6602942379363277,
+        "combined_min": 0.5383900106089458
+      },
+      "after_Adam": {
+        "first_max": 1.0030305065506548,
+        "second_max": 1.0035548133586762,
+        "combined_max": 1.005881471231137,
+        "first_min": 0.7333252740258732,
+        "second_min": 0.6601999770748291,
+        "combined_min": 0.538268118505151
+      },
+      "after_projection": {
+        "first_max": 1.0000000164985616,
+        "second_max": 1.0000000180966773,
+        "combined_max": 0.9998046288981569,
+        "first_min": 0.7333252742097389,
+        "second_min": 0.6601999765128843,
+        "combined_min": 0.5382578769314337
+      }
+    },
+    {
+      "epoch": 10,
+      "before": {
+        "first_max": 1.0000000156582507,
+        "second_max": 1.0000000201912018,
+        "combined_max": 0.9998129884372594,
+        "first_min": 0.731520106754186,
+        "second_min": 0.6594635753290782,
+        "combined_min": 0.5369988105514005
+      },
+      "after_Adam": {
+        "first_max": 1.0026594091869083,
+        "second_max": 1.0027554240942083,
+        "combined_max": 1.0046744023335201,
+        "first_min": 0.7313856850638875,
+        "second_min": 0.6594142943330967,
+        "combined_min": 0.5368819101156324
+      },
+      "after_projection": {
+        "first_max": 1.000000013777093,
+        "second_max": 1.0000000151260267,
+        "combined_max": 0.9998209806741258,
+        "first_min": 0.7313856830825578,
+        "second_min": 0.6594142970403643,
+        "combined_min": 0.5368764431240368
+      }
+    },
+    {
+      "epoch": 11,
+      "before": {
+        "first_max": 1.0000000102077435,
+        "second_max": 1.0000000142351435,
+        "combined_max": 0.9998180318837895,
+        "first_min": 0.7299484704744993,
+        "second_min": 0.6586117237772057,
+        "combined_min": 0.535633583276203
+      },
+      "after_Adam": {
+        "first_max": 1.0039786004447262,
+        "second_max": 1.0030173182677748,
+        "combined_max": 1.0062050561492712,
+        "first_min": 0.7298733095582703,
+        "second_min": 0.6585866002573896,
+        "combined_min": 0.5355554596773764
+      },
+      "after_projection": {
+        "first_max": 1.000000012477594,
+        "second_max": 1.0000000182772621,
+        "combined_max": 0.999825317498136,
+        "first_min": 0.7298733109224668,
+        "second_min": 0.6585866006211502,
+        "combined_min": 0.5355491968076591
+      }
+    },
+    {
+      "epoch": 12,
+      "before": {
+        "first_max": 1.0000000173283885,
+        "second_max": 1.000000017336393,
+        "combined_max": 0.9998617869102902,
+        "first_min": 0.7289563307539841,
+        "second_min": 0.658202020118986,
+        "combined_min": 0.5346588729488232
+      },
+      "after_Adam": {
+        "first_max": 1.0039185594883608,
+        "second_max": 1.003737447436808,
+        "combined_max": 1.0071400604304535,
+        "first_min": 0.7288217271750946,
+        "second_min": 0.6581318332683891,
+        "combined_min": 0.5345846156315169
+      },
+      "after_projection": {
+        "first_max": 1.0000000173232053,
+        "second_max": 1.00000001541296,
+        "combined_max": 0.9998767157112092,
+        "first_min": 0.728821722869523,
+        "second_min": 0.6581318295089745,
+        "combined_min": 0.5345764306320501
+      }
+    },
+    {
+      "epoch": 13,
+      "before": {
+        "first_max": 1.000000016784575,
+        "second_max": 1.0000000194168481,
+        "combined_max": 0.9998274735656452,
+        "first_min": 0.7274292984468723,
+        "second_min": 0.6573679903392021,
+        "combined_min": 0.533518034677798
+      },
+      "after_Adam": {
+        "first_max": 1.0029361272348862,
+        "second_max": 1.0029602366943493,
+        "combined_max": 1.0051960462081366,
+        "first_min": 0.7273793018165636,
+        "second_min": 0.6573370387209089,
+        "combined_min": 0.533489822470183
+      },
+      "after_projection": {
+        "first_max": 1.0000000111325897,
+        "second_max": 1.0000000165402774,
+        "combined_max": 0.9998270670226599,
+        "first_min": 0.727379297814113,
+        "second_min": 0.657337039790478,
+        "combined_min": 0.5334854513561798
+      }
+    },
+    {
+      "epoch": 14,
+      "before": {
+        "first_max": 1.0000000152351536,
+        "second_max": 1.00000001563325,
+        "combined_max": 0.9998444336718559,
+        "first_min": 0.7269034484787309,
+        "second_min": 0.6570868292895792,
+        "combined_min": 0.5331709971620406
+      },
+      "after_Adam": {
+        "first_max": 1.0024911666207252,
+        "second_max": 1.0028693642021596,
+        "combined_max": 1.0046241895997545,
+        "first_min": 0.7268592711505781,
+        "second_min": 0.6570542165265271,
+        "combined_min": 0.5331360536494343
+      },
+      "after_projection": {
+        "first_max": 1.0000000127841164,
+        "second_max": 1.0000000170246965,
+        "combined_max": 0.999845529455457,
+        "first_min": 0.7268592731382536,
+        "second_min": 0.6570542135202341,
+        "combined_min": 0.5331290116529309
+      }
+    },
+    {
+      "epoch": 15,
+      "before": {
+        "first_max": 1.0000000151706805,
+        "second_max": 1.0000000212227131,
+        "combined_max": 0.9998445901286762,
+        "first_min": 0.7264850159272741,
+        "second_min": 0.6562766569042754,
+        "combined_min": 0.5320376303491958
+      },
+      "after_Adam": {
+        "first_max": 1.0034598929838334,
+        "second_max": 1.006537626795903,
+        "combined_max": 1.0059127900475302,
+        "first_min": 0.7264062127040454,
+        "second_min": 0.6562071747411571,
+        "combined_min": 0.5319560897582718
+      },
+      "after_projection": {
+        "first_max": 1.0000000156527953,
+        "second_max": 1.0000000130928128,
+        "combined_max": 0.999840389624574,
+        "first_min": 0.7264062114185703,
+        "second_min": 0.6562071742981759,
+        "combined_min": 0.5319419679046912
+      }
+    },
+    {
+      "epoch": 16,
+      "before": {
+        "first_max": 1.0000000129485598,
+        "second_max": 1.0000000147453865,
+        "combined_max": 0.9998601830527369,
+        "first_min": 0.7258752281012348,
+        "second_min": 0.6557484527186168,
+        "combined_min": 0.5309656428065935
+      },
+      "after_Adam": {
+        "first_max": 1.0026972513906918,
+        "second_max": 1.003309222499035,
+        "combined_max": 1.004922629965257,
+        "first_min": 0.7258380203537206,
+        "second_min": 0.6557236054269412,
+        "combined_min": 0.5309482971894494
+      },
+      "after_projection": {
+        "first_max": 1.0000000133502995,
+        "second_max": 1.0000000165056306,
+        "combined_max": 0.9998673858183447,
+        "first_min": 0.725838017957327,
+        "second_min": 0.6557236046433735,
+        "combined_min": 0.5309423733435389
+      }
+    }
+  ]
+}
