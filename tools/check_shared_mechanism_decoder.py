@@ -48,6 +48,17 @@ def evaluate(model,ctx,keys,shift,truth,monitor,offsets):
 
 
 def objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift):
+    if cfg.get('clean_prediction_only'):
+        # Differentiable deployed-condition prediction: no feature noise,
+        # random donor withholding, response teacher or reconstruction target.
+        identity=ctx['student_features']['fit'][idx]
+        query=model.query(identity,prepared.build(idx,hidden))
+        _,weights=model.retrieve(query,identity,ctx['student_features']['fit'],keys,fit['memory'],idx,hidden)
+        weights=weights.pow(1./j.a.POLICY['temperature_multiplier'])
+        weights=weights/weights.sum(1,keepdim=True)
+        prediction=predict(model,weights@fit['memory'],idx)+shift['fit'][idx]
+        loss=cfg['gene_corr']*(1-j.r.row_pd(prediction,fit['global_truth'][idx])).mean()
+        return loss,dict(gene_correlation=loss)
     total,parts,_,weights=j.r.objective(model,ctx,fit,keys,idx,prepared,hidden,cfg)
     weights=weights.pow(1./j.a.POLICY['temperature_multiplier'])
     weights=weights/weights.sum(1,keepdim=True)
@@ -65,6 +76,7 @@ def main():
     p.add_argument('--preserve-factor-gains',action='store_true')
     p.add_argument('--signed-activity',action='store_true')
     p.add_argument('--reset-backbone-moments',action='store_true')
+    p.add_argument('--clean-prediction-only',action='store_true')
     p.add_argument('--integration-steps',type=int,default=3)
     p.add_argument('--probe-epochs',type=int,choices=(1,2,3,4),default=0)
     a=p.parse_args()
@@ -114,11 +126,18 @@ def main():
             bounds='Effective input/output spectral <=1.5; factor gains fixed at one; per-query activity prediction RMS <=25% of fixed FIT response RMS while channel RMS <=1')
     if a.reset_backbone_moments:
         result['protocol']['optimizer_intervention']='Clear inherited Adam moments and step counters; retain all weights, groups, rates, objective and matched data streams'
+    if a.clean_prediction_only:
+        if not a.reset_backbone_moments:p.error('Changed objective requires --reset-backbone-moments')
+        result['protocol'].update(teacher_alignment=0.,objective='0.2 * unweighted mean (1 - deployed gene Pearson); no other loss',
+            training_condition='Clean identity, ordinary query-excluded FIT donors, no random hiding; all modules jointly trainable',
+            optimizer_intervention='Fresh Adam moments for the changed objective; same groups/rates and FIT order as the fresh-Adam full-objective control',
+            interpretation='Joint finishing-regime test; objective terms, augmentation and reliability weighting change together, so this cannot isolate any single one')
     write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
     initial_decoder=None;calibration=None;per_scores={}
     for label in ('decoder_control','real','target_shuffled'):
         start=time.perf_counter();model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
         model.load_state_dict(saved['state_dict'],strict=True);opt=j.optimizer(model,cfg);opt.load_state_dict(copy.deepcopy(saved['optimizer']))
+        if a.clean_prediction_only:cfg=dict(cfg,clean_prediction_only=True,alignment=0.)
         project_spectral_ball_(evidence_maps(model.core),1.)
         # A private initialization RNG prevents new modules changing training RNG.
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
@@ -160,7 +179,7 @@ def main():
         stream=hashlib.sha256();history=[];torch.cuda.manual_seed(343434)
         before={n:v.detach().clone() for n,v in model.named_parameters()}
         for epoch in range(1,epochs+1):
-            model.train();lr=.0003 if epoch<=8 else .0001
+            model.train(not a.clean_prediction_only);lr=.0003 if epoch<=8 else .0001
             for group in opt.param_groups[:backbone_groups]:group['lr']=lr*group['multiplier']
             opt.param_groups[backbone_groups]['lr']=.001 if epoch<=8 else .0003
             if a.signed_activity:opt.param_groups[backbone_groups+1]['lr']=.05 if epoch<=8 else .015
@@ -168,7 +187,8 @@ def main():
             if not training_run:indices=indices[:32*a.integration_steps]
             stream.update(indices.cpu().numpy().tobytes());losses={};norms=[];count=0;tick=time.perf_counter()
             for step,idx in enumerate(indices.split(128 if training_run else 32)):
-                hidden=j.r.hide_for(ep,idx,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
+                hidden=(torch.zeros(len(keys),dtype=torch.bool,device='cuda') if a.clean_prediction_only else j.r.hide_for(ep,idx,hide_rng,cfg))
+                prepared=PreparedEpisodes(ep,[(idx,hidden)])
                 stream.update(hidden.cpu().numpy().tobytes())
                 total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
                 term_gradients=None
