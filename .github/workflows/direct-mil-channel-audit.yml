@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   audit:
-    if: github.event.head_commit.message == 'Audit thirteen mechanism channels at the calibrated checkpoint'
+    if: github.event.head_commit.message == 'Fix audit buffer dtypes and rerun the capped channel check'
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 5
     env:

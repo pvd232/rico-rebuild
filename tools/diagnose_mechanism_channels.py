@@ -43,9 +43,9 @@ def main():
     for split in j.x.SPLITS:
         tick=time.perf_counter();n=len(ctx['perts'][split]);genes=len(graph['output_genes'])
         scores=torch.empty((len(names),n),device='cuda',dtype=torch.float64)
-        rms_off=torch.empty_like(scores);rms_full=torch.empty_like(scores)
+        rms_off=torch.empty_like(scores,dtype=head.input.weight.dtype);rms_full=torch.empty_like(rms_off)
         channel_rms=torch.empty((n,len(channels)),device='cuda')
-        channel_support=torch.empty((n,len(channels)),device='cuda',dtype=torch.int32)
+        channel_support=torch.empty((n,len(channels)),device='cuda',dtype=torch.int64)
         for ix in torch.arange(n,device='cuda').split(128):
             if split=='fit':co,_=coefficient_query(model,ctx,ep,keys,ix)
             else:
