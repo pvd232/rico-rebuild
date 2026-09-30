@@ -5,7 +5,7 @@ on:
       study:
         description: Standard regulatory run or matched gain-diagnostic study
         type: choice
-        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics]
+        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics, mechanism_gain_controlled]
         default: standard
       execution:
         description: Resident CUDA implementation or historical reference
@@ -42,10 +42,11 @@ jobs:
     if: inputs.study == 'mechanism_diagnostics'
     uses: ./.github/workflows/direct-mil-mechanism-diagnostics.yml
   mechanisms:
-    if: inputs.study == 'mechanism_integration' || inputs.study == 'mechanism_full'
+    if: inputs.study == 'mechanism_integration' || inputs.study == 'mechanism_full' || inputs.study == 'mechanism_gain_controlled'
     uses: ./.github/workflows/direct-mil-mechanisms.yml
     with:
-      full: ${{ inputs.study == 'mechanism_full' }}
+      full: ${{ inputs.study == 'mechanism_full' || inputs.study == 'mechanism_gain_controlled' }}
+      ag_projection_bound: ${{ inputs.study == 'mechanism_gain_controlled' && 1 || 0 }}
   mechanism-sources:
     if: inputs.study == 'mechanism_sources'
     uses: ./.github/workflows/direct-mil-mechanism-sources.yml

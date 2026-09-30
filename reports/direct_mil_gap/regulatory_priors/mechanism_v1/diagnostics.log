@@ -1,0 +1,21 @@
+REPLAY AG_continuation {"fit_PD": 0.4362442820087613, "tune_PD": 0.6610105674777961, "hold_PD": 0.6158457062931847}
+/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/mechanism_activity.py:17: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:848.)
+  m=torch.sparse_coo_tensor(torch.as_tensor(index,device=device),torch.as_tensor(value,device=device),shape).coalesce().to_sparse_csr()
+/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/domain/mechanism_activity.py:17: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  m=torch.sparse_coo_tensor(torch.as_tensor(index,device=device),torch.as_tensor(value,device=device),shape).coalesce().to_sparse_csr()
+REPLAY target_shuffled {"fit_PD": 0.43780026917289777, "tune_PD": 0.6608112624833454, "hold_PD": 0.6155606879029889}
+REPLAY real {"fit_PD": 0.4379668854710025, "tune_PD": 0.6608872137985938, "hold_PD": 0.6155111283314233}
+INTERVENTION mechanism_off {"fit_PD": 0.43788818082087455, "tune_PD": 0.6608641762500961, "hold_PD": 0.6155172163416709}
+INTERVENTION shared_readout_identity {"fit_PD": 0.4362359746233353, "tune_PD": 0.6609607779673818, "hold_PD": 0.6156773097038454}
+INTERVENTION AG_backbone_and_readout_identity {"fit_PD": 0.4318590318279152, "tune_PD": 0.6606529246561952, "hold_PD": 0.6174663463158953}
+INTERVENTION targets_shuffled_at_checkpoint {"fit_PD": 0.43787274719729613, "tune_PD": 0.6608208743154034, "hold_PD": 0.615490505782742}
+INTERVENTION AG_backbone_relations_off {"fit_PD": 0.4334918230378664, "tune_PD": 0.6606054888753092, "hold_PD": 0.6173618843756598}
+INTERVENTION OmniPath_signaling_off {"fit_PD": 0.43793177569344527, "tune_PD": 0.6608651815173279, "hold_PD": 0.6155153733082043}
+INTERVENTION GO_CAM_routes_off {"fit_PD": 0.4379668950395056, "tune_PD": 0.6608873174855983, "hold_PD": 0.6155111232313407}
+INTERVENTION protein_product_activity_bridge_off {"fit_PD": 0.43795483137852054, "tune_PD": 0.6609015229438467, "hold_PD": 0.6155113528042114}
+INTERVENTION stress_engagement_off {"fit_PD": 0.4379724975155199, "tune_PD": 0.6608905855638814, "hold_PD": 0.6155133830783307}
+INTERVENTION RNA_targets_off {"fit_PD": 0.4379478765929179, "tune_PD": 0.6608756536578799, "hold_PD": 0.6155020091909144}
+INTERVENTION RNA_process_targets_off {"fit_PD": 0.43796227785894837, "tune_PD": 0.6608841930520739, "hold_PD": 0.6155085203770884}
+INTERVENTION AG_activity_terminals_off {"fit_PD": 0.43793417246111266, "tune_PD": 0.6608841951799611, "hold_PD": 0.6155139963968835}
+INTERVENTION curated_TF_terminals_off {"fit_PD": 0.43794048866411905, "tune_PD": 0.6608790744410741, "hold_PD": 0.6155235301649393}
+COMPLETE 35.360429610009305

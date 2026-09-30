@@ -13,6 +13,7 @@ from torch.utils.checkpoint import checkpoint as activation_checkpoint
 
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from rico.domain.mechanism_activity import MechanismActivity,JointGeneReadout
+from rico.domain.regulatory_gain_control import evidence_maps,map_geometry,project_spectral_ball_,signed_gain_pressure
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 from rico.experiments import direct_mil_regulatory_graph as rg
@@ -107,6 +108,11 @@ def train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,
                 hidden=j.r.hide_for(ep,ix,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(ix,hidden)])
             hidden_stream.append(hidden.detach());count+=len(ix)
             total,parts=objective(model,ctx,fit,keys,ix,prepared,hidden,cfg,shift)
+            if model.ag_projection_bound and step==0 and epoch in (1,8,16):
+                weights=evidence_maps(model.core)
+                arm.setdefault('AG_signed_loss_pressure',{})[str(epoch)]={
+                    name:signed_gain_pressure(weights,torch.autograd.grad(loss,weights,allow_unused=True,retain_graph=True))
+                    for name,loss in parts.items()}
             if label=='real' and step==0 and epoch in (1,8,16):
                 pressure={}
                 for name,loss in parts.items():
@@ -122,7 +128,13 @@ def train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,
                     arm['activity_gradients']={n:float(v.grad.norm()) if v.grad is not None else None for n,v in model.activity.named_parameters()}
                     assert all(arm['activity_gradients'][n]>0 for n in ('relation_logits','output_logits','process_source_logits'))
                     before=float(model.gene_readout.gain_logit.detach())
+            if model.ag_projection_bound and step==0:before_AG=map_geometry(evidence_maps(model.core))
             opt.step();model.core.constrain()
+            if model.ag_projection_bound:
+                if step==0:after_Adam_AG=map_geometry(evidence_maps(model.core))
+                project_spectral_ball_(evidence_maps(model.core),model.ag_projection_bound)
+                if step==0:
+                    arm.setdefault('AG_projection_updates',[]).append(dict(epoch=epoch,before=before_AG,after_Adam=after_Adam_AG,after_projection=map_geometry(evidence_maps(model.core))))
             if hasattr(model,'activity'):model.gene_readout.constrain()
             if step==0 and hasattr(model,'activity'):arm.setdefault('gain_updates',[]).append(dict(epoch=epoch,before=before,after=float(model.gene_readout.gain_logit.detach())))
             for name,value in parts.items():sums[name]=sums.get(name,0.)+len(ix)*value.detach()
@@ -131,26 +143,31 @@ def train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,
         row=dict(epoch=epoch,lr=lr,examples=count,updates=len(norms),losses={k:float(v/count) for k,v in sums.items()},
             max_gradient_norm=float(torch.stack(norms).max()),clipped_steps=int(torch.stack(norms).gt(5.).sum()),
             gradient_groups=gradients,training_seconds=time.perf_counter()-start,peak_GPU_bytes=torch.cuda.max_memory_allocated())
+        row['AG_map_geometry']=map_geometry(evidence_maps(model.core))
+        if model.ag_projection_bound:
+            assert max(row['AG_map_geometry'][k] for k in ('first_max','second_max'))<=model.ag_projection_bound+1e-5
+            assert row['AG_map_geometry']['combined_max']<=model.ag_projection_bound**2+1e-5
         if epochs:
             row['scores'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
             if hasattr(model,'activity'):
                 row['readout_gain']=float(.1*model.gene_readout.gain_logit.sigmoid())
                 row['activity_rho']=float(.8*model.activity.propagation_logit.sigmoid())
             checkpoint=out/(label+'_latest.pt')
-            torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),epoch=epoch,config=cfg),checkpoint)
+            torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),epoch=epoch,config=cfg,ag_projection_bound=model.ag_projection_bound),checkpoint)
         history.append(row);arm.update(history=history,losses=row['losses'],gradient_norm=row['max_gradient_norm'],gradient_groups=gradients,training_stream_sha256=stream.hexdigest())
         write();print('EPOCH',label,json.dumps(row),flush=True)
     arm['trained_epochs']=epochs;arm['training_updates']=sum(r['updates'] for r in history)
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True);p.add_argument('--epochs',type=int,choices=(0,16),default=0);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True);p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True);p.add_argument('--epochs',type=int,choices=(0,16),default=0);p.add_argument('--ag-projection-bound',type=float,default=0.);a=p.parse_args()
+    if a.ag_projection_bound<0:p.error('--ag-projection-bound must be zero (off) or positive')
     started=time.perf_counter();torch.set_num_threads(1);torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.mha.set_fastpath_enabled(False);j.stage.d.PRESERVE_QUERY_CORE=True;j.c.base.seed_all(123460)
     receipt=json.loads((a.out/'graph_receipt.json').read_text());assert sha(a.out/'mechanism_graph.npz')==receipt['graph_sha256']
     graph=dict(np.load(a.out/'mechanism_graph.npz',allow_pickle=False))
     result=dict(status='in_progress',graph=receipt,script_sha256=sha(__file__),checkpoint_sha256=sha(a.checkpoint),arms={},
-        protocol=dict(epochs=a.epochs,steps=1 if not a.epochs else 16*14,batch_size=128 if a.epochs else 32,calibration_FIT_queries=128,teacher_alignment=1.,joint_optimization=True,
+        protocol=dict(epochs=a.epochs,steps=1 if not a.epochs else 16*14,batch_size=128 if a.epochs else 32,calibration_FIT_queries=128,teacher_alignment=1.,joint_optimization=True,ag_projection_bound=a.ag_projection_bound,ag_projection_rule='Cap each original AG evidence-map singular value at the bound before training and after every Adam update; moments preserved; zero disables the constraint',
             expression_readout='Shared SiLU gene readout of AG-backed retrieved expression and target-specific mechanism channels; no baseline-error targets',
             null='Permute terminal output gene identities after activity calculation; exact per-query channel coverage and norms retained',
             inference='Twelve bounded directed activity updates; transcription and RNA-processing terminal outputs never feed back as protein activity',
@@ -173,7 +190,7 @@ def main():
     saved=torch.load(a.checkpoint,map_location='cuda',weights_only=True);score_arrays={};fit_reference=None;initial_hash=None
     for label in ('AG_continuation','real','target_shuffled'):
         arm_start=time.perf_counter();model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
-        model.load_state_dict(saved['state_dict'],strict=True);opt=j.optimizer(model,cfg);opt.load_state_dict(copy.deepcopy(saved['optimizer']))
+        model.load_state_dict(saved['state_dict'],strict=True);model.ag_projection_bound=a.ag_projection_bound;opt=j.optimizer(model,cfg);opt.load_state_dict(copy.deepcopy(saved['optimizer']))
         hidden=j.r.hide_for(ep,idx,torch.Generator(device='cuda').manual_seed(142331),cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
         monitor_idx=order[:128] if a.epochs else idx
         monitor=(monitor_idx,prepare(ep,ep.roots['fit'][monitor_idx]));original={n:v.detach().clone() for n,v in model.named_parameters() if v.requires_grad}
@@ -203,12 +220,17 @@ def main():
         actual=[id(p) for group in opt.param_groups for p in group['params'] if p.requires_grad]
         assert len(actual)==len(set(actual)) and set(actual)=={id(p) for p in model.parameters() if p.requires_grad}
         for group in opt.param_groups:group['lr']=.0003*group['multiplier']
-        arm['initial'],initial=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+        arm['unconstrained_initial'],initial=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         if label=='AG_continuation':
             reference=json.loads((a.checkpoint.parent/'result.json').read_text())
-            for s in ('tune','hold'):assert abs(arm['initial'][s+'_PD']-reference[s+'_PD'])<3e-7
+            for s in ('tune','hold'):assert abs(arm['unconstrained_initial'][s+'_PD']-reference[s+'_PD'])<3e-7
             fit_reference=float((initial['fit']['prediction']-shift['fit'][monitor_idx]).square().mean().sqrt())
             result['FIT_expression_reference_RMS']=fit_reference
+        if a.ag_projection_bound:
+            project_spectral_ball_(evidence_maps(model.core),a.ag_projection_bound)
+            arm['initial'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+        else:arm['initial']=arm['unconstrained_initial']
+        arm['initial_AG_map_geometry']=map_geometry(evidence_maps(model.core))
         train(model,opt,ctx,fit,keys,ep,idx,prepared,hidden,cfg,shift,truth,monitor,offsets,arm,label,a.epochs,a.out,write)
         if a.epochs:
             streams=[v['training_stream_sha256'] for v in result['arms'].values() if 'training_stream_sha256' in v]
@@ -224,7 +246,7 @@ def main():
             model.core.active[8:]=[False]*4;arm['AG_backbone_relations_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.core.active[8:]=[True]*4
             arm['AG_backbone_prediction_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
             assert arm['AG_backbone_prediction_RMS']['fit']>1e-6
-        checkpoint=a.out/(label+('_full' if a.epochs else '')+'.pt');torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),graph_sha256=receipt['graph_sha256'],steps=arm['training_updates'],epoch=a.epochs,config=cfg),checkpoint)
+        checkpoint=a.out/(label+('_full' if a.epochs else '')+'.pt');torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),graph_sha256=receipt['graph_sha256'],steps=arm['training_updates'],epoch=a.epochs,config=cfg,ag_projection_bound=a.ag_projection_bound),checkpoint)
         arm['checkpoint_sha256']=sha(checkpoint);arm['seconds']=time.perf_counter()-arm_start;write();print('ARM_COMPLETE',label,json.dumps(arm['after']),flush=True)
         del model,opt,original;gc.collect();torch.cuda.empty_cache()
     np.savez_compressed(a.out/('full_per_perturbation_scores.npz' if a.epochs else 'per_perturbation_scores.npz'),**score_arrays)

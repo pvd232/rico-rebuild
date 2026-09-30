@@ -1384,7 +1384,7 @@
   "runtime_consumption_audit": {
     "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
     "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
-    "status": "GPU_integration_complete_full_training_in_progress",
+    "status": "full_16_epoch_matched_continuation_complete_negative_accuracy_result",
     "consumed": [
       "Reviewed AG element/context regulatory graph with trained encoders and gates",
       "Reactome typed process seeds and product dependencies",
@@ -1405,7 +1405,70 @@
     "scope_receipt": "MECHANISTIC_HETEROGRAPH.md",
     "integration_receipt": "mechanism_v1/integration.json",
     "source_receipt": "mechanism_v1/source_receipt.json",
-    "graph_receipt": "mechanism_v1/graph_receipt.json"
+    "graph_receipt": "mechanism_v1/graph_receipt.json",
+    "full_training_receipt": "mechanism_v1/full_training.json",
+    "checkpoint_diagnostics_receipt": "mechanism_v1/diagnostics.json",
+    "github_receipt": "mechanism_v1/github_receipt.json",
+    "accuracy": {
+      "real": {
+        "fit_PD": 0.43796688547115087,
+        "tune_PD": 0.6608872137987067,
+        "hold_PD": 0.6155111283313514
+      },
+      "continued_AG_control": {
+        "fit_PD": 0.4362442820087613,
+        "tune_PD": 0.6610105674777961,
+        "hold_PD": 0.6158457062931847
+      },
+      "target_shuffled": {
+        "fit_PD": 0.43780026917264825,
+        "tune_PD": 0.6608112624833753,
+        "hold_PD": 0.615560687903236
+      },
+      "interpretation": "No demonstrated benefit from correct biological target assignment; all continuations trail the previous heterogeneous baseline. Numerical execution succeeded."
+    },
+    "structural_coverage_at_equal_depth": {
+      "full": {
+        "fit": 1039,
+        "tune": 62,
+        "hold": 192
+      },
+      "inherited_signaling_TF_only": {
+        "fit": 476,
+        "tune": 27,
+        "hold": 63
+      },
+      "without_eclip_targets": {
+        "fit": 1013,
+        "tune": 62,
+        "hold": 188
+      },
+      "without_GO_CAM": {
+        "fit": 1030,
+        "tune": 62,
+        "hold": 191
+      },
+      "without_stress_engagement": {
+        "fit": 1032,
+        "tune": 62,
+        "hold": 191
+      },
+      "without_process_seeds": {
+        "fit": 537,
+        "tune": 29,
+        "hold": 77
+      },
+      "added_to_inherited_at_same_depth": {
+        "fit": 563,
+        "tune": 35,
+        "hold": 129
+      }
+    },
+    "unresolved_runtime_limitations": [
+      "Original AG evidence projection gains are unconstrained; combined spectral gain increased from 8.83256 to 14.58204 in the real arm.",
+      "Added shared readout changes base predictions without activity and accounts for most of its FIT gain.",
+      "Unknown terminal coefficients are learnable but none reversed their positive initialization in this run; GO-CAM effects on HOLD are negligible."
+    ]
   },
   "runtime_consumption_history": [
     {

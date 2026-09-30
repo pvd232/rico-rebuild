@@ -1,5 +1,5 @@
 {
-  "status": "integration_complete_full_training_in_progress",
+  "status": "full_training_and_checkpoint_diagnostics_complete_negative_accuracy_result",
   "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
   "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
   "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
@@ -12,5 +12,93 @@
     "sha256": "2dd1259e1f4075f51f1797ca8223108712eb9a7ef44b8b03f679e0713e2c16e0",
     "verified_files": 147,
     "bytes": 11133601
+  },
+  "training_job_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877/job/109866993425",
+  "training_conclusion": "success",
+  "training_seconds": 2145.001577653995,
+  "full_training_max_cuda_allocated_bytes": 11941434368,
+  "diagnostic_code_revision": "5b13672723b2c4b6fe61c201e98b3403f3f99b15",
+  "diagnostic_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36712795216",
+  "diagnostic_job_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36712795216/job/109879944816",
+  "diagnostic_conclusion": "success",
+  "diagnostic_seconds": 35.360429610009305,
+  "parent_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "checkpoints": {
+    "AG_continuation": {
+      "file": "AG_continuation_full.pt",
+      "sha256": "bb779c0e0490f9b7ed2779627bbffba3f359e00891ac6d115b4caffd675b2df7",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": false,
+      "activity_shuffled": false,
+      "scores": {
+        "fit_PD": 0.4362442820087613,
+        "tune_PD": 0.6610105674777961,
+        "hold_PD": 0.6158457062931847
+      }
+    },
+    "real": {
+      "file": "real_full.pt",
+      "sha256": "507e3825c4f44bb25bc76c302cfe79a3851b66c397627f009f2d0a5630ad88b8",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": true,
+      "activity_shuffled": false,
+      "scores": {
+        "fit_PD": 0.43796688547115087,
+        "tune_PD": 0.6608872137987067,
+        "hold_PD": 0.6155111283313514
+      }
+    },
+    "target_shuffled": {
+      "file": "target_shuffled_full.pt",
+      "sha256": "ee490048b686333f66dca2706dde0c6a87690754822b64cfcef6ee90c3f6e3ac",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": true,
+      "activity_shuffled": true,
+      "scores": {
+        "fit_PD": 0.43780026917264825,
+        "tune_PD": 0.6608112624833753,
+        "hold_PD": 0.615560687903236
+      }
+    }
+  },
+  "checkpoint_loading": "Rebuild the exact graph and AG assets, instantiate the activity/readout for real and target_shuffled, set activity.shuffled from this sidecar, then strict-load state_dict. The permutation mode is not a state_dict tensor. tools/diagnose_mechanistic_heterograph.py is the verified replay implementation.",
+  "acceptance": {
+    "GPU_execution": true,
+    "finite_gradients": true,
+    "route_sensitivity": true,
+    "joint_backbone_updates": true,
+    "exact_saved_checkpoint_replay": true,
+    "real_targets_outperform_shuffled_on_both_splits": false,
+    "improves_previous_successful_heterograph": false
+  },
+  "artifacts": {
+    "training": {
+      "name": "mechanisms-36709201877-1",
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877/artifacts/11095202314",
+      "digest": "sha256:99405841d7a4bed9f893db17cf6b2a3c673894846aafbb9cf4d929e08657c4fb",
+      "bytes": 100735478,
+      "expires_at": "2026-10-30T12:12:02Z"
+    },
+    "diagnostic": {
+      "name": "mechanism-diagnostics-36712795216",
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36712795216/artifacts/11094677872",
+      "digest": "sha256:ed30f726e6b91981441ca78ec6e87d3db02a4ec22917f6cb213c3c9996418c05",
+      "bytes": 61953,
+      "expires_at": "2026-10-30T12:13:02Z"
+    }
+  },
+  "report_file_sha256": {
+    "full_training.json": "002942b18911f049053ccae31538a4a4e9487330e46ac3e80ec1f06e3c5a29a0",
+    "full_per_perturbation_scores.npz": "ed40eaa8a8671afe2d37e979e2973ab7d0d94921345989d0c9e4d7f303207ce0",
+    "diagnostics.json": "da0e7ef5a6ef049a43eaa6671c385a04294ff8321339d78dc3a9db678b405ee9",
+    "diagnostic_scores.npz": "dc6933098d7b6881497989f65c4cdcaa93b666fd0943aa26c57fa27ab71154a7",
+    "training.log": "f5b4024aaaa52f4ce0cb4ab06fdfae9e0bab0d2a864e3fe1aa7adce680f9f36c",
+    "diagnostics.log": "eff7da35d3bf4c2b5d433878bbd08578624a901cf211089816b2e60dd8a56978",
+    "comparison_summary.json": "143796061874053aed9cdf2118efe0f69a13fb83b286020d23336b851662d29d",
+    "training_curves.png": "82a8515b95acc4148f745f2ca9d5ac94cd20c3aa8984151db2cbe970aa8ad222",
+    "training_curves.svg": "f0d2065e900f219ddf8f72a11aca1206582e610e1c062cab6b21abce26b50fa5"
   }
 }

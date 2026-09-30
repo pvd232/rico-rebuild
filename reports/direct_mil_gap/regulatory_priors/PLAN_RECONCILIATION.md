@@ -1,7 +1,9 @@
 # Mechanism plan: implementation status
 
 The downstream routes described below have now been implemented and passed the
-GPU integration gate. The full matched training run is in progress. See
+GPU integration gate. All three fixed 16-epoch training arms and the final
+checkpoint diagnostics have completed. Execution is stable, but the real graph
+does not outperform the matched controls or the previous heterogeneous baseline. See
 [the implementation and receipts](MECHANISTIC_HETEROGRAPH.md) for the explicit
 OmniPath, GO-CAM, stress, Reactome RNA and K562 eCLIP routes, their limitations,
 and the retained AG region graph. This does not imply complete biological
