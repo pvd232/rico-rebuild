@@ -1,5 +1,7 @@
 # Decoder training pressure: diagnosis and short correction
 
+Follow-up: the [two-epoch continuation](../calibrated_decoder_probe_v1/RESULTS.md) preserves the decoder correction through 28 updates. The biological mechanism still hurts prediction and shrinks to 5.22% influence. The results below remain the preceding diagnosis and three-update check.
+
 **The short correction prevents almost all of the immediate decoder-only accuracy loss. Useful biological prediction remains unestablished.** The checkpoint diagnosis took 31.08 seconds; the matched correction check took 62.84 seconds. Both ran on L4 through GitHub Actions with separate 90-second compute caps.
 
 [Diagnosis Actions](https://github.com/pvd232/rico-rebuild/actions/runs/36747665270) · [correction Actions](https://github.com/pvd232/rico-rebuild/actions/runs/36748089313) · [checkpoint and artifact receipt](github_receipt.json)

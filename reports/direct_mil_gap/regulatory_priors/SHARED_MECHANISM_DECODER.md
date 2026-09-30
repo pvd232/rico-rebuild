@@ -1,5 +1,7 @@
 # Shared mechanistic expression decoder
 
+Latest: the [fixed two-epoch constrained probe](calibrated_decoder_probe_v1/RESULTS.md) completed in 314 seconds. The linear calibration correction remains stable and the nonlinear decoder adds negligible harm, but the real mechanism still reduces HOLD by 0.001059 when enabled. Its influence falls to 5.22% of the fixed FIT response RMS; correct and shuffled evidence remain nearly tied. No full constrained run has been performed.
+
 Status: the integration check and full matched comparison are complete. The full predictive result is negative; see [results, curves and checkpoint diagnosis](shared_decoder_full_v1/RESULTS.md).
 
 The subsequent [31-second pressure diagnosis and 63-second correction check](decoder_pressure_v1/RESULTS.md) distinguish unequal response-component weighting from common amplitude. Equalizing weights recovers substantially more HOLD than amplitude alone. A constraint preserving the inherited linear map prevents the immediate decoder-only loss in a matched three-update check (HOLD 0.618533 versus 0.596594 with the free decoder). The real biological branch remains active and harmful at this early endpoint; useful biological prediction and full-training stability remain unestablished.
