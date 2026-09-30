@@ -16,7 +16,7 @@ on:
         default: false
       chunk:
         description: Exact graph checkpointing chunk size
-        default: '32'
+        default: '512'
 permissions:
   contents: read
 concurrency:
@@ -51,7 +51,7 @@ jobs:
           cp src/rico/domain/joint_response_graph.py src/rico/experiments/direct_mil_joint_hetero.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
           [[ "$STUDENT_SEEDS" =~ ^12346[012](\ 12346[012])*$ ]] || exit 2
           [[ "$ARMS" =~ ^[a-z_\ ]+$ ]] || exit 2
-          [[ "$CHUNK" =~ ^(8|16|32|64)$ ]] || exit 2
+          [[ "$CHUNK" =~ ^(8|16|32|64|128|256|512)$ ]] || exit 2
           extra=()
           if [[ "$PREFLIGHT_ONLY" == true ]]; then extra+=(--preflight-only); fi
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_joint_hetero run --out "$OUT" --seeds $STUDENT_SEEDS --arms $ARMS --chunk "$CHUNK" "${extra[@]}" 2>&1 | tee "$OUT/training.log"

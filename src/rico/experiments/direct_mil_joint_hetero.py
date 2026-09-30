@@ -229,8 +229,9 @@ def preflight(args,ctx,legacy,fit,episode,keys,shift):
     # Measure the real full-FIT reconstruction and verify delayed initial flow.
     model,cfg=model_for(seed,'hetero_ag',fit,episode,args.chunk);opt=optimizer(model,cfg)
     ix=torch.arange(128,device='cuda');hidden=episode.hide(ix,torch.Generator(device='cuda').manual_seed(seed+7441))
-    flow=[];torch.cuda.reset_peak_memory_stats();start=time.time()
+    flow=[];step_times=[];torch.cuda.reset_peak_memory_stats();start=time.time()
     for step in range(2):
+        torch.cuda.synchronize();step_start=time.time()
         model.train();total,parts,_,_=r.objective(model,ctx,fit,keys,ix,episode,hidden,cfg)
         opt.zero_grad(set_to_none=True);total.backward()
         row=dict(step=step,graph_to_student=float(model.core.graph_input.weight.grad.norm()),
@@ -240,12 +241,13 @@ def preflight(args,ctx,legacy,fit,episode,keys,shift):
         if step==0:assert row['graph_to_student']>0 and max(row['relation_gradients'].values())==0
         else:assert min(row['relation_gradients'].values())>0 and row['GenePT']>0 and abs(row['AG'])>0
         torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);opt.step();model.core.constrain()
+        torch.cuda.synchronize();step_times.append(time.time()-step_start)
     torch.cuda.synchronize();elapsed=time.time()-start
     result=dict(passed=True,initial=initial,initial_query_bitwise_parity=True,AG_graph_bitwise_parity=True,
        constructor_RNG_unchanged=True,poison_errors=poison_errors,KNN_direct_mask_errors=knn_errors,
        chunk_query_and_gradient_parity=True,AG_singleton_derivative=float(derivative),first_two_steps=flow,
        two_full_steps_seconds=elapsed,peak_GPU_GB=torch.cuda.max_memory_allocated()/1e9,
-       estimated_seconds_per_arm=elapsed/2*14*16,chunk=args.chunk,
+       full_step_seconds=step_times,estimated_seconds_per_arm=step_times[-1]*14*16,chunk=args.chunk,
        initialization='Common original zero graph-to-student and zero GenePT projection; nonzero identity relation/self maps, small named-seed attention/gates, blend0.38; graph gradients start after first optimizer update')
     c.write(args.out/'preflight.json',result);emit('PREFLIGHT',result)
     del model,opt;gc.collect();torch.cuda.empty_cache()
