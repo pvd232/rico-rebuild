@@ -1,0 +1,20 @@
+/home/machina/rico/.venv/lib/python3.13/site-packages/torch/nn/modules/linear.py:134: UserWarning: Requested unified CUBLASLT workspace size of 1048576 bytes exceeds CUBLAS workspace size of 131072 bytes. Please increase CUBLAS workspace size via CUBLAS_WORKSPACE_CONFIG or decrease requested CUBLASLT_WORKSPACE_SIZE. Otherwise CUBLASLT workspace size will be limited to the CUBLAS workspace size. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:294.)
+  return F.linear(input, self.weight, self.bias)
+hetero_continuation {"step": 1, "total": 0.46893008117044044, "losses": {"coefficient": 0.0033933878876268864, "gene_correlation": 0.10970800369977951, "metric_regularization": 0.0006555147701874375, "alignment": 0.2612915635108948, "reconstruction": 0.09388162259423805}, "gradient_norm": 0.18017081916332245, "gradient_groups": {"core.student.": 0.17461374402046204, "core.layers.": 0.02111363783478737, "matrix": 0.005069292616099119}}
+hetero_continuation {"step": 2, "total": 0.4298246108734181, "losses": {"coefficient": 0.002514714142307639, "gene_correlation": 0.09675265848636627, "metric_regularization": 0.0006555730360560119, "alignment": 0.2360258251428604, "reconstruction": 0.09387585304613616}, "gradient_norm": 0.163657084107399, "gradient_groups": {"core.student.": 0.158352792263031, "core.layers.": 0.01587706245481968, "matrix": 0.005268613807857037}}
+hetero_continuation {"step": 3, "total": 0.43700541154890626, "losses": {"coefficient": 0.002190297469496727, "gene_correlation": 0.09726300835609436, "metric_regularization": 0.000655592477414757, "alignment": 0.24302586913108826, "reconstruction": 0.09387063579111665}, "gradient_norm": 0.16511021554470062, "gradient_groups": {"core.student.": 0.15980221331119537, "core.layers.": 0.017826946452260017, "matrix": 0.0042917151004076}}
+ARM_COMPLETE hetero_continuation {"fit_monitor_PD": 0.42279598168374977, "tune_PD": 0.6625186811903736, "hold_PD": 0.6187299312786269}
+Traceback (most recent call last):
+  File "/home/machina/rico-controlstate-stopping-experiment/regulatory_activity_pilot/20260930_process_joint/probe_joint_process_activity.py", line 244, in <module>
+    main()
+    ~~~~^^
+  File "/home/machina/rico-controlstate-stopping-experiment/regulatory_activity_pilot/20260930_process_joint/probe_joint_process_activity.py", line 158, in main
+    torch.testing.assert_close(norms[covered], .02 * reference_norm * exposure_strength[covered], atol=1e-6, rtol=1e-5)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/machina/rico/.venv/lib/python3.13/site-packages/torch/testing/_comparison.py", line 1689, in assert_close
+    raise error_metas[0].to_error(msg)
+AssertionError: Tensor-likes are not close!
+
+Mismatched elements: 22 / 1501 (1.5%)
+Greatest absolute difference: 0.0007745805778540671 at index (608,) (up to 1e-06 allowed)
+Greatest relative difference: 0.4640350639820099 at index (608,) (up to 1e-05 allowed)

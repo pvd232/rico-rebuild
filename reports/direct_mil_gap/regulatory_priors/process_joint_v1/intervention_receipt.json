@@ -1,0 +1,46 @@
+{
+  "schema": "rico.process_interventions.v1",
+  "source_receipt_sha256": "78b73b60524a92a135288cc6100ffcdc020f8ae98355ebffb5ba9f58d60c98d2",
+  "compiler_sha256": "e6fb534f6e190552c2b259d4b7f4c512b27d9ea3691a1ce88d770191655537b1",
+  "graph_sha256": "b58945c6acaefcf95acb50878faa7884f4850746de2ed7ccd2c8bc597109a550",
+  "groups": 1258,
+  "active_processes": 2162,
+  "typed_columns_unsupported": 19640,
+  "physical_cycles": [],
+  "channels": {
+    "complex_membership": 308,
+    "mitochondrial_process_membership": 50,
+    "reaction_input_participation": 588,
+    "catalyst_loss": 224,
+    "activator_loss": 66,
+    "inhibitor_loss": 22
+  },
+  "semantics": {
+    "required_components": "max single-gene loss",
+    "alternatives": "fraction of annotated alternatives affected; equal availability prior",
+    "corum": "membership only; necessity/stoichiometry not inferred",
+    "reaction_inputs": "participation only; no inferred catalytic/expression sign",
+    "controls": "catalyst, activator, inhibitor and unknown control retained separately",
+    "unknown_effect": "shared trainable rank64 process program into joint student",
+    "downstream": "learned from FIT; no reaction-flux simulation or new signaling hops"
+  },
+  "sharing": "Identical FIT exposure vectors within role; >=3 FIT interventions; max across tied columns.",
+  "null": "Whole-profile row permutation within split and exact role-coverage mask; not process-label permutation.",
+  "coverage": {
+    "fit": {
+      "total": 1703,
+      "covered": 1210,
+      "changed_null_profiles": 1157
+    },
+    "tune": {
+      "total": 82,
+      "covered": 70,
+      "changed_null_profiles": 63
+    },
+    "hold": {
+      "total": 272,
+      "covered": 221,
+      "changed_null_profiles": 207
+    }
+  }
+}

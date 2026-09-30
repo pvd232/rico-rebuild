@@ -5,7 +5,7 @@ on:
       study:
         description: Standard regulatory run or matched gain-diagnostic study
         type: choice
-        options: [standard, gain_study]
+        options: [standard, gain_study, directed_activity]
         default: standard
       execution:
         description: Resident CUDA implementation or historical reference
@@ -41,8 +41,11 @@ jobs:
   gain-study:
     if: inputs.study == 'gain_study'
     uses: ./.github/workflows/direct-mil-regulatory-gain-study.yml
+  directed-activity:
+    if: inputs.study == 'directed_activity'
+    uses: ./.github/workflows/direct-mil-directed-activity.yml
   pilot:
-    if: inputs.study != 'gain_study'
+    if: inputs.study != 'gain_study' && inputs.study != 'directed_activity'
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 35
     defaults:
