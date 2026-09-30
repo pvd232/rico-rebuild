@@ -5,7 +5,7 @@ on:
       study:
         description: Standard regulatory run or matched gain-diagnostic study
         type: choice
-        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics, mechanism_gain_controlled, shared_decoder_check, shared_decoder_full]
+        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics, mechanism_gain_controlled, shared_decoder_check, shared_decoder_full, shared_decoder_diagnostics]
         default: standard
       execution:
         description: Resident CUDA implementation or historical reference
@@ -38,6 +38,9 @@ concurrency:
   group: direct-mil-crossfit-rico-l4
   cancel-in-progress: false
 jobs:
+  shared-decoder-diagnostics:
+    if: inputs.study == 'shared_decoder_diagnostics'
+    uses: ./.github/workflows/direct-mil-shared-decoder-diagnostics.yml
   shared-decoder:
     if: inputs.study == 'shared_decoder_check' || inputs.study == 'shared_decoder_full'
     uses: ./.github/workflows/direct-mil-shared-decoder.yml

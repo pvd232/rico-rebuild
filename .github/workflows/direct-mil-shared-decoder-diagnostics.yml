@@ -1,0 +1,37 @@
+name: Shared decoder checkpoint diagnostics
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_shared_decoder_diagnostics/${{ github.run_id }}-${{ github.run_attempt }}
+      TRAINING: /home/machina/rico-controlstate-stopping-experiment/direct_mil_shared_decoder/36732345022-1
+      GRAPH_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1
+      REGULATORY_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay saved models and isolate decoder changes without training
+        run: |
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/diagnose_shared_mechanism_decoder.py --run "$TRAINING" --graph-run "$GRAPH_RUN" --regulatory-assets "$REGULATORY_ASSETS" --out "$OUT" 2>&1 | tee "$OUT/diagnostics.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-decoder-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30
