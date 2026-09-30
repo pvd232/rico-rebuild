@@ -1,6 +1,10 @@
 # Mechanism plan: implementation status
 
-**Final acceptance requires [fresh unified training from the documented inputs](UNIFIED_TRAINING_ACCEPTANCE.md).** The current warm start is a temporary diagnostic. The final run retains the validated architecture, priors and calibration rules, freshly initializes the predictor, and learns all intended trainable components jointly on FIT. Its success must be measured by newly generated predictions and matched trained controls.
+The [fresh 16-epoch matched comparison](fresh_unified_v1/RESULTS.md) is complete. All response-predictor parameters were newly initialized and trained jointly on the complete FIT set. Final TUNE/HOLD: heterogeneous baseline 0.661991354/0.619210641; real priors 0.662274936/0.619135903; shuffled targets 0.662271034/0.619127199. Historical HOLD is recovered, but a substantive biological-input gain is not established. The endpoint audit confirms 80 HOLD queries with zero activity output and another 25 with very weak signals. FIT-learned programs for missing terminal routes remain unimplemented. The upstream teacher and cached control-state predictions were reused, so the complete input-to-model rebuild is still outstanding.
+
+[Fresh-training acceptance and remaining rebuild requirements](UNIFIED_TRAINING_ACCEPTANCE.md).
+
+## Historical development record before the fresh comparison
 
 The [older AG integration correction and joint follow-ups](ag_context_v1/RESULTS.md) recover the historical HOLD target. Forced regulatory mixing caused most of the current warm-start penalty; bounded context modulation removes that automatic dilution while retaining AG evidence and learned directed activity. Three joint updates reach TUNE 0.662533157 / HOLD 0.618856263. A further joint update with full-FIT shared-gain gradients reaches 0.662550694 / 0.618861495. Real targets still beat shuffled targets, but activity-disabled HOLD is 0.618870064: net mechanism benefit remains unproven. All results are temporary warm-start diagnostics; fresh unified training remains required.
 

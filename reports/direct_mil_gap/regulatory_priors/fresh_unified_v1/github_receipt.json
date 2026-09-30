@@ -1,0 +1,356 @@
+{
+  "schema": "rico.fresh_unified_training.receipt.v1",
+  "training": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167",
+    "code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+    "seed": 123460,
+    "epochs": 16,
+    "updates_per_arm": 224,
+    "model_initialization": {
+      "predictor_checkpoint_loads": 0,
+      "initializer_input_loads": [],
+      "common_core_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+      "unified_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26",
+      "calibration": {
+        "factor_block_RMS": 1,
+        "activity_block_RMS": 1,
+        "initial_mechanism_relative_RMS": 0.0003400867572054267,
+        "calibration_queries": 128,
+        "response_target_used": false,
+        "maximum_per_query_mechanism_RMS_in_FIT_reference_units": 0.25,
+        "initial_signed_gain": 0.0038461538461538464,
+        "initial_gain_rule": "L1 signed-gain budget <=1, initially .05 total; directions aligned with the common readout, with distinct perpendicular components; FIT loss learns signs jointly"
+      },
+      "arm_initial_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26"
+    },
+    "fresh_initialization_sha256": "9fd45dd4dfce2e8adde6d486577b2f2a507b521f28f6e3bae276f6c6c4af8b91",
+    "input_manifest_sha256": "e02a692c135c7ba7d384b8ed1a4f883b1e5533913919a4b4c7ca56e7c36fa0d6",
+    "checkpoints": {
+      "heterogeneous_baseline": {
+        "sha256": "10cd7b264ecb303e9b5f9be5ef221320d87f929d2c4bde38f2fd6541c5d60dd4",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_unified/36764918167-1/heterogeneous_baseline_latest.pt",
+        "scores": {
+          "fit_PD": 0.42232366565204704,
+          "tune_PD": 0.6619913538996757,
+          "hold_PD": 0.6192106405963876
+        },
+        "strict_reload_replay_verified": true
+      },
+      "real": {
+        "sha256": "8e8d375a8a543979e3fecb7b45d89707025539810e00c1cbc8e89d3cbc764339",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_unified/36764918167-1/real_latest.pt",
+        "scores": {
+          "fit_PD": 0.42259818074001126,
+          "tune_PD": 0.6622749359410129,
+          "hold_PD": 0.6191359029137297
+        },
+        "strict_reload_replay_verified": true
+      },
+      "target_shuffled": {
+        "sha256": "7259589cbe75816574f55e7f651a80f97c20adce96bfd4031e5f07737162c3ed",
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_unified/36764918167-1/target_shuffled_latest.pt",
+        "scores": {
+          "fit_PD": 0.42257665192831995,
+          "tune_PD": 0.6622710339741656,
+          "hold_PD": 0.6191271993719816
+        },
+        "strict_reload_replay_verified": true
+      }
+    },
+    "artifacts": [
+      {
+        "id": 11124075251,
+        "name": "fresh-unified-epoch-16-36764918167",
+        "digest": "sha256:9fa8a3f3f8d303e8be67af149cedcd154407d03f5735a63ea9e000cb86bfa5ee",
+        "size_bytes": 46151688,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11124075251",
+        "expires_at": "2026-10-30T20:10:01Z"
+      },
+      {
+        "id": 11123440182,
+        "name": "fresh-unified-epoch-14-36764918167",
+        "digest": "sha256:220cc317fe9e5ea32c5daca309156f411724757c209e0dedaab8af3b04f94975",
+        "size_bytes": 51244,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11123440182",
+        "expires_at": "2026-10-30T20:03:46Z"
+      },
+      {
+        "id": 11123032333,
+        "name": "fresh-unified-epoch-11-36764918167",
+        "digest": "sha256:9946c28122ef9de8801f9319c999a4b9eb8bdc82b1bef57459be098f2c52368c",
+        "size_bytes": 41381,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11123032333",
+        "expires_at": "2026-10-30T19:54:23Z"
+      },
+      {
+        "id": 11122991912,
+        "name": "fresh-unified-epoch-10-36764918167",
+        "digest": "sha256:5a6f3b68843c33c7d78896aa119f7394072a95c3a6ac36f6a7278b133dd496e9",
+        "size_bytes": 38580,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11122991912",
+        "expires_at": "2026-10-30T19:51:16Z"
+      },
+      {
+        "id": 11122961444,
+        "name": "fresh-unified-epoch-9-36764918167",
+        "digest": "sha256:5888a400fb49ae8c6248c8925367e688ec42214350e96a2c540837d7525075ce",
+        "size_bytes": 35736,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11122961444",
+        "expires_at": "2026-10-30T19:48:10Z"
+      },
+      {
+        "id": 11122825437,
+        "name": "fresh-unified-epoch-7-36764918167",
+        "digest": "sha256:87a09d895d90f9c484764bb28b466fa6d99effb45c20100db0448561ea97f48f",
+        "size_bytes": 28325,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11122825437",
+        "expires_at": "2026-10-30T19:41:53Z"
+      },
+      {
+        "id": 11122473777,
+        "name": "fresh-unified-epoch-15-36764918167",
+        "digest": "sha256:a5babe0ddda06ec348ff4667c55f15463c13735baaea9b69fcaac14dd315b337",
+        "size_bytes": 54077,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11122473777",
+        "expires_at": "2026-10-30T20:06:52Z"
+      },
+      {
+        "id": 11121862082,
+        "name": "fresh-unified-epoch-8-36764918167",
+        "digest": "sha256:01e1b5d191ea96689e1839204f132f829fd8f78221f6bbea33c5d28360c4711c",
+        "size_bytes": 46116167,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11121862082",
+        "expires_at": "2026-10-30T19:45:00Z"
+      },
+      {
+        "id": 11121709561,
+        "name": "fresh-unified-epoch-13-36764918167",
+        "digest": "sha256:067c20ba65a9da05cebdca2f582a1fbb14149db39ba9684a7a76451ead7d7040",
+        "size_bytes": 46906,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11121709561",
+        "expires_at": "2026-10-30T20:00:39Z"
+      },
+      {
+        "id": 11121639017,
+        "name": "fresh-unified-epoch-12-36764918167",
+        "digest": "sha256:50a16d6235fc1e4fccf21fb3afb73d3b841c9acf9ed4b4a23037f49c61816820",
+        "size_bytes": 46130217,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11121639017",
+        "expires_at": "2026-10-30T19:57:30Z"
+      },
+      {
+        "id": 11121455417,
+        "name": "fresh-unified-epoch-4-36764918167",
+        "digest": "sha256:6235cfd2f1ab30fbfbbf8a4a90171ce15b739d6b6eb765abb4f9aa35740c98c4",
+        "size_bytes": 46065577,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11121455417",
+        "expires_at": "2026-10-30T19:32:35Z"
+      },
+      {
+        "id": 11120920941,
+        "name": "fresh-unified-epoch-3-36764918167",
+        "digest": "sha256:11b0e55920980033d4bff8054f64182969c096204af0b318b78ab74dd4d74130",
+        "size_bytes": 16662,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11120920941",
+        "expires_at": "2026-10-30T19:29:29Z"
+      },
+      {
+        "id": 11120793146,
+        "name": "fresh-unified-epoch-6-36764918167",
+        "digest": "sha256:62e8de0d913793a67a08c321efc8fa6bdd6237d8f9e99f0a1ebc0e221137b08e",
+        "size_bytes": 25585,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11120793146",
+        "expires_at": "2026-10-30T19:38:47Z"
+      },
+      {
+        "id": 11120652420,
+        "name": "fresh-unified-epoch-2-36764918167",
+        "digest": "sha256:6886678051391bea01b90168d7b4f79c0edf4ea028921291fd7f5af02aa57365",
+        "size_bytes": 13831,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11120652420",
+        "expires_at": "2026-10-30T19:26:25Z"
+      },
+      {
+        "id": 11120497232,
+        "name": "fresh-unified-epoch-1-36764918167",
+        "digest": "sha256:24fc3061155dd66e85b014c1152752ddeeeaea9d2791e9c805c1deb0d983d56d",
+        "size_bytes": 46139489,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11120497232",
+        "expires_at": "2026-10-30T19:23:18Z"
+      },
+      {
+        "id": 11120439334,
+        "name": "fresh-unified-epoch-5-36764918167",
+        "digest": "sha256:b83289146660b6433fec317f34891d72cf0637def1513a46bcf5a739c1a37e16",
+        "size_bytes": 22838,
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167/artifacts/11120439334",
+        "expires_at": "2026-10-30T19:35:43Z"
+      }
+    ],
+    "jobs": [
+      {
+        "id": 110056558721,
+        "name": "epoch_01",
+        "started_at": "2026-09-30T19:20:00Z",
+        "completed_at": "2026-09-30T19:23:23Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110057911203,
+        "name": "epoch_02",
+        "started_at": "2026-09-30T19:23:25Z",
+        "completed_at": "2026-09-30T19:26:28Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110059123861,
+        "name": "epoch_03",
+        "started_at": "2026-09-30T19:26:29Z",
+        "completed_at": "2026-09-30T19:29:32Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110060333302,
+        "name": "epoch_04",
+        "started_at": "2026-09-30T19:29:34Z",
+        "completed_at": "2026-09-30T19:32:41Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110061571005,
+        "name": "epoch_05",
+        "started_at": "2026-09-30T19:32:42Z",
+        "completed_at": "2026-09-30T19:35:45Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110062768183,
+        "name": "epoch_06",
+        "started_at": "2026-09-30T19:35:46Z",
+        "completed_at": "2026-09-30T19:38:50Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110063938372,
+        "name": "epoch_07",
+        "started_at": "2026-09-30T19:38:52Z",
+        "completed_at": "2026-09-30T19:41:55Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110065136582,
+        "name": "epoch_08",
+        "started_at": "2026-09-30T19:41:57Z",
+        "completed_at": "2026-09-30T19:45:06Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110066364789,
+        "name": "epoch_09",
+        "started_at": "2026-09-30T19:45:08Z",
+        "completed_at": "2026-09-30T19:48:12Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110067565784,
+        "name": "epoch_10",
+        "started_at": "2026-09-30T19:48:14Z",
+        "completed_at": "2026-09-30T19:51:18Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110068769017,
+        "name": "epoch_11",
+        "started_at": "2026-09-30T19:51:20Z",
+        "completed_at": "2026-09-30T19:54:25Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110069969331,
+        "name": "epoch_12",
+        "started_at": "2026-09-30T19:54:27Z",
+        "completed_at": "2026-09-30T19:57:35Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110071188045,
+        "name": "epoch_13",
+        "started_at": "2026-09-30T19:57:36Z",
+        "completed_at": "2026-09-30T20:00:42Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110072400258,
+        "name": "epoch_14",
+        "started_at": "2026-09-30T20:00:44Z",
+        "completed_at": "2026-09-30T20:03:49Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110073621183,
+        "name": "epoch_15",
+        "started_at": "2026-09-30T20:03:50Z",
+        "completed_at": "2026-09-30T20:06:55Z",
+        "conclusion": "success"
+      },
+      {
+        "id": 110074846039,
+        "name": "epoch_16",
+        "started_at": "2026-09-30T20:06:57Z",
+        "completed_at": "2026-09-30T20:10:52Z",
+        "conclusion": "success"
+      }
+    ],
+    "training_scope": "Fresh response predictor; FIT-derived teacher and cached upstream control-state predictions reused.",
+    "manifest_corrections": {
+      "raw_field": "input_manifest.evaluation_predictions_reused",
+      "raw_value": false,
+      "correction": {
+        "historical_response_predictor_predictions_reused": false,
+        "upstream_control_state_predictions_reused": true
+      },
+      "explanation": "Response predictions are recomputed from each newly trained predictor; the calibrated control-state shift added to the readout is reused from shift_100.npz. The original field was too broad.",
+      "additional_graph_build_entrypoints": [
+        "tools/build_mil_regulatory_assets.py",
+        "tools/compile_mechanism_graph.py",
+        "tools/fetch_mechanism_sources.py"
+      ],
+      "pipeline_rebuild_status": "Fresh response predictor trained; upstream teacher and control predictor not rebuilt in this comparison."
+    },
+    "numerical_gate": {
+      "tests_passed": 12,
+      "clipped_steps": 0,
+      "all_endpoint_replays_verified": true,
+      "peak_cuda_bytes": 12737311232
+    }
+  },
+  "analysis": {
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36767169024",
+    "code_revision": "9c859efd109911b7f7df0cd947602140866c8d65",
+    "compute_limit_seconds": 90,
+    "training_updates": 0,
+    "status": "success",
+    "job_id": 110076391941,
+    "seconds": 6.311618313018698,
+    "artifacts": [
+      {
+        "id": 11123319966,
+        "name": "fresh-endpoint-audit-36767169024",
+        "digest": "sha256:644a4b77edbda09adda49045e5a5d484c69b4264d7a72090c2dccde21adf8bd6",
+        "size_bytes": 412389,
+        "expires_at": "2026-10-30T20:11:12Z",
+        "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36767169024/artifacts/11123319966"
+      }
+    ],
+    "report": "RESULTS.md",
+    "raw": "endpoint_audit.json",
+    "prediction_updates": 0
+  },
+  "result": {
+    "baseline_recovery_at_fixed_endpoint": true,
+    "substantive_biological_gain_demonstrated": false,
+    "complete_upstream_rebuild_performed": false,
+    "HOLD_status": "development",
+    "seed_replication_performed": false
+  }
+}

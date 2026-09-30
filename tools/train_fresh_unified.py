@@ -152,8 +152,10 @@ def main():
         builder_entrypoints=['src/rico/experiments/direct_mil_external_splits.py',
             'src/rico/experiments/direct_mil_teacher_input_probes.py',
             'src/rico/experiments/direct_mil_ag_relations.py',
-            'tools/compile_directed_process_graph.py'],
-        evaluation_predictions_reused=False)
+            'tools/compile_directed_process_graph.py', 'tools/compile_mechanism_graph.py',
+            'tools/build_mil_regulatory_assets.py', 'tools/fetch_mechanism_sources.py'],
+        cached_response_predictor_predictions_used=False,
+        cached_upstream_control_state_predictions_used=True)
     input_hash = hashlib.sha256(json.dumps(input_manifest, sort_keys=True).encode()).hexdigest()
     target = a.out/'fresh_training.json'
     if target.exists():

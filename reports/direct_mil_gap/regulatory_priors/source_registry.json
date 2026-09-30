@@ -1,6 +1,6 @@
 {
   "schema": "rico.regulatory_prior_spec.v1",
-  "status": "downstream_routes_verified_full_matched_training_in_progress",
+  "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
   "date": "2026-09-30",
   "base_revision": "d32031d8",
   "scope": "Broad human process and regulatory evidence for joint perturbation prediction; two external-information regimes.",
@@ -144,7 +144,23 @@
       "FIT-learned terminal route",
       "usable non-silent numerical contribution"
     ],
-    "learned_coverage_caveat": "A trainable output connection alone is not an experimentally supported mechanism or successful generalization."
+    "learned_coverage_caveat": "A trainable output connection alone is not an experimentally supported mechanism or successful generalization.",
+    "current_mechanism_candidate_paths": {
+      "fit": 1039,
+      "tune": 62,
+      "hold": 192
+    },
+    "current_mechanism_exact_zero_activity": {
+      "fit": 664,
+      "tune": 20,
+      "hold": 80
+    },
+    "current_connected_below_amplitude_screen": {
+      "fit": 140,
+      "tune": 6,
+      "hold": 25
+    },
+    "amplitude_screen": "Bounded activity RMS <1% of connected FIT median; descriptive input-strength screen, not prediction success."
   },
   "sources": [
     {
@@ -1128,7 +1144,8 @@
       "setting_b": "same_rules_as_a_except_permitted_external_interventions",
       "verification_date": "2026-09-30",
       "new_ingestion_completed": false,
-      "newly_connected_perturbations": null
+      "newly_connected_perturbations": null,
+      "implementation_status": "Existing candidate-route scalar and per-target gains are trainable; learned programs for missing terminal routes are not yet implemented."
     },
     {
       "id": "re2g",
@@ -1382,9 +1399,9 @@
     "report": "PROCESS_ACTIVITY_BUILD.md"
   },
   "runtime_consumption_audit": {
-    "code_revision": "9f0c8166d0fbf3ffd18b6f41ad437f99bd80d233",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36732345022",
-    "status": "shared_decoder_full_training_and_checkpoint_diagnostics_complete_negative_accuracy_result",
+    "code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167",
+    "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
     "consumed": [
       "Reviewed AG element/context regulatory graph with trained encoders and gates",
       "Reactome typed process seeds and product dependencies",
@@ -1400,32 +1417,31 @@
       "Typed OmniPath Metabo",
       "Additional stress mechanisms"
     ],
-    "prediction_path": "All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip",
+    "prediction_path": "Fresh jointly trained eight-relation backbone, full bounded AG context route, directed scalar activity graph and signed shared expression decoder; existing FIT teacher and cached control-state shifts reused explicitly.",
     "external_response_imports_in_this_probe": false,
-    "scope_receipt": "SHARED_MECHANISM_DECODER.md",
+    "scope_receipt": "fresh_unified_v1/RESULTS.md",
     "integration_receipt": "shared_decoder_v1/integration.json",
     "source_receipt": "mechanism_v1/source_receipt.json",
     "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
-    "full_training_receipt": "shared_decoder_full_v1/full_training.json",
-    "checkpoint_diagnostics_receipt": "shared_decoder_full_v1/diagnostics_from_action_log.json",
-    "github_receipt": "shared_decoder_full_v1/github_receipt.json",
+    "full_training_receipt": "fresh_unified_v1/fresh_training.json",
+    "checkpoint_diagnostics_receipt": "fresh_unified_v1/endpoint_audit.json",
+    "github_receipt": "fresh_unified_v1/github_receipt.json",
     "accuracy": {
-      "decoder_control": {
-        "fit_PD": 0.4497644222540965,
-        "tune_PD": 0.6511647007520645,
-        "hold_PD": 0.6060427818862255
+      "heterogeneous_baseline": {
+        "fit_PD": 0.42232366565204704,
+        "tune_PD": 0.6619913538996757,
+        "hold_PD": 0.6192106405963876
       },
       "real": {
-        "fit_PD": 0.44761868407724087,
-        "tune_PD": 0.647337945645738,
-        "hold_PD": 0.6030018813459492
+        "fit_PD": 0.42259818074001126,
+        "tune_PD": 0.6622749359410129,
+        "hold_PD": 0.6191359029137297
       },
       "target_shuffled": {
-        "fit_PD": 0.4482161642587551,
-        "tune_PD": 0.6486384997806898,
-        "hold_PD": 0.604136169204374
-      },
-      "interpretation": "Real evidence trails shuffled and disabled-input training controls. Learned attenuation of inherited response factors accounts for most measured decoder harm; post-hoc gain restoration is a diagnostic, not a validated trained model."
+        "fit_PD": 0.42257665192831995,
+        "tune_PD": 0.6622710339741656,
+        "hold_PD": 0.6191271993719816
+      }
     },
     "structural_coverage_at_equal_depth": {
       "full": {
@@ -1465,10 +1481,12 @@
       }
     },
     "unresolved_runtime_limitations": [
-      "Correct evidence does not outperform its coverage/scale-matched target shuffle.",
-      "Decoder learns to undo inherited response calibration: real-arm median factor gain 0.514554 from 1.",
-      "Mechanism influence falls from 50% to 1.4225% of fixed FIT calibration RMS despite joint training.",
-      "Existing structural and context-filtering gaps remain; dedicated Complex Portal and Metabo imports remain incomplete."
+      "No demonstrated substantive real-over-shuffled or real-over-fresh-baseline HOLD improvement.",
+      "664 FIT, 20 TUNE and 80 HOLD inputs have exactly zero activity output; a further 140 FIT, 6 TUNE and 25 HOLD are below the descriptive activity amplitude screen.",
+      "Current scalar process and shared per-target gains reweight fixed candidate routes; no learned process response program can create a missing terminal route.",
+      "Some longer candidate routes remain severely attenuated after channel calibration and full training.",
+      "Fresh predictor training reuses learned upstream teacher inputs and cached control-state shifts; complete upstream rebuild is outstanding.",
+      "Dedicated Complex Portal and typed Metabo imports and fuller K562 context filtering remain incomplete."
     ]
   },
   "runtime_consumption_history": [
@@ -1676,19 +1694,113 @@
         "The extra shared readout can fit the base prediction without mechanism input and dominates its FIT improvement.",
         "Unsigned terminal gains retain their positive initialization; GO-CAM effects on HOLD remain negligible."
       ]
+    },
+    {
+      "code_revision": "9f0c8166d0fbf3ffd18b6f41ad437f99bd80d233",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36732345022",
+      "status": "shared_decoder_full_training_and_checkpoint_diagnostics_complete_negative_accuracy_result",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph with trained encoders and gates",
+        "Reactome typed process seeds and product dependencies",
+        "CORUM and MitoCarta intervention memberships",
+        "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+        "Mapped human GO-CAM enabling/causal activity predicates",
+        "K562 baseline replicated eCLIP target identities",
+        "Reactome identified RNA-product targets",
+        "Witnessed mitochondrial ISR and ribosome collision stress chains"
+      ],
+      "dedicated_imports_not_completed": [
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo",
+        "Additional stress mechanisms"
+      ],
+      "prediction_path": "All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "SHARED_MECHANISM_DECODER.md",
+      "integration_receipt": "shared_decoder_v1/integration.json",
+      "source_receipt": "mechanism_v1/source_receipt.json",
+      "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
+      "full_training_receipt": "shared_decoder_full_v1/full_training.json",
+      "checkpoint_diagnostics_receipt": "shared_decoder_full_v1/diagnostics_from_action_log.json",
+      "github_receipt": "shared_decoder_full_v1/github_receipt.json",
+      "accuracy": {
+        "decoder_control": {
+          "fit_PD": 0.4497644222540965,
+          "tune_PD": 0.6511647007520645,
+          "hold_PD": 0.6060427818862255
+        },
+        "real": {
+          "fit_PD": 0.44761868407724087,
+          "tune_PD": 0.647337945645738,
+          "hold_PD": 0.6030018813459492
+        },
+        "target_shuffled": {
+          "fit_PD": 0.4482161642587551,
+          "tune_PD": 0.6486384997806898,
+          "hold_PD": 0.604136169204374
+        },
+        "interpretation": "Real evidence trails shuffled and disabled-input training controls. Learned attenuation of inherited response factors accounts for most measured decoder harm; post-hoc gain restoration is a diagnostic, not a validated trained model."
+      },
+      "structural_coverage_at_equal_depth": {
+        "full": {
+          "fit": 1039,
+          "tune": 62,
+          "hold": 192
+        },
+        "inherited_signaling_TF_only": {
+          "fit": 476,
+          "tune": 27,
+          "hold": 63
+        },
+        "without_eclip_targets": {
+          "fit": 1013,
+          "tune": 62,
+          "hold": 188
+        },
+        "without_GO_CAM": {
+          "fit": 1030,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_stress_engagement": {
+          "fit": 1032,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_process_seeds": {
+          "fit": 537,
+          "tune": 29,
+          "hold": 77
+        },
+        "added_to_inherited_at_same_depth": {
+          "fit": 563,
+          "tune": 35,
+          "hold": 129
+        }
+      },
+      "unresolved_runtime_limitations": [
+        "Correct evidence does not outperform its coverage/scale-matched target shuffle.",
+        "Decoder learns to undo inherited response calibration: real-arm median factor gain 0.514554 from 1.",
+        "Mechanism influence falls from 50% to 1.4225% of fixed FIT calibration RMS despite joint training.",
+        "Existing structural and context-filtering gaps remain; dedicated Complex Portal and Metabo imports remain incomplete."
+      ]
     }
   ],
   "latest_decoder_followup": {
-    "status": "historical_baseline_recovered_activity_net_benefit_unproven",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261",
-    "joint_context_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551",
-    "code_revision": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
-    "report": "ag_context_v1/RESULTS.md",
-    "receipt": "ag_context_v1/github_receipt.json",
-    "interpretation": "Bounded AG context removes forced response-message dilution. Joint three-update continuation recovers historical HOLD, and one further full-FIT gain update reaches TUNE 0.662550694 / HOLD 0.618861495. Real still beats shuffled but trails activity-disabled HOLD 0.618870064. Population gain gradients give only a small improvement over inherited minibatch Adam. Fresh unified training, robust net mechanism benefit and long-training stability remain unestablished.",
-    "fresh_predictor_training": false,
+    "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167",
+    "analysis_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36767169024",
+    "code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+    "report": "fresh_unified_v1/RESULTS.md",
+    "receipt": "fresh_unified_v1/github_receipt.json",
+    "fresh_predictor_training": true,
+    "epochs_per_arm": 16,
+    "updates_per_arm": 224,
     "prior_assets_changed": false,
-    "external_response_supervision_added": false
+    "external_response_supervision_added": false,
+    "upstream_teacher_retrained": false,
+    "cached_control_state_predictions_reused": true,
+    "interpretation": "Historical HOLD is recovered by fresh training, but correct activity targets do not demonstrate a substantive gain over the null and the real model trails the fresh architecture baseline on HOLD. Missing output routes, long-path attenuation and changes in shared components remain distinct problems."
   },
   "decoder_followup_history": [
     {
@@ -1772,16 +1884,34 @@
       "interpretation": "Verified successful backbone restored while preserving learned mechanism, calibration and graph buffers exactly; fixed-input decoder predictions exact and measured mechanism effect retained at 99.99998%. Fresh old AG response-message initialization yields TUNE 0.662405587 / HOLD 0.618767230. Real targets retain an advantage over checkpoint shuffling; HOLD net benefit versus activity disabled remains unproven. Complete baseline parity remains pending.",
       "prior_assets_changed": false,
       "external_response_supervision_added": false
+    },
+    {
+      "status": "historical_baseline_recovered_activity_net_benefit_unproven",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261",
+      "joint_context_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551",
+      "code_revision": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
+      "report": "ag_context_v1/RESULTS.md",
+      "receipt": "ag_context_v1/github_receipt.json",
+      "interpretation": "Bounded AG context removes forced response-message dilution. Joint three-update continuation recovers historical HOLD, and one further full-FIT gain update reaches TUNE 0.662550694 / HOLD 0.618861495. Real still beats shuffled but trails activity-disabled HOLD 0.618870064. Population gain gradients give only a small improvement over inherited minibatch Adam. Fresh unified training, robust net mechanism benefit and long-training stability remain unestablished.",
+      "fresh_predictor_training": false,
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
     }
   ],
   "unified_training_acceptance": {
-    "status": "required_not_yet_completed",
+    "status": "partial_fresh_predictor_complete_full_pipeline_and_biological_gain_outstanding",
     "contract": "UNIFIED_TRAINING_ACCEPTANCE.md",
     "fresh_predictor_initialization_required": true,
     "joint_FIT_training_required": true,
     "documented_rebuildable_upstream_inputs_required": true,
     "matched_trained_controls_required": true,
     "warmstart_is_diagnostic_only": true,
-    "architecture_priors_and_calibration_rules_retained": true
+    "architecture_priors_and_calibration_rules_retained": true,
+    "fresh_predictor_training_completed": true,
+    "matched_full_FIT_training_completed": true,
+    "strict_endpoint_replay_completed": true,
+    "full_upstream_rebuild_completed": false,
+    "substantive_activity_gain_established": false,
+    "result_receipt": "fresh_unified_v1/github_receipt.json"
   }
 }
