@@ -1,0 +1,5112 @@
+{
+  "schema": "rico.regulatory_activity_connectivity.v2",
+  "graph_sha256": "e5706e3a06621f8b94fb6768da4db47031ce32f43f4b2b7203eba81f7607d782",
+  "script_sha256": "35227022e8f0520690f41b688f320f875ec19b8017f17e6dcace0efe848c7ea8",
+  "base_graph_sha256": "ad694a9ec4a51d362558f72ad70601b29eb5149a07591e49f0c6318f9e009323",
+  "source_sha256": {
+    "/home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/36095850817/payloads/54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa/hgnc_complete_set.json": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/raw/grn/signed_edges.json": "6579217fc10675a6fc2c2c2b41d27e80b71feedb91d7da5ca4ead11f9c19c0ee",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/raw/grn/unsigned_edges.json": "3a495cf7a536a593111de9f2c5607eb5fc86f3176efa5c1cbf3891275f151338",
+    "/home/machina/rico-controlstate-stopping-experiment/regulatory_activity_pilot/20260930_connectivity/omnipath_core.tsv": "94b3b20e7c466f347ad03cabe88579ef664463d82253ee3beb3020755d24bd50",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/corum_memberships.json": "b2648183c4f515c05c986ee80d749b7f9dae39fb7d4538f6cac5c0d20c4d45f1"
+  },
+  "signaling_fetch": {
+    "url": "https://omnipathdb.org/interactions?datasets=omnipath&organisms=9606&genesymbols=1&fields=sources,references&format=tsv",
+    "sha256": "94b3b20e7c466f347ad03cabe88579ef664463d82253ee3beb3020755d24bd50",
+    "bytes": 13199590,
+    "retrieved_utc": "2026-09-30T08:42:29Z"
+  },
+  "nodes": 19259,
+  "casefold_repairs": {
+    "C8ORF76": "C8orf76",
+    "C5ORF22": "C5orf22",
+    "C9ORF43": "C9orf43",
+    "C15ORF61": "C15orf61",
+    "C1ORF52": "C1orf52",
+    "C5ORF47": "C5orf47",
+    "CXORF58": "CXorf58",
+    "C1ORF174": "C1orf174",
+    "C1ORF21": "C1orf21",
+    "C17ORF67": "C17orf67",
+    "C8ORF82": "C8orf82",
+    "C10ORF53": "C10orf53",
+    "C11ORF96": "C11orf96",
+    "C14ORF132": "C14orf132",
+    "C11ORF24": "C11orf24",
+    "C2ORF42": "C2orf42",
+    "C3ORF38": "C3orf38",
+    "C9ORF40": "C9orf40",
+    "C10ORF90": "C10orf90",
+    "C5ORF58": "C5orf58",
+    "C15ORF39": "PRMT2IP",
+    "C17ORF99": "IL40",
+    "C1ORF210": "C1orf210",
+    "C2ORF88": "AKAP19",
+    "C12ORF42": "C12orf42",
+    "C16ORF54": "C16orf54",
+    "C6ORF118": "C6orf118",
+    "C20ORF204": "C20orf204",
+    "C1ORF87": "C1orf87",
+    "C11ORF91": "C11orf91",
+    "C4ORF33": "C4orf33",
+    "C6ORF47": "C6orf47",
+    "C9ORF153": "C9orf153",
+    "C10ORF105": "C10orf105",
+    "C4ORF36": "C4orf36"
+  },
+  "remaining_unresolved_records": {
+    "C18ORF21": 1,
+    "IQCA1": 1,
+    "IQCD": 1,
+    "MGU": 1,
+    "SMAP": 1
+  },
+  "complexes": {
+    "COMPLEX:FOSB_JUN": [
+      "FOSB",
+      "JUN"
+    ],
+    "COMPLEX:FOSB_JUNB": [
+      "FOSB",
+      "JUNB"
+    ],
+    "COMPLEX:FOSB_JUND": [
+      "FOSB",
+      "JUND"
+    ],
+    "COMPLEX:FOSL1_JUN": [
+      "FOSL1",
+      "JUN"
+    ],
+    "COMPLEX:FOSL1_JUNB": [
+      "FOSL1",
+      "JUNB"
+    ],
+    "COMPLEX:FOSL1_JUND": [
+      "FOSL1",
+      "JUND"
+    ],
+    "COMPLEX:FOSL2_JUN": [
+      "FOSL2",
+      "JUN"
+    ],
+    "COMPLEX:FOSL2_JUNB": [
+      "FOSL2",
+      "JUNB"
+    ],
+    "COMPLEX:FOSL2_JUND": [
+      "FOSL2",
+      "JUND"
+    ],
+    "COMPLEX:FOS_JUN": [
+      "FOS",
+      "JUN"
+    ],
+    "COMPLEX:FOS_JUNB": [
+      "FOS",
+      "JUNB"
+    ],
+    "COMPLEX:FOS_JUND": [
+      "FOS",
+      "JUND"
+    ],
+    "COMPLEX:JUNB_JUND": [
+      "JUNB",
+      "JUND"
+    ],
+    "COMPLEX:JUN_JUNB": [
+      "JUN",
+      "JUNB"
+    ],
+    "COMPLEX:JUN_JUND": [
+      "JUN",
+      "JUND"
+    ],
+    "COMPLEX:NFKB1_NFKB2": [
+      "NFKB1",
+      "NFKB2"
+    ],
+    "COMPLEX:NFKB1_REL": [
+      "NFKB1",
+      "REL"
+    ],
+    "COMPLEX:NFKB1_RELA": [
+      "NFKB1",
+      "RELA"
+    ],
+    "COMPLEX:NFKB1_RELB": [
+      "NFKB1",
+      "RELB"
+    ],
+    "COMPLEX:NFKB2_REL": [
+      "NFKB2",
+      "REL"
+    ],
+    "COMPLEX:NFKB2_RELA": [
+      "NFKB2",
+      "RELA"
+    ],
+    "COMPLEX:NFKB2_RELB": [
+      "NFKB2",
+      "RELB"
+    ],
+    "COMPLEX:RELA_RELB": [
+      "RELA",
+      "RELB"
+    ],
+    "COMPLEX:REL_RELA": [
+      "REL",
+      "RELA"
+    ],
+    "COMPLEX:REL_RELB": [
+      "REL",
+      "RELB"
+    ],
+    "COMPLEX:PPP2CA_PPP2R5A_PTPA": [
+      "PPP2CA",
+      "PTPA",
+      "PPP2R5A"
+    ],
+    "COMPLEX:PRKAA1_PRKAA2_PRKAB1_PRKAB2_PRKAG1_PRKAG2_PRKAG3": [
+      "PRKAA1",
+      "PRKAA2",
+      "PRKAB1",
+      "PRKAB2",
+      "PRKAG1",
+      "PRKAG2",
+      "PRKAG3"
+    ],
+    "COMPLEX:CSNK2A1_CSNK2B": [
+      "CSNK2A1",
+      "CSNK2B"
+    ],
+    "COMPLEX:ATF2_JUN": [
+      "JUN",
+      "ATF2"
+    ],
+    "COMPLEX:BTRC_CUL1_SKP1": [
+      "SKP1",
+      "BTRC",
+      "CUL1"
+    ],
+    "COMPLEX:H2AX_MDC1": [
+      "MDC1",
+      "H2AX"
+    ],
+    "COMPLEX:PRKDC_XRCC6": [
+      "XRCC6",
+      "PRKDC"
+    ],
+    "COMPLEX:MAX_MYC_ZMIZ1": [
+      "ZMIZ1",
+      "MAX",
+      "MYC"
+    ],
+    "COMPLEX:XRCC5_XRCC6": [
+      "XRCC5",
+      "XRCC6"
+    ],
+    "COMPLEX:ABI1_EPS8_SOS1": [
+      "SOS1",
+      "ABI1",
+      "EPS8"
+    ],
+    "COMPLEX:ATG12_ATG5": [
+      "ATG12",
+      "ATG5"
+    ],
+    "COMPLEX:RAD18_UBE2A": [
+      "UBE2A",
+      "RAD18"
+    ],
+    "COMPLEX:ACTR2_ACTR3_ARPC1A_ARPC1B_ARPC2_ARPC3_ARPC4_ARPC5_ARPC5L": [
+      "ACTR2",
+      "ACTR3",
+      "ARPC5L",
+      "ARPC1A",
+      "ARPC1B",
+      "ARPC2",
+      "ARPC3",
+      "ARPC4",
+      "ARPC5"
+    ],
+    "COMPLEX:ATG101_ATG13_RB1CC1_ULK1_ULK2": [
+      "ULK1",
+      "ULK2",
+      "RB1CC1",
+      "ATG101",
+      "ATG13"
+    ],
+    "COMPLEX:NFYA_NFYB_NFYC": [
+      "NFYA",
+      "NFYB",
+      "NFYC"
+    ],
+    "COMPLEX:BMAL1_CLOCK": [
+      "CLOCK",
+      "BMAL1"
+    ],
+    "COMPLEX:CCNH_CDK7_MNAT1": [
+      "CCNH",
+      "CDK7",
+      "MNAT1"
+    ],
+    "COMPLEX:CUL1_FBXL3_SKP1": [
+      "SKP1",
+      "FBXL3",
+      "CUL1"
+    ],
+    "COMPLEX:CCNB1_CDK1": [
+      "CCNB1",
+      "CDK1"
+    ],
+    "COMPLEX:TSC1_TSC2": [
+      "TSC1",
+      "TSC2"
+    ],
+    "COMPLEX:IL6R_IL6ST": [
+      "IL6R",
+      "IL6ST"
+    ],
+    "COMPLEX:MYC_ZBTB17": [
+      "ZBTB17",
+      "MYC"
+    ],
+    "COMPLEX:EPO_EPOR": [
+      "EPO",
+      "EPOR"
+    ],
+    "COMPLEX:CHUK_IKBKB_IKBKG": [
+      "CHUK",
+      "IKBKB",
+      "IKBKG"
+    ],
+    "COMPLEX:IL12B_IL23A": [
+      "IL23A",
+      "IL12B"
+    ],
+    "COMPLEX:CHAF1A_CHAF1B_RBBP4": [
+      "CHAF1A",
+      "CHAF1B",
+      "RBBP4"
+    ],
+    "COMPLEX:CDC37_HSP90AA1": [
+      "CDC37",
+      "HSP90AA1"
+    ],
+    "COMPLEX:CUL4A_DDB1_RBX1": [
+      "CUL4A",
+      "DDB1",
+      "RBX1"
+    ],
+    "COMPLEX:CASP1_CASP5_NLRP1_PYCARD": [
+      "NLRP1",
+      "CASP1",
+      "CASP5",
+      "PYCARD"
+    ],
+    "COMPLEX:IL10RA_IL10RB": [
+      "IL10RA",
+      "IL10RB"
+    ],
+    "COMPLEX:DDB1_DDB2": [
+      "DDB1",
+      "DDB2"
+    ],
+    "COMPLEX:IFNAR1_IFNAR2": [
+      "IFNAR1",
+      "IFNAR2"
+    ],
+    "COMPLEX:IFNGR1_IFNGR2": [
+      "IFNGR1",
+      "IFNGR2"
+    ],
+    "COMPLEX:TLR1_TLR2": [
+      "TLR1",
+      "TLR2"
+    ],
+    "COMPLEX:TLR2_TLR6": [
+      "TLR2",
+      "TLR6"
+    ],
+    "COMPLEX:PPP1CA_PPP1R12A_PPP1R12B": [
+      "PPP1R12A",
+      "PPP1R12B",
+      "PPP1CA"
+    ],
+    "COMPLEX:COPS2_COPS3_COPS4_COPS5_COPS6_COPS7A_COPS7B_GPS1": [
+      "COPS4",
+      "COPS7A",
+      "COPS7B",
+      "COPS6",
+      "COPS3",
+      "COPS5",
+      "COPS2",
+      "GPS1"
+    ],
+    "COMPLEX:CUL4A_DDB1_DDB2_RBX1": [
+      "CUL4A",
+      "DDB1",
+      "DDB2",
+      "RBX1"
+    ],
+    "COMPLEX:CCNA2_CDK2": [
+      "CCNA2",
+      "CDK2"
+    ],
+    "COMPLEX:PPP3CA_PPP3R1": [
+      "PPP3CA",
+      "PPP3R1"
+    ],
+    "COMPLEX:GPS2_HDAC3_NCOR1_TBL1XR1_TBL1Y": [
+      "TBL1Y",
+      "TBL1XR1",
+      "GPS2",
+      "HDAC3",
+      "NCOR1"
+    ],
+    "COMPLEX:CAMK2A_CAMK2B_CAMK2D_CAMK2G": [
+      "CAMK2A",
+      "CAMK2B",
+      "CAMK2D",
+      "CAMK2G"
+    ],
+    "COMPLEX:ACTL6A_ACTL6B_ARID1A_ARID1B_ARID2_PBRM1_SMARCA2_SMARCA4_SMARCB1_SMARCC1_SMARCC2_SMARCD1_SMARCD2_SMARCD3_SMARCE1": [
+      "SMARCA2",
+      "SMARCA4",
+      "SMARCB1",
+      "SMARCC1",
+      "SMARCC2",
+      "SMARCD1",
+      "SMARCD2",
+      "SMARCD3",
+      "SMARCE1",
+      "ARID1A",
+      "ACTL6B",
+      "ARID2",
+      "ARID1B",
+      "ACTL6A",
+      "PBRM1"
+    ],
+    "COMPLEX:MAX_MYC": [
+      "MAX",
+      "MYC"
+    ],
+    "COMPLEX:APC_CDC20": [
+      "CDC20",
+      "APC"
+    ],
+    "COMPLEX:CCNT1_CCNT2_CDK9": [
+      "CCNT1",
+      "CCNT2",
+      "CDK9"
+    ],
+    "COMPLEX:PPP4C_PPP4R1": [
+      "PPP4C",
+      "PPP4R1"
+    ],
+    "COMPLEX:MRE11_NBN_RAD50": [
+      "MRE11",
+      "NBN",
+      "RAD50"
+    ],
+    "COMPLEX:CUL1_FBXW7_RBX1_SKP1": [
+      "SKP1",
+      "FBXW7",
+      "CUL1",
+      "RBX1"
+    ],
+    "COMPLEX:RPA1_RPA2_RPA3": [
+      "RPA1",
+      "RPA2",
+      "RPA3"
+    ],
+    "COMPLEX:BECN1_PIK3C3_PIK3R4_UVRAG": [
+      "BECN1",
+      "UVRAG",
+      "PIK3C3",
+      "PIK3R4"
+    ],
+    "COMPLEX:ARNT_HIF1A": [
+      "HIF1A",
+      "ARNT"
+    ],
+    "COMPLEX:PDGFRA_PDGFRB": [
+      "PDGFRA",
+      "PDGFRB"
+    ],
+    "COMPLEX:CUL2_ELOB_ELOC_RBX1_VHL": [
+      "ELOC",
+      "ELOB",
+      "VHL",
+      "CUL2",
+      "RBX1"
+    ],
+    "COMPLEX:RAD18_UBE2B": [
+      "UBE2B",
+      "RAD18"
+    ],
+    "COMPLEX:PPP3CA_PPP3CB_PPP3CC_PPP3R1_PPP3R2": [
+      "PPP3CA",
+      "PPP3CB",
+      "PPP3CC",
+      "PPP3R1",
+      "PPP3R2"
+    ],
+    "COMPLEX:IL1R1_IL1RAP": [
+      "IL1R1",
+      "IL1RAP"
+    ],
+    "COMPLEX:ACTA1_ACTL6A_ALKBH3_BRD2_BRD8_DMAP1_EP400_EPC1_ING3_KAT5_MORF4L1_MRGBP_RUVBL1_RUVBL2_TRRAP_VPS72_YEATS4": [
+      "RUVBL1",
+      "RUVBL2",
+      "BRD2",
+      "VPS72",
+      "EP400",
+      "TRRAP",
+      "ACTA1",
+      "ING3",
+      "MRGBP",
+      "MORF4L1",
+      "DMAP1",
+      "BRD8",
+      "EPC1",
+      "ACTL6A",
+      "YEATS4",
+      "ALKBH3",
+      "KAT5"
+    ],
+    "COMPLEX:CUL4A_DDB1_DTL": [
+      "CUL4A",
+      "DDB1",
+      "DTL"
+    ],
+    "COMPLEX:P4HA1_P4HB": [
+      "P4HA1",
+      "P4HB"
+    ],
+    "COMPLEX:BCL10_CARD11_MALT1": [
+      "CARD11",
+      "MALT1",
+      "BCL10"
+    ],
+    "COMPLEX:ASH2L_DPY30_HCFC1_HCFC2_KMT2A_KMT2D_MEN1_RBBP5_WDR5_WDR82": [
+      "WDR5",
+      "DPY30",
+      "HCFC2",
+      "WDR82",
+      "HCFC1",
+      "MEN1",
+      "KMT2A",
+      "KMT2D",
+      "ASH2L",
+      "RBBP5"
+    ],
+    "COMPLEX:ASH2L_DPY30_KDM6A_KMT2B_KMT2C_NCOA6_PAXIP1_RBBP5_WDR5": [
+      "KDM6A",
+      "WDR5",
+      "KMT2C",
+      "KMT2B",
+      "NCOA6",
+      "DPY30",
+      "ASH2L",
+      "PAXIP1",
+      "RBBP5"
+    ],
+    "COMPLEX:AMBRA1_BECN1_PIK3C3_PIK3R4_SH3GLB1_UVRAG": [
+      "BECN1",
+      "SH3GLB1",
+      "UVRAG",
+      "AMBRA1",
+      "PIK3C3",
+      "PIK3R4"
+    ],
+    "COMPLEX:CDC73_CTR9_LEO1_PAF1_SKIC8": [
+      "CDC73",
+      "CTR9",
+      "PAF1",
+      "SKIC8",
+      "LEO1"
+    ],
+    "COMPLEX:KAT2A_SAP130_SUPT3H_SUPT7L_TADA1_TADA2A_TADA3_TAF10_TAF12_TAF5L_TAF6L_TAF9_TRRAP_USP22": [
+      "SUPT3H",
+      "TADA2A",
+      "TAF9",
+      "TAF10",
+      "TAF12",
+      "TRRAP",
+      "USP22",
+      "TAF5L",
+      "TAF6L",
+      "TADA3",
+      "SAP130",
+      "TADA1",
+      "SUPT7L",
+      "KAT2A"
+    ],
+    "COMPLEX:RNF8_UBE2N": [
+      "RNF8",
+      "UBE2N"
+    ],
+    "COMPLEX:CEBPA_FOXO1": [
+      "CEBPA",
+      "FOXO1"
+    ],
+    "COMPLEX:PRKAA2_PRKAB2_PRKAG2": [
+      "PRKAA2",
+      "PRKAB2",
+      "PRKAG2"
+    ],
+    "COMPLEX:CEBPB_FOXO1": [
+      "CEBPB",
+      "FOXO1"
+    ],
+    "COMPLEX:CUL1_FBXW7_PRKN": [
+      "FBXW7",
+      "CUL1",
+      "PRKN"
+    ],
+    "COMPLEX:SSRP1_SUPT16H": [
+      "SSRP1",
+      "SUPT16H"
+    ],
+    "COMPLEX:EED_EZH2_RBBP4_SUZ12": [
+      "SUZ12",
+      "EED",
+      "EZH2",
+      "RBBP4"
+    ],
+    "COMPLEX:NCOR2_RBPJ": [
+      "RBPJ",
+      "NCOR2"
+    ],
+    "COMPLEX:MAML1_RBPJ": [
+      "MAML1",
+      "RBPJ"
+    ],
+    "COMPLEX:FANCA_FANCB_FANCC_FANCE_FANCF_FANCG_FANCL_FANCM": [
+      "FANCL",
+      "FANCM",
+      "FANCA",
+      "FANCB",
+      "FANCC",
+      "FANCE",
+      "FANCF",
+      "FANCG"
+    ],
+    "COMPLEX:ACTB_ACTL6A_ACTR5_ACTR8_INO80_INO80B_INO80C_INO80D_INO80E_MCRS1_NFRKB_RUVBL1_RUVBL2_TFPT_UCHL5_YY1": [
+      "RUVBL1",
+      "RUVBL2",
+      "YY1",
+      "ACTB",
+      "INO80B",
+      "TFPT",
+      "ACTR5",
+      "ACTR8",
+      "UCHL5",
+      "ACTL6A",
+      "INO80D",
+      "INO80E",
+      "INO80",
+      "INO80C",
+      "MCRS1",
+      "NFRKB"
+    ],
+    "COMPLEX:CUL4A_DDB1_ERCC8": [
+      "CUL4A",
+      "DDB1",
+      "ERCC8"
+    ],
+    "COMPLEX:CUL5_ELOA_ELOB_ELOC_RBX1": [
+      "ELOC",
+      "ELOB",
+      "ELOA",
+      "CUL5",
+      "RBX1"
+    ],
+    "COMPLEX:CRYAB_CUL1_FBXO4_SKP1": [
+      "SKP1",
+      "FBXO4",
+      "CRYAB",
+      "CUL1"
+    ],
+    "COMPLEX:NR1I2_RXRA": [
+      "RXRA",
+      "NR1I2"
+    ],
+    "COMPLEX:TGFBR1_TGFBR2": [
+      "TGFBR1",
+      "TGFBR2"
+    ],
+    "COMPLEX:E2F4_SMAD3": [
+      "E2F4",
+      "SMAD3"
+    ],
+    "COMPLEX:CETN2_RAD23B_XPC": [
+      "XPC",
+      "CETN2",
+      "RAD23B"
+    ],
+    "COMPLEX:MSH2_MSH6": [
+      "MSH2",
+      "MSH6"
+    ],
+    "COMPLEX:EP300_JMY": [
+      "JMY",
+      "EP300"
+    ],
+    "COMPLEX:CCNA2_CDK1": [
+      "CCNA2",
+      "CDK1"
+    ],
+    "COMPLEX:ATM_NBN": [
+      "NBN",
+      "ATM"
+    ],
+    "COMPLEX:MLH1_PMS2": [
+      "MLH1",
+      "PMS2"
+    ],
+    "COMPLEX:CFLAR_FAS_RIPK1_TNFRSF10A_TNFRSF1A_TNFSF10_TRADD_TRAF2": [
+      "RIPK1",
+      "TNFRSF10A",
+      "TNFRSF1A",
+      "FAS",
+      "TNFSF10",
+      "TRADD",
+      "TRAF2",
+      "CFLAR"
+    ],
+    "COMPLEX:HDAC1_KDM1A_RCOR1": [
+      "RCOR1",
+      "KDM1A",
+      "HDAC1"
+    ],
+    "COMPLEX:KAT2B_SUPT3H_TADA2A_TADA3_TAF10_TAF12_TAF5L_TAF6L_TAF9_TRRAP": [
+      "SUPT3H",
+      "TADA2A",
+      "TAF9",
+      "TAF10",
+      "TAF12",
+      "TRRAP",
+      "TAF5L",
+      "TAF6L",
+      "TADA3",
+      "KAT2B"
+    ],
+    "COMPLEX:CENPS_CENPX": [
+      "CENPX",
+      "CENPS"
+    ],
+    "COMPLEX:RFC1_RFC2_RFC3_RFC4_RFC5": [
+      "RFC1",
+      "RFC2",
+      "RFC3",
+      "RFC4",
+      "RFC5"
+    ],
+    "COMPLEX:CUL1_RBX1_SKP1_SKP2": [
+      "SKP1",
+      "SKP2",
+      "CUL1",
+      "RBX1"
+    ],
+    "COMPLEX:CDCA8_PRC1": [
+      "CDCA8",
+      "PRC1"
+    ],
+    "COMPLEX:RNF20_RNF40_UBE2E1": [
+      "RNF20",
+      "UBE2E1",
+      "RNF40"
+    ],
+    "COMPLEX:HUS1_RAD1_RAD9A": [
+      "HUS1",
+      "RAD1",
+      "RAD9A"
+    ],
+    "COMPLEX:MAPKAP1_MLST8_MTOR_RICTOR": [
+      "MAPKAP1",
+      "MLST8",
+      "RICTOR",
+      "MTOR"
+    ],
+    "COMPLEX:COMMD1_CUL2_ELOB_ELOC_SOCS1": [
+      "ELOC",
+      "ELOB",
+      "SOCS1",
+      "COMMD1",
+      "CUL2"
+    ],
+    "COMPLEX:UBA52_UBE2J1": [
+      "UBA52",
+      "UBE2J1"
+    ],
+    "COMPLEX:APC_AXIN1_AXIN2_CSNK1A1_CTNNB1_GSK3A_GSK3B": [
+      "CSNK1A1",
+      "CTNNB1",
+      "GSK3A",
+      "GSK3B",
+      "APC",
+      "AXIN1",
+      "AXIN2"
+    ],
+    "COMPLEX:CUL3_RBX1": [
+      "CUL3",
+      "RBX1"
+    ],
+    "COMPLEX:CAPN1_CAPNS1": [
+      "CAPN1",
+      "CAPNS1"
+    ],
+    "COMPLEX:UBE2N_UBE2V2": [
+      "UBE2N",
+      "UBE2V2"
+    ],
+    "COMPLEX:POU5F1_SOX2": [
+      "SOX2",
+      "POU5F1"
+    ],
+    "COMPLEX:RARA_RXRA": [
+      "RXRA",
+      "RARA"
+    ],
+    "COMPLEX:BAZ2A_SMARCA5": [
+      "SMARCA5",
+      "BAZ2A"
+    ],
+    "COMPLEX:CBFA2T3_ZNF652": [
+      "CBFA2T3",
+      "ZNF652"
+    ],
+    "COMPLEX:EGFR_ERBB3": [
+      "EGFR",
+      "ERBB3"
+    ],
+    "COMPLEX:UBC_UBE2E3": [
+      "UBC",
+      "UBE2E3"
+    ],
+    "COMPLEX:RPS27A_UBE2U": [
+      "RPS27A",
+      "UBE2U"
+    ],
+    "COMPLEX:ATR_ATRIP": [
+      "ATRIP",
+      "ATR"
+    ],
+    "COMPLEX:CDKN2A_MDM2": [
+      "CDKN2A",
+      "MDM2"
+    ],
+    "COMPLEX:RPS27A_UBE2G2": [
+      "RPS27A",
+      "UBE2G2"
+    ],
+    "COMPLEX:UBA52_UBE2D3": [
+      "UBA52",
+      "UBE2D3"
+    ],
+    "COMPLEX:NOTCH1_RBPJ": [
+      "RBPJ",
+      "NOTCH1"
+    ],
+    "COMPLEX:UBC_UBE2I": [
+      "UBC",
+      "UBE2I"
+    ],
+    "COMPLEX:ITCH_NUMB": [
+      "ITCH",
+      "NUMB"
+    ],
+    "COMPLEX:KAT5_UBE2N": [
+      "UBE2N",
+      "KAT5"
+    ],
+    "COMPLEX:UBA52_UBE2D1": [
+      "UBA52",
+      "UBE2D1"
+    ],
+    "COMPLEX:BIRC5_LAMTOR5": [
+      "LAMTOR5",
+      "BIRC5"
+    ],
+    "COMPLEX:TNF_TNFRSF1A": [
+      "TNF",
+      "TNFRSF1A"
+    ],
+    "COMPLEX:TNFRSF1B_TNFSF10": [
+      "TNFRSF1B",
+      "TNFSF10"
+    ],
+    "COMPLEX:RIPK1_TNF_TNFRSF1A_TRADD_TRAF2": [
+      "RIPK1",
+      "TNF",
+      "TNFRSF1A",
+      "TRADD",
+      "TRAF2"
+    ],
+    "COMPLEX:NOD1_RIPK2": [
+      "RIPK2",
+      "NOD1"
+    ],
+    "COMPLEX:CHD3_CHD4_GATAD2A_GATAD2B_HDAC1_HDAC2_MBD2_MBD3_MTA1_MTA2_MTA3_RBBP4_RBBP7": [
+      "CHD3",
+      "CHD4",
+      "MTA3",
+      "GATAD2A",
+      "GATAD2B",
+      "HDAC1",
+      "HDAC2",
+      "MBD2",
+      "MBD3",
+      "MTA1",
+      "MTA2",
+      "RBBP4",
+      "RBBP7"
+    ],
+    "COMPLEX:ARID4B_BRMS1_HDAC1_HDAC2_ING1_ING2_RBBP4_RBBP7_RBP1_SAP18_SAP30_SIN3A_SUDS3": [
+      "SAP18",
+      "SAP30",
+      "ARID4B",
+      "BRMS1",
+      "SIN3A",
+      "SUDS3",
+      "HDAC1",
+      "HDAC2",
+      "ING1",
+      "ING2",
+      "RBBP4",
+      "RBBP7",
+      "RBP1"
+    ],
+    "COMPLEX:FAAP24_FANCM": [
+      "FANCM",
+      "FAAP24"
+    ],
+    "COMPLEX:RPS27A_UBE2Q2": [
+      "RPS27A",
+      "UBE2Q2"
+    ],
+    "COMPLEX:UBA52_UBE2D4": [
+      "UBA52",
+      "UBE2D4"
+    ],
+    "COMPLEX:UBB_UBE2E1": [
+      "UBB",
+      "UBE2E1"
+    ],
+    "COMPLEX:UBB_UBE2D4": [
+      "UBB",
+      "UBE2D4"
+    ],
+    "COMPLEX:RPS27A_UBE2T": [
+      "RPS27A",
+      "UBE2T"
+    ],
+    "COMPLEX:UBA52_UBE2B": [
+      "UBA52",
+      "UBE2B"
+    ],
+    "COMPLEX:RPS27A_UBE2D2": [
+      "RPS27A",
+      "UBE2D2"
+    ],
+    "COMPLEX:UBB_UBE2E3": [
+      "UBB",
+      "UBE2E3"
+    ],
+    "COMPLEX:RPS27A_UBE2G1": [
+      "RPS27A",
+      "UBE2G1"
+    ],
+    "COMPLEX:RPS27A_UBE2H": [
+      "RPS27A",
+      "UBE2H"
+    ],
+    "COMPLEX:RPS27A_UBE2D3": [
+      "RPS27A",
+      "UBE2D3"
+    ],
+    "COMPLEX:RPS27A_UBE2E1": [
+      "RPS27A",
+      "UBE2E1"
+    ],
+    "COMPLEX:UBC_UBE2D2": [
+      "UBC",
+      "UBE2D2"
+    ],
+    "COMPLEX:UBC_UBE2J2": [
+      "UBC",
+      "UBE2J2"
+    ],
+    "COMPLEX:POLE_POLE2_POLE3_POLE4": [
+      "POLE3",
+      "POLE4",
+      "POLE",
+      "POLE2"
+    ],
+    "COMPLEX:UBA52_UBE2Z": [
+      "UBA52",
+      "UBE2Z"
+    ],
+    "COMPLEX:UBC_UBE2L3": [
+      "UBC",
+      "UBE2L3"
+    ],
+    "COMPLEX:RPS27A_UBE2L3": [
+      "RPS27A",
+      "UBE2L3"
+    ],
+    "COMPLEX:RPS27A_UBE2K": [
+      "RPS27A",
+      "UBE2K"
+    ],
+    "COMPLEX:UBA52_UBE2G2": [
+      "UBA52",
+      "UBE2G2"
+    ],
+    "COMPLEX:UBB_UBE2L5": [
+      "UBB",
+      "UBE2L5"
+    ],
+    "COMPLEX:UBA52_UBE2R2": [
+      "UBA52",
+      "UBE2R2"
+    ],
+    "COMPLEX:UBB_UBE2H": [
+      "UBB",
+      "UBE2H"
+    ],
+    "COMPLEX:UBB_UBE2N": [
+      "UBB",
+      "UBE2N"
+    ],
+    "COMPLEX:UBA52_UBE2M": [
+      "UBA52",
+      "UBE2M"
+    ],
+    "COMPLEX:RPS27A_UBE2Z": [
+      "RPS27A",
+      "UBE2Z"
+    ],
+    "COMPLEX:RPS27A_UBE2Q1": [
+      "RPS27A",
+      "UBE2Q1"
+    ],
+    "COMPLEX:UBB_UBE2D2": [
+      "UBB",
+      "UBE2D2"
+    ],
+    "COMPLEX:RPS27A_UBE2E3": [
+      "RPS27A",
+      "UBE2E3"
+    ],
+    "COMPLEX:UBB_UBE2V1": [
+      "UBB",
+      "UBE2V1"
+    ],
+    "COMPLEX:UBB_UBE2R2": [
+      "UBB",
+      "UBE2R2"
+    ],
+    "COMPLEX:UBC_UBE2U": [
+      "UBC",
+      "UBE2U"
+    ],
+    "COMPLEX:BIRC6_UBC": [
+      "UBC",
+      "BIRC6"
+    ],
+    "COMPLEX:RPS27A_UBE2C": [
+      "RPS27A",
+      "UBE2C"
+    ],
+    "COMPLEX:UBA52_UBE2N": [
+      "UBA52",
+      "UBE2N"
+    ],
+    "COMPLEX:UBC_UBE2D1": [
+      "UBC",
+      "UBE2D1"
+    ],
+    "COMPLEX:UBB_UBE2W": [
+      "UBB",
+      "UBE2W"
+    ],
+    "COMPLEX:RPS27A_UBE2B": [
+      "RPS27A",
+      "UBE2B"
+    ],
+    "COMPLEX:UBA52_UBE2S": [
+      "UBA52",
+      "UBE2S"
+    ],
+    "COMPLEX:UBB_UBE2J1": [
+      "UBB",
+      "UBE2J1"
+    ],
+    "COMPLEX:UBB_UBE2NL": [
+      "UBB",
+      "UBE2NL"
+    ],
+    "COMPLEX:UBC_UBE2M": [
+      "UBC",
+      "UBE2M"
+    ],
+    "COMPLEX:RPS27A_UBE2J2": [
+      "RPS27A",
+      "UBE2J2"
+    ],
+    "COMPLEX:UBA52_UBE2U": [
+      "UBA52",
+      "UBE2U"
+    ],
+    "COMPLEX:UBB_UBE2L3": [
+      "UBB",
+      "UBE2L3"
+    ],
+    "COMPLEX:RPS27A_UBE2L6": [
+      "RPS27A",
+      "UBE2L6"
+    ],
+    "COMPLEX:UBC_UBE2R2": [
+      "UBC",
+      "UBE2R2"
+    ],
+    "COMPLEX:UBC_UBE2W": [
+      "UBC",
+      "UBE2W"
+    ],
+    "COMPLEX:UBC_UBE2Q2": [
+      "UBC",
+      "UBE2Q2"
+    ],
+    "COMPLEX:RPS27A_UBE2E2": [
+      "RPS27A",
+      "UBE2E2"
+    ],
+    "COMPLEX:UBB_UBE2G2": [
+      "UBB",
+      "UBE2G2"
+    ],
+    "COMPLEX:UBC_UBE2B": [
+      "UBC",
+      "UBE2B"
+    ],
+    "COMPLEX:UBC_UBE2NL": [
+      "UBC",
+      "UBE2NL"
+    ],
+    "COMPLEX:UBA52_UBE2E1": [
+      "UBA52",
+      "UBE2E1"
+    ],
+    "COMPLEX:UBA52_UBE2K": [
+      "UBA52",
+      "UBE2K"
+    ],
+    "COMPLEX:RPS27A_UBE2I": [
+      "RPS27A",
+      "UBE2I"
+    ],
+    "COMPLEX:RPS27A_UBE2V2": [
+      "RPS27A",
+      "UBE2V2"
+    ],
+    "COMPLEX:UBB_UBE2U": [
+      "UBB",
+      "UBE2U"
+    ],
+    "COMPLEX:UBA52_UBE2G1": [
+      "UBA52",
+      "UBE2G1"
+    ],
+    "COMPLEX:UBB_UBE2L6": [
+      "UBB",
+      "UBE2L6"
+    ],
+    "COMPLEX:UBB_UBE2D1": [
+      "UBB",
+      "UBE2D1"
+    ],
+    "COMPLEX:CCNH_CDK7_ERCC2_ERCC3_GTF2H1_GTF2H2_GTF2H2C_GTF2H3_GTF2H4_GTF2H5_MNAT1": [
+      "CCNH",
+      "CDK7",
+      "GTF2H5",
+      "GTF2H2C",
+      "ERCC2",
+      "ERCC3",
+      "GTF2H1",
+      "GTF2H2",
+      "GTF2H3",
+      "GTF2H4",
+      "MNAT1"
+    ],
+    "COMPLEX:UBC_UBE2E2": [
+      "UBC",
+      "UBE2E2"
+    ],
+    "COMPLEX:UBC_UBE2D3": [
+      "UBC",
+      "UBE2D3"
+    ],
+    "COMPLEX:CDK5_CDK5R1": [
+      "CDK5",
+      "CDK5R1"
+    ],
+    "COMPLEX:AP1B1_AP1G1_AP1M1_AP1S1": [
+      "AP1M1",
+      "AP1B1",
+      "AP1G1",
+      "AP1S1"
+    ],
+    "COMPLEX:CUL1_RBX1_SKP1": [
+      "SKP1",
+      "CUL1",
+      "RBX1"
+    ],
+    "COMPLEX:LAMA3_LAMB3_LAMC2": [
+      "LAMA3",
+      "LAMB3",
+      "LAMC2"
+    ],
+    "COMPLEX:ITGA6_ITGB4": [
+      "ITGA6",
+      "ITGB4"
+    ],
+    "COMPLEX:CCNK_CDK12": [
+      "CCNK",
+      "CDK12"
+    ],
+    "COMPLEX:AKT1S1_DEPTOR_MLST8_MTOR_RPTOR": [
+      "DEPTOR",
+      "MLST8",
+      "AKT1S1",
+      "RPTOR",
+      "MTOR"
+    ],
+    "COMPLEX:POMT1_POMT2": [
+      "POMT2",
+      "POMT1"
+    ],
+    "COMPLEX:UBC_UBE2N": [
+      "UBC",
+      "UBE2N"
+    ],
+    "COMPLEX:UBC_UBE2J1": [
+      "UBC",
+      "UBE2J1"
+    ],
+    "COMPLEX:UBB_UBE2E2": [
+      "UBB",
+      "UBE2E2"
+    ],
+    "COMPLEX:CRBN_CUL4A_DDB1_RBX1": [
+      "CUL4A",
+      "DDB1",
+      "CRBN",
+      "RBX1"
+    ],
+    "COMPLEX:CCND3_CDK11B": [
+      "CCND3",
+      "CDK11B"
+    ],
+    "COMPLEX:UBB_UBE2M": [
+      "UBB",
+      "UBE2M"
+    ],
+    "COMPLEX:BIRC6_RPS27A": [
+      "RPS27A",
+      "BIRC6"
+    ],
+    "COMPLEX:UBA52_UBE2W": [
+      "UBA52",
+      "UBE2W"
+    ],
+    "COMPLEX:RPS27A_UBE2M": [
+      "RPS27A",
+      "UBE2M"
+    ],
+    "COMPLEX:UBC_UBE2Q1": [
+      "UBC",
+      "UBE2Q1"
+    ],
+    "COMPLEX:UBB_UBE2A": [
+      "UBB",
+      "UBE2A"
+    ],
+    "COMPLEX:UBB_UBE2G1": [
+      "UBB",
+      "UBE2G1"
+    ],
+    "COMPLEX:RPS27A_UBE2S": [
+      "RPS27A",
+      "UBE2S"
+    ],
+    "COMPLEX:UBB_UBE2D3": [
+      "UBB",
+      "UBE2D3"
+    ],
+    "COMPLEX:UBB_UBE2I": [
+      "UBB",
+      "UBE2I"
+    ],
+    "COMPLEX:UBA52_UBE2V2": [
+      "UBA52",
+      "UBE2V2"
+    ],
+    "COMPLEX:UBA52_UBE2Q1": [
+      "UBA52",
+      "UBE2Q1"
+    ],
+    "COMPLEX:RPS27A_UBE2A": [
+      "RPS27A",
+      "UBE2A"
+    ],
+    "COMPLEX:UBB_UBE2K": [
+      "UBB",
+      "UBE2K"
+    ],
+    "COMPLEX:RPS27A_UBE2N": [
+      "RPS27A",
+      "UBE2N"
+    ],
+    "COMPLEX:UBC_UBE2V2": [
+      "UBC",
+      "UBE2V2"
+    ],
+    "COMPLEX:UBC_UBE2S": [
+      "UBC",
+      "UBE2S"
+    ],
+    "COMPLEX:UBA52_UBE2C": [
+      "UBA52",
+      "UBE2C"
+    ],
+    "COMPLEX:RPS27A_UBE2W": [
+      "RPS27A",
+      "UBE2W"
+    ],
+    "COMPLEX:UBA52_UBE2I": [
+      "UBA52",
+      "UBE2I"
+    ],
+    "COMPLEX:UBA52_UBE2Q2": [
+      "UBA52",
+      "UBE2Q2"
+    ],
+    "COMPLEX:UBC_UBE2G2": [
+      "UBC",
+      "UBE2G2"
+    ],
+    "COMPLEX:UBA52_UBE2E3": [
+      "UBA52",
+      "UBE2E3"
+    ],
+    "COMPLEX:RPS27A_UBE2V1": [
+      "RPS27A",
+      "UBE2V1"
+    ],
+    "COMPLEX:UBA52_UBE2L5": [
+      "UBA52",
+      "UBE2L5"
+    ],
+    "COMPLEX:UBC_UBE2V1": [
+      "UBC",
+      "UBE2V1"
+    ],
+    "COMPLEX:UBA52_UBE2E2": [
+      "UBA52",
+      "UBE2E2"
+    ],
+    "COMPLEX:UBA52_UBE2A": [
+      "UBA52",
+      "UBE2A"
+    ],
+    "COMPLEX:UBB_UBE2C": [
+      "UBB",
+      "UBE2C"
+    ],
+    "COMPLEX:UBC_UBE2K": [
+      "UBC",
+      "UBE2K"
+    ],
+    "COMPLEX:UBC_UBE2T": [
+      "UBC",
+      "UBE2T"
+    ],
+    "COMPLEX:RPS27A_UBE2L5": [
+      "RPS27A",
+      "UBE2L5"
+    ],
+    "COMPLEX:RPS27A_UBE2NL": [
+      "RPS27A",
+      "UBE2NL"
+    ],
+    "COMPLEX:UBC_UBE2Z": [
+      "UBC",
+      "UBE2Z"
+    ],
+    "COMPLEX:UBB_UBE2Q1": [
+      "UBB",
+      "UBE2Q1"
+    ],
+    "COMPLEX:UBB_UBE2J2": [
+      "UBB",
+      "UBE2J2"
+    ],
+    "COMPLEX:UBA52_UBE2L6": [
+      "UBA52",
+      "UBE2L6"
+    ],
+    "COMPLEX:RPS27A_UBE2D4": [
+      "RPS27A",
+      "UBE2D4"
+    ],
+    "COMPLEX:RPS27A_UBE2D1": [
+      "RPS27A",
+      "UBE2D1"
+    ],
+    "COMPLEX:UBC_UBE2L6": [
+      "UBC",
+      "UBE2L6"
+    ],
+    "COMPLEX:UBA52_UBE2L3": [
+      "UBA52",
+      "UBE2L3"
+    ],
+    "COMPLEX:UBA52_UBE2J2": [
+      "UBA52",
+      "UBE2J2"
+    ],
+    "COMPLEX:UBA52_UBE2T": [
+      "UBA52",
+      "UBE2T"
+    ],
+    "COMPLEX:RPS27A_UBE2J1": [
+      "RPS27A",
+      "UBE2J1"
+    ],
+    "COMPLEX:UBC_UBE2E1": [
+      "UBC",
+      "UBE2E1"
+    ],
+    "COMPLEX:UBA52_UBE2H": [
+      "UBA52",
+      "UBE2H"
+    ],
+    "COMPLEX:UBB_UBE2Q2": [
+      "UBB",
+      "UBE2Q2"
+    ],
+    "COMPLEX:UBC_UBE2L5": [
+      "UBC",
+      "UBE2L5"
+    ],
+    "COMPLEX:RPS27A_UBE2R2": [
+      "RPS27A",
+      "UBE2R2"
+    ],
+    "COMPLEX:UBA52_UBE2D2": [
+      "UBA52",
+      "UBE2D2"
+    ],
+    "COMPLEX:UBB_UBE2T": [
+      "UBB",
+      "UBE2T"
+    ],
+    "COMPLEX:UBB_UBE2B": [
+      "UBB",
+      "UBE2B"
+    ],
+    "COMPLEX:BIRC6_UBB": [
+      "UBB",
+      "BIRC6"
+    ],
+    "COMPLEX:BIRC6_UBA52": [
+      "UBA52",
+      "BIRC6"
+    ],
+    "COMPLEX:UBC_UBE2A": [
+      "UBC",
+      "UBE2A"
+    ],
+    "COMPLEX:UBC_UBE2H": [
+      "UBC",
+      "UBE2H"
+    ],
+    "COMPLEX:UBC_UBE2D4": [
+      "UBC",
+      "UBE2D4"
+    ],
+    "COMPLEX:UBA52_UBE2NL": [
+      "UBA52",
+      "UBE2NL"
+    ],
+    "COMPLEX:UBC_UBE2G1": [
+      "UBC",
+      "UBE2G1"
+    ],
+    "COMPLEX:UBA52_UBE2V1": [
+      "UBA52",
+      "UBE2V1"
+    ],
+    "COMPLEX:UBB_UBE2Z": [
+      "UBB",
+      "UBE2Z"
+    ],
+    "COMPLEX:UBC_UBE2C": [
+      "UBC",
+      "UBE2C"
+    ],
+    "COMPLEX:UBB_UBE2V2": [
+      "UBB",
+      "UBE2V2"
+    ],
+    "COMPLEX:UBB_UBE2S": [
+      "UBB",
+      "UBE2S"
+    ],
+    "COMPLEX:ITGA2B_ITGB3": [
+      "ITGA2B",
+      "ITGB3"
+    ],
+    "COMPLEX:CUL3_RBX1_SKP1": [
+      "SKP1",
+      "CUL3",
+      "RBX1"
+    ],
+    "COMPLEX:ACTL6A_ARID1A_ARID1B_ARID2_SMARCA4_SMARCB1_SMARCC1_SMARCC2_SMARCD1_SMARCE1": [
+      "SMARCA4",
+      "SMARCB1",
+      "SMARCC1",
+      "SMARCC2",
+      "SMARCD1",
+      "SMARCE1",
+      "ARID1A",
+      "ARID2",
+      "ARID1B",
+      "ACTL6A"
+    ],
+    "COMPLEX:DEPTOR_EEF1A1_MLST8_MTOR_PRR5_RICTOR": [
+      "DEPTOR",
+      "MLST8",
+      "RICTOR",
+      "PRR5",
+      "EEF1A1",
+      "MTOR"
+    ],
+    "COMPLEX:SMAD3_SMAD4": [
+      "SMAD3",
+      "SMAD4"
+    ],
+    "COMPLEX:GP1BA_GP1BB_GP5_GP9": [
+      "GP1BA",
+      "GP1BB",
+      "GP5",
+      "GP9"
+    ],
+    "COMPLEX:ANAPC1_ANAPC10_ANAPC11_ANAPC13_ANAPC2_ANAPC4_ANAPC5_ANAPC7_CDC16_CDC23_CDC26_CDC27": [
+      "ANAPC11",
+      "ANAPC5",
+      "CDC16",
+      "CDC23",
+      "CDC27",
+      "ANAPC7",
+      "CDC26",
+      "ANAPC1",
+      "ANAPC2",
+      "ANAPC4",
+      "ANAPC10",
+      "ANAPC13"
+    ],
+    "COMPLEX:NAE1_UBA3": [
+      "UBA3",
+      "NAE1"
+    ],
+    "COMPLEX:BMPR1A_BMPR1B_BMPR2": [
+      "BMPR1A",
+      "BMPR1B",
+      "BMPR2"
+    ],
+    "COMPLEX:MYOD1_TCF3": [
+      "TCF3",
+      "MYOD1"
+    ],
+    "COMPLEX:NCBP1_NCBP2": [
+      "NCBP1",
+      "NCBP2"
+    ],
+    "COMPLEX:ITGA8_ITGB1": [
+      "ITGA8",
+      "ITGB1"
+    ],
+    "COMPLEX:PARD6A_SMURF1": [
+      "PARD6A",
+      "SMURF1"
+    ],
+    "COMPLEX:UBA1_UBC": [
+      "UBC",
+      "UBA1"
+    ],
+    "COMPLEX:ELP1_ELP2_ELP3_ELP4_ELP5_ELP6": [
+      "ELP4",
+      "ELP2",
+      "ELP3",
+      "ELP6",
+      "ELP5",
+      "ELP1"
+    ],
+    "COMPLEX:ITGA10_ITGB1": [
+      "ITGA10",
+      "ITGB1"
+    ],
+    "COMPLEX:ASH2L_DPY30_KMT2D_RBBP5_SETD1A_SETD1B_WDR5": [
+      "WDR5",
+      "DPY30",
+      "SETD1A",
+      "SETD1B",
+      "KMT2D",
+      "ASH2L",
+      "RBBP5"
+    ],
+    "COMPLEX:PIK3CA_PIK3R1": [
+      "PIK3CA",
+      "PIK3R1"
+    ],
+    "COMPLEX:RPS27A_UBA1": [
+      "RPS27A",
+      "UBA1"
+    ],
+    "COMPLEX:UBA1_UBA52": [
+      "UBA52",
+      "UBA1"
+    ],
+    "COMPLEX:UBA1_UBB": [
+      "UBB",
+      "UBA1"
+    ],
+    "COMPLEX:APC_AXIN1_GSK3B": [
+      "GSK3B",
+      "APC",
+      "AXIN1"
+    ],
+    "COMPLEX:CCNC_CDK19": [
+      "CCNC",
+      "CDK19"
+    ],
+    "COMPLEX:DLAT_DLD_PDHA1_PDHA2_PDHB_PDHX": [
+      "PDHX",
+      "DLAT",
+      "DLD",
+      "PDHA1",
+      "PDHA2",
+      "PDHB"
+    ],
+    "COMPLEX:CUL1_FBXW7_SKP1": [
+      "SKP1",
+      "FBXW7",
+      "CUL1"
+    ],
+    "COMPLEX:ITGAV_ITGB3": [
+      "ITGAV",
+      "ITGB3"
+    ],
+    "COMPLEX:CCND1_CDK4": [
+      "CCND1",
+      "CDK4"
+    ],
+    "COMPLEX:APAF1_CASP9_CYCS": [
+      "CASP9",
+      "CYCS",
+      "APAF1"
+    ],
+    "COMPLEX:GABBR1_GABBR2": [
+      "GABBR1",
+      "GABBR2"
+    ],
+    "COMPLEX:RBCK1_RNF31": [
+      "RBCK1",
+      "RNF31"
+    ],
+    "COMPLEX:CCNK_CDK13": [
+      "CCNK",
+      "CDK13"
+    ],
+    "COMPLEX:GUCY1A2_GUCY1B2": [
+      "GUCY1A2",
+      "GUCY1B2"
+    ],
+    "COMPLEX:NAA10_NAA15": [
+      "NAA10",
+      "NAA15"
+    ],
+    "COMPLEX:STAT1_STAT3": [
+      "STAT1",
+      "STAT3"
+    ],
+    "COMPLEX:WASHC1_WASHC2C_WASHC3_WASHC4_WASHC5": [
+      "WASHC2C",
+      "WASHC3",
+      "WASHC1",
+      "WASHC5",
+      "WASHC4"
+    ],
+    "COMPLEX:KASH5_SPAG4_SUN1_SUN2_SUN3_SUN5_SYNE1_SYNE2_SYNE3_SYNE4": [
+      "SPAG4",
+      "SUN2",
+      "SUN5",
+      "SYNE2",
+      "SYNE1",
+      "SUN1",
+      "SYNE3",
+      "SUN3",
+      "KASH5",
+      "SYNE4"
+    ],
+    "COMPLEX:AAAS_AHCTF1_GLE1_NDC1_NUP107_NUP133_NUP153_NUP155_NUP160_NUP188_NUP205_NUP210_NUP214_NUP35_NUP37_NUP42_NUP43_NUP50_NUP54_NUP58_NUP62_NUP85_NUP88_NUP93_NUP98_POM121_RAE1_RANBP2_SEC13_SEH1L_TPR": [
+      "SEC13",
+      "TPR",
+      "AAAS",
+      "NUP42",
+      "NUP54",
+      "NUP188",
+      "NUP133",
+      "NUP160",
+      "NUP205",
+      "POM121",
+      "NUP58",
+      "NUP43",
+      "AHCTF1",
+      "NDC1",
+      "NUP93",
+      "NUP35",
+      "NUP107",
+      "NUP37",
+      "NUP210",
+      "SEH1L",
+      "GLE1",
+      "NUP153",
+      "NUP155",
+      "NUP214",
+      "NUP50",
+      "NUP62",
+      "NUP88",
+      "NUP98",
+      "NUP85",
+      "RAE1",
+      "RANBP2"
+    ],
+    "COMPLEX:CLOCK_NPAS2": [
+      "CLOCK",
+      "NPAS2"
+    ],
+    "COMPLEX:ACTR2_ACTR3_ARPC1A_ARPC2_ARPC3_ARPC4_ARPC5": [
+      "ACTR2",
+      "ACTR3",
+      "ARPC1A",
+      "ARPC2",
+      "ARPC3",
+      "ARPC4",
+      "ARPC5"
+    ],
+    "COMPLEX:TUBGCP2_TUBGCP3_TUBGCP4_TUBGCP5_TUBGCP6": [
+      "TUBGCP4",
+      "TUBGCP6",
+      "TUBGCP3",
+      "TUBGCP2",
+      "TUBGCP5"
+    ],
+    "COMPLEX:CD247_CD3D_CD3E_CD3G": [
+      "CD3D",
+      "CD3E",
+      "CD3G",
+      "CD247"
+    ],
+    "COMPLEX:MIOS_SEC13_SEH1L_WDR24_WDR59": [
+      "SEC13",
+      "WDR24",
+      "MIOS",
+      "WDR59",
+      "SEH1L"
+    ],
+    "COMPLEX:CUL1_SKP1_SKP2": [
+      "SKP1",
+      "SKP2",
+      "CUL1"
+    ],
+    "COMPLEX:CREBBP_EP300_KAT2B": [
+      "CREBBP",
+      "EP300",
+      "KAT2B"
+    ],
+    "COMPLEX:CABIN1_HIRA_UBN2": [
+      "UBN2",
+      "CABIN1",
+      "HIRA"
+    ],
+    "COMPLEX:ITGA3_ITGB1": [
+      "ITGA3",
+      "ITGB1"
+    ],
+    "COMPLEX:UBA6_UBC": [
+      "UBC",
+      "UBA6"
+    ],
+    "COMPLEX:UBA6_UBB": [
+      "UBB",
+      "UBA6"
+    ],
+    "COMPLEX:UBA52_UBA6": [
+      "UBA52",
+      "UBA6"
+    ],
+    "COMPLEX:RPS27A_UBA6": [
+      "RPS27A",
+      "UBA6"
+    ],
+    "COMPLEX:F8_F9": [
+      "F8",
+      "F9"
+    ],
+    "COMPLEX:CSF2RA_CSF2RB": [
+      "CSF2RA",
+      "CSF2RB"
+    ],
+    "COMPLEX:CREBBP_EP300": [
+      "CREBBP",
+      "EP300"
+    ],
+    "COMPLEX:KAT8_MSL1_MSL2_MSL3": [
+      "KAT8",
+      "MSL2",
+      "MSL1",
+      "MSL3"
+    ],
+    "COMPLEX:CD247_CD3D_CD3E_CD3G_TRAC_TRBC1": [
+      "TRAC",
+      "TRBC1",
+      "CD3D",
+      "CD3E",
+      "CD3G",
+      "CD247"
+    ],
+    "COMPLEX:AEBP2_EED_EZH2_RBBP4_SUZ12": [
+      "SUZ12",
+      "AEBP2",
+      "EED",
+      "EZH2",
+      "RBBP4"
+    ],
+    "COMPLEX:ITGA9_ITGB1": [
+      "ITGA9",
+      "ITGB1"
+    ],
+    "COMPLEX:APH1A_NCSTN_PSEN1_PSENEN": [
+      "NCSTN",
+      "APH1A",
+      "PSENEN",
+      "PSEN1"
+    ],
+    "COMPLEX:CCNE2_CDK2": [
+      "CCNE2",
+      "CDK2"
+    ],
+    "COMPLEX:ITGA1_ITGB1": [
+      "ITGA1",
+      "ITGB1"
+    ],
+    "COMPLEX:COP1_CUL4A_DDB1_DET1_RBX1": [
+      "COP1",
+      "DET1",
+      "CUL4A",
+      "DDB1",
+      "RBX1"
+    ],
+    "COMPLEX:FAAP100_FAAP24_FANCA_FANCB_FANCC_FANCE_FANCF_FANCG_FANCL_FANCM": [
+      "FANCL",
+      "FANCM",
+      "FAAP100",
+      "FAAP24",
+      "FANCA",
+      "FANCB",
+      "FANCC",
+      "FANCE",
+      "FANCF",
+      "FANCG"
+    ],
+    "COMPLEX:LAMA1_LAMB1_LAMC1": [
+      "LAMA1",
+      "LAMB1",
+      "LAMC1"
+    ],
+    "COMPLEX:ITGA6_ITGB1": [
+      "ITGA6",
+      "ITGB1"
+    ],
+    "COMPLEX:MYCBP2_SKP1": [
+      "SKP1",
+      "MYCBP2"
+    ],
+    "COMPLEX:CCND1_CDK6": [
+      "CCND1",
+      "CDK6"
+    ],
+    "COMPLEX:ASH2L_SETD1A_WDR5": [
+      "WDR5",
+      "SETD1A",
+      "ASH2L"
+    ],
+    "COMPLEX:NDC80_NUF2_SPC24_SPC25": [
+      "NUF2",
+      "NDC80",
+      "SPC25",
+      "SPC24"
+    ],
+    "COMPLEX:FN1_SDC4": [
+      "SDC4",
+      "FN1"
+    ],
+    "COMPLEX:ITGA5_ITGB1": [
+      "ITGA5",
+      "ITGB1"
+    ],
+    "COMPLEX:SYCE1_SYCE2_SYCE3_SYCP1_SYCP2_SYCP3_TEX12": [
+      "SYCP1",
+      "SYCP2",
+      "TEX12",
+      "SYCP3",
+      "SYCE2",
+      "SYCE1",
+      "SYCE3"
+    ],
+    "COMPLEX:C1QA_C1QB_C1QC_C1R_C1S": [
+      "C1QA",
+      "C1QB",
+      "C1QC",
+      "C1R",
+      "C1S"
+    ],
+    "COMPLEX:CHD3_CHD4_GATAD2A_GATAD2B_HDAC1_HDAC2_MBD3_MTA1_MTA2_MTA3_RBBP4_RBBP7": [
+      "CHD3",
+      "CHD4",
+      "MTA3",
+      "GATAD2A",
+      "GATAD2B",
+      "HDAC1",
+      "HDAC2",
+      "MBD3",
+      "MTA1",
+      "MTA2",
+      "RBBP4",
+      "RBBP7"
+    ],
+    "COMPLEX:CCND3_CDK11A": [
+      "CCND3",
+      "CDK11A"
+    ],
+    "COMPLEX:ATXN7_ATXN7L3_ENY2_KAT2A_KAT2B_SGF29_SUPT20H_SUPT3H_SUPT7L_TADA1_TADA2B_TADA3_TAF10_TAF12_TAF1A_TAF2_TAF5L_TAF6L_TAF8_TAF9_TRRAP_USP22": [
+      "ATXN7",
+      "SUPT3H",
+      "TAF1A",
+      "TAF2",
+      "TAF9",
+      "TAF10",
+      "TAF12",
+      "TRRAP",
+      "USP22",
+      "TAF8",
+      "TAF5L",
+      "TAF6L",
+      "TADA3",
+      "SUPT20H",
+      "ENY2",
+      "SGF29",
+      "ATXN7L3",
+      "TADA1",
+      "SUPT7L",
+      "TADA2B",
+      "KAT2A",
+      "KAT2B"
+    ],
+    "COMPLEX:ITGA2_ITGB1": [
+      "ITGA2",
+      "ITGB1"
+    ],
+    "COMPLEX:DEPDC5_NPRL2_NPRL3": [
+      "NPRL3",
+      "DEPDC5",
+      "NPRL2"
+    ],
+    "COMPLEX:GRIN1_GRIN2C": [
+      "GRIN1",
+      "GRIN2C"
+    ],
+    "COMPLEX:AP2A2_AP2B1_AP2M1_AP2S1": [
+      "AP2A2",
+      "AP2B1",
+      "AP2M1",
+      "AP2S1"
+    ],
+    "COMPLEX:ALYREF_DDX39B_THOC1_THOC2_THOC3_THOC5_THOC6_THOC7": [
+      "DDX39B",
+      "THOC1",
+      "ALYREF",
+      "THOC3",
+      "THOC2",
+      "THOC5",
+      "THOC6",
+      "THOC7"
+    ],
+    "COMPLEX:ITGA4_ITGB1": [
+      "ITGA4",
+      "ITGB1"
+    ],
+    "COMPLEX:CCNA2_CDK18": [
+      "CCNA2",
+      "CDK18"
+    ],
+    "COMPLEX:GTF3C1_GTF3C2_GTF3C3_GTF3C4_GTF3C5_GTF3C6": [
+      "GTF3C6",
+      "GTF3C1",
+      "GTF3C2",
+      "GTF3C3",
+      "GTF3C4",
+      "GTF3C5"
+    ],
+    "COMPLEX:CRCP_POLR1C_POLR1D_POLR2E_POLR2F_POLR2H_POLR2K_POLR2L_POLR3A_POLR3B_POLR3C_POLR3D_POLR3E_POLR3F_POLR3G_POLR3H_POLR3K": [
+      "POLR3D",
+      "POLR3K",
+      "POLR3F",
+      "CRCP",
+      "POLR1C",
+      "POLR1D",
+      "POLR3A",
+      "POLR3G",
+      "POLR3C",
+      "POLR3E",
+      "POLR3B",
+      "POLR3H",
+      "POLR2E",
+      "POLR2F",
+      "POLR2H",
+      "POLR2K",
+      "POLR2L"
+    ],
+    "COMPLEX:ABI1_BRK1_CYFIP1_NCKAP1_WASF2": [
+      "ABI1",
+      "WASF2",
+      "CYFIP1",
+      "BRK1",
+      "NCKAP1"
+    ],
+    "COMPLEX:ASH2L_DPY30_KMT2A_RBBP5_SETD1A_SETD1B_WDR5": [
+      "WDR5",
+      "DPY30",
+      "SETD1A",
+      "SETD1B",
+      "KMT2A",
+      "ASH2L",
+      "RBBP5"
+    ],
+    "COMPLEX:CUL5_ELOB_ELOC_RNF7": [
+      "RNF7",
+      "ELOC",
+      "ELOB",
+      "CUL5"
+    ],
+    "COMPLEX:GRIN1_GRIN2B": [
+      "GRIN1",
+      "GRIN2B"
+    ],
+    "COMPLEX:LRP5_LRP6": [
+      "LRP5",
+      "LRP6"
+    ],
+    "COMPLEX:DDX23_EFTUD2_LSM2_LSM3_LSM4_LSM5_LSM6_LSM7_LSM8_PRPF31_PRPF4_PRPF6_PRPF8_RBM42_SART1_SNRNP200_SNRNP27_SNRNP40_SNRPA_SNRPB_SNRPD1_SNRPD2_SNRPD3_SNRPE_SNRPF_SNRPG_SNU13_TXNL4A_USP39": [
+      "SART1",
+      "SNRPA",
+      "SNRPB",
+      "SNRPD1",
+      "SNRPD2",
+      "SNRPD3",
+      "SNRPE",
+      "SNRPF",
+      "SNRPG",
+      "LSM2",
+      "PRPF31",
+      "PRPF6",
+      "LSM6",
+      "LSM5",
+      "LSM4",
+      "PRPF8",
+      "DDX23",
+      "PRPF4",
+      "LSM3",
+      "USP39",
+      "LSM7",
+      "LSM8",
+      "RBM42",
+      "SNRNP27",
+      "TXNL4A",
+      "SNRNP40",
+      "EFTUD2",
+      "SNRNP200",
+      "SNU13"
+    ],
+    "COMPLEX:CCND3_CDK6": [
+      "CCND3",
+      "CDK6"
+    ],
+    "COMPLEX:ATG13_RB1CC1_ULK1": [
+      "ULK1",
+      "RB1CC1",
+      "ATG13"
+    ],
+    "COMPLEX:CCNC_CDK8_MED12_MED13_MED13L": [
+      "MED12",
+      "CCNC",
+      "CDK8",
+      "MED13",
+      "MED13L"
+    ],
+    "COMPLEX:AURKB_BIRC5_CDCA8_INCENP": [
+      "AURKB",
+      "CDCA8",
+      "BIRC5",
+      "INCENP"
+    ],
+    "COMPLEX:POLR2A_POLR2B_POLR2C_POLR2D_POLR2E_POLR2F_POLR2G_POLR2H_POLR2I_POLR2J_POLR2J2_POLR2J3_POLR2K_POLR2L_POLR2M": [
+      "POLR2M",
+      "POLR2J2",
+      "POLR2J3",
+      "POLR2A",
+      "POLR2B",
+      "POLR2C",
+      "POLR2D",
+      "POLR2E",
+      "POLR2F",
+      "POLR2G",
+      "POLR2H",
+      "POLR2I",
+      "POLR2J",
+      "POLR2K",
+      "POLR2L"
+    ],
+    "COMPLEX:DACH1_SIX1": [
+      "SIX1",
+      "DACH1"
+    ],
+    "COMPLEX:PPP2CA_PPP2R1A_PPP2R5D": [
+      "PPP2CA",
+      "PPP2R1A",
+      "PPP2R5D"
+    ],
+    "COMPLEX:ASH2L_DPY30_KMT2C_RBBP5_SETD1A_SETD1B_WDR5": [
+      "WDR5",
+      "KMT2C",
+      "DPY30",
+      "SETD1A",
+      "SETD1B",
+      "ASH2L",
+      "RBBP5"
+    ],
+    "COMPLEX:CCNY_CDK16": [
+      "CCNY",
+      "CDK16"
+    ],
+    "COMPLEX:PDIK1L_STK35": [
+      "STK35",
+      "PDIK1L"
+    ],
+    "COMPLEX:GRIN1_GRIN2A": [
+      "GRIN1",
+      "GRIN2A"
+    ],
+    "COMPLEX:ADRM1_PSMA1_PSMA2_PSMA3_PSMA4_PSMA5_PSMA6_PSMA7_PSMB1_PSMB2_PSMB3_PSMB4_PSMB5_PSMB6_PSMB7_PSMC1_PSMC2_PSMC3_PSMC4_PSMC5_PSMC6_PSMD1_PSMD11_PSMD12_PSMD13_PSMD14_PSMD2_PSMD3_PSMD4_PSMD6_PSMD7_PSMD8_SEM1": [
+      "SEM1",
+      "ADRM1",
+      "PSMD14",
+      "PSMA1",
+      "PSMA2",
+      "PSMA3",
+      "PSMA4",
+      "PSMA5",
+      "PSMA6",
+      "PSMA7",
+      "PSMB1",
+      "PSMB2",
+      "PSMB3",
+      "PSMB4",
+      "PSMB5",
+      "PSMB6",
+      "PSMB7",
+      "PSMC1",
+      "PSMC2",
+      "PSMC3",
+      "PSMC4",
+      "PSMC5",
+      "PSMC6",
+      "PSMD1",
+      "PSMD11",
+      "PSMD12",
+      "PSMD13",
+      "PSMD2",
+      "PSMD3",
+      "PSMD4",
+      "PSMD6",
+      "PSMD7",
+      "PSMD8"
+    ],
+    "COMPLEX:ITGAV_ITGB5": [
+      "ITGAV",
+      "ITGB5"
+    ],
+    "COMPLEX:CCT2_CCT3_CCT4_CCT5_CCT6A_CCT7_CCT8_TCP1": [
+      "TCP1",
+      "CCT2",
+      "CCT3",
+      "CCT4",
+      "CCT5",
+      "CCT6A",
+      "CCT7",
+      "CCT8"
+    ],
+    "COMPLEX:LIN7C_PALS1_PATJ": [
+      "LIN7C",
+      "PALS1",
+      "PATJ"
+    ],
+    "COMPLEX:ITGAV_ITGB6": [
+      "ITGAV",
+      "ITGB6"
+    ],
+    "COMPLEX:VPS11_VPS16_VPS18_VPS33A_VPS39_VPS41": [
+      "VPS41",
+      "VPS11",
+      "VPS16",
+      "VPS18",
+      "VPS33A",
+      "VPS39"
+    ],
+    "COMPLEX:SMAD2_SMAD4": [
+      "SMAD2",
+      "SMAD4"
+    ],
+    "COMPLEX:DDX17_DDX5": [
+      "DDX17",
+      "DDX5"
+    ],
+    "COMPLEX:GNB1_GNG2": [
+      "GNB1",
+      "GNG2"
+    ],
+    "COMPLEX:MAJIN_TERB1_TERB2": [
+      "TERB1",
+      "MAJIN",
+      "TERB2"
+    ],
+    "COMPLEX:BARD1_BRCA1": [
+      "BRCA1",
+      "BARD1"
+    ],
+    "COMPLEX:ITGAV_ITGB1": [
+      "ITGAV",
+      "ITGB1"
+    ],
+    "COMPLEX:AIM2_CASP1_PYCARD": [
+      "CASP1",
+      "PYCARD",
+      "AIM2"
+    ],
+    "COMPLEX:HAUS1_HAUS2_HAUS3_HAUS4_HAUS5_HAUS6_HAUS7_HAUS8": [
+      "HAUS4",
+      "HAUS1",
+      "HAUS2",
+      "HAUS6",
+      "HAUS3",
+      "HAUS5",
+      "HAUS8",
+      "HAUS7"
+    ],
+    "COMPLEX:ATG14_BECN1_PIK3C3_PIK3R4": [
+      "BECN1",
+      "ATG14",
+      "PIK3C3",
+      "PIK3R4"
+    ],
+    "COMPLEX:C1QA_C1QB_C1QC": [
+      "C1QA",
+      "C1QB",
+      "C1QC"
+    ],
+    "COMPLEX:HDAC1_MORF4L1_PHF12_SIN3B": [
+      "MORF4L1",
+      "SIN3B",
+      "PHF12",
+      "HDAC1"
+    ],
+    "COMPLEX:CMC1_COA1_COA3_COX14_TIMM21": [
+      "COA1",
+      "COA3",
+      "TIMM21",
+      "COX14",
+      "CMC1"
+    ],
+    "COMPLEX:MT-ND1_MT-ND2_MT-ND3_MT-ND4_MT-ND4L_MT-ND5_MT-ND6_NDUFA1_NDUFA10_NDUFA11_NDUFA12_NDUFA13_NDUFA2_NDUFA3_NDUFA5_NDUFA6_NDUFA7_NDUFA8_NDUFA9_NDUFAB1_NDUFB1_NDUFB10_NDUFB11_NDUFB2_NDUFB3_NDUFB4_NDUFB5_NDUFB6_NDUFB7_NDUFB8_NDUFB9_NDUFC1_NDUFC2_NDUFS1_NDUFS2_NDUFS3_NDUFS4_NDUFS5_NDUFS6_NDUFS7_NDUFS8_NDUFV1_NDUFV2_NDUFV3": [
+      "NDUFA13",
+      "NDUFA11",
+      "NDUFB11",
+      "NDUFA12",
+      "MT-ND1",
+      "MT-ND2",
+      "MT-ND3",
+      "MT-ND4",
+      "MT-ND4L",
+      "MT-ND5",
+      "MT-ND6",
+      "NDUFA1",
+      "NDUFA10",
+      "NDUFA2",
+      "NDUFA3",
+      "NDUFA5",
+      "NDUFA6",
+      "NDUFA7",
+      "NDUFA8",
+      "NDUFA9",
+      "NDUFAB1",
+      "NDUFB1",
+      "NDUFB10",
+      "NDUFB2",
+      "NDUFB3",
+      "NDUFB4",
+      "NDUFB5",
+      "NDUFB6",
+      "NDUFB7",
+      "NDUFB8",
+      "NDUFB9",
+      "NDUFC1",
+      "NDUFC2",
+      "NDUFS1",
+      "NDUFS2",
+      "NDUFS3",
+      "NDUFS4",
+      "NDUFS5",
+      "NDUFS6",
+      "NDUFS7",
+      "NDUFS8",
+      "NDUFV1",
+      "NDUFV2",
+      "NDUFV3"
+    ],
+    "COMPLEX:NOTCH1_NOTCH3_RBPJ": [
+      "RBPJ",
+      "NOTCH1",
+      "NOTCH3"
+    ],
+    "COMPLEX:NOTCH1_NOTCH2_RBPJ": [
+      "RBPJ",
+      "NOTCH1",
+      "NOTCH2"
+    ],
+    "COMPLEX:NOTCH1_NOTCH4_RBPJ": [
+      "RBPJ",
+      "NOTCH1",
+      "NOTCH4"
+    ],
+    "COMPLEX:TGFBRAP1_VPS11_VPS16_VPS18_VPS33A_VPS8": [
+      "VPS11",
+      "VPS16",
+      "VPS18",
+      "TGFBRAP1",
+      "VPS33A",
+      "VPS8"
+    ],
+    "COMPLEX:SNAP25_STX1A_VAMP2": [
+      "SNAP25",
+      "STX1A",
+      "VAMP2"
+    ],
+    "COMPLEX:AP3B1_AP3D1_AP3M1_AP3S1": [
+      "AP3S1",
+      "AP3B1",
+      "AP3D1",
+      "AP3M1"
+    ],
+    "COMPLEX:TAF1_TAF10_TAF11_TAF12_TAF13_TAF2_TAF3_TAF4_TAF5_TAF6_TAF7_TAF8_TAF9_TBP": [
+      "TAF1",
+      "TAF2",
+      "TAF4",
+      "TAF5",
+      "TAF6",
+      "TAF7",
+      "TAF9",
+      "TAF10",
+      "TAF11",
+      "TAF12",
+      "TAF13",
+      "TBP",
+      "TAF8",
+      "TAF3"
+    ],
+    "COMPLEX:CNOT1_CNOT10_CNOT11_CNOT12_CNOT2_CNOT3_CNOT4_CNOT6_CNOT6L_CNOT7_CNOT8_CNOT9": [
+      "CNOT9",
+      "CNOT6",
+      "CNOT7",
+      "CNOT6L",
+      "CNOT12",
+      "CNOT10",
+      "CNOT11",
+      "CNOT1",
+      "CNOT2",
+      "CNOT3",
+      "CNOT4",
+      "CNOT8"
+    ],
+    "COMPLEX:CASP1_NAIP_NLRC4_PYCARD": [
+      "CASP1",
+      "NLRC4",
+      "PYCARD",
+      "NAIP"
+    ],
+    "COMPLEX:CAV3_DAG1_DMD_DTNA_DTNB_LAMA2_NOS1_SGCA_SGCB_SGCD_SGCG_SNTA1_SNTB1_SNTB2_SNTG1_SNTG2": [
+      "SGCA",
+      "SGCB",
+      "SGCD",
+      "SGCG",
+      "SNTA1",
+      "SNTB1",
+      "SNTB2",
+      "SNTG1",
+      "SNTG2",
+      "CAV3",
+      "DAG1",
+      "DMD",
+      "DTNA",
+      "DTNB",
+      "LAMA2",
+      "NOS1"
+    ],
+    "COMPLEX:BUB1B_BUB3_CDC20_MAD2L1": [
+      "BUB1B",
+      "BUB3",
+      "CDC20",
+      "MAD2L1"
+    ],
+    "COMPLEX:CASP1_MEFV_PYCARD": [
+      "CASP1",
+      "PYCARD",
+      "MEFV"
+    ],
+    "COMPLEX:IL17RA_IL17RC": [
+      "IL17RC",
+      "IL17RA"
+    ],
+    "COMPLEX:EIF4E2_GIGYF2": [
+      "GIGYF2",
+      "EIF4E2"
+    ],
+    "COMPLEX:C2_C3_C4A_C4B": [
+      "C2",
+      "C3",
+      "C4A",
+      "C4B"
+    ],
+    "COMPLEX:COX4I1_COX5A_COX5B_COX6A1_COX6B1_COX6C_COX7A2_COX7B_COX7C_COX8A_COXFA4_MT-CO1_MT-CO2_MT-CO3": [
+      "COX4I1",
+      "COX5A",
+      "COX5B",
+      "COX6A1",
+      "COX6B1",
+      "COX6C",
+      "COX7A2",
+      "COX7B",
+      "COX7C",
+      "COX8A",
+      "MT-CO1",
+      "MT-CO2",
+      "MT-CO3",
+      "COXFA4"
+    ],
+    "COMPLEX:F3_F7": [
+      "F3",
+      "F7"
+    ],
+    "COMPLEX:ITGAE_ITGB7": [
+      "ITGAE",
+      "ITGB7"
+    ],
+    "COMPLEX:DSN1_MIS12_NSL1_PMF1": [
+      "DSN1",
+      "NSL1",
+      "MIS12",
+      "PMF1"
+    ],
+    "COMPLEX:ANK1_CD47_EPB42_GYPA_GYPB_ICAM4_RHAG_RHCE_SLC2A1_SLC4A1": [
+      "RHAG",
+      "RHCE",
+      "SLC2A1",
+      "SLC4A1",
+      "CD47",
+      "EPB42",
+      "GYPA",
+      "GYPB",
+      "ANK1",
+      "ICAM4"
+    ],
+    "COMPLEX:PPP2CA_PPP2R1A_PPP2R2B": [
+      "PPP2CA",
+      "PPP2R1A",
+      "PPP2R2B"
+    ],
+    "COMPLEX:GTF2A1_GTF2A2": [
+      "GTF2A1",
+      "GTF2A2"
+    ],
+    "COMPLEX:RNF123_UBAC1": [
+      "RNF123",
+      "UBAC1"
+    ],
+    "COMPLEX:BUD13_DDX46_HTATSF1_PHF5A_RBMX2_SF3A1_SF3A2_SF3A3_SF3B1_SF3B2_SF3B3_SF3B4_SF3B5_SF3B6_SNIP1_SNRPA1_SNRPB_SNRPB2_SNRPD1_SNRPD2_SNRPD3_SNRPE_SNRPF_SNRPG": [
+      "SF3A1",
+      "SF3A2",
+      "SF3A3",
+      "SF3B1",
+      "SF3B2",
+      "SF3B3",
+      "SF3B4",
+      "SNRPA1",
+      "SNRPB",
+      "SNRPB2",
+      "SNRPD1",
+      "SNRPD2",
+      "SNRPD3",
+      "SNRPE",
+      "SNRPF",
+      "SNRPG",
+      "PHF5A",
+      "DDX46",
+      "SF3B5",
+      "RBMX2",
+      "BUD13",
+      "SF3B6",
+      "SNIP1",
+      "HTATSF1"
+    ],
+    "COMPLEX:POLR1A_POLR1B_POLR1C_POLR1D_POLR1E_POLR1F_POLR1G_POLR1H_POLR2E_POLR2F_POLR2H_POLR2K_POLR2L": [
+      "POLR1H",
+      "POLR1A",
+      "POLR1E",
+      "POLR1F",
+      "POLR1C",
+      "POLR1D",
+      "POLR1B",
+      "POLR1G",
+      "POLR2E",
+      "POLR2F",
+      "POLR2H",
+      "POLR2K",
+      "POLR2L"
+    ],
+    "COMPLEX:ITGAL_ITGB2": [
+      "ITGAL",
+      "ITGB2"
+    ],
+    "COMPLEX:CHD3_CHD4_GATAD2A_GATAD2B_HDAC1_HDAC2_MBD2_MTA1_MTA2_MTA3_RBBP4_RBBP7": [
+      "CHD3",
+      "CHD4",
+      "MTA3",
+      "GATAD2A",
+      "GATAD2B",
+      "HDAC1",
+      "HDAC2",
+      "MBD2",
+      "MTA1",
+      "MTA2",
+      "RBBP4",
+      "RBBP7"
+    ],
+    "COMPLEX:CDH23_MYO7A_PCDH15_USH1C_USH1G": [
+      "USH1C",
+      "CDH23",
+      "PCDH15",
+      "USH1G",
+      "MYO7A"
+    ],
+    "COMPLEX:PIH1D2_RUVBL1_RUVBL2_SPAG1": [
+      "RUVBL1",
+      "RUVBL2",
+      "SPAG1",
+      "PIH1D2"
+    ],
+    "COMPLEX:BBIP1_BBS1_BBS2_BBS4_BBS5_BBS7_BBS9_TTC8": [
+      "BBS7",
+      "TTC8",
+      "BBIP1",
+      "BBS9",
+      "BBS1",
+      "BBS2",
+      "BBS4",
+      "BBS5"
+    ],
+    "COMPLEX:VIPAS39_VPS33B": [
+      "VPS33B",
+      "VIPAS39"
+    ],
+    "COMPLEX:ITGA11_ITGB1": [
+      "ITGA11",
+      "ITGB1"
+    ],
+    "COMPLEX:ACVR1_BMPR2": [
+      "BMPR2",
+      "ACVR1"
+    ],
+    "COMPLEX:BDP1_BRF1_BRF2_TBP": [
+      "BRF1",
+      "TBP",
+      "BDP1",
+      "BRF2"
+    ],
+    "COMPLEX:ATP6AP1_ATP6AP2_ATP6V0A2_ATP6V0B_ATP6V0C_ATP6V0D2_ATP6V0E1_ATP6V1A_ATP6V1B1_ATP6V1C1_ATP6V1D_ATP6V1E2_ATP6V1F_ATP6V1G2_ATP6V1H_RNASEK_TCIRG1": [
+      "TCIRG1",
+      "ATP6V1D",
+      "ATP6V1F",
+      "ATP6V1E2",
+      "ATP6V0D2",
+      "ATP6V1H",
+      "ATP6AP2",
+      "ATP6V0A2",
+      "RNASEK",
+      "ATP6V1A",
+      "ATP6V1B1",
+      "ATP6V0C",
+      "ATP6V1C1",
+      "ATP6V0B",
+      "ATP6V1G2",
+      "ATP6V0E1",
+      "ATP6AP1"
+    ],
+    "COMPLEX:KAT6A_KAT6B": [
+      "KAT6A",
+      "KAT6B"
+    ],
+    "COMPLEX:BMI1_CBX2_PCGF2_PHC1_PHC2_RNF2": [
+      "RNF2",
+      "BMI1",
+      "PCGF2",
+      "CBX2",
+      "PHC1",
+      "PHC2"
+    ],
+    "COMPLEX:HCFC1_KANSL1_KANSL2_KANSL3_KAT8_MCRS1_OGT_PHF20_WDR5": [
+      "WDR5",
+      "PHF20",
+      "KAT8",
+      "KANSL1",
+      "KANSL3",
+      "KANSL2",
+      "HCFC1",
+      "MCRS1",
+      "OGT"
+    ],
+    "COMPLEX:SAE1_UBA2": [
+      "SAE1",
+      "UBA2"
+    ],
+    "COMPLEX:LTN1_NEMF_NPLOC4_TCF25_UFD1_VCP": [
+      "NEMF",
+      "UFD1",
+      "VCP",
+      "LTN1",
+      "NPLOC4",
+      "TCF25"
+    ],
+    "COMPLEX:RPL10_RPL10A_RPL10L_RPL11_RPL12_RPL13_RPL13A_RPL14_RPL15_RPL17_RPL18_RPL18A_RPL19_RPL21_RPL22_RPL22L1_RPL23_RPL23A_RPL24_RPL26_RPL26L1_RPL27_RPL27A_RPL28_RPL29_RPL3_RPL30_RPL31_RPL32_RPL34_RPL35_RPL35A_RPL36_RPL36A_RPL36AL_RPL37_RPL37A_RPL38_RPL39_RPL39L_RPL3L_RPL4_RPL41_RPL5_RPL6_RPL7_RPL7A_RPL8_RPL9P8_RPLP0_RPLP1_RPLP2_UBA52": [
+      "RPL10",
+      "RPL10A",
+      "RPL11",
+      "RPL12",
+      "RPL13",
+      "RPL13A",
+      "RPL14",
+      "RPL15",
+      "RPL17",
+      "RPL18",
+      "RPL18A",
+      "RPL19",
+      "RPL21",
+      "RPL22",
+      "RPL23",
+      "RPL23A",
+      "RPL24",
+      "RPL26",
+      "RPL27",
+      "RPL27A",
+      "RPL28",
+      "RPL29",
+      "RPL3",
+      "RPL30",
+      "RPL31",
+      "RPL32",
+      "RPL34",
+      "RPL35",
+      "RPL35A",
+      "RPL36AL",
+      "RPL37",
+      "RPL37A",
+      "RPL38",
+      "RPL39",
+      "RPL3L",
+      "RPL4",
+      "RPL41",
+      "RPL36A",
+      "RPL5",
+      "RPL6",
+      "RPL7",
+      "RPL7A",
+      "RPL8",
+      "RPLP0",
+      "RPLP1",
+      "RPLP2",
+      "UBA52",
+      "RPL36",
+      "RPL26L1",
+      "RPL39L",
+      "RPL10L",
+      "RPL22L1",
+      "RPL9P8"
+    ],
+    "COMPLEX:MYOD1_TCF12": [
+      "TCF12",
+      "MYOD1"
+    ],
+    "COMPLEX:EIF3A_EIF3B_EIF3C_EIF3D_EIF3E_EIF3F_EIF3G_EIF3H_EIF3I_EIF3J_EIF3K_EIF3L_EIF3M": [
+      "EIF3L",
+      "EIF3M",
+      "EIF3K",
+      "EIF3J",
+      "EIF3A",
+      "EIF3I",
+      "EIF3H",
+      "EIF3G",
+      "EIF3F",
+      "EIF3E",
+      "EIF3D",
+      "EIF3C",
+      "EIF3B"
+    ],
+    "COMPLEX:CCNT1_CDK9": [
+      "CCNT1",
+      "CDK9"
+    ],
+    "COMPLEX:NELFA_NELFB_NELFCD_NELFE": [
+      "NELFA",
+      "NELFE",
+      "NELFCD",
+      "NELFB"
+    ],
+    "COMPLEX:CASP1_NLRP3_PYCARD": [
+      "CASP1",
+      "NLRP3",
+      "PYCARD"
+    ],
+    "COMPLEX:ACD_POT1_TERF1_TERF2_TERF2IP_TINF2": [
+      "TERF1",
+      "TERF2",
+      "TINF2",
+      "POT1",
+      "TERF2IP",
+      "ACD"
+    ],
+    "COMPLEX:ITGAD_ITGB2": [
+      "ITGAD",
+      "ITGB2"
+    ],
+    "COMPLEX:GABRA2_GABRB1_GABRG2": [
+      "GABRA2",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:CDON_SPAG9": [
+      "SPAG9",
+      "CDON"
+    ],
+    "COMPLEX:F10_F5": [
+      "F10",
+      "F5"
+    ],
+    "COMPLEX:RAD21_SMC1A_SMC3_STAG1_STAG2": [
+      "SMC1A",
+      "STAG1",
+      "STAG2",
+      "SMC3",
+      "RAD21"
+    ],
+    "COMPLEX:RAD21_SMC1A_SMC3_STAG1": [
+      "SMC1A",
+      "STAG1",
+      "SMC3",
+      "RAD21"
+    ],
+    "COMPLEX:RAD21_SMC1A_SMC3_STAG1_STAG3": [
+      "SMC1A",
+      "STAG1",
+      "STAG3",
+      "SMC3",
+      "RAD21"
+    ],
+    "COMPLEX:ILF2_ILF3": [
+      "ILF2",
+      "ILF3"
+    ],
+    "COMPLEX:PRKDC_XRCC5_XRCC6": [
+      "XRCC5",
+      "XRCC6",
+      "PRKDC"
+    ],
+    "COMPLEX:COPS2_COPS3_COPS4_COPS5_COPS6_COPS7B_COPS8_GPS1": [
+      "COPS4",
+      "COPS7B",
+      "COPS6",
+      "COPS3",
+      "COPS5",
+      "COPS8",
+      "COPS2",
+      "GPS1"
+    ],
+    "COMPLEX:CUL7_RBX1_SKP1": [
+      "SKP1",
+      "CUL7",
+      "RBX1"
+    ],
+    "COMPLEX:STX10_STX16_VAMP3_VTI1A": [
+      "STX10",
+      "STX16",
+      "VAMP3",
+      "VTI1A"
+    ],
+    "COMPLEX:PPP2CA_PPP2R1A_PPP2R2A": [
+      "PPP2CA",
+      "PPP2R1A",
+      "PPP2R2A"
+    ],
+    "COMPLEX:CCNY_CDK14": [
+      "CCNY",
+      "CDK14"
+    ],
+    "COMPLEX:GRIN1_GRIN2D": [
+      "GRIN1",
+      "GRIN2D"
+    ],
+    "COMPLEX:SMAD1_SMAD4": [
+      "SMAD1",
+      "SMAD4"
+    ],
+    "COMPLEX:SMAD4_SMAD5": [
+      "SMAD4",
+      "SMAD5"
+    ],
+    "COMPLEX:SMAD4_SMAD9": [
+      "SMAD4",
+      "SMAD9"
+    ],
+    "COMPLEX:ACTB_ACTL6A_BRD8_DMAP1_EP400_EPC1_EPC2_ING3_KAT5_MBTD1_MEAF6_MORF4L1_MORF4L2_MRGBP_RUVBL1_RUVBL2_TRRAP_VPS72_YEATS4": [
+      "RUVBL1",
+      "RUVBL2",
+      "VPS72",
+      "EP400",
+      "TRRAP",
+      "ACTB",
+      "ING3",
+      "MRGBP",
+      "MORF4L2",
+      "MORF4L1",
+      "DMAP1",
+      "MBTD1",
+      "BRD8",
+      "EPC1",
+      "ACTL6A",
+      "EPC2",
+      "YEATS4",
+      "MEAF6",
+      "KAT5"
+    ],
+    "COMPLEX:BCOR_PCGF1_RNF2_SKP1": [
+      "RNF2",
+      "SKP1",
+      "PCGF1",
+      "BCOR"
+    ],
+    "COMPLEX:CCNC_CDK3": [
+      "CCNC",
+      "CDK3"
+    ],
+    "COMPLEX:MYOD1_TCF4": [
+      "TCF4",
+      "MYOD1"
+    ],
+    "COMPLEX:ASH2L_DPY30_RBBP5_SETD1A_SETD1B_WDR5": [
+      "WDR5",
+      "DPY30",
+      "SETD1A",
+      "SETD1B",
+      "ASH2L",
+      "RBBP5"
+    ],
+    "COMPLEX:SEC61A1_SEC61A2_SEC61B_SEC61G": [
+      "SEC61B",
+      "SEC61A2",
+      "SEC61A1",
+      "SEC61G"
+    ],
+    "COMPLEX:ATG12_ATG16L1_ATG5": [
+      "ATG16L1",
+      "ATG12",
+      "ATG5"
+    ],
+    "COMPLEX:TAF1A_TAF1B_TAF1C_TAF1D_TBP": [
+      "TAF1A",
+      "TAF1B",
+      "TAF1C",
+      "TBP",
+      "TAF1D"
+    ],
+    "COMPLEX:BRCA2_FANCD2_FANCG_XRCC3": [
+      "BRCA2",
+      "XRCC3",
+      "FANCD2",
+      "FANCG"
+    ],
+    "COMPLEX:AP3B2_AP3D1_AP3M2_AP3S2": [
+      "AP3B2",
+      "AP3D1",
+      "AP3M2",
+      "AP3S2"
+    ],
+    "COMPLEX:ITGAV_ITGB2": [
+      "ITGAV",
+      "ITGB2"
+    ],
+    "COMPLEX:EIF4A2_EIF4E_EIF4G1": [
+      "EIF4A2",
+      "EIF4E",
+      "EIF4G1"
+    ],
+    "COMPLEX:GABRA5_GABRB1_GABRG2": [
+      "GABRA5",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:SNRNP70_SNRPA_SNRPB_SNRPC_SNRPD1_SNRPD2_SNRPD3_SNRPE_SNRPF_SNRPG": [
+      "SNRNP70",
+      "SNRPA",
+      "SNRPB",
+      "SNRPC",
+      "SNRPD1",
+      "SNRPD2",
+      "SNRPD3",
+      "SNRPE",
+      "SNRPF",
+      "SNRPG"
+    ],
+    "COMPLEX:APC_PUF60_SIAH1_SKP1_TBL1X": [
+      "SIAH1",
+      "SKP1",
+      "TBL1X",
+      "PUF60",
+      "APC"
+    ],
+    "COMPLEX:C3_CFB": [
+      "CFB",
+      "C3"
+    ],
+    "COMPLEX:CENPA_H2AC8_H2BC11_H4C9": [
+      "CENPA",
+      "H2AC8",
+      "H2BC11",
+      "H4C9"
+    ],
+    "COMPLEX:COPS2_COPS3_COPS4_COPS5_COPS6_COPS7A_COPS8_GPS1": [
+      "COPS4",
+      "COPS7A",
+      "COPS6",
+      "COPS3",
+      "COPS5",
+      "COPS8",
+      "COPS2",
+      "GPS1"
+    ],
+    "COMPLEX:ABI1_BRK1_CYFIP1_NCKAP1_WASF1": [
+      "ABI1",
+      "WASF1",
+      "CYFIP1",
+      "BRK1",
+      "NCKAP1"
+    ],
+    "COMPLEX:ITGA4_ITGB7": [
+      "ITGA4",
+      "ITGB7"
+    ],
+    "COMPLEX:GABRA1_GABRB1_GABRG2": [
+      "GABRA1",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:PIEZO1_PIEZO2_TMC1_TMC2": [
+      "TMC1",
+      "TMC2",
+      "PIEZO2",
+      "PIEZO1"
+    ],
+    "COMPLEX:BABAM2_BARD1_BRCA1_BRCA2_BRCC3_RAD51": [
+      "BRCA1",
+      "BRCA2",
+      "BABAM2",
+      "BRCC3",
+      "BARD1",
+      "RAD51"
+    ],
+    "COMPLEX:CPSF1_CPSF2_CPSF3_CPSF4_FIP1L1": [
+      "FIP1L1",
+      "CPSF1",
+      "CPSF2",
+      "CPSF3",
+      "CPSF4"
+    ],
+    "COMPLEX:HPS3_HPS5_HPS6": [
+      "HPS3",
+      "HPS5",
+      "HPS6"
+    ],
+    "COMPLEX:CABIN1_HIRA_UBN1": [
+      "UBN1",
+      "CABIN1",
+      "HIRA"
+    ],
+    "COMPLEX:POLD1_POLD2_POLD3_POLD4": [
+      "POLD4",
+      "POLD3",
+      "POLD1",
+      "POLD2"
+    ],
+    "COMPLEX:CUL1_FBXW2_SKP1": [
+      "SKP1",
+      "FBXW2",
+      "CUL1"
+    ],
+    "COMPLEX:EEF1B2_EEF1D_EEF1G": [
+      "EEF1B2",
+      "EEF1D",
+      "EEF1G"
+    ],
+    "COMPLEX:ITGAV_ITGB8": [
+      "ITGAV",
+      "ITGB8"
+    ],
+    "COMPLEX:EZH2_SUZ12": [
+      "SUZ12",
+      "EZH2"
+    ],
+    "COMPLEX:BAZ1B_SMARCA5": [
+      "SMARCA5",
+      "BAZ1B"
+    ],
+    "COMPLEX:DGCR8_DROSHA": [
+      "DROSHA",
+      "DGCR8"
+    ],
+    "COMPLEX:DCAF1_DDB1_UBR5": [
+      "UBR5",
+      "DDB1",
+      "DCAF1"
+    ],
+    "COMPLEX:IRF9_STAT1_STAT2": [
+      "STAT1",
+      "STAT2",
+      "IRF9"
+    ],
+    "COMPLEX:S100A8_S100A9": [
+      "S100A8",
+      "S100A9"
+    ],
+    "COMPLEX:RRAGA_RRAGC": [
+      "RRAGA",
+      "RRAGC"
+    ],
+    "COMPLEX:LIG4_XRCC4": [
+      "XRCC4",
+      "LIG4"
+    ],
+    "COMPLEX:CDC73_CTR9_LEO1_PAF1_RTF1_SKIC8": [
+      "CDC73",
+      "CTR9",
+      "PAF1",
+      "RTF1",
+      "SKIC8",
+      "LEO1"
+    ],
+    "COMPLEX:ILK_LIMS1_LIMS2_LIMS3_LIMS4_PARVA": [
+      "PARVA",
+      "LIMS2",
+      "LIMS3",
+      "LIMS4",
+      "ILK",
+      "LIMS1"
+    ],
+    "COMPLEX:RALGAPA1_RALGAPB": [
+      "RALGAPA1",
+      "RALGAPB"
+    ],
+    "COMPLEX:INTS1_INTS10_INTS11_INTS12_INTS13_INTS14_INTS2_INTS3_INTS4_INTS5_INTS6_INTS7_INTS8_INTS9": [
+      "INTS6",
+      "INTS13",
+      "INTS7",
+      "INTS1",
+      "INTS4",
+      "INTS12",
+      "INTS14",
+      "INTS10",
+      "INTS9",
+      "INTS8",
+      "INTS11",
+      "INTS3",
+      "INTS2",
+      "INTS5"
+    ],
+    "COMPLEX:KNTC1_ZW10_ZWILCH_ZWINT": [
+      "ZW10",
+      "ZWINT",
+      "KNTC1",
+      "ZWILCH"
+    ],
+    "COMPLEX:HPS1_HPS4": [
+      "HPS4",
+      "HPS1"
+    ],
+    "COMPLEX:CASC3_EIF4A3_MAGOH_RBM8A": [
+      "CASC3",
+      "EIF4A3",
+      "MAGOH",
+      "RBM8A"
+    ],
+    "COMPLEX:UPF1_UPF2_UPF3B": [
+      "UPF2",
+      "UPF3B",
+      "UPF1"
+    ],
+    "COMPLEX:RCOR1_REST": [
+      "RCOR1",
+      "REST"
+    ],
+    "COMPLEX:ERLIN1_ERLIN2": [
+      "ERLIN2",
+      "ERLIN1"
+    ],
+    "COMPLEX:GTF2F1_GTF2F2": [
+      "GTF2F1",
+      "GTF2F2"
+    ],
+    "COMPLEX:LAMA4_LAMB1_LAMC1": [
+      "LAMA4",
+      "LAMB1",
+      "LAMC1"
+    ],
+    "COMPLEX:CBFB_RUNX1": [
+      "RUNX1",
+      "CBFB"
+    ],
+    "COMPLEX:ITGAM_ITGB2": [
+      "ITGAM",
+      "ITGB2"
+    ],
+    "COMPLEX:NOL9_PELP1_SENP3_TEX10_WDR18": [
+      "SENP3",
+      "WDR18",
+      "TEX10",
+      "NOL9",
+      "PELP1"
+    ],
+    "COMPLEX:RALGAPA2_RALGAPB": [
+      "RALGAPA2",
+      "RALGAPB"
+    ],
+    "COMPLEX:U2AF1_U2AF2": [
+      "U2AF1",
+      "U2AF2"
+    ],
+    "COMPLEX:C2_C4A_C4B": [
+      "C2",
+      "C4A",
+      "C4B"
+    ],
+    "COMPLEX:CASP1_NLRP1_PYCARD": [
+      "NLRP1",
+      "CASP1",
+      "PYCARD"
+    ],
+    "COMPLEX:DLD_DLST_OGDH_OGDHL": [
+      "OGDHL",
+      "DLD",
+      "DLST",
+      "OGDH"
+    ],
+    "COMPLEX:EXOC1_EXOC2_EXOC3_EXOC4_EXOC5_EXOC6B_EXOC7_EXOC8": [
+      "EXOC5",
+      "EXOC6B",
+      "EXOC7",
+      "EXOC8",
+      "EXOC2",
+      "EXOC3",
+      "EXOC1",
+      "EXOC4"
+    ],
+    "COMPLEX:LAMTOR1_LAMTOR2_LAMTOR3_LAMTOR4_LAMTOR5": [
+      "LAMTOR3",
+      "LAMTOR5",
+      "LAMTOR1",
+      "LAMTOR2",
+      "LAMTOR4"
+    ],
+    "COMPLEX:GTF2E1_GTF2E2": [
+      "GTF2E1",
+      "GTF2E2"
+    ],
+    "COMPLEX:ERCC1_ERCC4": [
+      "ERCC1",
+      "ERCC4"
+    ],
+    "COMPLEX:TOMM20_TOMM22_TOMM40_TOMM5_TOMM6_TOMM7_TOMM70": [
+      "TOMM70",
+      "TOMM40",
+      "TOMM22",
+      "TOMM20",
+      "TOMM7",
+      "TOMM5",
+      "TOMM6"
+    ],
+    "COMPLEX:ITGAX_ITGB2": [
+      "ITGAX",
+      "ITGB2"
+    ],
+    "COMPLEX:ITGA7_ITGB1": [
+      "ITGA7",
+      "ITGB1"
+    ],
+    "COMPLEX:GABRA6_GABRB3_GABRD": [
+      "GABRA6",
+      "GABRB3",
+      "GABRD"
+    ],
+    "COMPLEX:ADD1_ADD2_EPB41_GYPC_SLC2A1_SLC4A1_STOM": [
+      "SLC2A1",
+      "SLC4A1",
+      "ADD1",
+      "ADD2",
+      "EPB41",
+      "STOM",
+      "GYPC"
+    ],
+    "COMPLEX:SKA1_SKA2_SKA3": [
+      "SKA3",
+      "SKA2",
+      "SKA1"
+    ],
+    "COMPLEX:CHD7_NLK_SETDB1": [
+      "SETDB1",
+      "CHD7",
+      "NLK"
+    ],
+    "COMPLEX:MED1_MED10_MED11_MED14_MED15_MED16_MED17_MED18_MED19_MED20_MED21_MED22_MED23_MED24_MED25_MED26_MED27_MED28_MED29_MED30_MED31_MED4_MED6_MED7_MED8_MED9": [
+      "MED21",
+      "MED22",
+      "MED15",
+      "MED20",
+      "MED16",
+      "MED4",
+      "MED6",
+      "MED8",
+      "MED24",
+      "MED30",
+      "MED29",
+      "MED14",
+      "MED23",
+      "MED17",
+      "MED26",
+      "MED27",
+      "MED7",
+      "MED31",
+      "MED28",
+      "MED9",
+      "MED18",
+      "MED10",
+      "MED25",
+      "MED19",
+      "MED11",
+      "MED1"
+    ],
+    "COMPLEX:FAU_RPS10_RPS11_RPS12_RPS13_RPS14_RPS15_RPS15A_RPS16_RPS17_RPS18_RPS19_RPS2_RPS20_RPS21_RPS23_RPS24_RPS25_RPS26_RPS27_RPS27A_RPS27L_RPS28_RPS29_RPS3_RPS3A_RPS4X_RPS4Y1_RPS4Y2_RPS5_RPS6_RPS7_RPS8_RPS9_RPSA": [
+      "RPS10",
+      "RPS11",
+      "RPS12",
+      "RPS13",
+      "RPS14",
+      "RPS15",
+      "RPS15A",
+      "RPS16",
+      "RPS17",
+      "RPS18",
+      "RPS19",
+      "RPS2",
+      "RPS20",
+      "RPS21",
+      "RPS23",
+      "RPS24",
+      "RPS25",
+      "RPS26",
+      "RPS27",
+      "RPS27A",
+      "RPS28",
+      "RPS29",
+      "RPS3",
+      "RPS3A",
+      "RPS4X",
+      "RPS4Y1",
+      "RPS5",
+      "RPS6",
+      "RPS7",
+      "RPS8",
+      "RPS9",
+      "RPS27L",
+      "RPS4Y2",
+      "FAU",
+      "RPSA"
+    ],
+    "COMPLEX:CASP2_CRADD_PIDD1": [
+      "CASP2",
+      "PIDD1",
+      "CRADD"
+    ],
+    "COMPLEX:MTX1_MTX2_SAMM50": [
+      "SAMM50",
+      "MTX1",
+      "MTX2"
+    ],
+    "COMPLEX:EIF4E2_GIGYF1": [
+      "EIF4E2",
+      "GIGYF1"
+    ],
+    "COMPLEX:E2F1_HDAC1_SMAD7": [
+      "E2F1",
+      "HDAC1",
+      "SMAD7"
+    ],
+    "COMPLEX:GABRA3_GABRB1_GABRG2": [
+      "GABRA3",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:GABRA4_GABRB3_GABRD": [
+      "GABRA4",
+      "GABRB3",
+      "GABRD"
+    ],
+    "COMPLEX:LAMA5_LAMB1_LAMC1": [
+      "LAMA5",
+      "LAMB1",
+      "LAMC1"
+    ],
+    "COMPLEX:MCM2_MCM3_MCM4_MCM5_MCM6_MCM7": [
+      "MCM2",
+      "MCM3",
+      "MCM4",
+      "MCM5",
+      "MCM6",
+      "MCM7"
+    ],
+    "COMPLEX:GABRA4_GABRB2_GABRD": [
+      "GABRA4",
+      "GABRB2",
+      "GABRD"
+    ],
+    "COMPLEX:GABRA6_GABRB1_GABRG2": [
+      "GABRA6",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:PIAS3_SMAD3": [
+      "PIAS3",
+      "SMAD3"
+    ],
+    "COMPLEX:AHR_ARNT": [
+      "AHR",
+      "ARNT"
+    ],
+    "COMPLEX:CGA_TSHB": [
+      "TSHB",
+      "CGA"
+    ],
+    "COMPLEX:SEC13_SEC16A_SEC23A_SEC23B_SEC24A_SEC24B_SEC24C_SEC24D_SEC31A_SEC31B": [
+      "SEC13",
+      "SEC23A",
+      "SEC23B",
+      "SEC24A",
+      "SEC24B",
+      "SEC24C",
+      "SEC24D",
+      "SEC31A",
+      "SEC31B",
+      "SEC16A"
+    ],
+    "COMPLEX:HBA1_HBB_HP": [
+      "HBA1",
+      "HBB",
+      "HP"
+    ],
+    "COMPLEX:CCNE1_CDK3": [
+      "CCNE1",
+      "CDK3"
+    ],
+    "COMPLEX:GABRA4_GABRB1_GABRG2": [
+      "GABRA4",
+      "GABRB1",
+      "GABRG2"
+    ],
+    "COMPLEX:EXOC1_EXOC2_EXOC3_EXOC4_EXOC5_EXOC6_EXOC7_EXOC8": [
+      "EXOC5",
+      "EXOC6",
+      "EXOC7",
+      "EXOC8",
+      "EXOC2",
+      "EXOC3",
+      "EXOC1",
+      "EXOC4"
+    ],
+    "COMPLEX:BLOC1S1_BLOC1S2_BLOC1S3_BLOC1S4_BLOC1S5_BLOC1S6_DTNBP1_SNAPIN": [
+      "SNAPIN",
+      "DTNBP1",
+      "BLOC1S5",
+      "BLOC1S3",
+      "BLOC1S2",
+      "BLOC1S4",
+      "BLOC1S1",
+      "BLOC1S6"
+    ],
+    "COMPLEX:F2_THBD": [
+      "THBD",
+      "F2"
+    ],
+    "COMPLEX:EP300_SMAD2_STAT3": [
+      "STAT3",
+      "EP300",
+      "SMAD2"
+    ],
+    "COMPLEX:GABRA6_GABRB2_GABRD": [
+      "GABRA6",
+      "GABRB2",
+      "GABRD"
+    ],
+    "COMPLEX:NFIX_PRKCQ": [
+      "NFIX",
+      "PRKCQ"
+    ],
+    "COMPLEX:JAK1_STAT1_STAT3": [
+      "STAT1",
+      "STAT3",
+      "JAK1"
+    ],
+    "COMPLEX:CARM1_MAPK12": [
+      "CARM1",
+      "MAPK12"
+    ],
+    "COMPLEX:SF3A1_SF3A2_SF3A3": [
+      "SF3A1",
+      "SF3A2",
+      "SF3A3"
+    ],
+    "COMPLEX:IL31RA_OSMR": [
+      "IL31RA",
+      "OSMR"
+    ],
+    "COMPLEX:IL11RA_IL6ST": [
+      "IL11RA",
+      "IL6ST"
+    ],
+    "COMPLEX:IL6ST_LIFR": [
+      "IL6ST",
+      "LIFR"
+    ],
+    "COMPLEX:IL6ST_OSMR": [
+      "IL6ST",
+      "OSMR"
+    ],
+    "COMPLEX:ACVR1_ACVR2B": [
+      "ACVR1",
+      "ACVR2B"
+    ],
+    "COMPLEX:ACVRL1_BMPR2": [
+      "BMPR2",
+      "ACVRL1"
+    ],
+    "COMPLEX:BMPR1A_BMPR2": [
+      "BMPR1A",
+      "BMPR2"
+    ],
+    "COMPLEX:BMPR1B_BMPR2": [
+      "BMPR1B",
+      "BMPR2"
+    ],
+    "COMPLEX:ACVR1B_ACVR2B": [
+      "ACVR1B",
+      "ACVR2B"
+    ],
+    "COMPLEX:AMHR2_BMPR1A": [
+      "BMPR1A",
+      "AMHR2"
+    ],
+    "COMPLEX:ACVR1C_ACVR2B": [
+      "ACVR2B",
+      "ACVR1C"
+    ],
+    "COMPLEX:ACVR2B_BMPR1A": [
+      "BMPR1A",
+      "ACVR2B"
+    ],
+    "COMPLEX:ACVR2B_BMPR1B": [
+      "BMPR1B",
+      "ACVR2B"
+    ],
+    "COMPLEX:ACVR2B_TGFBR1": [
+      "TGFBR1",
+      "ACVR2B"
+    ],
+    "COMPLEX:ACVR1_ACVR2A": [
+      "ACVR1",
+      "ACVR2A"
+    ],
+    "COMPLEX:ACVR1B_ACVR2A": [
+      "ACVR1B",
+      "ACVR2A"
+    ],
+    "COMPLEX:ACVR1C_ACVR2A": [
+      "ACVR2A",
+      "ACVR1C"
+    ],
+    "COMPLEX:ACVR2A_ACVRL1": [
+      "ACVR2A",
+      "ACVRL1"
+    ],
+    "COMPLEX:ACVR2A_BMPR1A": [
+      "BMPR1A",
+      "ACVR2A"
+    ],
+    "COMPLEX:ACVR2A_BMPR1B": [
+      "BMPR1B",
+      "ACVR2A"
+    ],
+    "COMPLEX:ACVR1_AMHR2": [
+      "ACVR1",
+      "AMHR2"
+    ],
+    "COMPLEX:AMHR2_BMPR1B": [
+      "BMPR1B",
+      "AMHR2"
+    ],
+    "COMPLEX:EGFR_ERBB2": [
+      "EGFR",
+      "ERBB2"
+    ],
+    "COMPLEX:IL12RB1_IL23R": [
+      "IL23R",
+      "IL12RB1"
+    ],
+    "COMPLEX:IL12RB1_IL12RB2": [
+      "IL12RB1",
+      "IL12RB2"
+    ]
+  },
+  "transcription_complexes": 25,
+  "signaling_complexes": 577,
+  "complex_target_edges": 16850,
+  "complex_target_caveat": "CollecTRI AP1/NFkB family expansions share target evidence; these are not independent dimer-specific experiments.",
+  "signaling_rows": 86189,
+  "signaling_exclusions": {
+    "undirected_or_direction_conflict": 14939,
+    "unknown_or_conflicting_sign": 1337,
+    "unmapped_identity": 405,
+    "sign_conflict_after_gene_mapping": 0
+  },
+  "edges": {
+    "curated_signed": 30769,
+    "curated_unsigned": 55720,
+    "ag_proximal": 156423,
+    "ag_distal": 182473,
+    "signaling_signed": 69102,
+    "complex_dependency": 2258
+  },
+  "coverage_stages": {
+    "repaired_regulation_only": {
+      "fit": 99,
+      "tune": 5,
+      "hold": 9
+    },
+    "plus_named_complex_dependencies": {
+      "fit": 99,
+      "tune": 5,
+      "hold": 9
+    },
+    "plus_signaling_up_to_1_steps": {
+      "fit": 298,
+      "tune": 19,
+      "hold": 40
+    },
+    "plus_signaling_up_to_2_steps": {
+      "fit": 417,
+      "tune": 24,
+      "hold": 49
+    },
+    "plus_signaling_up_to_3_steps": {
+      "fit": 462,
+      "tune": 25,
+      "hold": 59
+    }
+  },
+  "missing": {
+    "fit": {
+      "count": 1241,
+      "ag_context": 1176,
+      "corum_member": 537,
+      "symbols": [
+        "UBL5",
+        "MED9",
+        "LIN54",
+        "EIF1AX",
+        "NUP98",
+        "HEMK2",
+        "RPS20",
+        "RIOK2",
+        "POP7",
+        "MRPL2",
+        "TRA2B",
+        "CDAN1",
+        "TUBGCP2",
+        "TICRR",
+        "WDR36",
+        "CKAP5",
+        "LSG1",
+        "EIF4G1",
+        "PRPF40A",
+        "NOP16",
+        "PMPCA",
+        "HARS2",
+        "ERH",
+        "MRPS7",
+        "CPAP",
+        "MRPS28",
+        "SLC7A5",
+        "RPS27",
+        "SUPT6H",
+        "U2SURP",
+        "TIMCC",
+        "ZMAT2",
+        "RSL24D1",
+        "RPS13",
+        "SUGP1",
+        "PGD",
+        "BCAS2",
+        "SLC39A9",
+        "SERBP1",
+        "ABCB7",
+        "TFIP11",
+        "MAK16",
+        "TIMM23B",
+        "METAP2",
+        "ZCCHC9",
+        "RPL37",
+        "RSL1D1",
+        "NUF2",
+        "NIP7",
+        "ALG2",
+        "CSE1L",
+        "RPS24",
+        "THOC6",
+        "INTS8",
+        "DYNC1I2",
+        "MCM4",
+        "SRP72",
+        "MRPL55",
+        "AHCY",
+        "CRNKL1",
+        "NELFCD",
+        "SRSF11",
+        "PDCD11",
+        "NCBP2",
+        "BUD13",
+        "SNRPD3",
+        "SDE2",
+        "RPL34",
+        "RPS3",
+        "DNM1L",
+        "WDR33",
+        "DSN1",
+        "RPLP2",
+        "PPIE",
+        "UQCRQ",
+        "LSM5",
+        "RPS29",
+        "GARS1",
+        "SART1",
+        "RPS10",
+        "MRPS23",
+        "PRIM2",
+        "PRIM1",
+        "CWF19L2",
+        "MRPS9",
+        "TCERG1",
+        "UTP15",
+        "MCM2",
+        "PAXBP1",
+        "BDP1",
+        "NRDE2",
+        "GUCD1",
+        "SRPRB",
+        "RPL17",
+        "LSM6",
+        "RPS11",
+        "RPL21",
+        "PHAX",
+        "UQCC2",
+        "LSM2",
+        "ATP6V1A",
+        "PRPF6",
+        "STARD7",
+        "IARS2",
+        "MED7",
+        "NSRP1",
+        "RPP40",
+        "EIF2B2",
+        "INTS9",
+        "NOL11",
+        "PRPF4",
+        "DDX6",
+        "DDX47",
+        "MRPL10",
+        "CLP1",
+        "FBL",
+        "SMN2",
+        "DHODH",
+        "NACA",
+        "ICE1",
+        "NKAP",
+        "RBM14",
+        "EXOSC9",
+        "EIF2B5",
+        "LTV1",
+        "SDAD1",
+        "DDX55",
+        "RPL7",
+        "SARS2",
+        "ABCE1",
+        "MRPL16",
+        "MRPL39",
+        "POLR1B",
+        "MPHOSPH10",
+        "ALDOA",
+        "MED19",
+        "DHDDS",
+        "MED6",
+        "DIS3",
+        "RPL24",
+        "COPB2",
+        "COX11",
+        "POLD3",
+        "POLR2D",
+        "SRSF1",
+        "ARCN1",
+        "ZNF574",
+        "RARS1",
+        "EIF2S2",
+        "TARS1",
+        "THOC2",
+        "HNRNPC",
+        "RRP9",
+        "TBCB",
+        "MRPL53",
+        "COX15",
+        "DNAJC19",
+        "MED17",
+        "GAR1",
+        "PLRG1",
+        "RPL19",
+        "NOP2",
+        "DDX51",
+        "CCDC59",
+        "COG3",
+        "PELO",
+        "HAUS4",
+        "EXOSC7",
+        "RPL32",
+        "PRELID3B",
+        "RPL30",
+        "RCL1",
+        "MAT2A",
+        "LRPPRC",
+        "MRPL35",
+        "RPS17",
+        "RPL36",
+        "SF3B5",
+        "RBMX2",
+        "RNPS1",
+        "PDRG1",
+        "GINS3",
+        "XAB2",
+        "ETF1",
+        "RPL4",
+        "ORC1",
+        "TRMT112",
+        "INTS1",
+        "MRPS22",
+        "NMD3",
+        "GINS2",
+        "MOB4",
+        "UXT",
+        "MRPS2",
+        "MRPL33",
+        "MRPS10",
+        "PCID2",
+        "DDX10",
+        "AATF",
+        "UBAP1",
+        "TOP1",
+        "RPL23A",
+        "POLR2I",
+        "RPF2",
+        "RPS15A",
+        "SMC2",
+        "NLE1",
+        "DHX36",
+        "YTHDC1",
+        "MARS2",
+        "NUP85",
+        "DCUN1D5",
+        "NDUFB8",
+        "DHX16",
+        "LETM1",
+        "URB2",
+        "MMS22L",
+        "BOP1",
+        "DDX56",
+        "NOL8",
+        "SMU1",
+        "TUT1",
+        "DNAJA3",
+        "SNRNP25",
+        "TMX2",
+        "EIF5",
+        "MRPL24",
+        "PHB1",
+        "INTS5",
+        "SBNO1",
+        "HYPK",
+        "MRPL14",
+        "CIAPIN1",
+        "MED22",
+        "DICER1",
+        "CHMP2A",
+        "COX7C",
+        "TIMM13",
+        "PSMG3",
+        "RRS1",
+        "RPUSD4",
+        "AKIRIN2",
+        "MRPL22",
+        "EEF2",
+        "LARS1",
+        "EXOSC4",
+        "POLR3E",
+        "NOC3L",
+        "GPN3",
+        "TPX2",
+        "NUP62",
+        "SNAPC5",
+        "AAMP",
+        "CHMP3",
+        "NUDT21",
+        "MCM6",
+        "MRPL27",
+        "PTBP1",
+        "THOC1",
+        "FAM32A",
+        "NUP107",
+        "WDR55",
+        "CMTR1",
+        "SYF2",
+        "SRRT",
+        "SNRPF",
+        "WDR74",
+        "RPL26",
+        "DKC1",
+        "PPAN",
+        "DDX24",
+        "COPZ1",
+        "WDR46",
+        "CCDC174",
+        "MED30",
+        "GOLT1B",
+        "MYBBP1A",
+        "RPL27A",
+        "ZMAT5",
+        "UTP20",
+        "SUPV3L1",
+        "MEX3A",
+        "LUC7L3",
+        "TMA16",
+        "DDX18",
+        "EIF3CL",
+        "NAA20",
+        "RBM4",
+        "SRSF10",
+        "NPLOC4",
+        "INTS2",
+        "PGAM1",
+        "POLR2L",
+        "DDX27",
+        "PNN",
+        "RPLP1",
+        "RPL6",
+        "RNASEH2C",
+        "POLR1G",
+        "MED11",
+        "SS18L2",
+        "IPO9",
+        "RPL36A",
+        "PPRC1",
+        "EXOSC6",
+        "GNL2",
+        "ABCF1",
+        "NDUFB10",
+        "AQR",
+        "RPS9",
+        "TMSB10",
+        "ESF1",
+        "TNPO3",
+        "NUP160",
+        "ABT1",
+        "RPS4X",
+        "RPL23",
+        "CINP",
+        "RPL15",
+        "LSM3",
+        "RPL39",
+        "NDUFAB1",
+        "RMI1",
+        "SRRM2",
+        "NDUFA2",
+        "SETDB1",
+        "RPL37A",
+        "ELP3",
+        "INTS3",
+        "EIF6",
+        "SNRPA1",
+        "ATP6V1B2",
+        "GINS4",
+        "VARS1",
+        "USPL1",
+        "MARS1",
+        "SF3B4",
+        "IMPDH2",
+        "MED28",
+        "EIF2S3",
+        "STRAP",
+        "SMC1A",
+        "RPP38",
+        "DHX15",
+        "THOC3",
+        "RBM25",
+        "RPS12",
+        "SNRNP35",
+        "RPS18",
+        "UFM1",
+        "KIF20A",
+        "EIF2B4",
+        "UTP23",
+        "ARMC7",
+        "EXOSC3",
+        "ACTR6",
+        "LSM10",
+        "MICOS10",
+        "MRPS34",
+        "RMP64",
+        "IMP4",
+        "MRPS21",
+        "GTF2A1",
+        "ZNF207",
+        "MCM3",
+        "TEFM",
+        "MRPL36",
+        "RNF113A",
+        "RINT1",
+        "RPSA",
+        "POLR1H",
+        "WDR75",
+        "COPB1",
+        "DENR",
+        "RPS3A",
+        "PNPT1",
+        "EFTUD2",
+        "ZC3H18",
+        "RPS16",
+        "METTL14",
+        "RRM1",
+        "PPIL4",
+        "GEMIN5",
+        "MIOS",
+        "ARL2",
+        "AHCTF1",
+        "CPSF1",
+        "PSMG4",
+        "CBLL1",
+        "PNO1",
+        "MTBP",
+        "PNISR",
+        "MRPL19",
+        "RBMX",
+        "POLA2",
+        "POLD1",
+        "ZFC3H1",
+        "GINS1",
+        "RAE1",
+        "ROMO1",
+        "PPIH",
+        "SNRPB",
+        "UTP18",
+        "UPF2",
+        "SPC24",
+        "MCMBP",
+        "RPL18A",
+        "HMGCS1",
+        "RPL27",
+        "SRSF7",
+        "TXNL4A",
+        "PCBP1",
+        "NOC4L",
+        "FARSB",
+        "DOHH",
+        "PABPN1",
+        "GTF3C3",
+        "RRP12",
+        "ISG20L2",
+        "REXO2",
+        "POP1",
+        "SNRNP70",
+        "NELFE",
+        "RPL14",
+        "MRPL17",
+        "MRPL41",
+        "RAD51C",
+        "LAS1L",
+        "GTPBP4",
+        "DTYMK",
+        "CAPZB",
+        "SUPT4H1",
+        "NAA25",
+        "PFDN2",
+        "NUDCD3",
+        "CHCHD4",
+        "SNAPC2",
+        "THOC5",
+        "GRSF1",
+        "PRRC2A",
+        "CHMP1A",
+        "RABGGTA",
+        "CPSF6",
+        "WDR24",
+        "NOP58",
+        "RPP30",
+        "SYMPK",
+        "SKA3",
+        "ATP1A1",
+        "CLNS1A",
+        "GSPT1",
+        "LSM11",
+        "NUFIP1",
+        "DNAJC17",
+        "MRPL37",
+        "NOB1",
+        "HBS1L",
+        "MRPL13",
+        "SLC7A6OS",
+        "PELP1",
+        "RPL12",
+        "NUP133",
+        "POLR1F",
+        "EPRS1",
+        "KARS1",
+        "PES1",
+        "SAP130",
+        "NUP88",
+        "TIMM44",
+        "DDX59",
+        "MED4",
+        "UQCRFS1",
+        "PDCD7",
+        "COX17",
+        "NOP14",
+        "NFS1",
+        "NCKAP1",
+        "NOPCHAP1",
+        "INTS7",
+        "ILF2",
+        "UPF1",
+        "EXOSC5",
+        "RPS15",
+        "NOM1",
+        "TRPM7",
+        "DARS1",
+        "METTL16",
+        "UTP6",
+        "MED29",
+        "FARSA",
+        "GPN1",
+        "NOL12",
+        "RBM48",
+        "SRSF3",
+        "RNPC3",
+        "DUT",
+        "CENATAC",
+        "MAU2",
+        "URI1",
+        "CTNNBL1",
+        "VPS28",
+        "PDAP1",
+        "VPS35",
+        "POP5",
+        "XRN2",
+        "AARS1",
+        "IARS1",
+        "RPL7L1",
+        "GPN2",
+        "IPO13",
+        "UQCRC2",
+        "BUD31",
+        "SNRPC",
+        "RPS2",
+        "ZNF687",
+        "CDIPT",
+        "CFL1",
+        "SRSF6",
+        "VPS41",
+        "DCAF6",
+        "EXOSC1",
+        "BANF1",
+        "UQCRH",
+        "ZNF492",
+        "KIF23",
+        "MRPL28",
+        "H2BC3",
+        "POLR3H",
+        "CYP4F11",
+        "FDXR",
+        "ARFRP1",
+        "DDX19A",
+        "METAP1",
+        "ATL2",
+        "SRP14",
+        "DNAJC11",
+        "ISY1",
+        "TBCC",
+        "ADAT2",
+        "EXOC3",
+        "CEP97",
+        "NOL10",
+        "SCD",
+        "H2BC15",
+        "ZNF559",
+        "NOL9",
+        "IFITM2",
+        "SLC1A5",
+        "DDX42",
+        "ANKS6",
+        "RPS8",
+        "ZFP69B",
+        "GOLGA6L1",
+        "PDCD6",
+        "LURAP1",
+        "SKA1",
+        "RPAIN",
+        "ZNF253",
+        "ELP6",
+        "NDUFAF7",
+        "EDC4",
+        "CSH2",
+        "COX6C",
+        "H2AC4",
+        "TUBA3D",
+        "PRODH",
+        "CENPT",
+        "SNRPD2",
+        "COG6",
+        "H2BC13",
+        "MMGT1",
+        "MOCS3",
+        "MRPL1",
+        "ATP6V0D1",
+        "MRPL34",
+        "NDUFAF3",
+        "NUP155",
+        "MRPS5",
+        "POLG2",
+        "DPAGT1",
+        "TFRC",
+        "IPO11",
+        "DDN",
+        "RPL28",
+        "MMS19",
+        "UQCRC1",
+        "OR4F4",
+        "RGP1",
+        "RBMXL1",
+        "C19orf25",
+        "ERVW-1",
+        "CD8B",
+        "OLFML3",
+        "COG4",
+        "POLR3A",
+        "TRIM49C",
+        "CADM4",
+        "WDR54",
+        "GLMN",
+        "RPL3",
+        "IPO7",
+        "MED27",
+        "MVK",
+        "EXOC2",
+        "ADSL",
+        "NAA38",
+        "ESPL1",
+        "ACTR1B",
+        "STX18",
+        "NCAPD2",
+        "ATP6V1E1",
+        "KIF18A",
+        "KLC2",
+        "TIMM8A",
+        "C17orf58",
+        "POTEI",
+        "KRT10",
+        "OR4N2",
+        "VPS25",
+        "GCOM1",
+        "DPH3",
+        "ABHD17A",
+        "LRRC37A3",
+        "SEC16A",
+        "MRPS6",
+        "OR2T29",
+        "TOP3A",
+        "HAUS1",
+        "SMC5",
+        "UPF3A",
+        "TRAPPC4",
+        "ACOT12",
+        "PPP1R15B",
+        "MRPL44",
+        "UBR4",
+        "DBF4",
+        "NPB",
+        "DRG1",
+        "COASY",
+        "SDHD",
+        "RPL41",
+        "ZNF468",
+        "C19orf53",
+        "VBP1",
+        "SASS6",
+        "SNX15",
+        "WDR18",
+        "KCMF1",
+        "SEPHS2",
+        "PPA1",
+        "TUBGCP6",
+        "NUBP2",
+        "TRAPPC11",
+        "CHMP5",
+        "YJEFN3",
+        "TBC1D3",
+        "KATNB1",
+        "RNF103",
+        "ABCB10",
+        "PLA2G10",
+        "TRAPPC3",
+        "PRC1",
+        "SMNDC1",
+        "ELAC2",
+        "PPIA",
+        "ELOVL1",
+        "GET1",
+        "CMPK1",
+        "TREML2",
+        "DMRTA2",
+        "SPRTN",
+        "CEP85",
+        "NDUFA11",
+        "TTI2",
+        "TSPYL5",
+        "SGPP1",
+        "MRPL21",
+        "PDCD6IP",
+        "CNN2",
+        "LCE1E",
+        "ATP6V1D",
+        "XRN1",
+        "TOR2A",
+        "TXNL4B",
+        "CYC1",
+        "ZNF676",
+        "OSBP",
+        "RPL29",
+        "PSTK",
+        "WDR77",
+        "EIF1",
+        "SDHAF2",
+        "CWC25",
+        "F8A1",
+        "PSMG1",
+        "ACIN1",
+        "CHORDC1",
+        "MRPS25",
+        "WTAP",
+        "DCTN3",
+        "SYS1",
+        "UXS1",
+        "ZNF658",
+        "TOP2A",
+        "DCTN2",
+        "CCDC78",
+        "CTU2",
+        "VMA22",
+        "LYRM4",
+        "POLR2K",
+        "TUBE1",
+        "DNAAF10",
+        "MIS18A",
+        "ISCA2",
+        "ARF4",
+        "LENG8",
+        "OR2T5",
+        "NDC1",
+        "UNC50",
+        "HTATSF1",
+        "NSUN4",
+        "WDR83OS",
+        "TRAPPC5",
+        "PIGH",
+        "KDM8",
+        "ELL",
+        "PPIL2",
+        "CENPI",
+        "NXF1",
+        "NISCH",
+        "PGS1",
+        "RPE",
+        "NAF1",
+        "TMEM258",
+        "SLC4A5",
+        "TUBG1",
+        "EXOC5",
+        "NMT1",
+        "H2BC21",
+        "SNF8",
+        "ANKRD49",
+        "NBPF15",
+        "HMGCR",
+        "XRCC2",
+        "DNAJA1",
+        "CBLN1",
+        "YKT6",
+        "DPH1",
+        "PTCD3",
+        "COPE",
+        "WDR4",
+        "NAGLU",
+        "EIF4B",
+        "YARS2",
+        "KLHL11",
+        "SLC39A10",
+        "CARS1",
+        "ORC4",
+        "H2AC20",
+        "AURKAIP1",
+        "ZNF674",
+        "AIRIM",
+        "MRTO4",
+        "SLC39A7",
+        "SENP6",
+        "ATP6AP2",
+        "EMC7",
+        "RPUSD3",
+        "MRPS12",
+        "BET1",
+        "METTL1",
+        "ARL4D",
+        "CPSF2",
+        "NDUFB6",
+        "EMC3",
+        "PLEKHN1",
+        "TVP23C",
+        "CCDC144A",
+        "ACTR10",
+        "SPDL1",
+        "WDR25",
+        "EARS2",
+        "KIF18B",
+        "SMC6",
+        "H2BC4",
+        "KXD1",
+        "GSDMA",
+        "RGPD6",
+        "MRPL45",
+        "CHTF8",
+        "ANAPC15",
+        "C1QTNF4",
+        "MRPS16",
+        "H2AC8",
+        "KIF4A",
+        "SCNM1",
+        "CRLS1",
+        "LST1",
+        "H3C13",
+        "MYO1H",
+        "TRNT1",
+        "TUBGCP4",
+        "TWF1",
+        "GLRX5",
+        "COA5",
+        "NAPG",
+        "TRIAP1",
+        "H2AC18",
+        "FXN",
+        "HNRNPR",
+        "MCM7",
+        "COQ4",
+        "NHP2",
+        "PRPF38A",
+        "YARS1",
+        "CFDP1",
+        "DNLZ",
+        "NDUFS3",
+        "NPEPPS",
+        "REV3L",
+        "COG8",
+        "LSM12",
+        "NAPA",
+        "HOXC10",
+        "CAP1",
+        "GET3",
+        "AFG2B",
+        "ATP6V1F",
+        "NOP9",
+        "NR2C2AP",
+        "OR2A1",
+        "PNKP",
+        "AARS2",
+        "TSFM",
+        "C9orf78",
+        "CDCA8",
+        "ALG14",
+        "RAB4A",
+        "PWP1",
+        "CHLSN",
+        "WDR7",
+        "DDX11",
+        "PAK1IP1",
+        "ARGFX",
+        "HAUS7",
+        "RPL7A",
+        "SAP30BP",
+        "PEF1",
+        "NDUFB3",
+        "TIMM22",
+        "RPL26L1",
+        "IMP3",
+        "NOMO3",
+        "SDHA",
+        "TLCD1",
+        "VPS37A",
+        "NBEAL1",
+        "TGS1",
+        "KRTAP4-2",
+        "CCDC144NL",
+        "KRT17",
+        "TPRKB",
+        "MIS18BP1",
+        "KRTAP4-7",
+        "CPAMD8",
+        "NHLRC2",
+        "GNPNAT1",
+        "WBP1",
+        "RAD51D",
+        "ZW10",
+        "CIAO1",
+        "CHTOP",
+        "PRKRIP1",
+        "GPR61",
+        "HJURP",
+        "RTEL1",
+        "SIGLEC14",
+        "RNF14",
+        "DPM2",
+        "OR1E2",
+        "C16orf86",
+        "DPPA2",
+        "TIGD1",
+        "PPWD1",
+        "DHPS",
+        "TFB2M",
+        "PTPN23",
+        "HSD17B10",
+        "OR1D2",
+        "TUBA1B",
+        "STRIP1",
+        "FAM133B",
+        "WBP1L",
+        "SMAGP",
+        "TKT",
+        "NCAPD3",
+        "MRPS18B",
+        "LCN10",
+        "CHCHD1",
+        "OR4K1",
+        "EMC1",
+        "SMG6",
+        "USP19",
+        "NSF",
+        "BTF3L4",
+        "GTF3C5",
+        "TUBGCP3",
+        "CENPN",
+        "PAFAH1B1",
+        "ZNF133",
+        "ZNHIT3",
+        "MRPS31",
+        "COX10",
+        "VPS13D",
+        "WDR26",
+        "DCTN5",
+        "HAMP",
+        "TEN1",
+        "NUP43",
+        "POU5F1B",
+        "HLA-C",
+        "HYOU1",
+        "NDUFS5",
+        "COPA",
+        "NSL1",
+        "FIP1L1",
+        "BBLN",
+        "FAM229A",
+        "ZNF284",
+        "HS6ST1",
+        "NOC2L",
+        "TPT1",
+        "MRPL15",
+        "SBDS",
+        "MOG",
+        "SLX9",
+        "GLRX3",
+        "GEMIN8",
+        "CA5A",
+        "ATP6V1G1",
+        "ANKLE2",
+        "ABCG1",
+        "C12orf60",
+        "SLC35B1",
+        "RAB18",
+        "RFT1",
+        "ZNF830",
+        "MASTL",
+        "TONSL",
+        "GTF3C4",
+        "GEMIN4",
+        "KRT8",
+        "GIT2",
+        "ANLN",
+        "NUS1",
+        "CS",
+        "MIS12",
+        "NUP35",
+        "DNAJC9",
+        "XPO5",
+        "YJU2B",
+        "NPM3",
+        "SLC25A3",
+        "DPY19L2",
+        "SPDYE2",
+        "KTI12",
+        "TTC1",
+        "NOP56",
+        "RTTN",
+        "GJA3",
+        "PPP1R12A",
+        "WDR1",
+        "TSSK3",
+        "EMC4",
+        "OSGEP",
+        "SSX4",
+        "CYS1",
+        "TMEM127",
+        "CAMLG",
+        "FNBP4",
+        "METTL23",
+        "LRR1",
+        "CCNL1",
+        "ATP2A2",
+        "MIPEP",
+        "VPS51",
+        "HAUS3",
+        "DHX8",
+        "VEZT",
+        "TARS2",
+        "H2BC14",
+        "CHTF18",
+        "ESPN",
+        "AASDHPPT",
+        "CHMP7",
+        "GOSR2",
+        "PEX1",
+        "DDX19B",
+        "PFDN1",
+        "TUBA1C",
+        "PSMG2",
+        "PYROXD1",
+        "PC",
+        "KIAA1143",
+        "KIF11",
+        "NEMF",
+        "NBPF3",
+        "CACNB3",
+        "FOLR3",
+        "PDCD5",
+        "VPS33A",
+        "CTPS1",
+        "MANF",
+        "PSAT1",
+        "ARMC6",
+        "NBPF12",
+        "TBC1D28",
+        "CYP2A13",
+        "YPEL1",
+        "HAPLN2",
+        "GEMIN6",
+        "ORC6",
+        "RRP15",
+        "MFN2",
+        "SMUG1",
+        "PFDN5",
+        "RPAP3",
+        "GTF3C2",
+        "SLC35G6",
+        "RRM2",
+        "MSRB1",
+        "TIMM10",
+        "ZRSR2",
+        "PPP1R10",
+        "SLC25A10",
+        "OTOP1",
+        "C6orf15",
+        "LCE1C",
+        "ALG11",
+        "PFDN4",
+        "ZWINT",
+        "VPS37C",
+        "SNUPN",
+        "ERAL1",
+        "RBM10",
+        "SLC16A5",
+        "TBCA",
+        "RABGGTB",
+        "UBA5",
+        "RPS25",
+        "URB1",
+        "EXOC8",
+        "MTRNR2L1",
+        "FRG2",
+        "COG1",
+        "MT2A",
+        "ADAT3",
+        "AFG2A",
+        "SLC9B1",
+        "OSTC",
+        "GUK1",
+        "TSEN34",
+        "CHMP4B",
+        "MTG2",
+        "SF3B1",
+        "PPIL1",
+        "SEPSECS",
+        "TAMM41",
+        "TBCD",
+        "OR7A17",
+        "ZBTB35",
+        "COXFA4",
+        "KIF14",
+        "DCTN1",
+        "NCAPG2",
+        "DPH6",
+        "LIN52",
+        "UROD",
+        "GNB1L",
+        "GLI4",
+        "TM7SF2",
+        "CPNE7",
+        "ATP6V1C1",
+        "FAF2",
+        "OR7A10",
+        "KRABD5",
+        "MRPL20",
+        "NAA50",
+        "PSMD9",
+        "VMA12",
+        "CENPH",
+        "WARS1",
+        "TUBGCP5",
+        "AFG3L2",
+        "HAUS6",
+        "COX5A",
+        "NOL7",
+        "CPOX",
+        "CLASRP",
+        "CCAR1",
+        "GRWD1",
+        "PPY",
+        "DCTN4",
+        "RPP21",
+        "ZNF763",
+        "TNNT2",
+        "PPP1R7",
+        "TACC3",
+        "DHFR",
+        "POLE2",
+        "TRAIP",
+        "FARS2",
+        "ABHD11",
+        "SACM1L",
+        "TMED2",
+        "SOD2",
+        "TULP1",
+        "POLR3K",
+        "RSRC2",
+        "GTF3C1",
+        "BRF1",
+        "SPTSSA",
+        "TTC4",
+        "YRDC",
+        "KCNA10",
+        "PRORP",
+        "MOK",
+        "GAK",
+        "MRPL9",
+        "PPA2",
+        "RAB6A",
+        "NCAPG",
+        "SPTLC1",
+        "AIFM1",
+        "GEMIN7",
+        "NOS1AP",
+        "ELP2",
+        "CEP43",
+        "H2BC11",
+        "SPCS2",
+        "NUP93",
+        "PRPF38B",
+        "CDC45",
+        "EIF4A3",
+        "NSMCE1",
+        "OIP5",
+        "UNC45A",
+        "GMPPB",
+        "HSPA14",
+        "FEN1",
+        "TBCE",
+        "TSEN54",
+        "STX5",
+        "RUMY4",
+        "EXOC4",
+        "LRRC37B",
+        "OVCA2",
+        "TRNP1",
+        "RPN2",
+        "CENPA",
+        "EIF4A1",
+        "RHPN1",
+        "ZNHIT2",
+        "CYFIP1",
+        "TRAPPC1",
+        "NDOR1",
+        "AQP7",
+        "RPL36AL",
+        "H2AC13",
+        "PTPMT1",
+        "ALG1L1P",
+        "BRK1",
+        "CLCC1",
+        "PI4KA",
+        "CCDC137",
+        "HAUS8",
+        "TUBD1",
+        "XRCC1",
+        "ZNF100",
+        "ORC3",
+        "YPEL5",
+        "CDT1",
+        "SEC62",
+        "NFATC2IP",
+        "CHCHD2",
+        "TRAPPC8",
+        "EIF1AD",
+        "AAAS",
+        "SNRNP40",
+        "HSP90B1",
+        "GGPS1",
+        "SRP9",
+        "DOLK",
+        "TMEM240",
+        "COX7B",
+        "RBM22",
+        "FDPS",
+        "ALG1",
+        "H2AZ1",
+        "LARS2",
+        "GTF3C6",
+        "LTBP3",
+        "CENPW",
+        "INTS15",
+        "TRMT6",
+        "SF3A3",
+        "ACTR1A",
+        "SHQ1",
+        "SSBP3",
+        "ZNF718",
+        "COQ2",
+        "EXOC1",
+        "COPG1",
+        "COQ5",
+        "H2BC18",
+        "PARS2",
+        "VARS2",
+        "NAA35",
+        "SLC25A26",
+        "TEAD3",
+        "TPI1",
+        "H3-3A",
+        "SARNP",
+        "METTL17",
+        "GON4L",
+        "URM1",
+        "BCS1L",
+        "ZNF506",
+        "H2BC6",
+        "QRSL1",
+        "MYCBP",
+        "MSTO1",
+        "NUP205",
+        "MED18",
+        "CRCP",
+        "CD2BP2",
+        "NDUFB7",
+        "PFDN6",
+        "SLIRP-OT1",
+        "FAU",
+        "RPS10-NUDT3"
+      ]
+    },
+    "tune": {
+      "count": 57,
+      "ag_context": 56,
+      "corum_member": 41,
+      "symbols": [
+        "TIMM9",
+        "MED10",
+        "RPL31",
+        "DDX46",
+        "KRR1",
+        "USP39",
+        "NDUFB4",
+        "SEH1L",
+        "DDX23",
+        "LSM7",
+        "RTCB",
+        "RPS28",
+        "MRPL51",
+        "SF3A1",
+        "TREX2",
+        "SDHC",
+        "HARS1",
+        "EXOSC8",
+        "RPS7",
+        "PMF1",
+        "GBF1",
+        "MED21",
+        "NIFK",
+        "POLR1A",
+        "POLRMT",
+        "CLTC",
+        "MRPL43",
+        "ALYREF",
+        "THG1L",
+        "NDUFA6",
+        "RRP1",
+        "RBM8A",
+        "CDC6",
+        "POLR2C",
+        "POLR1C",
+        "KIN",
+        "INTS6",
+        "EIF2B1",
+        "RPL38",
+        "MRPS35",
+        "RPAP1",
+        "RPLP0",
+        "TANGO6",
+        "ATP6V0C",
+        "GLE1",
+        "NELFB",
+        "ATP6V0B",
+        "ILF3",
+        "RPL35",
+        "LONP1",
+        "PRPF18",
+        "IK",
+        "NVL",
+        "DIMT1",
+        "SNAPC1",
+        "DHX33",
+        "CACTIN"
+      ]
+    },
+    "hold": {
+      "count": 213,
+      "ag_context": 203,
+      "corum_member": 121,
+      "symbols": [
+        "SMG5",
+        "RPL10A",
+        "MRPS14",
+        "RPL13",
+        "SNAPC3",
+        "NBAS",
+        "ELP5",
+        "RPS6",
+        "SEC13",
+        "SFSWAP",
+        "SLU7",
+        "POLA1",
+        "GFER",
+        "SNRNP200",
+        "NUDC",
+        "PCF11",
+        "RPS26",
+        "GRPEL1",
+        "PHF5A",
+        "ZNHIT6",
+        "SRBD1",
+        "MFAP1",
+        "RPS19",
+        "ARGLU1",
+        "DYNLRB1",
+        "TSR2",
+        "COG2",
+        "MRPL18",
+        "DONSON",
+        "RARS2",
+        "RPF1",
+        "DPH2",
+        "NUP54",
+        "BGLAP",
+        "SUGT1",
+        "CENPE",
+        "MZT1",
+        "RPS14",
+        "SNRPG",
+        "MRPL38",
+        "MAGOH",
+        "DNTTIP2",
+        "U2AF1",
+        "NOL6",
+        "SF3A2",
+        "ORC5",
+        "DDX49",
+        "CCDC86",
+        "RPS21",
+        "POLE",
+        "TRMT10C",
+        "VPS29",
+        "CWC15",
+        "CHMP6",
+        "BRIX1",
+        "PTCD1",
+        "HIRA",
+        "POP4",
+        "DYNC1H1",
+        "POLR3B",
+        "DNAJC8",
+        "QARS1",
+        "WBP11",
+        "MED20",
+        "DERL2",
+        "VPS54",
+        "WDR12",
+        "OXA1L",
+        "SART3",
+        "TEX10",
+        "DDX54",
+        "RIOK1",
+        "EBNA1BP2",
+        "EIF5A",
+        "SF3B2",
+        "EXOSC2",
+        "ALG13",
+        "CPSF3",
+        "RBM42",
+        "CDC40",
+        "PPP1R11",
+        "SF3B3",
+        "MRPL54",
+        "FCF1",
+        "LSM4",
+        "IGBP1",
+        "SNRNP27",
+        "GFM1",
+        "POLR2E",
+        "SNRPD1",
+        "MRPS26",
+        "RCC1",
+        "NEDD1",
+        "EIF2S1",
+        "KRI1",
+        "GPKOW",
+        "POLR2F",
+        "NARS1",
+        "MRPL3",
+        "RPL8",
+        "FASTKD5",
+        "RNGTT",
+        "POLR3D",
+        "MED31",
+        "CSTF1",
+        "TSR1",
+        "MRPL4",
+        "MCM3AP",
+        "TRMT5",
+        "MRPS27",
+        "RBM39",
+        "SURF6",
+        "NUBP1",
+        "HEATR1",
+        "POLR1E",
+        "MRPS24",
+        "EIF2B3",
+        "SRFBP1",
+        "RPS23",
+        "SCFD1",
+        "MDN1",
+        "CHERP",
+        "SRRM1",
+        "POLR3F",
+        "MRPL50",
+        "RPP14",
+        "RPL9",
+        "PRPF8",
+        "HSPE1",
+        "ECD",
+        "TSEN2",
+        "MRPS11",
+        "BYSL",
+        "ZCRB1",
+        "GNL3L",
+        "DBR1",
+        "NSA2",
+        "DLD",
+        "RBM28",
+        "FTSJ3",
+        "WDR82",
+        "POLR3C",
+        "DHX37",
+        "GNL3",
+        "NDC80",
+        "TTC27",
+        "CDC123",
+        "WDR3",
+        "WDR43",
+        "RPL35A",
+        "NUTF2",
+        "SNRPE",
+        "CSTF3",
+        "YEATS2",
+        "HNRNPM",
+        "MED26",
+        "FAM50A",
+        "SMC4",
+        "THOC7",
+        "MRPL49",
+        "SCAF1",
+        "RNMT",
+        "PPP4R2",
+        "DDOST",
+        "MRPL32",
+        "HSD17B12",
+        "EXOSC10",
+        "NOP10",
+        "CPSF4",
+        "OGFOD1",
+        "RPL18",
+        "SPCS3",
+        "MED8",
+        "WDR70",
+        "NRBP1",
+        "PRELID1",
+        "SNRNP48",
+        "ISCU",
+        "PAM16",
+        "DDX52",
+        "NCAPH",
+        "PDCD2",
+        "SPC25",
+        "WDTC1",
+        "CNIH4",
+        "HAUS5",
+        "PRPF3",
+        "SRP68",
+        "NDUFA8",
+        "PET117",
+        "UQCRB",
+        "RBM19",
+        "RPS5",
+        "SDC1",
+        "MTPAP",
+        "ARIH1",
+        "DDX41",
+        "HSCB",
+        "DAD1",
+        "MRPS18A",
+        "POLD2",
+        "UTP3",
+        "CENPC",
+        "RRP7A",
+        "NELFA",
+        "TBL3",
+        "CWC22",
+        "PWP2",
+        "PRPF31",
+        "PGPEP1",
+        "OPA1",
+        "EXOC7",
+        "BMS1"
+      ]
+    }
+  },
+  "response_values_read": false,
+  "path_semantics": "Zero to three signed protein-activity signaling steps; explicit member-to-complex aggregation before each signaling or terminal step; then one terminal transcriptional/AG edge. No expression-to-protein feedback or generic PPI traversal.",
+  "complex_semantics": "Local mean-member activity linearization, weight 1/member_count; a modeling assumption, not experimentally established subunit essentiality. No CORUM co-membership converted to directed dependencies.",
+  "uncertainty": "Core signaling is pan-human, not K562-specific. AG binding lacks activation/repression signs. RNA abundance is not protein activity. Unit source decrease assumes effective intervention."
+}
