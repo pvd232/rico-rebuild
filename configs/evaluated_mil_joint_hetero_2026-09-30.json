@@ -1,0 +1,213 @@
+{
+  "HOLD_is_development": true,
+  "HOLD_leader": "hetero",
+  "all_eight_checkpoints_replayed_exactly": true,
+  "architecture": "response64/GenePT64, two joint relation-aware 64D layers, identity176, learned C304 scorer",
+  "base_revision": "a0ef30197b45a083c8fcf04c95be16ad10779bf9",
+  "candidates": {
+    "hetero": {
+      "aggregate": {
+        "hold_PD": 0.6201434366568255,
+        "hold_delta_baseline": 0.0017218031518845638,
+        "hold_seed_sd": 0.0013595261287817103,
+        "n": 3,
+        "seeds": [
+          123460,
+          123461,
+          123462
+        ],
+        "tune_PD": 0.663079905798037,
+        "tune_delta_baseline": 0.0019386692486494939
+      },
+      "models": [
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36659796544/hetero/s123460/model.pt",
+          "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+          "hold_PD": 0.6188527202431726,
+          "input_references_path": "experiments/direct_mil_press_graph/36659796544/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36659796544/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "362d6307eb8737924ec4b224da9a56285deaab185b22204a831c5ff1d0411b1d",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123460,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+          "tune_PD": 0.6625077597087649
+        },
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36660238487/hetero/s123461/model.pt",
+          "checkpoint_sha256": "381b1b1f22a7d6a9bc779d35e8da15def66d0a717da25e85a77bd0399a47974d",
+          "hold_PD": 0.6215626486285749,
+          "input_references_path": "experiments/direct_mil_press_graph/36660238487/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36660238487/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "5121ab4b0cde1b09c19f1f21793a5de3fc037dddb27d419a650ee5e550230319",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123461,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "2fce4fbdd4d40d6b7fbd7e3fa0da9a4f3dbfb7e571ece7c07c0e8eaa3bbb8f4e",
+          "tune_PD": 0.6647005274901804
+        },
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36660238487/hetero/s123462/model.pt",
+          "checkpoint_sha256": "7aa2f2ec83fd2b54a2e1377df78b074838674af23134837d6233324dfc4b561d",
+          "hold_PD": 0.6200149410987289,
+          "input_references_path": "experiments/direct_mil_press_graph/36660238487/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36660238487/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "5121ab4b0cde1b09c19f1f21793a5de3fc037dddb27d419a650ee5e550230319",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123462,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "c677e39fb1e406bceff2f6439fc7c0c8d08e2be2aef6daa2f2ad2604e4d4438f",
+          "tune_PD": 0.6620314301951659
+        }
+      ]
+    },
+    "hetero_ag": {
+      "aggregate": {
+        "hold_PD": 0.6188465027472517,
+        "hold_delta_baseline": 0.0017589822059698168,
+        "hold_seed_sd": null,
+        "n": 1,
+        "seeds": [
+          123460
+        ],
+        "tune_PD": 0.6625245449409582,
+        "tune_delta_baseline": 0.0017108155653766666
+      },
+      "models": [
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36659796544/hetero_ag/s123460/model.pt",
+          "checkpoint_sha256": "f69b2a67de4723b346d0d50d1a15489e73063124f7371c5f5359e5d4de5bfb6c",
+          "hold_PD": 0.6188465027472517,
+          "input_references_path": "experiments/direct_mil_press_graph/36659796544/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36659796544/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "362d6307eb8737924ec4b224da9a56285deaab185b22204a831c5ff1d0411b1d",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123460,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+          "tune_PD": 0.6625245449409582
+        }
+      ]
+    },
+    "interaction": {
+      "aggregate": {
+        "hold_PD": 0.6192240172933698,
+        "hold_delta_baseline": 0.0008023837884289694,
+        "hold_seed_sd": 0.0013897054174719778,
+        "n": 3,
+        "seeds": [
+          123460,
+          123461,
+          123462
+        ],
+        "tune_PD": 0.663730847545912,
+        "tune_delta_baseline": 0.0025896109965244754
+      },
+      "models": [
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36659796544/interaction/s123460/model.pt",
+          "checkpoint_sha256": "bf500cadce5613eb9d96f1d58f408c0a534609bcc29f8115b3083de6dbb2048d",
+          "hold_PD": 0.6177353939780202,
+          "input_references_path": "experiments/direct_mil_press_graph/36659796544/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36659796544/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "362d6307eb8737924ec4b224da9a56285deaab185b22204a831c5ff1d0411b1d",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123460,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+          "tune_PD": 0.6635054713463329
+        },
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36660238487/interaction/s123461/model.pt",
+          "checkpoint_sha256": "8e6f039d1769ff95b234cb26689ce1d0b4d1e33b0e5cd59f740848bb2d75bc74",
+          "hold_PD": 0.6204872524676626,
+          "input_references_path": "experiments/direct_mil_press_graph/36660238487/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36660238487/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "5121ab4b0cde1b09c19f1f21793a5de3fc037dddb27d419a650ee5e550230319",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123461,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "2fce4fbdd4d40d6b7fbd7e3fa0da9a4f3dbfb7e571ece7c07c0e8eaa3bbb8f4e",
+          "tune_PD": 0.6648604710884636
+        },
+        {
+          "checkpoint_path": "experiments/direct_mil_press_graph/36660238487/interaction/s123462/model.pt",
+          "checkpoint_sha256": "418bee6da9999d732b764a711e2278bf09de0cdd1f0296b3ff8fdd592b15c900",
+          "hold_PD": 0.6194494054344268,
+          "input_references_path": "experiments/direct_mil_press_graph/36660238487/input_references.json",
+          "relation_assets_path": "experiments/direct_mil_press_graph/36660238487/assets/relations.pt",
+          "snapshot": {
+            "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+            "kind": "gcs",
+            "owner": "pvd232",
+            "prefix": "viper",
+            "revision": "5121ab4b0cde1b09c19f1f21793a5de3fc037dddb27d419a650ee5e550230319",
+            "workspace": "rico_rebuild"
+          },
+          "student_seed": 123462,
+          "teacher_seed": 123460,
+          "training_stream_sha256": "c677e39fb1e406bceff2f6439fc7c0c8d08e2be2aef6daa2f2ad2604e4d4438f",
+          "tune_PD": 0.6628266002029396
+        }
+      ]
+    }
+  },
+  "code_revision": "8194d52c8ba28b22f4cc16f0e10d2dd9ec55fc88",
+  "inference_policy": {
+    "response_gain": 2.0,
+    "shift_ridge": 100.0,
+    "temperature_multiplier": 0.975
+  },
+  "no_ensemble": true,
+  "population": "historical treated/current 5-MAD controls",
+  "schema": "rico.evaluated_joint_heterogeneous_mil.v1",
+  "split": {
+    "fit": 1703,
+    "genes": 5000,
+    "hold": 272,
+    "tune": 82
+  },
+  "status": "evaluated; not a production-pointer change",
+  "training_readout": {
+    "response_gain": 1.0,
+    "shift_ridge": 10000.0,
+    "temperature_multiplier": 1.0
+  },
+  "validation_preferred": "interaction"
+}

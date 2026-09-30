@@ -13,8 +13,8 @@ def main():
     complete=[v for v in rows if not v.get('failed')]
     assert len(complete)==8 and all(v['verification']['verified'] for v in d['runs'])
     report=['# Joint heterogeneous response graph — matched results','',
-        f"Full heterogeneous mean HOLD PD: **{a['hetero']['hold_PD']:.9f}**, +{a['hetero']['hold_delta_baseline']:.9f} over the original Interaction112 baseline. Three independent students, fixed teacher123460; no prediction ensemble.",'',
-        'Historical treated cells, current5-MAD controls, expanded1703 FIT /82 TUNE /272 HOLD,5000 genes. RICO CP10K/log1p/global-control Pearson delta.','',
+        f"Full heterogeneous mean HOLD PD: **{a['hetero']['hold_PD']:.9f}**, +{a['hetero']['hold_delta_baseline']:.9f} over the original Interaction112 baseline. Three independent students, fixed teacher 123460; no prediction ensemble.",'',
+        'Historical treated cells, current 5-MAD controls, expanded 1,703 FIT / 82 TUNE / 272 HOLD, 5,000 genes. RICO CP10K/log1p/global-control Pearson delta.','',
         '## Mean scores','',
         '| Architecture | Students | TUNE PD | HOLD PD | HOLD change vs original |',
         '|---|---:|---:|---:|---:|',
@@ -22,9 +22,9 @@ def main():
         '| Previous frozen residual GRN+DepMap+AG candidate |3|0.661306951|0.618535222|+0.000113589|']
     for arm,label in [('interaction','Joint operator, Interaction112 only'),('hetero','Joint operator, Interaction112+GRN+DepMap')]:
         v=a[arm];report.append(f"|{label}|3|{v['tune_PD']:.9f}|{v['hold_PD']:.9f}|{v['hold_delta_baseline']:+.9f}|")
-    report += ['', 'The previous residual candidate used an eight-epoch frozen-backbone continuation. Its row is historical context, not a matched isolation of residual versus nonresidual parameterization. The current controlled comparisons use fresh16-epoch students.','',
-        f"The full graph improves HOLD over the new Interaction112-only operator in all three seeds (mean +{a['hetero']['hold_PD']-a['interaction']['hold_PD']:.9f}). Interaction112-only leads mean TUNE by {a['interaction']['tune_PD']-a['hetero']['tune_PD']:.9f}; this exceeds the predeclared1e-5 tie band. Both improve TUNE over the original baseline. HOLD has been used during development, and this result is not an untouched-test or external-paper SOTA claim.",'',
-        'Both confirmed variants are retained as evaluated candidates. No production pointer was changed. Under the declared mean-validation policy, Interaction112-only is preferred; the full heterogeneous graph is the HOLD leader and exceeds0.620.','',
+    report += ['', 'The previous residual candidate used an eight-epoch frozen-backbone continuation. Its row is historical context, not a matched isolation of residual versus nonresidual parameterization. The current controlled comparisons use fresh 16-epoch students.','',
+        f"The full graph improves HOLD over the new Interaction112-only operator in all three seeds (mean +{a['hetero']['hold_PD']-a['interaction']['hold_PD']:.9f}). Interaction112-only leads mean TUNE by {a['interaction']['tune_PD']-a['hetero']['tune_PD']:.9f}; this exceeds the predeclared 1e-5 tie band. Both improve TUNE over the original baseline. HOLD has been used during development, and this result is not an untouched-test or external-paper SOTA claim.",'',
+        'Both confirmed variants are retained as evaluated candidates. No production pointer was changed. Under the declared mean-validation policy, Interaction112-only is preferred; the full heterogeneous graph is the HOLD leader and exceeds 0.620.','',
         '## Canonical seed scores','',
         '| Student seed | Original HOLD | Joint Interaction HOLD | Full heterogeneous HOLD | Full minus original |',
         '|---|---:|---:|---:|---:|']
@@ -34,20 +34,20 @@ def main():
     ag=a['hetero_ag'];ag_diff=next(v for v in d['paired_differences'] if v['contrast']=='hetero_ag minus hetero')
     ag_grad=next(v for v in grads if v['arm']=='hetero_ag')
     report += ['', '## AlphaGenome','',
-        f"Seed123460: AG TUNE {ag['tune_PD']:.9f}, HOLD {ag['hold_PD']:.9f}. Increment over the same full graph: TUNE {ag_diff['tune']:+.9f}, HOLD {ag_diff['hold']:+.9f}. This is near-neutral and was not expanded into further seed or wrong-TF sweeps. The full graph's three-seed result does not include AG.",'',
+        f"Seed 123460: AG TUNE {ag['tune_PD']:.9f}, HOLD {ag['hold_PD']:.9f}. Increment over the same full graph: TUNE {ag_diff['tune']:+.9f}, HOLD {ag_diff['hold']:+.9f}. This is near-neutral and was not expanded into further seed or wrong-TF sweeps. The full graph's three-seed result does not include AG.",'',
         f"Eta ended at {ag_grad['final']['eta']:.6f}; maximum logged edge multiplier {ag_grad['AG_max_multiplier']:.6f}. All weighted final-probe eta gradients have the same sign; the alignment contribution is largest. Larger alignment gradients do not establish conflicting optimization.",'',
         '## Initialization and comparison controls','',
         '- All arms had identical student/scorer/GenePT/graph-interface tensors and bitwise-identical initial queries at each seed. Named component RNG streams were isolated from construction order.',
-        '- The original zero graph-interface initialization was common to all arms. Every relation, GenePT and AG acquired nonzero gradients after its first update; no new branch was silently inactive.',
-        '- Relation value/self maps began as identities, with small nonzero attention/gate parameters, normalized relation mixing and the original0.38 neighbor blend. No new LayerNorm or response-amplitude removal was introduced.',
-        '- AG/no-AG graph outputs were bitwise identical at eta0. AG modulation remains effective for singleton edges.',
-        '- Fresh legacy seed123460 reproduced archived TUNE and HOLD predictions bitwise after the full training budget. Input order, donor masks and noise-RNG hashes agree across all compared arms within each seed.',
+        '- The original zero graph-interface initialization was common to all arms. Inner graph, GenePT and AG gradients were zero on the first step and nonzero on the second, as expected behind the common zero graph interface.',
+        '- Relation value/self maps began as identities, with small nonzero attention/gate parameters, normalized relation mixing and the original 0.38 neighbor blend. No new LayerNorm or response-amplitude removal was introduced.',
+        '- AG/no-AG graph outputs were bitwise identical at eta = 0. AG modulation remains effective for singleton edges.',
+        '- Fresh legacy seed 123460 reproduced archived TUNE and HOLD predictions bitwise after the full training budget. Input order, donor masks and noise-RNG hashes agree across all compared arms within each seed.',
         '- Direct masked-KNN and poisoned-response checks passed. Compact two-hop output and gradients matched an independent full-global-graph calculation; chunked output/gradient parity also passed.',
         '- Teacher, population, prior assets, reconstruction loss, optimizer schedule and scorer were fixed. The complete FIT leave-one-out reconstruction was retained, with checkpointing only for memory management.',
-        '- Training gain1/shift10000/temperature multiplier1 and inference gain2/shift100/temperature multiplier0.975 were explicitly held common. There was no calibration or checkpoint-selection sweep.',
-        '- Full heterogeneous trainable parameters465541 versus292613 in the new Interaction112-only operator. This tests the complete relation-aware architecture; it does not isolate extra capacity from biological edge information or attribute a standalone lift to DepMap.', '',
+        '- Training gain 1 / shift ridge 10,000 / temperature multiplier 1 and inference gain 2 / shift ridge 100 / temperature multiplier 0.975 were explicitly held common. There was no calibration or checkpoint-selection sweep.',
+        '- Full heterogeneous trainable parameters: 465,541 versus 292,613 in the new Interaction112-only operator. This tests the complete relation-aware architecture; it does not isolate extra capacity from biological edge information or attribute a standalone lift to DepMap.', '',
         '## Gradients and magnitudes','',
-        f"Across eight fits, largest total gradient L2 was {max(g['max_gradient_norm'] for g in grads):.6f}; {sum(g['clipped_steps'] for g in grads)} steps clipped at5. No nonfinite or guard stops occurred. Largest full-heterogeneous graph RMS was {max(g['max_graph_rms'] for g in grads if g['arm']=='hetero'):.6f}; largest GenePT-addition RMS was {max(g['max_GenePT_rms'] for g in grads if g['arm']=='hetero'):.6f}.",'',
+        f"Across eight fits, largest total gradient L2 was {max(g['max_gradient_norm'] for g in grads):.6f}; {sum(g['clipped_steps'] for g in grads)} steps clipped at 5. No nonfinite or guard stops occurred. Largest full-heterogeneous graph RMS was {max(g['max_graph_rms'] for g in grads if g['arm']=='hetero'):.6f}; largest GenePT-addition RMS was {max(g['max_GenePT_rms'] for g in grads if g['arm']=='hetero'):.6f}.",'',
         'Final FIT-probe means for the full heterogeneous graph; loss gradients include their actual training weights. Cosines compare combined coefficient/gene retrieval gradients against alignment gradients.','',
         '| Parameter group | Alignment L2 | Gene loss L2 | Total gradient / parameter norm | Retrieval–alignment cosine |',
         '|---|---:|---:|---:|---:|']
@@ -77,7 +77,7 @@ def main():
     for i,run in enumerate(d['runs']):
         rid=Path(run['path']).name.split('-')[0]
         report.append(f"|[{rid}](https://github.com/pvd232/rico-rebuild/actions/runs/{rid})|{'One-seed screen' if i==0 else 'Canonical seed confirmation'}|{run['source_commit']}|{run['cloud']['snapshot']['revision']}|")
-    report += ['', 'Machine-readable summary: [analysis.json](analysis.json). Design: [PROTOCOL.md](PROTOCOL.md). Evaluated manifest: [evaluated_mil_joint_hetero_2026-09-30.json](../../../..//configs/evaluated_mil_joint_hetero_2026-09-30.json).','']
+    report += ['', 'Machine-readable summary: [analysis.json](analysis.json). Design: [PROTOCOL.md](PROTOCOL.md). Evaluated manifest: [evaluated_mil_joint_hetero_2026-09-30.json](../../../configs/evaluated_mil_joint_hetero_2026-09-30.json).','']
     (folder/'RESULTS.md').write_text('\n'.join(report))
     candidates={}
     for arm in ('interaction','hetero','hetero_ag'):
@@ -92,8 +92,8 @@ def main():
         candidates[arm]=dict(aggregate=a[arm],models=members)
     manifest=dict(schema='rico.evaluated_joint_heterogeneous_mil.v1',base_revision='a0ef30197b45a083c8fcf04c95be16ad10779bf9',
         code_revision=d['runs'][0]['source_commit'],status='evaluated; not a production-pointer change',
-        architecture='response64/GenePT64, two joint relation-aware64D layers, identity176, learned C304 scorer',
-        split=dict(fit=1703,tune=82,hold=272,genes=5000),population='historical treated/current5-MAD controls',
+        architecture='response64/GenePT64, two joint relation-aware 64D layers, identity176, learned C304 scorer',
+        split=dict(fit=1703,tune=82,hold=272,genes=5000),population='historical treated/current 5-MAD controls',
         inference_policy=dict(response_gain=2.,shift_ridge=100.,temperature_multiplier=.975),
         training_readout=dict(response_gain=1.,shift_ridge=10000.,temperature_multiplier=1.),
         validation_preferred='interaction',HOLD_leader='hetero',HOLD_is_development=True,
