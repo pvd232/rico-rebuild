@@ -1,0 +1,32 @@
+name: Direct MIL trained mechanism route diagnostics
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36709201877-1
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanism_diagnostics/${{ github.run_id }}-${{ github.run_attempt }}
+      REGULATORY_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Replay all final checkpoints and cut downstream routes
+        run: |
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/diagnose_mechanistic_heterograph.py --run "$RUN" --out "$OUT" --regulatory-assets "$REGULATORY_ASSETS" 2>&1 | tee "$OUT/diagnostics.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mechanism-diagnostics-${{ github.run_id }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30

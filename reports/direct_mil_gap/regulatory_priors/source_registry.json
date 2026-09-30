@@ -1,6 +1,6 @@
 {
   "schema": "rico.regulatory_prior_spec.v1",
-  "status": "first_process_layer_built_and_verified_remaining_sources_pending",
+  "status": "downstream_routes_verified_full_matched_training_in_progress",
   "date": "2026-09-30",
   "base_revision": "d32031d8",
   "scope": "Broad human process and regulatory evidence for joint perturbation prediction; two external-information regimes.",
@@ -222,8 +222,15 @@
       "setting_a": "eligible_with_provenance_and_context_checks",
       "setting_b": "same_rules_as_a_except_permitted_external_interventions",
       "verification_date": "2026-09-30",
-      "new_ingestion_completed": false,
-      "newly_connected_perturbations": null
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json",
+      "runtime_counts": {
+        "human_models": 1103,
+        "activity_instances": 4611,
+        "causal_edges": 2881
+      }
     },
     {
       "id": "corum",
@@ -448,8 +455,17 @@
       "setting_a": "eligible_with_provenance_and_context_checks",
       "setting_b": "same_rules_as_a_except_permitted_external_interventions",
       "verification_date": "2026-09-30",
-      "new_ingestion_completed": false,
-      "newly_connected_perturbations": null
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json",
+      "runtime_counts": {
+        "experiments": 145,
+        "RBPs": 139,
+        "catalog_RBP_RNA_pairs": 137010,
+        "measured_RNA_target_pairs": 74083,
+        "process_RNA_pairs": 54115
+      }
     },
     {
       "id": "postar",
@@ -756,8 +772,10 @@
       "setting_a": "eligible_with_provenance_and_context_checks",
       "setting_b": "same_rules_as_a_except_permitted_external_interventions",
       "verification_date": "2026-09-30",
-      "new_ingestion_completed": false,
-      "newly_connected_perturbations": null
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json"
     },
     {
       "id": "ribosome_stress",
@@ -773,8 +791,10 @@
       "setting_a": "eligible_with_provenance_and_context_checks",
       "setting_b": "same_rules_as_a_except_permitted_external_interventions",
       "verification_date": "2026-09-30",
-      "new_ingestion_completed": false,
-      "newly_connected_perturbations": null
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json"
     },
     {
       "id": "other_stress",
@@ -1362,30 +1382,58 @@
     "report": "PROCESS_ACTIVITY_BUILD.md"
   },
   "runtime_consumption_audit": {
-    "code_revision": "8e7645160fb7e860b80f125d285e939832849e8f",
-    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36705925964",
-    "status": "partial_integration_downstream_mechanism_plan_incomplete",
+    "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
+    "status": "GPU_integration_complete_full_training_in_progress",
     "consumed": [
-      "Reviewed AG element/context regulatory graph",
-      "Reactome process seeds and product-to-process dependencies",
-      "CORUM membership seeds",
-      "MitoCarta membership seeds"
-    ],
-    "acquired_but_not_consumed_in_this_probe": [
-      "Expanded OmniPath signaling and complex activity graph",
-      "Explicit Reactome RNA-product target identities as expression constraints"
+      "Reviewed AG element/context regulatory graph with trained encoders and gates",
+      "Reactome typed process seeds and product dependencies",
+      "CORUM and MitoCarta intervention memberships",
+      "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+      "Mapped human GO-CAM enabling/causal activity predicates",
+      "K562 baseline replicated eCLIP target identities",
+      "Reactome identified RNA-product targets",
+      "Witnessed mitochondrial ISR and ribosome collision stress chains"
     ],
     "dedicated_imports_not_completed": [
-      "GO-CAM causal activity links",
-      "K562 eCLIP RNA targets",
-      "Curated machinery-to-stress bridges",
       "Complex Portal recovery",
-      "Typed OmniPath Metabo"
+      "Typed OmniPath Metabo",
+      "Additional stress mechanisms"
     ],
-    "prediction_path": "Directed process states and full AG graph join shared student hidden state, then donor retrieval",
-    "missing_output_mechanism": "No explicit activity-to-expression map, process-to-TF bridge, or RNA-target constrained readout in this probe",
+    "prediction_path": "Joint backbone and target-specific transcription/RNA activity channels enter a shared nonlinear gene readout",
     "external_response_imports_in_this_probe": false,
-    "scope_receipt": "PLAN_RECONCILIATION.md",
-    "integration_receipt": "ag_process_v1/github_receipt.json"
-  }
+    "scope_receipt": "MECHANISTIC_HETEROGRAPH.md",
+    "integration_receipt": "mechanism_v1/integration.json",
+    "source_receipt": "mechanism_v1/source_receipt.json",
+    "graph_receipt": "mechanism_v1/graph_receipt.json"
+  },
+  "runtime_consumption_history": [
+    {
+      "code_revision": "8e7645160fb7e860b80f125d285e939832849e8f",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36705925964",
+      "status": "partial_integration_downstream_mechanism_plan_incomplete",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph",
+        "Reactome process seeds and product-to-process dependencies",
+        "CORUM membership seeds",
+        "MitoCarta membership seeds"
+      ],
+      "acquired_but_not_consumed_in_this_probe": [
+        "Expanded OmniPath signaling and complex activity graph",
+        "Explicit Reactome RNA-product target identities as expression constraints"
+      ],
+      "dedicated_imports_not_completed": [
+        "GO-CAM causal activity links",
+        "K562 eCLIP RNA targets",
+        "Curated machinery-to-stress bridges",
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo"
+      ],
+      "prediction_path": "Directed process states and full AG graph join shared student hidden state, then donor retrieval",
+      "missing_output_mechanism": "No explicit activity-to-expression map, process-to-TF bridge, or RNA-target constrained readout in this probe",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "PLAN_RECONCILIATION.md",
+      "integration_receipt": "ag_process_v1/github_receipt.json"
+    }
+  ]
 }

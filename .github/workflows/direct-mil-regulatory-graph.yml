@@ -5,7 +5,7 @@ on:
       study:
         description: Standard regulatory run or matched gain-diagnostic study
         type: choice
-        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full]
+        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics]
         default: standard
       execution:
         description: Resident CUDA implementation or historical reference
@@ -38,6 +38,9 @@ concurrency:
   group: direct-mil-crossfit-rico-l4
   cancel-in-progress: false
 jobs:
+  mechanism-diagnostics:
+    if: inputs.study == 'mechanism_diagnostics'
+    uses: ./.github/workflows/direct-mil-mechanism-diagnostics.yml
   mechanisms:
     if: inputs.study == 'mechanism_integration' || inputs.study == 'mechanism_full'
     uses: ./.github/workflows/direct-mil-mechanisms.yml

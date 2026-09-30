@@ -1,3 +1,18 @@
+# Mechanism plan: implementation status
+
+The downstream routes described below have now been implemented and passed the
+GPU integration gate. The full matched training run is in progress. See
+[the implementation and receipts](MECHANISTIC_HETEROGRAPH.md) for the explicit
+OmniPath, GO-CAM, stress, Reactome RNA and K562 eCLIP routes, their limitations,
+and the retained AG region graph. This does not imply complete biological
+coverage or an established accuracy gain.
+
+The audit below is preserved as the historical state **before** that integration.
+Its statements about absent inputs apply to the earlier probes, not the current
+mechanistic runtime.
+
+---
+
 # The agreed mechanism plan and the implementation gap
 
 The goal is intervention → machinery/process activity → downstream activity or
