@@ -167,9 +167,10 @@ class RelationAttention(nn.Module):
         # Normalizing this factor inside softmax would erase singleton evidence.
         multiplier=1+eta*support[pair.clamp_min(0)]*(pair>=0) if support is not None else torch.ones_like(prior)
         weighted=alpha*multiplier[:,None]
-        result=v.new_zeros((count,2,32)).index_add(0,dst,weighted[...,None]*v[src]).reshape(count,64)
+        edge_message=weighted[...,None]*v[src]
+        result=v.new_zeros((count,2,32)).index_add(0,dst,edge_message).reshape(count,64)
         present=torch.zeros(count,dtype=torch.bool,device=target.device);present[dst]=True
-        return result,present,dict(attention=alpha,multiplier=multiplier)
+        return result,present,dict(attention=alpha,multiplier=multiplier,logits=score,edge_message=edge_message)
 
 
 class JointLayer(nn.Module):

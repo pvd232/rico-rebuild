@@ -45,7 +45,7 @@ def select_fallback_promoters(abc, intervals, hgnc_ids, names):
 
     decisions = []
     for gene, (interval, hgnc_id, name) in enumerate(zip(intervals, hgnc_ids, names, strict=True)):
-        chromosome, cache_start, cache_end = interval
+        chromosome, cache_start, cache_end = interval[:3]
         if int(cache_end) - int(cache_start) != 16384:
             raise ValueError("Cached TSS contract requires a 16,384 bp interval")
         tss = int(cache_start) + 8192

@@ -110,6 +110,8 @@ def cosine(left,right,ix):
 
 def stats(t):
     t=t.detach().double()
+    if not t.numel():
+        return dict(rms=0.,norm=0.,abs_max=0.,finite=True,elements=0)
     return dict(rms=float(t.square().mean().sqrt()),norm=float(t.norm()),abs_max=float(t.abs().max()),finite=bool(torch.isfinite(t).all()))
 
 
@@ -119,20 +121,35 @@ def activations(core,folder=None):
         row={}
         for name,v in record['fields'].items():
             item=stats(v)
-            if v.grad is not None:
+            # A post-weighting contribution enters a sum directly; its gradient
+            # is identical across relations by construction. It is not evidence
+            # of branch-specific learning. Keep magnitudes, omit attribution.
+            attributable=not name.endswith('_contribution')
+            if v.grad is not None and attributable:
                 item['gradient']=stats(v.grad)
                 item['gradient_times_input_rms']=float((v.grad*v.detach()).square().mean().sqrt())
             if name.startswith('layer'):
                 item['relations']={rel:stats(v[:,i]) for i,rel in enumerate(RELATIONS)}
-                if v.grad is not None:
+                if v.grad is not None and attributable:
                     for i,rel in enumerate(RELATIONS):item['relations'][rel]['gradient']=stats(v.grad[:,i])
+                if not attributable:item['gradient_attribution']='Omitted: identical adjoint after relation summation'
             row[name]=item
             if name in ('ag_raw','ag_log1p','ag_standardized'):
                 channels[name+'_rms']=v.detach().square().mean(0).sqrt().cpu().numpy()
                 if v.grad is not None:channels[name+'_gradient_rms']=v.grad.detach().square().mean(0).sqrt().cpu().numpy()
-        row['attention']={str(layer):{rel:dict(entropy_edge_sum=float(-(d['attention']*d['attention'].clamp_min(1e-30).log()).sum()),
-                     edge_count=len(d['attention']),multiplier=stats(d['multiplier'])) for rel,d in values.items()}
-                     for layer,values in enumerate(record['attention'])}
+        row['attention']={}
+        for layer,values in enumerate(record['attention']):
+            layer_rows={}
+            for rel,detail in values.items():
+                entry=dict(entropy_edge_sum=float(-(detail['attention']*detail['attention'].clamp_min(1e-30).log()).sum()),
+                    edge_count=len(detail['attention']))
+                for name,value in detail.items():
+                    entry[name]=stats(value)
+                    if value.grad is not None:
+                        entry[name]['gradient']=stats(value.grad)
+                        entry[name]['gradient_times_input_rms']=float((value.grad*value.detach()).square().mean().sqrt())
+                layer_rows[rel]=entry
+            row['attention'][str(layer)]=layer_rows
         rows.append(row)
     if folder is not None and channels:np.savez_compressed(folder,**channels)
     return rows
@@ -151,6 +168,10 @@ def diagnostic(model,ctx,fit,episode,keys,idx,cfg,epoch,folder):
     for record in getattr(core,'records',[]):
         for v in record['fields'].values():
             if v.requires_grad:v.grad=None
+        for layer in record['attention']:
+            for detail in layer.values():
+                for value in detail.values():
+                    if value.requires_grad:value.grad=None
     model.zero_grad(set_to_none=True);total.backward()
     result=dict(epoch=epoch,losses={k:float(v.detach()) for k,v in parts.items()},
         per_loss={k:grad_stats(v,named,group) for k,v in per.items()},

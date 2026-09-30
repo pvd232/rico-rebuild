@@ -20,7 +20,7 @@ def main(args):
     steps=read(folder/'step_gradients.json');diagnostics=read(folder/'diagnostics.json')
     diagnostics=[v for v in diagnostics if 'per_loss' in v]
     group_names=steps[-1]['gradient']['groups']
-    selected=[k for k in group_names if k.startswith(('AG_','region_','measured_','cis_','GenePT','graph_to_student'))]
+    selected=[k for k in group_names if k.startswith(('AG_','region_','measured_','cis_','occupancy_','layers/','GenePT','graph_to_student'))]
     gradients={k:dict(first_nonzero_step=next((i+1 for i,v in enumerate(steps) if v['gradient']['groups'][k]['norm']>0),None),
         max_gradient_norm=max(v['gradient']['groups'][k]['norm'] for v in steps),
         max_gradient_RMS=max(v['gradient']['groups'][k]['rms'] for v in steps),
@@ -62,6 +62,9 @@ def main(args):
         final_relation_contributions={k:v for k,v in diagnostics[-1]['activations'][0].items() if k in ('layer0_contribution','layer1_contribution')},
         coverage_error_profiles=groups,error_profiles=read(folder/'error_profiles.json'),
         claims=dict(no_ensemble=True,three_seed_confirmation=False,new_AG_predictions=False,
+            architecture_variant=protocol.get('architecture_variant','legacy'),
+            uses_fresh_AG_cache=protocol.get('architecture_variant')=='typed',
+            distillation_weight=protocol.get('distillation_weight',1.),
             isolated_AG_benefit_established=False,checkpoint_replay_performed=False,production_changed=False))
     path=root/'analysis.json';path.write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
     print(json.dumps({k:payload[k] for k in ('result','delta','shared_initialization_matches','training_stream_matches','max_total_gradient','clipped_steps','gate_range','coverage_error_profiles')}))

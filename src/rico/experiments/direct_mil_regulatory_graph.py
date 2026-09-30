@@ -1,4 +1,4 @@
-"""One-seed regulatory graph pilot; cached AG coverage is explicitly incomplete."""
+"""Matched legacy/typed regulatory experiments with explicit evidence assets."""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +14,7 @@ import torch
 from rico.experiments import direct_mil_joint_hetero as j
 from rico.domain.joint_response_graph import JointResponseCore
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes,RegulatoryResponseCore,RELATIONS
+from rico.domain.typed_regulatory_response_graph import TypedRegulatoryResponseCore
 
 ASSETS=j.stage.ROOT/'direct_mil_regulatory_graph/20260930'
 REFERENCE=j.stage.ROOT/'direct_mil_joint_hetero/36659796544-1'
@@ -38,8 +39,11 @@ def setup(args):
     features=np.load(destination/'regulatory_features.npz')
     np.testing.assert_array_equal(features['hgnc_ids'],j.c.load(args.out/'assets/ag_normalization.npz')['hgnc_ids'])
     data={k:features[k] for k in features.files}
-    for key in ('profiles','measured','edge_features','availability','occupancy_profiles'):
-        data[key]=torch.as_tensor(data[key],device='cuda')
+    if args.architecture=='typed' and receipt.get('schema')!='rico.regulatory_element_context.v2':
+        raise ValueError('Typed regulatory architecture requires explicit element/context v2 assets')
+    for key in ('profiles','element_profiles','measured','edge_features','availability','occupancy_profiles',
+                'context_occupancy_profiles','region_log_length'):
+        if key in data:data[key]=torch.as_tensor(data[key],device='cuda')
     episode=RegulatoryEpisodes(episode,data)
     ctx=dict(ctx,graph={s:episode.descriptor(episode.roots[s]) for s in j.x.SPLITS})
     graph_size=dict(gene_nodes=episode.gene_count,region_nodes=episode.region_count,
@@ -49,9 +53,12 @@ def setup(args):
     return ctx,legacy,fit,episode,keys,shift,refs
 
 
-def model_for(seed,arm,fit,episode,chunk):
+def model_for(seed,arm,fit,episode,chunk,*,architecture,distillation_weight,initial_regulatory_share):
     j.a.register();cfg=j.r.ARMS[j.old.parent.ARM].copy();model=j.r.model_for(seed,cfg,fit)
-    model.core=RegulatoryResponseCore(model.core,episode,seed,arm,chunk)
+    cfg['alignment']=distillation_weight
+    if architecture=='typed':
+        model.core=TypedRegulatoryResponseCore(model.core,episode,seed,arm,chunk,initial_regulatory_share)
+    else:model.core=RegulatoryResponseCore(model.core,episode,seed,arm,chunk)
     return model,cfg
 
 
@@ -61,9 +68,16 @@ def baseline(seed,legacy,fit,episode,keys,shift,refs,*,reference_root,reference_
 
 def groups(named):
     result=original_groups(named)
+    if 'core.region_encoder.log_scale' in result:
+        result['region_scale']=result.pop('core.region_encoder.log_scale')
     prefixes={'core.region_encoder.atac.':'AG_ATAC_encoder','core.region_encoder.histone.':'AG_histone_encoder',
         'core.region_encoder.binding.':'AG_binding_encoder','core.region_encoder.measured.':'measured_region_encoder',
-        'core.region_encoder.fusion.':'region_fusion','core.occupancy_encoder.':'AG_occupancy_encoder','core.cis_encoder.':'cis_edge_encoder'}
+        'core.region_encoder.fusion.':'region_fusion',
+        'core.occupancy_encoder.binding.':'AG_occupancy_binding_encoder','core.occupancy_encoder.atac.':'AG_occupancy_ATAC_encoder',
+        'core.occupancy_encoder.histone.':'AG_occupancy_histone_encoder','core.occupancy_encoder.measured.':'occupancy_auxiliary_encoder',
+        'core.occupancy_encoder.head.':'occupancy_gate_head','core.cis_encoder.link.':'cis_link_encoder',
+        'core.cis_encoder.evidence.':'cis_evidence_encoder','core.cis_encoder.head.':'cis_gate_head',
+        'core.occupancy_encoder.':'AG_occupancy_encoder','core.cis_encoder.':'cis_edge_encoder'}
     for prefix,label in prefixes.items():
         indices=[]
         for key in list(result):
@@ -74,17 +88,41 @@ def groups(named):
 
 def activations(core,folder=None):
     rows=original_activations(core,folder)
+    channel_statistics={}
     for row,record in zip(rows,core.records):
-        profile=record['fields']['AG_profiles']
-        for name,sl in (('ATAC',slice(0,1)),('histone',slice(1,11)),('binding',slice(11,None))):
-            item=j.stats(profile[:,sl])
+        for field,prefix in (('AG_profiles','context'),('AG_element_profiles','element')):
+            if field not in record['fields']:continue
+            profile=record['fields'][field]
+            for name,sl in (('ATAC',slice(0,1)),('histone',slice(1,11)),('binding',slice(11,None))):
+                item=j.stats(profile[:,sl])
+                if profile.grad is not None:
+                    item['gradient']=j.stats(profile.grad[:,sl])
+                    item['gradient_times_input_rms']=float((profile.grad[:,sl]*profile[:,sl].detach()).square().mean().sqrt())
+                    item['gradient_RMS_per_input_RMS']=item['gradient']['rms']/max(item['rms'],1e-30)
+                row['modality_'+prefix+'_'+name]=item
+            channel_statistics[prefix+'_channel_rms']=profile.detach().square().mean((0,2)).sqrt().cpu().numpy()
             if profile.grad is not None:
-                item['gradient']=j.stats(profile.grad[:,sl])
-                item['gradient_times_input_rms']=float((profile.grad[:,sl]*profile[:,sl].detach()).square().mean().sqrt())
-            row['modality_'+name]=item
+                channel_statistics[prefix+'_channel_gradient_rms']=profile.grad.detach().square().mean((0,2)).sqrt().cpu().numpy()
+                channel_statistics[prefix+'_channel_gradient_times_input_rms']=(profile.grad*profile.detach()).square().mean((0,2)).sqrt().cpu().numpy()
+        for layer in (0,1):
+            present=record['fields'].get(f'layer{layer}_present')
+            if present is not None:
+                row[f'layer{layer}_presence']={relation:int(present[:,index].sum()) for index,relation in enumerate(RELATIONS)}
+                for field in ('message','relation_logits'):
+                    value=record['fields'][f'layer{layer}_{field}']
+                    for index,relation in enumerate(RELATIONS):
+                        selected=present[:,index]
+                        entry=row[f'layer{layer}_{field}']['relations'][relation]
+                        entry['present_targets']=j.stats(value[selected,index])
+                        if value.grad is not None:entry['present_target_gradient']=j.stats(value.grad[selected,index])
+        if 'gene_target' in record:
+            share=record['fields']['regulatory_share_layer0']
+            row['initial_layer_gene_regulatory_share']=j.stats(share[record['gene_target']])
         gate=record['fields']['regulatory_edge_gate'].detach()
-        row['gate_summary']=dict(min=float(gate.min()),max=float(gate.max()),mean=float(gate.mean()),
-            fraction_below_1=float((gate<1).float().mean()),fraction_saturated=float(((gate<.1)|(gate>1.9)).float().mean()))
+        row['gate_summary']=dict(min=float(gate.min()) if gate.numel() else 1.,max=float(gate.max()) if gate.numel() else 1.,mean=float(gate.mean()) if gate.numel() else 1.,
+            fraction_below_1=float((gate<1).float().mean()) if gate.numel() else 0.,
+            fraction_saturated=float(((gate<.1)|(gate>1.9)).float().mean()) if gate.numel() else 0.)
+    if folder is not None and channel_statistics:np.savez_compressed(folder,**channel_statistics)
     return rows
 
 
@@ -94,7 +132,9 @@ def diagnostic(*args):
 
 
 def run(args):
-    j.setup=setup;j.model_for=model_for;j.groups=groups;j.activations=activations
+    j.setup=setup;j.groups=groups;j.activations=activations
+    j.model_for=partial(model_for,architecture=args.architecture,distillation_weight=args.distillation_weight,
+        initial_regulatory_share=args.initial_regulatory_share)
     j.baseline=partial(baseline,reference_root=args.reference,reference_arm=args.reference_arm)
     j.diagnostic=diagnostic;j.RELATIONS=RELATIONS
     j.preflight=lambda *unused:dict(skipped=True,reason='No extra tests or replay requested',initial={},estimated_seconds_per_arm=600.)
@@ -111,6 +151,17 @@ def run(args):
         new_occupancy_candidates='Regulator FIT-linked region95th percentile; fixed before response training, not statistical significance',
         rE2G_used=False,tests_run=False,checkpoint_replay_run=False,teacher_retrained=False,
         interpretation='See asset receipt for topology intervention; no standalone AG or distal performance attribution')
+    protocol.update(architecture_variant=args.architecture,distillation_weight=args.distillation_weight,
+        objective=f'coefficient0.1 + genePearson0.2 + raw teacher cosine{args.distillation_weight:g} + varpro0.1 + metricGram0.1; inherited reliability weights',
+        optimizer='AdamW: student/graph/region/gates1x with weight_decay1e-4; metric0.3x, temperature0.1x, biological balance30x without decay',
+        diagnostics='Message, attention-logit, edge-message and parameter gradients; contribution gradients excluded from attribution')
+    if args.architecture=='typed':
+        protocol.update(AG_scope='Pinned complete K562 ALL_FOLDS cache; separate element/context profiles; FIT-only AG statistics',
+            region_encoder='Element+context: ATAC32->32, histone320->32, binding9792->32, measured4->32; fusion129->64',
+            edge_encoders='Joint occupancy binding99/ATAC32/histone320/auxiliary6; cis6 plus region evidence64; bounded2sigmoid gates start1',
+            initial_regulatory_share=args.initial_regulatory_share,
+            initialization='Named RNG; orthogonal cross-type translations; separate region self map; learned regulatory share inside both joint layers',
+            new_occupancy_candidates='Element-only regulator FIT-region95th percentile; context cannot create occupancy')
     j.c.write(args.out/'protocol.json',protocol)
 
 
@@ -134,6 +185,9 @@ def main():
     p.add_argument('--assets',type=Path,default=ASSETS)
     p.add_argument('--reference',type=Path,default=REFERENCE)
     p.add_argument('--reference-arm',choices=('hetero','regulatory','regulatory_flat'),default='hetero')
+    p.add_argument('--architecture',choices=('legacy','typed'),default='legacy')
+    p.add_argument('--distillation-weight',type=float,choices=(0.,1.),default=1.)
+    p.add_argument('--initial-regulatory-share',type=float,default=.05)
     p.add_argument('--chunk',type=int,default=128);args=p.parse_args();args.preflight_only=False
     j.stage.d.PRESERVE_QUERY_CORE=True;torch.backends.mha.set_fastpath_enabled(False);j.c.base.seed_all(123460)
     globals()[args.phase](args)

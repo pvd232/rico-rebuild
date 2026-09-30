@@ -1,9 +1,22 @@
-name: Direct MIL regulatory promoter dedup
+name: Direct MIL regulatory region graph
 on:
-  push:
-    branches: [experiment/direct-mil-regulatory-20260930]
-    paths: [.github/workflows/direct-mil-regulatory-graph.yml]
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Architecture selected after methods review
+        type: choice
+        options: [legacy, typed]
+        default: typed
+      evidence_assets:
+        description: Select data independently of architecture for matched comparisons
+        type: choice
+        options: [dedup_frozen, element_context]
+        default: element_context
+      distillation_weight:
+        description: Raw teacher cosine weight for the matched objective comparison
+        type: choice
+        options: ['1', '0']
+        default: '1'
 permissions:
   contents: read
 concurrency:
@@ -13,6 +26,9 @@ jobs:
   pilot:
     runs-on: [self-hosted, linux, x64, rico-l4]
     timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
     env:
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
@@ -23,23 +39,34 @@ jobs:
       OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/${{ github.run_id }}-${{ github.run_attempt }}
       PARENT_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930
       REFERENCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36666594835-1
+      AG_CACHE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_acquisition/20260930
+      ARCHITECTURE: ${{ inputs.architecture }}
+      EVIDENCE_ASSETS: ${{ inputs.evidence_assets }}
+      DISTILLATION_WEIGHT: ${{ inputs.distillation_weight }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
       - name: Remove redundant fallback promoters with frozen surviving features
         run: |
-          mkdir -p "$OUT/regulatory_assets"
-          /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_assets.py --out "$OUT/regulatory_assets" --frozen-feature-reference "$PARENT_ASSETS" | tee "$OUT/asset_build.log"
+          mkdir -p "$OUT/dedup_assets"
+          /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_assets.py --out "$OUT/dedup_assets" --frozen-feature-reference "$PARENT_ASSETS" | tee "$OUT/asset_build.log"
+          if [ "$EVIDENCE_ASSETS" = element_context ]; then
+            /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_evidence.py --topology "$OUT/dedup_assets" --ag-cache "$AG_CACHE" --out "$OUT/regulatory_assets" | tee "$OUT/evidence_build.log"
+          else
+            cp -a "$OUT/dedup_assets" "$OUT/regulatory_assets"
+          fi
       - name: Train one matched student seed with gradient and magnitude logging
         run: |
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$OUT/regulatory_assets" --reference "$REFERENCE" --reference-arm regulatory --chunk 64 --seeds 123460 --arms regulatory
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$OUT/regulatory_assets" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --chunk 64 --seeds 123460 --arms regulatory
       - name: Summarize matched score and existing diagnostics
         run: /home/machina/rico/.venv/bin/python -u tools/summarize_mil_regulatory_graph.py --out "$OUT"
       - name: Archive outputs and code without extra replay
         run: |
           mkdir -p "$OUT/code" "$OUT/regulatory_assets/sources"
-          cp src/rico/domain/regulatory_response_graph.py src/rico/experiments/direct_mil_regulatory_graph.py tools/build_mil_regulatory_assets.py tools/mil_regulatory_promoters.py tools/summarize_mil_regulatory_graph.py "$OUT/code/"
+          cp src/rico/domain/joint_response_graph.py src/rico/domain/regulatory_response_graph.py src/rico/domain/typed_regulatory_response_graph.py "$OUT/code/"
+          cp src/rico/experiments/direct_mil_regulatory_graph.py src/rico/experiments/direct_mil_joint_hetero.py "$OUT/code/"
+          cp tools/build_mil_regulatory_assets.py tools/mil_regulatory_promoters.py tools/build_mil_regulatory_evidence.py tools/summarize_mil_regulatory_graph.py "$OUT/code/"
           cp .github/workflows/direct-mil-regulatory-graph.yml "$OUT/code/"
           cp "$PARENT_ASSETS"/sources/* "$OUT/regulatory_assets/sources/"
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
