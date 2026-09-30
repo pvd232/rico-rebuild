@@ -74,6 +74,31 @@ and TUNE, while worsening HOLD. This is consistent with loss of useful
 regularization or a TUNE/HOLD difficulty mismatch. A single seed does not
 separate those explanations or establish a statistically reliable effect.
 
+The paired predictions sharpen that description: 158/272 HOLD perturbations
+worsen and 114 improve, but the median change is only -0.000648. A tail of large
+regressions drives much of the mean drop: ELP5 -0.1442, SPCS3 -0.1190, ZNF335
+-0.1090, DDX52 -0.1006. HOLD response-magnitude quartiles have mean changes
+-0.00586, +0.00044, -0.00472 and -0.00491 from weakest to strongest. This is not
+confined to one response-strength stratum. TUNE has 43 improvements and 39
+regressions, with a median change of just +0.000087 despite its positive mean.
+These are descriptive slices of the existing final predictions, not a new
+selection rule; details are in `negative_result_analysis.json`.
+
+The training/evaluation readouts are also misaligned:
+
+| Readout setting | Training | Reported inference |
+| --- | ---: | ---: |
+| Response gain | 1 | 2 |
+| Control-shift ridge | 10,000 | 100 |
+| Multiplier on learned retrieval temperature | 1 | 0.975 |
+
+These settings come from `prediction_terms`, `current_predictions`, the current
+`POLICY`, and the recorded protocol. They are shared by both arms, so this is not
+an isolated explanation of the off-minus-on result. It is a concrete reason that
+optimizing the current FIT gene-Pearson term need not optimize the reported
+readout; objective alignment deserves review before attributing all disagreement
+to graph biology or to teacher supervision.
+
 The fixed 128-query diagnostic probe reports:
 
 | Diagnostic | Epoch 1, on | Epoch 16, on | Epoch 16, off |
@@ -106,6 +131,7 @@ amplitudes differ greatly between relation types.
 | Hypothesis | Evidence and limit | Focused diagnostic |
 | --- | --- | --- |
 | The teacher supplies useful regularization, while TUNE favors a more flexible student | FIT gene-Pearson, reconstruction, and TUNE improve off; HOLD falls. One seed and final scores only. | Intermediate or decaying alignment weight, with a predeclared selection rule and fixed donor bank. |
+| The training loss rewards a different readout from the evaluated predictor | Gain, shift ridge and temperature multiplier differ between training and inference; both arms share the mismatch. | Measure loss/gradient disagreement under the exact reported readout before changing the teacher penalty again. |
 | Gates act increasingly as general gain rather than selective evidence | On-run mean 1.915 and 85.9% near limits. Encoder/value scales can also amplify messages. Saturation alone is not proof of useless gates. | Replace gates with a fixed common value or permute gate assignments at a saved checkpoint; compare output and PD changes. |
 | Identity routes carry most useful prediction, so regulatory evidence is optional | Such routes are present in the equations; measured nonzero graph gradients/messages do not establish dependence. | Disable regulatory relations or shuffle AG profiles with all other weights fixed; then use matched retraining if needed to distinguish reliance from necessity. |
 | Regulatory coverage or split composition limits transfer | HOLD has 5 tracked regulators and TUNE only 2. The off-run loss versus the older pilot is larger in that tiny subgroup. | Per-perturbation paired errors and coverage-stratified ablations; avoid conclusions based on 2–5 examples. |

@@ -209,6 +209,8 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
                                 gates, self.eta, torch.ones(len(pack['root_first']), dtype=torch.bool, device=initial.device))
 
     def forward(self, identity, graph):
+        if not all(self.active):
+            raise ValueError('Use reference execution for relation-disable ablations; resident execution requires all relations active')
         encoded, gates = self.all_evidence()
         fixed = 'packs' in graph and graph.get('hidden') is None and graph.get('values') is None
         if fixed and graph['pack_chunk'] != self.chunk:

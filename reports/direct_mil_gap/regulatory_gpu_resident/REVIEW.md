@@ -74,12 +74,18 @@ flowchart TD
 * A fixed descriptor records its chunk size and rejects incompatible reuse.
   Regulatory asset checksums and source hashes bind the training preflight to
   the tested implementation.
+* The resident operator implements the complete reviewed relation set. A later
+  guard rejects changing `core.active`, directing relation-disable ablations to
+  reference execution rather than silently ignoring that mask. This guard was
+  added after the confirmation run was dispatched; it does not alter its
+  all-relations-active calculation.
 
 ## Validation before training
 
-Four focused synthetic tests cover graph/seed equality, poisoning excluded
+Four focused synthetic parity tests cover graph/seed equality, poisoning excluded
 donors, relation outputs and gradients, and full-model evidence sharing for both
 the ordinary and flattened regulatory arms. They passed locally and on L4.
+An additional local guard test checks rejection of unsupported relation masks.
 
 The L4 gate loads the trained distillation-on checkpoint with strict state-dict
 matching. It compares all objective terms, every trainable parameter gradient
@@ -111,10 +117,13 @@ additional indexed activation gathers.
 ## Training replays
 
 Code revision: `ebc6104` on `perf/regulatory-gpu-resident-20260930`.
-Distillation-on run: `36677515081`. Distillation-off run: `36677517624`.
-Each workflow reruns tests and the L4 verification gate on its checked-out code,
+Distillation-on confirmation run: `36677515081`. The queued distillation-off
+replay `36677517624` was cancelled after the completed original comparison and
+near-identical refactored training trajectory supplied sufficient evidence;
+repeating both full runs was unnecessary for this execution refactor. The on
+workflow reruns tests and the L4 verification gate on its checked-out code,
 then trains the same 16-epoch recipe at seed 123460. Results and the final gate
-receipts are recorded alongside this review when both workflows finish.
+receipt are recorded alongside this review when it finishes.
 
 HOLD is a development measurement in this project. These are single-seed
 execution replays; tiny accumulated floating-point differences after retraining

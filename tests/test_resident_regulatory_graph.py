@@ -112,3 +112,11 @@ def test_shared_evidence_full_model_gradients(arm):
                 assert x is None and y is None
                 continue
             torch.testing.assert_close(x, y, rtol=5e-4, atol=3e-6)
+
+
+def test_resident_rejects_unimplemented_relation_ablation():
+    _, resident = fixture()
+    model = ResidentTypedRegulatoryCore(make_base(), resident, 22, 'regulatory', 4)
+    model.active[8] = False
+    with pytest.raises(ValueError, match='reference execution'):
+        model(torch.randn(1, 128), resident.descriptor(torch.tensor([0])))
