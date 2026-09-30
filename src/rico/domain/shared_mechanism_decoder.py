@@ -146,7 +146,8 @@ class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
     def effective_weight(self):
         n=self.basis.shape[1]
         direction=F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12)
-        return torch.cat((self.input.weight[:,:n],direction*(self.activity_gain.clamp(-1,1)*self.activity_cap)[None]),1)
+        gain=self.activity_gain/self.activity_gain.abs().sum().clamp_min(1.)
+        return torch.cat((self.input.weight[:,:n],direction*(gain*self.activity_cap)[None]),1)
 
     def forward(self,coefficients,activity):
         if self._calibrating:return SharedMechanismDecoder.forward(self,coefficients,activity)
@@ -162,21 +163,28 @@ class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
         self.response_rms.copy_((2*coefficients@self.basis.T).square().mean().sqrt())
         # Paired SiLU is globally <1.6-Lipschitz; output spectral cap is 1.5.
         # Triangle inequality over channels yields a per-query RMS bound.
-        cap=mechanism_rms_fraction*self.response_rms/(len(self.activity_gain)*2.4*self.output_scale*self.activity_scale)
-        self.activity_cap.fill_(cap);self.activity_gain.fill_(.05)
+        cap=mechanism_rms_fraction*self.response_rms/(2.4*self.output_scale*self.activity_scale)
+        self.activity_cap.fill_(cap);self.activity_gain.fill_(.05/len(self.activity_gain))
         n=self.basis.shape[1]
-        self.input.weight[:,n:].copy_(F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12))
+        # An almost-orthogonal initial column gives a large norm with negligible
+        # response influence. Orient toward the output's odd (linear) direction,
+        # retaining a small distinct perpendicular part so directions can learn.
+        wp,wm=self.output.weight.chunk(2,-1)
+        odd=F.normalize((.5*(wp-wm)).flatten(),dim=0)
+        columns=self.input.weight[:,n:]
+        perpendicular=F.normalize(columns-odd[:,None]*(odd@columns)[None],dim=0,eps=1e-12)
+        self.input.weight[:,n:].copy_(F.normalize(odd[:,None]+.25*perpendicular,dim=0))
         self.constrain()
         off=self(coefficients,torch.zeros_like(activity))
         receipt.update(initial_mechanism_relative_RMS=float((self(coefficients,activity)-off).square().mean().sqrt()/self.response_rms),
             maximum_per_query_mechanism_RMS_in_FIT_reference_units=mechanism_rms_fraction,
-            initial_signed_gain=.05,initial_gain_rule='Same small positive multiplier in each arm; learned channel directions retain common initialization; FIT loss learns signed gains jointly',
+            initial_signed_gain=.05/len(self.activity_gain),initial_gain_rule='L1 signed-gain budget <=1, initially .05 total; directions aligned with the common readout, with distinct perpendicular components; FIT loss learns signs jointly',
             response_target_used=False)
         return receipt
 
     @torch.no_grad()
     def constrain(self):
-        self.activity_gain.clamp_(-1,1)
+        self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.))
         n=self.basis.shape[1];sign=torch.where(self.activity_gain<0,-1.,1.)
         old_direction=F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12)
         # Project the effective matrix, then return to unit-direction form.
@@ -185,6 +193,7 @@ class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
         super().constrain()
         column=self.input.weight[:,n:].clone();norm=column.norm(dim=0)
         self.activity_gain.copy_((sign*norm/self.activity_cap).clamp(-1,1))
+        self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.))
         direction=sign[None]*F.normalize(column,dim=0,eps=1e-12)
         self.input.weight[:,n:].copy_(torch.where((norm>1e-12)[None],direction,old_direction))
 

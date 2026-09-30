@@ -107,8 +107,8 @@ def main():
     target=a.out/(output_name+'.json')
     if not training_run:result['protocol']['updates_per_arm']=a.integration_steps
     if a.signed_activity:
-        result['protocol'].update(initialization='FIT input RMS fixes a 25% per-query mechanism bound; signed channel gains start at .05 within this bound; no response targets used for calibration',
-            channel_parameterization='Each free activity-column norm is replaced by a unit direction and signed gain in [-1,1]; same mixed hidden units, fixed inherited linear response map',
+        result['protocol'].update(initialization='FIT input RMS fixes a 25% per-query mechanism bound; signed gains initially share .05 total L1 budget; readout-aligned directions with small distinct perpendicular parts; no response targets used for calibration',
+            channel_parameterization='Each free activity-column norm is replaced by a unit direction and signed gain, with total gain L1 <=1; same mixed hidden units, fixed inherited linear response map',
             learning_rate='Backbone .0003 with inherited moments; new directions/activity/output .001; new signed gains .05; all jointly optimized',
             bounds='Effective input/output spectral <=1.5; factor gains fixed at one; per-query activity prediction RMS <=25% of fixed FIT response RMS while channel RMS <=1')
     write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
