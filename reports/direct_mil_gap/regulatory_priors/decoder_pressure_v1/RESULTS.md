@@ -40,7 +40,7 @@ Pressure toward lower common amplitude remains under every condition. For the in
 
 Analytic derivatives agree with central finite differences to a maximum absolute error of 1.47e-6. One reversible decoder-only Adam update decreases the mean response gain by 0.005178, with 60.95% of gains decreasing. It uses a fresh diagnostic optimizer on cached clean/hidden FIT inputs, not the saved training optimizer's momentum; the original checkpoint is restored afterwards.
 
-[Raw diagnostic record](pressure.json) · [per-perturbation scores](pressure_scores.npz) · [diagnostic code](../../../../tools/diagnose_decoder_pressure.py)
+[Raw diagnostic record](pressure.json) · [per-perturbation scores in the original Actions artifact](https://github.com/pvd232/rico-rebuild/actions/runs/36747665270/artifacts/11113177132) · [diagnostic code](../../../../tools/diagnose_decoder_pressure.py)
 
 ## The correction tested
 
