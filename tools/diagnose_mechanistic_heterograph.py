@@ -97,10 +97,13 @@ def main():
         'gain':float(.1*model.gene_readout.gain_logit.sigmoid()),'rho':float(.8*model.activity.propagation_logit.sigmoid()),
         'input_projection_deviation':float((model.gene_readout.input.weight-model.gene_readout.initial_input).norm()),
         'output_projection_deviation':float((model.gene_readout.output.weight-model.gene_readout.initial_output).norm())}
+    original_readout=model.gene_readout.forward
     original=model.activity.raw_outputs
     relations=model.activity.names;outputs=model.activity.outputs
     cuts={
         'mechanism_off':None,
+        'shared_readout_identity':None,
+        'AG_backbone_and_readout_identity':None,
         'targets_shuffled_at_checkpoint':None,
         'AG_backbone_relations_off':None,
         'OmniPath_signaling_off':([r for r in relations if r.startswith('omnipath_')],[]),
@@ -114,6 +117,9 @@ def main():
     }
     for name,cut in cuts.items():
         if name=='mechanism_off':model.activity.enabled=False
+        elif name=='shared_readout_identity':model.gene_readout.forward=lambda base,mechanism:base
+        elif name=='AG_backbone_and_readout_identity':
+            model.core.active[8:]=[False]*4;model.gene_readout.forward=lambda base,mechanism:base
         elif name=='targets_shuffled_at_checkpoint':model.activity.shuffled=True
         elif name=='AG_backbone_relations_off':model.core.active[8:]=[False]*4
         else:
@@ -133,7 +139,7 @@ def main():
             order=delta.argsort(descending=True)[:10].cpu().tolist()
             row[s+'_most_improved_when_disabled']=[dict(perturbation=str(ctx['perts'][s][i]),delta=float(delta[i])) for i in order]
         result['interventions'][name]=row
-        model.activity.enabled=True;model.activity.shuffled=False;model.core.active[8:]=[True]*4;model.activity.raw_outputs=original
+        model.activity.enabled=True;model.activity.shuffled=False;model.core.active[8:]=[True]*4;model.activity.raw_outputs=original;model.gene_readout.forward=original_readout
         write();print('INTERVENTION',name,json.dumps(changed),flush=True)
     result.update(status='complete',seconds=time.perf_counter()-started,max_cuda_allocated_bytes=torch.cuda.max_memory_allocated())
     np.savez_compressed(a.out/'diagnostic_scores.npz',**arrays);write();print('COMPLETE',result['seconds'],flush=True)
