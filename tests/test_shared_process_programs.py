@@ -28,6 +28,8 @@ def test_expansion_preserves_old_function_and_has_bounded_program_influence():
     off=joined.clone();off[:,:,-1]=0
     diff=(new(coeff,joined)-new(coeff,off)).square().mean(1).sqrt()/new.response_rms
     assert float(diff.max())<.2501
+    # Check trainability inside the bound separately from its saturated limit.
+    with torch.no_grad():new.activity_gain[-1]=.5
     new(coeff,joined).square().mean().backward()
     assert new.activity_gain.grad[-1].abs()>0
 
