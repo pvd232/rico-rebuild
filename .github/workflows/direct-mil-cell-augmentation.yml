@@ -1,4 +1,4 @@
-name: Expanded MIL typed GRN AG DepMap sprint
+name: Joint heterogeneous response graph matched sprint
 on:
   workflow_dispatch:
     inputs:
@@ -7,13 +7,16 @@ on:
         required: true
         default: '123460'
       arms:
-        description: Matched relation arms
+        description: Fresh matched graph arms
         required: true
-        default: 'control depmap grn grn_depmap grn_ag grn_ag_depmap'
-      assets_from:
-        description: Optional verified prior run directory
-        required: false
-        default: ''
+        default: 'legacy interaction hetero hetero_ag'
+      preflight_only:
+        description: Validate and profile without training the screen
+        type: boolean
+        default: false
+      chunk:
+        description: Exact graph checkpointing chunk size
+        default: '32'
 permissions:
   contents: read
 concurrency:
@@ -22,55 +25,48 @@ concurrency:
 jobs:
   sprint:
     runs-on: [self-hosted, linux, x64, rico-l4]
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
       CUBLAS_WORKSPACE_CONFIG: ':4096:8'
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
-      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_relations/${{ github.run_id }}-${{ github.run_attempt }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_hetero/${{ github.run_id }}-${{ github.run_attempt }}
       STUDENT_SEEDS: ${{ inputs.seeds }}
       ARMS: ${{ inputs.arms }}
-      ASSETS_FROM: ${{ inputs.assets_from }}
+      CHUNK: ${{ inputs.chunk }}
+      PREFLIGHT_ONLY: ${{ inputs.preflight_only }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: '${{ github.sha }}'}
-      - name: Check GPU and storage
+      - name: Check GPU and inputs
         run: |
-          nvidia-smi --query-gpu=name,memory.free --format=csv
+          nvidia-smi --query-gpu=name,memory.free,utilization.gpu --format=csv
           df -h /home/machina/rico-controlstate-stopping-experiment
-      - name: Matched relation continuation and gradient diagnostics
+      - name: Validate and train matched graph arms
         run: |
           set -euo pipefail
           mkdir -p "$OUT/code"
-          cp src/rico/domain/typed_response_graph.py src/rico/experiments/direct_mil_ag_relations.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
+          cp src/rico/domain/joint_response_graph.py src/rico/experiments/direct_mil_joint_hetero.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
           [[ "$STUDENT_SEEDS" =~ ^12346[012](\ 12346[012])*$ ]] || exit 2
           [[ "$ARMS" =~ ^[a-z_\ ]+$ ]] || exit 2
+          [[ "$CHUNK" =~ ^(8|16|32|64)$ ]] || exit 2
           extra=()
-          if [[ -n "$ASSETS_FROM" ]]; then
-            [[ "$ASSETS_FROM" =~ ^/home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_relations/[0-9]+-[0-9]+$ ]] || exit 2
-            extra+=(--assets-from "$ASSETS_FROM")
-          fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_relations run --out "$OUT" --seeds $STUDENT_SEEDS --arms $ARMS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
+          if [[ "$PREFLIGHT_ONLY" == true ]]; then extra+=(--preflight-only); fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_joint_hetero run --out "$OUT" --seeds $STUDENT_SEEDS --arms $ARMS --chunk "$CHUNK" "${extra[@]}" 2>&1 | tee "$OUT/training.log"
       - name: Replay every checkpoint and prediction
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_relations verify --out "$OUT"
-      - name: Matched error and gradient analysis
-        run: |
-          set -euo pipefail
-          roots=("$OUT")
-          if [[ -n "$ASSETS_FROM" && -f "$ASSETS_FROM/runner_verification.json" && -f "$ASSETS_FROM/results.json" ]]; then
-            roots+=("$ASSETS_FROM")
-          fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_analysis --roots "${roots[@]}" --out "$OUT/matched_analysis.json"
+        if: inputs.preflight_only != true
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_joint_hetero verify --out "$OUT" --chunk "$CHUNK"
       - name: Archive verified results
+        if: inputs.preflight_only != true
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: typed-relation-receipts
+          name: joint-heterogeneous-graph-receipts
           path: |
             ${{ env.OUT }}/**/*.json
-            ${{ env.OUT }}/**/channels*.npz
+            ${{ env.OUT }}/**/ag_channels*.npz
             ${{ env.OUT }}/*.log
           if-no-files-found: warn
