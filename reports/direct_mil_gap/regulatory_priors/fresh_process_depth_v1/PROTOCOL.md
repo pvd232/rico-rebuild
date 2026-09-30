@@ -14,4 +14,6 @@ The program field starts at 5% of the fixed FIT input-derived prediction RMS. Ex
 
 Runtime is split into two Actions steps, each hard-capped at ninety seconds. No automatic hyperparameter sweep or longer training follows. An interrupted pair is not a completed comparison. Shared initialization, input manifests, response basis, rewired seed assignments and training streams must match before consolidation.
 
+Execution note: the first run's propagated pair reached its cap after saving the real arm. A subsequent capped invocation replayed that checkpoint and trained the missing control from the same zero-update initialization. Training equations, streams and update budgets were unchanged. The reusable workflow now uses three capped invocations: the direct pair, propagated real, and propagated rewired. The original pre-run protocol remains pinned at commit 83f627f16526814fee3b0df63422cb4170fc5f23.
+
 This is an early-learning screen, not a converged accuracy result. HOLD remains development evidence; identity-bootstrap intervals are conditional on this one run and do not represent training-seed uncertainty. The next decision concerns whether deeper propagation warrants a longer matched test.
