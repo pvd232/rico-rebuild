@@ -11,6 +11,7 @@ import torch
 
 from verify_mechanism_integration import j,rg,evaluate,MechanismActivity,JointGeneReadout
 from probe_joint_process_activity import prepare,sha
+from rico.domain.regulatory_gain_control import evidence_maps,map_geometry
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 
@@ -71,6 +72,11 @@ def main():
     monitor=(monitor_idx,prepare(ep,ep.roots['fit'][monitor_idx]))
     result=dict(status='in_progress',execution={k:os.environ.get(k) for k in ('GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT')},training_receipt_sha256=sha(a.run/'full_training.json'),graph_sha256=training['graph']['graph_sha256'],
         script_sha256=sha(__file__),structural_coverage=structural_coverage(graph),replay={},interventions={},protocol='Fixed saved checkpoints; no updates or checkpoint selection; HOLD development evidence')
+    parent=a.regulatory_assets.parent/'regulatory/s123460/model.pt'
+    assert sha(parent)==training['checkpoint_sha256']
+    parent_state=torch.load(parent,map_location='cpu',weights_only=True)['state_dict']
+    w1=parent_state['core.layers.0.region_self_projection.weight'];w2=parent_state['core.layers.1.messages.region_to_gene.value.weight']
+    result['initial_AG_map_geometry']=map_geometry((w1,w2));del parent_state,w1,w2
     arrays={};write=lambda:(a.out/'diagnostics.json').write_text(json.dumps(result,indent=2)+'\n');write()
     saved_real=None
     for label in ('AG_continuation','target_shuffled','real'):
@@ -83,7 +89,7 @@ def main():
         model.load_state_dict(saved['state_dict'],strict=True)
         score,pred=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         for s in ('tune','hold'):assert abs(score[s+'_PD']-training['arms'][label]['after'][s+'_PD'])<3e-7
-        result['replay'][label]=dict(scores=score,checkpoint_sha256=sha(checkpoint))
+        result['replay'][label]=dict(scores=score,checkpoint_sha256=sha(checkpoint),legacy_AG_map_geometry=map_geometry(evidence_maps(model.core)))
         for s in j.x.SPLITS:arrays[label+'_'+s]=pred[s]['pd'].cpu().numpy()
         write();print('REPLAY',label,json.dumps(score),flush=True)
         if label=='real':saved_real=(model,score,pred)
