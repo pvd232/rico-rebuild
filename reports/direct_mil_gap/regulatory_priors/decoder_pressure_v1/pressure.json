@@ -1,0 +1,486 @@
+{
+  "status": "complete",
+  "execution": {
+    "GITHUB_SHA": "845ae913dd5fbc2148e8999f29295fbf64f68988",
+    "GITHUB_RUN_ID": "36747665270"
+  },
+  "checkpoint_sha256": "91e44f6fda1f0511d164f2a58b7e292ccb8745add486b9dc00937ad70a549805",
+  "config": {
+    "mse": 0.1,
+    "coef_corr": 0.0,
+    "gene_corr": 0.2,
+    "alignment": 1.0,
+    "ratio_rate": 30.0,
+    "epochs": 16,
+    "reliability": "all",
+    "teacher": "cell_farthest192",
+    "family_noise": 0.6,
+    "cis_gate": "learned"
+  },
+  "protocol": "Fixed checkpoint; FIT-only gradient/optimizer probes. TUNE/HOLD gain curves descriptive only, no gain selection. FIT donor masking does not undo previous training on these identities.",
+  "parity": {
+    "FIT_target": 1.1920928955078125e-07,
+    "decoder": 0.0,
+    "donor_memory": 0.0,
+    "masked_retrieval_weight": 1.341104507446289e-07,
+    "masked_response": 9.5367431640625e-07
+  },
+  "reference": {
+    "fit_PD": 0.44761868422043716,
+    "tune_PD": 0.6473379454164986,
+    "hold_PD": 0.6030018812969582
+  },
+  "conditions": {
+    "clean_LOO": {
+      "unweighted": {
+        "linear_gain": {
+          "loss": 0.5523813153245463,
+          "derivative": 0.007965080440044403,
+          "finite_difference": 0.00796440944275667,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5523813153245463,
+          "derivative": 0.011939847841858864,
+          "finite_difference": 0.011938744762907127,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5523813153245463,
+          "derivative": 0.0022770753130316734,
+          "finite_difference": 0.002276144172808081,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.57201233011311,
+          "derivative": 0.007805302739143372,
+          "finite_difference": 0.007805284246181765,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5797601287876376,
+          "derivative": 8.789356797933578e-09,
+          "finite_difference": -4.302347644813409e-07,
+          "descent_direction": "decrease"
+        }
+      },
+      "weighted": {
+        "linear_gain": {
+          "loss": 0.5117345725958551,
+          "derivative": 0.005550249945372343,
+          "finite_difference": 0.005549530153886595,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5117345725958551,
+          "derivative": 0.004002465400844812,
+          "finite_difference": 0.004001271574849419,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5117345725958551,
+          "derivative": -0.0006348643219098449,
+          "finite_difference": -0.0006360866629806505,
+          "descent_direction": "increase"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.5291421052636296,
+          "derivative": 0.006973522715270519,
+          "finite_difference": 0.006973404135107719,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.536264157732277,
+          "derivative": 9.778887033462524e-09,
+          "finite_difference": -5.341584952134326e-07,
+          "descent_direction": "decrease"
+        }
+      }
+    },
+    "clean_hidden": {
+      "unweighted": {
+        "linear_gain": {
+          "loss": 0.5564139697141809,
+          "derivative": 0.008152397349476814,
+          "finite_difference": 0.008153570060731585,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5564139697141809,
+          "derivative": 0.011882267892360687,
+          "finite_difference": 0.011881693611492938,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5564139697141809,
+          "derivative": 0.0021565165370702744,
+          "finite_difference": 0.0021565126060996143,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.5758376918372774,
+          "derivative": 0.00785141997039318,
+          "finite_difference": 0.00785175082868017,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.583621548440082,
+          "derivative": -5.005858838558197e-09,
+          "finite_difference": 3.441548990235077e-07,
+          "descent_direction": "increase"
+        }
+      },
+      "weighted": {
+        "linear_gain": {
+          "loss": 0.515974130333659,
+          "derivative": 0.005804872140288353,
+          "finite_difference": 0.0058063402189612034,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.515974130333659,
+          "derivative": 0.004159905016422272,
+          "finite_difference": 0.004159369264372659,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.515974130333659,
+          "derivative": -0.0006774576031602919,
+          "finite_difference": -0.000677568252810401,
+          "descent_direction": "increase"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.5332503319831683,
+          "derivative": 0.007037457078695297,
+          "finite_difference": 0.007037895220163293,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5404255250915548,
+          "derivative": -5.762558430433273e-09,
+          "finite_difference": 3.99149713281588e-07,
+          "descent_direction": "increase"
+        }
+      }
+    },
+    "noisy_LOO": {
+      "unweighted": {
+        "linear_gain": {
+          "loss": 0.5621659571591947,
+          "derivative": 0.00987920630723238,
+          "finite_difference": 0.009878356057924087,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5621659571591947,
+          "derivative": 0.024897471070289612,
+          "finite_difference": 0.024896269986363073,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5621659571591947,
+          "derivative": 0.008015265688300133,
+          "finite_difference": 0.008014499426223232,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.5858233746203755,
+          "derivative": 0.0075266496278345585,
+          "finite_difference": 0.007526905487886815,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5933382514098652,
+          "derivative": 2.3283064365386963e-09,
+          "finite_difference": 1.8543888646860296e-07,
+          "descent_direction": "decrease"
+        }
+      },
+      "weighted": {
+        "linear_gain": {
+          "loss": 0.520835856600398,
+          "derivative": 0.007465931586921215,
+          "finite_difference": 0.007464828094994047,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.520835856600398,
+          "derivative": 0.017939705401659012,
+          "finite_difference": 0.017938385149102176,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.520835856600398,
+          "derivative": 0.005606635473668575,
+          "finite_difference": 0.005605708326111847,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.5432586838536042,
+          "derivative": 0.007067057769745588,
+          "finite_difference": 0.007067348356759595,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5504803257894422,
+          "derivative": -2.9103830456733704e-10,
+          "finite_difference": 2.3032997731320393e-07,
+          "descent_direction": "increase"
+        }
+      }
+    },
+    "noisy_hidden": {
+      "unweighted": {
+        "linear_gain": {
+          "loss": 0.5660110827317202,
+          "derivative": 0.010179623030126095,
+          "finite_difference": 0.01017920417295537,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5660110827317202,
+          "derivative": 0.024658795446157455,
+          "finite_difference": 0.024657941255223914,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5660110827317202,
+          "derivative": 0.0077466173097491264,
+          "finite_difference": 0.007746618357507007,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.589320730608216,
+          "derivative": 0.007536899298429489,
+          "finite_difference": 0.007536328676671644,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5968290988428276,
+          "derivative": -5.0640664994716644e-09,
+          "finite_difference": -2.0318569049493362e-07,
+          "descent_direction": "increase"
+        }
+      },
+      "weighted": {
+        "linear_gain": {
+          "loss": 0.5250691150397051,
+          "derivative": 0.007808080408722162,
+          "finite_difference": 0.007807552092675696,
+          "descent_direction": "decrease"
+        },
+        "restore_all_gains": {
+          "loss": 0.5250691150397051,
+          "derivative": 0.017825070768594742,
+          "finite_difference": 0.017824062562565857,
+          "descent_direction": "decrease"
+        },
+        "flatten_gains_at_fixed_median": {
+          "loss": 0.5250691150397051,
+          "derivative": 0.005381553899496794,
+          "finite_difference": 0.005381593093239934,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_with_shift": {
+          "loss": 0.547181532158217,
+          "derivative": 0.0070922644808888435,
+          "finite_difference": 0.007091620898069806,
+          "descent_direction": "decrease"
+        },
+        "inherited_gain_without_shift": {
+          "loss": 0.5544137905586219,
+          "derivative": -7.101334631443024e-09,
+          "finite_difference": -2.902840190444067e-07,
+          "descent_direction": "increase"
+        }
+      }
+    }
+  },
+  "reversible_decoder_update": {
+    "condition": "clean_hidden",
+    "fresh_Adam": true,
+    "median_gain_before": 0.5145537853240967,
+    "median_gain_after": 0.5160400867462158,
+    "mean_gain_change": -0.005177586805075407,
+    "fraction_decreased": 0.6095238327980042
+  },
+  "curves": {
+    "fit": [
+      {
+        "kind": "linear_multiplier",
+        "value": 0.5,
+        "PD": 0.4420348455335183
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 0.75,
+        "PD": 0.4498775083912391
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.0,
+        "PD": 0.4493803282716799
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.5,
+        "PD": 0.44621352957302085
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 2.0,
+        "PD": 0.44399919029875506
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.0,
+        "PD": 0.4493803282716799
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.5,
+        "PD": 0.44177112662086276
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 1.0,
+        "PD": 0.4335418090758179
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.0,
+        "PD": 0.4493803282716799
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.5,
+        "PD": 0.44733785259917197
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 1.0,
+        "PD": 0.4393236598263085
+      }
+    ],
+    "tune": [
+      {
+        "kind": "linear_multiplier",
+        "value": 0.5,
+        "PD": 0.630411054265593
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 0.75,
+        "PD": 0.6433235097626729
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.0,
+        "PD": 0.6473379454238801
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.5,
+        "PD": 0.6497102420461789
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 2.0,
+        "PD": 0.6503181842755613
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.0,
+        "PD": 0.6473379454238801
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.5,
+        "PD": 0.6617245141558178
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 1.0,
+        "PD": 0.6621980671783599
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.0,
+        "PD": 0.6473379454238801
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.5,
+        "PD": 0.6583800295997031
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 1.0,
+        "PD": 0.6603429624160893
+      }
+    ],
+    "hold": [
+      {
+        "kind": "linear_multiplier",
+        "value": 0.5,
+        "PD": 0.5835653284108054
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 0.75,
+        "PD": 0.5981637140202568
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.0,
+        "PD": 0.603001881115137
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 1.5,
+        "PD": 0.6059472682126106
+      },
+      {
+        "kind": "linear_multiplier",
+        "value": 2.0,
+        "PD": 0.6067576066738579
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.0,
+        "PD": 0.603001881115137
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 0.5,
+        "PD": 0.6167450457266721
+      },
+      {
+        "kind": "restore_fraction",
+        "value": 1.0,
+        "PD": 0.6168855433718446
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.0,
+        "PD": 0.603001881115137
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 0.5,
+        "PD": 0.6134858787980159
+      },
+      {
+        "kind": "flatten_fraction",
+        "value": 1.0,
+        "PD": 0.6153465184513635
+      }
+    ]
+  },
+  "shift_only_PD": {
+    "fit": 0.03371475835065734,
+    "tune": 0.03210607883616037,
+    "hold": -0.014313487587189434
+  },
+  "seconds": 31.07680377800716
+}

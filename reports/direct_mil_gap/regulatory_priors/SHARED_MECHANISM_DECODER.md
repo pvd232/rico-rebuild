@@ -2,6 +2,8 @@
 
 Status: the integration check and full matched comparison are complete. The full predictive result is negative; see [results, curves and checkpoint diagnosis](shared_decoder_full_v1/RESULTS.md).
 
+The subsequent [31-second pressure diagnosis and 63-second correction check](decoder_pressure_v1/RESULTS.md) distinguish unequal response-component weighting from common amplitude. Equalizing weights recovers substantially more HOLD than amplitude alone. A constraint preserving the inherited linear map prevents the immediate decoder-only loss in a matched three-update check (HOLD 0.618533 versus 0.596594 with the free decoder). The real biological branch remains active and harmful at this early endpoint; useful biological prediction and full-training stability remain unestablished.
+
 The previous model changed predictions by only about 0.03% RMS when its new
 mechanism input was removed. Its final HOLD score was essentially unchanged.
 That result did not establish whether the acquired biology was useful. The

@@ -1,0 +1,247 @@
+{
+  "status": "complete",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "protocol": {
+    "full": false,
+    "epochs": 0,
+    "updates_per_arm": 3,
+    "decoder_mode": "inherited_linear_gains_fixed_at_one",
+    "all_backbone_parameters_trainable": true,
+    "teacher_alignment": 1,
+    "AG_projection_bound": 1,
+    "readout": "All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip",
+    "initialization": "FIT input RMS only, both feature blocks unit energy, initial mechanism pattern 50% of retrieved expression RMS; no response labels used",
+    "bounds": "Absolute spectral norm <=1.5 on both decoder maps; fixed FIT-derived scale; no constraint on distance from initialization",
+    "controls": "Same decoder, initialization, parent, Adam state, FIT/hiding streams and learning rates; zero mechanism versus real versus target-shuffled",
+    "learning_rate": "Backbone continues at .0003 for epochs1-8 then .0001; new parameters .001 then .0003; integration uses same initial rates",
+    "selection": "Fixed endpoint; integration gate uses FIT only; TUNE and HOLD reported, not used to choose/checkpoint/stop; HOLD development evidence"
+  },
+  "arms": {
+    "decoder_control": {
+      "initial": {
+        "fit_PD": 0.4226519830372268,
+        "tune_PD": 0.6619850943436939,
+        "hold_PD": 0.6186820761968754
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.0016165283741429448,
+            "gene_correlation": 0.10246098786592484,
+            "metric_regularization": 0.0006643148565975329,
+            "alignment": 0.2377253621816635,
+            "reconstruction": 0.09385030839818458
+          },
+          "max_gradient_norm": 0.41218966245651245,
+          "clipped_steps": 0,
+          "seconds": 8.494456385000376,
+          "scores": {
+            "fit_PD": 0.4226722287281971,
+            "tune_PD": 0.661926898712537,
+            "hold_PD": 0.6185325735007668
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.0589746672073725,
+            "output_spectral": 1.0043026016804417,
+            "fixed_output_scale": 1.4107980728149414,
+            "max_factor_gain_error": 7.579267347068708e-8
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.4226722287281971,
+        "tune_PD": 0.661926898712537,
+        "hold_PD": 0.6185325735007668
+      },
+      "parameter_update_norms": {
+        "core.": 0.3173549771308899,
+        "activity.": 0,
+        "shared_decoder.": 0.17341317236423492
+      },
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.0000000190243379,
+        "second_max": 1.0000000170373078,
+        "combined_max": 0.9999749669581072,
+        "first_min": 0.771975771863031,
+        "second_min": 0.7032588486877018,
+        "combined_min": 0.5832981724784181
+      },
+      "checkpoint_sha256": "949713910541edd5a5c3d142dcec6d5bbef32595d3d9e7d5c89e5fa2c57860ed",
+      "replay_verified": true,
+      "seconds": 10.464306025009137
+    },
+    "real": {
+      "initial": {
+        "fit_PD": 0.3845746782284638,
+        "tune_PD": 0.6041140917733636,
+        "hold_PD": 0.5671206999298279
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "initial_mechanism_relative_RMS": 0.5000001192092896,
+      "actual_expression_loss_gradients": {
+        "1": {
+          "activity.process_source_logits": 0.00041471797158010304,
+          "activity.relation_logits": 0.0021687394473701715,
+          "activity.seed_logits": 0.0009483534377068281,
+          "activity.propagation_logit": 0.00045328689157031476,
+          "activity.output_logits": 0.0006902123568579555,
+          "shared_decoder.input.weight": 0.09646663814783096,
+          "shared_decoder.output.weight": 0.0561271496117115
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.0016164224362000823,
+            "gene_correlation": 0.10829255978266399,
+            "metric_regularization": 0.0006643836192476252,
+            "alignment": 0.23772044976552328,
+            "reconstruction": 0.09385045910421876
+          },
+          "max_gradient_norm": 0.4086713492870331,
+          "clipped_steps": 0,
+          "seconds": 8.612378757010447,
+          "scores": {
+            "fit_PD": 0.4087747576986906,
+            "tune_PD": 0.641263728291452,
+            "hold_PD": 0.6005624291962065
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.0586084099136692,
+            "output_spectral": 0.9976359457444252,
+            "fixed_output_scale": 1.4107980728149414,
+            "max_factor_gain_error": 9.887567009592146e-8
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.4087747571204837,
+        "tune_PD": 0.641263727274373,
+        "hold_PD": 0.6005624291666213
+      },
+      "parameter_update_norms": {
+        "core.": 0.31865572929382324,
+        "activity.": 0.2538452446460724,
+        "shared_decoder.": 0.18937139213085175
+      },
+      "mechanism_disabled": {
+        "fit_PD": 0.4226406292396422,
+        "tune_PD": 0.6619283644009948,
+        "hold_PD": 0.6185449848689846
+      },
+      "mechanism_prediction_RMS": {
+        "fit": 0.01843784935772419,
+        "tune": 0.024942902848124504,
+        "hold": 0.023841671645641327
+      },
+      "final_mechanism_relative_RMS": 0.27185968569914754,
+      "mechanism_remains_substantial": true,
+      "FIT_loss_improved": true,
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.000000013737425,
+        "second_max": 1.000000018059832,
+        "combined_max": 0.9999750050022219,
+        "first_min": 0.7719757088717778,
+        "second_min": 0.7032648779964706,
+        "combined_min": 0.5833053966382116
+      },
+      "checkpoint_sha256": "a947791cb854015fc35f0e65e28d48e762badb0cc92925228eb59bc988949be0",
+      "replay_verified": true,
+      "seconds": 12.209924024005886
+    },
+    "target_shuffled": {
+      "initial": {
+        "fit_PD": 0.38385190100976907,
+        "tune_PD": 0.6026646126029374,
+        "hold_PD": 0.5669900938746089
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "actual_expression_loss_gradients": {
+        "1": {
+          "activity.process_source_logits": 0.0004269230703357607,
+          "activity.relation_logits": 0.0021302811801433563,
+          "activity.seed_logits": 0.0010166914435103536,
+          "activity.propagation_logit": 0.00047765011549927294,
+          "activity.output_logits": 0.0006836726097390056,
+          "shared_decoder.input.weight": 0.09698333591222763,
+          "shared_decoder.output.weight": 0.057143110781908035
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.001616413511025409,
+            "gene_correlation": 0.10834222038586934,
+            "metric_regularization": 0.000664387810199211,
+            "alignment": 0.2377202163139979,
+            "reconstruction": 0.09385045939264951
+          },
+          "max_gradient_norm": 0.411569744348526,
+          "clipped_steps": 0,
+          "seconds": 8.615298232994974,
+          "scores": {
+            "fit_PD": 0.40859042988806005,
+            "tune_PD": 0.6400738085092066,
+            "hold_PD": 0.6003002045588369
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.0590212949099738,
+            "output_spectral": 0.9978607946681655,
+            "fixed_output_scale": 1.4107980728149414,
+            "max_factor_gain_error": 7.862589490592597e-8
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.4085904298871413,
+        "tune_PD": 0.6400738085244153,
+        "hold_PD": 0.6003002047528953
+      },
+      "parameter_update_norms": {
+        "core.": 0.3186652362346649,
+        "activity.": 0.2570696473121643,
+        "shared_decoder.": 0.188472718000412
+      },
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.0000000173637555,
+        "second_max": 1.0000000162600933,
+        "combined_max": 0.9999750088559209,
+        "first_min": 0.7719757717624384,
+        "second_min": 0.7032658367165645,
+        "combined_min": 0.5833066883257928
+      },
+      "checkpoint_sha256": "b9165713dfc44c8245ab518c2fa752a6fc931b7728af3fd1fc13febce3381b29",
+      "replay_verified": true,
+      "seconds": 11.808543377992464
+    }
+  },
+  "calibration": {
+    "factor_block_RMS": 1,
+    "activity_block_RMS": 1,
+    "initial_mechanism_relative_RMS": 0.5,
+    "calibration_queries": 128,
+    "response_target_used": false
+  },
+  "seconds": 62.83826646601665,
+  "peak_cuda_bytes": 11405248512,
+  "ready_for_full_run": true,
+  "execution": {
+    "GITHUB_SHA": "ec9337bbc41bac53db7e204f7d762839c3dd5e5c",
+    "GITHUB_RUN_ID": "36748089313",
+    "GITHUB_RUN_ATTEMPT": "1"
+  }
+}

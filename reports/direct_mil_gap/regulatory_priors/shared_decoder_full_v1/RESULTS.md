@@ -2,6 +2,8 @@
 
 **Completed, negative predictive result. This candidate is not a successful replacement.**
 
+Subsequent [pressure diagnostics and a short correction check](../decoder_pressure_v1/RESULTS.md) separate common attenuation from unequal response-component weights. Unequal weighting explains the larger measured harm; preserving the inherited linear map prevents the immediate decoder-only loss in three-update training. Biological improvement remains unestablished.
+
 [Training Actions](https://github.com/pvd232/rico-rebuild/actions/runs/36732345022) · [checkpoint diagnostics](https://github.com/pvd232/rico-rebuild/actions/runs/36734127915) · [figure and checksum job](https://github.com/pvd232/rico-rebuild/actions/runs/36736088494) · [checkpoint receipt](github_receipt.json)
 
 ## What changed and what stayed active

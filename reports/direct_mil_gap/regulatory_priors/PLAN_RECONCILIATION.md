@@ -1,5 +1,7 @@
 # Mechanism plan: implementation status
 
+The latest [pressure diagnosis and short correction](decoder_pressure_v1/RESULTS.md) completed within separate 90-second compute caps. Preserving the inherited linear response weights prevents the immediate decoder-only degradation. The real mechanism still trails the disabled control after three matched updates, so this is a functioning correction candidate rather than a successful biological model. The full training comparison has not been repeated under the constraint.
+
 The latest [shared-decoder full comparison](shared_decoder_full_v1/RESULTS.md) is complete and negative. AG and downstream activity routes remain active. Real targets lose to shuffled targets; saved-checkpoint tests identify learned response-factor attenuation as the dominant decoder harm. Restoring gains is a diagnostic and does not establish a successful trained model. The immediate unresolved issue is the training pressure on response calibration, followed by demonstrating benefit from correctly assigned evidence.
 
 The [gain-corrected full follow-up](MECHANISTIC_GAIN_CORRECTION.md) has also
