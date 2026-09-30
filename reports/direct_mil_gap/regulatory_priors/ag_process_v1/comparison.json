@@ -1,0 +1,494 @@
+{
+  "status": "complete",
+  "graph_sha256": "012ae4f5db42ada22b569cf0c58e29ca62c8599dc5d6d154d5733798ca77b6ea",
+  "original_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "script_sha256": "4b520c80548f3788c9c2ff627b7696c014f3bf7bdbe56bcdda015b1fa3545c85",
+  "module_sha256": "079d2736e4a53288319b140e6a98c2bdff26ff8541692dd78b546ce1da9e000b",
+  "shared_core_sha256": "ef03a91519e4e102ca4d95e17ef0820d165ece17243e1b7eab8fa6469696fbab",
+  "helper_sha256": "7d6872850bf3b5c2232b0f171f715adac75cd3d16f4b293bf97ba3c9de020d60",
+  "toy_verification": {
+    "two_hop_value": -0.030221132561564445,
+    "expected": -0.030221132561564445,
+    "reverse_flow_zero": true,
+    "one_hop_distal_zero": true,
+    "inhibitory_sign": true,
+    "source_gradient": 0.016400177031755447,
+    "coupling_gradient": -0.1198866218328476,
+    "cycle_bound": true
+  },
+  "protocol": {
+    "steps": 1,
+    "batch_size": 128,
+    "seed": 123460,
+    "learning_rate": 0.0003,
+    "teacher_alignment": "inherited unchanged",
+    "objective": "Deployed gene-Pearson readout; inherited coefficient/alignment/reconstruction/metric losses",
+    "joint": "All previously trainable backbone/student/scorer parameters remain trainable",
+    "sharing": "Two-round typed incoming-graph refinement from exact FIT intervention-role signatures; >=3 FIT ancestors; named states retained.",
+    "null": "Preserve relation-specific in/out degree, entity class/location strata, incoming mass and intervention coverage; rewire only between supported readout states.",
+    "calibration": "FIT median nonzero initial message sets typical 2% hidden contribution; smooth radial bound; per-query amplitudes preserved",
+    "selection": "Fixed updates; no TUNE/HOLD selection; HOLD remains development evidence"
+  },
+  "graph": {
+    "schema": "rico.directed_activity.v1",
+    "steps": 2,
+    "source_receipt_sha256": "78b73b60524a92a135288cc6100ffcdc020f8ae98355ebffb5ba9f58d60c98d2",
+    "compiler_sha256": "5f4c3328b69c40b3d62f750909eebd8137790b49b039cb55a19be9b8c8f59045",
+    "graph_sha256": "012ae4f5db42ada22b569cf0c58e29ca62c8599dc5d6d154d5733798ca77b6ea",
+    "states": 14284,
+    "supported_states": 3789,
+    "readout_groups": 2980,
+    "seed_entries": 42786,
+    "edges": 27737,
+    "relations": {
+      "product_to_input_unknown": 22776,
+      "product_to_catalyst": 2874,
+      "product_to_inhibitor": 654,
+      "product_to_activator": 1433
+    },
+    "exclusions": {},
+    "physical_cycles": [],
+    "null": {
+      "swaps": 40849,
+      "eligible_edges": 15120,
+      "changed_edges": 7900,
+      "total_edges": 27737
+    },
+    "coverage": {
+      "fit": {
+        "total": 1703,
+        "directed": 1281,
+        "direct": 1269
+      },
+      "tune": {
+        "total": 82,
+        "directed": 73,
+        "direct": 73
+      },
+      "hold": {
+        "total": 272,
+        "directed": 230,
+        "direct": 229
+      }
+    },
+    "semantics": "Exact net-produced physical entity -> consuming input/catalyst/activator/inhibitor. Typed candidate dependency; no inferred expression sign or kinetic identification.",
+    "sharing": "Two-round typed incoming-graph refinement from exact FIT intervention-role signatures; >=3 FIT ancestors; named states retained.",
+    "null_semantics": "Preserve relation-specific in/out degree, entity class/location strata, incoming mass and intervention coverage; rewire only between supported readout states.",
+    "source_artifacts": {
+      "edge_witnesses.jsonl.gz": "08675f625928ccee0b0e7cc6babaa236d0e50613a995e35415878cf2c244994c",
+      "state_groups.jsonl.gz": "4af0a6f4de8197d2e82a79fb5c7eebfe0466ed09eddba28e03e84217d16943ea"
+    }
+  },
+  "arms": {
+    "ag_continuation": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033740492071956396,
+            "gene_correlation": 0.10959354788064957,
+            "metric_regularization": 0.0006645256071351469,
+            "alignment": 0.25783413648605347,
+            "reconstruction": 0.09383152433162839
+          },
+          "total": 0.4652977810097328,
+          "gradient_norm": 0.17795933783054352,
+          "activity_gradients": {},
+          "joint_gradients": {
+            "core.region_encoder.": 0.010059882886707783,
+            "core.occupancy_encoder.": 2.563778070907574e-05,
+            "core.cis_encoder.": 0.000258948392001912,
+            "core.layers.": 0.018501996994018555,
+            "core.student.": 0.17257949709892273
+          }
+        }
+      ],
+      "initial": {
+        "fit_monitor_PD": 0.4231224164576405,
+        "tune_PD": 0.662339772406611,
+        "hold_PD": 0.6181879506333436
+      },
+      "after": {
+        "fit_monitor_PD": 0.42330760544143264,
+        "tune_PD": 0.6623642883878612,
+        "hold_PD": 0.6181473399207132
+      },
+      "shared_parameter_update_norm": 0.10588031262159348,
+      "checkpoint_sha256": "691a01ca437e51075557bbff88a09319252dc9dfa5b1d9bf0b05afe66f6af5fd",
+      "seconds": 3.901510949988733
+    },
+    "directed": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.003374634077772498,
+            "gene_correlation": 0.10959865897893906,
+            "metric_regularization": 0.0006645256071351469,
+            "alignment": 0.2577083706855774,
+            "reconstruction": 0.09383505413917911
+          },
+          "total": 0.4651812521615447,
+          "gradient_norm": 0.21018289029598236,
+          "activity_gradients": {
+            "seed_logits": 0.00044383914791978896,
+            "relation_logits": 2.6981539122061804e-05,
+            "propagation_logit": 1.4357682402987848e-06,
+            "gain_logit": 4.94196626732446e-07,
+            "program": 0.11191346496343613
+          },
+          "joint_gradients": {
+            "core.region_encoder.": 0.010053576901555061,
+            "core.occupancy_encoder.": 2.202434370701667e-05,
+            "core.cis_encoder.": 0.0002557111729402095,
+            "core.layers.": 0.01840852200984955,
+            "core.student.": 0.17255504429340363
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0007344345794990659,
+            "relation_logits": 0.0005863900296390057,
+            "propagation_logit": 0.0002979249693453312,
+            "gain_logit": 0.00029405951499938965,
+            "program": 0.21697233617305756
+          }
+        }
+      ],
+      "initially_cancelled_inputs": [],
+      "initial_scale": {
+        "fit_median_fraction": 0.020000001415610313,
+        "all_max_fraction": 0.03497384861111641,
+        "fit_rms_fraction": 0.018495820462703705,
+        "calibration": 89.60521697998047
+      },
+      "parameters": 762893,
+      "initial": {
+        "fit_monitor_PD": 0.4231223148298631,
+        "tune_PD": 0.6623050276568858,
+        "hold_PD": 0.6182385129130358
+      },
+      "signed_loss_pressure": {
+        "parameters": [
+          "gain_logit",
+          "propagation_logit",
+          "relation_logits"
+        ],
+        "negative_derivatives": {
+          "coefficient": [
+            -4.556635246899532e-07,
+            -1.514174385874867e-08,
+            [
+              -1.6009190062504786e-07,
+              3.263816772403061e-09,
+              -9.330411110397563e-09,
+              -9.897010988524357e-10
+            ]
+          ],
+          "gene_correlation": [
+            -4.59731518276385e-06,
+            -1.960136586376393e-07,
+            [
+              -5.951310413365718e-07,
+              1.4838200890210373e-08,
+              -1.6986619755243737e-07,
+              -1.0928530080889232e-08
+            ]
+          ],
+          "metric_regularization": [
+            null,
+            null,
+            null
+          ],
+          "alignment": [
+            8.225111741921864e-06,
+            -1.2435592680049012e-06,
+            [
+              -2.5985298634623177e-05,
+              1.6948497432167642e-06,
+              -1.7454851786169456e-06,
+              1.1946576705668122e-07
+            ]
+          ],
+          "reconstruction": [
+            -2.6779227937367978e-06,
+            1.8945868873743166e-08,
+            [
+              -1.1670175581457443e-07,
+              1.639296520750122e-08,
+              3.6983272000412626e-09,
+              4.748603288362574e-09
+            ]
+          ]
+        }
+      },
+      "after": {
+        "fit_monitor_PD": 0.4238564736830745,
+        "tune_PD": 0.6622785897168857,
+        "hold_PD": 0.6181699493053643
+      },
+      "shared_parameter_update_norm": 0.10572365671396255,
+      "input_disabled": {
+        "fit_monitor_PD": 0.4233082760048755,
+        "tune_PD": 0.662365446732384,
+        "hold_PD": 0.6181480037539357
+      },
+      "disabled_prediction_rms": {
+        "fit": 0.0005655608838424087,
+        "tune": 0.0006083493353798985,
+        "hold": 0.000542854075320065
+      },
+      "propagation_disabled": {
+        "fit_monitor_PD": 0.42384627617464965,
+        "tune_PD": 0.6622851840527693,
+        "hold_PD": 0.6181771121280221
+      },
+      "propagation_prediction_rms": {
+        "fit": 1.4768244909646455e-05,
+        "tune": 2.7163670893060043e-05,
+        "hold": 3.390415804460645e-05
+      },
+      "learned_couplings": [
+        0.0997031033039093,
+        0.500074565410614,
+        0.4999253749847412,
+        -0.5000688433647156
+      ],
+      "seed_effects": [
+        -0.5000749230384827,
+        -0.5000749230384827,
+        0.4999251365661621,
+        -0.10000000149011612,
+        -0.09970299899578094,
+        -0.09970306605100632,
+        -0.1002969816327095
+      ],
+      "propagation_rho": 0.3999404013156891,
+      "max_gain_fraction": 0.040007058531045914,
+      "final_program_frobenius": 1.0,
+      "AG_relations_disabled": {
+        "fit_monitor_PD": 0.4228154479308289,
+        "tune_PD": 0.6619270397610204,
+        "hold_PD": 0.6188752154923299
+      },
+      "AG_disabled_prediction_rms": {
+        "fit": 0.003015789669007063,
+        "tune": 0.00316274119541049,
+        "hold": 0.0032622977159917355
+      },
+      "AG_restore_prediction_max_abs": {
+        "fit": 0.0,
+        "tune": 0.0,
+        "hold": 2.384185791015625e-07
+      },
+      "AG_restore_state_exact": true,
+      "checkpoint_sha256": "913d8a3c755090074cf6f4df26c6307021fba97bb93a5db48701a8435e270687",
+      "seconds": 4.427837285998976
+    },
+    "rewired": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.003374663880094886,
+            "gene_correlation": 0.10959867388010025,
+            "metric_regularization": 0.0006645256071351469,
+            "alignment": 0.2577028274536133,
+            "reconstruction": 0.09383504465985647
+          },
+          "total": 0.4651757367031609,
+          "gradient_norm": 0.210340216755867,
+          "activity_gradients": {
+            "seed_logits": 0.0004722824669443071,
+            "relation_logits": 3.309406747575849e-05,
+            "propagation_logit": 9.419016464562446e-07,
+            "gain_logit": 3.435265625739703e-06,
+            "program": 0.11222806572914124
+          },
+          "joint_gradients": {
+            "core.region_encoder.": 0.010048220865428448,
+            "core.occupancy_encoder.": 2.2099993657320738e-05,
+            "core.cis_encoder.": 0.0002552031946834177,
+            "core.layers.": 0.01839388534426689,
+            "core.student.": 0.17254509031772614
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0007344104815274477,
+            "relation_logits": 0.0005960229318588972,
+            "propagation_logit": 0.0002968484186567366,
+            "gain_logit": 0.00029912590980529785,
+            "program": 0.22778892517089844
+          }
+        }
+      ],
+      "initially_cancelled_inputs": [],
+      "initial_scale": {
+        "fit_median_fraction": 0.020000001415610313,
+        "all_max_fraction": 0.034913528710603714,
+        "fit_rms_fraction": 0.018529780209064484,
+        "calibration": 91.79363250732422
+      },
+      "parameters": 762893,
+      "initial": {
+        "fit_monitor_PD": 0.42312129987454566,
+        "tune_PD": 0.6623053715977479,
+        "hold_PD": 0.6182412360498234
+      },
+      "after": {
+        "fit_monitor_PD": 0.42385826711336555,
+        "tune_PD": 0.6622805474624838,
+        "hold_PD": 0.6181958238809603
+      },
+      "shared_parameter_update_norm": 0.10571618378162384,
+      "input_disabled": {
+        "fit_monitor_PD": 0.42330829221835214,
+        "tune_PD": 0.6623653656756898,
+        "hold_PD": 0.6181479677326477
+      },
+      "disabled_prediction_rms": {
+        "fit": 0.0005738891195505857,
+        "tune": 0.0006042587338015437,
+        "hold": 0.000526504241861403
+      },
+      "propagation_disabled": {
+        "fit_monitor_PD": 0.42384791435678615,
+        "tune_PD": 0.662284929720677,
+        "hold_PD": 0.618198387460613
+      },
+      "propagation_prediction_rms": {
+        "fit": 1.9821049136226065e-05,
+        "tune": 2.9813299988745712e-05,
+        "hold": 3.380701309652068e-05
+      },
+      "learned_couplings": [
+        0.10029689967632294,
+        0.5000744462013245,
+        0.4999256134033203,
+        -0.49992579221725464
+      ],
+      "seed_effects": [
+        -0.5000749230384827,
+        -0.5000749230384827,
+        0.4999251365661621,
+        -0.10000000149011612,
+        -0.09970299899578094,
+        -0.09970306605100632,
+        -0.1002969816327095
+      ],
+      "propagation_rho": 0.40005937218666077,
+      "max_gain_fraction": 0.04000718146562576,
+      "final_program_frobenius": 0.9999999403953552,
+      "checkpoint_sha256": "14700d9defaee77f8820257a3038cf6ef3352d32271fb8c8084238baba7be78c",
+      "seconds": 3.829355513007613
+    }
+  },
+  "regulatory_graph": {
+    "asset_receipt_sha256": "a03feb053398b3e9ae09005ddb407f8b3db2d5da784fb23dc92ab10e60ff7846",
+    "features_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+    "coverage": {
+      "ABC_links": 5960,
+      "ABC_target_genes": 1967,
+      "AG_available_region_gene_edges": 6377,
+      "AG_cached_regions": 5738,
+      "AG_missing_regions": 0,
+      "AG_missing_request_windows": 0,
+      "broader_AG_fetched": true,
+      "ccre_supported_regions": 5709,
+      "connected_regulators": 55,
+      "current_cache_API_revision": "ALL_FOLDS; immutable returned arrays pinned",
+      "element_profile_shape": [
+        5738,
+        317,
+        16
+      ],
+      "genes": 2057,
+      "implied_pairs_outside_curated": 15776,
+      "implied_regulator_gene_pairs": 15999,
+      "no_TUNE_HOLD_response_labels_used": true,
+      "no_external_functional_labels_used_by_first_graph": true,
+      "profile_shape": [
+        5738,
+        317,
+        16
+      ],
+      "rE2G_links_archived": 4786,
+      "rE2G_used_in_first_graph": false,
+      "region_gene_edges": 6377,
+      "regions": 5738,
+      "regulator_region_edges": 16049,
+      "standardized_abs_max": 13.282909393310547,
+      "target_genes_with_occupancy": 1944,
+      "tracked_regulators": 55
+    },
+    "relations": [
+      "interaction",
+      "activation_up",
+      "activation_down",
+      "repression_up",
+      "repression_down",
+      "unsigned_up",
+      "unsigned_down",
+      "depmap",
+      "occupancy_to_region",
+      "region_to_regulator",
+      "region_to_gene",
+      "gene_to_region"
+    ],
+    "core": "RegulatoryProcessCore(ResidentTypedRegulatoryCore)",
+    "fusion": "Process message and complete AG graph meet in shared student preactivation",
+    "limitation": "No explicit process-to-TF mechanistic bridge is asserted"
+  },
+  "resident_source_sha256": "6a4f3eb23878b31e38d35272aaf93cadd645a0db98c43f6b0892d693514fb61e",
+  "fit_hidden_reference_norm": 27.859479904174805,
+  "reference_result": {
+    "arm": "regulatory",
+    "checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+    "eta": 1.0,
+    "failed": false,
+    "hold_PD": 0.6181879517740728,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "prediction_sha256": {
+      "fit": "e14b2afcf244653419cfc9760a1a688e40486ac5591b0da20b29a0e1776fa008",
+      "hold": "765964df0940247feefea9419af403780f7ac0e9f6ea4ce6276c6285c36c4c7a",
+      "tune": "4f5e84981bc83f9d5784142dc1529f674a95f0bd42c5d939908b1f9dfe408470"
+    },
+    "seconds": 1018.5006301403046,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6623397739084127
+  },
+  "resident_AG_on_off_reference_parity": true,
+  "real_route_verification": {
+    "perturbation": "PRMT5",
+    "hgnc_id": "HGNC:10894",
+    "edge": 329,
+    "source": "REACTOME:BiochemicalReaction10115",
+    "target": "REACTOME:BiochemicalReaction10116",
+    "source_label": "PRMT5:WDR77, PRMT7 methylate arginine-3 of histone H3",
+    "target_label": "RBBP7 binds histone H3",
+    "relation": "product_to_inhibitor",
+    "witnesses": [
+      {
+        "entity": "Protein25274",
+        "consumer": "Control1899"
+      }
+    ],
+    "destination_seed": 0.0,
+    "destination_state": 0.00979643315076828,
+    "state_with_edge_cut": 0.0,
+    "edge_cut_change": 0.00979643315076828
+  },
+  "seconds": 38.047391467000125,
+  "max_cuda_allocated_bytes": 12950113792,
+  "checks": {
+    "original_checkpoint_reproduced": true,
+    "actual_route_edge_cut": true,
+    "directed_vs_rewired_coverage_matched": true,
+    "fit_median_scale_matched": true,
+    "finite_gradients_and_coupling_updates": true,
+    "optimizer_coverage": true,
+    "all_prior_buffers_on_gpu": true,
+    "explicit_two_step_state_updates": true,
+    "complete_AG_core_present": true,
+    "AG_and_process_prediction_sensitivity": true,
+    "nonzero_AG_encoder_and_process_gradients": true
+  }
+}

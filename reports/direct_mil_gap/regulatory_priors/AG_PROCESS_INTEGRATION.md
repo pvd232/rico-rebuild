@@ -12,7 +12,7 @@ core. It retains both typed graph layers, the eight established gene relations,
 occupancy and cis relations in both directions, element/context ATAC, histone and
 binding encoders, measured-region evidence, and learned occupancy/cis gates.
 
-The graph linked by the user documented 7,378 regions in the first pilot. This
+The [original graph report](https://github.com/pvd232/rico-rebuild/blob/fcb9f4666d8670020669bc8b94ade969649ef873/reports/direct_mil_gap/regulatory_graph/RESULTS.md) documented 7,378 regions in the first pilot. This
 check uses the reviewed element/context successor from Actions run
 [36673106677](https://github.com/pvd232/rico-rebuild/actions/runs/36673106677):
 5,738 deduplicated regions, 16,049 regulator-region edges, 6,377 region-gene edges
@@ -51,3 +51,65 @@ Execution is through `.github/workflows/direct-mil-regulatory-process.yml`,
 dispatched via the registered regulatory workflow with `study=ag_process`.
 The training/evaluation process has a hard 90-second cap. Machine-readable
 execution, graph, score, gradient and checkpoint receipts are uploaded by Actions.
+
+
+## Completed Actions check
+
+[Run 36705925964](https://github.com/pvd232/rico-rebuild/actions/runs/36705925964),
+[job 109856041156](https://github.com/pvd232/rico-rebuild/actions/runs/36705925964/job/109856041156),
+completed successfully at code
+[`8e764516`](https://github.com/pvd232/rico-rebuild/commit/8e7645160fb7e860b80f125d285e939832849e8f).
+The complete training/evaluation process took **38.047 seconds**. Peak allocated
+CUDA memory was **12,950,113,792 bytes**. The three saved models, optimizer states
+and diagnostics are in the
+[Actions artifact](https://github.com/pvd232/rico-rebuild/actions/runs/36705925964/artifacts/11091846869).
+The [receipt](ag_process_v1/github_receipt.json) records the artifact digest,
+checkpoint hashes, source revision and local result hashes.
+
+Both branches are numerically active. In the real-process arm, gradient norms
+were 0.010054 for the region encoder, 0.0000220 for the occupancy encoder,
+0.0002557 for the cis encoder and 0.0000270 for the process relation couplings.
+Maximum total gradient norm across arms was 0.210340; no clipping occurred.
+On HOLD, disabling the process input changed predictions by RMS 0.000542854;
+disabling all four AG relations changed them by RMS 0.00326230. This confirms
+use of both paths, not benefit from either path.
+
+The regulatory checkpoint replay and independent reference parity for AG
+relations on/off passed. Real and rewired process coverage and initial FIT
+median contribution scale matched. State restoration after the AG intervention
+was exact; the largest prediction replay difference was 2.38419e-7, consistent
+with float32 CUDA reduction variation. An earlier attempt failed a bitwise
+prediction-equality assertion at that same scale. That failed attempt is linked
+in the receipt; it is not represented as a completed comparison.
+
+All results below use the same evaluated readout. The fixed single update and
+initial random process readout differences preclude a generalization claim.
+
+| Arm / checkpoint intervention | TUNE PD | HOLD PD |
+|---|---:|---:|
+| Original reviewed AG checkpoint | 0.662339772 | 0.618187951 |
+| ag_continuation — one update | 0.662364288 | 0.618147340 |
+| directed — one update | 0.662278590 | 0.618169949 |
+| directed — process input disabled | 0.662365447 | 0.618148004 |
+| directed — process propagation disabled | 0.662285184 | 0.618177112 |
+| directed — AG relations disabled | 0.661927040 | 0.618875215 |
+| rewired — one update | 0.662280547 | 0.618195824 |
+| rewired — process input disabled | 0.662365366 | 0.618147968 |
+| rewired — process propagation disabled | 0.662284930 | 0.618198387 |
+
+Real minus rewired evidence is -0.000001958 on TUNE and
+-0.000025875 on HOLD. Thus the correction establishes joint
+execution, not an advantage from the correct process graph. Disabling the AG
+relations increases HOLD here, consistent with the earlier diagnosed regulatory
+branch problem. One update does not resolve that issue or identify a unique
+source of harm.
+
+The raw [comparison](ag_process_v1/comparison.json) includes every initial score,
+FIT monitor, individual loss, signed loss pressure, gradient, optimizer update,
+ablation and checkpoint hash. Per-perturbation scores are archived as well.
+
+**The agreed mechanism work remains open.** See
+[PLAN_RECONCILIATION.md](PLAN_RECONCILIATION.md) for the precise omitted source
+layers and downstream routes. No additional accuracy run is queued by this
+correction. This check must not be cited as completion of machinery-to-expression
+modeling.

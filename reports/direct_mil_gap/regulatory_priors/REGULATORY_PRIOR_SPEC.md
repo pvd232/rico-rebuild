@@ -1,5 +1,7 @@
 # Regulatory prior specification for RICO
 
+**Implementation scope:** [PLAN_RECONCILIATION.md](PLAN_RECONCILIATION.md) audits the agreed mechanism plan against the actual runtime. The AG omission is corrected, but downstream RNA-target/stress/activity integration remains incomplete. The short AG/process check is not completion of this specification.
+
 Dated 2026-09-30. This specification combines the supplied catalogue, verified source documentation and the current connectivity audit. It defines a broad process-aware prior collection and two external-information settings. The companion [source registry](source_registry.json) contains 59 entries, including supporting annotations, inherited-input audits and one FIT-learned model component.
 
 **The main change is to represent the activities carried out by cellular machinery and their possible routes to expression.** Complex membership, binding, biochemical regulation and measured perturbation responses retain separate meanings. Unknown effects remain learnable from FIT.
