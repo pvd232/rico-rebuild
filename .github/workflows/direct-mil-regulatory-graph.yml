@@ -1,0 +1,44 @@
+name: Direct MIL regulatory region graph
+on:
+  push:
+    branches: [experiment/direct-mil-regulatory-20260930]
+    paths: [.github/workflows/direct-mil-regulatory-graph.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Train one matched student seed with gradient and magnitude logging
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --chunk 64 --seeds 123460 --arms regulatory
+      - name: Archive outputs and code without extra replay
+        run: |
+          mkdir -p "$OUT/code" "$OUT/regulatory_assets/sources"
+          cp src/rico/domain/regulatory_response_graph.py src/rico/experiments/direct_mil_regulatory_graph.py tools/build_mil_regulatory_assets.py "$OUT/code/"
+          cp .github/workflows/direct-mil-regulatory-graph.yml "$OUT/code/"
+          cp /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930/sources/* "$OUT/regulatory_assets/sources/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-graph-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/regulatory/s123460/*.json
+          if-no-files-found: warn
