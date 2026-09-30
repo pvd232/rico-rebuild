@@ -1,0 +1,734 @@
+{
+  "status": "complete",
+  "graph_sha256": "012ae4f5db42ada22b569cf0c58e29ca62c8599dc5d6d154d5733798ca77b6ea",
+  "original_checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+  "script_sha256": "ccbd732dfc095f34c418e6afd9aa38aca1d388baa7a85cca5cc527e29b849dba",
+  "module_sha256": "079d2736e4a53288319b140e6a98c2bdff26ff8541692dd78b546ce1da9e000b",
+  "shared_core_sha256": "69aeb2381cbf7af14f2dd83111ca5d98c8993236e8369994e1e501576ce6f2d8",
+  "helper_sha256": "241ab997d41250909a54a0c364b1d098bc0f4282aaffa537150fd4ddcacc87ee",
+  "toy_verification": {
+    "two_hop_value": -0.030221132561564445,
+    "expected": -0.030221132561564445,
+    "reverse_flow_zero": true,
+    "one_hop_distal_zero": true,
+    "inhibitory_sign": true,
+    "source_gradient": 0.016400177031755447,
+    "coupling_gradient": -0.1198866218328476,
+    "cycle_bound": true
+  },
+  "protocol": {
+    "steps": 4,
+    "batch_size": 128,
+    "seed": 123460,
+    "learning_rate": 0.0003,
+    "teacher_alignment": "inherited unchanged",
+    "objective": "Deployed gene-Pearson readout; inherited coefficient/alignment/reconstruction/metric losses",
+    "joint": "All previously trainable backbone/student/scorer parameters remain trainable",
+    "sharing": "Two-round typed incoming-graph refinement from exact FIT intervention-role signatures; >=3 FIT ancestors; named states retained.",
+    "null": "Preserve relation-specific in/out degree, entity class/location strata, incoming mass and intervention coverage; rewire only between supported readout states.",
+    "calibration": "FIT median nonzero initial message sets typical 2% hidden contribution; smooth radial bound; per-query amplitudes preserved",
+    "selection": "Fixed updates; no TUNE/HOLD selection; HOLD remains development evidence"
+  },
+  "graph": {
+    "schema": "rico.directed_activity.v1",
+    "steps": 2,
+    "source_receipt_sha256": "78b73b60524a92a135288cc6100ffcdc020f8ae98355ebffb5ba9f58d60c98d2",
+    "compiler_sha256": "5f4c3328b69c40b3d62f750909eebd8137790b49b039cb55a19be9b8c8f59045",
+    "graph_sha256": "012ae4f5db42ada22b569cf0c58e29ca62c8599dc5d6d154d5733798ca77b6ea",
+    "states": 14284,
+    "supported_states": 3789,
+    "readout_groups": 2980,
+    "seed_entries": 42786,
+    "edges": 27737,
+    "relations": {
+      "product_to_input_unknown": 22776,
+      "product_to_catalyst": 2874,
+      "product_to_inhibitor": 654,
+      "product_to_activator": 1433
+    },
+    "exclusions": {},
+    "physical_cycles": [],
+    "null": {
+      "swaps": 40849,
+      "eligible_edges": 15120,
+      "changed_edges": 7900,
+      "total_edges": 27737
+    },
+    "coverage": {
+      "fit": {
+        "total": 1703,
+        "directed": 1281,
+        "direct": 1269
+      },
+      "tune": {
+        "total": 82,
+        "directed": 73,
+        "direct": 73
+      },
+      "hold": {
+        "total": 272,
+        "directed": 230,
+        "direct": 229
+      }
+    },
+    "semantics": "Exact net-produced physical entity -> consuming input/catalyst/activator/inhibitor. Typed candidate dependency; no inferred expression sign or kinetic identification.",
+    "sharing": "Two-round typed incoming-graph refinement from exact FIT intervention-role signatures; >=3 FIT ancestors; named states retained.",
+    "null_semantics": "Preserve relation-specific in/out degree, entity class/location strata, incoming mass and intervention coverage; rewire only between supported readout states.",
+    "source_artifacts": {
+      "edge_witnesses.jsonl.gz": "08675f625928ccee0b0e7cc6babaa236d0e50613a995e35415878cf2c244994c",
+      "state_groups.jsonl.gz": "4af0a6f4de8197d2e82a79fb5c7eebfe0466ed09eddba28e03e84217d16943ea"
+    }
+  },
+  "arms": {
+    "hetero_continuation": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10970800369977951,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915337085724,
+            "reconstruction": 0.0938816225887895
+          },
+          "total": 0.4689300811649919,
+          "gradient_norm": 0.18017081916332245,
+          "activity_gradients": {}
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.0025147139094769955,
+            "gene_correlation": 0.09675265848636627,
+            "metric_regularization": 0.0006555730360560119,
+            "alignment": 0.2360258251428604,
+            "reconstruction": 0.09387585304247088
+          },
+          "total": 0.4298246108697528,
+          "gradient_norm": 0.163657084107399,
+          "activity_gradients": {}
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002190297469496727,
+            "gene_correlation": 0.09726300835609436,
+            "metric_regularization": 0.0006555924192070961,
+            "alignment": 0.24302586913108826,
+            "reconstruction": 0.09387063581589603
+          },
+          "total": 0.43700540412310507,
+          "gradient_norm": 0.16511021554470062,
+          "activity_gradients": {}
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.002442095195874572,
+            "gene_correlation": 0.10311887413263321,
+            "metric_regularization": 0.0006556071457453072,
+            "alignment": 0.253822922706604,
+            "reconstruction": 0.09386650928868047
+          },
+          "total": 0.4539059967697977,
+          "gradient_norm": 0.18000398576259613,
+          "activity_gradients": {}
+        }
+      ],
+      "initial": {
+        "fit_monitor_PD": 0.42228430612129386,
+        "tune_PD": 0.6625077626027425,
+        "hold_PD": 0.6188527200503459
+      },
+      "after": {
+        "fit_monitor_PD": 0.42289839721239564,
+        "tune_PD": 0.6625484134934129,
+        "hold_PD": 0.6187163222432178
+      },
+      "shared_parameter_update_norm": 0.1938341110944748,
+      "checkpoint_sha256": "dfd5b6cd63c5a567322492bf2a3432156ed25e32f696eaf33a0597d851d6eaaf",
+      "seconds": 11.56275337500847
+    },
+    "direct": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033940263092517853,
+            "gene_correlation": 0.10971154272556305,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2611413598060608,
+            "reconstruction": 0.09388498792820667
+          },
+          "total": 0.46878741512470934,
+          "gradient_norm": 0.21377557516098022,
+          "activity_gradients": {
+            "seed_logits": 0.0004107779241167009,
+            "relation_logits": null,
+            "propagation_logit": null,
+            "gain_logit": 1.6173275071196258e-05,
+            "program": 0.11514600366353989
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0007343436009250581,
+            "relation_logits": 0.0,
+            "propagation_logit": 0.0,
+            "gain_logit": 0.00029981136322021484,
+            "program": 0.20273961126804352
+          }
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.0025153637398034334,
+            "gene_correlation": 0.0967448353767395,
+            "metric_regularization": 0.0006555748987011611,
+            "alignment": 0.23566925525665283,
+            "reconstruction": 0.09384435462893917
+          },
+          "total": 0.42942938256205987,
+          "gradient_norm": 0.19679264724254608,
+          "activity_gradients": {
+            "seed_logits": 0.001163271488621831,
+            "relation_logits": null,
+            "propagation_logit": null,
+            "gain_logit": 0.00010373671830166131,
+            "program": 0.10788211226463318
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0004120967350900173,
+            "relation_logits": 0.0,
+            "propagation_logit": 0.0,
+            "gain_logit": 0.00025150179862976074,
+            "program": 0.1630849391222
+          }
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002190608996897936,
+            "gene_correlation": 0.0972524881362915,
+            "metric_regularization": 0.0006555990548804402,
+            "alignment": 0.24233165383338928,
+            "reconstruction": 0.09382139315599577
+          },
+          "total": 0.43625175377124925,
+          "gradient_norm": 0.19443194568157196,
+          "activity_gradients": {
+            "seed_logits": 0.0014451573370024562,
+            "relation_logits": null,
+            "propagation_logit": null,
+            "gain_logit": 0.0002895292127504945,
+            "program": 0.10213655233383179
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.00046496509457938373,
+            "relation_logits": 0.0,
+            "propagation_logit": 0.0,
+            "gain_logit": 0.00024640560150146484,
+            "program": 0.13869601488113403
+          }
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.0024430877529084682,
+            "gene_correlation": 0.10311885178089142,
+            "metric_regularization": 0.0006556219304911792,
+            "alignment": 0.25321197509765625,
+            "reconstruction": 0.09380789575324945
+          },
+          "total": 0.4532374489043801,
+          "gradient_norm": 0.197711780667305,
+          "activity_gradients": {
+            "seed_logits": 0.0013737776316702366,
+            "relation_logits": null,
+            "propagation_logit": null,
+            "gain_logit": 0.00020783860236406326,
+            "program": 0.08127817511558533
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.00047661823919042945,
+            "relation_logits": 0.0,
+            "propagation_logit": 0.0,
+            "gain_logit": 0.00026482343673706055,
+            "program": 0.1194920688867569
+          }
+        }
+      ],
+      "initially_cancelled_inputs": [
+        "MIOS",
+        "WDR24"
+      ],
+      "initial_scale": {
+        "fit_median_fraction": 0.020000001415610313,
+        "all_max_fraction": 0.03481138497591019,
+        "fit_rms_fraction": 0.018393829464912415,
+        "calibration": 90.35699462890625
+      },
+      "parameters": 762893,
+      "initial": {
+        "fit_monitor_PD": 0.4222849023670946,
+        "tune_PD": 0.6624776894372139,
+        "hold_PD": 0.6189091723832798
+      },
+      "after": {
+        "fit_monitor_PD": 0.42384324173573956,
+        "tune_PD": 0.6624230514600316,
+        "hold_PD": 0.618655652417881
+      },
+      "shared_parameter_update_norm": 0.19379781186580658,
+      "input_disabled": {
+        "fit_monitor_PD": 0.42289278927888324,
+        "tune_PD": 0.6625498384761718,
+        "hold_PD": 0.618719693999891
+      },
+      "disabled_prediction_rms": {
+        "fit": 0.0007864398066885769,
+        "tune": 0.0010282598668709397,
+        "hold": 0.0008137875120155513
+      },
+      "learned_couplings": [
+        0.10000000149011612,
+        0.5,
+        0.5,
+        -0.5
+      ],
+      "seed_effects": [
+        -0.5002126097679138,
+        -0.5001004934310913,
+        0.4999573230743408,
+        -0.10000000149011612,
+        -0.10017082095146179,
+        -0.10041064023971558,
+        -0.10111046582460403
+      ],
+      "propagation_rho": 0.4000000059604645,
+      "max_gain_fraction": 0.0400255061686039,
+      "final_program_frobenius": 1.0,
+      "checkpoint_sha256": "78919e76987541f862c69a75095391af7c2360d11a716fc2c71a6160c0a49cc3",
+      "seconds": 10.834954095000285
+    },
+    "directed": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.003394056810066104,
+            "gene_correlation": 0.10971194505691528,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2611452341079712,
+            "reconstruction": 0.0938849250768373
+          },
+          "total": 0.4687916885112474,
+          "gradient_norm": 0.21411411464214325,
+          "activity_gradients": {
+            "seed_logits": 0.0004038014740217477,
+            "relation_logits": 2.8315638701315038e-05,
+            "propagation_logit": 1.799494270926516e-06,
+            "gain_logit": 1.2607873031811323e-05,
+            "program": 0.11575227975845337
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0007343754987232387,
+            "relation_logits": 0.0005919364630244672,
+            "propagation_logit": 0.0002983420854434371,
+            "gain_logit": 0.00029975175857543945,
+            "program": 0.21730199456214905
+          }
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.002515380037948489,
+            "gene_correlation": 0.09674515575170517,
+            "metric_regularization": 0.0006555748987011611,
+            "alignment": 0.23570367693901062,
+            "reconstruction": 0.09384613401414593
+          },
+          "total": 0.4294659412574931,
+          "gradient_norm": 0.19694779813289642,
+          "activity_gradients": {
+            "seed_logits": 0.0010225579608231783,
+            "relation_logits": 7.144442497519776e-05,
+            "propagation_logit": 6.716717052768217e-06,
+            "gain_logit": 7.388694939436391e-05,
+            "program": 0.10811568051576614
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.00041570450412109494,
+            "relation_logits": 0.00048558940761722624,
+            "propagation_logit": 0.00016331458755303174,
+            "gain_logit": 0.0002537965774536133,
+            "program": 0.17222502827644348
+          }
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002190497238188982,
+            "gene_correlation": 0.09725307673215866,
+            "metric_regularization": 0.0006555988220497966,
+            "alignment": 0.24238809943199158,
+            "reconstruction": 0.09382468466134886
+          },
+          "total": 0.4363119602617822,
+          "gradient_norm": 0.19448411464691162,
+          "activity_gradients": {
+            "seed_logits": 0.001326023950241506,
+            "relation_logits": 2.037676313193515e-05,
+            "propagation_logit": 1.8871659221986192e-06,
+            "gain_logit": 0.00025328516494482756,
+            "program": 0.10221432894468307
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.00045284212683327496,
+            "relation_logits": 0.0003883186145685613,
+            "propagation_logit": 0.0001718868297757581,
+            "gain_logit": 0.00023943185806274414,
+            "program": 0.14331892132759094
+          }
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.0024431420024484396,
+            "gene_correlation": 0.10312123596668243,
+            "metric_regularization": 0.0006556212902069092,
+            "alignment": 0.25328728556632996,
+            "reconstruction": 0.09381213019767971
+          },
+          "total": 0.4533194152561781,
+          "gradient_norm": 0.19761882722377777,
+          "activity_gradients": {
+            "seed_logits": 0.0015235618920996785,
+            "relation_logits": 6.873326492495835e-05,
+            "propagation_logit": 5.357705504138721e-06,
+            "gain_logit": 0.00015075296687427908,
+            "program": 0.08092561364173889
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0004649805778171867,
+            "relation_logits": 0.00027132112882100046,
+            "propagation_logit": 9.100782335735857e-06,
+            "gain_logit": 0.0002567470073699951,
+            "program": 0.1230715960264206
+          }
+        }
+      ],
+      "initially_cancelled_inputs": [],
+      "initial_scale": {
+        "fit_median_fraction": 0.019999999552965164,
+        "all_max_fraction": 0.03497384861111641,
+        "fit_rms_fraction": 0.018495820462703705,
+        "calibration": 89.60521697998047
+      },
+      "parameters": 762893,
+      "initial": {
+        "fit_monitor_PD": 0.42228494914107745,
+        "tune_PD": 0.662477671464022,
+        "hold_PD": 0.618905858886623
+      },
+      "signed_loss_pressure": {
+        "parameters": [
+          "gain_logit",
+          "propagation_logit",
+          "relation_logits"
+        ],
+        "negative_derivatives": {
+          "coefficient": [
+            -5.092722972221964e-07,
+            -1.710431085655273e-08,
+            [
+              -1.646062912641355e-07,
+              1.6877899078338032e-10,
+              -7.937628332399527e-09,
+              -1.0220120305604041e-09
+            ]
+          ],
+          "gene_correlation": [
+            -3.931521405320382e-06,
+            -2.0304445058627607e-07,
+            [
+              -5.392584512264875e-07,
+              -1.4244818657971337e-09,
+              -1.6692678173058084e-07,
+              -7.45791961520581e-09
+            ]
+          ],
+          "metric_regularization": [
+            null,
+            null,
+            null
+          ],
+          "alignment": [
+            1.9598550352384336e-05,
+            -1.6055658988989308e-06,
+            [
+              -2.741052048804704e-05,
+              1.3471390047925524e-06,
+              -1.8032184243566007e-06,
+              2.3488320266551455e-07
+            ]
+          ],
+          "reconstruction": [
+            -2.5498638933640905e-06,
+            2.6220167370638592e-08,
+            [
+              -9.847934023810012e-08,
+              2.1264213501126505e-08,
+              6.174759370480842e-09,
+              3.7548866238523715e-09
+            ]
+          ]
+        }
+      },
+      "after": {
+        "fit_monitor_PD": 0.42385013606983135,
+        "tune_PD": 0.6624664855250832,
+        "hold_PD": 0.6186724660409877
+      },
+      "shared_parameter_update_norm": 0.1938219666481018,
+      "input_disabled": {
+        "fit_monitor_PD": 0.42289247418872067,
+        "tune_PD": 0.6625506603003816,
+        "hold_PD": 0.6187194822773873
+      },
+      "disabled_prediction_rms": {
+        "fit": 0.0007885097293183208,
+        "tune": 0.001012261025607586,
+        "hold": 0.0007983445539139211
+      },
+      "propagation_disabled": {
+        "fit_monitor_PD": 0.4238372180203525,
+        "tune_PD": 0.6624804794051332,
+        "hold_PD": 0.6186836395914895
+      },
+      "propagation_prediction_rms": {
+        "fit": 1.6536461771465838e-05,
+        "tune": 3.46159577020444e-05,
+        "hold": 4.931859439238906e-05
+      },
+      "learned_couplings": [
+        0.09980452060699463,
+        0.5002486705780029,
+        0.4997496008872986,
+        -0.5000768899917603
+      ],
+      "seed_effects": [
+        -0.5002115368843079,
+        -0.5000796318054199,
+        0.4999901056289673,
+        -0.10000000149011612,
+        -0.10005069524049759,
+        -0.10040902346372604,
+        -0.10111057758331299
+      ],
+      "propagation_rho": 0.4000092148780823,
+      "max_gain_fraction": 0.040025196969509125,
+      "final_program_frobenius": 0.9999999403953552,
+      "checkpoint_sha256": "83d7d168c2997aa508de475444ca81670027fe3edd44b2ffeb6b63b8a06f2c81",
+      "seconds": 11.904384481007583
+    },
+    "rewired": {
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033940807916224003,
+            "gene_correlation": 0.1097119003534317,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.26113808155059814,
+            "reconstruction": 0.09388493282541256
+          },
+          "total": 0.4687845139001272,
+          "gradient_norm": 0.21429598331451416,
+          "activity_gradients": {
+            "seed_logits": 0.00042587757343426347,
+            "relation_logits": 3.441831358941272e-05,
+            "propagation_logit": 1.3781125289824558e-06,
+            "gain_logit": 1.6563946701353416e-05,
+            "program": 0.11611142009496689
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0007343452307395637,
+            "relation_logits": 0.0005956083186902106,
+            "propagation_logit": 0.00029783882200717926,
+            "gain_logit": 0.00029981136322021484,
+            "program": 0.22806404531002045
+          }
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.0025148503482341766,
+            "gene_correlation": 0.09674558788537979,
+            "metric_regularization": 0.0006555746658705175,
+            "alignment": 0.23579362034797668,
+            "reconstruction": 0.09384876633230782
+          },
+          "total": 0.4295584126764927,
+          "gradient_norm": 0.19788506627082825,
+          "activity_gradients": {
+            "seed_logits": 0.0010630458127707243,
+            "relation_logits": 5.544176474359119e-06,
+            "propagation_logit": 3.5326936540514e-06,
+            "gain_logit": 1.2121034160372801e-05,
+            "program": 0.1097523495554924
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.00047709743375889957,
+            "relation_logits": 0.000368905981304124,
+            "propagation_logit": 0.00013446452794596553,
+            "gain_logit": 0.0002938807010650635,
+            "program": 0.17613902688026428
+          }
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002191039966419339,
+            "gene_correlation": 0.0972583144903183,
+            "metric_regularization": 0.0006555988220497966,
+            "alignment": 0.2424987256526947,
+            "reconstruction": 0.09382920675426108
+          },
+          "total": 0.4364328902259408,
+          "gradient_norm": 0.1954161375761032,
+          "activity_gradients": {
+            "seed_logits": 0.0012525817146524787,
+            "relation_logits": 0.00010270511847920716,
+            "propagation_logit": 5.737705578212626e-06,
+            "gain_logit": 0.000183966476470232,
+            "program": 0.10385206341743469
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0005155005492269993,
+            "relation_logits": 0.0002718563482630998,
+            "propagation_logit": 0.00021686505351681262,
+            "gain_logit": 0.00021561980247497559,
+            "program": 0.1448339819908142
+          }
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.002443008590489626,
+            "gene_correlation": 0.10312285274267197,
+            "metric_regularization": 0.0006556205917149782,
+            "alignment": 0.2533499598503113,
+            "reconstruction": 0.09381699725627031
+          },
+          "total": 0.4533884318137082,
+          "gradient_norm": 0.19814778864383698,
+          "activity_gradients": {
+            "seed_logits": 0.00148300314322114,
+            "relation_logits": 1.1649443877104204e-05,
+            "propagation_logit": 7.280015324795386e-06,
+            "gain_logit": 0.0001180825347546488,
+            "program": 0.08216359466314316
+          },
+          "optimizer_update_norms": {
+            "seed_logits": 0.0004419684410095215,
+            "relation_logits": 0.00032302498584613204,
+            "propagation_logit": 0.0002485280274413526,
+            "gain_logit": 0.00024268031120300293,
+            "program": 0.12375395745038986
+          }
+        }
+      ],
+      "initially_cancelled_inputs": [],
+      "initial_scale": {
+        "fit_median_fraction": 0.020000001415610313,
+        "all_max_fraction": 0.03491353243589401,
+        "fit_rms_fraction": 0.018529780209064484,
+        "calibration": 91.79363250732422
+      },
+      "parameters": 762893,
+      "initial": {
+        "fit_monitor_PD": 0.42228402322146774,
+        "tune_PD": 0.6624771034072625,
+        "hold_PD": 0.6189085242719846
+      },
+      "after": {
+        "fit_monitor_PD": 0.42385487287631907,
+        "tune_PD": 0.6624877560230223,
+        "hold_PD": 0.6186937426451057
+      },
+      "shared_parameter_update_norm": 0.1937151402235031,
+      "input_disabled": {
+        "fit_monitor_PD": 0.4228922797346055,
+        "tune_PD": 0.6625498840091588,
+        "hold_PD": 0.6187189127747967
+      },
+      "disabled_prediction_rms": {
+        "fit": 0.0007949878345243633,
+        "tune": 0.0010426020016893744,
+        "hold": 0.0007725505856797099
+      },
+      "propagation_disabled": {
+        "fit_monitor_PD": 0.4238437525200689,
+        "tune_PD": 0.6624948762210929,
+        "hold_PD": 0.6187010899848167
+      },
+      "propagation_prediction_rms": {
+        "fit": 2.1544943592743948e-05,
+        "tune": 2.643425432324875e-05,
+        "hold": 4.835345680476166e-05
+      },
+      "learned_couplings": [
+        0.10031415522098541,
+        0.4999997019767761,
+        0.4997418522834778,
+        -0.49987128376960754
+      ],
+      "seed_effects": [
+        -0.5001709461212158,
+        -0.5000979900360107,
+        0.4997797906398773,
+        -0.10000000149011612,
+        -0.09997059404850006,
+        -0.10040922462940216,
+        -0.10111367702484131
+      ],
+      "propagation_rho": 0.3999395966529846,
+      "max_gain_fraction": 0.0400252565741539,
+      "final_program_frobenius": 1.0,
+      "checkpoint_sha256": "9adde0c2e09dca6cebec6e0976022ecae2e2afdc6b3ae28e84eaa4aa528a2524",
+      "seconds": 11.715700864995597
+    }
+  },
+  "fit_hidden_reference_norm": 27.876113891601562,
+  "real_route_verification": {
+    "perturbation": "PRMT5",
+    "hgnc_id": "HGNC:10894",
+    "edge": 329,
+    "source": "REACTOME:BiochemicalReaction10115",
+    "target": "REACTOME:BiochemicalReaction10116",
+    "source_label": "PRMT5:WDR77, PRMT7 methylate arginine-3 of histone H3",
+    "target_label": "RBBP7 binds histone H3",
+    "relation": "product_to_inhibitor",
+    "witnesses": [
+      {
+        "entity": "Protein25274",
+        "consumer": "Control1899"
+      }
+    ],
+    "destination_seed": 0.0,
+    "destination_state": 0.00979643315076828,
+    "state_with_edge_cut": 0.0,
+    "edge_cut_change": 0.00979643315076828
+  },
+  "seconds": 60.30056078800408,
+  "max_cuda_allocated_bytes": 3742967808,
+  "checks": {
+    "original_checkpoint_reproduced": true,
+    "actual_route_edge_cut": true,
+    "directed_vs_rewired_coverage_matched": true,
+    "fit_median_scale_matched": true,
+    "finite_gradients_and_coupling_updates": true,
+    "optimizer_coverage": true,
+    "all_prior_buffers_on_gpu": true,
+    "explicit_two_step_state_updates": true
+  }
+}

@@ -138,7 +138,7 @@ class ResidentRegulatoryEpisodes(RegulatoryEpisodes):
         return pack
 
 
-def vectorized_layer(layer, source, target, edge, gates, eta, gene_target):
+def vectorized_layer(layer, source, target, edge, gates, eta, gene_target, active=None):
     """Batched projections and one segmented softmax over all 12 relations."""
     operators = list(layer.messages.values())
     # Keeping the registered parameters preserves optimizer/state-dict identity.
@@ -164,6 +164,8 @@ def vectorized_layer(layer, source, target, edge, gates, eta, gene_target):
     message = source.new_zeros((12 * len(target), 2, 32)).index_add(0, dst, weighted)
     message = message.reshape(12, len(target), 64).transpose(0, 1)
     present = edge['present']
+    if active is not None:
+        present = present & torch.as_tensor(active, device=present.device)[None]
     logits = (target[:, None] * layer.gate[:, :64]).sum(-1) + (message * layer.gate[:, 64:]).sum(-1)
     established = masked_softmax(logits[:, :8], present[:, :8])
     regulatory = masked_softmax(logits[:, 8:], present[:, 8:])
@@ -201,17 +203,16 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
         return encoded, 2 * torch.cat((occupancy, cis)).sigmoid()
 
     def one_resident(self, pack, encoded, gates):
+        active = None if all(self.active) else self.active
         initial = pack['seed'] + self.text_projection(pack['text'])
         rp = pack['region_positions']
         initial = initial.index_add(0, rp, encoded[pack['nodes'][rp] - self.episode.gene_count])
         first = vectorized_layer(self.layers[0], initial, initial[pack['first']], pack['packed_edges'][0],
-                                 gates, self.eta, pack['nodes'][pack['first']] < self.episode.gene_count)
+                                 gates, self.eta, pack['nodes'][pack['first']] < self.episode.gene_count, active)
         return vectorized_layer(self.layers[1], first, first[pack['root_first']], pack['packed_edges'][1],
-                                gates, self.eta, torch.ones(len(pack['root_first']), dtype=torch.bool, device=initial.device))
+                                gates, self.eta, torch.ones(len(pack['root_first']), dtype=torch.bool, device=initial.device), active)
 
-    def forward(self, identity, graph):
-        if not all(self.active):
-            raise ValueError('Use reference execution for relation-disable ablations; resident execution requires all relations active')
+    def preactivation(self, identity, graph):
         encoded, gates = self.all_evidence()
         fixed = 'packs' in graph and graph.get('hidden') is None and graph.get('values') is None
         if fixed and graph['pack_chunk'] != self.chunk:
@@ -230,7 +231,10 @@ class ResidentTypedRegulatoryCore(TypedRegulatoryResponseCore):
             else:
                 result = self.one_resident(pack, encoded, gates)
             results.append(result)
-        hidden = self.student.body[0](identity) + self.graph_input(torch.cat(results))
+        return self.student.body[0](identity) + self.graph_input(torch.cat(results))
+
+    def forward(self, identity, graph):
+        hidden = self.preactivation(identity, graph)
         for layer in list(self.student.body)[1:]:
             hidden = layer(hidden)
         prototype = F.normalize(self.student.proto(hidden), dim=1)

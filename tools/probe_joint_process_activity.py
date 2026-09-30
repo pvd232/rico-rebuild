@@ -19,7 +19,7 @@ def sha(path):
 
 
 def prepare(ep, roots, hidden=None, chunk=64):
-    return dict(roots=roots, hidden=hidden,
+    return dict(roots=roots, hidden=hidden, pack_chunk=chunk,
                 packs=[ep.prepare(roots[i:i + chunk], hidden) for i in range(0, len(roots), chunk)])
 
 

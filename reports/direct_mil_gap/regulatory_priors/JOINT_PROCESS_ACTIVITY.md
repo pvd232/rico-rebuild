@@ -1,5 +1,9 @@
 # Joint process-activity integration, 2026-09-30
 
+**Scope correction:** this experiment also omitted the AG regulatory region graph. Its integration claim applies only to the heterogeneous gene predictor. It does not establish integration with the requested AG graph.
+
+Subsequent implementation: [DIRECTED_ACTIVITY.md](DIRECTED_ACTIVITY.md) documents explicit directed state updates and the completed GitHub Actions comparison. This page records the preceding annotation-encoder experiment and its original limitations.
+
 The typed Reactome/CORUM/MitoCarta process graph existed. The earlier trainable activity prototype used signaling paths and had a nearly silent input projection. This experiment implements and trains a process-derived feature encoder inside the shared heterogeneous predictor. Its intervention-to-process exposures are fixed by the compiler; learned parameters embed and pool those exposures. The module does not yet learn or execute directed activity-to-activity state transitions. The full directed causal activity model discussed with the user remains unfinished.
 
 **The integration works; useful generalization has not been demonstrated.** A fixed three-update comparison of continued hetero, real process evidence and coverage/scale-matched shuffled evidence completed in **38.485 seconds** on L4, including context preparation, diagnostics, evaluations and checkpoint saves. Each model arm took about eight seconds after shared preparation. No longer training run was launched.

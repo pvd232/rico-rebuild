@@ -120,9 +120,21 @@ def test_shared_evidence_full_model_gradients(arm, cis_gate):
             torch.testing.assert_close(x, y, rtol=5e-4, atol=3e-6)
 
 
-def test_resident_rejects_unimplemented_relation_ablation():
-    _, resident = fixture()
-    model = ResidentTypedRegulatoryCore(make_base(), resident, 22, 'regulatory', 4)
-    model.active[8] = False
-    with pytest.raises(ValueError, match='reference execution'):
-        model(torch.randn(1, 128), resident.descriptor(torch.tensor([0])))
+@pytest.mark.parametrize('disabled', [(8,), (8,9,10,11)])
+def test_resident_relation_ablation_matches_reference(disabled):
+    reference, resident = fixture()
+    a = TypedRegulatoryResponseCore(make_base(), reference, 22, 'regulatory', 4)
+    b = ResidentTypedRegulatoryCore(make_base(), resident, 22, 'regulatory', 4)
+    b.load_state_dict(a.state_dict(), strict=True)
+    for r in disabled:
+        a.active[r] = b.active[r] = False
+    roots = torch.tensor([0,2,25,1,4])
+    identity = torch.randn(5,128)
+    torch.testing.assert_close(a(identity,reference.descriptor(roots)),
+                               b(identity,resident.descriptor(roots)),rtol=2e-5,atol=2e-6)
+
+
+def test_process_attachment_requires_AG_core():
+    from rico.domain.regulatory_process_activity import RegulatoryProcessCore
+    with pytest.raises(TypeError,match='regulatory core'):
+        RegulatoryProcessCore.attach(nn.Identity(),None,torch.arange(3))
