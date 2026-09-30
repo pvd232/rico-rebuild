@@ -1,0 +1,214 @@
+{
+  "revision": "e55a9ed0a1d0301f0287c48d53c312610734a7c1",
+  "run_id": "36774592112",
+  "device": "NVIDIA L4",
+  "inputs": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1/mechanism_graph.npz": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/sources_v1/features.npz": "ea61fcbde4716ca8629ac97566a86f9a2c41b12d4d65f4b00c0da6ba8c4a428b"
+  },
+  "protocol": {
+    "target": "Direct prediction of 5000-gene perturbation responses; no cached response basis, teacher, Family64, control shift, checkpoint prediction or residual target.",
+    "splits": "Three identity-held-out folds INSIDE FIT; ridge selection only on a nested 20% validation subset of the training identities. TUNE/HOLD outcome files are never opened.",
+    "representations": "Uncompressed role-specific direct process membership; untrained current 12-step propagated states; raw existing annotation feature blocks.",
+    "null": "Two independent role-specific bipartite double-edge rewires; exact perturbation degree, process degree and zero-coverage match. Not an output-column permutation.",
+    "decoder": "Identical linear ridge expression map and intercept; block centering/scaling and response mean fit separately inside each fold. All 5000 output genes; no response compression.",
+    "interpretation": "A limited information test, not a neural accuracy experiment or paper holdout result. Propagation comparison changes the representation including its role combination; it does not isolate one normalization coefficient."
+  },
+  "uncertainty": "Paired identity bootstrap conditional on these fixed cross-validation fits; does not include training-seed or fold-selection variability.",
+  "annotation_blocks": [
+    "HGNC family groups",
+    "domains",
+    "Reactome membership",
+    "localization",
+    "sequence"
+  ],
+  "null_receipts": {
+    "0_1": {
+      "edges": 10422,
+      "changed_fraction": 0.9045289158821106
+    },
+    "0_2": {
+      "edges": 10422,
+      "changed_fraction": 0.9030896425247192
+    },
+    "1_1": {
+      "edges": 2330,
+      "changed_fraction": 0.8133047223091125
+    },
+    "1_2": {
+      "edges": 2330,
+      "changed_fraction": 0.8266094326972961
+    },
+    "2_1": {
+      "edges": 576,
+      "changed_fraction": 0.8871527910232544
+    },
+    "2_2": {
+      "edges": 576,
+      "changed_fraction": 0.8784722089767456
+    },
+    "4_1": {
+      "edges": 24591,
+      "changed_fraction": 0.9291204214096069
+    },
+    "4_2": {
+      "edges": 24591,
+      "changed_fraction": 0.9278191328048706
+    },
+    "5_1": {
+      "edges": 4221,
+      "changed_fraction": 0.9760720133781433
+    },
+    "5_2": {
+      "edges": 4221,
+      "changed_fraction": 0.9793887734413147
+    },
+    "6_1": {
+      "edges": 646,
+      "changed_fraction": 0.8900928497314453
+    },
+    "6_2": {
+      "edges": 646,
+      "changed_fraction": 0.8575851321220398
+    }
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "train": 1135,
+      "test": 568,
+      "selected_lambda": {
+        "annotations": 0.009999999776482582,
+        "direct": 0.009999999776482582,
+        "rewired_1": 0.009999999776482582,
+        "rewired_2": 0.009999999776482582,
+        "propagated": 0.0010000000474974513,
+        "annotations_direct": 0.009999999776482582,
+        "annotations_rewired_1": 0.009999999776482582,
+        "annotations_rewired_2": 0.009999999776482582
+      }
+    },
+    {
+      "fold": 1,
+      "train": 1135,
+      "test": 568,
+      "selected_lambda": {
+        "annotations": 0.009999999776482582,
+        "direct": 0.009999999776482582,
+        "rewired_1": 0.009999999776482582,
+        "rewired_2": 0.009999999776482582,
+        "propagated": 0.0010000000474974513,
+        "annotations_direct": 0.009999999776482582,
+        "annotations_rewired_1": 0.009999999776482582,
+        "annotations_rewired_2": 0.009999999776482582
+      }
+    },
+    {
+      "fold": 2,
+      "train": 1136,
+      "test": 567,
+      "selected_lambda": {
+        "annotations": 0.009999999776482582,
+        "direct": 0.009999999776482582,
+        "rewired_1": 0.009999999776482582,
+        "rewired_2": 0.009999999776482582,
+        "propagated": 0.0010000000474974513,
+        "annotations_direct": 0.009999999776482582,
+        "annotations_rewired_1": 0.009999999776482582,
+        "annotations_rewired_2": 0.009999999776482582
+      }
+    }
+  ],
+  "arms": {
+    "annotations": {
+      "PD": 0.3113635778427124,
+      "delta_mean": 0.07550428062677383,
+      "MSE": 0.0030955891124904156
+    },
+    "direct": {
+      "PD": 0.31431400775909424,
+      "delta_mean": 0.07845467329025269,
+      "MSE": 0.003046168014407158
+    },
+    "rewired_1": {
+      "PD": 0.24116602540016174,
+      "delta_mean": 0.005306701175868511,
+      "MSE": 0.0034693768247962
+    },
+    "rewired_2": {
+      "PD": 0.24046948552131653,
+      "delta_mean": 0.004610140807926655,
+      "MSE": 0.003475702367722988
+    },
+    "propagated": {
+      "PD": 0.31228452920913696,
+      "delta_mean": 0.0764252170920372,
+      "MSE": 0.0029642705339938402
+    },
+    "annotations_direct": {
+      "PD": 0.3191726505756378,
+      "delta_mean": 0.08331334590911865,
+      "MSE": 0.0030416673980653286
+    },
+    "annotations_rewired_1": {
+      "PD": 0.29896238446235657,
+      "delta_mean": 0.06310306489467621,
+      "MSE": 0.0031967097893357277
+    },
+    "annotations_rewired_2": {
+      "PD": 0.29891955852508545,
+      "delta_mean": 0.06306025385856628,
+      "MSE": 0.0031982571817934513
+    }
+  },
+  "direct_coverage_FIT": 1405,
+  "mean_response_PD": 0.23585931956768036,
+  "paired_comparisons": {
+    "direct_minus_rewired_1": {
+      "mean": 0.0731479674577713,
+      "interval95": [
+        0.06745201349258423,
+        0.07932422310113907
+      ]
+    },
+    "direct_minus_rewired_2": {
+      "mean": 0.0738445296883583,
+      "interval95": [
+        0.06814762204885483,
+        0.07991141080856323
+      ]
+    },
+    "annotations_direct_minus_annotations": {
+      "mean": 0.007809066213667393,
+      "interval95": [
+        0.006619657389819622,
+        0.009041022509336472
+      ]
+    },
+    "annotations_direct_minus_annotations_rewired_1": {
+      "mean": 0.020210279151797295,
+      "interval95": [
+        0.018429789692163467,
+        0.022106382995843887
+      ]
+    },
+    "annotations_direct_minus_annotations_rewired_2": {
+      "mean": 0.02025309018790722,
+      "interval95": [
+        0.01844949834048748,
+        0.022108936682343483
+      ]
+    },
+    "direct_minus_propagated": {
+      "mean": 0.0020294541027396917,
+      "interval95": [
+        0.000050973554607480764,
+        0.004037106409668922
+      ]
+    }
+  },
+  "status": "complete",
+  "seconds": 5.926862443011487,
+  "peak_allocated_bytes": 752672256
+}

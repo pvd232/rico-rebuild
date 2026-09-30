@@ -180,7 +180,7 @@ def main():
                 reconstruction='Complete FIT ordinary leave-one-out reconstruction each minibatch, no subsampling.',
                 optimizer='Fresh AdamW: backbone .001 epochs1-8 then .0003 epochs9-16, original group multipliers; AG context and activity/directions .001 then .0003.',
                 shared_gains='Fresh Adam on the 13 signed gains, .05 then .015; one step per epoch using the example-weighted mean of gradients from all FIT minibatches. Other parameters update jointly each minibatch.',
-                selection='Fixed epoch16 endpoint, no outcome-based stopping or checkpoint selection; TUNE/HOLD reported each epoch. HOLD remains development evidence.',
+                selection=('Execution check only: two rounds, one minibatch per arm per round; scores validate execution and are not an accuracy comparison.' if a.integration_check else 'Fixed epoch16 endpoint, no outcome-based stopping or checkpoint selection; TUNE/HOLD reported each epoch. HOLD remains development evidence.'),
                 calibration='FIT input statistics only; context cap .1 per layer, activity bound .25 of fixed FIT response reference; inherited factor gains fixed at one.',
                 training_from_inputs_scope='Fresh predictor; upstream learned FIT inputs reused explicitly. Full upstream rebuild has not been performed here.'),
             arms={label:dict(history=[]) for label in ARMS}, completed_epochs=0)

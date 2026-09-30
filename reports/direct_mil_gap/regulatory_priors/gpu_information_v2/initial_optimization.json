@@ -1,0 +1,74 @@
+{
+  "revision": "0072e86f37e4e8c9091dcb313e9ad77c4ca4e383",
+  "run_id": "36773683574",
+  "device": "NVIDIA L4",
+  "setup_seconds": 26.623248546005925,
+  "arms": {
+    "reference": {
+      "steps": [
+        {
+          "seconds": 3.566796436003642,
+          "loss": 1.2740475608816364,
+          "gradient_norm": 0.5217046141624451
+        },
+        {
+          "seconds": 3.4033014480082784,
+          "loss": 1.1550134650150121,
+          "gradient_norm": 0.5098158717155457
+        },
+        {
+          "seconds": 3.4051355280098505,
+          "loss": 1.048990445258513,
+          "gradient_norm": 0.4756981134414673
+        },
+        {
+          "seconds": 3.4137369579984806,
+          "loss": 0.9515490917016349,
+          "gradient_norm": 0.4298396706581116
+        }
+      ],
+      "median_seconds": 3.4051355280098505,
+      "peak_allocated_bytes": 12693266432,
+      "peak_reserved_bytes": 13310623744
+    },
+    "optimized": {
+      "steps": [
+        {
+          "seconds": 3.1949430830136407,
+          "loss": 1.2740475608816364,
+          "gradient_norm": 0.5217046141624451
+        },
+        {
+          "seconds": 3.107941630005371,
+          "loss": 1.1550134501519207,
+          "gradient_norm": 0.5098158717155457
+        },
+        {
+          "seconds": 3.117283463012427,
+          "loss": 1.0489904453011194,
+          "gradient_norm": 0.4756981134414673
+        },
+        {
+          "seconds": 3.1121383650170173,
+          "loss": 0.9515490917444035,
+          "gradient_norm": 0.4298396706581116
+        }
+      ],
+      "median_seconds": 3.1121383650170173,
+      "peak_allocated_bytes": 11722168320,
+      "peak_reserved_bytes": 13310623744
+    }
+  },
+  "protocol": "Identical initialization, RNG, masks, complete FIT reconstruction and full objective. Reference files pinned at 0b7ab61. Three matched updates plus one warmup per implementation; no TUNE/HOLD selection.",
+  "parity": {
+    "max_gradient_absolute_error": 3.725290298461914e-8,
+    "worst_gradient": "shared_decoder.input.weight",
+    "max_loss_absolute_error": 0,
+    "gradients_checked": 176,
+    "max_update_absolute_error": 0.00000449642539024353,
+    "worst_update": "core.student.body.3.weight"
+  },
+  "speedup": 1.09414657339351,
+  "seconds": 53.08514466500492,
+  "status": "passed"
+}
