@@ -160,6 +160,8 @@ def main():
             assert max(row['decoder_geometry'][k] for k in ('input_spectral','output_spectral'))<=1.50001
             history.append(row);arm['history']=history;write();print('EPOCH',label,json.dumps(row),flush=True)
             if a.full:
+                torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,epoch=epoch,
+                    graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled),a.out/(label+'_latest.pt'))
                 print(f'::notice title=Shared decoder {label} epoch {epoch}::'+json.dumps(dict(scores=row['scores'],max_gradient_norm=row['max_gradient_norm'],seconds=row['seconds'])),flush=True)
         arm['after'],after=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
         arm['parameter_update_norms']={prefix:float(torch.stack([(v.detach()-before[n]).square().sum() for n,v in model.named_parameters() if n.startswith(prefix)]).sum().sqrt()) for prefix in ('core.','activity.','shared_decoder.')}
@@ -169,7 +171,10 @@ def main():
             model.activity.enabled=False;arm['mechanism_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.activity.enabled=True
             arm['mechanism_prediction_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
             arm['final_mechanism_relative_RMS']=arm['mechanism_prediction_RMS']['fit']/float(ref)
-            assert arm['final_mechanism_relative_RMS']>=.05,'Mechanism became effectively silent'
+            arm['mechanism_remains_substantial']=arm['final_mechanism_relative_RMS']>=.05
+            # This is a PRE-FLIGHT launch gate. A trained model suppressing its
+            # evidence is a scientific result, not a reason to discard its run.
+            if not a.full:assert arm['mechanism_remains_substantial'],'Mechanism became effectively silent during pre-flight'
             arm['FIT_loss_improved']=arm['after']['fit_PD']>arm['initial']['fit_PD']
         arm['training_stream_sha256']=stream.hexdigest();arm['AG_map_geometry']=map_geometry(evidence_maps(model.core))
         checkpoint_path=a.out/(label+('_full' if a.full else '')+'.pt')

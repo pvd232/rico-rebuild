@@ -88,3 +88,5 @@ The predefined FIT-only functional gate passes. The fixed full comparison is
 needed to determine whether the initial deterioration recovers and whether
 real evidence outperforms the matched null after training. No predictive
 success is claimed from this integration check.
+
+The first full launch, [36731561679](https://github.com/pvd232/rico-rebuild/actions/runs/36731561679), was stopped during the control arm to correct an orchestration bug: the preflight sensitivity threshold also applied at the full endpoint. The corrected runner records suppression as a valid scientific outcome and saves each epoch checkpoint. This changes result retention only, not model equations, hyperparameters, or the predefined endpoint. The replacement run restarts from the same parent.
