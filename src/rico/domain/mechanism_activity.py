@@ -99,8 +99,9 @@ class MechanismActivity(nn.Module):
         value=value.T;value=value.scatter_add(1,self.query_nodes[queries,None],-torch.ones((len(queries),1),device=queries.device))
         return value
 
-    def states(self,queries,*,disabled_relations=(),depth=None):
-        seed=self.seed(queries);state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
+    def states(self,queries,*,disabled_relations=(),depth=None,seed=None):
+        seed=self.seed(queries) if seed is None else seed
+        state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
         availability=(self.query_nodes[queries,None]!=self.stress_required[None]).to(seed.dtype)
         source_gain=self.source_gains()
         if disabled_relations:
@@ -185,4 +186,3 @@ SiLU(x)-SiLU(-x)=x gives an auditable baseline-preserving initialization.
         # Bound both projection changes, avoiding compensating unbounded gains.
         for parameter,initial in ((self.input.weight,self.initial_input),(self.output.weight,self.initial_output)):
             change=parameter-initial;parameter.copy_(initial+change/(change.norm()/.1).clamp_min(1.))
-
