@@ -18,6 +18,7 @@ class MechanismActivity(nn.Module):
             self.register_buffer(name,m,persistent=False)
         buf('query_nodes',graph['query_gene_nodes']);buf('stress_nodes',graph['stress_nodes']);buf('stress_required',graph['stress_required_gene'])
         buf('process_group',graph['process_group'])
+        buf('is_process',np.isin(graph['state_ids'],graph.get('process_ids',[])) | (graph['process_group']>=0))
         self.process_source_logits=nn.Parameter(torch.full((int(graph['process_group'].max())+1,),math.atanh(.5),device=device))
         for role in range(7):
             keep=graph['seed_role']==role
@@ -50,6 +51,13 @@ class MechanismActivity(nn.Module):
         self.register_buffer('calibration',torch.ones(len(self.outputs),device=device))
         rng=np.random.default_rng(91517);buf('null_output_permutation',rng.permutation(self.n_genes))
 
+    def source_gains(self):
+        learned=self.process_source_logits.tanh()
+        # Unseen processes share the FIT-supported mean, avoiding an arbitrary
+        # twofold initialization jump from supported (.5) to unsupported (1).
+        fallback=torch.where(self.is_process,learned.mean(),torch.ones_like(self.process_group,dtype=learned.dtype))
+        return torch.where(self.process_group>=0,learned[self.process_group.clamp_min(0)],fallback)
+
     def coefficients(self):
         return torch.where(self.relation_sign!=0,.5*self.relation_sign*self.relation_logits.sigmoid(),.5*self.relation_logits.tanh())
 
@@ -65,7 +73,7 @@ class MechanismActivity(nn.Module):
     def states(self,queries,*,disabled_relations=(),depth=None):
         seed=self.seed(queries);state=seed.tanh();coeff=self.coefficients();rho=.8*self.propagation_logit.sigmoid()
         availability=(self.query_nodes[queries,None]!=self.stress_required[None]).to(seed.dtype)
-        source_gain=torch.where(self.process_group>=0,self.process_source_logits[self.process_group.clamp_min(0)].tanh(),torch.ones_like(self.process_group,dtype=seed.dtype))
+        source_gain=self.source_gains()
         for _ in range(self.depth if depth is None else depth):
             incoming=torch.zeros_like(state)
             for i,name in enumerate(self.names):
@@ -85,7 +93,7 @@ class MechanismActivity(nn.Module):
         state=self.states(queries,disabled_relations=disabled_relations,depth=depth)
         signs=self.output_sign[:,None]
         gain=torch.where(signs!=0,signs*self.output_logits.sigmoid(),self.output_logits.tanh())
-        source_gain=torch.where(self.process_group>=0,self.process_source_logits[self.process_group.clamp_min(0)].tanh(),torch.ones_like(self.process_group,dtype=state.dtype))
+        source_gain=self.source_gains()
         return torch.stack([torch.sparse.mm(getattr(self,f'terminal_{i}'),(state*source_gain if 'unknown' in name else state).T).T*gain[i]
                             for i,name in enumerate(self.outputs)],-1)
 
@@ -96,11 +104,15 @@ class MechanismActivity(nn.Module):
             active=rms[:,c]>1e-12
             self.calibration[c]=rms[active,c].median().reciprocal() if bool(active.any()) else 1.
 
+    def bound_outputs(self,raw):
+        raw=raw*self.calibration
+        # Channel-wise radial bound preserves target patterns and query severity.
+        value=raw/(1.+raw.square().mean(1,keepdim=True).clamp_min(1e-20).sqrt())
+        return value
+
     def forward(self,queries):
         if not self.enabled:return self.calibration.new_zeros((len(queries),self.n_genes,len(self.outputs)))
-        raw=self.raw_outputs(queries)*self.calibration
-        # Channel-wise radial bound preserves target patterns and query severity.
-        value=raw/(1.+raw.square().mean(1,keepdim=True).sqrt())
+        value=self.bound_outputs(self.raw_outputs(queries))
         return value[:,self.null_output_permutation] if self.shuffled else value
 
 

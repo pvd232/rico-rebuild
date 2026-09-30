@@ -9,6 +9,7 @@ import time
 
 import numpy as np
 import torch
+from torch.utils.checkpoint import checkpoint as activation_checkpoint
 
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from rico.domain.mechanism_activity import MechanismActivity,JointGeneReadout
@@ -20,7 +21,7 @@ j=rg.j
 
 
 @torch.no_grad()
-def route_checks(activity,graph):
+def route_checks(activity,graph,readout):
     result={};lookup={str(v):i for i,v in enumerate(graph['perturbations'])}
     for label,candidates,cut,channel_prefix in (
         ('mitochondrial_ribosome',('MRPL18','MRPS14'),'mitochondrial_stress_engagement_unknown','stress_'),
@@ -39,7 +40,11 @@ def route_checks(activity,graph):
             maximum=float(diff.abs().max())
             if maximum>1e-15:
                 gene=int(diff.abs().sum((0,2)).argmax())
-                measured=dict(perturbation=candidate,hgnc_id=str(graph['hgnc_ids'][lookup[candidate]]),
+                zero=full.new_zeros((1,activity.n_genes))
+                prediction_change=readout(zero,activity.bound_outputs(full))-readout(zero,activity.bound_outputs(disabled))
+                relative_RMS=float(prediction_change.square().mean().sqrt()/readout.response_scale)
+                assert relative_RMS>1e-7,(label,'calibrated route below sensitivity floor',relative_RMS)
+                measured=dict(calibrated_prediction_relative_RMS=relative_RMS,perturbation=candidate,hgnc_id=str(graph['hgnc_ids'][lookup[candidate]]),
                     output_gene=str(graph['output_genes'][gene]),output_hgnc=str(graph['output_hgnc'][gene]),
                     intervention=cut or 'RNA_process_target_unknown output edges disabled',
                     maximum_output_change=maximum,changed_gene_count=int(diff.abs().sum((0,2)).gt(1e-15).sum()),
@@ -50,7 +55,9 @@ def route_checks(activity,graph):
 
 
 def mechanisms(model,rows):
-    return torch.cat([model.activity(q) for q in rows.split(32 if torch.is_grad_enabled() else 128)])
+    if torch.is_grad_enabled() and len(rows)>32:
+        return torch.cat([activation_checkpoint(model.activity,q,use_reentrant=False) for q in rows.split(32)])
+    return torch.cat([model.activity(q) for q in rows.split(128)])
 
 
 @torch.no_grad()
@@ -173,13 +180,14 @@ def main():
         arm=result['arms'][label]={}
         if label!='AG_continuation':
             model.activity=MechanismActivity(graph);model.activity.calibrate(order[:128]);model.activity.shuffled=label=='target_shuffled'
+            arm['activity_calibration']={n:float(v) for n,v in zip(model.activity.outputs,model.activity.calibration)}
             model.gene_readout=JointGeneReadout(len(model.activity.outputs),fit_reference)
             current_hash=j.state_hash(list(model.activity.named_parameters())+[("readout."+n,v) for n,v in model.gene_readout.named_parameters()])
             if initial_hash is None:initial_hash=current_hash
             else:assert current_hash==initial_hash
             assert all(x.is_cuda for x in model.activity.buffers()) and all(x.is_cuda for x in model.activity.parameters())
             if label=='real':
-                result['route_checks']=route_checks(model.activity,graph)
+                result['route_checks']=route_checks(model.activity,graph,model.gene_readout)
                 with torch.no_grad():
                     correct=model.activity(idx);model.activity.shuffled=True;wrong=model.activity(idx);model.activity.shuffled=False
                     torch.testing.assert_close(correct.square().sum(1),wrong.square().sum(1),rtol=1e-6,atol=1e-5)

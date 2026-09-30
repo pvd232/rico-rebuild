@@ -46,3 +46,12 @@ def test_shared_expression_readout_replay_and_joint_gradients():
     readout.constrain()
     assert float((readout.input.weight-readout.initial_input).norm())<.100001
     assert float((readout.output.weight-readout.initial_output).norm())<.100001
+
+
+def test_disconnected_channel_keeps_finite_gradients():
+    graph=toy();graph['seed_query']=np.array([0]);graph['seed_node']=np.array([3])
+    graph['seed_role']=np.array([0]);graph['seed_value']=np.ones(1,np.float32)
+    m=MechanismActivity(graph,device='cpu');y=m(torch.tensor([0,1]))
+    assert torch.equal(y[1],torch.zeros_like(y[1]))
+    y.square().sum().backward()
+    assert all(torch.isfinite(p.grad).all() for p in m.parameters() if p.grad is not None)
