@@ -17,13 +17,14 @@ def channel_predictions(head, coefficients, activity, permutation):
     Four interventions per channel are evaluated together on the device.
     """
     n=head.basis.shape[1]
+    weight=head.effective_weight() if hasattr(head,'effective_weight') else head.input.weight
     factors=2*coefficients[:,None,:]*head.basis[None]*head.factor_scale
-    base=F.linear(factors,head.input.weight[:,:n])
+    base=F.linear(factors,weight[:,:n])
     values=activity*head.activity_scale
-    full=base+F.linear(values,head.input.weight[:,n:])
+    full=base+F.linear(values,weight[:,n:])
     yield ('full','off'),decode_hidden(head,torch.stack((full,base)))
     for channel in range(activity.shape[-1]):
-        column=head.input.weight[:,n+channel]
+        column=weight[:,n+channel]
         contribution=values[:,:,channel,None]*column
         shuffled=values[:,permutation,channel,None]*column
         hidden=torch.stack((full-contribution,base+contribution,

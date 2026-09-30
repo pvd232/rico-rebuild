@@ -13,7 +13,7 @@ from torch.utils.checkpoint import checkpoint
 
 from verify_mechanism_integration import j,rg,MechanismActivity,mechanisms
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder
+from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
 from rico.domain.regulatory_gain_control import evidence_maps,project_spectral_ball_,map_geometry
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
@@ -63,6 +63,8 @@ def main():
     p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True)
     p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true')
     p.add_argument('--preserve-factor-gains',action='store_true')
+    p.add_argument('--signed-activity',action='store_true')
+    p.add_argument('--integration-steps',type=int,default=3)
     p.add_argument('--probe-epochs',type=int,choices=(1,2,3,4),default=0)
     a=p.parse_args()
     if a.full and a.probe_epochs:p.error('--full and --probe-epochs are mutually exclusive')
@@ -94,7 +96,7 @@ def main():
     saved=torch.load(a.checkpoint,map_location='cuda',weights_only=True)
     result=dict(status='in_progress',graph_sha256=graph_receipt['graph_sha256'],parent_sha256=sha(a.checkpoint),
         protocol=dict(full=a.full,probe_epochs=a.probe_epochs,epochs=epochs if training_run else 0,updates_per_arm=14*epochs if training_run else 3,
-            decoder_mode='inherited_linear_gains_fixed_at_one' if a.preserve_factor_gains else 'free_linear_gains',
+            decoder_mode='signed_activity_unit_directions' if a.signed_activity else ('inherited_linear_gains_fixed_at_one' if a.preserve_factor_gains else 'free_linear_gains'),
             all_backbone_parameters_trainable=True,teacher_alignment=1.,AG_projection_bound=1.,
             readout='All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip',
             initialization='FIT input RMS only, both feature blocks unit energy, initial mechanism pattern 50% of retrieved expression RMS; no response labels used',
@@ -103,6 +105,12 @@ def main():
             learning_rate='Backbone continues at .0003 for epochs1-8 then .0001; new parameters .001 then .0003; integration uses same initial rates',
             selection='Fixed endpoint; integration gate uses FIT only; TUNE and HOLD reported, not used to choose/checkpoint/stop; HOLD development evidence'),arms={})
     target=a.out/(output_name+'.json')
+    if not training_run:result['protocol']['updates_per_arm']=a.integration_steps
+    if a.signed_activity:
+        result['protocol'].update(initialization='FIT input RMS fixes a 25% per-query mechanism bound; signed channel gains start at .05 within this bound; no response targets used for calibration',
+            channel_parameterization='Each free activity-column norm is replaced by a unit direction and signed gain in [-1,1]; same mixed hidden units, fixed inherited linear response map',
+            learning_rate='Backbone .0003 with inherited moments; new directions/activity/output .001; new signed gains .05; all jointly optimized',
+            bounds='Effective input/output spectral <=1.5; factor gains fixed at one; per-query activity prediction RMS <=25% of fixed FIT response RMS while channel RMS <=1')
     write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
     initial_decoder=None;calibration=None;per_scores={}
     for label in ('decoder_control','real','target_shuffled'):
@@ -113,7 +121,7 @@ def main():
         with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
             torch.manual_seed(718181);torch.cuda.manual_seed(718181)
             model.activity=MechanismActivity(graph);model.activity.calibrate(order[:128])
-            decoder_class=CalibratedSharedMechanismDecoder if a.preserve_factor_gains else SharedMechanismDecoder
+            decoder_class=SignedActivitySharedDecoder if a.signed_activity else (CalibratedSharedMechanismDecoder if a.preserve_factor_gains else SharedMechanismDecoder)
             model.shared_decoder=decoder_class(ctx['decoder'],len(model.activity.outputs))
         if initial_decoder is None:
             model.eval()
@@ -127,7 +135,10 @@ def main():
             result['calibration']=calibration
         else:model.shared_decoder.load_state_dict(initial_decoder,strict=True)
         model.activity.enabled=label!='decoder_control';model.activity.shuffled=label=='target_shuffled'
-        opt.add_param_group(dict(params=list(model.activity.parameters())+list(model.shared_decoder.parameters()),lr=.001,multiplier=1.,weight_decay=0.))
+        backbone_groups=len(opt.param_groups)
+        new_parameters=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters() if n!='activity_gain']
+        opt.add_param_group(dict(params=new_parameters,lr=.001,multiplier=1.,weight_decay=0.))
+        if a.signed_activity:opt.add_param_group(dict(params=[model.shared_decoder.activity_gain],lr=.05,multiplier=1.,weight_decay=0.))
         actual=[id(p) for g in opt.param_groups for p in g['params'] if p.requires_grad]
         assert len(actual)==len(set(actual)) and set(actual)=={id(p) for p in model.parameters() if p.requires_grad}
         assert all(v.is_cuda for v in model.parameters()) and all(v.is_cuda for v in model.activity.buffers())
@@ -137,16 +148,19 @@ def main():
             model.activity.enabled=False;_,off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.activity.enabled=True
             ref=(off['fit']['prediction']-shift['fit'][monitor[0]]).square().mean().sqrt()
             arm['initial_mechanism_relative_RMS']=float((initial['fit']['prediction']-off['fit']['prediction']).square().mean().sqrt()/ref)
-            assert .49<arm['initial_mechanism_relative_RMS']<.51
+            if a.signed_activity:assert 0<arm['initial_mechanism_relative_RMS']<=.01251
+            else:assert .49<arm['initial_mechanism_relative_RMS']<.51
+        if a.signed_activity:arm['initial_decoder_geometry']=model.shared_decoder.geometry()
         order_rng=torch.Generator(device='cuda').manual_seed(123489);hide_rng=torch.Generator(device='cuda').manual_seed(130901)
         stream=hashlib.sha256();history=[];torch.cuda.manual_seed(343434)
         before={n:v.detach().clone() for n,v in model.named_parameters()}
         for epoch in range(1,epochs+1):
             model.train();lr=.0003 if epoch<=8 else .0001
-            for group in opt.param_groups[:-1]:group['lr']=lr*group['multiplier']
-            opt.param_groups[-1]['lr']=.001 if epoch<=8 else .0003
+            for group in opt.param_groups[:backbone_groups]:group['lr']=lr*group['multiplier']
+            opt.param_groups[backbone_groups]['lr']=.001 if epoch<=8 else .0003
+            if a.signed_activity:opt.param_groups[backbone_groups+1]['lr']=.05 if epoch<=8 else .015
             indices=torch.randperm(len(keys),device='cuda',generator=order_rng)
-            if not training_run:indices=indices[:96]
+            if not training_run:indices=indices[:32*a.integration_steps]
             stream.update(indices.cpu().numpy().tobytes());losses={};norms=[];count=0;tick=time.perf_counter()
             for step,idx in enumerate(indices.split(128 if training_run else 32)):
                 hidden=j.r.hide_for(ep,idx,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
@@ -158,9 +172,13 @@ def main():
                     pressure={n:None if g is None else float(g.norm()) for (n,v),g in zip(named,gradients)}
                     assert all(pressure[n] is not None and pressure[n]>0 for n in ('activity.relation_logits','activity.process_source_logits','activity.output_logits','shared_decoder.input.weight','shared_decoder.output.weight'))
                     arm.setdefault('actual_expression_loss_gradients',{})[str(epoch)]=pressure
+                    if a.signed_activity:
+                        g=torch.autograd.grad(parts['gene_correlation'],model.shared_decoder.activity_gain,retain_graph=True)[0]
+                        arm.setdefault('signed_gain_loss_gradients',{})[str(epoch)]=g.detach().cpu().tolist()
                 opt.zero_grad(set_to_none=True);total.backward()
                 norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True);norms.append(float(norm))
                 opt.step();model.core.constrain();project_spectral_ball_(evidence_maps(model.core),1.);model.shared_decoder.constrain()
+                if a.signed_activity:arm.setdefault('gain_updates',[]).append(dict(epoch=epoch,step=step+1,gains=model.shared_decoder.activity_gain.detach().cpu().tolist()))
                 for name,value in parts.items():losses[name]=losses.get(name,0.)+len(idx)*float(value.detach())
                 count+=len(idx);del total,parts
             row=dict(epoch=epoch,updates=len(norms),examples=count,losses={k:v/count for k,v in losses.items()},max_gradient_norm=max(norms),clipped_steps=sum(n>5 for n in norms),seconds=time.perf_counter()-tick)
@@ -188,10 +206,13 @@ def main():
             model.activity.enabled=False;arm['mechanism_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets);model.activity.enabled=True
             arm['mechanism_prediction_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
             arm['final_mechanism_relative_RMS']=arm['mechanism_prediction_RMS']['fit']/float(ref)
+            if a.signed_activity:
+                arm['max_per_query_mechanism_relative_RMS']={s:float((after[s]['prediction']-off[s]['prediction']).square().mean(1).sqrt().max()/model.shared_decoder.response_rms) for s in j.x.SPLITS}
+                assert max(arm['max_per_query_mechanism_relative_RMS'].values())<=.2501
             arm['mechanism_remains_substantial']=arm['final_mechanism_relative_RMS']>=.05
             # This is a PRE-FLIGHT launch gate. A trained model suppressing its
             # evidence is a scientific result, not a reason to discard its run.
-            if not training_run:assert arm['mechanism_remains_substantial'],'Mechanism became effectively silent during pre-flight'
+            if not training_run and not a.signed_activity:assert arm['mechanism_remains_substantial'],'Mechanism became effectively silent during pre-flight'
             arm['FIT_loss_improved']=arm['after']['fit_PD']>arm['initial']['fit_PD']
         if a.probe_epochs:
             # Separate the new nonlinear readout from the updated backbone.
@@ -217,7 +238,7 @@ def main():
     assert len({arm['training_stream_sha256'] for arm in result['arms'].values()})==1
     assert len({arm['initial_parameter_sha256'] for arm in result['arms'].values()})==1
     result.update(status='complete',seconds=time.perf_counter()-started,peak_cuda_bytes=torch.cuda.max_memory_allocated(),
-                  ready_for_full_run=result['arms']['real']['FIT_loss_improved'])
+                  ready_for_full_run=result['arms']['real']['FIT_loss_improved'] and not a.signed_activity)
     np.savez_compressed(a.out/('probe_scores.npz' if a.probe_epochs else ('full_scores.npz' if a.full else 'integration_scores.npz')),**per_scores)
     write();print('COMPLETE',result['seconds'],result['ready_for_full_run'],flush=True)
 

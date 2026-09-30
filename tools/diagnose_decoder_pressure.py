@@ -13,6 +13,7 @@ from check_shared_mechanism_decoder import j, rg, evaluate, mechanisms, Mechanis
 from probe_joint_process_activity import prepare, PreparedEpisodes, sha
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
+from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
 
 
 def load_environment(a, training_file='full_training.json'):
@@ -51,7 +52,8 @@ def load_model(a,env,label='real',checkpoint_suffix='_full'):
     saved=torch.load(path,map_location='cuda',weights_only=True)
     model,cfg=rg.model_for(123460,'regulatory',fit,ep,64,architecture='typed',distillation_weight=1.,initial_regulatory_share=.05,execution='resident')
     model.activity=MechanismActivity(graph)
-    model.shared_decoder=SharedMechanismDecoder(ctx['decoder'],len(model.activity.outputs))
+    decoder=SignedActivitySharedDecoder if saved.get('decoder_mode')=='signed_activity_unit_directions' else SharedMechanismDecoder
+    model.shared_decoder=decoder(ctx['decoder'],len(model.activity.outputs))
     model.load_state_dict(saved['state_dict'],strict=True)
     model.activity.enabled=saved['activity_enabled'];model.activity.shuffled=saved['activity_shuffled']
     return model,cfg,saved

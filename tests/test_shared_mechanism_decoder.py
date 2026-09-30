@@ -1,6 +1,6 @@
 import torch
 
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder
+from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
 
 
 def test_shared_decoder_calibration_direction_gradients_and_replay():
@@ -58,3 +58,36 @@ def test_calibration_constraint_keeps_linear_transfer_and_joint_gradients():
     assert coefficients.grad.norm()>0 and activity.grad.norm()>0
     assert model.input.weight.grad[:,11:].norm()>0
     assert model.output.weight.grad.norm()>0
+
+
+def test_signed_activity_scale_bound_gradients_and_zero_crossing():
+    torch.manual_seed(815)
+    basis=torch.randn(23,11)*.04;coeff=torch.randn(5,11,requires_grad=True)
+    raw=torch.randn(5,23,4)
+    activity=(raw/(1+raw.square().mean(1,keepdim=True).sqrt())).requires_grad_()
+    model=SignedActivitySharedDecoder(basis,4,width=9)
+    receipt=model.calibrate(coeff,activity)
+    assert 0<receipt['initial_mechanism_relative_RMS']<=.01251
+    off=model(coeff,torch.zeros_like(activity))
+    torch.testing.assert_close(off,2*coeff@basis.T,rtol=1e-5,atol=1e-6)
+    model(coeff,activity).square().mean().backward()
+    assert model.activity_gain.grad.norm()>0 and activity.grad.norm()>0 and coeff.grad.norm()>0
+    assert model.input.weight.grad[:,11:].norm()>0
+    with torch.no_grad():
+        model.activity_gain.copy_(torch.tensor([-2.,-.3,0.,3.]))
+        model.input.weight[:,:11].add_(torch.randn_like(model.input.weight[:,:11])*.01)
+    model.constrain();geometry=model.geometry()
+    assert geometry['max_factor_gain_error']<2e-5
+    assert max(geometry[k] for k in ('input_spectral','output_spectral'))<=1.50001
+    assert model.activity_gain.abs().max()<=1
+    delta=model(coeff,activity)-model(coeff,torch.zeros_like(activity))
+    assert (delta.square().mean(1).sqrt()<=.25001*model.response_rms).all()
+    # Zero gain retains a direction and can reopen on the next update.
+    model.zero_grad();model(coeff,activity).square().mean().backward()
+    assert model.activity_gain.grad[2].abs()>0
+    # Changing the stored column norm cannot bypass the explicit gain.
+    before=model(coeff,activity)
+    with torch.no_grad():model.input.weight[:,11:].mul_(100)
+    torch.testing.assert_close(model(coeff,activity),before,rtol=2e-5,atol=2e-6)
+    other=SignedActivitySharedDecoder(basis,4,width=9);other.load_state_dict(model.state_dict(),strict=True)
+    torch.testing.assert_close(other(coeff,activity),before,rtol=2e-5,atol=2e-6)

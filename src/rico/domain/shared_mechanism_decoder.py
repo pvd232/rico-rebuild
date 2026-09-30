@@ -125,3 +125,76 @@ class CalibratedSharedMechanismDecoder(SharedMechanismDecoder):
         result['max_factor_gain_error']=float((gain-1).abs().max())
         assert result['max_factor_gain_error']<2e-5
         return result
+
+
+class SignedActivitySharedDecoder(CalibratedSharedMechanismDecoder):
+    """Unit channel directions and bounded signed strengths in the common map.
+
+    A gain replaces each activity column's free norm. All activity and response
+    inputs still enter the same nonlinear hidden units. Since each upstream
+    channel has per-query RMS <= 1, fixed caps bound the full mechanism's
+    prediction change by a FIT input-derived response scale, including nonlinear
+    interactions. No target responses or held-out scores set these caps.
+    """
+    def __init__(self,decoder,channels,width=64):
+        super().__init__(decoder,channels,width)
+        self.activity_gain=nn.Parameter(decoder.new_full((channels,),.05))
+        self.register_buffer('activity_cap',decoder.new_ones(channels))
+        self.register_buffer('response_rms',decoder.new_ones(()))
+        self._calibrating=False
+
+    def effective_weight(self):
+        n=self.basis.shape[1]
+        direction=F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12)
+        return torch.cat((self.input.weight[:,:n],direction*(self.activity_gain.clamp(-1,1)*self.activity_cap)[None]),1)
+
+    def forward(self,coefficients,activity):
+        if self._calibrating:return SharedMechanismDecoder.forward(self,coefficients,activity)
+        hidden=F.linear(self.features(coefficients,activity),self.effective_weight())
+        paired=torch.cat((F.silu(hidden),F.silu(-hidden)),-1)
+        return self.output_scale*self.output(paired).squeeze(-1)
+
+    @torch.no_grad()
+    def calibrate(self,coefficients,activity,mechanism_rms_fraction=.25):
+        self._calibrating=True
+        try:receipt=super().calibrate(coefficients,activity)
+        finally:self._calibrating=False
+        self.response_rms.copy_((2*coefficients@self.basis.T).square().mean().sqrt())
+        # Paired SiLU is globally <1.6-Lipschitz; output spectral cap is 1.5.
+        # Triangle inequality over channels yields a per-query RMS bound.
+        cap=mechanism_rms_fraction*self.response_rms/(len(self.activity_gain)*2.4*self.output_scale*self.activity_scale)
+        self.activity_cap.fill_(cap);self.activity_gain.fill_(.05)
+        n=self.basis.shape[1]
+        self.input.weight[:,n:].copy_(F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12))
+        self.constrain()
+        off=self(coefficients,torch.zeros_like(activity))
+        receipt.update(initial_mechanism_relative_RMS=float((self(coefficients,activity)-off).square().mean().sqrt()/self.response_rms),
+            maximum_per_query_mechanism_RMS_in_FIT_reference_units=mechanism_rms_fraction,
+            initial_signed_gain=.05,initial_gain_rule='Same small positive multiplier in each arm; learned channel directions retain common initialization; FIT loss learns signed gains jointly',
+            response_target_used=False)
+        return receipt
+
+    @torch.no_grad()
+    def constrain(self):
+        self.activity_gain.clamp_(-1,1)
+        n=self.basis.shape[1];sign=torch.where(self.activity_gain<0,-1.,1.)
+        old_direction=F.normalize(self.input.weight[:,n:],dim=0,eps=1e-12)
+        # Project the effective matrix, then return to unit-direction form.
+        # Adam moments are retained; gains cannot be bypassed by column norms.
+        self.input.weight.copy_(self.effective_weight())
+        super().constrain()
+        column=self.input.weight[:,n:].clone();norm=column.norm(dim=0)
+        self.activity_gain.copy_((sign*norm/self.activity_cap).clamp(-1,1))
+        direction=sign[None]*F.normalize(column,dim=0,eps=1e-12)
+        self.input.weight[:,n:].copy_(torch.where((norm>1e-12)[None],direction,old_direction))
+
+    @torch.no_grad()
+    def geometry(self):
+        raw=self.input.weight.clone()
+        try:
+            self.input.weight.copy_(self.effective_weight());result=super().geometry()
+        finally:self.input.weight.copy_(raw)
+        result.update(signed_activity_gains=self.activity_gain.cpu().tolist(),activity_caps=self.activity_cap.cpu().tolist(),
+            response_reference_RMS=float(self.response_rms),
+            mechanism_RMS_bound_in_reference_units=float(2.4*self.output_scale*self.activity_scale*(self.activity_gain.abs()*self.activity_cap).sum()/self.response_rms))
+        return result
