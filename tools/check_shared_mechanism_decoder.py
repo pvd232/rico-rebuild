@@ -62,7 +62,13 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--graph-run',type=Path,required=True)
     p.add_argument('--out',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True)
     p.add_argument('--regulatory-assets',type=Path,required=True);p.add_argument('--full',action='store_true')
-    p.add_argument('--preserve-factor-gains',action='store_true');a=p.parse_args()
+    p.add_argument('--preserve-factor-gains',action='store_true')
+    p.add_argument('--probe-epochs',type=int,choices=(1,2,3,4),default=0)
+    a=p.parse_args()
+    if a.full and a.probe_epochs:p.error('--full and --probe-epochs are mutually exclusive')
+    training_run=bool(a.full or a.probe_epochs)
+    epochs=16 if a.full else (a.probe_epochs or 1)
+    output_name='training_probe' if a.probe_epochs else ('full_training' if a.full else 'integration')
     a.out.mkdir(parents=True,exist_ok=True);started=time.perf_counter();torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32=False;torch.backends.mha.set_fastpath_enabled(False)
     j.stage.d.PRESERVE_QUERY_CORE=True;j.c.base.seed_all(123460)
@@ -87,7 +93,7 @@ def main():
     monitor=(order[:128],prepare(ep,ep.roots['fit'][order[:128]]))
     saved=torch.load(a.checkpoint,map_location='cuda',weights_only=True)
     result=dict(status='in_progress',graph_sha256=graph_receipt['graph_sha256'],parent_sha256=sha(a.checkpoint),
-        protocol=dict(full=a.full,epochs=16 if a.full else 0,updates_per_arm=224 if a.full else 3,
+        protocol=dict(full=a.full,probe_epochs=a.probe_epochs,epochs=epochs if training_run else 0,updates_per_arm=14*epochs if training_run else 3,
             decoder_mode='inherited_linear_gains_fixed_at_one' if a.preserve_factor_gains else 'free_linear_gains',
             all_backbone_parameters_trainable=True,teacher_alignment=1.,AG_projection_bound=1.,
             readout='All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip',
@@ -96,7 +102,7 @@ def main():
             controls='Same decoder, initialization, parent, Adam state, FIT/hiding streams and learning rates; zero mechanism versus real versus target-shuffled',
             learning_rate='Backbone continues at .0003 for epochs1-8 then .0001; new parameters .001 then .0003; integration uses same initial rates',
             selection='Fixed endpoint; integration gate uses FIT only; TUNE and HOLD reported, not used to choose/checkpoint/stop; HOLD development evidence'),arms={})
-    target=a.out/('full_training.json' if a.full else 'integration.json')
+    target=a.out/(output_name+'.json')
     write=lambda:target.write_text(json.dumps(result,indent=2)+'\n')
     initial_decoder=None;calibration=None;per_scores={}
     for label in ('decoder_control','real','target_shuffled'):
@@ -135,18 +141,18 @@ def main():
         order_rng=torch.Generator(device='cuda').manual_seed(123489);hide_rng=torch.Generator(device='cuda').manual_seed(130901)
         stream=hashlib.sha256();history=[];torch.cuda.manual_seed(343434)
         before={n:v.detach().clone() for n,v in model.named_parameters()}
-        for epoch in range(1,17 if a.full else 2):
+        for epoch in range(1,epochs+1):
             model.train();lr=.0003 if epoch<=8 else .0001
             for group in opt.param_groups[:-1]:group['lr']=lr*group['multiplier']
             opt.param_groups[-1]['lr']=.001 if epoch<=8 else .0003
             indices=torch.randperm(len(keys),device='cuda',generator=order_rng)
-            if not a.full:indices=indices[:96]
+            if not training_run:indices=indices[:96]
             stream.update(indices.cpu().numpy().tobytes());losses={};norms=[];count=0;tick=time.perf_counter()
-            for step,idx in enumerate(indices.split(128 if a.full else 32)):
+            for step,idx in enumerate(indices.split(128 if training_run else 32)):
                 hidden=j.r.hide_for(ep,idx,hide_rng,cfg);prepared=PreparedEpisodes(ep,[(idx,hidden)])
                 stream.update(hidden.cpu().numpy().tobytes())
                 total,parts=objective(model,ctx,fit,keys,idx,prepared,hidden,cfg,shift)
-                if label!='decoder_control' and step==0 and epoch in (1,8,16):
+                if label!='decoder_control' and step==0 and epoch in (1,8,16,epochs):
                     named=[(n,v) for n,v in model.named_parameters() if n.startswith(('activity.','shared_decoder.'))]
                     gradients=torch.autograd.grad(parts['gene_correlation'],[v for n,v in named],retain_graph=True,allow_unused=True)
                     pressure={n:None if g is None else float(g.norm()) for (n,v),g in zip(named,gradients)}
@@ -158,11 +164,19 @@ def main():
                 for name,value in parts.items():losses[name]=losses.get(name,0.)+len(idx)*float(value.detach())
                 count+=len(idx);del total,parts
             row=dict(epoch=epoch,updates=len(norms),examples=count,losses={k:v/count for k,v in losses.items()},max_gradient_norm=max(norms),clipped_steps=sum(n>5 for n in norms),seconds=time.perf_counter()-tick)
-            row['scores'],_=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            row['scores'],epoch_predictions=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            if a.probe_epochs and label!='decoder_control':
+                model.activity.enabled=False
+                try:row['mechanism_disabled'],epoch_off=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+                finally:model.activity.enabled=True
+                row['mechanism_prediction_RMS']={s:float((epoch_predictions[s]['prediction']-epoch_off[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
+                row['mechanism_relative_RMS']=row['mechanism_prediction_RMS']['fit']/float(ref)
+                del epoch_off
+            del epoch_predictions
             row['decoder_geometry']=model.shared_decoder.geometry()
             assert max(row['decoder_geometry'][k] for k in ('input_spectral','output_spectral'))<=1.50001
             history.append(row);arm['history']=history;write();print('EPOCH',label,json.dumps(row),flush=True)
-            if a.full:
+            if training_run:
                 torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,epoch=epoch,
                     graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled,decoder_mode=result['protocol']['decoder_mode']),a.out/(label+'_latest.pt'))
                 print(f'::notice title=Shared decoder {label} epoch {epoch}::'+json.dumps(dict(scores=row['scores'],max_gradient_norm=row['max_gradient_norm'],seconds=row['seconds'])),flush=True)
@@ -177,10 +191,19 @@ def main():
             arm['mechanism_remains_substantial']=arm['final_mechanism_relative_RMS']>=.05
             # This is a PRE-FLIGHT launch gate. A trained model suppressing its
             # evidence is a scientific result, not a reason to discard its run.
-            if not a.full:assert arm['mechanism_remains_substantial'],'Mechanism became effectively silent during pre-flight'
+            if not training_run:assert arm['mechanism_remains_substantial'],'Mechanism became effectively silent during pre-flight'
             arm['FIT_loss_improved']=arm['after']['fit_PD']>arm['initial']['fit_PD']
+        if a.probe_epochs:
+            # Separate the new nonlinear readout from the updated backbone.
+            # The baseline factor sum keeps the entire trained AG backbone.
+            original=model.shared_decoder.forward
+            model.shared_decoder.forward=lambda coeff,activity:2*coeff@ctx['decoder'].T
+            try:arm['inherited_decoder'],inherited=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            finally:model.shared_decoder.forward=original
+            arm['new_decoder_prediction_RMS']={s:float((after[s]['prediction']-inherited[s]['prediction']).square().mean().sqrt()) for s in j.x.SPLITS}
+            del inherited
         arm['training_stream_sha256']=stream.hexdigest();arm['AG_map_geometry']=map_geometry(evidence_maps(model.core))
-        checkpoint_path=a.out/(label+('_full' if a.full else '')+'.pt')
+        checkpoint_path=a.out/(label+('_probe' if a.probe_epochs else ('_full' if a.full else ''))+'.pt')
         torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),config=cfg,graph_sha256=graph_receipt['graph_sha256'],activity_enabled=model.activity.enabled,activity_shuffled=model.activity.shuffled,decoder_mode=result['protocol']['decoder_mode']),checkpoint_path)
         arm['checkpoint_sha256']=sha(checkpoint_path)
         # Strict reload and score replay catches unsaved calibration/state errors.
@@ -195,7 +218,7 @@ def main():
     assert len({arm['initial_parameter_sha256'] for arm in result['arms'].values()})==1
     result.update(status='complete',seconds=time.perf_counter()-started,peak_cuda_bytes=torch.cuda.max_memory_allocated(),
                   ready_for_full_run=result['arms']['real']['FIT_loss_improved'])
-    np.savez_compressed(a.out/('full_scores.npz' if a.full else 'integration_scores.npz'),**per_scores)
+    np.savez_compressed(a.out/('probe_scores.npz' if a.probe_epochs else ('full_scores.npz' if a.full else 'integration_scores.npz')),**per_scores)
     write();print('COMPLETE',result['seconds'],result['ready_for_full_run'],flush=True)
 
 
