@@ -104,11 +104,28 @@ def main():
     assert len(actual)==len(set(actual)) and set(actual)=={id(p) for p in warm.parameters() if p.requires_grad}
     assert mechanism_hash(warm)==learned_hash
     with torch.no_grad():
+        for name,value in source.activity.named_buffers():
+            other=dict(warm.activity.named_buffers())[name]
+            if value.layout==torch.sparse_csr:
+                assert torch.equal(value.crow_indices(),other.crow_indices())
+                assert torch.equal(value.col_indices(),other.col_indices())
+                assert torch.equal(value.values(),other.values())
+            else:assert torch.equal(value,other),name
         transferred=mechanisms(warm,idx)
-        torch.testing.assert_close(transferred,fixed_activity,atol=0,rtol=0)
-        torch.testing.assert_close(warm.shared_decoder(fixed_coeff,transferred),fixed_prediction,atol=0,rtol=0)
+        repeated=mechanisms(source,idx)
+        # CUDA index_add uses atomic sums. Even repeated calls on the untouched
+        # source can differ by float32 reduction order; state/buffers stay exact.
+        torch.testing.assert_close(transferred,fixed_activity,atol=2e-6,rtol=2e-5)
+        torch.testing.assert_close(repeated,fixed_activity,atol=2e-6,rtol=2e-5)
+        torch.testing.assert_close(warm.shared_decoder(fixed_coeff,fixed_activity),fixed_prediction,atol=0,rtol=0)
+        transferred_prediction=warm.shared_decoder(fixed_coeff,transferred)
+        torch.testing.assert_close(transferred_prediction,fixed_prediction,atol=2e-6,rtol=2e-5)
     result['preservation']=dict(learned_parameters_and_calibration_bitwise_equal=True,
-        fixed_coefficients_activity_and_prediction_bitwise_equal=True,
+        graph_buffers_bitwise_equal=True,fixed_decoder_inputs_prediction_bitwise_equal=True,
+        source_activity_repeat_max_abs=float((repeated-fixed_activity).abs().max()),
+        transferred_activity_max_abs=float((transferred-fixed_activity).abs().max()),
+        transferred_prediction_max_abs=float((transferred_prediction-fixed_prediction).abs().max()),
+        activity_replay_tolerance=dict(atol=2e-6,rtol=2e-5,reason='CUDA atomic scatter reduction order; source-repeat error measured separately'),
         optimizer_restored_names=restored,optimizer_fresh_names=fresh,
         expanded_gate_optimizer='Fresh moments for 12-row gates; original weights copied into first eight rows. One Adam counter cannot represent old and new rows separately.',
         all_parameters_covered_once=True,all_backbone_and_activity_parameters_trainable=True)
