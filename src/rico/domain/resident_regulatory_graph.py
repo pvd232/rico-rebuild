@@ -16,28 +16,6 @@ from rico.domain.regulatory_response_graph import RegulatoryEpisodes, RELATIONS
 from rico.domain.typed_regulatory_response_graph import TypedRegulatoryResponseCore, masked_softmax
 
 
-@torch.no_grad()
-def compact_projections(edge):
-    """Project each (relation,node) only once, padding 12 small GEMM batches.
-
-    This avoids projecting all union nodes through all relations. The only
-    host scalar is the ragged batch width, computed once for fixed split packs.
-    """
-    relation = edge['relation']
-    for name, count in (('src', edge['source_count']), ('dst', edge['target_count'])):
-        unique, inverse = torch.unique(relation * count + edge[name], return_inverse=True)
-        rel = unique // count
-        lengths = torch.bincount(rel, minlength=12)
-        width = max(1, int(lengths.max()))
-        start = lengths.cumsum(0) - lengths
-        slots = rel * width + torch.arange(len(unique), device=unique.device) - start[rel]
-        nodes = torch.zeros(12 * width, dtype=torch.long, device=unique.device)
-        nodes[slots] = unique % count
-        edge[name + '_projection_nodes'] = nodes.reshape(12, width)
-        edge[name + '_projection_slots'] = slots[inverse]
-    return edge
-
-
 def packed_edges(edges, source_count, target_count):
     """Relation-major edge order preserves every original segmented sum."""
     device = edges[0][0].device
@@ -45,10 +23,10 @@ def packed_edges(edges, source_count, target_count):
     src, dst, prior, pair = (torch.cat([e[k] for e in edges]) for k in range(4))
     present = torch.zeros((len(RELATIONS) * target_count,), dtype=torch.bool, device=device)
     present[relation * target_count + dst] = True
-    return compact_projections(dict(src=src, dst=dst, relation=relation, prior=prior, log_prior=prior.log(), pair=pair,
+    return dict(src=src, dst=dst, relation=relation, prior=prior, log_prior=prior.log(), pair=pair,
                 present=present.reshape(len(RELATIONS), target_count).T,
                 source_count=source_count, target_count=target_count,
-                active=tuple(bool(len(e[0])) for e in edges)))
+                active=tuple(bool(len(e[0])) for e in edges))
 
 
 class ResidentRegulatoryEpisodes(RegulatoryEpisodes):
@@ -121,10 +99,10 @@ class ResidentRegulatoryEpisodes(RegulatoryEpisodes):
             count = len(first) if layer == 0 else len(roots)
             present = torch.zeros(12 * count, dtype=torch.bool, device=roots.device)
             present[relation * count + dst] = True
-            layers.append(compact_projections(dict(src=src, dst=dst, pair=pair, relation=relation, prior=prior, log_prior=prior.log(),
+            layers.append(dict(src=src, dst=dst, pair=pair, relation=relation, prior=prior, log_prior=prior.log(),
                                present=present.reshape(12, count).T,
                                source_count=len(nodes) if layer == 0 else len(first), target_count=count,
-                               active=self.active_relations[layer])))
+                               active=self.active_relations[layer]))
 
         gp = torch.nonzero(nodes < self.gene_count).flatten()
         gn = nodes[gp]
@@ -170,14 +148,14 @@ def vectorized_layer(layer, source, target, edge, gates, eta, gene_target):
         return value if edge['active'][r] else value.detach()
     kv_weight = torch.stack([torch.cat((weight(op.source.weight, r), weight(op.value.weight, r))) for r, op in enumerate(operators)])
     q_weight = torch.stack([weight(op.target.weight, r) for r, op in enumerate(operators)])
-    kv = torch.bmm(source[edge['src_projection_nodes']], kv_weight.transpose(1, 2)).reshape(-1, 128)
-    q = torch.bmm(target[edge['dst_projection_nodes']], q_weight.transpose(1, 2)).reshape(-1, 64)
-    src = edge['src_projection_slots']
+    kv = torch.matmul(source[None], kv_weight.transpose(1, 2)).reshape(-1, 128)
+    q = torch.matmul(target[None], q_weight.transpose(1, 2)).reshape(-1, 64)
+    src = edge['relation'] * len(source) + edge['src']
     dst = edge['relation'] * len(target) + edge['dst']
     projected = kv.index_select(0, src).reshape(-1, 2, 2, 32)
     k, v = projected[:, 0], projected[:, 1]
     attention = torch.stack([weight(op.attention, r) for r, op in enumerate(operators)])[edge['relation']]
-    score = (F.leaky_relu(k + q.index_select(0, edge['dst_projection_slots']).reshape(-1, 2, 32), .2) * attention).sum(-1)
+    score = (F.leaky_relu(k + q.index_select(0, dst).reshape(-1, 2, 32), .2) * attention).sum(-1)
     score = score + edge['log_prior'][:, None]
     alpha = incoming_softmax(score, dst, 12 * len(target))
     pair = torch.where(edge['relation'] >= 8, edge['pair'], torch.zeros_like(edge['pair']))
