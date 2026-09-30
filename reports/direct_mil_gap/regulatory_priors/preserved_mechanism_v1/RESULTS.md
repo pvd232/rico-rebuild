@@ -1,5 +1,7 @@
 # Preserve the learned mechanism while restoring the successful backbone
 
+**Scope:** this is a temporary diagnostic warm start. It has zero training updates and does not satisfy [fresh unified training from inputs](../UNIFIED_TRAINING_ACCEPTANCE.md). The final model must relearn its predictor parameters jointly from the declared inputs while retaining the validated architecture, priors and calibration rules.
+
 The positive real-versus-shuffled result is retained. Across the three recent matched four-update comparisons, real targets exceed shuffled targets on both TUNE and HOLD. These are small development signals, while each real arm remains slightly below its activity-disabled control on HOLD. The whole-model recovery failure does not justify discarding the learned mechanism.
 
 | Matched training comparison | Real minus shuffled TUNE | Real minus shuffled HOLD |
