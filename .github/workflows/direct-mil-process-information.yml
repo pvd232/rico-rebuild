@@ -1,0 +1,39 @@
+name: GPU process information cross-validation
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-process-information.yml, tools/probe_process_information_gpu.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_information/${{ github.run_id }}-1
+jobs:
+  audit:
+    if: github.event.head_commit.message == 'Test process information with FIT-only GPU cross-validation'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Test direct process information without cached response representations
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -m py_compile tools/probe_process_information_gpu.py
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_process_information_gpu.py --out "$OUT" 2>&1 | tee "$OUT/analysis.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-process-information-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30
