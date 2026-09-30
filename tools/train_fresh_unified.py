@@ -66,6 +66,8 @@ def initialize(env, monitor, label, common=None):
     initial = dict(predictor_checkpoint_loads=0, initializer_input_loads=loads,
         common_core_sha256=j.state_hash(model.core.state_dict().items()),
         unified_state_sha256=j.state_hash(model.state_dict().items()), calibration=calibration)
+    model.activity.execution = 'fused'
+    model.shared_decoder.execution = 'contracted'
     model.activity.enabled = label != 'heterogeneous_baseline'
     model.activity.shuffled = label == 'target_shuffled'
     if label == 'heterogeneous_baseline':
@@ -133,8 +135,11 @@ def main():
     for key in ('run','graph-run','regulatory-assets','out'):
         p.add_argument('--'+key, type=Path, required=True)
     p.add_argument('--through-epoch', type=int, required=True)
+    p.add_argument('--integration-check',action='store_true',help='Two one-minibatch rounds per arm; execution validation only, never an accuracy run.')
     a = p.parse_args()
     assert 1 <= a.through_epoch <= TARGET_EPOCHS
+    if a.integration_check:assert a.through_epoch==2
+    target_epochs=2 if a.integration_check else TARGET_EPOCHS
     a.out.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     env = load_environment(a, 'integration.json')
@@ -142,7 +147,7 @@ def main():
     idx = torch.randperm(len(keys), device='cuda',
         generator=torch.Generator(device='cuda').manual_seed(142161))[:128]
     monitor = (idx, prepare(ep, ep.roots['fit'][idx]))
-    input_manifest = dict(graph_sha256=input_record['graph_sha256'],
+    input_manifest = dict(integration_check=a.integration_check,graph_sha256=input_record['graph_sha256'],
         AG_assets_sha256=sha(a.regulatory_assets/'regulatory_features.npz'),
         source_hashes=ctx.get('input_references', {}),
         context_hashes=ctx.get('hashes', {}),
@@ -167,7 +172,7 @@ def main():
         result = dict(status='running', code_revision=os.environ['GITHUB_SHA'], run_id=os.environ['GITHUB_RUN_ID'],
             seed=SEED, fresh_predictor_initialization=True, input_manifest_sha256=input_hash,
             input_manifest=input_manifest, graph_sha256=input_record['graph_sha256'],
-            protocol=dict(target_epochs=TARGET_EPOCHS, batch_size=128, FIT_per_epoch=len(keys),
+            protocol=dict(target_epochs=target_epochs, integration_check=a.integration_check, batch_size=128, FIT_per_epoch=128 if a.integration_check else len(keys),
                 baseline='The established eight heterogeneous relations and original fixed basis-sum readout; resident typed implementation with added AG relations disabled.',
                 real='Bounded AG context plus full directed activity and signed shared decoder, all predictor parameters freshly initialized.',
                 shuffled='Same fresh initialization, coverage and per-query channel scale; terminal gene axis permuted with the pinned seed. AG context is common to real and shuffled.',
@@ -199,6 +204,7 @@ def main():
         write(target,result)
         del initial_model;gc.collect();torch.cuda.empty_cache()
     begin = result['completed_epochs'] + 1
+    live = {}  # Retain models and optimizer state on CUDA across epochs.
     for epoch in range(begin, a.through_epoch+1):
         streams = {}
         for label in ARMS:
@@ -206,65 +212,85 @@ def main():
             if arm['history'] and arm['history'][-1]['epoch'] == epoch:
                 streams[label] = arm['history'][-1]['training_stream_sha256']
                 continue
-            model,cfg,initial = initialize(env,monitor,label,common)
-            opt,gain_opt = optimizers(model,cfg,label)
-            if epoch == 1:
-                arm['initialization'] = initial
-                arm['initial_scores'],_ = evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            was_resident = label in live
+            if label in live:
+                model,cfg,opt,gain_opt = live[label]
             else:
-                checkpoint = a.out/(label+'_latest.pt')
-                assert sha(checkpoint) == arm['checkpoint_sha256']
-                saved = torch.load(checkpoint,map_location='cuda',weights_only=True)
-                assert saved['epoch'] == epoch-1 and saved['input_manifest_sha256'] == input_hash
-                assert saved['fresh_predictor_initialization']
-                model.load_state_dict(saved['state_dict'],strict=True)
-                opt.load_state_dict(saved['optimizer'])
-                if gain_opt is not None:gain_opt.load_state_dict(saved['gain_optimizer'])
+                model,cfg,initial = initialize(env,monitor,label,common)
+                opt,gain_opt = optimizers(model,cfg,label)
+                if epoch == 1:
+                    arm['initialization'] = initial
+                    arm['initial_scores'],_ = evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+                else:
+                    checkpoint = a.out/(label+'_latest.pt')
+                    assert sha(checkpoint) == arm['checkpoint_sha256']
+                    saved = torch.load(checkpoint,map_location='cuda',weights_only=True)
+                    assert saved['epoch'] == epoch-1 and saved['input_manifest_sha256'] == input_hash
+                    assert saved['fresh_predictor_initialization']
+                    model.load_state_dict(saved['state_dict'],strict=True)
+                    opt.load_state_dict(saved['optimizer'])
+                    if gain_opt is not None:gain_opt.load_state_dict(saved['gain_optimizer'])
+                live[label] = (model,cfg,opt,gain_opt)
             lr = .001 if epoch <= 8 else .0003
             for group in opt.param_groups:group['lr'] = lr*group['multiplier']
             if gain_opt is not None:gain_opt.param_groups[0]['lr'] = .05 if epoch <= 8 else .015
             order = torch.randperm(len(keys),device='cuda',
                 generator=torch.Generator(device='cuda').manual_seed(SEED+29+epoch))
+            if a.integration_check:order=order[:128]
             hiding = torch.Generator(device='cuda').manual_seed(SEED+7441+epoch)
             torch.cuda.manual_seed(343434+epoch)
-            stream = hashlib.sha256(); sums={}; norms=[]; group_max={}
+            stream = hashlib.sha256(); sums={}; norms=[]; group_max={}; stream_rows=[]
+            prefixes=('core.graph_input.','core.region_encoder.','core.occupancy_encoder.','activity.','shared_decoder.')
+            gradient_groups={prefix:[v for n,v in model.named_parameters() if n.startswith(prefix)] for prefix in prefixes}
             gain_sum = torch.zeros_like(model.shared_decoder.activity_gain) if gain_opt is not None else None
             tick=time.perf_counter(); model.train()
             for batch in order.split(128):
                 hidden=j.r.hide_for(ep,batch,hiding,cfg)
                 prepared=PreparedEpisodes(ep,[(batch,hidden)])
-                stream.update(batch.cpu().numpy().tobytes());stream.update(hidden.cpu().numpy().tobytes())
-                total,parts=objective(model,ctx,fit,keys,batch,prepared,hidden,cfg,shift)
+                stream_rows.append((batch,hidden))
+                with model.core.reuse_evidence():
+                    total,parts=objective(model,ctx,fit,keys,batch,prepared,hidden,cfg,shift)
                 opt.zero_grad(set_to_none=True)
                 if gain_opt is not None:gain_opt.zero_grad(set_to_none=True)
                 total.backward()
                 if gain_sum is not None:
                     gain_sum += len(batch)*model.shared_decoder.activity_gain.grad.detach()
-                norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
-                norms.append(float(norm))
-                for prefix in ('core.graph_input.','core.region_encoder.','core.occupancy_encoder.','activity.','shared_decoder.'):
-                    squared=[v.grad.detach().square().sum() for n,v in model.named_parameters()
-                             if n.startswith(prefix) and v.grad is not None]
-                    g=float(torch.stack(squared).sum().sqrt()) if squared else 0.
-                    group_max[prefix]=max(group_max.get(prefix,0.),g)
+                norm=torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=False)
+                torch._assert_async(torch.isfinite(norm),'Nonfinite gradient norm')
+                norms.append(norm.detach())
+                for prefix,parameters in gradient_groups.items():
+                    squared=[v.grad.detach().square().sum() for v in parameters if v.grad is not None]
+                    g=torch.stack(squared).sum().sqrt() if squared else norm.new_zeros(())
+                    group_max[prefix]=torch.maximum(group_max.get(prefix,g),g)
                 opt.step();constrain(model,label)
-                for name,value in parts.items():sums[name]=sums.get(name,0.)+len(batch)*float(value.detach())
+                for name,value in parts.items():sums[name]=sums.get(name,0.)+len(batch)*value.detach().double()
                 del total,parts,prepared
             if gain_opt is not None:
-                model.shared_decoder.activity_gain.grad=gain_sum/len(keys)
+                model.shared_decoder.activity_gain.grad=gain_sum/len(order)
                 torch.nn.utils.clip_grad_norm_([model.shared_decoder.activity_gain],5.,error_if_nonfinite=True)
                 gain_opt.step();constrain(model,label)
-            row=dict(epoch=epoch,examples=len(order),updates=len(norms),losses={k:v/len(keys) for k,v in sums.items()},
+            # Drain diagnostics once per epoch; preserve the exact byte order of
+            # the earlier stream hash without synchronizing every minibatch.
+            batches=torch.cat([b for b,h in stream_rows]).cpu().numpy()
+            masks=torch.stack([h for b,h in stream_rows]).cpu().numpy()
+            start=0
+            for i,(batch,_) in enumerate(stream_rows):
+                stream.update(batches[start:start+len(batch)].tobytes());stream.update(masks[i].tobytes());start+=len(batch)
+            norms=torch.stack(norms).cpu().tolist()
+            names=list(sums);values=torch.stack([sums[n] for n in names]).cpu().tolist();sums=dict(zip(names,values))
+            names=list(group_max);values=torch.stack([group_max[n] for n in names]).cpu().tolist();group_max=dict(zip(names,values))
+            row=dict(epoch=epoch,reused_resident_model=was_resident,examples=len(order),updates=len(norms),losses={k:v/len(order) for k,v in sums.items()},
                 training_seconds=time.perf_counter()-tick,max_gradient_norm=max(norms),
                 clipped_steps=sum(n>5 for n in norms),gradient_max=group_max,training_stream_sha256=stream.hexdigest())
-            row['scores'],arrays=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+            readout_cache={}
+            row['scores'],arrays=evaluate(model,ctx,keys,shift,truth,monitor,offsets,cache=readout_cache)
             if label != 'heterogeneous_baseline':
                 model.activity.enabled=False
-                row['activity_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets)
+                row['activity_disabled'],off=evaluate(model,ctx,keys,shift,truth,monitor,offsets,cache=readout_cache)
                 model.activity.enabled=True
                 row['activity_RMS']={s:float((arrays[s]['prediction']-off[s]['prediction']).square().mean().sqrt()) for s in truth}
                 row['activity_relative_FIT_RMS']=row['activity_RMS']['fit']/float(model.shared_decoder.response_rms)
-                row['gain_gradient_full_epoch']=(gain_sum/len(keys)).cpu().tolist()
+                row['gain_gradient_full_epoch']=(gain_sum/len(order)).cpu().tolist()
                 row['decoder_geometry']=model.shared_decoder.geometry()
                 assert max(row['decoder_geometry'][k] for k in ('input_spectral','output_spectral')) <= 1.50001
                 if epoch in (1,4,8,16):
@@ -278,7 +304,7 @@ def main():
             checkpoint=a.out/(label+'_latest.pt')
             torch.save(dict(state_dict=j.stage.cpu(model.state_dict()),optimizer=j.stage.cpu(opt.state_dict()),
                 gain_optimizer=j.stage.cpu(gain_opt.state_dict()) if gain_opt is not None else None,
-                epoch=epoch,config=cfg,seed=SEED,arm=label,fresh_predictor_initialization=True,
+                epoch=epoch,config=cfg,seed=SEED,arm=label,fresh_predictor_initialization=True,integration_check=a.integration_check,
                 initial_state_sha256=arm['initialization']['arm_initial_state_sha256'],
                 input_manifest_sha256=input_hash,graph_sha256=input_record['graph_sha256'],
                 ag_route='context_modulation',context_cap=.1,core_active=model.core.active,
@@ -293,14 +319,17 @@ def main():
                 row['checkpoint_replay_verified']=True
             write(target,result)
             print('FRESH_EPOCH '+json.dumps(dict(arm=label,**row)),flush=True)
-            del model,opt,gain_opt,arrays;gc.collect();torch.cuda.empty_cache()
+            del model,opt,gain_opt,arrays,readout_cache
         assert len(set(streams.values())) == 1
         assert len({v['initialization']['common_core_sha256'] for v in result['arms'].values()}) == 1
         assert result['arms']['real']['initialization']['unified_state_sha256'] == result['arms']['target_shuffled']['initialization']['unified_state_sha256']
         result['completed_epochs']=epoch
-        result['status']='complete' if epoch==TARGET_EPOCHS else 'stage_complete'
+        result['status']='complete' if epoch==target_epochs else 'stage_complete'
         result['peak_cuda_bytes']=torch.cuda.max_memory_allocated()
         write(target,result)
+    if a.integration_check:
+        assert all(v['history'][1]['reused_resident_model'] for v in result['arms'].values())
+        result['interpretation']='Execution validation only: two 128-query minibatches per arm, full FIT reconstruction each step. Scores are not an accuracy comparison.'
     result['last_stage_seconds']=time.perf_counter()-started
     write(target,result)
     print('FRESH_STAGE_RESULT '+json.dumps(result),flush=True)
@@ -308,3 +337,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

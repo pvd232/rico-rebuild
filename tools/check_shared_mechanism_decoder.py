@@ -27,7 +27,7 @@ def predict(model,coefficient,rows):
 
 
 @torch.no_grad()
-def evaluate(model,ctx,keys,shift,truth,monitor,offsets):
+def evaluate(model,ctx,keys,shift,truth,monitor,offsets,*,cache=None):
     model.eval();saved=model.log_temperature.clone();scores={};arrays={}
     try:
         model.log_temperature.add_(np.log(j.a.POLICY['temperature_multiplier']))
@@ -38,8 +38,12 @@ def evaluate(model,ctx,keys,shift,truth,monitor,offsets):
             else:
                 idx=None;desc=ctx['graph'][split];identity=ctx['student_features'][split]
                 target=truth[split];off=shift[split];rows=torch.arange(len(identity),device='cuda')+offsets[split]
-            query=model.query(identity,desc)
-            coeff,_=model.retrieve(query,identity,ctx['student_features']['fit'],keys,ctx['memory'],idx)
+            if cache is not None and split in cache:
+                coeff=cache[split]
+            else:
+                query=model.query(identity,desc)
+                coeff,_=model.retrieve(query,identity,ctx['student_features']['fit'],keys,ctx['memory'],idx)
+                if cache is not None:cache[split]=coeff
             prediction=predict(model,coeff,rows)+off
             pd=j.r.row_pd(prediction,target)
             scores[split+'_PD']=float(pd.mean());arrays[split]=dict(pd=pd,prediction=prediction)
@@ -291,3 +295,4 @@ def main():
 
 
 if __name__=='__main__':main()
+
