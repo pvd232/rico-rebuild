@@ -34,6 +34,7 @@ def main(a):
         history=json.loads((folder/'training.json').read_text())
         scores[name+'_hold']=h;scores[name+'_tune']=t
         row=dict(**seal,HOLD_PD=float(h.mean()),TUNE_PD=float(t.mean()),
+            basis_learning_in_selected_checkpoint=seal['K']!=210 and seal['selected_epoch']>plan['basis_warmup_passes'],
             last_TUNE=history['history'][-1]['scores']['tune_PD'],
             predictor_training_seconds=sum(v['training_seconds'] for v in history['history']),
             pass_total_seconds=sum(v['pass_seconds'] for v in history['history']),
@@ -57,6 +58,9 @@ def main(a):
         '|---|---|---:|---:|---:|---:|']
     for r in rows:
         lines.append(f"| {r['K']} / {r['rank']} | {r['status']} | {r['trained_epochs']} / {r['selected_epoch']} | {r['TUNE_PD']:.6f} | {r['HOLD_PD']:.6f} | {r.get('HOLD_minus_baseline',0.):+.6f} |")
+    warmup=[r['arm'] for r in rows if r['K']!=210 and not r['basis_learning_in_selected_checkpoint']]
+    if warmup:
+        lines+=['','The best TUNE checkpoint preceded basis learning for: '+', '.join(warmup)+'. Their selected endpoint therefore supports the compressed initialization, not a benefit from learning the basis.']
     lines+=['','One canonical seed. Confidence intervals are paired identity bootstrap intervals and do not represent seed variability or multiple-comparison correction. Pruned arms received fewer passes; do not describe this table as a uniform-budget final benchmark.','',
         'The old response basis was used only for the reference model, replay validation, and one common scalar loss-weight calibration. New rank-specific expression coordinates came from full 5,000-gene residuals.','',
         'Rebuilt dependencies: main Family64; control Family64 and control-distribution predictor; response64 cell projection, normalization and farthest-cell selection; reliability; teacher coefficient head, targets, anchors and keys; graph observation values and Family64 fallback neighbors; dynamic donor coefficients.','',
