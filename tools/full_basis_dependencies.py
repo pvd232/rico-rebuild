@@ -243,6 +243,7 @@ class DependencyBuilder:
         fit=self.fit_view(state);history=[]
         for epoch in range(start+1,start+epochs+1):
             self.stage('teacher_epoch',epoch=epoch)
+            torch.manual_seed(seed+501771+epoch);torch.cuda.manual_seed(seed+501771+epoch)
             model.eval();bank,_=cells.cell_bank(model,fit,pool,'all');model.train();sums={}
             order=torch.randperm(self.n,device='cuda',generator=torch.Generator(device='cuda').manual_seed(seed+91+epoch)).cpu().numpy()
             for at in range(0,self.n,128):
