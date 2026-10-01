@@ -1,0 +1,150 @@
+name: Connected readout topology test
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-readout-topology.yml, tools/probe_readout_topology.py, src/rico/domain/routing_topology_control.py, tests/test_routing_topology_control.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_readout_topology/${{ github.run_id }}-1
+jobs:
+  compare:
+    if: startsWith(github.event.head_commit.message, 'Run readout topology')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Test constrained rewiring and preserved readout semantics
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -m pytest -q tests/test_routing_topology_control.py tests/test_connected_routing_readout.py tests/test_selective_process_routing.py tests/test_mechanism_activity.py tests/test_shared_process_programs.py tests/test_shared_mechanism_decoder.py 2>&1 | tee "$OUT/tests.log"
+      - name: freeze
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage freeze --out "$OUT" 2>&1 | tee "$OUT/freeze.log"
+      - name: real_contrast
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage contrast --arm real --out "$OUT" 2>&1 | tee "$OUT/real_contrast.log"
+      - name: real_initialize
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage initialize --arm real --out "$OUT" 2>&1 | tee "$OUT/real_initialize.log"
+      - name: rewired_contrast
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage contrast --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_contrast.log"
+      - name: rewired_initialize
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage initialize --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_initialize.log"
+      - name: baseline_match
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage match --arm baseline --out "$OUT" 2>&1 | tee "$OUT/baseline_match.log"
+      - name: real_match
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage match --arm real --out "$OUT" 2>&1 | tee "$OUT/real_match.log"
+      - name: rewired_match
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage match --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_match.log"
+      - name: real_preflight_initialized
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage preflight --arm real --checkpoint initialized --out "$OUT" 2>&1 | tee "$OUT/real_preflight_initialized.log"
+      - name: rewired_preflight_initialized
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage preflight --arm rewired --checkpoint initialized --out "$OUT" 2>&1 | tee "$OUT/rewired_preflight_initialized.log"
+      - name: baseline_train
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage train --arm baseline --out "$OUT" 2>&1 | tee "$OUT/baseline_train.log"
+      - name: real_train
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage train --arm real --out "$OUT" 2>&1 | tee "$OUT/real_train.log"
+      - name: rewired_train
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage train --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_train.log"
+      - name: real_preflight_final
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage preflight --arm real --checkpoint final --out "$OUT" 2>&1 | tee "$OUT/real_preflight_final.log"
+      - name: rewired_preflight_final
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage preflight --arm rewired --checkpoint final --out "$OUT" 2>&1 | tee "$OUT/rewired_preflight_final.log"
+      - name: baseline_score
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage score --arm baseline --out "$OUT" 2>&1 | tee "$OUT/baseline_score.log"
+      - name: real_score
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage score --arm real --out "$OUT" 2>&1 | tee "$OUT/real_score.log"
+      - name: rewired_score
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage score --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_score.log"
+      - name: baseline_replay
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage replay --arm baseline --out "$OUT" 2>&1 | tee "$OUT/baseline_replay.log"
+      - name: real_replay
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage replay --arm real --out "$OUT" 2>&1 | tee "$OUT/real_replay.log"
+      - name: rewired_replay
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage replay --arm rewired --out "$OUT" 2>&1 | tee "$OUT/rewired_replay.log"
+      - name: compare
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/probe_readout_topology.py --stage compare --out "$OUT" 2>&1 | tee "$OUT/compare.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readout-topology-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30
+          compression-level: 1
