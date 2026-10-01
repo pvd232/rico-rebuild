@@ -1,0 +1,93 @@
+{
+  "schema": "rico.final-study-execution.v1",
+  "status": "preflight_in_progress",
+  "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
+  "branch": "perf/regulatory-gpu-resident-20260930",
+  "repository": "pvd232/rico-rebuild",
+  "implementation_revision": "64095154bc3cc6d9f078fda1a3cf5a43178b3f28",
+  "implementation_code_hash": "0cf66c99e5da66d881ca81b6fd1da5e70afef05254458b1ebb0c9ed4dacc5646",
+  "workflow_run": 36829790320,
+  "preflight_job": 110263526912,
+  "output": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1",
+  "runner_python": "/home/machina/rico/.venv/bin/python",
+  "concurrency": "direct-mil-crossfit-rico-l4",
+  "protocol": "reports/direct_mil_gap/regulatory_priors/final_ablation_plan_v1/PROTOCOL.md",
+  "plan": "configs/final_rico_ablation_plan_20261001.json",
+  "input_audit": {
+    "run": 36828385155,
+    "artifact": 11145749292,
+    "grouping_child_columns": 1991,
+    "AG_output_axis_overlap": 785,
+    "note": "Input-only audit passed. All 13 arms initialized; FIT-only execution gates in progress. No primary training result claimed."
+  },
+  "execution": {
+    "fresh_common_initialization": "s<seed>/common.pt",
+    "input_assets": "s<seed>/assets.pt",
+    "initial_models": "s<seed>/A*/initial.pt",
+    "resumable_checkpoints": "s<seed>/A*/latest.pt",
+    "results": "s<seed>/A*/training.json",
+    "per_identity_arrays": "s<seed>/A*/epoch{0,1,4,8,16}.npz",
+    "train_command": "python -u tools/run_final_ablations.py train --out <output> --seed <seed> --arm <arm> --through <pass>",
+    "numerical_stage_cap_seconds": 90,
+    "recovery": "Preserve every completed pass and optimizer. If two-pass invocation exceeds 90 seconds, change workflow stage spacing to one pass and resume same checkpoint. Do not change scientific budget or discard arms. Never start overlapping GPU work.",
+    "code_compatibility": "Resume loader binds all checkpoints to source hash, common initialization hash and assets hash. Any source correction requires explicit compatibility evidence; do not silently bypass this guard.",
+    "HOLD": "File-open audit hook prohibits HOLD truth, including accidental provenance hashing. FIT/TUNE only evaluation; no prior HOLD score-array reads.",
+    "FIT_evaluation": "Complete FIT scores at saved passes; fixed 128-query FIT monitor at other passes; all 82 TUNE queries at every pass."
+  },
+  "next": [
+    "Complete and verify every runnable primary arm at pass 16; no early outcome stop.",
+    "Run tools/select_final_ablation.py primary on complete outputs. Confirm only A0/A1/A2 plus sole qualifying challenger and matched null in seed 123461. Conditional A13 must run in both seeds; if A11 selected also A10/A12 in confirmation.",
+    "Extend runner only as needed to materialize conditional A13. For A8/A9 null inherit initialized parent map from A2; A9 child coefficients must start at zero, not a new child ridge fit. Preserve all completed primary states and record code compatibility.",
+    "Apply confirmation rule, freeze one tested architecture; no stacking or runner-up search.",
+    "Inspect actual rebuild receipts using tools/inspect_final_rebuild_lineage.py. Implement staged raw rebuild, final three pipeline seeds and predetermined controls, then publish all findings and artifacts."
+  ],
+  "raw_rebuild_findings": {
+    "raw_atlases": {
+      "root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw",
+      "historical_sha256": "51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060",
+      "current_sha256": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b",
+      "note": "Source atlas expression is log1p CP10K; inspect raw layers before making raw-count normalization claims."
+    },
+    "control_bank": {
+      "recipe_source": "reports/direct_mil_gap/aligned_population/aligned-population-36296604190-1/sources/control_program_bank.json",
+      "nominal_rank": 30,
+      "historical_retained_rank": 20,
+      "restarts": 12,
+      "max_iterations": 500,
+      "program_regularization": 10.0,
+      "usage_regularization": 0.0,
+      "l1_ratio": 1.0,
+      "minimum_run_coverage": 0.7,
+      "consensus_initializations": 10,
+      "historical_seed": 9,
+      "warning": "A new seed can alter retained rank. Use actual realized dimension in NNLS, whitening and transport; do not hardcode 20. Rebuild from control expression and pinned panel."
+    },
+    "control_state": {
+      "NNLS_iterations": 1500,
+      "tolerance": 1e-05,
+      "historical_solver_seconds": 179.67,
+      "staging": "Projection needs batches/checkpoints to respect 90-second stages."
+    },
+    "expanded_control": {
+      "runner_directory": "response_objective/36277943726/data",
+      "source_revision": "a5f22441e51e0a47afa52c663fb270a1531ffe9f",
+      "source_entrypoints": [
+        "src/rico/research/response_objective/paper_split_inputs.py",
+        "src/rico/research/response_objective/paper_split_replay.py"
+      ],
+      "note": "Research modules were removed from current branch. Fetch pinned revision to inspect original input/control-feature recipe. Do not reuse fitted control state/predictor."
+    },
+    "current_inputs": "direct_mil_external_splits/36560927982-1/expanded",
+    "control_shift": "FIT ridge penalty100, not obsolete penalty10000 in early external-splits prose. Current policy response gain2 and temperature multiplier .975.",
+    "main_family": "FIT supervised gene_family + CORUM + GO257 -> Family64; separate Interaction112 component. Rebuild FIT PCA/normalization from pinned raw primitive evidence, not old fitted projections. Control predictor uses its distinct older four-source Family64 branch and also needs rebuild.",
+    "teacher": {
+      "module": "src/rico/experiments/direct_mil_cell_augmentation.py",
+      "training": "25 epochs, farthest192 from own perturbation mean in all-FIT-SD scaled response64; all-FIT-cell normalization and reliability",
+      "conditioning": "full240 = biological176 + predicted control64",
+      "keys": "All-cell teacher aggregation at inference",
+      "current_directory": "direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192",
+      "warning": "Do not replace with the unsuccessful all-cell training variant or warm-load an old teacher."
+    },
+    "final_pipeline_code_status": "Not yet implemented or launched. Ablation inputs are pinned learned assets, explicitly not a raw-input rebuild."
+  }
+}
