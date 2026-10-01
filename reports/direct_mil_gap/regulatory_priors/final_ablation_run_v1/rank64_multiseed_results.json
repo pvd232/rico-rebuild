@@ -1,0 +1,111 @@
+{
+  "status": "complete",
+  "arm": "A3",
+  "rank": 64,
+  "passes": 8,
+  "seeds": [
+    123460,
+    123461,
+    123462
+  ],
+  "rows": [
+    {
+      "seed": 123460,
+      "arm": "A3",
+      "passes": 8,
+      "tune_PD": 0.6615068644697045,
+      "hold_PD": 0.6200617147000088,
+      "reused": true,
+      "checkpoint_sha256": "e54fee7ab51cc513a36d5befa3bb094c1455cc6fc10112ed28ba0159751877f2",
+      "common_sha256": "9eb52f9109c5ca84f803cd7e70e309e256f3fe5de9dc5f884d38d9f69909e87e",
+      "initialization_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+      "max_tune_prediction_replay_error": 0,
+      "training_seconds": 173.7990832409705
+    },
+    {
+      "seed": 123461,
+      "arm": "A3",
+      "passes": 8,
+      "tune_PD": 0.6641651978189717,
+      "hold_PD": 0.6213637236155085,
+      "reused": false,
+      "checkpoint_sha256": "d3d4817736adf2aca7df4d23295d954333e061f2b53b6d122fbf7455e7ba3e62",
+      "common_sha256": "f6718db050c60abdf59588e9582ec6016f5808ce9bad02ba00ec481c2130d4cd",
+      "initialization_sha256": "3c5b221d17370435ce8b83dff176d6de6b0138dc0ba755bc634f2cd424528332",
+      "max_tune_prediction_replay_error": 0,
+      "training_seconds": 172.6842805930064
+    },
+    {
+      "seed": 123462,
+      "arm": "A3",
+      "passes": 8,
+      "tune_PD": 0.6620566826341703,
+      "hold_PD": 0.6209953073006163,
+      "reused": false,
+      "checkpoint_sha256": "1cf702b790180065c1846d6de4ad650eeff6cc7691acbe60e87abc97a70bd87a",
+      "common_sha256": "39defa94eab24c88cbe79310670b61a86dbfc21a735a49be033e73e3bba5d7d6",
+      "initialization_sha256": "2bc89939cef1d6e10811b7c2af7480f9455469f499a0bdb1fbea769895af4f3f",
+      "max_tune_prediction_replay_error": 0,
+      "training_seconds": 172.49402445799205
+    }
+  ],
+  "statistics": {
+    "tune_PD": {
+      "mean": 0.6625762483076155,
+      "sample_SD": 0.0014032624186955819,
+      "minimum": 0.6615068644697045,
+      "maximum": 0.6641651978189717
+    },
+    "hold_PD": {
+      "mean": 0.6208069152053778,
+      "sample_SD": 0.0006711374599673362,
+      "minimum": 0.6200617147000088,
+      "maximum": 0.6213637236155085
+    }
+  },
+  "standard_deviation": "Sample standard deviation across three predictor seeds (ddof=1).",
+  "metric": "Identity-mean Pearson Delta against historical global-control truth",
+  "tune_identities": 82,
+  "hold_identities": 272,
+  "output_genes": 5000,
+  "evaluation_role": "Development HOLD; architecture was chosen after its seed123460 HOLD score was observed.",
+  "replication_scope": "Fresh predictor and training randomness; fixed upstream FIT-derived assets. Not a raw-input rebuild.",
+  "comparison_scope": "A3 only. No new baseline, rewiring, rank128 or other variants. No best-seed selection.",
+  "new_training_updates": 224,
+  "discarded_preflight_updates": 2,
+  "upstream_hashes_equal": true,
+  "initializations_and_streams_distinct": true,
+  "max_tune_prediction_replay_error": 0,
+  "new_seed_process_seconds": 477.0853149020404,
+  "new_seed_training_seconds": 345.17830505099846,
+  "HOLD_outcome_access": true,
+  "truth_sha256": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8",
+  "scientific_code_sha256": "0cf66c99e5da66d881ca81b6fd1da5e70afef05254458b1ebb0c9ed4dacc5646",
+  "config_sha256": "9f43fcb5c22c83dafb041eb4b6e1e003386517a22feec493d4a48053c181d865",
+  "per_identity_scores_sha256": "33736798d82d71beb7e67c6662d3509c4b49f401624b000d0cdf278ee1d5fb46",
+  "source_revision": "1fe140781b49cce2724c4013608fd0a2125bccab",
+  "run_id": "36842660020",
+  "scoring_seconds": 1.3697056699893437,
+  "artifact": {
+    "id": 11151997011,
+    "node_id": "MDg6QXJ0aWZhY3QxMTE1MTk5NzAxMQ==",
+    "name": "rank64-multiseed-36842660020",
+    "size_in_bytes": 22925333,
+    "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011",
+    "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011/zip",
+    "expired": false,
+    "digest": "sha256:02ee05e5582b97655eb85e7c6e2dbedb5141c8d9e4298118b59707fb4e7dfd42",
+    "created_at": "2026-10-01T09:34:12Z",
+    "updated_at": "2026-10-01T09:34:12Z",
+    "expires_at": "2026-10-31T09:34:10Z",
+    "workflow_run": {
+      "id": 36842660020,
+      "repository_id": 1372635622,
+      "head_repository_id": 1372635622,
+      "head_branch": "perf/regulatory-gpu-resident-20260930",
+      "head_sha": "1fe140781b49cce2724c4013608fd0a2125bccab"
+    }
+  },
+  "workflow_conclusion": "success",
+  "workflow_wall_seconds": 511
+}

@@ -1,6 +1,6 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "paused_pass8_hold_diagnostic_complete",
+  "status": "rank64_pass8_multiseed_complete_broader_study_paused",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
@@ -45,14 +45,7 @@
     "scientific_endpoint_pass": 16,
     "winner_selected": false
   },
-  "next": [
-    "Respect user 20-minute cap: do not launch further numerical work automatically after 08:54:21Z. Publish sprint status and preliminary matched-pass results; pass16 selection and full study remain pending.",
-    "Complete and verify every runnable primary arm at pass 16; no early outcome stop.",
-    "Run tools/select_final_ablation.py primary on complete outputs. Confirm only A0/A1/A2 plus sole qualifying challenger and matched null in seed 123461. Conditional A13 must run in both seeds; if A11 selected also A10/A12 in confirmation.",
-    "Extend runner only as needed to materialize conditional A13. For A8/A9 null inherit initialized parent map from A2; A9 child coefficients must start at zero, not a new child ridge fit. Preserve all completed primary states and record code compatibility.",
-    "Apply confirmation rule, freeze one tested architecture; no stacking or runner-up search.",
-    "Inspect actual rebuild receipts using tools/inspect_final_rebuild_lineage.py. Implement staged raw rebuild, final three pipeline seeds and predetermined controls, then publish all findings and artifacts."
-  ],
+  "next": "The user-requested rank64-only three-seed replication is complete. Report the saved TUNE/HOLD mean and sample SD. Do not launch additional models, epochs or raw-input rebuild under this narrowly scoped request. Broader study remains paused.",
   "raw_rebuild_findings": {
     "raw_atlases": {
       "root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw",
@@ -188,9 +181,9 @@
       }
     }
   },
-  "updated_at_utc": "2026-10-01T09:25:28.521Z",
+  "updated_at_utc": "2026-10-01T09:35:35.011Z",
   "current_task": {
-    "status": "launching",
+    "status": "complete",
     "scope": "A3 rank64 only",
     "seeds": [
       123460,
@@ -209,7 +202,99 @@
     ],
     "user_scope_correction": "no just for the winning Rank 64",
     "outside_scope": "All other configurations, sixteen-pass extension and raw-input rebuild.",
-    "report_after": "Both new fixed-seed fits and sealed HOLD scoring complete."
+    "report_after": "Both new fixed-seed fits and sealed HOLD scoring complete.",
+    "source_revision": "1fe140781b49cce2724c4013608fd0a2125bccab",
+    "workflow_run": 36842660020,
+    "workflow_conclusion": "success",
+    "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/rank64_multiseed_results.json",
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/RANK64_MULTISEED_RESULTS.md",
+    "statistics": {
+      "tune_PD": {
+        "mean": 0.6625762483076155,
+        "sample_SD": 0.0014032624186955819,
+        "minimum": 0.6615068644697045,
+        "maximum": 0.6641651978189717
+      },
+      "hold_PD": {
+        "mean": 0.6208069152053778,
+        "sample_SD": 0.0006711374599673362,
+        "minimum": 0.6200617147000088,
+        "maximum": 0.6213637236155085
+      }
+    },
+    "workflow_wall_seconds": 511,
+    "additional_training_updates": 224
   },
-  "automation_enabled": false
+  "automation_enabled": false,
+  "rank64_multiseed": {
+    "status": "complete",
+    "scope": "A3 rank64 only",
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "new_seeds": [
+      123461,
+      123462
+    ],
+    "passes": 8,
+    "config": "configs/final_rico_pass8_multiseed_20261001.json",
+    "expected_L4_minutes": [
+      8,
+      10
+    ],
+    "user_scope_correction": "no just for the winning Rank 64",
+    "outside_scope": "All other configurations, sixteen-pass extension and raw-input rebuild.",
+    "report_after": "Both new fixed-seed fits and sealed HOLD scoring complete.",
+    "source_revision": "1fe140781b49cce2724c4013608fd0a2125bccab",
+    "workflow_run": 36842660020,
+    "workflow_conclusion": "success",
+    "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/rank64_multiseed_results.json",
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/RANK64_MULTISEED_RESULTS.md",
+    "statistics": {
+      "tune_PD": {
+        "mean": 0.6625762483076155,
+        "sample_SD": 0.0014032624186955819,
+        "minimum": 0.6615068644697045,
+        "maximum": 0.6641651978189717
+      },
+      "hold_PD": {
+        "mean": 0.6208069152053778,
+        "sample_SD": 0.0006711374599673362,
+        "minimum": 0.6200617147000088,
+        "maximum": 0.6213637236155085
+      }
+    },
+    "workflow_wall_seconds": 511,
+    "additional_training_updates": 224,
+    "artifact": {
+      "id": 11151997011,
+      "node_id": "MDg6QXJ0aWZhY3QxMTE1MTk5NzAxMQ==",
+      "name": "rank64-multiseed-36842660020",
+      "size_in_bytes": 22925333,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011/zip",
+      "expired": false,
+      "digest": "sha256:02ee05e5582b97655eb85e7c6e2dbedb5141c8d9e4298118b59707fb4e7dfd42",
+      "created_at": "2026-10-01T09:34:12Z",
+      "updated_at": "2026-10-01T09:34:12Z",
+      "expires_at": "2026-10-31T09:34:10Z",
+      "workflow_run": {
+        "id": 36842660020,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "1fe140781b49cce2724c4013608fd0a2125bccab"
+      }
+    }
+  },
+  "prior_next": [
+    "Respect user 20-minute cap: do not launch further numerical work automatically after 08:54:21Z. Publish sprint status and preliminary matched-pass results; pass16 selection and full study remain pending.",
+    "Complete and verify every runnable primary arm at pass 16; no early outcome stop.",
+    "Run tools/select_final_ablation.py primary on complete outputs. Confirm only A0/A1/A2 plus sole qualifying challenger and matched null in seed 123461. Conditional A13 must run in both seeds; if A11 selected also A10/A12 in confirmation.",
+    "Extend runner only as needed to materialize conditional A13. For A8/A9 null inherit initialized parent map from A2; A9 child coefficients must start at zero, not a new child ridge fit. Preserve all completed primary states and record code compatibility.",
+    "Apply confirmation rule, freeze one tested architecture; no stacking or runner-up search.",
+    "Inspect actual rebuild receipts using tools/inspect_final_rebuild_lineage.py. Implement staged raw rebuild, final three pipeline seeds and predetermined controls, then publish all findings and artifacts."
+  ]
 }
