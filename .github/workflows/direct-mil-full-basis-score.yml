@@ -1,0 +1,38 @@
+name: Score full basis dependency sweep
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/score_full_basis_sweep.py, .github/workflows/direct-mil-full-basis-score.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+jobs:
+  score:
+    if: startsWith(github.event.head_commit.message, 'Score full basis dependency sweep')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: timeout 120s /home/machina/rico/.venv/bin/python -u tools/score_full_basis_sweep.py --out "$OUT" --authorized-hold-diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-final-results-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.md
+            ${{ env.OUT }}/*.npz
+            ${{ env.OUT }}/B*/*.json
+            ${{ env.OUT }}/B*/sealed_predictions.npz
+            ${{ env.OUT }}/sources/*.json
+          retention-days: 30
