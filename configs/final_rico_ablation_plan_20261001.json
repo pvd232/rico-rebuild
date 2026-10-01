@@ -1,0 +1,324 @@
+{
+  "schema": "rico.final-ablation-plan.v1",
+  "status": "planned_not_started",
+  "protocol": "reports/direct_mil_gap/regulatory_priors/final_ablation_plan_v1/PROTOCOL.md",
+  "source_revision": "44cd1809069e3ea48613683ef8bf7939ba64362d",
+  "reference": "A1",
+  "common": {
+    "fit_identities": 1703,
+    "tune_identities": 82,
+    "hold_identities": 272,
+    "genes": 5000,
+    "response_basis_rank": 210,
+    "process_groups": 2981,
+    "decoder": "ProgramSharedDecoder",
+    "decoder_width": 64,
+    "AG_route": "context_modulation",
+    "AG_context_cap": 0.1,
+    "old_terminals_enabled": false,
+    "teacher_alignment": 1.0,
+    "full_FIT_reconstruction_each_update": true,
+    "program_init": "training-response-SVD and ridge",
+    "ridge_per_FIT_identity": 0.01,
+    "initial_program_influence_target": 0.05,
+    "initial_program_influence_rule": "minimum of 0.05 and 0.999 times smallest attainable maximum across program arms; FIT inputs only",
+    "per_query_program_bound": 0.25,
+    "U_and_realized_V_spectral_cap": 1.5
+  },
+  "arms": [
+    {
+      "id": "A0",
+      "name": "matched_context_only",
+      "program_enabled": false,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free"
+    },
+    {
+      "id": "A1",
+      "name": "direct_real_128",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free"
+    },
+    {
+      "id": "A2",
+      "name": "direct_rewired_128",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "rewired",
+      "basis": "free"
+    },
+    {
+      "id": "A3",
+      "name": "direct_real_64",
+      "program_enabled": true,
+      "rank": 64,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free"
+    },
+    {
+      "id": "A4",
+      "name": "direct_real_256",
+      "program_enabled": true,
+      "rank": 256,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free"
+    },
+    {
+      "id": "A5",
+      "name": "direct_real_128_shared_basis",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "span_of_fixed_B",
+      "parameterization": "V=Q*C with orthonormal Q spanning B"
+    },
+    {
+      "id": "A6",
+      "name": "propagated_real_128",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 12,
+      "assignments": "real",
+      "basis": "free"
+    },
+    {
+      "id": "A7",
+      "name": "propagated_rewired_128",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 12,
+      "assignments": "rewired",
+      "basis": "free"
+    },
+    {
+      "id": "A8",
+      "name": "direct_real_128_eight_fields",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free",
+      "program_fields": 8,
+      "fields": "original aggregate plus seven orthonormal contrasts of eight interleaved program partitions",
+      "initial_extra_gains": 0,
+      "program_gain_budget": "one shared budget across all eight fields"
+    },
+    {
+      "id": "A9",
+      "name": "direct_real_128_hierarchical_groups",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "free",
+      "grouping": "existing pooled parent plus FIT-identifiable bounded process deviation block",
+      "child_scale": 0.25,
+      "initial_child_coefficients": 0,
+      "skip_rule": "input-only audit finds no identifiable nonzero deviation columns"
+    },
+    {
+      "id": "A10",
+      "name": "gene_loading_conditioner_control",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "gene_conditioner",
+      "regulatory_feature_values": "zero",
+      "availability_flags": "preserved"
+    },
+    {
+      "id": "A11",
+      "name": "gene_loading_conditioner_real_context",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "gene_conditioner",
+      "regulatory_feature_values": "correct output-gene AG and TF-target evidence"
+    },
+    {
+      "id": "A12",
+      "name": "gene_loading_conditioner_shuffled_context",
+      "program_enabled": true,
+      "rank": 128,
+      "depth": 0,
+      "assignments": "real",
+      "basis": "gene_conditioner",
+      "regulatory_feature_values": "joint permutation within availability and evidence-degree strata"
+    }
+  ],
+  "training": {
+    "primary_seed": 123460,
+    "confirmation_seed": 123461,
+    "FIT_passes": 16,
+    "batch": 128,
+    "updates_per_pass": 14,
+    "total_updates": 224,
+    "saved_passes": [
+      0,
+      1,
+      4,
+      8,
+      16
+    ],
+    "decision_pass": 16,
+    "early_performance_stop": false,
+    "adamw_lr_passes_1_to_8": 0.001,
+    "adamw_lr_passes_9_to_16": 0.0003,
+    "inherited_group_multipliers": true,
+    "gain_adam_lr_passes_1_to_8": 0.05,
+    "gain_adam_lr_passes_9_to_16": 0.015,
+    "gain_steps_per_pass": 1,
+    "gain_gradient": "example-weighted mean; common inherited per-pass clipping rule",
+    "global_gradient_clip": 5.0,
+    "order_seed": "s+29+e",
+    "hiding_seed": "s+7441+e",
+    "CUDA_training_seed": "343434+(s-123460)+e",
+    "upstream_assets": "pinned common FIT-derived assets during ablations",
+    "checkpoint_reuse": "only after provenance, initialization, optimizer, RNG, calibration and update schedule parity",
+    "input_only_skip_conditions": [
+      "algebraically redundant A9",
+      "unavailable aligned pinned regulatory inputs or informative permutation for A10-A12"
+    ],
+    "initialization_overrides": {
+      "A8": "reference map plus zero initialized added contribution; verify initial prediction parity",
+      "A9": "reference map plus zero initialized added contribution; verify initial prediction parity",
+      "A10": "reference map plus zero initialized added contribution; verify initial prediction parity",
+      "A11": "reference map plus zero initialized added contribution; verify initial prediction parity",
+      "A12": "reference map plus zero initialized added contribution; verify initial prediction parity"
+    }
+  },
+  "selection": {
+    "metric": "TUNE identity-mean PD at pass 16",
+    "HOLD_access_during_ablations": false,
+    "challengers": [
+      "A3",
+      "A4",
+      "A5",
+      "A6",
+      "A8",
+      "A9",
+      "A10",
+      "A11"
+    ],
+    "maximum_challengers_confirmed": 1,
+    "primary_seed_minimum_challenger_delta_vs_A1": 0.001,
+    "confirmation_required": "positive delta versus A1, A0 and same-configuration membership null in both seeds; mean A1 improvement >=0.001; A11 additionally beats A10 and A12 in both seeds",
+    "reference_required": "A1 greater than A0 and A2 in both development seeds",
+    "challenger_ties": [
+      "fewer trainable parameters",
+      "shorter measured inference time",
+      "lower ID"
+    ],
+    "fallback": "qualifying A1, otherwise A0",
+    "try_runner_up_after_failed_confirmation": false,
+    "stack_untested_changes": false,
+    "confirmation_arms": "A0/A1/A2 plus selected challenger and its membership null; additionally A10/A12 when A11 selected",
+    "maximum_development_seed_configuration_runs": 21,
+    "A13": "conditional same-configuration rewire of selected A3/A4/A5/A8/A9/A10/A11, trained in both development seeds",
+    "maximum_configurations": 14
+  },
+  "analyses": {
+    "families": "frozen pinned-source process families; Reactome top-level ancestry where available; overlapping and unmapped groups retained",
+    "minimum_group_size_for_interval": 10,
+    "comparisons": [
+      "real minus A0",
+      "real minus matched null",
+      "propagation interaction"
+    ],
+    "strata": [
+      "membership degree",
+      "effective support",
+      "response magnitude"
+    ],
+    "inference_interventions": [
+      "process input zero",
+      "retrieved response factors zero"
+    ],
+    "subspace_analysis": "actual process-field energy inside and outside span(B) and downstream prediction effect",
+    "family_results_select_architecture": false,
+    "grouping_audit": [
+      "within-group dispersion at depths 0 and 12",
+      "identifiable FIT activity columns",
+      "zero versus weak support in fallback group"
+    ]
+  },
+  "final_rebuild": {
+    "pipeline_seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "predictor_FIT_passes": 16,
+    "rebuild_all_RICO_FIT_learned_assets": true,
+    "pretrained_external_resources": "pinned provenance-disclosed GenePT and AG evidence snapshots",
+    "common_upstream_per_pipeline_seed": true,
+    "arms": "selected model, A0, selected matched null, established successful heterogeneous architecture",
+    "A0_selected_fallback_arms": [
+      "A0",
+      "A1",
+      "A2",
+      "established heterogeneous architecture"
+    ],
+    "deduplicate_identical_arms": true,
+    "TUNE_refit": false,
+    "HOLD_opening": "after configuration, final checkpoints and prediction hashes are sealed",
+    "HOLD_interpretation": "repeatedly examined development benchmark",
+    "aggregate": "all three seeds; mean and spread; no best-seed selection",
+    "additional_arms_if_A11_selected": [
+      "A10",
+      "A12"
+    ]
+  },
+  "execution": {
+    "device": "NVIDIA L4 CUDA",
+    "numerical_stage_timeout_seconds": 90,
+    "concurrency_group": "direct-mil-crossfit-rico-l4",
+    "cancel_in_progress": false,
+    "TF32": false,
+    "CPU_threads": 1,
+    "resume_verified_stages": true
+  },
+  "closed_branches": [
+    "sparse routing tuning",
+    "reduced-rank ridge initialization",
+    "new loss sweeps",
+    "new teacher-input sweeps",
+    "new evidence acquisition"
+  ],
+  "decoder_channel_audit": {
+    "historical_stored_inputs": 224,
+    "current_active_inputs": 211,
+    "A8_stored_inputs": 231,
+    "A8_active_inputs": 218,
+    "scope": "one field per gene does not imply a rank-one expression map"
+  },
+  "gene_conditioner": {
+    "realization": "V_g=E_g+f(E_g,AG_g,TF_g,masks_g)",
+    "free_gene_embedding_width": 128,
+    "AG_context_width": 64,
+    "TF_context_width": 32,
+    "availability_flags": 2,
+    "hidden_width": 64,
+    "activation": "SiLU",
+    "output_width": 128,
+    "output_layer_initialization": "zero",
+    "gene_embedding_initialization": "reference V",
+    "bound": "spectral norm of realized V <=1.5",
+    "gene_axis": 5000,
+    "conditional_input_gate": "verified pinned output-gene joins and informative coverage-matched context permutation",
+    "new_sources": false,
+    "latent_program_axes_given_biological_labels": false,
+    "RNA": "free E and existing process memberships remain; original eCLIP terminal channels are inactive and documented"
+  }
+}
