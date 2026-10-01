@@ -382,12 +382,47 @@ def coverage(a,env,idx):
     return result
 
 
+@torch.no_grad()
+def influence(a,env,idx):
+    """Fixed FIT monitor attribution; never refit W for an intervention."""
+    model,cfg,opt,gain=restore(a,env,'integrated');model.eval();p=model.activity;b=p.base;c=p.connected_readout;r=c.router
+    _,graph,ctx,fit,ep,keys,shift,truth,_=env
+    seed=b.process_seed(idx,p.program_seed_nodes);route=r.prepare(b,seed)
+    delta=c.contrast(b,idx,seed,route=route);field=c.field_from_contrast(delta,p.V)
+    co,_=coefficient_query(model,ctx,ep,keys,idx);old=torch.cat((b(idx),p.field(idx)[:,:,None]),-1)
+    def predict(f):return model.shared_decoder(co,torch.cat((old,f[:,:,None]),-1))
+    full=predict(field);result={};arrays={}
+    def record(label,other):
+        change=(full-other).square().mean(1).sqrt()/model.shared_decoder.response_rms
+        result[label]=dict(prediction_RMS_in_FIT_units=float(change.square().mean().sqrt()),
+            max_query_RMS_in_FIT_units=float(change.max()),nonzero_queries=int((change>1e-6).sum()),
+            FIT_PD=float(j.r.row_pd(other+shift['fit'][idx],truth['fit'][idx]).mean()))
+        arrays[label]=change.cpu().numpy()
+    record('full',full);record('new_field_off',predict(torch.zeros_like(field)))
+    beta=r.inverse_temperature.clone()
+    for label,mode,randomized,temperature in (('softmax_same_beta','softmax',False,float(beta)),
+            ('softmax_beta_1','softmax',False,1.),('permuted_entmax','entmax15',True,float(beta))):
+        r.mode=mode;r.randomized=randomized;r.inverse_temperature.fill_(temperature)
+        record(label,predict(c(b,idx,seed,p.V)))
+    r.mode='entmax15';r.randomized=False;r.inverse_temperature.copy_(beta)
+    process=delta.new_zeros(b.n_states);process[p.process_nodes]=1
+    record('new_nonprocess_readout_off',predict(c.field_from_contrast(delta*process,p.V)))
+    record('new_process_readout_off',predict(c.field_from_contrast(delta*(1-process),p.V)))
+    for i,name in enumerate(r.names):
+        if not (r.role==i).any():continue
+        cut=dict(route,routed=route['routed']*(r.role!=i))
+        record('relation_off/'+name,predict(c.field_from_contrast(c.contrast(b,idx,seed,route=cut),p.V)))
+    np.savez_compressed(a.out/'FIT_influence_attribution.npz',**arrays)
+    return dict(checkpoint_sha256=sha(a.out/'integrated.pt'),FIT_monitor_identities=idx.cpu().tolist(),
+        interventions=result,interpretation='Prediction differences at the same trained readout; nonlinear interventions are not additive and these controls were not separately fitted.')
+
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--stage',choices=('calibrate','initialize','audit','depth','train','replay','coverage'),required=True)
+    parser.add_argument('--stage',choices=('calibrate','initialize','audit','depth','train','replay','coverage','influence'),required=True)
     parser.add_argument('--checkpoint',choices=('initialized','integrated'),default='initialized');a=parser.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     started=time.perf_counter();env,idx=setup(a)
-    functions=dict(calibrate=calibrate,initialize=initialize,audit=audit,depth=depth_check,train=train,replay=replay,coverage=coverage)
+    functions=dict(calibrate=calibrate,initialize=initialize,audit=audit,depth=depth_check,train=train,replay=replay,coverage=coverage,influence=influence)
     result=functions[a.stage](a,env,idx);torch.cuda.synchronize()
     result.update(status='complete',stage=a.stage,seconds=time.perf_counter()-started,
         peak_allocated_cuda_bytes=torch.cuda.max_memory_allocated(),**metadata(a,env))

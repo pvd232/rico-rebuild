@@ -88,11 +88,18 @@ jobs:
           mkdir -p "$OUT"
           source_run=/home/machina/rico-controlstate-stopping-experiment/direct_mil_routing_readout/36807417649-1
           cp "$source_run/initialized.pt" "$source_run/integrated.pt" "$source_run/initialize.json" "$source_run/train.json" "$OUT/"
-      - name: Verify retention of the same FIT identity set
+      - if: ${{ !contains(github.event.head_commit.message, 'attribution only') }}
+        name: Verify retention of the same FIT identity set
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage coverage --out "$OUT" 2>&1 | tee "$OUT/coverage.log"
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') || contains(github.event.head_commit.message, 'attribution only') }}
+        name: Attribute sparse gates and newly connected states on FIT
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage influence --out "$OUT" 2>&1 | tee "$OUT/influence.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
