@@ -1,6 +1,6 @@
 # Full-basis dependency sweep
 
-Frozen before outcome inspection on 2026-10-01. This extends the earlier rank64 basis screen by rederiving the response-dependent upstream inputs.
+The original nine-arm protocol was frozen before this sweep's outcome inspection on 2026-10-01. The final section records an additional reference introduced after TUNE results were available and before any HOLD scoring in this sweep. This extends the earlier rank64 basis screen by rederiving the response-dependent upstream inputs.
 
 | Full response rank | Activity rank(s) | Response map |
 |---|---|---|

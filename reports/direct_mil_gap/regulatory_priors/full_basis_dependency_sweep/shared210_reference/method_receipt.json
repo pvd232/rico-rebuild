@@ -1,0 +1,79 @@
+{
+  "method_hash": "131fca0689c050ed5d8a0fb7de643c9393e0ebf34bd5a0ae12302f35f3d02341",
+  "parent_method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+  "source_revision": "9513377cb4a956fb1abe7eb1fb41feb7aa099c59",
+  "variant": "fixed B210; V=Q C=B A; learned C210x64",
+  "upstream": "Exact cached 25-epoch upstream initialization from original B210_S64",
+  "config": {
+    "seed": 123460,
+    "pairs": [
+      [
+        210,
+        64
+      ],
+      [
+        32,
+        16
+      ],
+      [
+        32,
+        8
+      ],
+      [
+        64,
+        32
+      ],
+      [
+        64,
+        16
+      ],
+      [
+        128,
+        64
+      ],
+      [
+        128,
+        32
+      ],
+      [
+        256,
+        128
+      ],
+      [
+        256,
+        64
+      ]
+    ],
+    "baseline": "B210_S64",
+    "baseline_definition": "Frozen original B210/encoder; free gene map rank64; every response-dependent upstream model rederived.",
+    "candidate_definition": "Learned orthonormal full-gene D; dynamic donor values YD; activity map DA; all dependent inputs refreshed after each changed-basis pass.",
+    "teacher_initial_epochs": 25,
+    "teacher_adaptation_epochs_per_pass": 1,
+    "minimum_competitive_passes": 16,
+    "maximum_passes": 32,
+    "baseline_passes": 32,
+    "basis_warmup_passes": 4,
+    "basis_learning_rate": 0.0001,
+    "checkpoint_interval": 4,
+    "kill_rule": {
+      "mean_paired_TUNE_deficit": -0.01,
+      "paired_bootstrap_upper95_below": -0.005,
+      "consecutive_checks": 2,
+      "earliest_pass": 8,
+      "bootstrap_replicates": 4000
+    },
+    "plateau_rule": {
+      "earliest_pass": 16,
+      "minimum_best_TUNE_improvement_per_4_passes": 0.0005,
+      "consecutive_checks": 2
+    },
+    "selection": "TUNE only; retain best TUNE checkpoint. HOLD scored only after prediction sealing, as development evidence.",
+    "optimizer": "AdamW backbone/activity .001 passes1-8, .0003 passes9-16, .0001 thereafter; original group multipliers. Signed gain Adam .05/.015/.005, one update per full FIT pass. Clip5.",
+    "loss": "Common full-gene reconstruction MSE and fixed full-gene VarPro target, teacher alignment1, gene Pearson. Same fixed MSE scale from reference210 for every arm.",
+    "refresh": "Alternating blocks, not full autograd through SVD/ridge/control fitting. Recompute both Family64 paths, cell coordinates/statistics/selection/reliability, teacher targets/anchors, control predictor/shifts, graph observations/fallbacks and teacher keys. Orthogonally align derived frames to previous pass.",
+    "small_K": "Use min(K,64) genuine response directions and zero padding to retain interface widths; decoder hidden width remains64.",
+    "source_scope": "Full 5000-gene raw FIT cell residuals with original matched-control subtraction; no old210 reconstruction for new ranks. Reuse response-independent biological priors, topology, control-state clusters and intervention-role process groups.",
+    "interpretation": "One canonical seed rank screen. Early-stop bootstrap is a resource gate, not a multiple-comparison-adjusted scientific significance claim. Earlier 8-pass A3 scores are context only."
+  },
+  "HOLD_outcome_access": false
+}

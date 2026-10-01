@@ -1,0 +1,51 @@
+{
+  "main_sources": [
+    "gene_family",
+    "corum",
+    "go257"
+  ],
+  "main_raw_sha256": "5185032d0f95b1b1a32a5136cd522a7154dd052819266fa6a962e90ada2cb3c8",
+  "main_operator_sha256": "fee7a2e7cd89fe8d56941af226014f7fde18741c195b33a625761283320f1c2c",
+  "control_sources": [
+    "gene_family",
+    "ppi_spectral",
+    "grn_ppr_src",
+    "corum"
+  ],
+  "control_raw_sha256": "7747c11eedec647ec23d8f47f4f1eb3a75645d7ad853bee8d0ec7f423074ba66",
+  "control_operator_sha256": "d12083c0b12eaadd94c567b64b1ccc77ae90ca721e441cf865a87075393893ed",
+  "control_source_paths": {
+    "gene_family": "/home/machina/rico/inputs/regenerated/priors/gene_family.npz",
+    "ppi_spectral": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+    "grn_ppr_src": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+    "corum": "/home/machina/rico/inputs/regenerated/priors/corum.npz"
+  },
+  "response_arrays_reused_from_source_files": false,
+  "residual_receipt": {
+    "status": "complete",
+    "builder_sha256": "89304629b1cf60bdb1a26a1a3c1538356dbc35dd2216fb842a759f8db43439e1",
+    "raw_sources": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw/historical_atlas.h5ad": "51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw/current_atlas.h5ad": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b"
+    },
+    "source_inputs_sha256": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+    "source_cell_axis_sha256": "ac95ca8ef6d90a3b1f985932bb3a94ef9c35c55451bda7a940a85afa0abbc63a",
+    "residual_sha256": "1a2700a5d54ceb749eb2dee792f65d9c47a7cafb3b5f2b8f195619d75de2fb33",
+    "residual_shape": [
+      239844,
+      5000
+    ],
+    "dtype": "float32",
+    "control_state_sha256": "35ccb1faac4276984a9c32073c1fbb4ffc67302a4729168f322cb353758f4e26",
+    "source_revision": "1bb69ffa4f1edc24b603e82b3156c8debdc8438a",
+    "run_id": "36914783293",
+    "elapsed_seconds": 242.6563873020059,
+    "completed": 1703,
+    "maximum_old64_error": 0.0003948211669921875,
+    "maximum_mean_error": 1.8384307622909546e-06,
+    "construction": "Historical treated gene expression minus current control OT mean, reanchored to each pinned matched-control mean. No response basis used.",
+    "replay_basis_use": "Old response encoder used only to validate reconstruction of the original cell cache."
+  },
+  "fixed_gene_MSE_scale": 12.286026954650879,
+  "HOLD_outcome_access": false
+}
