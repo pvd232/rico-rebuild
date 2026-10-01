@@ -1,12 +1,12 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "resident_checkpoint_sprint_prepared",
+  "status": "resident_checkpoint_sprint_running",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
   "implementation_revision": "64095154bc3cc6d9f078fda1a3cf5a43178b3f28",
   "implementation_code_hash": "0cf66c99e5da66d881ca81b6fd1da5e70afef05254458b1ebb0c9ed4dacc5646",
-  "workflow_run": 36829790320,
+  "workflow_run": 36837811462,
   "preflight_job": 110263526912,
   "output": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1",
   "runner_python": "/home/machina/rico/.venv/bin/python",
@@ -18,7 +18,7 @@
     "artifact": 11145749292,
     "grouping_child_columns": 1991,
     "AG_output_axis_overlap": 785,
-    "note": "Input audit and every arm preflight passed. Primary 16-pass training is active. No trained comparison or selected winner yet."
+    "note": "All original preflights passed. Original primary preserved 80 completed passes; resident sprint targets all13 at pass8 under user time cap. No winner selected."
   },
   "execution": {
     "fresh_common_initialization": "s<seed>/common.pt",
@@ -99,7 +99,7 @@
     "id": 11146784899,
     "sha256": "155afaf46412c19c82cd122e848a58bda1f6e650f214b56963f77d4baa2878ca"
   },
-  "primary_job": 110268365247,
+  "primary_job": 110289381046,
   "preflight_passed_arms": [
     "A0",
     "A1",
@@ -123,5 +123,7 @@
     "recurrence": "hourly condition watch",
     "initial_local_start": "2026-10-01T04:39:47 America/New_York",
     "paused_for": "User's current 20-minute cap and foreground execution handover; no automatic further GPU work."
-  }
+  },
+  "prior_workflow_run": 36829790320,
+  "resident_implementation_revision": "095a4823c88312c6158bbb3cff35423e26789a76"
 }
