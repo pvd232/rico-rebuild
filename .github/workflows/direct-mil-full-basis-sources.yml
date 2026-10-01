@@ -1,0 +1,41 @@
+name: Build full gene basis sources
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/build_full_basis_sources.py, .github/workflows/direct-mil-full-basis-sources.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+jobs:
+  build:
+    if: startsWith(github.event.head_commit.message, 'Build full gene basis sources')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build one reusable full-gene FIT cell cache
+        run: timeout 23m /home/machina/rico/.venv/bin/python -u tools/build_full_basis_sources.py --out /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1/sources
+      - name: Read control and teacher input contracts
+        if: always()
+        run: |
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('/home/machina/rico-controlstate-stopping-experiment')
+          for name in ['response_objective/36277943726/data/ctrl19.json','direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192/cell_contract.json']:
+              print('BASIS_DEPENDENCY_CONTRACT',name,(root/name).read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-sources-${{ github.run_id }}
+          path: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1/sources/*.json
+          retention-days: 30
