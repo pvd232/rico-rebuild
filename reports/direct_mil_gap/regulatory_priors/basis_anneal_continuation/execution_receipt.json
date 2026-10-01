@@ -1,0 +1,100 @@
+{
+  "run_id": 36936964129,
+  "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36936964129",
+  "source_revision": "a447f574bf11a5d7f32590e60c1c3561f5c46e08",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-10-01T22:45:31Z",
+  "updated_at": "2026-10-01T23:16:12Z",
+  "jobs": [
+    {
+      "id": 110619366847,
+      "name": "ranks (128)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-10-01T22:45:33Z",
+      "completed_at": "2026-10-01T23:00:20Z",
+      "steps": [
+        {
+          "name": "Run /home/machina/rico/.venv/bin/python -u tools/run_basis_anneal_continuation.py --out \"$OUT\" --K 128",
+          "started_at": "2026-10-01T22:45:36Z",
+          "completed_at": "2026-10-01T23:00:13Z",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 110619367052,
+      "name": "ranks (256)",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-10-01T23:00:21Z",
+      "completed_at": "2026-10-01T23:15:54Z",
+      "steps": [
+        {
+          "name": "Run /home/machina/rico/.venv/bin/python -u tools/run_basis_anneal_continuation.py --out \"$OUT\" --K 256",
+          "started_at": "2026-10-01T23:00:24Z",
+          "completed_at": "2026-10-01T23:15:47Z",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 110628537033,
+      "name": "score",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-10-01T23:15:56Z",
+      "completed_at": "2026-10-01T23:16:11Z",
+      "steps": [
+        {
+          "name": "Run timeout 120s /home/machina/rico/.venv/bin/python -u tools/score_basis_anneal_continuation.py --out \"$OUT\" --authorized-hold-diagnostic",
+          "started_at": "2026-10-01T23:15:58Z",
+          "completed_at": "2026-10-01T23:16:08Z",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 11200066103,
+      "name": "basis-anneal-256-annealed-predictions-36936964129",
+      "size_bytes": 26512538
+    },
+    {
+      "id": 11200031240,
+      "name": "basis-anneal-256-metadata-36936964129",
+      "size_bytes": 27993
+    },
+    {
+      "id": 11199827004,
+      "name": "basis-anneal-256-frozen-predictions-36936964129",
+      "size_bytes": 19884288
+    },
+    {
+      "id": 11199807154,
+      "name": "basis-anneal-final-metadata-36936964129",
+      "size_bytes": 99744
+    },
+    {
+      "id": 11199450124,
+      "name": "basis-anneal-128-frozen-predictions-36936964129",
+      "size_bytes": 19885988
+    },
+    {
+      "id": 11199440158,
+      "name": "basis-anneal-128-metadata-36936964129",
+      "size_bytes": 27578
+    },
+    {
+      "id": 11197909919,
+      "name": "basis-anneal-128-annealed-predictions-36936964129",
+      "size_bytes": 26518037
+    }
+  ],
+  "additional_predictor_passes": 64,
+  "prefix_training_repeated": false,
+  "training_process_count": 2,
+  "scoring_process_count": 1
+}
