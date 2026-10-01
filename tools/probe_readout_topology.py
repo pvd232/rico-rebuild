@@ -92,10 +92,28 @@ def restore(a,env,name):
 
 @torch.no_grad()
 def freeze(a,env,idx):
-    graph,receipt=rewire(env[1]);path=a.out/'rewired_graph.npz';np.savez_compressed(path,**graph)
+    path=a.out/'rewired_graph.npz'
+    if path.exists() and (a.out/'control_diagnostic.json').exists():
+        graph=dict(np.load(path,allow_pickle=False));receipt=record(a,'control_diagnostic')
+        f,k,s,t,r,w,o=compile_features(graph);original=compile_features(env[1])
+        assert hashlib.sha256(s[o].tobytes()).hexdigest()==receipt['source_sha256']
+        np.testing.assert_array_equal(f,original[0]);np.testing.assert_array_equal(t,original[3])
+        np.testing.assert_array_equal(r,original[4]);np.testing.assert_array_equal(w,original[5])
+        np.testing.assert_array_equal(k[s],k[original[2]])
+        for role in np.unique(r):
+            np.testing.assert_array_equal(np.bincount(s[r==role],minlength=len(k)),np.bincount(original[2][r==role],minlength=len(k)))
+        for key,value in env[1].items():
+            if key.startswith('edge_') and key.endswith('_index'):
+                rid=int(key.split('_')[1])
+                if str(env[1]['relation_names'][rid]) in __import__('rico.domain.selective_process_routing',fromlist=['OPTIONAL_RELATIONS']).OPTIONAL_RELATIONS:continue
+            np.testing.assert_array_equal(graph[key],value)
+    else:
+        graph,receipt=rewire(env[1]);np.savez_compressed(path,**graph)
     print('TOPOLOGY_CONTROL',json.dumps(receipt),flush=True)
     write(a.out/'control_diagnostic.json',receipt)
-    assert receipt['novel_pairs']/receipt['optional_edges']>=.5,'Control changed too few connections'
+    target_relations=('product_state_to_activity_unknown','product_to_activator','product_to_inhibitor')
+    for row in receipt['relations']:
+        if row['relation'] in target_relations:assert row['novel_pairs']/row['edges']>=.9,'Targeted control changed too few connections'
     # Prespecified potential graph support, independent of gate/response values.
     model,_,opt,gain=load_parent(env);b=model.activity.base
     _,kinds,source,target,role,raw,optional=compile_features(env[1]);kind=torch.as_tensor(kinds,device='cuda')

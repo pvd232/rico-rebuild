@@ -31,6 +31,11 @@ jobs:
           set -o pipefail
           mkdir -p "$OUT"
           timeout 90s /home/machina/rico/.venv/bin/python -m pytest -q tests/test_routing_topology_control.py tests/test_connected_routing_readout.py tests/test_selective_process_routing.py tests/test_mechanism_activity.py tests/test_shared_process_programs.py tests/test_shared_mechanism_decoder.py 2>&1 | tee "$OUT/tests.log"
+      - name: Reuse verified constrained graph from pre-outcome diagnostic
+        shell: bash
+        run: |
+          source_run=/home/machina/rico-controlstate-stopping-experiment/direct_mil_readout_topology/36813650416-1
+          cp "$source_run/rewired_graph.npz" "$source_run/control_diagnostic.json" "$OUT/"
       - name: freeze
         shell: bash
         run: |
