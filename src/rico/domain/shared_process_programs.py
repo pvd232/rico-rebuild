@@ -19,6 +19,7 @@ class ProcessPrograms(nn.Module):
         # and throughput. These diagnostic controls do not change checkpoint keys.
         self.execution='separate';self.program_depth=None;self.output_mask=None
         self.router=None
+        self.connected_readout=None
         self.outputs=(*base.outputs,'learned_process_program')
         self.n_genes=base.n_genes
         nodes=np.flatnonzero(np.isin(graph['state_ids'],graph.get('process_ids',[])) | (graph['process_group']>=0))
@@ -72,6 +73,10 @@ class ProcessPrograms(nn.Module):
             old=b(queries)
             field=self.field(queries) if self.program_enabled else old.new_zeros(old.shape[:2])
         value=torch.cat((old,field[...,None]),-1)
+        if self.connected_readout is not None:
+            seed=b.process_seed(queries,self.program_seed_nodes)
+            extra=self.connected_readout(b,queries,seed,self.V)
+            value=torch.cat((value,extra[...,None]),-1)
         return value if self.output_mask is None else value*self.output_mask
 
     @torch.no_grad()
@@ -79,6 +84,7 @@ class ProcessPrograms(nn.Module):
         for w in (self.U,self.V):
             norm=torch.linalg.eigvalsh(w.T@w)[-1].clamp_min(0).sqrt()
             w.div_((norm/1.5).clamp_min(1.))
+        if self.connected_readout is not None:self.connected_readout.constrain()
 
 
 class ProgramSharedDecoder(SignedActivitySharedDecoder):

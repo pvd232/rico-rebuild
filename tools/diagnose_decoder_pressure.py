@@ -17,7 +17,7 @@ from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
 from rico.domain.ag_context_route import configure_ag_route
 
 
-def load_environment(a, training_file='full_training.json'):
+def load_environment(a, training_file='full_training.json', truth_splits=None):
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.mha.set_fastpath_enabled(False)
@@ -40,6 +40,7 @@ def load_environment(a, training_file='full_training.json'):
     for s in j.x.SPLITS:
         np.testing.assert_array_equal(graph['perturbations'][graph['splits']==s],ctx['perts'][s])
         offsets[s]=offset;offset+=len(ctx['perts'][s])
+        if truth_splits is not None and s not in truth_splits:continue
         t=j.c.load(j.r.SOURCE/'truth'/f'{s}.npz')
         np.testing.assert_array_equal(t['perts'],ctx['perts'][s])
         truth[s]=torch.as_tensor(t['historical'],device='cuda')

@@ -136,12 +136,16 @@ class SelectiveProcessRouter(nn.Module):
             evidence_transform='log1p(abs(raw))/max(1,relation maximum log1p(abs(raw))); scorer covariate, not a calibrated probability',
             coefficient_transform='raw/(1+abs(raw)) times 2*bounded relation coefficient and existing unknown-source gain')
 
-    def probabilities(self,seed):
+    def edge_logits(self,seed):
         summary=(seed@self.features)/seed.abs().sum(1,keepdim=True).clamp_min(1.)
         query=self.query(summary).tanh();key=self.key(self.edge_features).tanh()
         logits=(query@key.T)/math.sqrt(self.width)
         logits=logits+self.relation_bias[self.role]+self.evidence_weight*self.evidence
         logits=logits+self.source_seed_weight*seed.index_select(1,self.source).abs().tanh()
+        return logits
+
+    def probabilities(self,seed):
+        logits=self.edge_logits(seed)
         null=self.null_bias[self.pool_role].expand(len(seed),-1)
         all_p=segmented_probabilities(torch.cat((logits,null),1),self.segment_index,self.n_pools,self.mode)
         p,p0=all_p[:,:self.n_edges],all_p[:,self.n_edges:]
