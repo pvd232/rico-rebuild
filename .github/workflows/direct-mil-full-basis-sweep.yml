@@ -2,7 +2,7 @@ name: Full basis dependency sweep
 on:
   push:
     branches: [perf/regulatory-gpu-resident-20260930]
-    paths: [tools/full_basis_dependencies.py, tools/run_full_basis_sweep.py, configs/full_basis_dependency_sweep_20261001.json, .github/workflows/direct-mil-full-basis-sweep.yml]
+    paths: [tools/full_basis_dependencies.py, tools/run_full_basis_sweep.py, tools/resume_full_basis_sweep.py, configs/full_basis_dependency_sweep_20261001.json, .github/workflows/direct-mil-full-basis-sweep.yml]
 permissions:
   contents: read
 concurrency:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - run: /home/machina/rico/.venv/bin/python -u tools/run_full_basis_sweep.py --out "$OUT" --integration
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --integration
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - run: /home/machina/rico/.venv/bin/python -u tools/run_full_basis_sweep.py --out "$OUT" --K 210
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --K 210
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - run: /home/machina/rico/.venv/bin/python -u tools/run_full_basis_sweep.py --out "$OUT" --K ${{ matrix.K }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --K ${{ matrix.K }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
