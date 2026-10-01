@@ -35,6 +35,8 @@ def main(a):
         scores[name+'_hold']=h;scores[name+'_tune']=t
         row=dict(**seal,HOLD_PD=float(h.mean()),TUNE_PD=float(t.mean()),
             basis_learning_in_selected_checkpoint=seal['K']!=210 and seal['selected_epoch']>plan['basis_warmup_passes'],
+            TUNE_pass8=next(v['scores']['tune_PD'] for v in history['history'] if v['epoch']==8),
+            TUNE_pass16=next((v['scores']['tune_PD'] for v in history['history'] if v['epoch']==16),None),
             last_TUNE=history['history'][-1]['scores']['tune_PD'],
             predictor_training_seconds=sum(v['training_seconds'] for v in history['history']),
             pass_total_seconds=sum(v['pass_seconds'] for v in history['history']),
@@ -58,6 +60,11 @@ def main(a):
         '|---|---|---:|---:|---:|---:|']
     for r in rows:
         lines.append(f"| {r['K']} / {r['rank']} | {r['status']} | {r['trained_epochs']} / {r['selected_epoch']} | {r['TUNE_PD']:.6f} | {r['HOLD_PD']:.6f} | {r.get('HOLD_minus_baseline',0.):+.6f} |")
+    lines+=['','Matched training budgets on TUNE:','',
+        '| Full / activity rank | Pass8 | Pass16 |','|---|---:|---:|']
+    for r in rows:
+        p16='pruned earlier' if r['TUNE_pass16'] is None else f"{r['TUNE_pass16']:.6f}"
+        lines.append(f"| {r['K']} / {r['rank']} | {r['TUNE_pass8']:.6f} | {p16} |")
     warmup=[r['arm'] for r in rows if r['K']!=210 and not r['basis_learning_in_selected_checkpoint']]
     if warmup:
         lines+=['','The best TUNE checkpoint preceded basis learning for: '+', '.join(warmup)+'. Their selected endpoint therefore supports the compressed initialization, not a benefit from learning the basis.']

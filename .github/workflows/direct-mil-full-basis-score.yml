@@ -36,3 +36,14 @@ jobs:
             ${{ env.OUT }}/B*/sealed_predictions.npz
             ${{ env.OUT }}/sources/*.json
           retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.md
+            ${{ env.OUT }}/per_identity_scores.npz
+            ${{ env.OUT }}/B*/*.json
+            ${{ env.OUT }}/sources/*.json
+          retention-days: 30
