@@ -93,6 +93,8 @@ def restore(a,env,name):
 @torch.no_grad()
 def freeze(a,env,idx):
     graph,receipt=rewire(env[1]);path=a.out/'rewired_graph.npz';np.savez_compressed(path,**graph)
+    print('TOPOLOGY_CONTROL',json.dumps(receipt),flush=True)
+    write(a.out/'control_diagnostic.json',receipt)
     assert receipt['novel_pairs']/receipt['optional_edges']>=.5,'Control changed too few connections'
     # Prespecified potential graph support, independent of gate/response values.
     model,_,opt,gain=load_parent(env);b=model.activity.base
