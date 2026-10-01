@@ -1,6 +1,6 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "resident_checkpoint_sprint_running",
+  "status": "paused_at_user_cap_matched_pass8_complete",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
@@ -18,7 +18,7 @@
     "artifact": 11145749292,
     "grouping_child_columns": 1991,
     "AG_output_axis_overlap": 785,
-    "note": "All original preflights passed. Original primary preserved 80 completed passes; resident sprint targets all13 at pass8 under user time cap. No winner selected."
+    "note": "All13 preflights passed. All13 configs now have8 full FIT passes. Resident resume passed all12 score replays exactly and matched all epoch stream hashes. No final winner selected; HOLD closed."
   },
   "execution": {
     "fresh_common_initialization": "s<seed>/common.pt",
@@ -36,7 +36,14 @@
     "resident_driver": "tools/run_final_ablations_resident.py",
     "user_deadline_utc": "2026-10-01T08:54:21Z",
     "current_target_pass": 8,
-    "orchestration_amendment": "User requested correction of repeated setup and then a 20-minute cap at 08:34:21Z. Original run was cancelled with checkpoints retained. This sprint targets matched pass8; the scientific pass16 endpoint remains pending, and pass8 does not select a winner."
+    "orchestration_amendment": "User requested correction of repeated setup and then a 20-minute cap at 08:34:21Z. Original run was cancelled with checkpoints retained. This sprint targets matched pass8; the scientific pass16 endpoint remains pending, and pass8 does not select a winner.",
+    "preserved_passes": 80,
+    "new_passes": 24,
+    "all_arms_pass": 8,
+    "environment_loads": 1,
+    "training_stopped": true,
+    "scientific_endpoint_pass": 16,
+    "winner_selected": false
   },
   "next": [
     "Respect user 20-minute cap: do not launch further numerical work automatically after 08:54:21Z. Publish sprint status and preliminary matched-pass results; pass16 selection and full study remain pending.",
@@ -125,5 +132,28 @@
     "paused_for": "User's current 20-minute cap and foreground execution handover; no automatic further GPU work."
   },
   "prior_workflow_run": 36829790320,
-  "resident_implementation_revision": "095a4823c88312c6158bbb3cff35423e26789a76"
+  "resident_implementation_revision": "095a4823c88312c6158bbb3cff35423e26789a76",
+  "workflow_conclusion": "success",
+  "completed_at": "2026-10-01T08:51:34Z",
+  "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/sprint_summary.json",
+  "result_report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/PASS8_RESULTS.md",
+  "resident_artifact": {
+    "id": 11150313583,
+    "name": "final-rico-resident-36837811462",
+    "size_in_bytes": 82071088,
+    "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11150313583",
+    "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11150313583/zip",
+    "expired": false,
+    "created_at": "2026-10-01T08:51:33Z",
+    "expires_at": "2026-10-31T08:51:29Z",
+    "updated_at": "2026-10-01T08:51:33Z",
+    "digest": "sha256:a5f860f430a07fce166b3f9e7e96879abd1fc85189a071cb23dc2d61d95039d8",
+    "workflow_run": {
+      "id": 36837811462,
+      "repository_id": 1372635622,
+      "head_repository_id": 1372635622,
+      "head_branch": "perf/regulatory-gpu-resident-20260930",
+      "head_sha": "095a4823c88312c6158bbb3cff35423e26789a76"
+    }
+  }
 }
