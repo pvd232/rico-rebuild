@@ -117,7 +117,7 @@ def worker(a):
 
 
 def supervise(a):
-    command = [sys.executable, "-u", __file__, "--worker", "--out", str(a.out),
+    command = [sys.executable, "-u", getattr(a, "worker_script", __file__), "--worker", "--out", str(a.out),
                "--seed", str(a.seed), "--through", str(a.through),
                "--deadline", str(a.deadline)]
     if a.arms:
