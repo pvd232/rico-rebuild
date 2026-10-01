@@ -1,0 +1,233 @@
+{
+  "schema": "rico.selective_process_routing.v1",
+  "status": "complete",
+  "date_local": "2026-09-30",
+  "timezone": "America/New_York",
+  "repository": "pvd232/rico-rebuild",
+  "branch": "perf/regulatory-gpu-resident-20260930",
+  "protocol_frozen_revision": "7894aab721ffe1f97edf4679286f5132fcd61378",
+  "protocol_sha256": "e547977372489f9e731a120e0cf3f6cab4a5d5ffc0a2235766188f7a78111e66",
+  "training_revision": "3cbe67ef5fc4b60e058c05a89c9fce58be7cccd7",
+  "audit_revision": "1a7b12125eff47a6c5291eda492e7c000d45df9c",
+  "runs": [
+    {
+      "id": 36800727270,
+      "job_id": 110174217797,
+      "purpose": "Unit tests only",
+      "conclusion": "success",
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36800727270"
+    },
+    {
+      "id": 36801279623,
+      "job_id": 110175950614,
+      "purpose": "FIT-only integration, five matched continuations, independent replay and statistics",
+      "conclusion": "success",
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36801279623"
+    },
+    {
+      "id": 36802405563,
+      "job_id": 110179426298,
+      "purpose": "Zero-training saved support and readout-reachability audit",
+      "conclusion": "success",
+      "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36802405563"
+    }
+  ],
+  "output_root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1",
+  "audit_output_root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_routing_support_audit/36802405563-1",
+  "artifacts": {
+    "screen": {
+      "id": 11136337355,
+      "name": "selective-process-routing-36801279623",
+      "size_in_bytes": 130185216,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11136337355",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11136337355/zip",
+      "expired": false,
+      "created_at": "2026-10-01T01:37:08Z",
+      "expires_at": "2026-10-31T01:37:01Z",
+      "updated_at": "2026-10-01T01:37:08Z",
+      "digest": "sha256:04a1b4734c7ab62e888392a82249ac68086cd32e542c93da4c6abf8bf78a117c",
+      "workflow_run": {
+        "id": 36801279623,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "3cbe67ef5fc4b60e058c05a89c9fce58be7cccd7"
+      }
+    },
+    "audit": {
+      "id": 11135634276,
+      "name": "selective-routing-support-audit-36802405563",
+      "size_in_bytes": 3637,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11135634276",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11135634276/zip",
+      "expired": false,
+      "created_at": "2026-10-01T01:43:15Z",
+      "expires_at": "2026-10-31T01:43:14Z",
+      "updated_at": "2026-10-01T01:43:15Z",
+      "digest": "sha256:a445bc35d5aabb785910f54559ce3a5dac14aea4eafae8e5e035c8b4d474051a",
+      "workflow_run": {
+        "id": 36802405563,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "1a7b12125eff47a6c5291eda492e7c000d45df9c"
+      }
+    }
+  },
+  "parent": {
+    "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/program_real.pt",
+    "sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+    "replay": {
+      "fit_PD": 0.4297655075224556,
+      "tune_PD": 0.6635899194484602,
+      "hold_PD": 0.6200020921365772
+    }
+  },
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+  "truth_sha256": {
+    "fit": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "tune": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+    "hold": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8"
+  },
+  "split_identity_sha256": {
+    "fit": "26954a02b7151e29fbfbb4c7bb66e5c2e0270f8f9413dbb2d75f4c47f5953a92",
+    "tune": "3f1c5c58dd48ca090c13aa465ea89ef1922f39a9a2c002ea5469c40e3536b6f1",
+    "hold": "f87c025cc123a55db048e16aa7fe017491c157e682125d15de997cc73ec5d518"
+  },
+  "upstream": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher_inputs.npz": "ff4401b47cd53b76d2cc3387d410138222540e78bb21ff0fc2608b60db212380",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/graph.pt": "a3623eddd2e4094e5356881d1e40bd9b9df3d2a13646d368cb407472686fc20d",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/active/identities/split_go_learned/metadata.json": "f2e2358db2e797913164e3e35b007abf0964342175ee0b29c2ad31cf8f6a5226",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192/keys.npz": "17c40d1c3674e5c8e9aadf84767fb06f323ceee22152f81fd7a62607cf8e6ee7",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/FIT_reliability.npz": "0a39498f11739fc00a8953c3a16b7162bdb57db36040b84749bb97e12529af2c",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/36568672547-1/shift_100.npz": "5e188455bed60dc31c72d3d96c34c029806c868a83211cd9affd596cea8b772b"
+  },
+  "context_hashes": {},
+  "checkpoints": {
+    "direct": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1/direct.pt",
+      "sha256": "52d1999096a64783ff669af655bcfb2a22dff452df1e6188eed12ba8d8f5be11",
+      "scores": {
+        "fit_PD": 0.4321849841063739,
+        "tune_PD": 0.6639279192813378,
+        "hold_PD": 0.6200624160493314
+      },
+      "program_depth": 0,
+      "steps": 6
+    },
+    "legacy": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1/legacy.pt",
+      "sha256": "6975dbb0a637e8ecdbb51ef608ac9547a98e85d1f40a783fda7e359d504d1f79",
+      "scores": {
+        "fit_PD": 0.43244170507025376,
+        "tune_PD": 0.6639476413135742,
+        "hold_PD": 0.6200820714292888
+      },
+      "program_depth": 12,
+      "steps": 6
+    },
+    "dense": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1/dense.pt",
+      "sha256": "6cc47d2c0a28c56413b9403145c76d46980e3539c7a1c97d2a3270049d68542a",
+      "scores": {
+        "fit_PD": 0.4324348716343582,
+        "tune_PD": 0.6639492701533832,
+        "hold_PD": 0.6200805701857758
+      },
+      "program_depth": 2,
+      "steps": 6
+    },
+    "sparse": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1/sparse.pt",
+      "sha256": "4f37afd5e207f685b7caaf68fb7a6a5812b16265ca9192209f81a2afec26e4e3",
+      "scores": {
+        "fit_PD": 0.43243480558883796,
+        "tune_PD": 0.6639495793164355,
+        "hold_PD": 0.6200805591425099
+      },
+      "program_depth": 2,
+      "steps": 6
+    },
+    "randomized": {
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/36801279623-1/randomized.pt",
+      "sha256": "6a94cd7dcdfc8fda4a8e45c2172c0eed7c5fb4bc07fc3046e624a720bb806883",
+      "scores": {
+        "fit_PD": 0.4324340377755145,
+        "tune_PD": 0.6639491037171348,
+        "hold_PD": 0.6200804234438568
+      },
+      "program_depth": 2,
+      "steps": 6
+    }
+  },
+  "unit_tests": {
+    "passed": 22,
+    "coverage": [
+      "null and weak-coefficient semantics",
+      "entmax reference values and gradients",
+      "explicit/vectorized rollout parity",
+      "required components and stress masks",
+      "known/unknown signs",
+      "old terminal compatibility",
+      "post-update gain bound"
+    ]
+  },
+  "environment": {
+    "python": "/home/machina/rico/.venv/bin/python",
+    "runner_labels": [
+      "self-hosted",
+      "linux",
+      "x64",
+      "rico-l4"
+    ],
+    "concurrency": "direct-mil-crossfit-rico-l4",
+    "cancel_in_progress": false,
+    "torch_CPU_threads": 1,
+    "TF32": false,
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "GPU": "NVIDIA L4"
+  },
+  "decisions": {
+    "training_depth": 2,
+    "training_updates_per_arm": 6,
+    "teacher_alignment": 1.0,
+    "AG_context_active": true,
+    "original_terminals_active": true,
+    "optimizer_moments_reset": false,
+    "scope": "Checkpoint continuation with existing FIT-derived upstream assets",
+    "HOLD": "development evidence",
+    "outcome": "No meaningful routing benefit; entmax support fully dense on the readout-reaching subgraph. Preserve shared/direct programs; stop this router after screen."
+  },
+  "source_sha256": {
+    "src/rico/domain/selective_process_routing.py": "ff5fdb5fa1a492e3f4178e0c318c571695e0f2684035c07a300d758a265cc749",
+    "src/rico/domain/shared_process_programs.py": "d0308e20d0b6ada56bec30728c78fa48874c9f87a005354d932242ec6ccde1c2",
+    "tests/test_selective_process_routing.py": "5f2cf6d0239941bf3e1ac566b898c735b56645063188fe7f18f87e817dfe00f0",
+    "tools/probe_selective_process_routing.py": "2fadc06ba489cb247492fbcabb3f58fa3b155583c8efbadf67176acdc899fcf5",
+    "tools/audit_selective_routing_support.py": "2f35755cebfd429cbd8a359765d8609ec0d310d0b0c4a52ff0aae35be68c046f",
+    ".github/workflows/direct-mil-selective-routing.yml": "3302fac84b1be7fc0cc47c14ffabfe0c0a9b000d3c4a2e932128f174affbb13a",
+    ".github/workflows/direct-mil-routing-support-audit.yml": "1a1e415d061ce08e36e6ecef3ddacbf3f2b468ea1915862997d847c9ddf80555"
+  },
+  "measurement_sha256": {
+    "comparison.json": "03ffb4421def6fe93a264810feb567122449cfcedbe86ed471f991392a839b7b",
+    "sparse.json": "b31e18b7aeb1bb613e6c66586920d449cc51fdf863962423396b964b4f570e62",
+    "replay.json": "9c2577188bb812bfb087ef42fba237a900ff361bb3948898a247d8f6d8071560",
+    "dense.json": "f12c75b2eb6a8413d0a9cd4dd6b88892e531dcd520cab7be8ec66dee2a0b10bf",
+    "direct.json": "85bd9ad1047ea29a7e8f886fb6e7a958af17119adeb0730e651530057d5233c4",
+    "ready.json": "e8ee1edebf8a79864238f73a454698228bec90f50cd84f676cd2689203472c0a",
+    "dense_depth.json": "7086b38c4dec6dc21dd7a22c12bc4fb788e5e7e33f0e652d5f5bfd5b151df684",
+    "stage_times.json": "0bd257c8a4b388de8092aecbcacb7543519ab8b24a0b3e6c2d20ce080f45f1a5",
+    "randomized_depth.json": "a8ab4ba175e8812e8ebb5ea6809ec21b819a62800b6d4808459ef42ab4f974ee",
+    "sparse_depth.json": "da8954a7fb403967cf60587063c731298ed5c04beee76001d19a3c0597c22657",
+    "legacy.json": "dd4d7ad8a2386d5ead48ea3ce6d7ecf7f571beec24baa8a56f497fbc13a98dae",
+    "calibration.json": "ec966a290f290198bc80117be96725cbf32ebd168c8bf19efaf9fcce25750e49",
+    "support_audit.json": "4ecc0a2da24081689eb26f684da47155b0a76a56b987a673c8cb38365f00e016",
+    "randomized.json": "6b44138c12cfd68feb62771095b4b491d33bbf2c17b0053b1d861242e1404ed0"
+  }
+}

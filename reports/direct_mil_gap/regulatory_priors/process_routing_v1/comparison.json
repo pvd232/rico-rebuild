@@ -1,0 +1,480 @@
+{
+  "status": "complete",
+  "revision": "3cbe67ef5fc4b60e058c05a89c9fce58be7cccd7",
+  "run_id": "36801279623",
+  "parent_sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+  "ready": {
+    "status": "complete",
+    "depth": 2,
+    "calibration_sha256": "ec966a290f290198bc80117be96725cbf32ebd168c8bf19efaf9fcce25750e49",
+    "depth_check_sha256": {
+      "dense": "7086b38c4dec6dc21dd7a22c12bc4fb788e5e7e33f0e652d5f5bfd5b151df684",
+      "sparse": "da8954a7fb403967cf60587063c731298ed5c04beee76001d19a3c0597c22657",
+      "randomized": "a8ab4ba175e8812e8ebb5ea6809ec21b819a62800b6d4808459ef42ab4f974ee"
+    },
+    "fixed_before_new_accuracy": true,
+    "rule": "Smallest common FIT-only state/prediction/whole-gradient/router-gradient adequate depth versus12."
+  },
+  "arms": {
+    "direct": {
+      "initial": {
+        "fit_PD": 0.4294725461966401,
+        "tune_PD": 0.6635764543622837,
+        "hold_PD": 0.6199858810830707
+      },
+      "after": {
+        "fit_PD": 0.4321849841063739,
+        "tune_PD": 0.6639279192813378,
+        "hold_PD": 0.6200624160493314
+      },
+      "interventions": {
+        "program_disabled": {
+          "fit_PD": 0.4226535548192496,
+          "tune_PD": 0.6627161601096686,
+          "hold_PD": 0.6192328688916596
+        },
+        "program_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.05887322500348091,
+          "tune": 0.062151774764060974,
+          "hold": 0.061195652931928635
+        },
+        "max_per_query_program_RMS_in_FIT_units": {
+          "fit": 0.06919852644205093,
+          "tune": 0.06919670104980469,
+          "hold": 0.06919119507074356
+        },
+        "propagation_disabled": {
+          "fit_PD": 0.43218498410596,
+          "tune_PD": 0.663927919278871,
+          "hold_PD": 0.6200624160494236
+        },
+        "propagation_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 5.231243771497418e-10,
+          "tune": 7.399700296950584e-10,
+          "hold": 6.07251748885318e-10
+        }
+      },
+      "checkpoint_sha256": "52d1999096a64783ff669af655bcfb2a22dff452df1e6188eed12ba8d8f5be11",
+      "training_seconds": 12.101141855993774,
+      "peak_allocated_cuda_bytes": 11768747008,
+      "prediction_loss_gradients": {
+        "backbone": 0.012341802939772606,
+        "AG_context": 1.1612100024649408e-05,
+        "activity.U": 0.006604786496609449,
+        "activity.V": 0.0011071981862187386,
+        "retained_activity": 0.0007567878346890211,
+        "decoder": 0.14496807754039764
+      },
+      "parameter_update_norms": {
+        "backbone": 0.32394617795944214,
+        "AG_context": 0.37773919105529785,
+        "activity.U": 1.026351809501648,
+        "activity.V": 2.891087532043457,
+        "retained_activity": 0.04871435835957527,
+        "decoder": 0.06968870013952255
+      },
+      "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+      "program_depth": 0
+    },
+    "legacy": {
+      "initial": {
+        "fit_PD": 0.4297655075216662,
+        "tune_PD": 0.663589919453193,
+        "hold_PD": 0.620002092136871
+      },
+      "after": {
+        "fit_PD": 0.43244170507025376,
+        "tune_PD": 0.6639476413135742,
+        "hold_PD": 0.6200820714292888
+      },
+      "interventions": {
+        "program_disabled": {
+          "fit_PD": 0.4226542412305341,
+          "tune_PD": 0.662715254914462,
+          "hold_PD": 0.6192317900587753
+        },
+        "program_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.05882095545530319,
+          "tune": 0.062308862805366516,
+          "hold": 0.061226986348629
+        },
+        "max_per_query_program_RMS_in_FIT_units": {
+          "fit": 0.06919538229703903,
+          "tune": 0.06919359415769577,
+          "hold": 0.06918809562921524
+        },
+        "propagation_disabled": {
+          "fit_PD": 0.43222740301352963,
+          "tune_PD": 0.6639294248121274,
+          "hold_PD": 0.6200793034308744
+        },
+        "propagation_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.008970419876277447,
+          "tune": 0.0020021535456180573,
+          "hold": 0.004104991909116507
+        }
+      },
+      "checkpoint_sha256": "6975dbb0a637e8ecdbb51ef608ac9547a98e85d1f40a783fda7e359d504d1f79",
+      "training_seconds": 14.092763331020251,
+      "peak_allocated_cuda_bytes": 11980915200,
+      "prediction_loss_gradients": {
+        "backbone": 0.012343689799308777,
+        "AG_context": 1.161366617452586e-05,
+        "activity.U": 0.00660210195928812,
+        "activity.V": 0.0011091150809079409,
+        "retained_activity": 0.0007428433746099472,
+        "decoder": 0.14498953521251678
+      },
+      "parameter_update_norms": {
+        "backbone": 0.323930948972702,
+        "AG_context": 0.3776978552341461,
+        "activity.U": 1.0549370050430298,
+        "activity.V": 2.8143553733825684,
+        "retained_activity": 0.05208467319607735,
+        "decoder": 0.069640152156353
+      },
+      "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+      "program_depth": 12
+    },
+    "dense": {
+      "initial": {
+        "fit_PD": 0.42976432804671366,
+        "tune_PD": 0.6635903900318466,
+        "hold_PD": 0.6200018187654202
+      },
+      "after": {
+        "fit_PD": 0.4324348716343582,
+        "tune_PD": 0.6639492701533832,
+        "hold_PD": 0.6200805701857758
+      },
+      "interventions": {
+        "program_disabled": {
+          "fit_PD": 0.4226542388140243,
+          "tune_PD": 0.6627152617756293,
+          "hold_PD": 0.6192317937484606
+        },
+        "program_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.058810871094465256,
+          "tune": 0.06231056526303291,
+          "hold": 0.06122550368309021
+        },
+        "max_per_query_program_RMS_in_FIT_units": {
+          "fit": 0.06919541954994202,
+          "tune": 0.06919363886117935,
+          "hold": 0.06918812543153763
+        },
+        "propagation_disabled": {
+          "fit_PD": 0.4322218223561694,
+          "tune_PD": 0.6639305418539438,
+          "hold_PD": 0.6200781606022088
+        },
+        "propagation_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.00896687712520361,
+          "tune": 0.001935891225002706,
+          "hold": 0.004099143203347921
+        },
+        "optional_disabled": {
+          "fit_PD": 0.4324324268822877,
+          "tune_PD": 0.6639504351126516,
+          "hold_PD": 0.6200810131157288
+        },
+        "optional_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.00026153353974223137,
+          "tune": 0.0005687907105311751,
+          "hold": 0.0003083886404056102
+        }
+      },
+      "checkpoint_sha256": "6cc47d2c0a28c56413b9403145c76d46980e3539c7a1c97d2a3270049d68542a",
+      "training_seconds": 13.224261261988431,
+      "peak_allocated_cuda_bytes": 11839143936,
+      "prediction_loss_gradients": {
+        "backbone": 0.012343660928308964,
+        "AG_context": 1.1613776223384775e-05,
+        "activity.U": 0.006602269131690264,
+        "activity.V": 0.0011090297484770417,
+        "retained_activity": 0.0007438770844601095,
+        "router": 1.1601559180007825e-07,
+        "decoder": 0.1449875831604004
+      },
+      "parameter_update_norms": {
+        "backbone": 0.3239305913448334,
+        "AG_context": 0.3776976466178894,
+        "activity.U": 1.0537970066070557,
+        "activity.V": 2.8144586086273193,
+        "retained_activity": 0.05208340287208557,
+        "router": 0.010464588180184364,
+        "decoder": 0.06964007765054703
+      },
+      "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+      "program_depth": 2
+    },
+    "sparse": {
+      "initial": {
+        "fit_PD": 0.42976448256060107,
+        "tune_PD": 0.6635906438591775,
+        "hold_PD": 0.6200018530062291
+      },
+      "after": {
+        "fit_PD": 0.43243480558883796,
+        "tune_PD": 0.6639495793164355,
+        "hold_PD": 0.6200805591425099
+      },
+      "interventions": {
+        "program_disabled": {
+          "fit_PD": 0.4226542382560026,
+          "tune_PD": 0.6627152584021568,
+          "hold_PD": 0.619231790357211
+        },
+        "program_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.058810316026210785,
+          "tune": 0.06231113523244858,
+          "hold": 0.061225391924381256
+        },
+        "max_per_query_program_RMS_in_FIT_units": {
+          "fit": 0.06919540464878082,
+          "tune": 0.06919361650943756,
+          "hold": 0.06918813288211823
+        },
+        "propagation_disabled": {
+          "fit_PD": 0.4322218842897241,
+          "tune_PD": 0.6639305883052782,
+          "hold_PD": 0.6200780917613533
+        },
+        "propagation_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.008967016823589802,
+          "tune": 0.0019356642151251435,
+          "hold": 0.004098998848348856
+        },
+        "optional_disabled": {
+          "fit_PD": 0.4324324875273263,
+          "tune_PD": 0.6639504840864094,
+          "hold_PD": 0.6200809420358427
+        },
+        "optional_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.00025686746812425554,
+          "tune": 0.0005608571227639914,
+          "hold": 0.00030586787033826113
+        }
+      },
+      "checkpoint_sha256": "4f37afd5e207f685b7caaf68fb7a6a5812b16265ca9192209f81a2afec26e4e3",
+      "training_seconds": 15.039419182983693,
+      "peak_allocated_cuda_bytes": 11839143936,
+      "prediction_loss_gradients": {
+        "backbone": 0.012343705631792545,
+        "AG_context": 1.1613808965194039e-05,
+        "activity.U": 0.006602292414754629,
+        "activity.V": 0.00110901752486825,
+        "retained_activity": 0.0007437981548719108,
+        "router": 1.3169882606689498e-07,
+        "decoder": 0.14498840272426605
+      },
+      "parameter_update_norms": {
+        "backbone": 0.32393062114715576,
+        "AG_context": 0.3776977062225342,
+        "activity.U": 1.0538090467453003,
+        "activity.V": 2.814443826675415,
+        "retained_activity": 0.05208507552742958,
+        "router": 0.012883164919912815,
+        "decoder": 0.06964010000228882
+      },
+      "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+      "program_depth": 2
+    },
+    "randomized": {
+      "initial": {
+        "fit_PD": 0.4297637728039563,
+        "tune_PD": 0.6635901256512847,
+        "hold_PD": 0.620001680792741
+      },
+      "after": {
+        "fit_PD": 0.4324340377755145,
+        "tune_PD": 0.6639491037171348,
+        "hold_PD": 0.6200804234438568
+      },
+      "interventions": {
+        "program_disabled": {
+          "fit_PD": 0.4226542385887183,
+          "tune_PD": 0.6627152638390071,
+          "hold_PD": 0.6192317943009946
+        },
+        "program_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.058807697147130966,
+          "tune": 0.06230895593762398,
+          "hold": 0.06122540310025215
+        },
+        "max_per_query_program_RMS_in_FIT_units": {
+          "fit": 0.06919541209936142,
+          "tune": 0.06919360905885696,
+          "hold": 0.06918812543153763
+        },
+        "propagation_disabled": {
+          "fit_PD": 0.43222174954839726,
+          "tune_PD": 0.6639305871264346,
+          "hold_PD": 0.6200782377561669
+        },
+        "propagation_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.00896455068141222,
+          "tune": 0.0019396557472646236,
+          "hold": 0.004099634010344744
+        },
+        "optional_disabled": {
+          "fit_PD": 0.43243234874493325,
+          "tune_PD": 0.6639504935415885,
+          "hold_PD": 0.6200810880374801
+        },
+        "optional_disabled_prediction_RMS_in_FIT_units": {
+          "fit": 0.00023816651082597673,
+          "tune": 0.0005854296032339334,
+          "hold": 0.0003126246447209269
+        }
+      },
+      "checkpoint_sha256": "6a94cd7dcdfc8fda4a8e45c2172c0eed7c5fb4bc07fc3046e624a720bb806883",
+      "training_seconds": 15.074681166996015,
+      "peak_allocated_cuda_bytes": 11839143936,
+      "prediction_loss_gradients": {
+        "backbone": 0.012343624606728554,
+        "AG_context": 1.1613776223384775e-05,
+        "activity.U": 0.0066022914834320545,
+        "activity.V": 0.0011090153129771352,
+        "retained_activity": 0.0007440262124873698,
+        "router": 1.7594827284028725e-07,
+        "decoder": 0.14498671889305115
+      },
+      "parameter_update_norms": {
+        "backbone": 0.3239305913448334,
+        "AG_context": 0.3776976466178894,
+        "activity.U": 1.0534577369689941,
+        "activity.V": 2.814467430114746,
+        "retained_activity": 0.05207863450050354,
+        "router": 0.011840161867439747,
+        "decoder": 0.06964001059532166
+      },
+      "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+      "program_depth": 2
+    }
+  },
+  "paired": {
+    "dense_minus_direct": {
+      "tune": {
+        "mean": 2.1350872045547827e-05,
+        "conditional_identity_bootstrap_CI95": [
+          -1.568327133482257e-05,
+          6.516589176772885e-05
+        ],
+        "improved_identities": 43,
+        "identities": 82
+      },
+      "hold": {
+        "mean": 1.815413644435712e-05,
+        "conditional_identity_bootstrap_CI95": [
+          -9.708713283117527e-06,
+          5.0814582189195804e-05
+        ],
+        "improved_identities": 149,
+        "identities": 272
+      }
+    },
+    "sparse_minus_dense": {
+      "tune": {
+        "mean": 3.0916305215815434e-07,
+        "conditional_identity_bootstrap_CI95": [
+          -5.895357132139073e-09,
+          7.96762282604377e-07
+        ],
+        "improved_identities": 42,
+        "identities": 82
+      },
+      "hold": {
+        "mean": -1.1043265902401814e-08,
+        "conditional_identity_bootstrap_CI95": [
+          -1.8832271101591916e-07,
+          1.4504528470268666e-07
+        ],
+        "improved_identities": 134,
+        "identities": 272
+      }
+    },
+    "sparse_minus_direct": {
+      "tune": {
+        "mean": 2.166003509770598e-05,
+        "conditional_identity_bootstrap_CI95": [
+          -1.521434535890373e-05,
+          6.5690180021364e-05
+        ],
+        "improved_identities": 42,
+        "identities": 82
+      },
+      "hold": {
+        "mean": 1.8143093178454717e-05,
+        "conditional_identity_bootstrap_CI95": [
+          -9.76775801750475e-06,
+          5.065392938399534e-05
+        ],
+        "improved_identities": 149,
+        "identities": 272
+      }
+    },
+    "sparse_minus_randomized": {
+      "tune": {
+        "mean": 4.755993006284672e-07,
+        "conditional_identity_bootstrap_CI95": [
+          -2.1003753340885144e-07,
+          1.5396410541185695e-06
+        ],
+        "improved_identities": 36,
+        "identities": 82
+      },
+      "hold": {
+        "mean": 1.356986529900508e-07,
+        "conditional_identity_bootstrap_CI95": [
+          -2.8363870607155965e-07,
+          5.689286696319732e-07
+        ],
+        "improved_identities": 131,
+        "identities": 272
+      }
+    },
+    "dense_minus_legacy": {
+      "tune": {
+        "mean": 1.6288398090834322e-06,
+        "conditional_identity_bootstrap_CI95": [
+          -2.392141281537267e-07,
+          4.114471024572016e-06
+        ],
+        "improved_identities": 47,
+        "identities": 82
+      },
+      "hold": {
+        "mean": -1.5012435130758233e-06,
+        "conditional_identity_bootstrap_CI95": [
+          -3.967723181906838e-06,
+          2.3691280228369865e-07
+        ],
+        "improved_identities": 126,
+        "identities": 272
+      }
+    },
+    "sparse_minus_legacy": {
+      "tune": {
+        "mean": 1.9380028612415865e-06,
+        "conditional_identity_bootstrap_CI95": [
+          -1.0726995637404357e-07,
+          4.484108899548674e-06
+        ],
+        "improved_identities": 45,
+        "identities": 82
+      },
+      "hold": {
+        "mean": -1.5122867789782252e-06,
+        "conditional_identity_bootstrap_CI95": [
+          -4.109880996657596e-06,
+          3.427021207681471e-07
+        ],
+        "improved_identities": 134,
+        "identities": 272
+      }
+    }
+  },
+  "interpretation": "Fixed six-update screen, one parent/seed. Intervals conditional on identities; HOLD development evidence. All learned modules trained jointly; upstream learned inputs reused.",
+  "replay_sha256": "9c2577188bb812bfb087ef42fba237a900ff361bb3948898a247d8f6d8071560"
+}
