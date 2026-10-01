@@ -1,6 +1,6 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "preflight_in_progress",
+  "status": "primary_training_in_progress",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
@@ -18,7 +18,7 @@
     "artifact": 11145749292,
     "grouping_child_columns": 1991,
     "AG_output_axis_overlap": 785,
-    "note": "Input-only audit passed. All 13 arms initialized; FIT-only execution gates in progress. No primary training result claimed."
+    "note": "Input audit and every arm preflight passed. Primary 16-pass training is active. No trained comparison or selected winner yet."
   },
   "execution": {
     "fresh_common_initialization": "s<seed>/common.pt",
@@ -89,5 +89,33 @@
       "warning": "Do not replace with the unsuccessful all-cell training variant or warm-load an old teacher."
     },
     "final_pipeline_code_status": "Not yet implemented or launched. Ablation inputs are pinned learned assets, explicitly not a raw-input rebuild."
+  },
+  "preflight_artifact": {
+    "id": 11146784899,
+    "sha256": "155afaf46412c19c82cd122e848a58bda1f6e650f214b56963f77d4baa2878ca"
+  },
+  "primary_job": 110268365247,
+  "preflight_passed_arms": [
+    "A0",
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "A10",
+    "A11",
+    "A12"
+  ],
+  "initial_influence_target": 0.05,
+  "followthrough": {
+    "automation_id": "6abe0e4bfbc08191aaf403663a9f8f13",
+    "title": "Complete final RICO study",
+    "purpose": "Resume bounded confirmation and final raw rebuild after long-running primary training; recover actual failures without duplicate work",
+    "recurrence": "hourly condition watch",
+    "initial_local_start": "2026-10-01T04:39:47 America/New_York"
   }
 }
