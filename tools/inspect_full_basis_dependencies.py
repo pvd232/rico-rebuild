@@ -18,7 +18,8 @@ for rel in npzs:
   for n in z.namelist():
    with z.open(n) as f:
     v=np.lib.format.read_magic(f)
-    shape,fortran,dtype=np.lib.format._read_array_header(f,v)
+    reader=np.lib.format.read_array_header_1_0 if v==(1,0) else np.lib.format.read_array_header_2_0
+    shape,fortran,dtype=reader(f)
     row[n]=dict(shape=shape,dtype=str(dtype))
  headers[rel]=row
 out=ROOT/'full_basis_dependency_sweep/20261001-v1';out.mkdir(parents=True,exist_ok=True)
