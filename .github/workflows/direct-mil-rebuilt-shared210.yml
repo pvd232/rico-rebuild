@@ -1,0 +1,48 @@
+name: Rebuilt shared210 reference and final scoring
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_rebuilt_shared210_reference.py, tools/score_rebuilt_shared210_reference.py, .github/workflows/direct-mil-rebuilt-shared210.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+jobs:
+  train-and-score:
+    if: startsWith(github.event.head_commit.message, 'Run rebuilt shared210 reference')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/run_rebuilt_shared210_reference.py --out "$OUT"
+      - run: timeout 120s /home/machina/rico/.venv/bin/python -u tools/score_rebuilt_shared210_reference.py --out "$OUT" --authorized-hold-diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/*.md
+            ${{ env.OUT }}/per_identity_scores.npz
+            ${{ env.OUT }}/B*/*.json
+            ${{ env.OUT }}/sources/*.json
+            ${{ env.OUT }}/shared210_reference/*.json
+            ${{ env.OUT }}/shared210_reference/B*/*.json
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared210-sealed-predictions-${{ github.run_id }}
+          path: ${{ env.OUT }}/shared210_reference/B*/sealed_predictions.npz
+          retention-days: 30

@@ -45,3 +45,9 @@ Retain each arm's best TUNE checkpoint. Seal predictions before separately scori
 K32 and K256 input integration passed: exact cached/fresh graph parity, query-response exclusion, valid fresh teacher and predictor construction. The training integration also checks nonzero basis/activity gradients, changed Family64 after a basis update, orthogonality retraction and preservation of64 decoder hidden units. Checkpoints retain the full dependency state and optimizer state. Individual execution stages have90-second timeouts, and jobs have explicit wall-time limits.
 
 Machine-readable protocol: `configs/full_basis_dependency_sweep_20261001.json`.
+
+## Reference clarification before HOLD access
+
+The original implementation used fixed B210 with a free rank64 activity map as the pruning reference. To match the requested `K_full=210, K_shared=64` composition exactly, an additional fixed210/shared64 reference is run for 32 passes using the identical rebuilt upstream initialization, objective, seed, batch stream, and teacher adaptation schedule. It learns `V=Q C=B A`, where `B=Q R` and `A=R^-1 C`. Only the activity map is restricted; the old retrieval basis and its compatible residual encoder remain fixed.
+
+This reference has a separate method receipt and output namespace. It does not overwrite or invalidate any original checkpoint. The final scorer verifies all ten seals before reading HOLD outcomes, reports comparisons against both references, and checks that original stopping points also satisfy the same deficit criterion against the composed reference or the reference-independent plateau rule. Original pruning decisions remain labeled as using the free-map reference.
