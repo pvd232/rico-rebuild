@@ -1,0 +1,59 @@
+name: Learned shared K64 basis screen
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths:
+      - tools/run_learned_shared_basis.py
+      - tools/score_learned_shared_basis.py
+      - src/rico/domain/shared_response_basis.py
+      - tests/test_shared_response_basis.py
+      - configs/learned_shared_basis_screen_20261001.json
+      - .github/workflows/direct-mil-learned-shared-basis.yml
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1
+jobs:
+  screen:
+    if: startsWith(github.event.head_commit.message, 'Run learned shared K64 basis screen')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify gradients, frozen parity and loss normalization
+        run: timeout 90s /home/machina/rico/.venv/bin/python -m unittest discover -s tests -p test_shared_response_basis.py -v
+      - name: Matched fixed and learned K64 fits
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY=/home/machina/rico/.venv/bin/python
+          mkdir -p "$OUT/logs"
+          deadline=$("$PY" -c 'import time; print(time.time()+15*60)')
+          "$PY" -u tools/run_learned_shared_basis.py --out "$OUT" --seed 123460 --through 8 --deadline "$deadline" 2>&1 | tee "$OUT/logs/learned-basis-${{ github.run_id }}.log"
+      - name: Score sealed predictions after the fixed TUNE decision
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/score_learned_shared_basis.py --out "$OUT" --authorized-hold-diagnostic 2>&1 | tee "$OUT/logs/learned-basis-score-${{ github.run_id }}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learned-shared-basis-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/rank64_basis_tests/learned_k64/*.json
+            ${{ env.OUT }}/rank64_basis_tests/learned_k64/*.npz
+            ${{ env.OUT }}/rank64_basis_tests/learned_k64/s*/*/*.json
+            ${{ env.OUT }}/rank64_basis_tests/learned_k64/s*/*/*.npz
+            ${{ env.OUT }}/logs/learned-basis*-${{ github.run_id }}.log
+          retention-days: 30
