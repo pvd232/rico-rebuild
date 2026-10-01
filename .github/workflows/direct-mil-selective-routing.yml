@@ -1,0 +1,39 @@
+name: Selective process routing capped experiment
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-selective-routing.yml, tools/probe_selective_process_routing.py, src/rico/domain/selective_process_routing.py, tests/test_selective_process_routing.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_selective_routing/${{ github.run_id }}-1
+jobs:
+  screen:
+    if: startsWith(github.event.head_commit.message, 'Run selective routing')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify selective routing values gradients and invariants
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -m pytest -q tests/test_selective_process_routing.py tests/test_mechanism_activity.py tests/test_shared_process_programs.py tests/test_shared_mechanism_decoder.py 2>&1 | tee "$OUT/tests.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selective-process-routing-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

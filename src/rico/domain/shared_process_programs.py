@@ -18,6 +18,7 @@ class ProcessPrograms(nn.Module):
         # Execution is explicit; batching is promoted only after measured parity
         # and throughput. These diagnostic controls do not change checkpoint keys.
         self.execution='separate';self.program_depth=None;self.output_mask=None
+        self.router=None
         self.outputs=(*base.outputs,'learned_process_program')
         self.n_genes=base.n_genes
         nodes=np.flatnonzero(np.isin(graph['state_ids'],graph.get('process_ids',[])) | (graph['process_group']>=0))
@@ -39,7 +40,9 @@ class ProcessPrograms(nn.Module):
     def activities(self,queries):
         b=self.base
         seed=b.process_seed(queries,self.program_seed_nodes)
-        return self.pool_states(b.states(queries,seed=seed,depth=self.program_depth))
+        state=(b.states(queries,seed=seed,depth=self.program_depth) if self.router is None
+               else self.router.states(b,queries,seed,depth=self.program_depth))
+        return self.pool_states(state)
 
     def pool_states(self,state):
         state=state.index_select(1,self.process_nodes)
@@ -57,7 +60,7 @@ class ProcessPrograms(nn.Module):
     def forward(self,queries):
         if not self.enabled:return self.field_scale.new_zeros((len(queries),self.n_genes,len(self.outputs)))
         b=self.base
-        if self.execution=='batched' and b.enabled and self.program_enabled and self.program_depth in (None,b.depth):
+        if self.execution=='batched' and self.router is None and b.enabled and self.program_enabled and self.program_depth in (None,b.depth):
             # Distinct seed configurations share parameters, not states. Stack
             # the independent query batches; nonlinear propagation is unchanged.
             seed=torch.cat((b.seed(queries),b.process_seed(queries,self.program_seed_nodes)))
