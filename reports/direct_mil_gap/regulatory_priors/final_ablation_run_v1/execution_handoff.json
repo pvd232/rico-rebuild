@@ -1,6 +1,6 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "primary_training_in_progress",
+  "status": "resident_checkpoint_sprint_prepared",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
@@ -29,12 +29,17 @@
     "per_identity_arrays": "s<seed>/A*/epoch{0,1,4,8,16}.npz",
     "train_command": "python -u tools/run_final_ablations.py train --out <output> --seed <seed> --arm <arm> --through <pass>",
     "numerical_stage_cap_seconds": 90,
-    "recovery": "Preserve every completed pass and optimizer. If two-pass invocation exceeds 90 seconds, change workflow stage spacing to one pass and resume same checkpoint. Do not change scientific budget or discard arms. Never start overlapping GPU work.",
-    "code_compatibility": "Resume loader binds all checkpoints to source hash, common initialization hash and assets hash. Any source correction requires explicit compatibility evidence; do not silently bypass this guard.",
+    "recovery": "Use the resident driver with one shared environment, unchanged scientific code and existing checkpoints. Each arm-stage has an external 90-second watchdog; a user deadline stops the worker and prevents late starts. Never return to process-per-arm-stage loading.",
+    "code_compatibility": "Original run_final_ablations.py, input helper, variant module and plan remain byte-identical. The new orchestration wrapper checks the original code hash and performs prediction replay against each saved checkpoint before further updates.",
     "HOLD": "File-open audit hook prohibits HOLD truth, including accidental provenance hashing. FIT/TUNE only evaluation; no prior HOLD score-array reads.",
-    "FIT_evaluation": "Complete FIT scores at saved passes; fixed 128-query FIT monitor at other passes; all 82 TUNE queries at every pass."
+    "FIT_evaluation": "Complete FIT scores at saved passes; fixed 128-query FIT monitor at other passes; all 82 TUNE queries at every pass.",
+    "resident_driver": "tools/run_final_ablations_resident.py",
+    "user_deadline_utc": "2026-10-01T08:54:21Z",
+    "current_target_pass": 8,
+    "orchestration_amendment": "User requested correction of repeated setup and then a 20-minute cap at 08:34:21Z. Original run was cancelled with checkpoints retained. This sprint targets matched pass8; the scientific pass16 endpoint remains pending, and pass8 does not select a winner."
   },
   "next": [
+    "Respect user 20-minute cap: do not launch further numerical work automatically after 08:54:21Z. Publish sprint status and preliminary matched-pass results; pass16 selection and full study remain pending.",
     "Complete and verify every runnable primary arm at pass 16; no early outcome stop.",
     "Run tools/select_final_ablation.py primary on complete outputs. Confirm only A0/A1/A2 plus sole qualifying challenger and matched null in seed 123461. Conditional A13 must run in both seeds; if A11 selected also A10/A12 in confirmation.",
     "Extend runner only as needed to materialize conditional A13. For A8/A9 null inherit initialized parent map from A2; A9 child coefficients must start at zero, not a new child ridge fit. Preserve all completed primary states and record code compatibility.",
@@ -54,9 +59,9 @@
       "historical_retained_rank": 20,
       "restarts": 12,
       "max_iterations": 500,
-      "program_regularization": 10.0,
-      "usage_regularization": 0.0,
-      "l1_ratio": 1.0,
+      "program_regularization": 10,
+      "usage_regularization": 0,
+      "l1_ratio": 1,
       "minimum_run_coverage": 0.7,
       "consensus_initializations": 10,
       "historical_seed": 9,
@@ -64,7 +69,7 @@
     },
     "control_state": {
       "NNLS_iterations": 1500,
-      "tolerance": 1e-05,
+      "tolerance": 0.00001,
       "historical_solver_seconds": 179.67,
       "staging": "Projection needs batches/checkpoints to respect 90-second stages."
     },
@@ -116,6 +121,7 @@
     "title": "Complete final RICO study",
     "purpose": "Resume bounded confirmation and final raw rebuild after long-running primary training; recover actual failures without duplicate work",
     "recurrence": "hourly condition watch",
-    "initial_local_start": "2026-10-01T04:39:47 America/New_York"
+    "initial_local_start": "2026-10-01T04:39:47 America/New_York",
+    "paused_for": "User's current 20-minute cap and foreground execution handover; no automatic further GPU work."
   }
 }
