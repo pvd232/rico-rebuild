@@ -37,7 +37,8 @@ def metadata(a,env):
         graph_sha256=sha(a.graph_run/'mechanism_graph.npz'),AG_sha256=sha(a.regulatory_assets/'regulatory_features.npz'),
         truth_sha256={s:sha(j.r.SOURCE/'truth'/f'{s}.npz') for s in env[7]},
         identity_sha256={s:hashlib.sha256('\n'.join(map(str,env[2]['perts'][s])).encode()).hexdigest() for s in j.x.SPLITS},
-        protocol_sha256=sha(PROTOCOL),outcome_splits=list(env[7]),teacher_alignment=1.,HOLD_scope='development evidence',
+        protocol_sha256=sha(PROTOCOL),truth_loaded_splits=list(env[7]),
+        outcome_splits=['tune','hold'] if a.stage=='compare' else list(env[7]),teacher_alignment=1.,HOLD_scope='development evidence',
         environment=dict(torch=torch.__version__,cuda=torch.version.cuda,GPU=torch.cuda.get_device_name()))
 
 
