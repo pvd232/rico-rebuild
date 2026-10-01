@@ -1,6 +1,6 @@
 {
   "schema": "rico.final-study-execution.v1",
-  "status": "paused_at_user_cap_matched_pass8_complete",
+  "status": "paused_pass8_hold_diagnostic_complete",
   "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
   "branch": "perf/regulatory-gpu-resident-20260930",
   "repository": "pvd232/rico-rebuild",
@@ -18,7 +18,7 @@
     "artifact": 11145749292,
     "grouping_child_columns": 1991,
     "AG_output_axis_overlap": 785,
-    "note": "All13 preflights passed. All13 configs now have8 full FIT passes. Resident resume passed all12 score replays exactly and matched all epoch stream hashes. No final winner selected; HOLD closed."
+    "note": "All13 pass8 checkpoints now have TUNE and user-authorized HOLD evaluation. All TUNE prediction replays exact; checkpoint/model hashes unchanged. Training remains paused and no final architecture selected."
   },
   "execution": {
     "fresh_common_initialization": "s<seed>/common.pt",
@@ -31,7 +31,7 @@
     "numerical_stage_cap_seconds": 90,
     "recovery": "Use the resident driver with one shared environment, unchanged scientific code and existing checkpoints. Each arm-stage has an external 90-second watchdog; a user deadline stops the worker and prevents late starts. Never return to process-per-arm-stage loading.",
     "code_compatibility": "Original run_final_ablations.py, input helper, variant module and plan remain byte-identical. The new orchestration wrapper checks the original code hash and performs prediction replay against each saved checkpoint before further updates.",
-    "HOLD": "File-open audit hook prohibits HOLD truth, including accidental provenance hashing. FIT/TUNE only evaluation; no prior HOLD score-array reads.",
+    "HOLD": "User explicitly authorized and completed HOLD evaluation of all13 sealed pass8 checkpoints. Original training guard is unchanged. HOLD is a previously used development benchmark; do not claim that outcomes remain unopened.",
     "FIT_evaluation": "Complete FIT scores at saved passes; fixed 128-query FIT monitor at other passes; all 82 TUNE queries at every pass.",
     "resident_driver": "tools/run_final_ablations_resident.py",
     "user_deadline_utc": "2026-10-01T08:54:21Z",
@@ -154,6 +154,38 @@
       "head_repository_id": 1372635622,
       "head_branch": "perf/regulatory-gpu-resident-20260930",
       "head_sha": "095a4823c88312c6158bbb3cff35423e26789a76"
+    }
+  },
+  "hold_diagnostic": {
+    "run_id": 36840163120,
+    "job_id": 110297124062,
+    "source_revision": "6cfba778aa78c56c24e00ea8c217a8205d0c0111",
+    "status": "complete",
+    "authorized_at_utc": "2026-10-01T08:57:48Z",
+    "checkpoint_pass": 8,
+    "arms": 13,
+    "additional_training_updates": 0,
+    "HOLD_outcome_access": true,
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/HOLD_PASS8_RESULTS.md",
+    "numeric_receipt": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/hold_pass8_results.json",
+    "artifact": {
+      "id": 11151446349,
+      "name": "final-rico-hold-pass8-36840163120",
+      "size_in_bytes": 66218629,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151446349",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151446349/zip",
+      "expired": false,
+      "created_at": "2026-10-01T09:04:04Z",
+      "expires_at": "2026-10-31T09:04:00Z",
+      "updated_at": "2026-10-01T09:04:04Z",
+      "digest": "sha256:04f8eed43f199af4849cc060ef5a3d5a71838b5a5661b8fb4c6cfa9c9363c8fd",
+      "workflow_run": {
+        "id": 36840163120,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "6cfba778aa78c56c24e00ea8c217a8205d0c0111"
+      }
     }
   }
 }
