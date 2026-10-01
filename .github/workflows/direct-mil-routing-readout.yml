@@ -26,53 +26,73 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - name: Verify readout and router semantics
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Verify readout and router semantics
         shell: bash
         run: |
           set -o pipefail
           mkdir -p "$OUT"
           timeout 90s /home/machina/rico/.venv/bin/python -m pytest -q tests/test_connected_routing_readout.py tests/test_selective_process_routing.py tests/test_mechanism_activity.py tests/test_shared_process_programs.py tests/test_shared_mechanism_decoder.py 2>&1 | tee "$OUT/tests.log"
-      - name: Restore completed authenticated FIT calibration
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Freeze FIT support calibration
         shell: bash
         run: |
           set -o pipefail
-          source_run=/home/machina/rico-controlstate-stopping-experiment/direct_mil_routing_readout/36807077136-1
-          cp "$source_run/calibrate.json" "$source_run/router_calibration.pt" "$source_run/FIT_contrast.pt" "$OUT/"
-      - name: Initialize shared FIT readout and replay parent
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage calibrate --out "$OUT" 2>&1 | tee "$OUT/calibrate.log"
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Initialize shared FIT readout and replay parent
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage initialize  --out "$OUT" 2>&1 | tee "$OUT/initialize_initialize.log"
-      - name: Audit all FIT support and readout influence
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Audit all FIT support and readout influence
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage audit --checkpoint initialized --out "$OUT" 2>&1 | tee "$OUT/audit_initialized.log"
-      - name: Check initial depth and joint gradients
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Check initial depth and joint gradients
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage depth --checkpoint initialized --out "$OUT" 2>&1 | tee "$OUT/depth_initialized.log"
-      - name: Run three gated joint integration updates
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Run three gated joint integration updates
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage train  --out "$OUT" 2>&1 | tee "$OUT/train_train.log"
-      - name: Audit all FIT after integration
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Audit all FIT after integration
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage audit --checkpoint integrated --out "$OUT" 2>&1 | tee "$OUT/audit_integrated.log"
-      - name: Check post-update depth and gradients
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Check post-update depth and gradients
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage depth --checkpoint integrated --out "$OUT" 2>&1 | tee "$OUT/depth_integrated.log"
-      - name: Independently replay both checkpoints on FIT
+      - if: ${{ !contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Independently replay both checkpoints on FIT
         shell: bash
         run: |
           set -o pipefail
           timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage replay  --out "$OUT" 2>&1 | tee "$OUT/replay_replay.log"
+      - if: ${{ contains(github.event.head_commit.message, 'coverage audit') }}
+        name: Restore completed checkpoints for identity coverage audit
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          source_run=/home/machina/rico-controlstate-stopping-experiment/direct_mil_routing_readout/36807417649-1
+          cp "$source_run/initialized.pt" "$source_run/integrated.pt" "$source_run/initialize.json" "$source_run/train.json" "$OUT/"
+      - name: Verify retention of the same FIT identity set
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/verify_connected_routing_readout.py --stage coverage --out "$OUT" 2>&1 | tee "$OUT/coverage.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -66,6 +66,8 @@ def save_model(path,model,cfg,opt,gain,steps):
 
 def restore(a,env,name):
     model,cfg,opt,gain=construct(env);path=a.out/(name+'.pt')
+    receipt=json.loads((a.out/('initialize.json' if name=='initialized' else 'train.json')).read_text())
+    assert sha(path)==receipt['checkpoint_sha256']
     saved=torch.load(path,map_location='cuda',weights_only=True)
     assert saved['parent_sha256']==PARENT_SHA
     model.load_state_dict(saved['state_dict'],strict=True);opt.load_state_dict(saved['optimizer']);gain.load_state_dict(saved['gain_optimizer'])
@@ -204,7 +206,8 @@ def audit(a,env,idx):
         summary.append(torch.stack((exact.sum(),(~positive).sum(),candidate.sum(),(candidate&exact).sum(),
             (candidate&positive).sum(),(dense_delta.norm(dim=1)>1e-8).sum(),(delta.norm(dim=1)>1e-8).sum(),
             (message.norm(dim=1)>1e-8).sum(),route['p0'].sum(),(route['p0']>=1-1e-7).sum(),
-            delta.square().sum(),message.square().sum())).double())
+            delta.square().sum(),message.square().sum(),
+            ((dense_delta.norm(dim=1)>1e-8)&(delta.norm(dim=1)>1e-8)).sum())).double())
         weight=potential[:,r.source].abs()*route['b'].abs()[None]*route['budget'][r.pool][None]
         relation=torch.stack((candidate.sum(0),(candidate&exact).sum(0),exact.sum(0),weight.sum(0),
             (weight*exact).sum(0),(state[:,r.source]*route['routed']).abs().sum(0)),1).double()
@@ -231,7 +234,8 @@ def audit(a,env,idx):
         beta=float(r.inverse_temperature),all_query_edge_pairs=len(rows)*r.n_edges,exact_zero_pairs=int(v[0]),
         active_edge_fraction=1-v[1]/(len(rows)*r.n_edges),active_source_multi_edge_pairs=int(v[2]),
         exact_zero_active_source_pairs=int(v[3]),active_source_pruned_fraction=v[3]/max(v[2],1),
-        dense_optional_coverage=int(v[5]),sparse_optional_coverage=int(v[6]),coverage_ratio=v[6]/max(v[5],1),
+        dense_optional_coverage=int(v[5]),sparse_optional_coverage=int(v[6]),dense_identities_retained=int(v[12]),
+        coverage_count_ratio=v[6]/max(v[5],1),coverage_ratio=v[12]/max(v[5],1),
         nonzero_message_queries=int(v[7]),null_mean=v[8]/(len(rows)*r.n_pools),all_null_pool_pairs=int(v[9]),
         contrast_RMS=(v[10]/(len(rows)*b.n_states))**.5,message_RMS=(v[11]/(len(rows)*b.n_states))**.5,
         simplex_max_error=max_error,contraction_bound_max=max_bound,null_limit_max_error=null_error,
@@ -355,12 +359,35 @@ def replay(a,env,idx):
     return result
 
 
+@torch.no_grad()
+def coverage(a,env,idx):
+    """Verify identity-set retention, separately from aggregate coverage counts."""
+    result={};masks={}
+    for name in ('initialized','integrated'):
+        model,cfg,opt,gain=restore(a,env,name);p=model.activity;c=p.connected_readout;r=c.router
+        dense=[];sparse=[]
+        for rows in torch.arange(len(env[5]),device='cuda').split(128):
+            seed=p.base.process_seed(rows,p.program_seed_nodes)
+            sparse.append(c.contrast(p.base,rows,seed).norm(dim=1)>1e-8)
+            beta=r.inverse_temperature.clone();r.mode='softmax';r.inverse_temperature.fill_(1.)
+            dense.append(c.contrast(p.base,rows,seed,depth=12).norm(dim=1)>1e-8)
+            r.mode='entmax15';r.inverse_temperature.copy_(beta)
+        d=torch.cat(dense);s=torch.cat(sparse);ratio=float((d&s).sum()/d.sum())
+        result[name]=dict(dense=int(d.sum()),sparse=int(s.sum()),intersection=int((d&s).sum()),
+            lost=int((d&~s).sum()),gained=int((~d&s).sum()),retained_fraction=ratio,accepted=ratio>=.9,
+            checkpoint_sha256=sha(a.out/(name+'.pt')))
+        masks[name+'_dense']=d.cpu().numpy();masks[name+'_sparse']=s.cpu().numpy()
+        del model,opt,gain;gc.collect();torch.cuda.empty_cache()
+    np.savez_compressed(a.out/'FIT_coverage_masks.npz',**masks)
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--stage',choices=('calibrate','initialize','audit','depth','train','replay'),required=True)
+    parser.add_argument('--stage',choices=('calibrate','initialize','audit','depth','train','replay','coverage'),required=True)
     parser.add_argument('--checkpoint',choices=('initialized','integrated'),default='initialized');a=parser.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     started=time.perf_counter();env,idx=setup(a)
-    functions=dict(calibrate=calibrate,initialize=initialize,audit=audit,depth=depth_check,train=train,replay=replay)
+    functions=dict(calibrate=calibrate,initialize=initialize,audit=audit,depth=depth_check,train=train,replay=replay,coverage=coverage)
     result=functions[a.stage](a,env,idx);torch.cuda.synchronize()
     result.update(status='complete',stage=a.stage,seconds=time.perf_counter()-started,
         peak_allocated_cuda_bytes=torch.cuda.max_memory_allocated(),**metadata(a,env))
@@ -368,6 +395,7 @@ def main():
     write(a.out/(name+'.json'),result);print('CONNECTED_RESULT',name,json.dumps(result),flush=True)
     if a.stage=='audit':assert result['accepted'],result['acceptance']
     if a.stage=='depth':assert result['gradient_gate'] and result['joint_gradient_gate']
+    if a.stage=='coverage':assert result['initialized']['accepted'] and result['integrated']['accepted']
 
 
 if __name__=='__main__':main()
