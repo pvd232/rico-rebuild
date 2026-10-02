@@ -53,7 +53,7 @@ Each final attempt kept all predictor passes in one resident GPU worker. Artifac
 With the hash-matching prepared files and benchmark truth in `inputs/frozen128_external`, use the pinned source and captured Python/CUDA environment:
 
 ```bash
-CUBLAS_WORKSPACE_CONFIG=:4096:8 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+PYTHONPATH=src:tools CUBLAS_WORKSPACE_CONFIG=:4096:8 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 python -m rico.commands.publish_frozen128_benchmark \
   --root . --input-dir inputs/frozen128_external \
   --experiment-id rico_frozen128_external_repeat
