@@ -1,5 +1,7 @@
 # Shared-program VIPER integration
 
+> **Current revision awaits review.** The tensor-level objective correction is CPU-tested only. Full VIPER verification has not been rerun, as requested. The verified execution and scores below belong to source `184f29d8a27e9fdfc5f03d58eb10769133555b42`, before this correction. See [OBJECTIVE_REVIEW.md](OBJECTIVE_REVIEW.md).
+
 This supersedes the `frozen128_*` adapters. The architecture is the selected fixed response basis of width 128 with a learned rank-32 program composition, seed 123460, 25 fresh teacher epochs and eight alternating predictor/teacher passes. The highest TUNE Pearson delta selects the checkpoint. Prepared priors, FIT-derived response dependencies, control estimates and normalized cell inputs remain external for this pass. This does not claim a rebuild from primary raw sources.
 
 ## Metric contract

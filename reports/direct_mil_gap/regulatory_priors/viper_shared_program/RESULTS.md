@@ -1,5 +1,7 @@
 # Shared-program VIPER refactor
 
+> **Current revision awaits review.** The tensor-level objective correction is CPU-tested only. Full VIPER verification has not been rerun, as requested. The verified execution and scores below belong to source `184f29d8a27e9fdfc5f03d58eb10769133555b42`, before this correction. See [OBJECTIVE_REVIEW.md](OBJECTIVE_REVIEW.md).
+
 The refactor preserves the accepted model's scientific behavior while replacing the experiment-runner adapter with explicit stage and domain APIs. Execution source: `184f29d8a27e9fdfc5f03d58eb10769133555b42`. Run: `01M3YP3TP3PQZG6934APXA64BY`, experiment `rico_shared_program_external_v3`.
 
 ## Metric and stage changes

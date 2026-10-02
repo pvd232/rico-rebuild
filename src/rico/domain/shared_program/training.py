@@ -4,10 +4,9 @@ from dataclasses import dataclass, replace
 import hashlib
 import time
 import torch
-from torch.nn import functional as F
-from rico.domain.shared_response_basis import fixed_target_varpro
+from .objective import ObjectiveInputs, compute_objective
 from .model import construct_model, optimizers, constrain, prepare, program_predict, predict_split, TEMPERATURE_MULTIPLIER
-from .teacher import CellResponseTeacher, cell_bank, teacher_terms, row_correlation_loss_input
+from .teacher import CellResponseTeacher, cell_bank, teacher_terms
 from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
 
 
@@ -55,7 +54,8 @@ def dynamic_environment(data, model, env):
                    fit=dict(env.fit,memory=memory,decoder=basis))
 
 
-def objective(data, model, env, rows, prepared, hidden):
+def objective_inputs(data, model, env, rows, prepared, hidden):
+    """Run model forwards once; loss definitions belong to compute_objective."""
     env = dynamic_environment(data,model,env)
     features,fit = env.context['student_features']['fit'],env.fit
     identity = features[rows]
@@ -66,26 +66,19 @@ def objective(data, model, env, rows, prepared, hidden):
     pred,weights = model.retrieve(query,identity,features,env.keys,fit['memory'],rows,hidden)
     torch._assert_async(weights.detach().masked_fill(~hidden[None],0).abs().amax()==0,
                         'Withheld donors received retrieval weight')
-    reliability = fit['reliability'][rows]
-    error = (pred@fit['decoder'].T-fit['matched'][rows]).square().mean(1)
-    parts = dict(coefficient=.1*(reliability*error*data.gene_mse_scale).mean(),gene_correlation=pred.sum()*0.)
-    parts['metric_regularization'] = model.penalty()
-    parts['alignment'] = (reliability*(1-F.cosine_similarity(query,env.keys[rows].detach(),dim=1))).mean()
     full = model.query(features,env.context['graph']['fit'])
-    parts['reconstruction'] = .1*fixed_target_varpro(full,data.normalized_responses)
-    total = sum(parts.values())
     weights = weights.pow(1./TEMPERATURE_MULTIPLIER)
     weights = weights/weights.sum(1,keepdim=True)
     prediction = program_predict(model,weights@fit['memory'],rows)+env.shifts['fit'][rows]
-    # Preserve the differentiable training loss. The reported metric is the
-    # canonical float64 torch Pearson delta, supplied by the scoring callback.
-    loss = .2*(reliability*(1-row_correlation_loss_input(prediction,fit['global_truth'][rows]))).mean()
-    total = total-parts['gene_correlation']+loss
-    parts['gene_correlation'] = loss
-    return total,parts
+    return ObjectiveInputs(
+        coefficients=pred,response_basis=fit['decoder'],matched_response=fit['matched'][rows],
+        gene_prediction=prediction,gene_target=fit['global_truth'][rows],
+        reliability=fit['reliability'][rows],gene_mse_scale=data.gene_mse_scale,
+        query=query,teacher_keys=env.keys[rows],retrieval_matrix=model.matrix,
+        full_queries=full,reconstruction_target=data.normalized_responses)
 
 
-def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed):
+def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None):
     model.train()
     n = len(env.keys)
     for group in optimizer.param_groups:
@@ -97,13 +90,18 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed):
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
     losses,stream,gradient = {},hashlib.sha256(),0.
-    for rows in order.split(128):
+    for batch_number,rows in enumerate(order.split(128),start=1):
         hidden = env.episodes.hide(rows,hiding)
         prepared = prepare(env.episodes,env.episodes.roots['fit'][rows],hidden)
         optimizer.zero_grad(set_to_none=True)
         gain_optimizer.zero_grad(set_to_none=True)
         with model.core.reuse_evidence():
-            total,parts = objective(data,model,env,rows,prepared,hidden)
+            batch = objective_inputs(data,model,env,rows,prepared,hidden)
+            result = compute_objective(batch)
+        if measure_objective is not None:
+            step = (epoch-1)*((n+127)//128)+batch_number
+            measure_objective(batch.detached(),epoch,step)
+        total,parts = result.total,result.terms
         total.backward()
         gain_sum.add_(gain.grad.detach(),alpha=len(rows))
         if model.shared_decoder.basis.requires_grad:
@@ -125,7 +123,7 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed):
     return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),basis_gradient_norm=gradient)
 
 
-def train(data, state, pool, recipe, *, score, accept, progress=None):
+def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None):
     """Train from fresh weights; score receives arrays and returns the TUNE metric.
 
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
@@ -150,7 +148,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None):
     for epoch in range(1,recipe.predictor_passes+1):
         tick = time.monotonic()
         model.shared_decoder.basis.requires_grad_(epoch<=4)
-        row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed)
+        row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective)
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)

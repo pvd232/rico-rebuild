@@ -1,12 +1,16 @@
-"""The weighted composite loss optimized by the response/program predictor."""
-import math
+"""Recompute the predictor objective from tensor-level model outputs and targets."""
+import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric
+from rico.domain.shared_program.objective import ObjectiveInputs, compute_objective
 
 
 @metric(metric_id='shared_program_objective', mode='stateless')
-def shared_program_objective(context: MetricContext[MetricConfig], terms: dict[str, float]) -> float:
-    expected={'coefficient','gene_correlation','metric_regularization','alignment','reconstruction'}
-    if set(terms) != expected or not all(math.isfinite(value) for value in terms.values()):
-        raise ValueError('Expected the five finite, weighted objective components')
-    return sum(terms.values())
+def shared_program_objective(context: MetricContext[MetricConfig], batch: ObjectiveInputs) -> float:
+    if not isinstance(batch, ObjectiveInputs):
+        raise TypeError('Expected tensor-level ObjectiveInputs, not precomputed loss terms')
+    with torch.no_grad():
+        total = compute_objective(batch.detached()).total
+    if not bool(torch.isfinite(total)):
+        raise ValueError('Nonfinite predictor objective')
+    return float(total.detach().cpu())
