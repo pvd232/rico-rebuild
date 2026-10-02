@@ -1,0 +1,52 @@
+name: Frozen initial basis quick probe
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_frozen_initial_basis_probe.py, tools/score_frozen_initial_basis_probe.py, .github/workflows/direct-mil-frozen-initial-probe.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: startsWith(github.event.head_commit.message, 'Run frozen initial basis quick probe')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify shutdown capability and VM identity
+        run: |
+          sudo -n true
+          curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/name
+          curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/zone
+      - name: Eight-pass frozen control
+        run: timeout 480s /home/machina/rico/.venv/bin/python -u tools/run_frozen_initial_basis_probe.py --out "$OUT"
+      - name: Score sealed predictions
+        run: timeout 90s /home/machina/rico/.venv/bin/python -u tools/score_frozen_initial_basis_probe.py --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frozen-initial-basis-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/frozen_initial_basis_probe_v1/*.json
+            ${{ env.OUT }}/frozen_initial_basis_probe_v1/*.md
+            ${{ env.OUT }}/frozen_initial_basis_probe_v1/per_identity_scores.npz
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: frozen-initial-basis-predictions-${{ github.run_id }}
+          path: ${{ env.OUT }}/frozen_initial_basis_probe_v1/predictions.npz
+      - name: Power off GPU VM after upload
+        if: success()
+        run: sudo -n shutdown -h +1
