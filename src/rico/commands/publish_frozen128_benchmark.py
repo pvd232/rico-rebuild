@@ -22,6 +22,7 @@ from rico.stages.frozen128_viper import (
 
 from rico.artifact_loaders.path_file import load as load_file
 from rico.stages.frozen128_metrics import tune_pd, hold_pd
+from rico.artifact_loaders.resume_state import load as load_resume
 
 
 def execute(root: Path, input_dir: str, experiment_id: str):
@@ -49,7 +50,8 @@ def execute(root: Path, input_dir: str, experiment_id: str):
     training = stage(train_frozen128, stage_id='train_frozen128', config=Frozen128TrainConfig(),
         inputs=inputs, outputs=TrainOutputs(
             model=output(path='training/model.pt', loader=load_file, data_role='validation'),
-            resume_state=output(path='training/resume.pt', loader=load_file, data_role='validation'),
+            resume_state=output(path='training/resume.pt', loader=load_resume, data_role='validation'),
+            training_snapshot=output(path='training/snapshot.pt', loader=load_file, data_role='validation'),
             training_record=output(path='training/training.json', loader=load_file, data_role='validation')),
         metrics=(tune,), objective=max(tune), file_access='declared', reuse='never')
     metric = measure(hold_pd, dependencies=(MetricDependency(source='artifact', name='predictions', data_role='benchmark'),), comparator=FloatComparator(mode='exact'))

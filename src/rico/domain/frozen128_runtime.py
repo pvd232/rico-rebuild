@@ -131,7 +131,21 @@ def train_recipe(inputs, outputs, *, seed=123460, record=None):
         teacher=teacher.state_dict(), teacher_optimizer=teacher_opt.state_dict(), dependency=state,
         torch_rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state_all(),
         numpy_rng=np.random.get_state(), python_rng=random.getstate(), pool_seen=pool.seen,
-        epoch_addressed_batch_and_hiding_seed=seed, dropout_schedule_base=343434)), outputs['resume_state'])
+        epoch_addressed_batch_and_hiding_seed=seed, dropout_schedule_base=343434)), outputs['training_snapshot'])
+    from viper.resume import ResumeState, DataLoaderResumeState, DataLoaderConfiguration, save_resume_state
+    from viper.randomness import capture_main_process_rng
+    # This recipe uses an epoch-addressed resident sampler, with no loader workers.
+    # The companion snapshot retains dependencies and legacy NumPy state as well.
+    resume = ResumeState(
+        optimizer_state=cpu_tree(dict(predictor=optimizer.state_dict(),
+            gain=gain_optimizer.state_dict(), teacher=teacher_opt.state_dict(),
+            model=model.state_dict(), teacher_model=teacher.state_dict())),
+        main_process_rng=capture_main_process_rng({}, capture_legacy_global=False),
+        dataloader=DataLoaderResumeState(configuration=DataLoaderConfiguration(workers=0),
+            state_dict=dict(completed_epoch=8, next_epoch=9,
+                pool_seen=torch.as_tensor(pool.seen).clone(), seed=seed,
+                dropout_schedule_base=343434)))
+    save_resume_state(outputs['resume_state'], resume)
     accepted = torch.load(outputs['model'], map_location='cuda', weights_only=False)
     report = dict(seed=seed, selected_epoch=accepted['epoch'], selected_TUNE=best,
         fresh_teacher=True, teacher_initial_sha256=initial_teacher, fresh_predictor=True,
