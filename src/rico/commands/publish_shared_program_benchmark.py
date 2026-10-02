@@ -10,7 +10,7 @@ from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, input, plan, replicate, run_artifact, stage, variant
 from viper.benchmark import benchmark
-from viper.metrics import FloatComparator, MetricDependency, measure, max
+from viper.metrics import FloatComparator, MetricDependency, measure, max, min
 from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output
 from viper.references import GitFileRef
 from viper.repository import read_source
@@ -22,6 +22,7 @@ from rico.stages.shared_program import (
 
 from rico.artifact_loaders.path_file import load as load_file
 from rico.metrics.pearson_delta import pearson_delta
+from rico.metrics.shared_program_objective import shared_program_objective
 from rico.artifact_loaders.resume_state import load as load_resume
 
 
@@ -47,14 +48,15 @@ def execute(root: Path, input_dir: str, experiment_id: str):
         ('response_data','response_data.pt','training'), ('dependency','dependency.pt','training'),
         ('cell_pool','cell_pool.pt','training'), ('manifest','manifest.json','training'),
         ('tune_truth','tune_truth.npz','validation'))}
-    tune = measure(pearson_delta)
+    loss = measure(shared_program_objective)
     training = stage(train_shared_program, stage_id='train_shared_program', config=SharedProgramTrainConfig(),
         inputs=inputs, outputs=TrainOutputs(
             model=output(path='training/model.pt', loader=load_file, data_role='validation'),
             resume_state=output(path='training/resume.pt', loader=load_resume, data_role='validation'),
             training_snapshot=output(path='training/snapshot.pt', loader=load_file, data_role='validation'),
-            training_record=output(path='training/training.json', loader=load_file, data_role='validation')),
-        metrics=(tune,), objective=max(tune), file_access='declared', reuse='never')
+            training_record=output(path='training/training.json', loader=load_file, data_role='validation'),
+            selection_predictions=output(path='training/tune_predictions.npz', loader=load_file, data_role='validation')),
+        metrics=(loss,), objective=min(loss), file_access='declared', reuse='never')
     metric = measure(pearson_delta, dependencies=(MetricDependency(source='artifact', name='predictions', data_role='benchmark'),), comparator=FloatComparator(mode='exact'))
     evaluation = stage(evaluate_response, stage_id='evaluate_response', eval_id='response_hold', config=ResponseEvalConfig(split='hold'),
         inputs={**{k:inputs[k] for k in ('response_data','manifest')}, 'model':training.outputs['model'], 'test':test, 'scoring_truth':truth},

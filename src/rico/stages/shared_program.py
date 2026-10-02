@@ -3,7 +3,9 @@ import json
 from typing import Literal
 import numpy as np
 import torch
-from viper.config import BuildConfig, TrainConfig, EvalConfig
+from viper.config import BuildConfig, TrainConfig, EvalConfig, MetricConfig
+from viper.metrics import MetricContext
+from rico.metrics.pearson_delta import pearson_delta
 from viper.stages import StageContext, build, train, eval
 from viper.resume import ResumeState, DataLoaderResumeState, DataLoaderConfiguration, save_resume_state
 from viper.randomness import capture_main_process_rng
@@ -19,6 +21,8 @@ class SharedProgramTrainConfig(TrainConfig):
     predictor_passes: int = 8
     teacher_initial_epochs: int = 25
     program_rank: int = 32
+    selection_metric: Literal['pearson_delta'] = 'pearson_delta'
+    selection_split: Literal['tune'] = 'tune'
 
 
 class ResponseEvalConfig(EvalConfig):
@@ -47,12 +51,20 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
     recipe = TrainingRecipe(seed=context.config.seed,predictor_passes=context.config.predictor_passes,
                             teacher_initial_epochs=context.config.teacher_initial_epochs,program_rank=context.config.program_rank)
     manifest_hash = file_sha256(context.inputs['manifest'])
+    latest_predictions = {}
     def accept(payload):
         save_tensor_file(context.outputs['model'],dict(payload,input_manifest_sha256=manifest_hash))
+        np.savez_compressed(context.outputs['selection_predictions'],
+            prediction=latest_predictions['value'],target=data.tune_truth.cpu().numpy(),
+            perts=np.asarray(data.perturbations['tune']),genes=np.asarray(data.gene_ids),split='tune')
     def score(predictions,targets,epoch):
-        return context.metrics['pearson_delta'].record(predictions=predictions,targets=targets,epoch=epoch,step=epoch).value
+        latest_predictions['value'] = predictions.cpu().numpy()
+        return pearson_delta(MetricContext(config=MetricConfig()),predictions=predictions,targets=targets)
+    def progress(row):
+        context.metrics['shared_program_objective'].record(terms=row['losses'],epoch=row['epoch'],step=row['epoch'])
+        print('SHARED_PROGRAM_EPOCH',json_dumps(row),flush=True)
     report,snapshot = fit_model(data,state,pool,recipe,score=score,accept=accept,
-        progress=lambda row: print('SHARED_PROGRAM_EPOCH',json_dumps(row),flush=True))
+        progress=progress)
     save_tensor_file(context.outputs['training_snapshot'],snapshot)
     resume = ResumeState(optimizer_state=dict(predictor=snapshot['optimizer'],gain=snapshot['gain_optimizer'],
         teacher=snapshot['teacher_optimizer'],model=snapshot['model'],teacher_model=snapshot['teacher'],
