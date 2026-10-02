@@ -15,20 +15,10 @@ class Frozen128TrainConfig(TrainConfig):
     teacher_initial_epochs: int = 25
 
 
-def load_file(path: Path) -> Path:
-    with path.open('rb') as f:
-        f.read(1)
-    return path
-
 
 @build(config=BuildConfig)
 def publish_truth(context: StageContext[BuildConfig]) -> None:
     context.outputs['truth'].write_bytes(context.inputs['source'].read_bytes())
-
-
-@metric(metric_id='frozen128_tune_pd', mode='stateless')
-def tune_pd(context: MetricContext[MetricConfig], value: float) -> float:
-    return float(value)
 
 
 @train(config=Frozen128TrainConfig)
@@ -52,8 +42,3 @@ def evaluate_frozen128(context: StageContext[EvalConfig]) -> None:
         np.savez_compressed(context.outputs['predictions'], prediction=pred,
             target=truth['historical'], perts=perts, genes=genes)
 
-
-@metric(metric_id='frozen128_hold_pd', mode='stateless')
-def hold_pd(context: MetricContext[MetricConfig]) -> float:
-    with np.load(context.artifacts['predictions']) as z:
-        return float(legacy.f.j.r.row_pd(torch.as_tensor(z['prediction']), torch.as_tensor(z['target'])).mean())

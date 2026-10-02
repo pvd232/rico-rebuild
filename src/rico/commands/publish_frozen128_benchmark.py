@@ -16,9 +16,12 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from rico.stages.frozen128_viper import (
-    Frozen128TrainConfig, load_file, publish_truth, train_frozen128,
-    evaluate_frozen128, tune_pd, hold_pd,
+    Frozen128TrainConfig, publish_truth, train_frozen128,
+    evaluate_frozen128,
 )
+
+from rico.artifact_loaders.path_file import load as load_file
+from rico.stages.frozen128_metrics import tune_pd, hold_pd
 
 
 def execute(root: Path, input_dir: str, experiment_id: str):
