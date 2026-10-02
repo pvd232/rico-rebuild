@@ -53,6 +53,7 @@ class ResponseEnvironment:
 class PreparedResponseData:
     response_deltas: torch.Tensor
     fit_truth: torch.Tensor
+    fit_loss_targets: torch.Tensor
     identity: torch.Tensor
     split_rows: dict
     perturbations: dict
@@ -76,7 +77,7 @@ class PreparedResponseData:
             k: v.cpu().numpy() if torch.is_tensor(v) else np.asarray(v)
             for k, v in args['mechanism_graph'].items()}
         data = cls(**args)
-        if data.response_deltas.shape != data.fit_truth.shape:
+        if data.response_deltas.shape != data.fit_truth.shape or data.fit_loss_targets.shape != data.fit_truth.shape:
             raise ValueError('FIT response and truth axes differ')
         if data.response_deltas.shape[1] != len(data.gene_ids):
             raise ValueError('Output gene axis differs')
@@ -89,7 +90,7 @@ class PreparedResponseData:
         return dict(memory=state['memory'], decoder=state['basis'], matched=self.response_deltas,
                     mean=state['memory_mean'], std=state['memory_std'], shift=state['shift']['fit'],
                     reliability=state['reliability'], reliability_raw=state['reliability_raw'],
-                    global_truth=self.fit_truth, identity=identity)
+                    global_truth=self.fit_loss_targets, identity=identity)
 
     @torch.no_grad()
     def install_graph(self, state):

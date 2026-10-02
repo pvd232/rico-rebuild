@@ -27,7 +27,7 @@ def migrate(source, destination):
     if 'keys' in state or env[5] is not None or 'hold' in env[7]:
         raise ValueError('Source must contain untrained dependencies and no HOLD outcomes')
     destination.mkdir(parents=True,exist_ok=True)
-    payload = dict(schema_version=2,data=dict(response_deltas=runtime['y'],fit_truth=env[7]['fit'],
+    payload = dict(schema_version=2,data=dict(response_deltas=runtime['y'],fit_truth=env[7]['fit'],fit_loss_targets=env[3]['global_truth'],
         identity=z['identity'],split_rows={s:z['rows_'+s] for s in env[2]['perts']},
         perturbations={s:np.asarray(v).astype(str).tolist() for s,v in env[2]['perts'].items()},
         gene_ids=np.asarray(runtime['gene_ids']).astype(str).tolist(),

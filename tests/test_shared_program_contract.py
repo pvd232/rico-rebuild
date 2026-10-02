@@ -57,3 +57,11 @@ def test_active_source_has_no_experiment_backdoor():
             modules=([node.module or ''] if isinstance(node,ast.ImportFrom) else
                      [x.name for x in node.names] if isinstance(node,ast.Import) else [])
             assert not any('experiments' in m or m.startswith(('tools','run_full_basis','full_basis_dependencies')) for m in modules),path
+
+
+def test_training_objective_aggregates_actual_weighted_components():
+    from rico.metrics.shared_program_objective import shared_program_objective
+    terms=dict(coefficient=.1,gene_correlation=.2,metric_regularization=.3,alignment=.4,reconstruction=.5)
+    assert shared_program_objective(SimpleNamespace(),terms)==sum(terms.values())
+    with pytest.raises(ValueError):
+        shared_program_objective(SimpleNamespace(),{'pearson_delta':.6})
