@@ -1,0 +1,158 @@
+"""Validated tensor-only boundary for prepared response/program inputs."""
+from __future__ import annotations
+from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+import numpy as np
+import torch
+from torch.nn import functional as F
+from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
+from .serialization import file_sha256
+
+EPISODE_FIELDS = ('n', 'row', 'values', 'similarity', 'roots', 'text', 'regulatory',
+                  'gene_count', 'region_count', 'node_table', 'first_table', 'root_table',
+                  'edge_tables', 'active_relations')
+
+class PreparedRegulatoryEpisodes(ResidentRegulatoryEpisodes):
+    """Resident execution from a declared tensor schema, without historical objects."""
+    def __init__(self, tensors):
+        if set(tensors) != set(EPISODE_FIELDS):
+            raise ValueError('Prepared episode schema differs')
+        for name in EPISODE_FIELDS:
+            setattr(self, name, tensors[name])
+        if self.row.ndim != 1 or self.gene_count != len(self.row):
+            raise ValueError('Invalid prepared gene axis')
+        if self.n != len(self.roots['fit']) or self.values.shape != (self.n, 64):
+            raise ValueError('Invalid FIT response observations')
+        self.ordinary_top = self.similarity.topk(17, dim=-1)
+        self.cache = {}
+        self.fixed_descriptors = {}
+
+    def hide(self, idx, generator):
+        hidden = torch.zeros(self.n, dtype=torch.bool, device=idx.device)
+        hidden[idx] = True
+        count = max(len(idx), math.ceil(.2 * self.n))
+        pool = torch.where(~hidden)[0]
+        order = torch.randperm(len(pool), generator=generator, device=idx.device)
+        hidden[pool[order[:count-len(idx)]]] = True
+        return hidden
+
+@dataclass
+class ResponseEnvironment:
+    context: dict
+    fit: dict
+    episodes: PreparedRegulatoryEpisodes
+    keys: torch.Tensor
+    shifts: dict
+    targets: dict
+    offsets: dict
+    mechanism_graph: dict
+
+@dataclass
+class PreparedResponseData:
+    response_deltas: torch.Tensor
+    fit_truth: torch.Tensor
+    identity: torch.Tensor
+    split_rows: dict
+    perturbations: dict
+    gene_ids: list
+    episodes: PreparedRegulatoryEpisodes
+    templates: dict
+    mechanism_graph: dict
+    normalized_responses: torch.Tensor
+    gene_mse_scale: torch.Tensor
+    interaction_scalar: float
+    offsets: dict
+    tune_truth: torch.Tensor | None = None
+
+    @classmethod
+    def from_payload(cls, payload):
+        if payload.get('schema_version') != 2:
+            raise ValueError('Expected tensor-only prepared input schema 2')
+        args = dict(payload['data'])
+        args['episodes'] = PreparedRegulatoryEpisodes(args['episodes'])
+        args['mechanism_graph'] = {
+            k: v.cpu().numpy() if torch.is_tensor(v) else np.asarray(v)
+            for k, v in args['mechanism_graph'].items()}
+        data = cls(**args)
+        if data.response_deltas.shape != data.fit_truth.shape:
+            raise ValueError('FIT response and truth axes differ')
+        if data.response_deltas.shape[1] != len(data.gene_ids):
+            raise ValueError('Output gene axis differs')
+        return data
+
+    def fit_view(self, state):
+        device = self.response_deltas.device
+        rows = self.split_rows['fit'].to(device)
+        identity = torch.cat((state['family'][rows], self.identity[rows, 64:], state['control']['fit']), 1)
+        return dict(memory=state['memory'], decoder=state['basis'], matched=self.response_deltas,
+                    mean=state['memory_mean'], std=state['memory_std'], shift=state['shift']['fit'],
+                    reliability=state['reliability'], reliability_raw=state['reliability_raw'],
+                    global_truth=self.fit_truth, identity=identity)
+
+    @torch.no_grad()
+    def install_graph(self, state):
+        ep = self.episodes
+        family = state['family'].new_zeros(ep.gene_count, 64)
+        for split in self.perturbations:
+            family[ep.roots[split]] = state['family'][self.split_rows[split]]
+        support = family[ep.roots['fit']]
+        normalized = F.normalize((family-support.mean(0))/support.std(0,unbiased=False).clamp_min(1e-6),dim=1)
+        ep.similarity = normalized @ normalized[ep.roots['fit']].T
+        ep.ordinary_top = ep.similarity.topk(17, dim=-1)
+        ep.values = state['graph_values']
+        ep.cache.clear()
+        descriptors = {}
+        for split, template in self.templates.items():
+            packs = []
+            for block, old in enumerate(template['packs']):
+                roots = template['roots'][block*template['pack_chunk']:(block+1)*template['pack_chunk']]
+                pack = dict(old)
+                nodes = pack['nodes']; gp = torch.nonzero(nodes < ep.gene_count).flatten(); gn = nodes[gp]
+                qr = ep.row[roots][pack['owner'][gp]]; top = ep.ordinary_top
+                candidates, scores = top.indices[gn], top.values[gn]
+                valid = (candidates != qr[:, None]) | (qr[:, None] < 0)
+                position = torch.arange(17,device=nodes.device).expand_as(candidates)
+                select = position.masked_fill(~valid,18).topk(16,largest=False,sorted=True).indices
+                donors, logits = candidates.gather(1,select), scores.gather(1,select)
+                if bool(((donors == qr[:,None]) & (qr[:,None] >= 0)).any()):
+                    raise ValueError('Query response entered graph observations')
+                proxy = ((logits/.18).softmax(-1)[...,None] * ep.values[donors]).sum(1)
+                row = ep.row[gn]; observed = (row >= 0) & (row != qr)
+                seed = ep.values.new_zeros(len(nodes),64)
+                seed[gp] = torch.where(observed[:,None],ep.values[row.clamp_min(0)],proxy)
+                pack['seed'] = seed; pack['text'] = torch.zeros_like(seed)
+                pack['text'][gp] = ep.text[gn] * (~observed)[:,None]
+                packs.append(pack)
+            descriptors[split] = dict(template, packs=packs)
+        ep.fixed_descriptors = descriptors
+        return descriptors
+
+    def environment(self, state):
+        features = {s: torch.cat((state['family'][self.split_rows[s]],
+                                  self.identity[self.split_rows[s],64:]),1) for s in self.perturbations}
+        context = dict(memory=state['memory'], decoder=state['basis'], student_features=features,
+                       graph=self.install_graph(state), perts=self.perturbations)
+        targets = {'fit': self.fit_truth}
+        if self.tune_truth is not None:
+            targets['tune'] = self.tune_truth
+        return ResponseEnvironment(context,self.fit_view(state),self.episodes,state['keys'],
+                                   state['shift'],targets,self.offsets,self.mechanism_graph)
+
+
+def read_manifest(path):
+    manifest = json.loads(Path(path).read_text())
+    if manifest.get('schema_version') != 2:
+        raise ValueError('Migrate the prepared inputs to schema 2 first')
+    return manifest
+
+
+def load_tensor_input(name, path, manifest, *, device='cuda'):
+    if file_sha256(path) != manifest['files'][name]['sha256']:
+        raise ValueError(f'Prepared input hash mismatch: {name}')
+    return torch.load(path, map_location=device, weights_only=True)
+
+
+def load_response_data(path, manifest, *, device='cuda'):
+    return PreparedResponseData.from_payload(load_tensor_input('response_data',path,manifest,device=device))
