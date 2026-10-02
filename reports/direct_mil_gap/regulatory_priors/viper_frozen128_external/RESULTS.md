@@ -1,3 +1,5 @@
+> Historical execution evidence. The stage and metric implementation described here is superseded by [the shared-program integration](../viper_shared_program/PROTOCOL.md). The receipts below remain unchanged evidence for the earlier source revision.
+
 # VIPER frozen 128/32: verified from prepared external inputs
 
 VIPER returned **verified** after fresh candidate training and an independent same-seed confirmation. Both reproduced the canonical HOLD score exactly.

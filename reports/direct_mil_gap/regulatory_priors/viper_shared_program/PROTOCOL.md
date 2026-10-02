@@ -39,3 +39,5 @@ PYTHONPATH=/home/machina/rico-controlstate-stopping-experiment/direct_mil_identi
 ```
 
 VIPER runs a fresh candidate and independently repeats its pinned plan with stage reuse disabled. The accepted model and predictions must reproduce exactly. HOLD has been used during development; the independent confirmation establishes execution reproducibility, not a new untouched test population.
+
+The offline `tools/verify_shared_program_refactor.py` checks the accepted checkpoint against the preceding trusted checkpoint after verifying its pinned hash. It checks final model tensors, basis-dependent tensors, all teacher/predictor loss records, donor-withholding streams, and prediction arrays. This verifier is not imported by the stages.

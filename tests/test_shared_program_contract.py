@@ -65,3 +65,21 @@ def test_training_objective_aggregates_actual_weighted_components():
     assert shared_program_objective(SimpleNamespace(),terms)==sum(terms.values())
     with pytest.raises(ValueError):
         shared_program_objective(SimpleNamespace(),{'pearson_delta':.6})
+
+
+def test_fit_loss_targets_are_not_replaced_by_reference_targets():
+    from rico.domain.shared_program.inputs import PreparedResponseData
+    loss=torch.tensor([[.1,.2]],dtype=torch.float32)
+    reference=loss.double()+1e-8
+    data=PreparedResponseData(response_deltas=loss,fit_truth=reference,fit_loss_targets=loss,
+        identity=torch.zeros(1,176),split_rows={'fit':torch.tensor([0])},perturbations={'fit':['A']},
+        gene_ids=['G1','G2'],episodes=None,templates={},mechanism_graph={},normalized_responses=loss,
+        gene_mse_scale=torch.tensor(1.),interaction_scalar=4.,offsets={'fit':0})
+    state=dict(memory=loss,basis=torch.eye(2),memory_mean=loss,memory_std=torch.ones_like(loss),
+        shift={'fit':loss},reliability=torch.ones(1),reliability_raw=torch.ones(1),
+        family=torch.zeros(1,64),control={'fit':torch.zeros(1,64)})
+    fit=data.fit_view(state)
+    assert fit['global_truth'] is loss
+    assert data.fit_truth is reference
+    assert fit['global_truth'].dtype==torch.float32 and data.fit_truth.dtype==torch.float64
+    assert not torch.equal(fit['global_truth'].double(),data.fit_truth)

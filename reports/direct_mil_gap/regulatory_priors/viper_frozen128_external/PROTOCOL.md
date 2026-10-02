@@ -1,3 +1,5 @@
+> Historical execution evidence. The stage and metric implementation described here is superseded by [the shared-program integration](../viper_shared_program/PROTOCOL.md). The receipts below remain unchanged evidence for the earlier source revision.
+
 # VIPER frozen 128/32: prepared external-input protocol
 
 This first pass declares prepared representations and data as external VIPER inputs. It preserves the fixed FIT-derived 128-dimensional response basis, learned rank-32 activity composition, full existing predictor objective, fresh 25-epoch teacher, and eight alternating predictor/teacher passes. Seed 123460 is fixed; the highest TUNE score selects the accepted checkpoint. The prior five-seed HOLD mean, 0.6208171248624657, remains separate evidence of seed robustness.

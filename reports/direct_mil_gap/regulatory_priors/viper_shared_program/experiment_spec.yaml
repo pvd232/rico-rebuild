@@ -1,0 +1,54 @@
+schema_version: 2
+experiment_id: rico_shared_program_external_v3
+factors: []
+variant_ids:
+- response128_program32
+replicates:
+- replicate_id: seed_123460
+  seed: 123460
+metrics:
+- schema_version: 1
+  metric_id: pearson_delta
+  implementation:
+    path: src/rico/metrics/pearson_delta.py
+    symbol: pearson_delta
+    sha256: 6643607ca25292aa3900df90364e57c41f2874e7e473774a81a27610345d546d
+    bytes: 787
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies:
+  - source: artifact
+    name: predictions
+    data_role: benchmark
+  comparator:
+    mode: exact
+    tolerance: 0.0
+- schema_version: 1
+  metric_id: shared_program_objective
+  implementation:
+    path: src/rico/metrics/shared_program_objective.py
+    symbol: shared_program_objective
+    sha256: e8c00305730587aa6bb4d1d5d69d93a0e4ae2ea865e7b8d53e5fc46dc172afe6
+    bytes: 653
+  config_type:
+    owner: viper
+    path: config.py
+    symbol: MetricConfig
+    sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+    bytes: 3614
+    definition_sha256: 17b03f0f4b2a2a932ca451e937c04a6c874c5ffa22f2b4f283abacec1d73b268
+    schema_sha256: 9dab5822299e0b90a3bfaba63236a11a0c26c24b56662ca58703d9854d3b610b
+  config:
+    schema_version: 2
+  mode: stateless
+  dependencies: []
+  comparator: null

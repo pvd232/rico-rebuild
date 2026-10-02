@@ -1,0 +1,32 @@
+schema_version: 1
+benchmark_id: rico_shared_program_external_v3
+eval_id: response_hold
+test:
+  sha256: fde682c8a00c57529e124c5c517084c5998669b6480d64845ad94be5133aab6e
+  bytes: 556
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 87b590378d41bbbac89f882e7065b31b3774d1d1ab9d9317ccbe8954e68ba91d
+    path: .viper/pointers/66d8766f60f41ec319d8bdd32f217c03eab43611501a6c79a5ece70755add226/publish_evaluation_data/split.pointer.yaml
+  kind: artifact_pointer
+splits:
+  scoring_truth:
+    sha256: 3f7595625f35287cc7c57024625b3b1f6d19e7adf7da40c5c1e15bc47b1344d4
+    bytes: 556
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: f98e5d8a787f4b4a810e266d7d85f8764bc210a5d01bfa45d7f71bf5484c9fed
+      path: .viper/pointers/66d8766f60f41ec319d8bdd32f217c03eab43611501a6c79a5ece70755add226/publish_evaluation_data/truth.pointer.yaml
+    kind: artifact_pointer
+metric_ids:
+- pearson_delta
+criteria: []
+execution_count: 2
