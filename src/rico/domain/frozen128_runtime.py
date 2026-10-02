@@ -140,7 +140,7 @@ def train_recipe(inputs, outputs, *, seed=123460, record=None):
         optimizer_state=cpu_tree(dict(predictor=optimizer.state_dict(),
             gain=gain_optimizer.state_dict(), teacher=teacher_opt.state_dict(),
             model=model.state_dict(), teacher_model=teacher.state_dict())),
-        main_process_rng=capture_main_process_rng({}, capture_legacy_global=False),
+        main_process_rng=capture_main_process_rng({}, capture_legacy_global=True),
         dataloader=DataLoaderResumeState(configuration=DataLoaderConfiguration(workers=0),
             state_dict=dict(completed_epoch=8, next_epoch=9,
                 pool_seen=torch.as_tensor(pool.seen).clone(), seed=seed,
