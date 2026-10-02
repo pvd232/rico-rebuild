@@ -1,0 +1,14 @@
+{
+  "K": 128,
+  "activity_rank": 32,
+  "basis": "fixed FIT-derived initial orthonormal response basis",
+  "seeds": [123460, 123461, 123462, 123463, 123464],
+  "passes": 8,
+  "selection": "Highest TUNE mean Pearson within eight passes, separately for every seed",
+  "canonical_seed": 123460,
+  "canonical_probe_method": "7c7f737475d7896449d2a7debb3e1515966425e951132a66c4905b80770259d9",
+  "replication": "Fresh teacher initialization and 25 teacher epochs, then fresh predictor and eight alternating predictor/teacher passes for each new seed. Basis and deterministic FIT-derived preprocessing are shared. Original fixed dropout seed schedule is retained; model/teacher initialization, batches and hiding depend on seed.",
+  "HOLD": "Previously used development set; all new predictions sealed before scoring. Report every seed and arithmetic mean, sample SD, min/max; no ensemble or best-seed selection.",
+  "new_predictor_passes": 32,
+  "shutdown": "Power off the GPU VM after result and prediction artifact uploads."
+}
