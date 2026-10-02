@@ -26,7 +26,11 @@ from rico.metrics.shared_program_objective import shared_program_objective
 from rico.artifact_loaders.resume_state import load as load_resume
 
 
-def execute(root: Path, input_dir: str, experiment_id: str):
+def execute(root: Path, input_dir: str, experiment_id: str, *, propagation_depth=0, confirm=True, train_config=None):
+    if propagation_depth not in (0, 12):
+        raise ValueError("Supported process propagation depths are 0 and 12")
+    train_config = train_config or SharedProgramTrainConfig(propagation_depth=propagation_depth)
+    propagation_depth = train_config.propagation_depth
     root = root.resolve()
     source = read_source(root)
     environment = LocalEnvSpec(compute=CUDAComputeSpec(model='NVIDIA L4', count=1),
@@ -39,7 +43,7 @@ def execute(root: Path, input_dir: str, experiment_id: str):
         file_access='declared')
     published = execution.run(plan(experiment=experiment(experiment_id=experiment_id+'_truth',
         variants=(variant('canonical', stages=(publish,), estimator=publish.outputs['truth']),),
-        replicates=(replicate(seed=123460),)), source=source, env=environment), repository_root=root)
+        replicates=(replicate(seed=train_config.seed),)), source=source, env=environment), repository_root=root)
     assert published.status == 'succeeded', published.status
     truth_ref = StageArtifactRef(stage_id='publish_evaluation_data', artifact_name='truth')
     test = run_artifact(published.reference, StageArtifactRef(stage_id='publish_evaluation_data', artifact_name='split'), path=f'{input_dir}/benchmark_test.npz', data_role='benchmark')
@@ -49,7 +53,7 @@ def execute(root: Path, input_dir: str, experiment_id: str):
         ('cell_pool','cell_pool.pt','training'), ('manifest','manifest.json','training'),
         ('tune_truth','tune_truth.npz','validation'))}
     loss = measure(shared_program_objective)
-    training = stage(train_shared_program, stage_id='train_shared_program', config=SharedProgramTrainConfig(),
+    training = stage(train_shared_program, stage_id='train_shared_program', config=train_config,
         inputs=inputs, outputs=TrainOutputs(
             model=output(path='training/model.pt', loader=load_file, data_role='validation'),
             resume_state=output(path='training/resume.pt', loader=load_resume, data_role='validation'),
@@ -64,27 +68,37 @@ def execute(root: Path, input_dir: str, experiment_id: str):
             path='evaluation/predictions.npz', loader=load_file, data_role='benchmark')),
         metrics=(metric,), objective=max(metric), file_access='declared', reuse='never')
     study = experiment(experiment_id=experiment_id,
-        variants=(variant('response128_program32', stages=(training,evaluation), estimator=training.outputs['model']),),
-        replicates=(replicate(seed=123460),))
+        variants=(variant(experiment_id, stages=(training,evaluation), estimator=training.outputs['model']),),
+        replicates=(replicate(seed=train_config.seed),))
     specification = benchmark(benchmark_id=experiment_id, eval_id='response_hold', test=test,
         splits={'scoring_truth':truth}, metrics=(metric,))
     candidate = execution.run(plan(experiment=study, source=source, env=environment,
         benchmark=specification), repository_root=root)
     assert candidate.status == 'succeeded', candidate.status
-    confirmation = execution.benchmark(root, candidate.path, root/'benchmarks'/f'{experiment_id}.spec.yaml')
-    result = dict(candidate=str(candidate.path.relative_to(root)), confirmation=str(confirmation.path.relative_to(root)),
-        status=confirmation.status, scope='Fresh training from prepared external inputs; same-seed confirmation.',
-        seed=123460, historical_five_seed_HOLD_mean=0.6208171248624657)
-    (root/'viper_shared_program_result.json').write_text(json.dumps(result,indent=2)+'\n')
+    confirmation = (execution.benchmark(root, candidate.path, root/'benchmarks'/f'{experiment_id}.spec.yaml')
+                    if confirm else None)
+    result = dict(candidate=str(candidate.path.relative_to(root)),
+        confirmation=str(confirmation.path.relative_to(root)) if confirmation is not None else None,
+        status=confirmation.status if confirmation is not None else candidate.status,
+        independently_verified=confirmation is not None and confirmation.status == 'verified',
+        scope='Fresh training from prepared external inputs.', propagation_depth=propagation_depth,
+        seed=train_config.seed, historical_five_seed_HOLD_mean=0.6208171248624657)
+    (root/f'{experiment_id}_result.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2), flush=True)
-    if confirmation.status != 'verified':
+    if confirmation is not None and confirmation.status != 'verified':
         raise RuntimeError('VIPER benchmark parity failed; retain evidence for diagnosis')
+    return result
 
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path.cwd())
     p.add_argument('--input-dir',default='inputs/shared_program_external')
     p.add_argument('--experiment-id',default='rico_shared_program_external_v1')
-    a=p.parse_args();execute(a.root,a.input_dir,a.experiment_id)
+    p.add_argument('--propagation-depth',type=int,choices=(0,12),default=0)
+    p.add_argument('--config',type=Path,help='JSON SharedProgramTrainConfig for one declared ablation')
+    p.add_argument('--candidate-only',action='store_true',help='Run one VIPER candidate without independent confirmation')
+    a=p.parse_args();execute(a.root,a.input_dir,a.experiment_id,
+                            propagation_depth=a.propagation_depth,confirm=not a.candidate_only,
+                            train_config=SharedProgramTrainConfig(**json.loads(a.config.read_text())) if a.config else None)
 
 if __name__=='__main__':main()
