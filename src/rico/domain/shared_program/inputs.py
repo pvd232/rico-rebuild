@@ -9,6 +9,7 @@ import torch
 from torch.nn import functional as F
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 from .serialization import file_sha256
+from .biological import proxy_pack
 
 EPISODE_FIELDS = ('n', 'row', 'values', 'similarity', 'roots', 'text', 'regulatory',
                   'gene_count', 'region_count', 'node_table', 'first_table', 'root_table',
@@ -28,6 +29,13 @@ class PreparedRegulatoryEpisodes(ResidentRegulatoryEpisodes):
         self.ordinary_top = self.similarity.topk(17, dim=-1)
         self.cache = {}
         self.fixed_descriptors = {}
+
+    def prepare(self, roots, hidden=None, values=None):
+        pack = super().prepare(roots,hidden,values)
+        if getattr(self,'biological_active',False):
+            if values is not None:raise ValueError('Biological proxies use declared graph observations')
+            pack=proxy_pack(self,pack,roots,hidden)
+        return pack
 
     def hide(self, idx, generator):
         hidden = torch.zeros(self.n, dtype=torch.bool, device=idx.device)
@@ -86,7 +94,8 @@ class PreparedResponseData:
     def fit_view(self, state):
         device = self.response_deltas.device
         rows = self.split_rows['fit'].to(device)
-        identity = torch.cat((state['family'][rows], self.identity[rows, 64:], state['control']['fit']), 1)
+        family = (self.identity.new_zeros(len(rows),64) if 'biological_inputs' in state else state['family'][rows])
+        identity = torch.cat((family, self.identity[rows, 64:], state['control']['fit']), 1)
         return dict(memory=state['memory'], decoder=state['basis'], matched=self.response_deltas,
                     mean=state['memory_mean'], std=state['memory_std'], shift=state['shift']['fit'],
                     reliability=state['reliability'], reliability_raw=state['reliability_raw'],
@@ -131,10 +140,23 @@ class PreparedResponseData:
         return descriptors
 
     def environment(self, state):
-        features = {s: torch.cat((state['family'][self.split_rows[s]],
+        biological = state.get('biological_inputs')
+        family = self.identity.new_zeros(len(self.identity),64) if biological is not None else state['family']
+        features = {s: torch.cat((family[self.split_rows[s]],
                                   self.identity[self.split_rows[s],64:]),1) for s in self.perturbations}
+        if biological is None:
+            graph=self.install_graph(state)
+        else:
+            # Only graph topology and independent GenePT text remain prepared.
+            # Numerical seeds are reconstructed from live membership encodings.
+            ep=self.episodes;ep.values=state['graph_values']
+            ep.similarity=ep.values.new_zeros(ep.gene_count,ep.n)
+            ep.ordinary_top=ep.similarity.topk(17,dim=-1);ep.cache.clear()
+            graph={s:dict(t,packs=[{k:v for k,v in p.items() if k not in ('seed','text')}
+                                  for p in t['packs']]) for s,t in self.templates.items()}
         context = dict(memory=state['memory'], decoder=state['basis'], student_features=features,
-                       graph=self.install_graph(state), perts=self.perturbations)
+                       graph=graph, perts=self.perturbations)
+        if biological is not None:context['biological_inputs']=biological
         targets = {'fit': self.fit_truth}
         if self.tune_truth is not None:
             targets['tune'] = self.tune_truth

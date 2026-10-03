@@ -19,14 +19,15 @@ def write(path,value):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--controller-pid',type=int,required=True)
-    p.add_argument('--name',default='rico_clean_suite_20261003');p.add_argument('--shutdown',action='store_true');a=p.parse_args();root=a.root
+    p.add_argument('--name',default='rico_clean_suite_20261003');p.add_argument('--study',choices=['architecture','family'],default='architecture');p.add_argument('--shutdown',action='store_true');a=p.parse_args();root=a.root
+    family=a.study=='family'
     report=root/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup'/a.name
     while True:
         try:os.kill(a.controller_pid,0)
         except ProcessLookupError:break
         time.sleep(30)
     status=json.loads((report/'status.json').read_text())
-    if status['status']!='architecture_factorial_complete':
+    if status['status']!=('family_candidates_complete' if family else 'architecture_factorial_complete'):
         write(report/'postflight_status.json',dict(status='waiting_for_controller_repair',controller_status=status));return
     import torch
     torch.set_num_threads(1);torch.set_num_interop_threads(1)
@@ -39,7 +40,7 @@ def main():
         write(report/'postflight_cloud_refs.json',{k:v.model_dump(mode='json') for k,v in refs.items()})
     try:
         confirmations={}
-        for arm in ('S7_clean','S7_combined'):
+        for arm in (('F64_prepared','F64_biological') if family else ('S7_clean','S7_combined')):
             info=json.loads((report/arm/'result.json').read_text());experiment=a.name+'_'+arm.lower()
             write(report/'postflight_status.json',dict(status='independent_confirmation',arm=arm))
             result=execution.benchmark(root,root/info['candidate'],root/'benchmarks'/(experiment+'.spec.yaml'))
@@ -65,25 +66,26 @@ def main():
                 hold.append(dict(arm=arm['label'],pearson_delta=float(rows.mean()),prediction_ref=ref.model_dump(mode='json')))
         write(report/'hold_descriptive.json',hold)
         by_label={r['arm']:r for r in hold}
-        lines=['# Clean architecture suite — measured results','',
+        lines=['# '+('Family64 replacement' if family else 'Clean architecture suite')+' — measured results','',
                'All architecture choices used TUNE only. HOLD below is descriptive development evidence.',
                'The final selected-package and clean-baseline runs passed independent VIPER confirmation.',
-               'Family64 replacement is still a separate pending study; this report covers steps 2–7 and the contribution factorial.','',
+               ('Family64 paths were replaced in the biological candidate; remaining prepared dependencies are documented in FAMILY_METHODS.md.' if family else 'Family64 replacement is still a separate pending study; this report covers steps 2–7 and the contribution factorial.'),'',
                '| Arm | TUNE PD | HOLD PD | Selected pass | Completed passes | Termination |',
                '|---|---:|---:|---:|---:|---|']
         for arm in arms:
             lines.append(f"| {arm['label']} | {arm['tune']:.9f} | {by_label[arm['label']]['pearson_delta']:.9f} | {arm['selected_epoch']} | {arm['completed_passes']} | {arm['termination']} |")
-        frozen=json.loads((report/'frozen_architecture.json').read_text())
+        frozen=json.loads((report/('architecture_source.json' if family else 'frozen_architecture.json')).read_text())
         lines+=['','Frozen architecture: `'+json.dumps(frozen['architecture'],sort_keys=True)+'`.','',
                 'Budgets ending at pass 32 are exhausted budgets; they are not evidence of convergence. Paired TUNE intervals and every selection decision are retained in decisions.json. Prepared response basis, Interaction112 and graph assets remain dependencies.']
         (report/'RESULTS.md').write_text('\n'.join(lines)+'\n')
-        write(report/'postflight_status.json',dict(status='architecture_verified',family64_replacement='pending',finished_at=time.time()))
+        write(report/'postflight_status.json',dict(status='family_verified' if family else 'architecture_verified',family64_replacement='verified_candidate_study' if family else 'pending',finished_at=time.time()))
         publish()
-        tracked=['RESULTS.md','all_arms.json','decisions.json','frozen_architecture.json','hold_descriptive.json','confirmations.json','postflight_cloud_refs.json']
+        tracked=['RESULTS.md','all_arms.json','decisions.json','hold_descriptive.json','confirmations.json','postflight_cloud_refs.json']
+        tracked+=['architecture_source.json','family_decision.json'] if family else ['frozen_architecture.json']
         paths=[str((report/name).relative_to(root)) for name in tracked]
         subprocess.run(['git','add','--',*paths],cwd=root,check=True)
-        subprocess.run(['git','commit','-m','Record ordered architecture results and independent VIPER confirmation'],cwd=root,check=True)
-        subprocess.run(['git','push','origin','HEAD:feat/clean-architecture-suite-20261003'],cwd=root,check=True)
+        subprocess.run(['git','commit','-m','Record '+a.study+' results and independent VIPER confirmation'],cwd=root,check=True)
+        subprocess.run(['git','push','origin','HEAD:'+('feat/family-memberships-20261003' if family else 'feat/clean-architecture-suite-20261003')],cwd=root,check=True)
         if a.shutdown:
             owners=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader'],text=True).splitlines()
             if all(not pid.strip() or pid.strip()==str(os.getpid()) for pid in owners):
