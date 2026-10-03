@@ -15,6 +15,7 @@ def main():
     suite=Suite(a.root,a.name)
     gate=json.loads((a.root/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup/biological_cuda_20261003.json').read_text())
     if not gate['passed'] or gate['source']!=suite.source:raise RuntimeError('CUDA gate does not cover this source')
+    if gate['architecture']!=frozen['architecture']:raise RuntimeError('CUDA gate does not cover the selected architecture')
     write(suite.report/'architecture_source.json',frozen)
     arch=frozen['architecture']
     try:

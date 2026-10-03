@@ -17,7 +17,11 @@ from viper.metrics import MetricContext
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,default=Path.cwd());args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,default=Path.cwd())
+    parser.add_argument('--architecture-json',type=Path);args=parser.parse_args()
+    selected=json.loads(args.architecture_json.read_text())['architecture'] if args.architecture_json else {}
+    depth=selected.get('propagation_depth',0)
+    settings={k:v for k,v in selected.items() if k not in ('propagation_depth','identity_encoder')}
     root=args.root;folder=root/'inputs/shared_program_external';tick=time.monotonic()
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     manifest=read_manifest(folder/'manifest.json')
@@ -41,8 +45,8 @@ def main():
         sum(parts.values()).backward()
         assert all(teacher.biological.messages[k].weight.grad.abs().sum()>0 for k in ('gene_family','go','corum'))
         del teacher,fit,parts,bags,mask;gc.collect();torch.cuda.empty_cache()
-        env=data.environment(state);architecture=Architecture(identity_encoder=mode)
-        model,meta=construct_model(data,env,123464,architecture=architecture)
+        env=data.environment(state);architecture=Architecture(**settings,identity_encoder=mode)
+        model,meta=construct_model(data,env,123464,propagation_depth=depth,architecture=architecture)
         optimizer,gain=optimizers(model);origin=tensor_sha256(model.shared_decoder.basis)
         model.train();rows=torch.arange(128,device='cuda')
         hidden=env.episodes.hide(rows,torch.Generator(device='cuda').manual_seed(18))
@@ -58,7 +62,7 @@ def main():
         assert tensor_sha256(model.shared_decoder.basis)==origin
         del batch,loss,current;gc.collect();torch.cuda.empty_cache()
         prediction=predict_split(model,env,'tune')
-        restored,_=construct_model(data,env,123464,architecture=architecture)
+        restored,_=construct_model(data,env,123464,propagation_depth=depth,architecture=architecture)
         restored.load_state_dict(model.state_dict(),strict=True)
         replay=predict_split(restored,env,'tune')
         assert torch.equal(prediction,replay)
@@ -79,7 +83,7 @@ def main():
     out=root/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup/biological_cuda_20261003.json'
     out.parent.mkdir(parents=True,exist_ok=True)
     report=dict(passed=True,source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),
-        seconds=time.monotonic()-tick,arms=results,performance_claim=False)
+        seconds=time.monotonic()-tick,arms=results,architecture=selected,performance_claim=False)
     out.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report),flush=True)
 
 if __name__=='__main__':main()
