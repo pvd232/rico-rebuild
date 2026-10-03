@@ -22,7 +22,7 @@ Old main and control Family64 coordinates, projection targets/frames, fitted con
 
 ## Matched comparison and decision
 
-After step 7 freezes the architecture and step 8 completes its factorial and independent confirmations, train the prepared-Family64 baseline, biological replacement and a shuffled-membership control freshly with seed 123464. Predictor budget is 32 passes, minimum 16. Plateau patience is 32; only the registered four consecutive matched-budget deficits of at least 0.003 PD plus stalled improvement permit earlier negative termination. Learning-rate decay remains tied to 32 passes. Budget exhaustion is not convergence.
+After step 7 freezes the architecture and step 8 completes its factorial and independent confirmations, train the prepared-Family64 baseline, biological replacement and a shuffled-membership control freshly with seed 123464. Predictor budget is 32 passes, minimum 16. Following the user-requested amendment at 17:06 Eastern, plateau patience is eight with a minimum meaningful TUNE PD gain of 0.0001 and a minimum of 16 passes. The registered four consecutive matched-budget deficits of at least 0.003 PD plus stalled improvement remain a separate negative termination rule. Learning-rate decay remains tied to 32 passes. Budget exhaustion is not convergence.
 
 The shuffled control jointly permutes complete membership profiles across genes using seed 672031. It preserves type vocabularies, incidence column counts and cross-type profiles, but not each gene's annotation degree. This tests annotation-to-gene alignment; it is not a degree-matched biological-specificity test. All three encoder instances use the same permutation.
 
