@@ -17,6 +17,30 @@ def write(path,value):
     temp=path.with_suffix(path.suffix+'.tmp');temp.write_text(json.dumps(value,indent=2)+'\n');os.replace(temp,path)
 
 
+def factorial(report, split):
+    """Paired contrasts over the four cells; no HOLD-driven selection."""
+    arrays={};reference=None
+    for name in ('full','no_graph','no_process','neither'):
+        with np.load(report/('S8_'+name)/(split+'_predictions.npz'),allow_pickle=False) as z:
+            axis={k:z[k].copy() for k in ('perts','genes','target')}
+            if reference is None:reference=axis
+            else:
+                for key in axis:np.testing.assert_array_equal(axis[key],reference[key])
+            x=np.asarray(z['prediction'],np.float64);y=np.asarray(z['target'],np.float64)
+            x=x-x.mean(1,keepdims=True);y=y-y.mean(1,keepdims=True)
+            arrays[name]=(x*y).sum(1)/np.maximum(np.linalg.norm(x,axis=1)*np.linalg.norm(y,axis=1),1e-8)
+    f,g,p,n=(arrays[k] for k in ('full','no_graph','no_process','neither'))
+    contrasts=dict(graph_main_effect=.5*((f-g)+(p-n)),process_main_effect=.5*((f-p)+(g-n)),
+                   interaction=f-g-p+n,graph_with_process=f-g,process_with_graph=f-p)
+    out={}
+    for name,values in contrasts.items():
+        rng=np.random.default_rng(20261003)
+        boot=np.concatenate([values[rng.integers(len(values),size=(200,len(values)))].mean(1) for _ in range(50)])
+        out[name]=dict(mean=float(values.mean()),ci95=np.quantile(boot,[.025,.975]).tolist(),
+                       per_identity=dict(zip(map(str,reference['perts']),map(float,values))))
+    return dict(split=split,descriptive=True,selection_used=False,paired=True,resamples=10000,contrasts=out)
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--controller-pid',type=int,required=True)
     p.add_argument('--name',default='rico_clean_suite_20261003');p.add_argument('--study',choices=['architecture','family'],default='architecture');p.add_argument('--shutdown',action='store_true');a=p.parse_args();root=a.root
@@ -66,6 +90,9 @@ def main():
                 if not torch.isfinite(rows).all():raise ValueError('Nonfinite HOLD metrics')
                 hold.append(dict(arm=arm['label'],pearson_delta=float(rows.mean()),prediction_ref=ref.model_dump(mode='json')))
         write(report/'hold_descriptive.json',hold)
+        if not family:
+            contrasts={split:factorial(report,split) for split in ('tune','hold')}
+            write(report/'factorial_contrasts.json',contrasts)
         by_label={r['arm']:r for r in hold}
         lines=['# '+('Family64 replacement' if family else 'Clean architecture suite')+' — measured results','',
                'All architecture choices used TUNE only. HOLD below is descriptive development evidence.',
@@ -78,11 +105,14 @@ def main():
         frozen=json.loads((report/('architecture_source.json' if family else 'frozen_architecture.json')).read_text())
         lines+=['','Frozen architecture: `'+json.dumps(frozen['architecture'],sort_keys=True)+'`.','',
                 'Budgets ending at pass 32 are exhausted budgets; they are not evidence of convergence. Paired TUNE intervals and every selection decision are retained in decisions.json. Prepared response basis, Interaction112 and graph assets remain dependencies.']
+        if not family:
+            lines+=['','The graph/process factorial reports paired main effects and interaction in factorial_contrasts.json. Positive interaction means the joint effect exceeds the sum of the two isolated effects on the PD scale. These contrasts are descriptive and do not change the frozen architecture.']
         (report/'RESULTS.md').write_text('\n'.join(lines)+'\n')
         write(report/'postflight_status.json',dict(status='family_verified' if family else 'architecture_verified',family64_replacement='verified_candidate_study' if family else 'pending',finished_at=time.time()))
         publish()
         tracked=['RESULTS.md','all_arms.json','decisions.json','hold_descriptive.json','confirmations.json','postflight_cloud_refs.json']
         tracked+=['architecture_source.json','family_decision.json'] if family else ['frozen_architecture.json']
+        if not family:tracked.append('factorial_contrasts.json')
         paths=[str((report/name).relative_to(root)) for name in tracked]
         subprocess.run(['git','add','--',*paths],cwd=root,check=True)
         changed=subprocess.run(['git','diff','--cached','--quiet'],cwd=root).returncode
