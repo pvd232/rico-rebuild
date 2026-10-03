@@ -5,7 +5,7 @@ observation begins. The production stage retains its independent import path.
 """
 from viper.stages import StageContext, train, eval
 from rico.domain.shared_program.experimental.terminal_reference import terminal_reference
-from .shared_program import (
+from rico.stages.shared_program import (
     SharedProgramTrainConfig, ResponseEvalConfig,
     train_shared_program, evaluate_response,
 )
