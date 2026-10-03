@@ -31,6 +31,12 @@ def execute(root: Path, input_dir: str, experiment_id: str, *, propagation_depth
         raise ValueError("Supported process propagation depths are 0 and 12")
     train_config = train_config or SharedProgramTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
+    train_implementation, eval_implementation = train_shared_program, evaluate_response
+    if train_config.initialization == 'terminal_reference':
+        from rico.stages.shared_program_terminal_reference import (
+            train_terminal_reference, evaluate_terminal_reference,
+        )
+        train_implementation, eval_implementation = train_terminal_reference, evaluate_terminal_reference
     root = root.resolve()
     source = read_source(root)
     environment = LocalEnvSpec(compute=CUDAComputeSpec(model='NVIDIA L4', count=1),
@@ -53,7 +59,7 @@ def execute(root: Path, input_dir: str, experiment_id: str, *, propagation_depth
         ('cell_pool','cell_pool.pt','training'), ('manifest','manifest.json','training'),
         ('tune_truth','tune_truth.npz','validation'))}
     loss = measure(shared_program_objective)
-    training = stage(train_shared_program, stage_id='train_shared_program', config=train_config,
+    training = stage(train_implementation, stage_id='train_shared_program', config=train_config,
         inputs=inputs, outputs=TrainOutputs(
             model=output(path='training/model.pt', loader=load_file, data_role='validation'),
             resume_state=output(path='training/resume.pt', loader=load_resume, data_role='validation'),
@@ -62,7 +68,7 @@ def execute(root: Path, input_dir: str, experiment_id: str, *, propagation_depth
             selection_predictions=output(path='training/tune_predictions.npz', loader=load_file, data_role='validation')),
         metrics=(loss,), objective=min(loss), file_access='declared', reuse='never')
     metric = measure(pearson_delta, dependencies=(MetricDependency(source='artifact', name='predictions', data_role='benchmark'),), comparator=FloatComparator(mode='exact'))
-    evaluation = stage(evaluate_response, stage_id='evaluate_response', eval_id='response_hold', config=ResponseEvalConfig(split='hold'),
+    evaluation = stage(eval_implementation, stage_id='evaluate_response', eval_id='response_hold', config=ResponseEvalConfig(split='hold'),
         inputs={**{k:inputs[k] for k in ('response_data','manifest')}, 'model':training.outputs['model'], 'test':test, 'scoring_truth':truth},
         split_inputs=('scoring_truth',), outputs=EvalOutputs(predictions=output(
             path='evaluation/predictions.npz', loader=load_file, data_role='benchmark')),
