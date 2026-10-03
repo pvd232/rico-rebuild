@@ -39,8 +39,9 @@ def main():
         for ref in refs.values():cloud.verify_file(ref)
         write(report/'postflight_cloud_refs.json',{k:v.model_dump(mode='json') for k,v in refs.items()})
     try:
-        confirmations={}
+        confirmations=json.loads((report/'confirmations.json').read_text()) if (report/'confirmations.json').exists() else {}
         for arm in (('F64_prepared','F64_biological') if family else ('S7_clean','S7_combined')):
+            if confirmations.get(arm,{}).get('status')=='verified':continue
             info=json.loads((report/arm/'result.json').read_text());experiment=a.name+'_'+arm.lower()
             write(report/'postflight_status.json',dict(status='independent_confirmation',arm=arm))
             result=execution.benchmark(root,root/info['candidate'],root/'benchmarks'/(experiment+'.spec.yaml'))
@@ -84,8 +85,12 @@ def main():
         tracked+=['architecture_source.json','family_decision.json'] if family else ['frozen_architecture.json']
         paths=[str((report/name).relative_to(root)) for name in tracked]
         subprocess.run(['git','add','--',*paths],cwd=root,check=True)
-        subprocess.run(['git','commit','-m','Record '+a.study+' results and independent VIPER confirmation'],cwd=root,check=True)
-        subprocess.run(['git','push','origin','HEAD:'+('feat/family-memberships-20261003' if family else 'feat/clean-architecture-suite-20261003')],cwd=root,check=True)
+        changed=subprocess.run(['git','diff','--cached','--quiet'],cwd=root).returncode
+        if changed:subprocess.run(['git','commit','-m','Record '+a.study+' results and independent VIPER confirmation'],cwd=root,check=True)
+        branch='feat/family-memberships-20261003' if family else 'feat/clean-architecture-suite-20261003'
+        subprocess.run(['git','fetch','origin',branch],cwd=root,check=True)
+        subprocess.run(['git','merge','--no-edit','origin/'+branch],cwd=root,check=True)
+        subprocess.run(['git','push','origin','HEAD:'+branch],cwd=root,check=True)
         if a.shutdown:
             owners=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader'],text=True).splitlines()
             if all(not pid.strip() or pid.strip()==str(os.getpid()) for pid in owners):
