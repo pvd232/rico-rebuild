@@ -101,7 +101,8 @@ class AsyncIncrementalPublication(IncrementalPublication):
   files={str(p.relative_to(self.root)):p for p in self.report.rglob('*') if p.is_file() and p.suffix in ('.json','.npz') and p.name not in ('cloud_receipts.json','incremental_cloud_receipts.json')}
   changed={k:p for k,p in files.items() if k not in prior or prior[k]['sha256']!=digest(p)}
   if not changed:return
-  staging=Path(tempfile.mkdtemp(prefix='rico-report-publication-'))
+  staging_root=self.root/'.viper/report-publication';staging_root.mkdir(parents=True,exist_ok=True)
+  staging=Path(tempfile.mkdtemp(prefix='snapshot-',dir=staging_root))
   frozen={}
   for k,p in changed.items():
    destination=staging/k;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,destination);frozen[k]=destination

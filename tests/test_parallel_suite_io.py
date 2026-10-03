@@ -50,9 +50,40 @@ def test_async_publication_freezes_bytes_and_flushes_latest(tmp_path):
  s=AsyncSuite(tmp_path);p=s.report/'a.json';p.write_text('{}')
  entered=threading.Event();release=threading.Event();original=s.cloud.resolved_files
  def delayed(dest,files):
+  assert all(p.is_relative_to(tmp_path) for p in files.values())
   entered.set();assert release.wait(5);return original(dest,files)
  s.cloud.resolved_files=delayed;s.publish();assert entered.wait(5)
  p.write_text('{"new":1}');s.publish();release.set();s.flush_publication()
  refs=json.loads((s.report/'incremental_cloud_receipts.json').read_text())
  assert refs[str(p.relative_to(tmp_path))]['sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
  assert len(s.cloud.uploads)==2
+
+@pytest.mark.parametrize('member', ['../escape.txt', 'unrelated.txt'])
+def test_import_rejects_unassigned_paths(tmp_path,monkeypatch,member):
+ import io,tarfile
+ import parallel_suite_io as mod
+ payload=io.BytesIO()
+ with tarfile.open(fileobj=payload,mode='w:gz') as t:
+  info=tarfile.TarInfo(member);info.size=1;t.addfile(info,io.BytesIO(b'x'))
+ class Fetch:
+  def fetch_to_path(self,ref,path):path.write_bytes(payload.getvalue())
+ monkeypatch.setattr(mod,'ResolvedFileRef',SimpleNamespace(model_validate=lambda x:x))
+ s=SimpleNamespace(source=SOURCE,root=tmp_path,report=tmp_path/REL,cloud=Fetch())
+ with pytest.raises(ValueError,match='Unexpected remote path'):import_arm(s,dict(source=SOURCE,label='S7_clean',bundle={}))
+ assert not (tmp_path.parent/'escape.txt').exists()
+
+def test_import_round_trip_preserves_receipt_and_rejects_conflict(tmp_path,monkeypatch):
+ import io,tarfile
+ import parallel_suite_io as mod
+ receipt=dict(label='S7_clean',source=SOURCE,config=dict(seed=123462))
+ member=str(REL/'S7_clean/result.json');raw=json.dumps(receipt).encode();payload=io.BytesIO()
+ with tarfile.open(fileobj=payload,mode='w:gz') as t:
+  info=tarfile.TarInfo(member);info.size=len(raw);t.addfile(info,io.BytesIO(raw))
+ class Fetch:
+  def fetch_to_path(self,ref,path):path.write_bytes(payload.getvalue())
+ monkeypatch.setattr(mod,'ResolvedFileRef',SimpleNamespace(model_validate=lambda x:x))
+ s=SimpleNamespace(source=SOURCE,root=tmp_path,report=tmp_path/REL,cloud=Fetch())
+ done=dict(source=SOURCE,label='S7_clean',bundle={},config=receipt['config'])
+ assert import_arm(s,done)==receipt
+ (tmp_path/member).write_text('{}')
+ with pytest.raises(ValueError,match='overwrite different evidence'):import_arm(s,done)
