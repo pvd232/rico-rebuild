@@ -6,7 +6,7 @@ from rico.domain.shared_program.stopping import stop_reason
 
 
 def recipe():
-    return SimpleNamespace(minimum_passes=16,plateau_patience=8,negative_margin=.003,reference_curve=())
+    return SimpleNamespace(minimum_passes=16,plateau_patience=3,negative_margin=.003,reference_curve=())
 
 
 def first_stop(curve):
@@ -18,9 +18,9 @@ def test_stationary_tune_stops_at_minimum_and_not_before():
     assert stop_reason([.66]*16,recipe())=='tune_plateau'
 
 
-def test_late_meaningful_gain_gets_eight_more_passes():
+def test_late_meaningful_gain_gets_three_more_passes():
     curve=[.66]*14+[.661]*18
-    assert first_stop(curve)==23
+    assert first_stop(curve)==18
 
 
 def test_continuing_meaningful_improvement_uses_full_budget():

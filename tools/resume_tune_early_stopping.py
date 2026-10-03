@@ -14,7 +14,7 @@ from viper.serialization import parse_yaml_bytes
 
 
 def audit(result):
-    config=dict(result['config'],plateau_patience=8)
+    config=dict(result['config'],plateau_patience=3)
     config.setdefault('reference_curve',())
     config.setdefault('negative_margin',.003)
     recipe=SimpleNamespace(**config);curve=result['curve']
@@ -35,7 +35,7 @@ class EarlyStoppingSuite(controller.Suite):
         receipt=self.report/label/'result.json'
         # Reuse historical receipts under their exact declared configuration;
         # never relabel a 32-pass run as early-stopped or relax source checks.
-        patience=8
+        patience=3
         if receipt.exists():
             old=json.loads(receipt.read_text());proof=audit(old)
             controller.write(self.report/label/'early_stopping_audit.json',proof)
@@ -103,8 +103,8 @@ def main():
         current=json.loads((suite.report/'status.json').read_text())
         current_children=Path('/proc',str(a.old_controller),'task',str(a.old_controller),'children').read_text().split()
         if current['arm']!=label or current_children!=children:raise RuntimeError('Publisher changed at handoff boundary')
-        amendment=dict(user_requested_at='2026-10-03T21:06:45Z',applied_at=time.time(),
-            maximum_passes=32,minimum_passes=16,plateau_patience=8,minimum_meaningful_PD_improvement=.0001,
+        amendment=dict(user_requested_at='2026-10-03T21:14:04Z',applied_at=time.time(),
+            maximum_passes=32,minimum_passes=16,plateau_patience=3,minimum_meaningful_PD_improvement=.0001,
             negative_rule='unchanged: four matched deficits >=0.003 plus stalled improvement',
             learning_rate_schedule='unchanged, tied to 32 passes',current_arm_finishes_declared_config=label,
             controller_source=str(Path(__file__).resolve()),
@@ -112,7 +112,7 @@ def main():
             training_source=suite.source,completed_arm_audits=proofs)
         controller.write(suite.report/'early_stopping_amendment.json',amendment)
         controller.write(suite.report/'status.json',dict(status='early_stopping_handoff',arm=label,pid=os.getpid(),
-            source=suite.source,started_at=status['started_at'],budget=32,minimum_passes=16,plateau_patience=8))
+            source=suite.source,started_at=status['started_at'],budget=32,minimum_passes=16,plateau_patience=3))
         print('WAITING_FOR_CURRENT_FIT',label,children,flush=True)
         deadline=time.monotonic()+3600
         while any(alive(pid) for pid in children):
@@ -122,7 +122,7 @@ def main():
         adopt_finished_arm(suite,label)
         proof=audit(json.loads((suite.report/label/'result.json').read_text()))
         if not proof['selected_checkpoint_unchanged']:raise RuntimeError('Current selected checkpoint requires recovery under early stopping')
-        controller.BASE['plateau_patience']=8
+        controller.BASE['plateau_patience']=3
         print('RESUMING_WITH_TUNE_EARLY_STOPPING',flush=True)
         suite.run()
     except BaseException:

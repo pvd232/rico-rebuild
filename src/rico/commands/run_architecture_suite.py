@@ -21,7 +21,7 @@ from viper.references import ResolvedRunRef
 from viper.serialization import parse_yaml_bytes
 
 BASE = dict(seed=123460, predictor_passes=32, minimum_passes=16,
-            teacher_initial_epochs=25, program_rank=32, plateau_patience=8)
+            teacher_initial_epochs=25, program_rank=32, plateau_patience=3)
 ARCH_KEYS = ('program_fields','ag_context','loading_conditioner','process_fallback',
              'propagation_depth','heterograph_enabled','program_enabled','identity_encoder')
 
