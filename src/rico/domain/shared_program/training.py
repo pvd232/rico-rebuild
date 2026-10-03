@@ -6,6 +6,7 @@ import time
 import torch
 from .objective import ObjectiveInputs, compute_objective
 from .architecture import Architecture
+from .biological import MembershipEncoder, biological_environment, replace_family_dependencies
 from .stopping import learning_rate_multiplier, stop_reason
 from .model import construct_model, optimizers, constrain, prepare, program_predict, predict_split, TEMPERATURE_MULTIPLIER
 from .teacher import CellResponseTeacher, cell_bank, teacher_terms
@@ -20,8 +21,8 @@ class TrainingRecipe:
     program_rank: int = 32
     propagation_depth: int = 0
     architecture: Architecture = field(default_factory=Architecture)
-    minimum_passes: int = 16
-    plateau_patience: int = 8
+    minimum_passes: int = 0
+    plateau_patience: int = 3
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
 
@@ -92,11 +93,11 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
     losses,stream = {},hashlib.sha256()
     for batch_number,rows in enumerate(order.split(128),start=1):
         hidden = env.episodes.hide(rows,hiding)
-        prepared = prepare(env.episodes,env.episodes.roots['fit'][rows],hidden)
         optimizer.zero_grad(set_to_none=True)
         gain_optimizer.zero_grad(set_to_none=True)
-        with model.core.reuse_evidence():
-            batch = objective_inputs(data,model,env,rows,prepared,hidden)
+        with biological_environment(model,env,full_graph=True) as current, model.core.reuse_evidence():
+            prepared = prepare(current.episodes,current.episodes.roots['fit'][rows],hidden)
+            batch = objective_inputs(data,model,current,rows,prepared,hidden)
             result = compute_objective(batch)
         if measure_objective is not None:
             step = (epoch-1)*((n+127)//128)+batch_number
@@ -119,7 +120,7 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
     return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),learning_rate_multiplier=lr_multiplier)
 
 
-def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None):
+def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None, biological_inputs=None):
     """Train from fresh weights; score receives arrays and returns the TUNE metric.
 
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
@@ -134,9 +135,17 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         raise ValueError('Expected untrained, 128-dimensional prepared dependencies')
     if data.tune_truth is None:
         raise ValueError('TUNE targets are required for checkpoint selection')
+    if recipe.architecture.identity_encoder != 'prepared_family64':
+        if biological_inputs is None:raise ValueError('Biological inputs are required')
+        state=replace_family_dependencies(data,state,biological_inputs,seed=recipe.seed,
+            shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
     seed_all(recipe.seed)
     origin = tensor_sha256(state['basis'])
     teacher = CellResponseTeacher(128,recipe.seed)
+    if recipe.architecture.identity_encoder != 'prepared_family64':
+        teacher.biological=MembershipEncoder(state['biological_inputs'],seed=recipe.seed+8802,
+            shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
+        teacher.register_buffer('biological_fit_rows',data.episodes.roots['fit'].clone())
     teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
     initial_teacher = state_sha256(teacher.state_dict().items())
     teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed)
@@ -152,7 +161,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)
-        # Fixed basis/Family64/control assets keep their resident graph packs.
+        # Membership encodings refresh within each objective; teacher keys refresh here.
         env = replace(env,keys=state['keys'])
         prediction = predict_split(model,env,'tune')
         value = float(score(prediction,data.tune_truth,epoch))
@@ -177,4 +186,8 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         fresh_teacher=True,teacher_initial_sha256=initial_teacher,fresh_predictor=True,
         initialization=initialization,history=history,teacher_history=teacher_history,basis_sha256=origin,
         deterministic_algorithms=True,HOLD_outcome_access=False)
+    if 'biological_control' in state:
+        report['biological_control']={k:v for k,v in state['biological_control'].items() if k not in ('model','shift_beta')}
+        report['family64_removed_from_active_paths']=True
+        report['biological_encoders']='independent student, teacher and frozen fresh control predictor'
     return report,snapshot

@@ -53,6 +53,8 @@ def execute(root: Path, input_dir: str, experiment_id: str, *, propagation_depth
         ('response_data','response_data.pt','training'), ('dependency','dependency.pt','training'),
         ('cell_pool','cell_pool.pt','training'), ('manifest','manifest.json','training'),
         ('tune_truth','tune_truth.npz','validation'))}
+    if train_config.identity_encoder != 'prepared_family64':
+        inputs['biological_inputs']=input('biological_inputs',path=f'{input_dir}/biological_inputs.pt',data_role='training')
     loss = measure(shared_program_objective)
     training = stage(train_implementation, stage_id='train_shared_program', config=train_config,
         inputs=inputs, outputs=TrainOutputs(

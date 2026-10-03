@@ -5,6 +5,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from .serialization import seed_all
+from .biological import teacher_identity
 HIDDEN_DIM = 256
 
 class PrivilegedTeacher(nn.Module):
@@ -154,12 +155,12 @@ class ResidentCellPool:
 def cell_bank(model,fit,pool,mode):
     keys=[];coeff=[]
     for block in pool.chunks(np.arange(len(fit['memory'])),mode):
-        bag,mask=pool.view(block,mode);key,z=model(fit['identity'][torch.as_tensor(block, device=fit['memory'].device)],bag,mask)
+        bag,mask=pool.view(block,mode);key,z=model(teacher_identity(model,fit,torch.as_tensor(block, device=fit['memory'].device)),bag,mask)
         keys.append(key);coeff.append(z)
     return torch.cat(keys),torch.cat(coeff)
 
 def teacher_terms(model,fit,bank,idx,bag,mask,coordinates,epoch):
-    key,z=model(fit['identity'][idx],bag,mask)
+    key,z=model(teacher_identity(model,fit,idx),bag,mask)
     mem,mean,std=fit['memory'],fit['mean'],fit['std']
     logits=(key@bank.T/.1).scatter(1,idx[:,None],-torch.inf);pred=logits.softmax(1)@mem
     fade=1. if epoch<=5 else 1.-.9*(min(epoch,15)-5)/10

@@ -11,8 +11,11 @@ class Architecture:
     loading_conditioner: str = 'off'
     program_enabled: bool = True
     heterograph_enabled: bool = True
+    identity_encoder: str = 'prepared_family64'
 
     def validate(self, rank=32):
+        if self.identity_encoder not in ('prepared_family64','biological','biological_shuffled'):
+            raise ValueError('Unknown biological identity encoder')
         if self.initialization != 'response_only':
             raise ValueError('Only clean response_only initialization is supported')
         if self.program_fields not in (1,8,rank+1):

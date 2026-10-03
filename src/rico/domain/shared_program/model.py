@@ -12,6 +12,7 @@ from .context import configure_context
 from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
+from .biological import MembershipEncoder, biological_environment
 from .experimental.loadings import RegulatoryLoadings
 from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
 from .serialization import seed_all, state_sha256
@@ -36,14 +37,15 @@ def program_predict(model, coefficients, rows, basis=None):
 
 @torch.no_grad()
 def coefficient_query(model, env, rows):
-    features = env.context['student_features']['fit']
-    query = model.query(features[rows], prepare(env.episodes, env.episodes.roots['fit'][rows]))
-    saved = model.log_temperature.clone()
-    try:
-        model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
-        return model.retrieve(query, features[rows], features, env.keys, env.context['memory'], rows)[0]
-    finally:
-        model.log_temperature.copy_(saved)
+    with biological_environment(model,env) as env:
+        features = env.context['student_features']['fit']
+        query = model.query(features[rows], prepare(env.episodes, env.episodes.roots['fit'][rows]))
+        saved = model.log_temperature.clone()
+        try:
+            model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
+            return model.retrieve(query, features[rows], features, env.keys, env.context['memory'], rows)[0]
+        finally:
+            model.log_temperature.copy_(saved)
 
 
 @torch.no_grad()
@@ -88,6 +90,9 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     model.core = ResponseContextEncoder(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
     model.core.heterograph_enabled = architecture.heterograph_enabled
     configure_context(model.core, architecture.ag_context)
+    if architecture.identity_encoder != 'prepared_family64':
+        model.biological = MembershipEncoder(env.context['biological_inputs'],seed=seed+8801,
+            shuffled=architecture.identity_encoder=='biological_shuffled')
     monitor = torch.randperm(len(env.keys),device=device,generator=torch.Generator(device=device).manual_seed(142161))[:128]
     model.eval()
     with torch.random.fork_rng(devices=rng_devices):
@@ -136,6 +141,8 @@ def optimizers(model):
               dict(params=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters()
                    if n not in ('activity_gain','basis')],lr=.001,weight_decay=0.,multiplier=1.,role='mechanism'),
               dict(params=context,lr=.001,weight_decay=0.,multiplier=1.,role='context')]
+    if hasattr(model,'biological'):
+        groups.append(dict(params=list(model.biological.parameters()),lr=.001,weight_decay=.0001,multiplier=1.,role='biology'))
     optimizer = torch.optim.AdamW(groups,fused=True)
     gain_optimizer = torch.optim.Adam([model.shared_decoder.activity_gain],lr=.05)
     actual = [id(p) for opt in (optimizer,gain_optimizer) for group in opt.param_groups for p in group['params']]
@@ -153,21 +160,22 @@ def constrain(model):
 
 @torch.no_grad()
 def predict_split(model, env, split, rows=None):
-    model.eval()
-    if rows is None:
-        rows = torch.arange(len(env.context['student_features'][split]),device=env.keys.device)
-    saved = model.log_temperature.clone()
-    try:
-        model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
-        with model.core.reuse_evidence():
-            basis = model.activity.gene_basis()
-            predictions = []
-            for ix in rows.split(128):
-                identity = env.context['student_features'][split][ix]
-                query = model.query(identity,prepare(env.episodes,env.episodes.roots[split][ix]))
-                coefficient,_ = model.retrieve(query,identity,env.context['student_features']['fit'],env.keys,
-                                                env.context['memory'],ix if split=='fit' else None)
-                predictions.append(program_predict(model,coefficient,ix+env.offsets[split],basis)+env.shifts[split][ix])
-            return torch.cat(predictions)
-    finally:
-        model.log_temperature.copy_(saved)
+    with biological_environment(model,env) as env:
+        model.eval()
+        if rows is None:
+            rows = torch.arange(len(env.context['student_features'][split]),device=env.keys.device)
+        saved = model.log_temperature.clone()
+        try:
+            model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
+            with model.core.reuse_evidence():
+                basis = model.activity.gene_basis()
+                predictions = []
+                for ix in rows.split(128):
+                    identity = env.context['student_features'][split][ix]
+                    query = model.query(identity,prepare(env.episodes,env.episodes.roots[split][ix]))
+                    coefficient,_ = model.retrieve(query,identity,env.context['student_features']['fit'],env.keys,
+                                                    env.context['memory'],ix if split=='fit' else None)
+                    predictions.append(program_predict(model,coefficient,ix+env.offsets[split],basis)+env.shifts[split][ix])
+                return torch.cat(predictions)
+        finally:
+            model.log_temperature.copy_(saved)

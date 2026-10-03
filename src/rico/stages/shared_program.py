@@ -30,8 +30,9 @@ class SharedProgramTrainConfig(TrainConfig):
     ag_context: Literal['bounded','affine','off'] = 'bounded'
     program_enabled: bool = True
     heterograph_enabled: bool = True
-    minimum_passes: int = 16
-    plateau_patience: int = 8
+    identity_encoder: Literal['prepared_family64','biological','biological_shuffled'] = 'prepared_family64'
+    minimum_passes: int = 0
+    plateau_patience: int = 3
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
     selection_metric: Literal['pearson_delta'] = 'pearson_delta'
@@ -67,7 +68,8 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
                             architecture=Architecture(initialization=context.config.initialization,program_fields=context.config.program_fields,
                                 process_fallback=context.config.process_fallback,ag_context=context.config.ag_context,
                                 loading_conditioner=context.config.loading_conditioner,
-                                program_enabled=context.config.program_enabled,heterograph_enabled=context.config.heterograph_enabled),
+                                program_enabled=context.config.program_enabled,heterograph_enabled=context.config.heterograph_enabled,
+                                identity_encoder=context.config.identity_encoder),
                             minimum_passes=context.config.minimum_passes,plateau_patience=context.config.plateau_patience,
                             negative_margin=context.config.negative_margin,reference_curve=context.config.reference_curve)
     manifest_hash = file_sha256(context.inputs['manifest'])
@@ -82,8 +84,10 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
         return pearson_delta(MetricContext(config=MetricConfig()),predictions=predictions,targets=targets)
     def progress(row):
         print('SHARED_PROGRAM_EPOCH',json_dumps(row),flush=True)
+    biological = (load_tensor_input('biological_inputs',context.inputs['biological_inputs'],manifest)
+                  if context.config.identity_encoder != 'prepared_family64' else None)
     report,snapshot = fit_model(data,state,pool,recipe,score=score,accept=accept,
-        progress=progress,measure_objective=lambda batch,epoch,step:
+        progress=progress,biological_inputs=biological,measure_objective=lambda batch,epoch,step:
             context.metrics['shared_program_objective'].record(batch=vars(batch),epoch=epoch,step=step))
     save_tensor_file(context.outputs['training_snapshot'],snapshot)
     resume = ResumeState(optimizer_state=dict(predictor=snapshot['optimizer'],gain=snapshot['gain_optimizer'],

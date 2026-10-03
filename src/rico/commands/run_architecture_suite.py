@@ -20,10 +20,10 @@ from viper.retention import evict_cloud_backed_run_files
 from viper.references import ResolvedRunRef
 from viper.serialization import parse_yaml_bytes
 
-BASE = dict(seed=123460, predictor_passes=32, minimum_passes=16,
-            teacher_initial_epochs=25, program_rank=32, plateau_patience=32)
+BASE = dict(seed=123460, predictor_passes=32, minimum_passes=0,
+            teacher_initial_epochs=25, program_rank=32, plateau_patience=3)
 ARCH_KEYS = ('program_fields','ag_context','loading_conditioner','process_fallback',
-             'propagation_depth','heterograph_enabled','program_enabled')
+             'propagation_depth','heterograph_enabled','program_enabled','identity_encoder')
 
 
 def write(path, value):
@@ -82,7 +82,7 @@ class Suite:
             out.mkdir(parents=True,exist_ok=True);write(out/'config.json',config)
             experiment=self.name+'_'+label.lower()
             write(self.report/'status.json',dict(status='training',arm=label,source=self.source,
-                pid=os.getpid(),started_at=time.time(),budget=32,minimum_passes=16))
+                pid=os.getpid(),started_at=time.time(),budget=32,minimum_passes=0))
             print('START_ARM',label,flush=True)
             command=[sys.executable,'-m','rico.commands.publish_shared_program_benchmark',
                      '--root',str(self.root),'--experiment-id',experiment,'--config',str(out/'config.json'),'--candidate-only']
