@@ -31,8 +31,8 @@ class SharedProgramTrainConfig(TrainConfig):
     program_enabled: bool = True
     heterograph_enabled: bool = True
     identity_encoder: Literal['prepared_family64','biological','biological_shuffled'] = 'prepared_family64'
-    minimum_passes: int = 16
-    plateau_patience: int = 8
+    minimum_passes: int = 0
+    plateau_patience: int = 3
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
     selection_metric: Literal['pearson_delta'] = 'pearson_delta'

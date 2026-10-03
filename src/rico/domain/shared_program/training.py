@@ -21,8 +21,8 @@ class TrainingRecipe:
     program_rank: int = 32
     propagation_depth: int = 0
     architecture: Architecture = field(default_factory=Architecture)
-    minimum_passes: int = 16
-    plateau_patience: int = 8
+    minimum_passes: int = 0
+    plateau_patience: int = 3
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
 
