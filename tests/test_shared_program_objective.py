@@ -85,3 +85,17 @@ def test_rejects_scalar_terms_nonfinite_values_and_broadcasting_errors():
         shared_program_objective(SimpleNamespace(),replace(x,gene_prediction=x.gene_prediction*float('nan')))
     with pytest.raises(ValueError,match='reliability'):
         compute_objective(replace(x,reliability=x.reliability[:,None]))
+
+
+def test_metric_tensor_mapping_crosses_isolated_module_boundary():
+    # VIPER loads stage and metric modules separately; class identity is local.
+    x=inputs(torch.float32)
+    payload={field.name:getattr(x,field.name).detach() for field in fields(x)}
+    before={name:value.clone() for name,value in payload.items()}
+    assert shared_program_objective(SimpleNamespace(),payload)==float(compute_objective(x).total.detach())
+    for name,value in payload.items():
+        assert torch.equal(value,before[name]) and value.grad is None
+    for bad in ({}, dict(payload, extra=torch.tensor(0.)),
+                dict(payload, coefficients=0.1)):
+        with pytest.raises(TypeError,match='tensor-level'):
+            shared_program_objective(SimpleNamespace(),bad)

@@ -84,7 +84,7 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
         print('SHARED_PROGRAM_EPOCH',json_dumps(row),flush=True)
     report,snapshot = fit_model(data,state,pool,recipe,score=score,accept=accept,
         progress=progress,measure_objective=lambda batch,epoch,step:
-            context.metrics['shared_program_objective'].record(batch=batch,epoch=epoch,step=step))
+            context.metrics['shared_program_objective'].record(batch=vars(batch),epoch=epoch,step=step))
     save_tensor_file(context.outputs['training_snapshot'],snapshot)
     resume = ResumeState(optimizer_state=dict(predictor=snapshot['optimizer'],gain=snapshot['gain_optimizer'],
         teacher=snapshot['teacher_optimizer'],model=snapshot['model'],teacher_model=snapshot['teacher'],
