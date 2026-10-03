@@ -7,7 +7,7 @@ Pearson-delta evaluation metric retains its canonical float64 torch definition.
 from dataclasses import dataclass, fields
 import torch
 from torch.nn import functional as F
-from rico.domain.shared_response_basis import fixed_target_varpro
+from .reconstruction import fixed_target_varpro
 from .teacher import row_correlation_loss_input
 
 

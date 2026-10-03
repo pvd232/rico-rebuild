@@ -20,6 +20,9 @@ def configure_ag_route(core, mode='legacy', cap=.1):
 
 def apply_gene_route(layer,target,message,present,established,regulatory,share,legacy,gene_target):
     mode=getattr(layer,'ag_route','legacy')
+    if mode=='explicit_context':
+        from .shared_program.context import gene_context
+        return gene_context(layer,target,message,present,established,regulatory,legacy,gene_target)
     if mode=='legacy':return legacy
     existing=(established[...,None]*message[:,:8]).sum(1)
     context=(regulatory[...,None]*message[:,8:]).sum(1)

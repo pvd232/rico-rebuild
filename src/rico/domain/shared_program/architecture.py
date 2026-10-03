@@ -1,0 +1,25 @@
+"""Explicit architecture settings serialized with every trained model."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Architecture:
+    initialization: str = 'response_only'
+    program_fields: int = 1
+    process_fallback: str = 'pooled'
+    ag_context: str = 'bounded'
+    loading_conditioner: str = 'off'
+    program_enabled: bool = True
+    heterograph_enabled: bool = True
+
+    def validate(self, rank=32):
+        if self.initialization != 'response_only':
+            raise ValueError('Only clean response_only initialization is supported')
+        if self.program_fields not in (1,8,rank+1):
+            raise ValueError('Program fields must be 1, 8 or aggregate plus the full program rank')
+        if self.process_fallback not in ('pooled','evidence_shared'):
+            raise ValueError('Unknown process fallback')
+        if self.loading_conditioner not in ('off','zero','real','shuffled'):
+            raise ValueError('Unknown loading conditioner')
+        if self.ag_context not in ('bounded','affine','off'):
+            raise ValueError('Unknown AG context interface')

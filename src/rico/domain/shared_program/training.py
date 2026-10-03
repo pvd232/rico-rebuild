@@ -1,10 +1,12 @@
 """Resident alternating teacher/predictor training, independent of orchestration."""
 from __future__ import annotations
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import time
 import torch
 from .objective import ObjectiveInputs, compute_objective
+from .architecture import Architecture
+from .stopping import learning_rate_multiplier, stop_reason
 from .model import construct_model, optimizers, constrain, prepare, program_predict, predict_split, TEMPERATURE_MULTIPLIER
 from .teacher import CellResponseTeacher, cell_bank, teacher_terms
 from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
@@ -13,9 +15,15 @@ from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
 @dataclass(frozen=True)
 class TrainingRecipe:
     seed: int = 123460
-    predictor_passes: int = 8
+    predictor_passes: int = 32
     teacher_initial_epochs: int = 25
     program_rank: int = 32
+    propagation_depth: int = 0
+    architecture: Architecture = field(default_factory=Architecture)
+    minimum_passes: int = 16
+    plateau_patience: int = 8
+    negative_margin: float = .003
+    reference_curve: tuple[float, ...] = ()
 
 
 def train_teacher(data, state, pool, model, optimizer, start, epochs, seed):
@@ -47,16 +55,8 @@ def train_teacher(data, state, pool, model, optimizer, start, epochs, seed):
     return history
 
 
-def dynamic_environment(data, model, env):
-    basis = model.shared_decoder.basis
-    memory = data.response_deltas@basis if basis.requires_grad else env.fit['memory']
-    return replace(env,context=dict(env.context,memory=memory,decoder=basis),
-                   fit=dict(env.fit,memory=memory,decoder=basis))
-
-
 def objective_inputs(data, model, env, rows, prepared, hidden):
     """Run model forwards once; loss definitions belong to compute_objective."""
-    env = dynamic_environment(data,model,env)
     features,fit = env.context['student_features']['fit'],env.fit
     identity = features[rows]
     if model.training:
@@ -78,18 +78,18 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
         full_queries=full,reconstruction_target=data.normalized_responses)
 
 
-def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None):
+def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None, lr_multiplier=1.):
     model.train()
     n = len(env.keys)
     for group in optimizer.param_groups:
-        group['lr'] = 0. if group['role']=='basis' else .001*group.get('multiplier',1.)
-    gain_optimizer.param_groups[0]['lr'] = .05
+        group['lr'] = .001*group.get('multiplier',1.)*lr_multiplier
+    gain_optimizer.param_groups[0]['lr'] = .05*lr_multiplier
     order = torch.randperm(n,device='cuda',generator=torch.Generator(device='cuda').manual_seed(seed+29+epoch))
     hiding = torch.Generator(device='cuda').manual_seed(seed+7441+epoch)
     torch.cuda.manual_seed(343434+epoch)
     gain = model.shared_decoder.activity_gain
     gain_sum = torch.zeros_like(gain)
-    losses,stream,gradient = {},hashlib.sha256(),0.
+    losses,stream = {},hashlib.sha256()
     for batch_number,rows in enumerate(order.split(128),start=1):
         hidden = env.episodes.hide(rows,hiding)
         prepared = prepare(env.episodes,env.episodes.roots['fit'][rows],hidden)
@@ -103,12 +103,8 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
             measure_objective(batch.detached(),epoch,step)
         total,parts = result.total,result.terms
         total.backward()
-        gain_sum.add_(gain.grad.detach(),alpha=len(rows))
-        if model.shared_decoder.basis.requires_grad:
-            if model.shared_decoder.basis.grad is None:
-                raise RuntimeError('Missing warmup basis gradient')
-            gradient = max(gradient,float(model.shared_decoder.basis.grad.norm()))
-            model.shared_decoder.basis.grad = None
+        if gain.grad is not None:
+            gain_sum.add_(gain.grad.detach(),alpha=len(rows))
         torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
         optimizer.step()
         constrain(model)
@@ -120,7 +116,7 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
     torch.nn.utils.clip_grad_norm_([gain],5.,error_if_nonfinite=True)
     gain_optimizer.step()
     constrain(model)
-    return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),basis_gradient_norm=gradient)
+    return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),learning_rate_multiplier=lr_multiplier)
 
 
 def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None):
@@ -129,8 +125,11 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
     numerical code has no VIPER, filesystem, or experiment-runner dependency.
     """
-    if recipe.predictor_passes != 8 or recipe.teacher_initial_epochs != 25 or recipe.program_rank != 32:
-        raise ValueError('This accepted recipe requires 25 teacher epochs and 8 predictor passes at rank 32')
+    if recipe.predictor_passes < recipe.minimum_passes or recipe.teacher_initial_epochs != 25 or recipe.program_rank != 32:
+        raise ValueError('Expected 25 teacher epochs, rank 32, and passes covering the minimum budget')
+    recipe.architecture.validate(recipe.program_rank)
+    if recipe.propagation_depth not in (0, 12):
+        raise ValueError('Supported process propagation depths are 0 and 12')
     if state['basis'].shape[1] != 128 or 'keys' in state:
         raise ValueError('Expected untrained, 128-dimensional prepared dependencies')
     if data.tune_truth is None:
@@ -142,18 +141,20 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     initial_teacher = state_sha256(teacher.state_dict().items())
     teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed)
     env = data.environment(state)
-    model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank)
+    model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank,recipe.propagation_depth,recipe.architecture)
     optimizer,gain_optimizer = optimizers(model)
     best,selected_epoch,history = -float('inf'),None,[]
+    termination = None
     for epoch in range(1,recipe.predictor_passes+1):
         tick = time.monotonic()
-        model.shared_decoder.basis.requires_grad_(epoch<=4)
-        row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective)
+        row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective,
+            learning_rate_multiplier(epoch,recipe.predictor_passes))
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)
-        env = data.environment(state)
-        prediction = predict_split(model,dynamic_environment(data,model,env),'tune')
+        # Fixed basis/Family64/control assets keep their resident graph packs.
+        env = replace(env,keys=state['keys'])
+        prediction = predict_split(model,env,'tune')
         value = float(score(prediction,data.tune_truth,epoch))
         if not torch.isfinite(torch.tensor(value)):
             raise RuntimeError('Nonfinite checkpoint-selection metric')
@@ -161,14 +162,18 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         history.append(row)
         if value > best:
             best,selected_epoch = value,epoch
-            accept(dict(schema_version=2,seed=recipe.seed,epoch=epoch,program_rank=recipe.program_rank,
-                        model=model.state_dict(),dependency=state))
+            accept(dict(schema_version=3,seed=recipe.seed,epoch=epoch,program_rank=recipe.program_rank,
+                        propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture),model=model.state_dict(),dependency=state))
         if progress:
             progress(row)
-    snapshot = tensor_tree(dict(schema_version=2,completed_epoch=recipe.predictor_passes,model=model.state_dict(),
+        termination = stop_reason([r['metrics']['pearson_delta'] for r in history],recipe)
+        if termination:
+            break
+    snapshot = tensor_tree(dict(schema_version=3,completed_epoch=epoch,model=model.state_dict(),
         optimizer=optimizer.state_dict(),gain_optimizer=gain_optimizer.state_dict(),teacher=teacher.state_dict(),
-        teacher_optimizer=teacher_optimizer.state_dict(),dependency=state,pool_seen=pool.seen,seed=recipe.seed))
-    report = dict(seed=recipe.seed,selected_epoch=selected_epoch,selection=dict(metric='pearson_delta',split='tune',value=best),
+        teacher_optimizer=teacher_optimizer.state_dict(),dependency=state,pool_seen=pool.seen,seed=recipe.seed,propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture)))
+    report = dict(schema_version=3,architecture=asdict(recipe.architecture),termination=termination or "budget_exhausted",completed_passes=epoch,
+        seed=recipe.seed,propagation_depth=recipe.propagation_depth,selected_epoch=selected_epoch,selection=dict(metric='pearson_delta',split='tune',value=best),
         fresh_teacher=True,teacher_initial_sha256=initial_teacher,fresh_predictor=True,
         initialization=initialization,history=history,teacher_history=teacher_history,basis_sha256=origin,
         deterministic_algorithms=True,HOLD_outcome_access=False)

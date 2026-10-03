@@ -5,15 +5,14 @@ import math
 import torch
 from torch import nn
 from torch.utils.checkpoint import checkpoint
-from rico.domain.direct_mil import DirectMILStudent
 from rico.domain.balanced_identity_metric import BalancedIdentityMetricStudent
-from rico.domain.resident_regulatory_graph import ResidentTypedRegulatoryCore
-from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.mechanism_activity import MechanismActivity
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
-from rico.domain.shared_process_programs import ProgramSharedDecoder
-from rico.domain.shared_response_basis import AdaptiveProgramDecoder, SharedBasisPrograms
-from rico.domain.final_ablation_programs import spectral
+from .query import RetrievalQuery
+from .graph import ResponseContextEncoder
+from .context import configure_context
+from .decoder import FixedBasisDecoder
+from .programs import ProcessProgramEncoder, spectral
+from .architecture import Architecture
+from .experimental.loadings import RegulatoryLoadings
 from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
 from .serialization import seed_all, state_sha256
 
@@ -54,7 +53,8 @@ def calibrate_program(model, coefficients, rows, target=.05):
     state = copy.deepcopy(head.state_dict())
     def trial(gain):
         head.load_state_dict(state)
-        head.activity_gain[13] = gain
+        head.activity_gain.zero_()
+        head.activity_gain[0] = gain
         head.constrain()
         return float((head(coefficients, activity)-head(coefficients, torch.zeros_like(activity))).square().mean().sqrt()/head.response_rms)
     lo, hi = 0., 1.
@@ -65,69 +65,67 @@ def calibrate_program(model, coefficients, rows, target=.05):
     achieved = trial((lo+hi)/2)
     if abs(achieved-target) >= 2e-5:
         raise ValueError('Program calibration could not reach the requested influence')
-    return dict(target=target, achieved=achieved, gain=float(head.activity_gain[13]))
+    return dict(target=target, achieved=achieved, gain=head.activity_gain.tolist())
 
 
-def construct_model(data, env, seed, program_rank=32):
-    """Fresh initialization. All priors, metadata and teacher keys are arguments."""
+def construct_model(data, env, seed, program_rank=32, propagation_depth=0, architecture=None):
+    """Fresh predictor with fixed response basis and explicit process readout."""
+    device = env.context['decoder'].device
+    rng_devices = [device.index or 0] if device.type == 'cuda' else []
+    architecture = architecture or Architecture()
+    architecture.validate(program_rank)
     seed_all(seed+23)
     base = nn.Module()
-    base.student = DirectMILStudent(176).cuda()
+    base.student = RetrievalQuery(176).to(device)
     with torch.no_grad():
         base.student.body[0].weight[:,64:].div_(data.interaction_scalar)
-    with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
-        base.graph_input = nn.Linear(64,256,bias=False,device='cuda')
-        base.text_projection = nn.Linear(64,64,bias=False,device='cuda')
+    with torch.random.fork_rng(devices=rng_devices):
+        base.graph_input = nn.Linear(64,256,bias=False,device=device)
+        base.text_projection = nn.Linear(64,64,bias=False,device=device)
         nn.init.zeros_(base.graph_input.weight)
         nn.init.zeros_(base.text_projection.weight)
     model = BalancedIdentityMetricStudent(base, 'pre', .1)
-    model.core = ResidentTypedRegulatoryCore(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
-    configure_ag_route(model.core, 'context_modulation', .1)
-    monitor = torch.randperm(len(env.keys),device='cuda',generator=torch.Generator(device='cuda').manual_seed(142161))[:128]
-    with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
-        torch.manual_seed(718181)
-        torch.cuda.manual_seed(718181)
-        model.activity = MechanismActivity(env.mechanism_graph)
-        model.activity.calibrate(monitor)
-        model.shared_decoder = SignedActivitySharedDecoder(env.context['decoder'],len(model.activity.outputs))
+    model.core = ResponseContextEncoder(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
+    model.core.heterograph_enabled = architecture.heterograph_enabled
+    configure_context(model.core, architecture.ag_context)
+    monitor = torch.randperm(len(env.keys),device=device,generator=torch.Generator(device=device).manual_seed(142161))[:128]
     model.eval()
-    with torch.no_grad():
-        calibration = model.shared_decoder.calibrate(coefficient_query(model,env,monitor),model.activity(monitor))
-    receipt = dict(common_core_sha256=state_sha256(model.core.state_dict().items()),
-                   unified_state_sha256=state_sha256(model.state_dict().items()),calibration=calibration,
-                   predictor_checkpoint_loads=0)
-    model.activity.execution = 'fused'
-    model.activity.enabled = True
-    model.activity.shuffled = False
-    model.shared_decoder.execution = 'contracted'
-    with torch.no_grad(), torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+    with torch.random.fork_rng(devices=rng_devices):
         torch.manual_seed(771199)
         torch.cuda.manual_seed(771199)
-        head = ProgramSharedDecoder.expand(model.shared_decoder)
-        head.activity_gain.zero_()
-        head = AdaptiveProgramDecoder.from_decoder(head, True)
-        model.shared_decoder = head
-        spec = dict(id=f'B{head.basis.shape[1]}_S{program_rank}',program_enabled=True,
-                    rank=program_rank,depth=0,assignments='real',basis='joint_shared_response')
-        program = SharedBasisPrograms(model.activity,env.mechanism_graph,spec,{},model.core,head)
-        model.activity = program
-        basis = head.basis[:,:program_rank]
-        rows = torch.arange(len(env.keys),device='cuda')
+        model.shared_decoder = FixedBasisDecoder(env.context['decoder'],architecture.program_fields)
+        model.activity = ProcessProgramEncoder(env.mechanism_graph,env.context['decoder'],program_rank,
+            depth=propagation_depth,fields=architecture.program_fields,fallback=architecture.process_fallback)
+    with torch.no_grad():
+        coefficients = coefficient_query(model,env,monitor)
+        initialization = model.shared_decoder.initialize(coefficients)
+        program = model.activity
+        basis = model.shared_decoder.basis[:,:program_rank]
+        rows = torch.arange(len(env.keys),device=device)
         activity = torch.cat([program.activities(q) for q in rows.split(128)])
         target = (env.targets['fit'].float()@basis).to(activity.dtype)
-        chol = torch.linalg.cholesky(activity@activity.T+.01*len(activity)*torch.eye(len(activity),device='cuda'))
+        chol = torch.linalg.cholesky(activity@activity.T+.01*len(activity)*torch.eye(len(activity),device=device))
         u = activity.T@torch.cholesky_solve(target,chol)
         program.U.copy_(u/spectral(u).clamp_min(1e-12))
-        program.V.copy_(torch.eye(head.basis.shape[1],device='cuda')[:,:program_rank])
+        program.A.copy_(torch.eye(model.shared_decoder.basis.shape[1],device=device)[:,:program_rank])
         rms = ((activity@program.U)@program.gene_basis().T).square().mean(1).sqrt()
         program.field_scale.copy_(rms[rms>1e-12].median().clamp_min(1e-12))
         program.constrain()
-        program_calibration = calibrate_program(model,coefficient_query(model,env,monitor),monitor)
-    return model, dict(initialization=receipt,calibration=program_calibration)
+        if architecture.loading_conditioner != 'off':
+            with torch.random.fork_rng(devices=rng_devices):
+                torch.manual_seed(seed+61971)
+                model.activity.loading_conditioner = RegulatoryLoadings(env.mechanism_graph,model.core,
+                    program_rank,architecture.loading_conditioner,seed)
+        program_calibration = (calibrate_program(model,coefficients,monitor)
+            if architecture.program_enabled else dict(target=0.,achieved=0.,gain=[0.]*architecture.program_fields))
+        program.enabled = architecture.program_enabled
+    return model, dict(initialization=initialization,calibration=program_calibration,
+        propagation_depth=propagation_depth,terminal_channels_constructed=initialization['terminal_channels'],
+        common_core_sha256=state_sha256(model.core.state_dict().items()))
 
 
 def optimizers(model):
-    context = [p for n,p in model.named_parameters() if n.endswith('.context_weight')]
+    context = [p for n,p in model.named_parameters() if n.endswith(('.context_weight','.context_shift'))]
     context_ids = {id(p) for p in context}
     backbone = list(model.core.student.parameters())+model.core.graph_parameters()
     groups = [dict(params=[p for p in backbone if p.requires_grad and id(p) not in context_ids],
@@ -137,8 +135,7 @@ def optimizers(model):
               dict(params=[model.log_family_interaction_ratio],lr=.03,weight_decay=0.,multiplier=30.,role='backbone'),
               dict(params=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters()
                    if n not in ('activity_gain','basis')],lr=.001,weight_decay=0.,multiplier=1.,role='mechanism'),
-              dict(params=context,lr=.001,weight_decay=0.,multiplier=1.,role='context'),
-              dict(params=[model.shared_decoder.basis],lr=0.,weight_decay=0.,role='basis')]
+              dict(params=context,lr=.001,weight_decay=0.,multiplier=1.,role='context')]
     optimizer = torch.optim.AdamW(groups,fused=True)
     gain_optimizer = torch.optim.Adam([model.shared_decoder.activity_gain],lr=.05)
     actual = [id(p) for opt in (optimizer,gain_optimizer) for group in opt.param_groups for p in group['params']]

@@ -11,6 +11,7 @@ from viper.resume import ResumeState, DataLoaderResumeState, DataLoaderConfigura
 from viper.randomness import capture_main_process_rng
 from rico.domain.shared_program.inputs import read_manifest, load_response_data, load_tensor_input
 from rico.domain.shared_program.teacher import ResidentCellPool
+from rico.domain.shared_program.architecture import Architecture
 from rico.domain.shared_program.training import TrainingRecipe, train as fit_model
 from rico.domain.shared_program.model import construct_model, predict_split
 from rico.domain.shared_program.serialization import seed_all, file_sha256, save_tensor_file, json_dumps
@@ -18,9 +19,21 @@ from rico.domain.shared_program.serialization import seed_all, file_sha256, save
 
 class SharedProgramTrainConfig(TrainConfig):
     seed: int = 123460
-    predictor_passes: int = 8
+    predictor_passes: int = 32
     teacher_initial_epochs: int = 25
     program_rank: int = 32
+    propagation_depth: Literal[0, 12] = 0
+    initialization: Literal['response_only'] = 'response_only'
+    program_fields: Literal[1,8,33] = 1
+    process_fallback: Literal['pooled','evidence_shared'] = 'pooled'
+    loading_conditioner: Literal['off','zero','real','shuffled'] = 'off'
+    ag_context: Literal['bounded','affine','off'] = 'bounded'
+    program_enabled: bool = True
+    heterograph_enabled: bool = True
+    minimum_passes: int = 16
+    plateau_patience: int = 8
+    negative_margin: float = .003
+    reference_curve: tuple[float, ...] = ()
     selection_metric: Literal['pearson_delta'] = 'pearson_delta'
     selection_split: Literal['tune'] = 'tune'
 
@@ -49,7 +62,14 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
         np.testing.assert_array_equal(truth['perts'].astype(str),data.perturbations['tune'])
         data.tune_truth = torch.as_tensor(truth['historical'],device='cuda')
     recipe = TrainingRecipe(seed=context.config.seed,predictor_passes=context.config.predictor_passes,
-                            teacher_initial_epochs=context.config.teacher_initial_epochs,program_rank=context.config.program_rank)
+                            teacher_initial_epochs=context.config.teacher_initial_epochs,program_rank=context.config.program_rank,
+                            propagation_depth=context.config.propagation_depth,
+                            architecture=Architecture(initialization=context.config.initialization,program_fields=context.config.program_fields,
+                                process_fallback=context.config.process_fallback,ag_context=context.config.ag_context,
+                                loading_conditioner=context.config.loading_conditioner,
+                                program_enabled=context.config.program_enabled,heterograph_enabled=context.config.heterograph_enabled),
+                            minimum_passes=context.config.minimum_passes,plateau_patience=context.config.plateau_patience,
+                            negative_margin=context.config.negative_margin,reference_curve=context.config.reference_curve)
     manifest_hash = file_sha256(context.inputs['manifest'])
     latest_predictions = {}
     def accept(payload):
@@ -64,14 +84,14 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
         print('SHARED_PROGRAM_EPOCH',json_dumps(row),flush=True)
     report,snapshot = fit_model(data,state,pool,recipe,score=score,accept=accept,
         progress=progress,measure_objective=lambda batch,epoch,step:
-            context.metrics['shared_program_objective'].record(batch=batch,epoch=epoch,step=step))
+            context.metrics['shared_program_objective'].record(batch=vars(batch),epoch=epoch,step=step))
     save_tensor_file(context.outputs['training_snapshot'],snapshot)
     resume = ResumeState(optimizer_state=dict(predictor=snapshot['optimizer'],gain=snapshot['gain_optimizer'],
         teacher=snapshot['teacher_optimizer'],model=snapshot['model'],teacher_model=snapshot['teacher'],
         dependency=snapshot['dependency']),
         main_process_rng=capture_main_process_rng(context.numpy_generators,capture_legacy_global=True),
         dataloader=DataLoaderResumeState(configuration=DataLoaderConfiguration(workers=0),
-            state_dict=dict(completed_epoch=recipe.predictor_passes,next_epoch=recipe.predictor_passes+1,
+            state_dict=dict(completed_epoch=snapshot['completed_epoch'],next_epoch=snapshot['completed_epoch']+1,
                 pool_seen=snapshot['pool_seen'],seed=recipe.seed,dropout_schedule_base=343434)))
     save_resume_state(context.outputs['resume_state'],resume)
     report['external_preparation'] = manifest['scope']
@@ -83,13 +103,12 @@ def evaluate_response(context: StageContext[ResponseEvalConfig]) -> None:
     manifest = read_manifest(context.inputs['manifest'])
     data = load_response_data(context.inputs['response_data'],manifest)
     saved = torch.load(context.inputs['model'],map_location='cuda',weights_only=True)
-    if saved['schema_version'] != 2 or saved['input_manifest_sha256'] != file_sha256(context.inputs['manifest']):
+    if saved['schema_version'] != 3 or saved['input_manifest_sha256'] != file_sha256(context.inputs['manifest']):
         raise ValueError('Model and declared prepared inputs differ')
     seed_all(saved['seed'])
     env = data.environment(saved['dependency'])
-    model,_ = construct_model(data,env,saved['seed'],saved['program_rank'])
+    model,_ = construct_model(data,env,saved['seed'],saved['program_rank'],saved['propagation_depth'],Architecture(**saved['architecture']))
     model.load_state_dict(saved['model'],strict=True)
-    model.shared_decoder.basis.requires_grad_(False)
     split = context.config.split
     with np.load(context.inputs['test'],allow_pickle=False) as selection:
         rows = selection['rows']
