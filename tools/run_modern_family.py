@@ -19,12 +19,12 @@ HOLD_SHA='45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8'
 BASE=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')
 
 
-def paths(mode):
-    return Path('inputs/modern_family_proxy_'+mode),BASE/('modern_family_proxy_'+mode+'_20261004_s123464')
+def paths(mode,prefix='modern_family_proxy_'):
+    return Path('inputs')/(prefix+mode),BASE/(prefix+mode+'_20261004_s123464')
 
 
-def run(mode):
-    source='modern_family_proxy_'+mode;folder,out=paths(mode);started=time.monotonic()
+def run(mode,*,prefix='modern_family_proxy_',require_matched_teacher=False):
+    source=prefix+mode;folder,out=paths(mode,prefix);started=time.monotonic()
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     if (out/'result.json').exists():raise RuntimeError('Completed scores exist')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
@@ -71,6 +71,7 @@ def run(mode):
     n=min(len(record['teacher_history']),len(reference['teacher_history']))
     assert record['teacher_initial_sha256']==reference['teacher_initial_sha256'], 'Teacher initialization changed'
     teacher_equal=record['teacher_history'][:n]==reference['teacher_history'][:n]
+    if require_matched_teacher and not teacher_equal:raise RuntimeError('Teacher changed in student-only annotation ablation')
     print(f"{source}: selected pass {record['selected_epoch']} / {record['completed_passes']}; TUNE={record['selection']['value']:.9f}; {record['termination']}; evaluating HOLD",flush=True)
     saved=torch.load(out/'model.pt',map_location='cuda',weights_only=True);seed_all(saved['seed'])
     env=data.environment(saved['dependency'])
