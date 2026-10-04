@@ -33,6 +33,6 @@ The user adopted the configuration after inspecting validation and HOLD results.
 Within each fit, validation selected the checkpoint. HOLD is a development
 benchmark. The reported means summarize three separately evaluated seeds.
 
-The [September 25 release](FROZEN_MODEL_20260925.md) and its
+The [September 25 release](archive/FROZEN_MODEL_20260925.md) and its
 [historical pointer](models/archive/asymmetric_hopfield_20260925.json) remain
 available with their original artifacts.
