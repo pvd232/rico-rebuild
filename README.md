@@ -1,19 +1,19 @@
 # Current MIL release
 
 Start with [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
-The selected modern-annotation baseline achieved **HOLD Pearson Δ 0.6229034516**
+The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
 (seed 123464; development HOLD). See [the experiment decision](FAMILY_EXPERIMENT_DECISION.md)
-and [methods](MODERN_FAMILY_METHODS.md). Superseded MIL implementations live in local
+and [methods](FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local
 `archive/` directories; [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records the moves.
 
 Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
-[Verification receipt](reports/publication_gpu/verification.json).
+[Verification receipt](reports/family64_no_corum_publication/verification.json).
 
 ---
 
 ## Frozen clean asymmetric Hopfield — recovered 25 September 2026
 
-Historical Direct-MIL: [full240 / balanced304 release](FROZEN_DIRECT_MIL.md) and [model pointer](models/direct_mil.json).
+Historical Direct-MIL: [full240 / balanced304 release](FROZEN_DIRECT_MIL.md) and [historical model pointer](models/archive/direct_mil_20260929.json).
 
 
 **HOLD PD: 0.5711695111 canonical / 0.5706092076 three-seed mean, with corrected PPI and repaired GRN.**
