@@ -59,7 +59,16 @@ def declare_family_preparation(inputs, annotation_inputs):
         fit_annotation_family,
         stage_id="fit_family64",
         inputs={
-            **{k: inputs[k] for k in ("manifest", "dependency")},
+            **{
+                k: inputs[k]
+                for k in (
+                    "manifest",
+                    "dependency",
+                    "response_components",
+                    "control_components",
+                )
+                if k in inputs
+            },
             "annotations": memberships.outputs["annotations"],
         },
         outputs=StageOutputs(
@@ -116,7 +125,16 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
         geometry = stage(
             canonical_proxy_geometry,
             stage_id="canonical_proxy_geometry",
-            inputs={k: inputs[k] for k in ("response_data", "dependency", "manifest")},
+            inputs={
+                k: inputs[k]
+                for k in (
+                    "response_data",
+                    "dependency",
+                    "manifest",
+                    "response_components",
+                )
+                if k in inputs
+            },
             outputs=StageOutputs(geometry=artifact("proxy_geometry.pt", "validation")),
             file_access="declared",
             reuse="verified",

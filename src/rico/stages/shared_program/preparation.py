@@ -7,6 +7,7 @@ import torch
 from viper.config import BuildConfig, EmbedConfig
 from viper.stages import StageContext, build, embed
 from rico.identifiers import load_gene_catalog
+from rico.stages.shared_program.components import apply_components
 from rico.priors.supervised_family import fit_grouped
 from rico.domain.shared_program.inputs import (
     read_manifest,
@@ -77,6 +78,7 @@ def fit_annotation_family(context: StageContext[EmbedConfig]) -> None:
     """Fit main Family64 on FIT response coordinates and preserve the complete control branch."""
     manifest = read_manifest(context.inputs["manifest"])
     state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
+    state = apply_components(state, context.inputs)
     annotations = torch.load(
         context.inputs["annotations"], map_location="cpu", weights_only=True
     )
@@ -119,5 +121,6 @@ def canonical_proxy_geometry(context: StageContext[BuildConfig]) -> None:
     manifest = read_manifest(context.inputs["manifest"])
     data = load_response_data(context.inputs["response_data"], manifest)
     state = load_tensor_input("dependency", context.inputs["dependency"], manifest)
+    state = apply_components(state, context.inputs)
     result = proxy_geometry(data.episodes, data.split_rows, state)
     save_tensor_file(context.outputs["geometry"], result)
