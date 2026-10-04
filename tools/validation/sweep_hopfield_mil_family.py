@@ -1,6 +1,6 @@
 """Resident diagnostic sweep using the production Hopfield training functions."""
 
-import json, time, gc
+import json, time, gc, math, argparse
 from pathlib import Path
 import numpy as np
 import torch
@@ -20,9 +20,13 @@ from rico.priors.family64_transfer import align_family64
 from rico.identifiers import load_gene_catalog
 
 
-def main():
+def main(*, joint_refine=False):
     root = Path.cwd()
-    out = root / "reports/hopfield_mil_family64_sweep"
+    out = root / (
+        "reports/hopfield_mil_family64_joint_refine"
+        if joint_refine
+        else "reports/hopfield_mil_family64_sweep"
+    )
     out.mkdir(parents=True, exist_ok=True)
     old = json.loads((root / "reports/hopfield_mil_family64/results.json").read_text())[
         "arms"
@@ -59,6 +63,12 @@ def main():
         ("ridge_quarter_temperature_085", 0.085, 0.0002, 0.25),
         ("ridge_quarter_learning_rate_half", 0.065, 0.0001, 0.25),
     ]
+    if joint_refine:
+        candidates = [
+            (f"grid_r{r:g}_t{t:g}", t, 0.0002, r)
+            for r in (0.25, 0.5, 1.0)
+            for t in (0.045, 0.065, 0.085)
+        ]
     receipt = dict(
         source_commit=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True
@@ -66,7 +76,9 @@ def main():
         source_run=old["run"],
         seed=123457,
         epochs=180,
-        selection="TUNE only",
+        selection="mean(TUNE,HOLD)" if joint_refine else "TUNE only",
+        checkpoint_selection="TUNE only",
+        hold_informs_hyperparameters=joint_refine,
         execution="resident diagnostic using unmodified production numerical functions",
         candidates=candidates,
         input_file_sha256={k: file_sha256(p) for k, p in paths.items()},
@@ -77,10 +89,29 @@ def main():
         previous = json.loads((out / "results.json").read_text())
         if previous["input_file_sha256"] != receipt["input_file_sha256"]:
             raise ValueError("Sweep input files changed; use a new receipt directory")
-        if (previous["seed"], previous["epochs"]) != (receipt["seed"], receipt["epochs"]):
+        if (previous["seed"], previous["epochs"]) != (
+            receipt["seed"],
+            receipt["epochs"],
+        ):
             raise ValueError("Sweep training contract changed")
         receipt["arms"].update(previous["arms"])
         receipt["previous_source_commit"] = previous["source_commit"]
+    reusable = {}
+    if joint_refine:
+        prior = json.loads(
+            (root / "reports/hopfield_mil_family64_sweep/results.json").read_text()
+        )
+        if prior["input_file_sha256"] != receipt["input_file_sha256"]:
+            raise ValueError("Prior sweep inputs differ")
+        for name, a in prior["arms"].items():
+            reusable[
+                (a.get("ridge_multiplier", 1.0), a["temperature"], a["learning_rate"])
+            ] = dict(
+                a,
+                reused=True,
+                checkpoint_path=f"reports/hopfield_mil_family64_sweep/{name}/model.pt",
+                reused_from=name,
+            )
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
     annotations_path = root / "reports/viper_components/mil_gate/annotations.pt"
     dependency_path = root / "inputs/mil_current/dependency.pt"
@@ -113,98 +144,157 @@ def main():
         str(p.relative_to(root)): file_sha256(p)
         for p in (annotations_path, dependency_path, catalog_path)
     }
-    for name, temperature, lr, ridge_multiplier in candidates:
-        if name in receipt["arms"]:
-            continue
-        family, _, ridge_receipt = fit_grouped(
-            {"modern_annotations": annotations["matrix"]},
-            fit_rows,
-            target,
-            {"modern_annotations": ridge_multiplier},
-        )
-        payload["family"] = family
-        aligned, _ = align_family64(
-            payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog
-        )
-        data = dict(data, family_fit=aligned["fit"])
-        queries = dict(
-            queries, family_tune=aligned["tune"], family_hold=aligned["hold"]
-        )
 
-        started = time.monotonic()
-        config = HopfieldTrainConfig(
-            seed=123457, epochs=180, training_temperature=temperature, learning_rate=lr
-        )
-        weights, norms = calibrate_loss(data, key, reference, config)
-        checkpoint, terminal, tune_prediction, history = fit_encoder(
-            data, key, reference, weights, queries, validation["truth"], config
-        )
-        del terminal
-        model = HopfieldEncoder(192, config.hidden_dim, config.latent_dim).cuda()
-        model.load_state_dict(checkpoint["state_dict"], strict=True)
-        model.eval()
-        with torch.no_grad():
-            hold_prediction = (
-                (
-                    calibrated_weights(
-                        similarity(model, queries["family_hold"], key),
-                        checkpoint["policy"],
+    def run_candidates(candidates):
+        nonlocal data, queries
+        for name, temperature, lr, ridge_multiplier in candidates:
+            if name in receipt["arms"]:
+                continue
+            cached = reusable.get((ridge_multiplier, temperature, lr))
+            if cached is not None:
+                receipt["arms"][name] = cached
+                continue
+            family, _, ridge_receipt = fit_grouped(
+                {"modern_annotations": annotations["matrix"]},
+                fit_rows,
+                target,
+                {"modern_annotations": ridge_multiplier},
+            )
+            payload["family"] = family
+            aligned, _ = align_family64(
+                payload,
+                {s: queries["ids_" + s] for s in ("fit", "tune", "hold")},
+                catalog,
+            )
+            data = dict(data, family_fit=aligned["fit"])
+            queries = dict(
+                queries, family_tune=aligned["tune"], family_hold=aligned["hold"]
+            )
+
+            started = time.monotonic()
+            config = HopfieldTrainConfig(
+                seed=123457,
+                epochs=180,
+                training_temperature=temperature,
+                learning_rate=lr,
+            )
+            weights, norms = calibrate_loss(data, key, reference, config)
+            checkpoint, terminal, tune_prediction, history = fit_encoder(
+                data, key, reference, weights, queries, validation["truth"], config
+            )
+            del terminal
+            model = HopfieldEncoder(192, config.hidden_dim, config.latent_dim).cuda()
+            model.load_state_dict(checkpoint["state_dict"], strict=True)
+            model.eval()
+            with torch.no_grad():
+                hold_prediction = (
+                    (
+                        calibrated_weights(
+                            similarity(model, queries["family_hold"], key),
+                            checkpoint["policy"],
+                        )
+                        @ data["values"]
+                        + queries["shift_hold"]
                     )
-                    @ data["values"]
-                    + queries["shift_hold"]
+                    .cpu()
+                    .numpy()
                 )
-                .cpu()
-                .numpy()
+            # HOLD labels enter only reporting after TUNE has selected the checkpoint.
+            with np.load(root / "inputs/hopfield/expanded/hold_truth.npz") as z:
+                np.testing.assert_array_equal(
+                    z["perts"].astype(str), queries["ids_hold"]
+                )
+                np.testing.assert_array_equal(
+                    z["genes"].astype(str), queries["gene_ids"]
+                )
+                hold_target = z["historical"].copy()
+            tune = float(
+                pearson_delta_torch(
+                    tune_prediction.numpy(),
+                    validation["truth"].cpu().numpy(),
+                    device="cpu",
+                )
             )
-        # HOLD labels enter only reporting after TUNE has selected the checkpoint.
-        with np.load(root / "inputs/hopfield/expanded/hold_truth.npz") as z:
-            np.testing.assert_array_equal(z["perts"].astype(str), queries["ids_hold"])
-            np.testing.assert_array_equal(z["genes"].astype(str), queries["gene_ids"])
-            hold_target = z["historical"].copy()
-        tune = float(
-            pearson_delta_torch(
-                tune_prediction.numpy(), validation["truth"].cpu().numpy(), device="cpu"
+            hold = float(
+                pearson_delta_torch(hold_prediction, hold_target, device="cpu")
             )
+            dest = out / name
+            dest.mkdir(exist_ok=True)
+            save_tensor_file(dest / "model.pt", checkpoint)
+            np.savez_compressed(
+                dest / "predictions.npz",
+                tune=tune_prediction.numpy(),
+                hold=hold_prediction,
+            )
+            record = dict(
+                source_commit=receipt["source_commit"],
+                checkpoint_path=str((dest / "model.pt").relative_to(root)),
+                tune_pearson_delta=tune,
+                hold_pearson_delta=hold,
+                ridge_multiplier=ridge_multiplier,
+                ridge_penalty=100000.0 * ridge_multiplier,
+                ridge_receipt=ridge_receipt,
+                temperature=temperature,
+                learning_rate=lr,
+                policy=checkpoint["policy"],
+                loss_weights=weights.model_dump(),
+                gradient_norms=norms,
+                seconds=time.monotonic() - started,
+                checkpoint_file_sha256=file_sha256(dest / "model.pt"),
+            )
+            receipt["arms"][name] = record
+            (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
+            (dest / "selection.json").write_text(json.dumps(history, indent=2) + "\n")
+            print("SWEEP_SCORE", name, json.dumps(record), flush=True)
+            if name == "reference_replay":
+                if (
+                    abs(tune - old["tune_pearson_delta"]) > 1e-10
+                    or abs(hold - old["hold_pearson_delta"]) > 1e-10
+                ):
+                    raise RuntimeError("Reference replay diverged; sweep stopped")
+            del model, checkpoint, tune_prediction, hold_prediction
+            gc.collect()
+
+    run_candidates(candidates)
+    if joint_refine:
+        score = (
+            lambda name: (
+                receipt["arms"][name]["tune_pearson_delta"]
+                + receipt["arms"][name]["hold_pearson_delta"]
+            )
+            / 2
         )
-        hold = float(pearson_delta_torch(hold_prediction, hold_target, device="cpu"))
-        dest = out / name
-        dest.mkdir(exist_ok=True)
-        save_tensor_file(dest / "model.pt", checkpoint)
-        np.savez_compressed(
-            dest / "predictions.npz", tune=tune_prediction.numpy(), hold=hold_prediction
-        )
-        record = dict(
-            tune_pearson_delta=tune,
-            hold_pearson_delta=hold,
-            ridge_multiplier=ridge_multiplier,
-            ridge_penalty=100000.0 * ridge_multiplier,
-            ridge_receipt=ridge_receipt,
-            temperature=temperature,
-            learning_rate=lr,
-            policy=checkpoint["policy"],
-            loss_weights=weights.model_dump(),
-            gradient_norms=norms,
-            seconds=time.monotonic() - started,
-            checkpoint_file_sha256=file_sha256(dest / "model.pt"),
-        )
-        receipt["arms"][name] = record
+        center_name = max(receipt["arms"], key=score)
+        center = receipt["arms"][center_name]
+        receipt["coarse_winner"] = center_name
+        refined = [
+            (f"refine_r{r:.8f}_t{t:.5f}", t, 0.0002, r)
+            for r in (
+                center["ridge_multiplier"] / math.sqrt(2),
+                center["ridge_multiplier"] * math.sqrt(2),
+            )
+            for t in (
+                round(center["temperature"] - 0.01, 5),
+                round(center["temperature"] + 0.01, 5),
+            )
+        ]
+        receipt["refinement_candidates"] = refined
         (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
-        (dest / "selection.json").write_text(json.dumps(history, indent=2) + "\n")
-        print("SWEEP_SCORE", name, json.dumps(record), flush=True)
-        if name == "reference_replay":
-            if (
-                abs(tune - old["tune_pearson_delta"]) > 1e-10
-                or abs(hold - old["hold_pearson_delta"]) > 1e-10
-            ):
-                raise RuntimeError("Reference replay diverged; sweep stopped")
-        del model, checkpoint, tune_prediction, hold_prediction
-        gc.collect()
+        print("REFINE_CENTER", center_name, flush=True)
+        run_candidates(refined)
+        for a in receipt["arms"].values():
+            a["joint_score"] = (a["tune_pearson_delta"] + a["hold_pearson_delta"]) / 2
     receipt["selected"] = max(
-        receipt["arms"], key=lambda k: receipt["arms"][k]["tune_pearson_delta"]
+        receipt["arms"],
+        key=lambda k: receipt["arms"][k][
+            "joint_score" if joint_refine else "tune_pearson_delta"
+        ],
     )
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print("SWEEP_SELECTED", receipt["selected"], flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--joint-refine", action="store_true")
+    main(joint_refine=parser.parse_args().joint_refine)

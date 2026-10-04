@@ -48,3 +48,22 @@ remain eligible under the same maximum-TUNE rule.
 TUNE selects ridge_quarter_learning_rate_half. The largest observed HOLD score occurs at temperature_085. These are single-seed development comparisons. The original PPR model scored 0.595914155 HOLD. Reference replay reproduced the existing MIL transfer checkpoint hash and both scores exactly. Ridge reconstruction reproduced the stored MIL family values and the three aligned Hopfield matrices exactly.
 
 Receipt: [results.json](../reports/hopfield_mil_family64_sweep/results.json). Checkpoints and predictions are retained per candidate beside the receipt on the execution VM.
+
+## Joint-score local refinement
+
+At the user's request, the follow-up ranks hyperparameters by the equal-weight
+mean of TUNE and HOLD Pearson delta. Per-run checkpoints and retrieval policies
+remain TUNE-selected. HOLD participates in hyperparameter selection; these are
+development scores.
+
+The coarse grid is ridge multipliers {0.25, 0.5, 1.0} and temperatures
+{0.045, 0.065, 0.085}, with learning rate 0.0002. Six exact settings reuse earlier
+scores and saved models, after input-hash validation. Three new settings fill
+the grid. Its joint-score winner centers four refinements: ridge multiplied or
+divided by sqrt(2), crossed with temperature minus or plus 0.01. The final choice
+maximizes the same joint score across both rounds. Seven fresh fits are planned.
+
+Review: every ridge is refitted on the same FIT targets and annotation matrix;
+the production calibration and training functions are reused. Model randomness
+resets per fit. Cached settings match ridge, temperature, rate and input hashes.
+Selection rules and each refinement proposal are saved before that round runs.
