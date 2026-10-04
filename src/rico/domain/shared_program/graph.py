@@ -1,11 +1,14 @@
 """Active resident response graph, with explicit query projection."""
 from rico.domain.resident_regulatory_graph import ResidentTypedRegulatoryCore
 from contextlib import contextmanager
+import torch
 
 
 class ResponseContextEncoder(ResidentTypedRegulatoryCore):
     def graph_parameters(self):
         parameters = super().graph_parameters()
+        if hasattr(self,'unified'):
+            parameters += list(self.unified.parameters())+list(self.prior_to_response.parameters())
         if hasattr(self, 'corum_annotation'):
             parameters += list(self.corum_annotation.parameters())
         if hasattr(self, 'typed_annotation'):
@@ -27,7 +30,16 @@ class ResponseContextEncoder(ResidentTypedRegulatoryCore):
                 if hasattr(self, '_typed_messages'):
                     del self._typed_messages
 
+    def all_evidence(self):
+        if hasattr(self,'_unified_evidence'):
+            return self._unified_evidence
+        return super().all_evidence()
+
     def one_resident(self, pack, encoded, gates):
+        if hasattr(self,'unified'):
+            if not hasattr(self,'_unified_genes'):raise RuntimeError('Unified biological state missing')
+            messages=self._unified_messages
+            pack=dict(pack,seed=pack['seed']+messages[pack['nodes'].clamp_max(self.episode.gene_count)])
         if hasattr(self, 'typed_annotation'):
             messages = (self._typed_messages if hasattr(self, '_typed_messages')
                         else self.typed_annotation())

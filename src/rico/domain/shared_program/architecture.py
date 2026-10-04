@@ -14,8 +14,13 @@ class Architecture:
     identity_encoder: str = 'prepared_family64'
     corum_annotation: str = 'off'
     graph_annotation: str = 'off'
+    unified_width: int = 0
 
     def validate(self, rank=32):
+        if self.unified_width not in (0,64,176):
+            raise ValueError('Unified width must be 64 or 176')
+        if self.unified_width and (not self.heterograph_enabled or self.identity_encoder!='prepared_family64' or self.graph_annotation!='off' or self.corum_annotation!='off'):
+            raise ValueError('Unified graph is an exclusive student architecture')
         if self.graph_annotation not in ('off','go','gene_family'):
             raise ValueError('Unknown typed graph annotation route')
         if self.graph_annotation != 'off' and (not self.heterograph_enabled or self.identity_encoder != 'prepared_family64'):

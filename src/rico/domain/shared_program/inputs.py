@@ -140,6 +140,17 @@ class PreparedResponseData:
         return descriptors
 
     def environment(self, state):
+        if 'unified_inputs' in state:
+            inputs=state['unified_inputs'];ep=self.episodes
+            if list(inputs['gene_hgnc_ids'])!=list(ep.regulatory['hgnc_ids']):raise ValueError('Unified gene axis mismatch')
+            ep.similarity=inputs['proxy_similarity'];ep.ordinary_top=ep.similarity.topk(17,dim=-1)
+            ep.values=state['graph_values'];ep.cache.clear()
+            features={s:self.identity.new_zeros(len(rows),176) for s,rows in self.split_rows.items()}
+            context=dict(memory=state['memory'],decoder=state['basis'],student_features=features,
+                graph=self.templates,perts=self.perturbations,unified_inputs=inputs)
+            targets={'fit':self.fit_truth}
+            if self.tune_truth is not None:targets['tune']=self.tune_truth
+            return ResponseEnvironment(context,self.fit_view(state),ep,state['keys'],state['shift'],targets,self.offsets,self.mechanism_graph)
         biological = state.get('biological_inputs')
         family = (self.identity.new_zeros(len(self.identity),64) if biological is not None
                   else state.get('student_family', state['family']))

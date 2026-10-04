@@ -12,6 +12,7 @@ from .context import configure_context
 from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
+from .unified import UnifiedBiologicalGraph, UnifiedMetricStudent
 from .corum_annotation import CorumAnnotation
 from .annotation_transfer import TypedAnnotationMessages
 from .biological import MembershipEncoder, biological_environment
@@ -80,18 +81,25 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     architecture.validate(program_rank)
     seed_all(seed+23)
     base = nn.Module()
-    base.student = RetrievalQuery(176).to(device)
-    with torch.no_grad():
-        base.student.body[0].weight[:,64:].div_(data.interaction_scalar)
+    base.student = RetrievalQuery(architecture.unified_width or 176).to(device)
+    if not architecture.unified_width:
+        with torch.no_grad():
+            base.student.body[0].weight[:,64:].div_(data.interaction_scalar)
     with torch.random.fork_rng(devices=rng_devices):
         base.graph_input = nn.Linear(64,256,bias=False,device=device)
         base.text_projection = nn.Linear(64,64,bias=False,device=device)
         nn.init.zeros_(base.graph_input.weight)
         nn.init.zeros_(base.text_projection.weight)
-    model = BalancedIdentityMetricStudent(base, 'pre', .1)
+    model = (UnifiedMetricStudent(base,architecture.unified_width) if architecture.unified_width
+             else BalancedIdentityMetricStudent(base, 'pre', .1))
     model.core = ResponseContextEncoder(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
     model.core.heterograph_enabled = architecture.heterograph_enabled
     configure_context(model.core, architecture.ag_context)
+    if architecture.unified_width:
+        model.core.unified = UnifiedBiologicalGraph(env.context['unified_inputs'],env.episodes.text,architecture.unified_width)
+        model.core.prior_to_response = nn.Linear(architecture.unified_width,64,bias=False,device=device)
+        model.core.active[0]=False
+        for layer in model.core.layers:layer.messages['interaction'].requires_grad_(False)
     if architecture.corum_annotation != 'off':
         model.core.corum_annotation = CorumAnnotation(data, env).to(device)
     if architecture.graph_annotation != 'off':
@@ -144,10 +152,11 @@ def optimizers(model):
                    lr=.001,weight_decay=.0001,multiplier=1.,role='backbone'),
               dict(params=[model.matrix],lr=.0003,weight_decay=0.,multiplier=.3,role='backbone'),
               dict(params=[model.log_temperature],lr=.0001,weight_decay=0.,multiplier=.1,role='backbone'),
-              dict(params=[model.log_family_interaction_ratio],lr=.03,weight_decay=0.,multiplier=30.,role='backbone'),
               dict(params=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters()
                    if n not in ('activity_gain','basis')],lr=.001,weight_decay=0.,multiplier=1.,role='mechanism'),
               dict(params=context,lr=.001,weight_decay=0.,multiplier=1.,role='context')]
+    if hasattr(model,'log_family_interaction_ratio'):
+        groups.append(dict(params=[model.log_family_interaction_ratio],lr=.03,weight_decay=0.,multiplier=30.,role='backbone'))
     if hasattr(model,'biological'):
         groups.append(dict(params=list(model.biological.parameters()),lr=.001,weight_decay=.0001,multiplier=1.,role='biology'))
     optimizer = torch.optim.AdamW(groups,fused=True)

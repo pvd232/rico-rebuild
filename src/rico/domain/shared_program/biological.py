@@ -169,6 +169,10 @@ def proxy_pack(episodes, pack, roots, hidden=None):
 @contextmanager
 def biological_environment(model, env, *, full_graph=False):
     """One differentiable feature/graph refresh per objective or evaluation."""
+    if hasattr(model.core,'unified'):
+        with unified_environment(model,env,full_graph=full_graph) as current:
+            yield current
+        return
     if not hasattr(model,'biological'):
         yield env
         return
@@ -201,3 +205,26 @@ def teacher_identity(model, fit, rows):
     if hasattr(model,'biological'):
         identity=torch.cat((model.biological()[model.biological_fit_rows[rows]],identity[:,64:]),1)
     return identity
+
+
+@contextmanager
+def unified_environment(model,env,*,full_graph=False):
+    core=model.core;ep=env.episodes
+    if hasattr(core,'_unified_genes'):raise RuntimeError('Nested unified environment')
+    evidence=core.all_evidence();core._unified_evidence=evidence
+    ep.biological_active=True;ep.biological_top={None:ep.ordinary_top}
+    try:
+        genes=core.unified(evidence[0]);core._unified_genes=genes
+        messages=core.prior_to_response(genes)
+        core._unified_messages=torch.cat((messages,messages.new_zeros(1,64)))
+        features={s:genes[ep.roots[s]] for s in env.context['student_features']}
+        graphs=dict(env.context['graph'])
+        for split in (('fit',) if full_graph else ()):
+            template=graphs[split]
+            packs=[proxy_pack(ep,p,template['roots'][i*template['pack_chunk']:(i+1)*template['pack_chunk']]) for i,p in enumerate(template['packs'])]
+            graphs[split]=dict(template,packs=packs)
+        yield replace(env,context=dict(env.context,student_features=features,graph=graphs,
+            student_family_noise_std=features['fit'].detach().std(0,unbiased=False),unified_width=core.unified.width))
+    finally:
+        del core._unified_genes,core._unified_evidence,core._unified_messages
+        ep.biological_active=False;del ep.biological_top

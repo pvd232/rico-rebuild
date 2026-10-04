@@ -64,10 +64,11 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
     identity = features[rows]
     if model.training:
         noise_std = env.context.get('student_family_noise_std')
+        width=env.context.get('unified_width',64)
         if noise_std is None:
-            noise_std = features[:,:64].std(0,unbiased=False)
-        noise = torch.randn_like(identity[:,:64])*noise_std*.6
-        identity = torch.cat((identity[:,:64]+noise,identity[:,64:]),1)
+            noise_std = features[:,:width].std(0,unbiased=False)
+        noise = torch.randn_like(identity[:,:width])*noise_std*.6
+        identity = torch.cat((identity[:,:width]+noise,identity[:,width:]),1)
     query = model.query(identity,prepared)
     pred,weights = model.retrieve(query,identity,features,env.keys,fit['memory'],rows,hidden)
     torch._assert_async(weights.detach().masked_fill(~hidden[None],0).abs().amax()==0,
