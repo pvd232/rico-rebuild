@@ -152,7 +152,38 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
     return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),learning_rate_multiplier=lr_multiplier)
 
 
-def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None, biological_inputs=None, teacher_progress=None):
+def initialize_teacher(data, state, pool, recipe, progress=None):
+    """Fit the initial teacher and preserve every state needed by alternating training."""
+    if recipe.teacher_initial_epochs != 25 or recipe.architecture.identity_encoder != 'prepared_family64':
+        raise ValueError('Initial teacher stage requires 25 epochs and the selected Family64 architecture')
+    seed_all(recipe.seed)
+    teacher = CellResponseTeacher(128,recipe.seed)
+    teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
+    initial_teacher = state_sha256(teacher.state_dict().items())
+    teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed,progress=progress)
+    return dict(teacher=teacher.state_dict(), optimizer=teacher_optimizer.state_dict(),
+                keys=state.pop('keys'), pool_seen=pool.seen.copy(), history=teacher_history,
+                initial_sha256=initial_teacher, seed=recipe.seed, epochs=25)
+
+
+def restore_teacher(data, state, pool, recipe, checkpoint):
+    """Restore a completed initialization before constructing the coupled predictor."""
+    if checkpoint['seed'] != recipe.seed or checkpoint['epochs'] != 25:
+        raise ValueError('Teacher initialization configuration differs')
+    teacher = CellResponseTeacher(128, recipe.seed)
+    if recipe.architecture.identity_encoder != 'prepared_family64':
+        raise ValueError('Separate teacher stages currently require the selected prepared Family64 model')
+    teacher.load_state_dict(checkpoint['teacher'], strict=True)
+    teacher.eval()
+    optimizer = torch.optim.AdamW(teacher.parameters(), lr=.001, weight_decay=.0001, fused=True)
+    optimizer.load_state_dict(checkpoint['optimizer'])
+    state['keys'] = checkpoint['keys']
+    seen = checkpoint['pool_seen']
+    pool.seen = seen.cpu().numpy().copy() if torch.is_tensor(seen) else seen.copy()
+    return teacher, optimizer
+
+
+def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None, biological_inputs=None, teacher_progress=None, teacher_checkpoint=None):
     """Train from fresh weights; score receives arrays and returns the TUNE metric.
 
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
@@ -176,16 +207,21 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         if biological_inputs is None:raise ValueError('Biological inputs are required')
         state=replace_family_dependencies(data,state,biological_inputs,seed=recipe.seed,
             shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
-    seed_all(recipe.seed)
     origin = tensor_sha256(state['basis'])
-    teacher = CellResponseTeacher(128,recipe.seed)
-    if recipe.architecture.identity_encoder != 'prepared_family64':
-        teacher.biological=MembershipEncoder(state['biological_inputs'],seed=recipe.seed+8802,
-            shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
-        teacher.register_buffer('biological_fit_rows',data.episodes.roots['fit'].clone())
-    teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
-    initial_teacher = state_sha256(teacher.state_dict().items())
-    teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed,progress=teacher_progress)
+    if teacher_checkpoint is None:
+        seed_all(recipe.seed)
+        teacher = CellResponseTeacher(128,recipe.seed)
+        if recipe.architecture.identity_encoder != 'prepared_family64':
+            teacher.biological=MembershipEncoder(state['biological_inputs'],seed=recipe.seed+8802,
+                shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
+            teacher.register_buffer('biological_fit_rows',data.episodes.roots['fit'].clone())
+        teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
+        initial_teacher = state_sha256(teacher.state_dict().items())
+        teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed,progress=teacher_progress)
+    else:
+        teacher, teacher_optimizer = restore_teacher(data,state,pool,recipe,teacher_checkpoint)
+        initial_teacher = teacher_checkpoint['initial_sha256']
+        teacher_history = list(teacher_checkpoint['history'])
     env = data.environment(state)
     model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank,recipe.propagation_depth,recipe.architecture)
     optimizer,gain_optimizer = optimizers(model)

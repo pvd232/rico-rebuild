@@ -1,0 +1,47 @@
+"""FIT-only response-neighborhood teacher and entropy calibration."""
+
+import torch
+
+from torch import Tensor
+
+
+def entropy(probability: Tensor) -> float:
+    """Return mean categorical entropy over the donor axis in natural-log units."""
+    return float(-(probability * probability.clamp_min(1e-30).log()).sum(1).mean())
+
+
+def probabilities(similarity: Tensor, temperature: float, self_exclude: bool) -> Tensor:
+    """Apply a fixed temperature, excluding FIT self donors before normalization."""
+    logits = similarity / temperature
+    if self_exclude:
+        logits = logits.clone()
+        logits.fill_diagonal_(-1e9)
+        selected = torch.topk(logits, k=len(logits) - 1, dim=1)
+        return torch.zeros_like(logits).scatter(
+            1, selected.indices, selected.values.softmax(1)
+        )
+    return logits.softmax(1)
+
+
+def matching_temperature(similarity: Tensor, target_entropy: float) -> float:
+    """Calibrate mean FIT teacher entropy by a bounded deterministic scalar search."""
+    low, high = 0.0001, 2.0
+    if (
+        not entropy(probabilities(similarity, low, True))
+        <= target_entropy
+        <= entropy(probabilities(similarity, high, True))
+    ):
+        raise ValueError("FIT entropy is outside the declared temperature bracket")
+    for _ in range(32):
+        middle = (low * high) ** 0.5
+        if entropy(probabilities(similarity, middle, True)) < target_entropy:
+            low = middle
+        else:
+            high = middle
+    temperature = (low * high) ** 0.5
+    if (
+        abs(entropy(probabilities(similarity, temperature, True)) - target_entropy)
+        > 1e-5
+    ):
+        raise ValueError("FIT entropy calibration did not reach tolerance")
+    return temperature

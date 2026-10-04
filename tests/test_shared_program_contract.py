@@ -48,7 +48,10 @@ def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(tmp_path):
 
 def test_active_source_has_no_experiment_backdoor():
     root=Path(__file__).resolve().parents[1]/'src'/'rico'
-    paths=list((root/'domain'/'shared_program').glob('*.py'))+[root/'stages'/'shared_program.py',root/'metrics'/'pearson_delta.py']
+    paths = [p for folder in (
+        root/'domain'/'shared_program', root/'domain'/'hopfield'/'selected',
+        root/'stages'/'shared_program', root/'stages'/'hopfield',
+    ) for p in folder.glob('*.py')] + [root/'metrics'/'pearson_delta.py']
     for path in paths:
         text=path.read_text();tree=ast.parse(text)
         assert 'sys.path' not in text and '__new__' not in text and 'unittest.mock' not in text

@@ -3,7 +3,8 @@
     "atlas.py": "Pinned atlas acquisition/build infrastructure used by plans/atlas_foundation.py.",
     "gene_panels.py": "Ordered GEARS response panel builder used by plans/gene_panels.py.",
     "identifiers.py": "Canonical GeneCatalog builder used by plans/identifiers.py.",
-    "shared_program.py": "Current MIL training, held-out evaluation, and Viper publication entry point."
+    "shared_program/": "MIL response coordinates, retained control prediction, annotation fitting, graph proxy geometry, initial teacher, alternating training, and evaluation.",
+    "hopfield/": "Selected asymmetric Hopfield FIT bank, donor geometry, response teacher, objective calibration, encoder training, donor/query embeddings, and evaluation."
   },
   "archived_stage_modules": [
     "benchmark_inputs.py",
@@ -38,7 +39,7 @@
     "src/rico/plans/control_state.py": "src/rico/plans/archive/control_state.py",
     "src/rico/plans/core83.py": "src/rico/plans/archive/core83.py",
     "src/rico/plans/ctrl19_holdout.py": "src/rico/plans/archive/ctrl19_holdout.py",
-    "src/rico/plans/hopfield.py": "src/rico/plans/archive/hopfield.py",
+    "src/rico/plans/asymmetric_hopfield.py": "src/rico/plans/archive/hopfield.py",
     "src/rico/plans/prior_inventory.py": "src/rico/plans/archive/prior_inventory.py",
     "src/rico/plans/response40.py": "src/rico/plans/archive/response40.py",
     "src/rico/plans/response_blocks.py": "src/rico/plans/archive/response_blocks.py",
@@ -59,5 +60,9 @@
     "src/rico/stages/response_targets.py": "src/rico/stages/archive/response_targets.py",
     "tests/test_control_programs.py": "tests/archive/test_control_programs.py",
     "tests/test_response_target_coefficient_extract.py": "tests/archive/test_response_target_coefficient_extract.py"
+  },
+  "plans": {
+    "MIL": "src/rico/plans/shared_program.py",
+    "Hopfield": "src/rico/plans/asymmetric_hopfield.py"
   }
 }
