@@ -12,6 +12,7 @@ from .context import configure_context
 from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
+from .corum_annotation import CorumAnnotation
 from .biological import MembershipEncoder, biological_environment
 from .experimental.loadings import RegulatoryLoadings
 from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
@@ -91,7 +92,6 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     model.core.heterograph_enabled = architecture.heterograph_enabled
     configure_context(model.core, architecture.ag_context)
     if architecture.corum_annotation != 'off':
-        from .corum_annotation import CorumAnnotation
         model.core.corum_annotation = CorumAnnotation(data, env).to(device)
     if architecture.identity_encoder != 'prepared_family64':
         model.biological = MembershipEncoder(env.context['biological_inputs'],seed=seed+8801,

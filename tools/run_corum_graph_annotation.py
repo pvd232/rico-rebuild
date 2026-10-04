@@ -9,7 +9,7 @@ from viper.references import ResolvedRunRef
 
 
 def main():
-    root=Path.cwd();name='corum_graph_annotation_20261004_s123464'
+    root=Path.cwd();name='corum_graph_annotation_20261004_s123464_v2'
     suite=Suite(root,name);out=suite.report
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     lock.write(str(os.getpid()));lock.flush()

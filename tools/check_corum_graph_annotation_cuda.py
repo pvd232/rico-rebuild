@@ -61,7 +61,7 @@ def main():
         full_data_128_query_gradient=True,strict_reload=True,seconds=time.monotonic()-tick,
         annotation=dict(complex_ids=annotation.complex_ids,covered_genes=annotation.covered_genes,
                         memberships=annotation.memberships,parameters=annotation.embedding.numel()))
-    out=root/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464/cuda_gate.json'
+    out=root/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464_v2/cuda_gate.json'
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:v for k,v in report.items() if k!='annotation'}),flush=True)
 

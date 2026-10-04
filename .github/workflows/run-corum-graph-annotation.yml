@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           cd /home/machina/rico-corum-isolation
           /home/machina/rico/.venv/bin/python -u tools/run_corum_graph_annotation.py
-          cat reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+          cat reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464_v2/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve methods and results
         uses: actions/upload-artifact@v4
         if: always()
@@ -49,6 +49,6 @@ jobs:
           name: corum-student-isolation-${{ github.run_id }}
           path: |
             /home/machina/rico-corum-isolation/CORUM_GRAPH_ANNOTATION_METHODS.md
-            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464/*.json
-            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464/*.md
+            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464_v2/*.json
+            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_graph_annotation_20261004_s123464_v2/*.md
           retention-days: 30
