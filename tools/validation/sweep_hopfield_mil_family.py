@@ -55,6 +55,9 @@ def main():
         ("learning_rate_double", 0.065, 0.0004, 1.0),
         ("ridge_quarter", 0.065, 0.0002, 0.25),
         ("ridge_fourfold", 0.065, 0.0002, 4.0),
+        ("ridge_quarter_temperature_045", 0.045, 0.0002, 0.25),
+        ("ridge_quarter_temperature_085", 0.085, 0.0002, 0.25),
+        ("ridge_quarter_learning_rate_half", 0.065, 0.0001, 0.25),
     ]
     receipt = dict(
         source_commit=subprocess.check_output(

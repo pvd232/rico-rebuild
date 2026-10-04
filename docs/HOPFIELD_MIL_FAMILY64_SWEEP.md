@@ -21,3 +21,11 @@ stored MIL Family64 and all aligned Hopfield family tensors exactly.
 The canonical alignment function validates identical FIT membership.
 This extends the declared sweep after the temperature/rate results; final
 selection remains maximum TUNE across every candidate. HOLD is reported for all.
+
+## Conditional combination sweep
+
+Quarter-strength ridge gave the highest TUNE score in the initial six changes.
+Three combinations retain that ridge penalty and test temperatures 0.045/0.085
+or learning rate 0.0001. These combinations follow the TUNE-selected ridge result.
+The exact-transfer reference, all individual changes, and these combinations
+remain eligible under the same maximum-TUNE rule.
