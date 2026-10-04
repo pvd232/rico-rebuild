@@ -80,9 +80,9 @@ Gene initial states combine projected GenePT64, projected PPI18, and a shared ge
 
 For layer l:
 
-$$M^{(l)}=\sum_r A_r H^{(l)} W_r^{(l)},\qquad H^{(l+1)}=\operatorname{LayerNorm}\left(H^{(l)}+\operatorname{SiLU}(M^{(l)}/c)\right).$$
+$$M^{(l)}=\sum_r A_r H^{(l)} W_r^{(l)},\qquad H^{(l+1)}=\operatorname{LayerNorm}\left(H^{(l)}+\operatorname{SiLU}(M^{(l)}/C)\right).$$
 
-Here A_r is the fixed source-to-destination adjacency, W_r is176×176, and c is the number of active relation types at each destination (clamped to1). Adjacency rows use division by max(1,sum of weights), preserving weak-evidence attenuation. These inherited internal self-state updates are present in both arms. G is the gene slice after three rounds. Response outcomes never enter this computation as input features.
+Here A_r is the fixed source-to-destination adjacency, W_r is176×176, and C is the number of active relation types at each destination (clamped to1). Adjacency rows use division by max(1,sum of weights), preserving weak-evidence attenuation. These inherited internal self-state updates are present in both arms. G is the gene slice after three rounds. Response outcomes never enter this computation as input features.
 
 Code: [UnifiedBiologicalGraph](src/rico/domain/shared_program/unified.py), [evidence/response graph](src/rico/domain/resident_regulatory_graph.py).
 
@@ -173,3 +173,9 @@ The runner prints per-pass TUNE, best TUNE, delta from baseline, proxy MSE, elig
 Code: [runner](tools/run_learned_proxy.py), [CUDA review gates](tools/check_learned_proxy_cuda.py), [workflow](.github/workflows/run-learned-proxy.yml), [code review](LEARNED_PROXY_CODE_REVIEW.md).
 
 Improved proxy reconstruction with no final-score improvement would suggest the downstream use of proxies remains limiting. Improvement in both would support the proxy mechanism as a contributor to the previous drop. A single seed cannot establish robustness; HOLD is descriptive and never selects this run.
+
+## Measured prelaunch GPU checks
+
+The learned-arm CUDA gate passed in24.1 seconds. Complete-objective peak allocated memory was13,407,639,552 bytes; the checked forward/backward took2.02 seconds. Explicit masked proxy and gradient maximum differences were2.09e-7 and2.38e-7. After one optimizer update the final-objective proxy-head gradient L1 sum was0.09770.
+
+The full1,703-query pack contains1,654,326 duplicated query-context node instances and3,710,366 first-layer edges. One relation projection tensor alone needs10.16GB. No-grad inference fit, peaking at20.40GB; the autograd probe failed when another9.47GiB allocation was needed with4.69GiB free. This is why the experiment retains query-graph execution chunks while keeping all input data and the full biological graph resident. Probe receipts are committed alongside the code.

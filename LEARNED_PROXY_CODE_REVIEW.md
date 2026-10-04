@@ -40,3 +40,7 @@ The full-FIT VarPro auxiliary retains its prior leave-query-out policy, while ma
 ## Post-run review to complete
 
 Verify common teacher trajectories, minibatch/hiding stream hashes, initialization, input manifests, checkpoint selection, saved prediction scoring, and paired TUNE/HOLD differences. Record failures and uncertainty in LEARNED_PROXY_RESULTS.md. Do not promote a candidate solely from its proxy-training MSE.
+
+## Prelaunch verification result
+
+Learned-arm CUDA gates passed after resolving the initialization-aware test: output reference error2.09e-7, gradient error2.38e-7, live final-objective proxy gradient after one update0.09770, strict replay and hidden/legacy poison checks passed. A full-query autograd memory probe produced a controlled CUDA OOM; inference alone fit at20.40GB. Training will retain resident execution packs. The pinned workflow reruns acceptance checks on each arm before training.
