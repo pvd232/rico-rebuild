@@ -33,8 +33,8 @@ class UnifiedBiologicalGraph(nn.Module):
     Relations have fixed row-normalized weights. No perturbation outcomes,
     Family64, Interaction112 or gene-ID parameters enter this computation.
     """
-    def __init__(self,inputs,text,width):
-        super().__init__();self.width=width;self.gene_count=len(inputs['gene_hgnc_ids'])
+    def __init__(self,inputs,text,width,annotation_mode='graph'):
+        super().__init__();self.annotation_mode=annotation_mode;self.width=width;self.gene_count=len(inputs['gene_hgnc_ids'])
         self.region_start=inputs['region_start'];self.annotation_start=inputs['annotation_start'];self.nodes=inputs['node_count']
         device=text.device
         self.register_buffer('gene_text',text.clone())
@@ -47,6 +47,10 @@ class UnifiedBiologicalGraph(nn.Module):
         self.gene_type=nn.Parameter(torch.zeros(width,device=device))
         self.external_type=nn.Parameter(torch.zeros(width,device=device))
         self.operators=nn.ModuleList([nn.ModuleDict({name:nn.Linear(width,width,bias=False,device=device) for name in inputs['relations']}) for _ in range(3)])
+        self.annotation_relations=('hgnc','go_mf','go_bp','go_cc','keyword')
+        if annotation_mode=='flat':
+            for layer in self.operators:
+                for name in self.annotation_relations:layer['gene_to_'+name].requires_grad_(False)
         self.norms=nn.ModuleList([nn.LayerNorm(width,device=device) for _ in range(3)])
         self._adjacency={};self._destinations={}
         degree=torch.zeros(self.nodes,device=device)
@@ -67,9 +71,14 @@ class UnifiedBiologicalGraph(nn.Module):
         for operators,norm in zip(self.operators,self.norms):
             aggregate=torch.zeros_like(h)
             for name,operator in operators.items():
+                if self.annotation_mode=='flat' and name in {'gene_to_'+t for t in self.annotation_relations}:continue
                 src,adjacency=self._adjacency[name]
                 message=operator(adjacency@h[src])
                 aggregate=aggregate.index_add(0,self._destinations[name],message)
             h=norm(h+F.silu(aggregate/self.relation_count))
+            if self.annotation_mode=='flat':
+                # Flat typed memberships: annotation inputs never receive gene messages.
+                # Shared PPI/regulatory updates still propagate the pooled inputs.
+                h=torch.cat((h[:self.annotation_start],self.annotation),0)
         return h[:self.gene_count]
 

@@ -18,8 +18,11 @@ class Architecture:
     interaction_bypass: str = 'off'
     proxy_mode: str = 'off'
     annotation_trainable: bool = True
+    annotation_mode: str = 'graph'
 
     def validate(self, rank=32):
+        if self.annotation_mode not in ('graph','flat') or (self.annotation_mode=='flat' and not self.unified_width):
+            raise ValueError('Flat annotation input requires the unified graph')
         if not self.annotation_trainable and not self.unified_width:
             raise ValueError('Frozen annotations require the unified biological graph')
         if self.proxy_mode not in ('off','fixed','learned'):

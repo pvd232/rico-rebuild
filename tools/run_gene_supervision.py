@@ -19,19 +19,22 @@ HOLD_SHA='45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8'
 BASE=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')
 
 
-def paths(source,freeze_annotations=False,ridge_alpha=.01):
+def paths(source,freeze_annotations=False,ridge_alpha=.01,annotation_mode='graph'):
+    if annotation_mode=='flat':
+        return Path('inputs/unified'),BASE/('flat_annotation_'+source+'_a'+format(ridge_alpha,'g').replace('.','p')+'_20261004_s123464')
     if ridge_alpha!=.01:
         return Path('inputs/unified'),BASE/('gene_ridge_'+format(ridge_alpha,'g').replace('.','p')+'_'+source+'_20261004_s123464')
     return Path('inputs/unified'),BASE/(('frozen_annotation_' if freeze_annotations else 'gene_supervision_')+source+'_20261004_s123464')
 
 
-def run(source,freeze_annotations=False,ridge_alpha=.01):
-    folder,out=paths(source,freeze_annotations,ridge_alpha);started=time.monotonic()
+def run(source,freeze_annotations=False,ridge_alpha=.01,annotation_mode='graph'):
+    folder,out=paths(source,freeze_annotations,ridge_alpha,annotation_mode);started=time.monotonic()
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     if (out/'result.json').exists():raise RuntimeError('Completed scores exist')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     gate=json.loads((out/'cuda_gate.json').read_text());assert gate['passed'] and gate['commit']==commit
     assert gate['annotation_frozen']==freeze_annotations and gate.get('gene_ridge_alpha',.01)==ridge_alpha
+    assert gate.get('annotation_mode','graph')==annotation_mode
     manifest=read_manifest(folder/'manifest.json')
     data=load_response_data(folder/'response_data.pt',manifest)
     state=load_tensor_input('dependency',folder/'dependency.pt',manifest)
@@ -42,7 +45,7 @@ def run(source,freeze_annotations=False,ridge_alpha=.01):
         data.tune_truth=torch.as_tensor(truth['historical'],device='cuda')
     reference=json.loads(Path('references/baseline/training.json').read_text())
     baseline=json.loads(Path('references/baseline/training.json').read_text())
-    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze_annotations),gene_supervision=source,gene_ridge_alpha=ridge_alpha,
+    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze_annotations,annotation_mode=annotation_mode),gene_supervision=source,gene_ridge_alpha=ridge_alpha,
         reference_curve=tuple(r['metrics']['pearson_delta'] for r in reference['history']))
     write(out/'config.json',asdict(recipe))
     write(out/'runtime.json',dict(commit=commit,torch=str(torch.__version__),cuda=torch.version.cuda,gpu=torch.cuda.get_device_name(),
@@ -106,4 +109,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--arm',choices=('control','direct'),required=True)
     p.add_argument('--freeze-annotations',action='store_true')
     p.add_argument('--ridge-alpha',type=float,choices=(.01,.1,1.),default=.01)
-    args=p.parse_args();run(args.arm,args.freeze_annotations,args.ridge_alpha)
+    p.add_argument('--annotation-mode',choices=('graph','flat'),default='graph')
+    args=p.parse_args();run(args.arm,args.freeze_annotations,args.ridge_alpha,args.annotation_mode)
