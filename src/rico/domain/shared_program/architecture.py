@@ -12,8 +12,13 @@ class Architecture:
     program_enabled: bool = True
     heterograph_enabled: bool = True
     identity_encoder: str = 'prepared_family64'
+    corum_annotation: str = 'off'
 
     def validate(self, rank=32):
+        if self.corum_annotation not in ('off','real'):
+            raise ValueError('Unknown CORUM annotation route')
+        if self.corum_annotation != 'off' and not self.heterograph_enabled:
+            raise ValueError('CORUM annotation requires the response graph')
         if self.identity_encoder not in ('prepared_family64','biological','biological_shuffled'):
             raise ValueError('Unknown biological identity encoder')
         if self.initialization != 'response_only':

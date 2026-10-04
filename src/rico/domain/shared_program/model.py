@@ -90,6 +90,9 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     model.core = ResponseContextEncoder(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
     model.core.heterograph_enabled = architecture.heterograph_enabled
     configure_context(model.core, architecture.ag_context)
+    if architecture.corum_annotation != 'off':
+        from .corum_annotation import CorumAnnotation
+        model.core.corum_annotation = CorumAnnotation(data, env).to(device)
     if architecture.identity_encoder != 'prepared_family64':
         model.biological = MembershipEncoder(env.context['biological_inputs'],seed=seed+8801,
             shuffled=architecture.identity_encoder=='biological_shuffled')

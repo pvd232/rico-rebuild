@@ -1,8 +1,36 @@
 """Active resident response graph, with explicit query projection."""
 from rico.domain.resident_regulatory_graph import ResidentTypedRegulatoryCore
+from contextlib import contextmanager
 
 
 class ResponseContextEncoder(ResidentTypedRegulatoryCore):
+    def graph_parameters(self):
+        parameters = super().graph_parameters()
+        if hasattr(self, 'corum_annotation'):
+            parameters += list(self.corum_annotation.parameters())
+        return parameters
+
+    @contextmanager
+    def reuse_evidence(self):
+        with super().reuse_evidence():
+            if hasattr(self, 'corum_annotation'):
+                self._corum_messages = self.corum_annotation()
+            try:
+                yield
+            finally:
+                if hasattr(self, '_corum_messages'):
+                    del self._corum_messages
+
+    def one_resident(self, pack, encoded, gates):
+        if hasattr(self, 'corum_annotation'):
+            messages = (self._corum_messages if hasattr(self, '_corum_messages')
+                        else self.corum_annotation())
+            nodes = pack['nodes']
+            # The extra final row is an exact zero for every regulatory region.
+            message = messages[nodes.clamp_max(self.episode.gene_count)]
+            pack = dict(pack, seed=pack['seed'] + message)
+        return super().one_resident(pack, encoded, gates)
+
     def forward(self, identity, graph):
         if not self.heterograph_enabled:
             return self.student(identity)
