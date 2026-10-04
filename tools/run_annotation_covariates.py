@@ -24,7 +24,8 @@ def gate(mode):
  ignored={'student_family','student_family_intervention','annotation_covariate'}
  assert set(state)-ignored==set(original)-ignored
  for k in set(state)-ignored:assert equal(state[k],original[k]),k
- for k in ('response_data','cell_pool','tune_truth','hold_truth'):assert m['files'][k]['sha256']==bm['files'][k]['sha256']
+ for k in ('response_data','cell_pool','tune_truth'):assert m['files'][k]['sha256']==bm['files'][k]['sha256']
+ assert file_sha256(folder/'hold_truth.npz')==file_sha256(base/'hold_truth.npz')
  data=load_response_data(folder/'response_data.pt',m)
  pool=ResidentCellPool(**load_tensor_input('cell_pool',folder/'cell_pool.pt',m))
  seed_all(123464);teacher=CellResponseTeacher(128,123464).eval()
@@ -44,8 +45,8 @@ def gate(mode):
  print('GATE',mode,'student-only boundary and replay passed',flush=True)
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('modes',nargs='+',choices=('legacy','no_hash','no_flags','uncapped','modern','modern_no_go'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--gate-only',action='store_true');p.add_argument('modes',nargs='+',choices=('legacy','no_hash','no_flags','uncapped','modern','modern_no_go'));a=p.parse_args()
  torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
  for mode in a.modes:
   gate(mode);gc.collect();torch.cuda.empty_cache()
-  run(mode,prefix='annotation_covariate_',require_matched_teacher=True)
+  if not a.gate_only:run(mode,prefix='annotation_covariate_',require_matched_teacher=True)
