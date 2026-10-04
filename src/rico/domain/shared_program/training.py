@@ -6,6 +6,7 @@ import time
 import torch
 from .objective import ObjectiveInputs, compute_objective
 from .learned_proxy import reconstruction
+from .gene_supervision import profiled_ridge,calibrate,evaluate_probe
 from .architecture import Architecture
 from .biological import MembershipEncoder, biological_environment, replace_family_dependencies
 from .stopping import learning_rate_multiplier, stop_reason
@@ -27,6 +28,8 @@ class TrainingRecipe:
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
     proxy_loss_weight: float = .1
+    gene_supervision: str = 'off'
+    gene_ridge_alpha: float = .01
 
 
 def train_teacher(data, state, pool, model, optimizer, start, epochs, seed, progress=None):
@@ -87,7 +90,7 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
         full_queries=full,reconstruction_target=data.normalized_responses)
 
 
-def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None, lr_multiplier=1., proxy_loss_weight=.1):
+def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None, lr_multiplier=1., proxy_loss_weight=.1, gene_supervision=None):
     model.train()
     n = len(env.keys)
     for group in optimizer.param_groups:
@@ -109,6 +112,14 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
             result = compute_objective(batch)
             proxy_mode=getattr(model.core,'proxy_mode','off')
             proxy_mse,proxy_null=(reconstruction(current.episodes,hidden) if proxy_mode!='off' else (None,None))
+            direct=None
+            if gene_supervision is not None:
+                genes=model.core._unified_genes
+                direct=profiled_ridge(genes[current.episodes.roots['fit']],current.episodes.values,gene_supervision['alpha'])
+                if gene_supervision.get('weight') is None:
+                    gene_supervision.update(calibrate(result.total,direct['total'],genes))
+                    gene_supervision['applied_weight']=gene_supervision['weight'] if gene_supervision['mode']=='direct' else 0.
+                    print('GENE_CALIBRATION',gene_supervision,flush=True)
         if measure_objective is not None:
             step = (epoch-1)*((n+127)//128)+batch_number
             measure_objective(batch.detached(),epoch,step)
@@ -116,6 +127,9 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
         if proxy_mse is not None:
             parts=dict(parts,proxy_mse=proxy_mse,proxy_null_mse=proxy_null)
             if proxy_mode=='learned':total=total+proxy_loss_weight*proxy_mse
+        if direct is not None:
+            parts=dict(parts,direct_mse=direct['mse'],direct_penalty=direct['penalty'])
+            if gene_supervision['mode']=='direct':total=total+gene_supervision['applied_weight']*direct['total']
         total.backward()
         if proxy_mode=='learned':
             parts['proxy_head_grad_norm']=torch.stack([p.grad.detach().square().sum() for p in model.core.proxy_head.parameters() if p.grad is not None]).sum().sqrt()
@@ -144,6 +158,10 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     if recipe.predictor_passes < recipe.minimum_passes or recipe.teacher_initial_epochs != 25 or recipe.program_rank != 32:
         raise ValueError('Expected 25 teacher epochs, rank 32, and passes covering the minimum budget')
     recipe.architecture.validate(recipe.program_rank)
+    if recipe.gene_supervision not in ('off','control','direct') or recipe.gene_ridge_alpha<=0:
+        raise ValueError('Invalid direct gene supervision recipe')
+    if recipe.gene_supervision!='off' and (recipe.architecture.unified_width!=176 or recipe.architecture.proxy_mode!='fixed' or recipe.architecture.interaction_bypass!='off'):
+        raise ValueError('Direct gene supervision requires matched fixed-proxy unified176')
     if recipe.propagation_depth not in (0, 12):
         raise ValueError('Supported process propagation depths are 0 and 12')
     if state['basis'].shape[1] != 128 or 'keys' in state:
@@ -167,12 +185,13 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     env = data.environment(state)
     model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank,recipe.propagation_depth,recipe.architecture)
     optimizer,gain_optimizer = optimizers(model)
+    gene_supervision=(None if recipe.gene_supervision=='off' else dict(mode=recipe.gene_supervision,alpha=recipe.gene_ridge_alpha,weight=None))
     best,selected_epoch,history = -float('inf'),None,[]
     termination = None
     for epoch in range(1,recipe.predictor_passes+1):
         tick = time.monotonic()
         row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective,
-            learning_rate_multiplier(epoch,recipe.predictor_passes),recipe.proxy_loss_weight)
+            learning_rate_multiplier(epoch,recipe.predictor_passes),recipe.proxy_loss_weight,gene_supervision)
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)
@@ -182,12 +201,16 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         value = float(score(prediction,data.tune_truth,epoch))
         if not torch.isfinite(torch.tensor(value)):
             raise RuntimeError('Nonfinite checkpoint-selection metric')
+        if gene_supervision is not None:
+            row['gene_probe']=evaluate_probe(model,env,state,data.tune_truth,recipe.gene_ridge_alpha)
+            row['gene_supervision']=dict(gene_supervision)
         row.update(epoch=epoch,metrics={'pearson_delta':value},split='tune',pass_seconds=time.monotonic()-tick)
         history.append(row)
         if value > best:
             best,selected_epoch = value,epoch
             accept(dict(schema_version=3,seed=recipe.seed,epoch=epoch,program_rank=recipe.program_rank,
-                        propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture),model=model.state_dict(),dependency=state))
+                        propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture),model=model.state_dict(),dependency=state,
+                        gene_supervision=None if gene_supervision is None else dict(gene_supervision)))
         if progress:
             progress(row)
         termination = stop_reason([r['metrics']['pearson_delta'] for r in history],recipe)
@@ -195,11 +218,11 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
             break
     snapshot = tensor_tree(dict(schema_version=3,completed_epoch=epoch,model=model.state_dict(),
         optimizer=optimizer.state_dict(),gain_optimizer=gain_optimizer.state_dict(),teacher=teacher.state_dict(),
-        teacher_optimizer=teacher_optimizer.state_dict(),dependency=state,pool_seen=pool.seen,seed=recipe.seed,propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture)))
+        teacher_optimizer=teacher_optimizer.state_dict(),dependency=state,pool_seen=pool.seen,seed=recipe.seed,propagation_depth=recipe.propagation_depth,architecture=asdict(recipe.architecture),gene_supervision=gene_supervision))
     report = dict(schema_version=3,architecture=asdict(recipe.architecture),termination=termination or "budget_exhausted",completed_passes=epoch,
         seed=recipe.seed,propagation_depth=recipe.propagation_depth,selected_epoch=selected_epoch,selection=dict(metric='pearson_delta',split='tune',value=best),
         fresh_teacher=True,teacher_initial_sha256=initial_teacher,fresh_predictor=True,
-        initialization=initialization,history=history,teacher_history=teacher_history,basis_sha256=origin,
+        initialization=initialization,gene_supervision=gene_supervision,history=history,teacher_history=teacher_history,basis_sha256=origin,
         deterministic_algorithms=True,HOLD_outcome_access=False)
     if 'biological_control' in state:
         report['biological_control']={k:v for k,v in state['biological_control'].items() if k not in ('model','shift_beta')}

@@ -1,0 +1,51 @@
+name: Direct biological gene supervision
+run-name: Direct gene supervision vs control — parallel L4s, no Viper uploads
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/gene-supervision-20261004]
+    paths: [.github/workflows/run-gene-supervision.yml]
+permissions:
+  contents: read
+concurrency:
+  group: gene-supervision-20261004
+  cancel-in-progress: false
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: control
+            runner: rico-l4
+          - arm: direct
+            runner: mantra-rico-l4-regular-2
+    runs-on: [self-hosted, Linux, X64, '${{ matrix.runner }}']
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-pr6-runtime:/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:/home/machina/rico-gene-supervision/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Verify pinned source and idle GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-gene-supervision
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code -- src tools GENE_SUPERVISION_CODE_REVIEW.md
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+      - name: "Review gates: legacy-input isolation, hidden responses, gradients, replay"
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-gene-supervision
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/check_gene_supervision_cuda.py --arm '${{ matrix.arm }}'
+      - name: Train and score; retain checkpoints locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-gene-supervision
+          /home/machina/rico/.venv/bin/python -u tools/run_gene_supervision.py --arm '${{ matrix.arm }}' | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/gene_supervision_${{ matrix.arm }}_20261004_s123464/run.log
