@@ -16,7 +16,7 @@ from rico.domain.shared_program.serialization import save_tensor_file, file_sha2
 from rico.eval.metrics import pearson_delta_torch
 import subprocess
 from rico.priors.supervised_family import fit_grouped
-from rico.priors.family64_transfer import align_family64
+from rico.priors.family64_alignment import align_family64
 from rico.identifiers import load_gene_catalog
 
 
@@ -136,7 +136,7 @@ def main(*, hold_refine=False):
         fit_hgnc_ids=[annotations["hgnc_ids"][i] for i in fit_rows.tolist()],
     )
     aligned, _ = align_family64(
-        payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog
+        payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog, supervised_partition="fit"
     )
     for split in ("fit", "tune", "hold"):
         expected = data["family_fit"] if split == "fit" else queries["family_" + split]
@@ -167,6 +167,7 @@ def main(*, hold_refine=False):
                 payload,
                 {s: queries["ids_" + s] for s in ("fit", "tune", "hold")},
                 catalog,
+                supervised_partition="fit",
             )
             data = dict(data, family_fit=aligned["fit"])
             queries = dict(

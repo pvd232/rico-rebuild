@@ -1,7 +1,7 @@
 import pytest
 import torch
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.priors.family64_transfer import align_family64
+from rico.priors.family64_alignment import align_family64
 
 
 def fixture():
@@ -21,7 +21,9 @@ def fixture():
 
 def test_canonical_alignment_and_scale():
     catalog, family, splits = fixture()
-    aligned, _ = align_family64(family, splits, catalog, scale=1.4)
+    aligned, _ = align_family64(
+        family, splits, catalog, supervised_partition="fit", scale=1.4
+    )
     assert torch.equal(aligned["fit"], family["family"][[1]] * 1.4)
     assert torch.equal(aligned["tune"], family["family"][[2]] * 1.4)
     assert torch.equal(aligned["hold"], family["family"][[0]] * 1.4)
@@ -31,11 +33,64 @@ def test_reject_supervised_split_leakage():
     catalog, family, splits = fixture()
     family["fit_hgnc_ids"] = ["HGNC:1", "HGNC:3"]
     with pytest.raises(ValueError, match="FIT membership"):
-        align_family64(family, splits, catalog)
+        align_family64(family, splits, catalog, supervised_partition="fit")
 
 
 def test_reject_overlapping_queries():
     catalog, family, splits = fixture()
     splits["hold"] = ["G1"]
     with pytest.raises(ValueError, match="overlapping"):
-        align_family64(family, splits, catalog)
+        align_family64(family, splits, catalog, supervised_partition="fit")
+
+
+def test_split_names_are_supplied_separately():
+    catalog, family, splits = fixture()
+    renamed = {
+        "training": splits["fit"],
+        "validation": splits["tune"],
+        "test": splits["hold"],
+    }
+    actual, _ = align_family64(
+        family, renamed, catalog, supervised_partition="training"
+    )
+    assert torch.equal(actual["training"], family["family"][[1]])
+
+
+def test_assembly_preserves_control_and_response_values(tmp_path):
+    from types import SimpleNamespace
+    from rico.stages.hopfield.inputs import assemble_inputs
+
+    responses = {"coefficient_fit": torch.ones(1, 64), "shift_fit": torch.randn(1, 3)}
+    queries = {
+        "ids_fit": ["G1"],
+        "ids_tune": ["G2"],
+        "ids_hold": ["G3"],
+        "shift_tune": torch.randn(1, 3),
+        "shift_hold": torch.randn(1, 3),
+    }
+    family = {
+        "supervised_partition": "fit",
+        "symbols": {s: queries["ids_" + s] for s in ("fit", "tune", "hold")},
+        "values": {s: torch.randn(1, 64) for s in ("fit", "tune", "hold")},
+    }
+    inputs = {}
+    for name, value in (
+        ("responses", responses),
+        ("queries", queries),
+        ("family", family),
+    ):
+        inputs[name] = tmp_path / (name + ".pt")
+        torch.save(value, inputs[name])
+    outputs = {k: tmp_path / ("out_" + k + ".pt") for k in ("fit_data", "queries")}
+    context = SimpleNamespace(inputs=inputs, outputs=outputs)
+    assemble_inputs(context)
+    built = torch.load(outputs["fit_data"], weights_only=True)
+    actual_queries = torch.load(outputs["queries"], weights_only=True)
+    assert torch.equal(built["shift_fit"], responses["shift_fit"])
+    assert torch.equal(built["coefficient_fit"], responses["coefficient_fit"])
+    assert torch.equal(actual_queries["shift_hold"], queries["shift_hold"])
+    assert torch.equal(built["family_fit"], family["values"]["fit"])
+    queries["ids_tune"] = ["G3"]
+    torch.save(queries, inputs["queries"])
+    with pytest.raises(ValueError, match="split order"):
+        assemble_inputs(context)

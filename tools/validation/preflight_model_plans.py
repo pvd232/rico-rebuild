@@ -9,7 +9,7 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec,LocalEnvSpec,observe_python_env
 from rico.plans.shared_program import declare_evaluation_data,declare_shared_program
-from rico.plans.asymmetric_hopfield import declare_hopfield, family_prior_inputs
+from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
 from rico.stages.shared_program import SharedProgramTrainConfig
 from rico.stages.hopfield.config import HopfieldTrainConfig
 root=Path.cwd();source=read_source(root)
@@ -24,7 +24,7 @@ annotations=root/'inputs/modern_annotation_sources';annotations.mkdir(exist_ok=T
 for filename in ('gene_catalog.json','memberships.npz'):
  if not (annotations/filename).exists():os.link(base.parent/'modern_annotation_sources'/filename,annotations/filename)
 receipts={}
-for name,directory,seed in (('mil','inputs/mil_current',123464),('hopfield','inputs/hopfield/expanded',123457)):
+for name,directory,seed in (('mil','inputs/mil_current',123464),('hopfield','inputs/hopfield/modern_family64',123457)):
  experiment_id=name+'_final_plan_'+source.commit[:8]
  published=declare_evaluation_data(input('source',path=directory+'/hold_truth.npz',data_role='benchmark'))
  result=execution.run(plan(experiment=experiment(experiment_id=experiment_id+'_truth',
@@ -42,9 +42,8 @@ for name,directory,seed in (('mil','inputs/mil_current',123464),('hopfield','inp
   annotation_inputs={k:input(k,path='inputs/modern_annotation_sources/'+f,data_role='training') for k,f in (('catalog','gene_catalog.json'),('memberships','memberships.npz'))}
   study,benchmark=declare_shared_program(experiment_id,inputs,ref('split'),ref('truth'),config,annotation_inputs=annotation_inputs)
  else:
-  study,benchmark=declare_hopfield(experiment_id,input('source',path=directory+'/data.pt',data_role='validation'),
-   input('release',path='configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json',data_role='training'),
-   ref('split'),ref('truth'),config=HopfieldTrainConfig(),family_sources=family_prior_inputs())
+  study,benchmark=declare_hopfield(experiment_id,hopfield_inputs(directory),
+   ref('split'),ref('truth'),config=HopfieldTrainConfig(training_temperature=0.075))
  frozen=freeze_run_plan(root,plan(experiment=study,source=source,env=environment,benchmark=benchmark))
  spec=next(p for p in frozen.files if p.name=='spec.yaml' and p.parent.name==str(frozen.run.run_id))
  report=preflight_plan(root,spec,plan=frozen.reference)

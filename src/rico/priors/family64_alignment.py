@@ -1,12 +1,14 @@
-"""Canonical, split-safe transfer of fitted Family64 coordinates."""
+"""Canonical, split-safe alignment of fitted Family64 coordinates."""
 
 import torch
 from rico.identifiers import GeneCatalog
 
 
-def align_family64(payload, split_symbols, catalog: GeneCatalog, *, scale=1.0):
+def align_family64(payload, split_symbols, catalog: GeneCatalog, *, supervised_partition, scale=1.0):
     if not 0 < scale < float("inf"):
         raise ValueError("Family scale must be positive and finite")
+    if supervised_partition not in split_symbols:
+        raise ValueError("The supervised partition is absent from the split")
     ids = payload["hgnc_ids"]
     values = payload["family"]
     if len(ids) != len(set(ids)) or values.shape != (len(ids), 64):
@@ -30,8 +32,8 @@ def align_family64(payload, split_symbols, catalog: GeneCatalog, *, scale=1.0):
     if len(flattened) != len(set(flattened)):
         raise ValueError("Repeated or overlapping query identities")
     fit_ids = payload["fit_hgnc_ids"]
-    if len(fit_ids) != len(set(fit_ids)) or set(canonical["fit"]) != set(fit_ids):
-        raise ValueError("Supervised Family64 FIT membership differs from Hopfield FIT")
+    if len(fit_ids) != len(set(fit_ids)) or set(canonical[supervised_partition]) != set(fit_ids):
+        raise ValueError("Supervised Family64 FIT membership differs from the declared supervised partition")
     aligned = {
         s: values[[lookup[h] for h in rows]].clone() * scale
         for s, rows in canonical.items()

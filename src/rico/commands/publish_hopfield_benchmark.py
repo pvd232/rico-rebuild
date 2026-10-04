@@ -10,7 +10,7 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from rico.plans.shared_program import declare_evaluation_data
-from rico.plans.asymmetric_hopfield import declare_hopfield, family_prior_inputs
+from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
@@ -22,49 +22,16 @@ def execute(
     preset="expanded",
     seed=123457,
     confirm=True,
-    family_prior_dir="inputs/hopfield/family_priors",
-    family_config=None,
-    family_mode="mil",
     training_config=None,
     publish_cloud=False,
 ):
     root = Path(root).resolve()
     source = read_source(root)
-    if family_mode not in ("mil", "three-source"):
-        raise ValueError("Unknown family construction")
-    if family_mode == "mil" and preset != "expanded":
-        raise ValueError("The published MIL transfer is fitted for the expanded preset")
-    training_config = training_config or HopfieldTrainConfig(
-        seed=seed, training_temperature=0.075 if family_mode == "mil" else 0.065
-    )
+    if preset != "expanded":
+        raise ValueError("The published modern Family64 recipe uses the expanded preset")
+    training_config = training_config or HopfieldTrainConfig(seed=seed, training_temperature=0.075)
     if training_config.seed != seed:
         raise ValueError("Training seed differs from experiment seed")
-    mil_sources = (
-        {
-            "catalog": input(
-                "catalog",
-                path="inputs/modern_annotation_sources/gene_catalog.json",
-                data_role="training",
-            ),
-            "manifest": input(
-                "manifest",
-                path="inputs/mil_current/manifest.json",
-                data_role="training",
-            ),
-            "dependency": input(
-                "dependency",
-                path="inputs/mil_current/dependency.pt",
-                data_role="validation",
-            ),
-            "annotations": input(
-                "annotations",
-                path="reports/viper_components/mil_gate/annotations.pt",
-                data_role="training",
-            ),
-        }
-        if family_mode == "mil"
-        else None
-    )
     env = LocalEnvSpec(
         compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
         lockfile=GitFileRef(
@@ -106,21 +73,11 @@ def execute(
 
     study, specification = declare_hopfield(
         experiment_id,
-        input("source", path=f"{input_dir}/data.pt", data_role="validation"),
-        input(
-            "release",
-            path="configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json",
-            data_role="training",
-        ),
+        hopfield_inputs(input_dir),
         published("split"),
         published("truth"),
         preset=preset,
         config=training_config,
-        family_sources=family_prior_inputs(family_prior_dir)
-        if family_mode == "three-source"
-        else None,
-        mil_sources=mil_sources,
-        family_config=family_config,
     )
     candidate = execution.run(
         plan(experiment=study, source=source, env=env, benchmark=specification),
@@ -194,15 +151,13 @@ def execute(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--input-dir", required=True)
+    parser.add_argument("--input-dir", default="inputs/hopfield/modern_family64")
     parser.add_argument("--experiment-id", required=True)
     parser.add_argument(
-        "--preset", choices=("expanded", "original"), default="expanded"
+        "--preset", choices=("expanded",), default="expanded"
     )
     parser.add_argument("--seed", type=int, default=123457)
     parser.add_argument("--candidate-only", action="store_true")
-    parser.add_argument("--family-prior-dir", default="inputs/hopfield/family_priors")
-    parser.add_argument("--family-mode", choices=("mil", "three-source"), default="mil")
     parser.add_argument("--publish-cloud", action="store_true")
     args = parser.parse_args()
     execute(
@@ -212,8 +167,6 @@ def main():
         preset=args.preset,
         seed=args.seed,
         confirm=not args.candidate_only,
-        family_prior_dir=args.family_prior_dir,
-        family_mode=args.family_mode,
         publish_cloud=args.publish_cloud,
     )
 

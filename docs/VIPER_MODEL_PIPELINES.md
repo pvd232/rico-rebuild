@@ -73,9 +73,10 @@ artifact; subsequent teacher and predictor updates belong to the same stage.
 
 ```mermaid
 flowchart TD
-    D["Authenticated split preset"] --> F["FIT response bank"]
+    D["Declared response and query artifacts"] --> F["FIT response bank"]
     D --> Q["Query identities and validation truth"]
     A["Modern MIL Family64 artifact"] --> R["Canonical Family64 alignment"]
+    S["Declared split membership"] --> R
     F --> R
     Q --> R
     R --> M
@@ -95,9 +96,8 @@ flowchart TD
 
 | Stage | Artifact |
 |---|---|
-| `hopfield_inputs` | Authenticated FIT response bank, query features/shifts, and separately stored TUNE truth |
-| `export_mil_family64` | Authenticated modern MIL Family64, canonical IDs, FIT membership and file-byte hashes |
-| `replace_family64` | Canonically aligned FIT/TUNE/HOLD Family64 at scale 1.0; controls and response values preserved |
+| `select_family64` | Apply the declared split artifact to canonical Family64; validate supervised membership and catalog file bytes |
+| `hopfield_inputs` | Assemble the response bank and query inputs with the selected Family64 rows; validate identity order |
 | `donor_key_geometry` | FIT-only decoded-gene metric, SVD64 projection, centering/scaling, and donor keys |
 | `response_teacher` | FIT decoded-response Pearson neighborhoods; entropy-matched temperature multiplied by 1.4 |
 | `loss_calibration` | Fixed KL and matched-gene MSE weights from canonical-seed FIT gradient norms |
@@ -112,10 +112,16 @@ The adopted benchmark training temperature is 0.075. The 180-update schedule and
 match the selected September 27 implementation. Numerical components are under
 `domain/hopfield/selected/`; they have no experiment-runner or Viper dependency.
 
-The imported historical Hopfield bundle includes TUNE truth. Viper's role
-propagation conservatively labels its derived artifacts `validation`.
-The FIT-key, teacher, and calibration functions receive a separated FIT bank.
-HOLD response fields are rejected at the import boundary.
+The canonical input directory contains separate response-bank, query, validation,
+Family64, catalog and split files. Split membership is a declared input to
+`select_family64`. The recipe checks that the supervised partition is FIT.
+Viper conservatively retains the source bundle's `validation` lineage.
+The key, teacher and calibration stages receive the separated response bank.
+
+Historical conversion is an explicit one-time command:
+`python -m tools.migrations.hopfield_inputs`. It authenticates source bytes and
+writes a migration receipt. Its implementation is outside the model package.
+The current plan consumes the resulting canonical artifacts directly.
 
 ## Metrics, roles, and reuse
 
@@ -155,19 +161,18 @@ Selected Hopfield:
 
 ```bash
 python -m rico.commands.publish_hopfield_benchmark \
-  --input-dir inputs/hopfield/expanded \
+  --input-dir inputs/hopfield/modern_family64 \
   --preset expanded --seed 123457 \
   --experiment-id hopfield_components
 ```
 
-The default Hopfield benchmark exports the validated modern MIL Family64 from
-inputs/mil_current/dependency.pt, joins canonical gene identities, and uses
-temperature 0.075. Its 6,757 source annotations are HGNC groups, GO terms and
-UniProt keywords. The three-source Hopfield ablation is available explicitly
-with --family-mode three-source.
+The default Hopfield benchmark consumes `inputs/hopfield/modern_family64/`
+and uses temperature 0.075. Its Family64 artifact contains coordinates derived
+from 6,757 HGNC-group, GO and UniProt-keyword columns. The three-source ablation
+and its old plan are archived with their source-pinned run receipts.
 
-The Hopfield input directory contains the authenticated preset's `data.pt`
-and aligned `hold_truth.npz` with `perts` and `historical` arrays.
+The input directory also contains aligned `hold_truth.npz` with `perts` and
+`historical` arrays for separate benchmark publication.
 The Hopfield --publish-cloud option promotes the complete candidate graph after
 independent verification and exact adopted-checkpoint/score checks.
 The two commands support `--candidate-only`; the default also requests independent

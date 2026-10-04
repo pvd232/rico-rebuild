@@ -7,14 +7,11 @@ from viper.benchmark import benchmark
 from rico.plans.shared_program import artifact as shared_artifact
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.stages.hopfield.config import (
-    HopfieldInputsConfig,
-    HopfieldFamilyConfig,
     HopfieldTrainConfig,
     HopfieldEvalConfig,
     HopfieldCalibrationConfig,
 )
 from rico.stages.hopfield.preparation import (
-    import_frozen_inputs,
     donor_key_geometry,
     response_teacher,
     loss_calibration,
@@ -30,12 +27,8 @@ from rico.metrics.hopfield_objective import (
     hopfield_selection_pearson,
 )
 from rico.metrics.pearson_delta import pearson_delta
-from rico.stages.hopfield.family import (
-    replace_family64,
-    FamilyTransferConfig,
-    export_mil_family64,
-)
-from rico.stages.hopfield.family_fit import fit_hopfield_family, FAMILY_SOURCES
+from rico.stages.hopfield.family import select_family64, FamilySelectionConfig
+from rico.stages.hopfield.inputs import assemble_inputs
 
 
 def artifact(path, role="validation"):
@@ -43,122 +36,55 @@ def artifact(path, role="validation"):
     return shared_artifact(path, role)
 
 
-def family_prior_inputs(directory="inputs/hopfield/family_priors"):
+def hopfield_inputs(directory="inputs/hopfield/modern_family64"):
+    """Declare current data, annotation coordinates, and split independently."""
+    files = {
+        "responses": "responses.pt",
+        "queries": "queries.pt",
+        "validation": "validation.pt",
+        "family": "family64.pt",
+        "split": "splits.json",
+        "catalog": "gene_catalog.json",
+    }
+    # Retain conservative validation lineage from the authenticated source bundle.
     return {
-        **{
-            name: input(name, path=f"{directory}/{name}.npz", data_role="training")
-            for name in FAMILY_SOURCES
-        },
-        "catalog": input(
-            "catalog", path=f"{directory}/gene_catalog.json", data_role="training"
-        ),
-        "source_contract": input(
-            "source_contract",
-            path="configs/hopfield_family_sources.json",
-            data_role="training",
-        ),
+        name: input(name, path=f"{directory}/{path}", data_role="validation")
+        for name, path in files.items()
     }
 
 
-def declare_mil_family_export(sources):
-    """Export the canonical MIL Family64 with its validated identity and source contract."""
-    if set(sources) != {"catalog", "manifest", "dependency", "annotations"}:
+def declare_hopfield_training(inputs, *, config=None, family_scale=1.0):
+    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    required = {"responses", "queries", "validation", "family", "split", "catalog"}
+    if set(inputs) != required:
         raise ValueError(
-            "MIL export requires catalog, manifest, dependency and annotations"
+            "Hopfield requires responses, queries, validation, family, split and catalog"
         )
-    return stage(
-        export_mil_family64,
-        stage_id="export_mil_family64",
-        inputs=sources,
+    selected = stage(
+        select_family64,
+        stage_id="select_family64",
+        config=FamilySelectionConfig(scale=family_scale),
+        inputs={k: inputs[k] for k in ("family", "split", "catalog")},
         outputs=StageOutputs(family=artifact("family64.pt")),
         file_access="declared",
         reuse="verified",
     )
-
-
-def declare_hopfield_training(
-    source,
-    release,
-    *,
-    preset="expanded",
-    config=None,
-    family=None,
-    catalog=None,
-    family_scale=1.0,
-    family_sources=None,
-    family_config=None,
-    historical_family=False,
-):
-    config = config or HopfieldTrainConfig()
-    imported = stage(
-        import_frozen_inputs,
+    assembled = stage(
+        assemble_inputs,
         stage_id="hopfield_inputs",
-        config=HopfieldInputsConfig(preset=preset),
-        inputs={"source": source, "release": release},
+        inputs={
+            **{k: inputs[k] for k in ("responses", "queries")},
+            "family": selected.outputs["family"],
+        },
         outputs=StageOutputs(
-            fit_data=artifact("fit.pt"),
-            queries=artifact("queries.pt"),
-            validation=artifact("tune.pt", "validation"),
+            fit_data=artifact("fit.pt"), queries=artifact("queries.pt")
         ),
         file_access="declared",
         reuse="verified",
     )
-    fit, queries, validation = (
-        imported.outputs[k] for k in ("fit_data", "queries", "validation")
-    )
-    prefix = (imported,)
-    if family is not None and family_sources is not None:
-        raise ValueError("Choose one explicit Family64 producer")
-    if family is None and family_sources is None and not historical_family:
-        raise ValueError(
-            "Fresh Family64 source inputs are required; frozen reuse is historical-only"
-        )
-    if family_sources is not None:
-        required = {*FAMILY_SOURCES, "catalog", "source_contract"}
-        if set(family_sources) != required:
-            raise ValueError(
-                "Family64 accepts exactly the three registered sources and their catalog/contract"
-            )
-        fitted = stage(
-            fit_hopfield_family,
-            stage_id="fit_hopfield_family",
-            config=family_config or HopfieldFamilyConfig(),
-            inputs={"fit_data": fit, "queries": queries, **family_sources},
-            outputs=StageOutputs(
-                fit_data=artifact("fit.pt"),
-                queries=artifact("queries.pt"),
-                family=artifact("family64.pt"),
-                transform=artifact("transform.pt"),
-                fit_record=artifact("fit_record.json"),
-            ),
-            file_access="declared",
-            reuse="verified",
-        )
-        fit, queries = fitted.outputs["fit_data"], fitted.outputs["queries"]
-        prefix = (*prefix, fitted)
-    if family is not None:
-        if catalog is None:
-            raise ValueError("A canonical catalog is required for transferred Family64")
-        transferred = stage(
-            replace_family64,
-            stage_id="replace_family64",
-            config=FamilyTransferConfig(scale=family_scale),
-            inputs={
-                "fit_data": fit,
-                "queries": queries,
-                "family": family,
-                "catalog": catalog,
-            },
-            outputs=StageOutputs(
-                fit_data=artifact("fit.pt"),
-                queries=artifact("queries.pt"),
-                transfer_record=artifact("transfer.json"),
-            ),
-            file_access="declared",
-            reuse="verified",
-        )
-        fit, queries = transferred.outputs["fit_data"], transferred.outputs["queries"]
-        prefix = (*prefix, transferred)
+    fit, queries = assembled.outputs["fit_data"], assembled.outputs["queries"]
+    validation = inputs["validation"]
+    prefix = (selected, assembled)
     keys = stage(
         donor_key_geometry,
         stage_id="donor_key_geometry",
@@ -251,36 +177,15 @@ def declare_hopfield_training(
 
 def declare_hopfield(
     experiment_id,
-    source,
-    release,
+    inputs,
     test,
     truth,
     *,
     preset="expanded",
     config=None,
-    family_sources=None,
-    family_config=None,
-    mil_sources=None,
 ):
-    config = config or HopfieldTrainConfig()
-    if mil_sources is not None and family_sources is not None:
-        raise ValueError("Choose one Family64 source construction")
-    exported = (
-        declare_mil_family_export(mil_sources) if mil_sources is not None else None
-    )
-    stages, training, memory, encoded = declare_hopfield_training(
-        source,
-        release,
-        preset=preset,
-        config=config,
-        family_sources=family_sources,
-        family_config=family_config,
-        family=exported.outputs["family"] if exported is not None else None,
-        catalog=mil_sources["catalog"] if mil_sources is not None else None,
-        family_scale=1.0,
-    )
-    if exported is not None:
-        stages = (exported, *stages)
+    config = config or HopfieldTrainConfig(training_temperature=0.075)
+    stages, training, memory, encoded = declare_hopfield_training(inputs, config=config)
     metric = measure(
         pearson_delta,
         dependencies=(
