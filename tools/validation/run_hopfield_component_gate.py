@@ -17,7 +17,7 @@ preset=config['presets']['expanded']
 assert file_sha256(root/'inputs/hopfield/expanded/checkpoint.pt')==preset['models'][0]['checkpoint']['sha256']
 stages,training,memory,queries=declare_hopfield_training(
     input('source',path='inputs/hopfield/expanded/data.pt',data_role='validation'),
-    input('release',path='configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json',data_role='training'))
+    input('release',path='configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json',data_role='training'), historical_family=True)
 study=experiment(experiment_id='hopfield_component_gate_'+source.commit[:8],
     variants=(variant('expanded',stages=stages,estimator=training.outputs['model']),),
     replicates=(replicate(seed=123457),))

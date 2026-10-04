@@ -10,12 +10,19 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from rico.plans.shared_program import declare_evaluation_data
-from rico.plans.asymmetric_hopfield import declare_hopfield
+from rico.plans.asymmetric_hopfield import declare_hopfield, family_prior_inputs
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def execute(
-    root, input_dir, experiment_id, *, preset="expanded", seed=123457, confirm=True
+    root,
+    input_dir,
+    experiment_id,
+    *,
+    preset="expanded",
+    seed=123457,
+    confirm=True,
+    family_prior_dir="inputs/hopfield/family_priors",
 ):
     root = Path(root).resolve()
     source = read_source(root)
@@ -70,6 +77,7 @@ def execute(
         published("truth"),
         preset=preset,
         config=HopfieldTrainConfig(seed=seed),
+        family_sources=family_prior_inputs(family_prior_dir),
     )
     candidate = execution.run(
         plan(experiment=study, source=source, env=env, benchmark=specification),
@@ -109,6 +117,7 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=123457)
     parser.add_argument("--candidate-only", action="store_true")
+    parser.add_argument("--family-prior-dir", default="inputs/hopfield/family_priors")
     args = parser.parse_args()
     execute(
         args.root,
@@ -117,6 +126,7 @@ def main():
         preset=args.preset,
         seed=args.seed,
         confirm=not args.candidate_only,
+        family_prior_dir=args.family_prior_dir,
     )
 
 

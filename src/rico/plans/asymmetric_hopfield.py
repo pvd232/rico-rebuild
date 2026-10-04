@@ -1,6 +1,6 @@
 """Native component graph for the September 27 asymmetric Hopfield release."""
 
-from viper.authoring import stage, experiment, variant, replicate
+from viper.authoring import stage, experiment, variant, replicate, input
 from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output
 from viper.metrics import measure, max, FloatComparator, MetricDependency
 from viper.benchmark import benchmark
@@ -30,11 +30,29 @@ from rico.metrics.hopfield_objective import (
 )
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.hopfield.family import replace_family64, FamilyTransferConfig
+from rico.stages.hopfield.family_fit import fit_hopfield_family, FAMILY_SOURCES
 
 
 def artifact(path, role="validation"):
     # The imported historical bundle contains TUNE truth; keep conservative lineage roles.
     return shared_artifact(path, role)
+
+
+def family_prior_inputs(directory="inputs/hopfield/family_priors"):
+    return {
+        **{
+            name: input(name, path=f"{directory}/{name}.npz", data_role="training")
+            for name in FAMILY_SOURCES
+        },
+        "catalog": input(
+            "catalog", path=f"{directory}/gene_catalog.json", data_role="training"
+        ),
+        "source_contract": input(
+            "source_contract",
+            path="configs/hopfield_family_sources.json",
+            data_role="training",
+        ),
+    }
 
 
 def declare_hopfield_training(
@@ -46,6 +64,8 @@ def declare_hopfield_training(
     family=None,
     catalog=None,
     family_scale=1.0,
+    family_sources=None,
+    historical_family=False,
 ):
     config = config or HopfieldTrainConfig()
     imported = stage(
@@ -65,6 +85,34 @@ def declare_hopfield_training(
         imported.outputs[k] for k in ("fit_data", "queries", "validation")
     )
     prefix = (imported,)
+    if family is not None and family_sources is not None:
+        raise ValueError("Choose one explicit Family64 producer")
+    if family is None and family_sources is None and not historical_family:
+        raise ValueError(
+            "Fresh Family64 source inputs are required; frozen reuse is historical-only"
+        )
+    if family_sources is not None:
+        required = {*FAMILY_SOURCES, "catalog", "source_contract"}
+        if set(family_sources) != required:
+            raise ValueError(
+                "Family64 accepts exactly the three registered sources and their catalog/contract"
+            )
+        fitted = stage(
+            fit_hopfield_family,
+            stage_id="fit_hopfield_family",
+            inputs={"fit_data": fit, "queries": queries, **family_sources},
+            outputs=StageOutputs(
+                fit_data=artifact("fit.pt"),
+                queries=artifact("queries.pt"),
+                family=artifact("family64.pt"),
+                transform=artifact("transform.pt"),
+                fit_record=artifact("fit_record.json"),
+            ),
+            file_access="declared",
+            reuse="verified",
+        )
+        fit, queries = fitted.outputs["fit_data"], fitted.outputs["queries"]
+        prefix = (*prefix, fitted)
     if family is not None:
         if catalog is None:
             raise ValueError("A canonical catalog is required for transferred Family64")
@@ -179,11 +227,19 @@ def declare_hopfield_training(
 
 
 def declare_hopfield(
-    experiment_id, source, release, test, truth, *, preset="expanded", config=None
+    experiment_id,
+    source,
+    release,
+    test,
+    truth,
+    *,
+    preset="expanded",
+    config=None,
+    family_sources=None,
 ):
     config = config or HopfieldTrainConfig()
     stages, training, memory, encoded = declare_hopfield_training(
-        source, release, preset=preset, config=config
+        source, release, preset=preset, config=config, family_sources=family_sources
     )
     metric = measure(
         pearson_delta,
