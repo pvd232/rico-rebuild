@@ -51,11 +51,11 @@ class UnifiedBiologicalGraph(nn.Module):
         self._adjacency={};self._destinations={}
         degree=torch.zeros(self.nodes,device=device)
         for name,relation in inputs['relations'].items():
-            # Relations are stored as plain CSR tensors, keeping checkpoints tensor-only.
+            # Serialized topology is CSR; dense CUDA multiplication gives deterministic forwards.
             dst=relation['destinations'];src=relation['sources']
             self._destinations[name]=dst
             self._adjacency[name]=(src,torch.sparse_csr_tensor(relation['crow'],relation['col'],relation['value'],
-                size=(len(dst),len(src)),device=device))
+                size=(len(dst),len(src)),device=device,check_invariants=True).to_dense())
             degree[dst]+=1
         self.register_buffer('relation_count',degree.clamp_min(1)[:,None])
 
@@ -68,7 +68,7 @@ class UnifiedBiologicalGraph(nn.Module):
             aggregate=torch.zeros_like(h)
             for name,operator in operators.items():
                 src,adjacency=self._adjacency[name]
-                message=operator(torch.sparse.mm(adjacency,h[src]))
+                message=operator(adjacency@h[src])
                 aggregate=aggregate.index_add(0,self._destinations[name],message)
             h=norm(h+F.silu(aggregate/self.relation_count))
         return h[:self.gene_count]
