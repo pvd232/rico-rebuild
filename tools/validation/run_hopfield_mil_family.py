@@ -46,6 +46,11 @@ for scale in (1.0, 1.4):
         export_mil_family64,
         stage_id="export_mil_family64",
         inputs={
+            "catalog": input(
+                "catalog",
+                path="inputs/modern_annotation_sources/gene_catalog.json",
+                data_role="training",
+            ),
             "manifest": input(
                 "manifest",
                 path="inputs/mil_current/manifest.json",

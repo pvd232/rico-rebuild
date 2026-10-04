@@ -6,6 +6,8 @@ from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 from rico.identifiers import load_gene_catalog
+from rico.hashing import sha256_bytes
+from rico.serialization import canonical_model_json_bytes
 from rico.priors.family64_transfer import align_family64
 from rico.domain.shared_program.inputs import read_manifest, load_tensor_input
 from rico.domain.shared_program.serialization import (
@@ -38,8 +40,12 @@ def export_mil_family64(context: StageContext[BuildConfig]) -> None:
         or receipt["HOLD_targets_read"]
     ):
         raise ValueError("Expected the current FIT-only modern MIL Family64")
-    if receipt["catalog_sha256"] != annotation["catalog_sha256"]:
-        raise ValueError("MIL and annotation catalogs differ")
+    catalog = load_gene_catalog(context.inputs["catalog"])
+    canonical_digest = sha256_bytes(canonical_model_json_bytes(catalog))
+    if receipt["catalog_sha256"] != canonical_digest:
+        raise ValueError("MIL canonical catalog differs")
+    if annotation["catalog_sha256"] != file_sha256(context.inputs["catalog"]):
+        raise ValueError("Annotation catalog bytes differ")
     if len(annotation["columns"]) != 6757:
         raise ValueError("Annotation vocabulary differs")
     family = state["family"]

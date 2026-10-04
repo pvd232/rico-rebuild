@@ -25,7 +25,7 @@ Queries become [zero64, zero64, scale * Family64], with shape [n,192]. Donors re
 Reviewed the export, alignment, plan wiring, and experiment entry point:
 - Export authenticates the MIL dependency against its manifest and requires modern FIT-only source metadata.
 - MIL teacher/student/proxy family arrays must be exactly equal.
-- Catalog hashes agree across exported rows and the consumer.
+- The first native launch caught a hash-convention mismatch before training: the MIL receipt hashes canonical sorted JSON, while the annotation artifact hashes file bytes. Both checks now use their corresponding representations; the catalogs are semantically identical.
 - Identity alignment handles canonical symbols and validated aliases; uniqueness and supervised split equality are required.
 - Only family_fit/family_tune/family_hold are replaced.
 - Loss calibration, training, donor memory, and query encoding consume the replaced artifacts.
