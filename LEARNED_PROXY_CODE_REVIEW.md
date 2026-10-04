@@ -37,10 +37,18 @@ Architecture validation and checkpoint serialization; model construction/calibra
 
 The full-FIT VarPro auxiliary retains its prior leave-query-out policy, while masked prediction and proxy MSE use episode-wide hiding. Teacher/control retain their pre-existing inputs and objective; the experiment introduces no Family64 recovery shortcut or additional teacher distillation. Existing graph internal self-state updates are unchanged.
 
-## Post-run review to complete
+## Post-run review procedure
 
 Verify common teacher trajectories, minibatch/hiding stream hashes, initialization, input manifests, checkpoint selection, saved prediction scoring, and paired TUNE/HOLD differences. Record failures and uncertainty in LEARNED_PROXY_RESULTS.md. Do not promote a candidate solely from its proxy-training MSE.
 
 ## Prelaunch verification result
 
-Learned-arm CUDA gates passed after resolving the initialization-aware test: output reference error2.09e-7, gradient error2.38e-7, live final-objective proxy gradient after one update0.09770, strict replay and hidden/legacy poison checks passed. A full-query autograd memory probe produced a controlled CUDA OOM; inference alone fit at20.40GB. Training will retain resident execution packs. The pinned workflow reruns acceptance checks on each arm before training.
+Learned-arm CUDA gates passed after resolving the initialization-aware test: output reference error2.09e-7, gradient error2.38e-7, live final-objective proxy gradient after one update0.09770, strict replay and hidden/legacy poison checks passed. A full-query autograd memory probe produced a controlled CUDA OOM; inference alone fit at 20.40GB. Training will retain resident execution packs. The pinned workflow reruns acceptance checks on each arm before training.
+
+## Completed post-run review
+
+Both Actions jobs passed on launch revision `c45b234cd5342c20cd6e3c8e893d62e399f549b0`. All 39 common teacher epochs and 14 common query/mask passes match exactly. Actual training initial-state hash is `3d164486dbfe6c1e05f656f787bf20560ab7fcfe08bea999a7317e14fb487494` in both arms. The CUDA gate hash differs because its teacher is untrained; both gates match each other.
+
+Selected checkpoints are finite, have the declared shapes, preserve the fixed decoder basis, and match the input manifest. TUNE selects pass11 for fixed and13 for learned; recomputed saved TUNE/HOLD prediction scores agree with reports. The fixed arm exactly reproduces the prior unified176 TUNE and HOLD scores. Paired comparisons use identical perturbation, gene, and truth arrays. No HOLD selection or cloud publication occurred.
+
+Receipts: [paired review](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_20261004_review.json), [fixed checkpoint](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_fixed_20261004_s123464/checkpoint_review.json), [learned checkpoint](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_learned_20261004_s123464/checkpoint_review.json). Interpretation and uncertainty are in [results](LEARNED_PROXY_RESULTS.md). No blocking implementation issue remains within the reviewed experiment scope.

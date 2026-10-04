@@ -1,6 +1,6 @@
 # Learned response proxies from the unified biological heterograph
 
-Date: 2026-10-04. Experiment seed: 123464. Parent implementation: `db22e34553254274a8316de5e6bc062354ab29fa`. Status: implemented; CUDA verification and results are recorded separately. This document describes the actual implementation, including inherited components.
+Date: 2026-10-04. Experiment seed: 123464. Parent implementation: `db22e34553254274a8316de5e6bc062354ab29fa`. Status: completed; both parallel Actions jobs and post-run reviews passed. [Results](LEARNED_PROXY_RESULTS.md). This document describes the actual implementation, including inherited components.
 
 ## Question and comparison
 
@@ -26,6 +26,18 @@ The earlier CORUM removal subtracted its ridge contribution from the direct stud
 The consolidated graph instead has all 5,628 frozen GO terms (1,279 MF, 3,372 BP, 977 CC), 676 HGNC groups keyed by stable group IDs, and 453 UniProt keywords. Memberships come from the frozen HGNC/UniProt source records. Four ubiquitous CC terms omitted by the old mixed block are restored. There is no GO-ancestor expansion, per-gene128 cap, superclass node, or identity-hash feature. GO aspect memberships are separate typed relations. PPI uses the existing six within-universe weighted adjacency sources and18 per-gene attributes. No fresh annotation download or topology rebuild occurs in this sprint.
 
 Code: [Family64 fitting](tools/full_basis_dependencies.py), [CORUM component removal](tools/prepare_corum_isolation.py), [unified input compiler](tools/prepare_unified_graph.py), [previous graph methods](UNIFIED_GRAPH_METHODS.md).
+
+## What the supervised linear representation was doing
+
+Let X be the FIT-preprocessed concatenated prior matrix, C the FIT response coefficient matrix, and T the64-column centered/whitened SVD target. The historical fit solves an affine ridge problem:
+
+$$\min_{B,b}\|XB+\mathbf1b^\top-T\|_F^2+\operatorname{tr}(B^\top\Lambda B),$$
+
+with source penalties encoded in diagonal Λ (100,000 times the configured source penalty in the frozen builder). Its predictions are then FIT-standardized. Thus Family64 supplies a response-supervised geometry, even though its inference inputs are biological priors. It is not an independently observed biological modality.
+
+The baseline used that geometry both for direct student conditioning and for selecting response-proxy neighbors. Our previous unified graph replaced the first consumer with learned G, while the second consumer received fixed annotation cosine. The new experiment supplies response supervision directly to the second function. It does not ask the graph to reproduce the old ridge output or neighbor assignments.
+
+Graph expressiveness alone does not imply the old mapping is recovered: the consolidated inputs omit hashes/superclasses, graph aggregation and normalization differ, and final response prediction previously could not train the fixed proxy kernel. This experiment specifically repairs that last restriction; the other differences remain.
 
 ## Objects, axes, and dimensions
 
@@ -82,9 +94,15 @@ For layer l:
 
 $$M^{(l)}=\sum_r A_r H^{(l)} W_r^{(l)},\qquad H^{(l+1)}=\operatorname{LayerNorm}\left(H^{(l)}+\operatorname{SiLU}(M^{(l)}/C)\right).$$
 
-Here A_r is the fixed source-to-destination adjacency, W_r is176×176, and C is the number of active relation types at each destination (clamped to1). Adjacency rows use division by max(1,sum of weights), preserving weak-evidence attenuation. These inherited internal self-state updates are present in both arms. G is the gene slice after three rounds. Response outcomes never enter this computation as input features.
+Here A_r is the fixed source-to-destination adjacency, W_r is176×176, and C is the number of active relation types at each destination (clamped to1). Adjacency rows use division by max(1,sum of weights), preserving weak-evidence attenuation. These inherited internal self-state updates are present in both arms. G is the gene slice after three rounds. Current-task response values never enter this computation as input features.
 
 Code: [UnifiedBiologicalGraph](src/rico/domain/shared_program/unified.py), [evidence/response graph](src/rico/domain/resident_regulatory_graph.py).
+
+### What the fixed comparator computes
+
+For each membership type t in {HGNC, GO-MF, GO-BP, GO-CC, keyword}, the compiler constructs a binary incidence row a_it and normalizes it to unit length when nonempty. It concatenates the five type blocks, normalizes the resulting row again, and takes gene-to-FIT dot products. Thus populated annotation types receive balanced contributions; genes with many GO terms do not automatically dominate through raw membership count. The fixed arm selects the16 best eligible donors and applies softmax(similarity/0.18).
+
+The eleven retained relation names are `activation_up`, `activation_down`, `repression_up`, `repression_down`, `unsigned_up`, `unsigned_down`, `depmap`, `occupancy_to_region`, `region_to_regulator`, `region_to_gene`, and `gene_to_region`. Their compiled edges are recovered from the existing query graphs. The six explicit PPI sources replace the old untyped `interaction` relation in the biological graph; the old response-context interaction channel remains disabled. The graph retains the previously prepared external evidence. Here “outcome-free” means current-task FIT/TUNE/HOLD response values are absent from its node inputs.
 
 ### Learned similarities and proxy values
 
@@ -158,9 +176,9 @@ Code: [predictor_pass](src/rico/domain/shared_program/training.py), [existing ob
 
 ## GPU execution and why there are still query groups
 
-All source tensors, graph operators, response values, and teacher cell pool stay on each GPU. Every objective computes all14,552 biological states, the full2,057×1,703 similarity matrix, and the full1,703-row auxiliary student reconstruction. There is no CPU data-loader stream for these inputs.
+All source tensors, graph operators, response values, and teacher cell pool stay on each GPU. Every objective computes all14,552 biological states, the full2,057×1,703 similarity matrix, and the full 1,703-row auxiliary student reconstruction. There is no CPU data-loader stream for these inputs.
 
-The existing optimizer schedule groups128 query genes per update. It hides those queries plus random FIT rows until max(query count,ceil(0.2×1703))=341 responses are unavailable. Treating all1,703 queries as one such episode would hide every donor. Full-batch training is possible with different per-query masks, but would change the masking and optimizer-update schedule as well as the proxy intervention. This experiment preserves those statistical choices.
+The existing optimizer schedule groups128 query genes per update. It hides those queries plus random FIT rows until max(query count,ceil(0.2×1703))=341 responses are unavailable. Treating all 1,703 queries as one such episode would hide every donor. Full-batch training is possible with different per-query masks, but would change the masking and optimizer-update schedule as well as the proxy intervention. This experiment preserves those statistical choices.
 
 Query-specific response graphs retain GPU execution packs of64; teacher and program paths retain their existing chunking/checkpointing. These packs are distinct from data residency. The GPU gate records actual complete-objective peak allocation and timing; a full-pack memory probe separately determines whether concatenating all query graphs is practical. The two GPUs execute independent matched arms concurrently, avoiding distributed synchronization overhead.
 
@@ -176,6 +194,10 @@ Improved proxy reconstruction with no final-score improvement would suggest the 
 
 ## Measured prelaunch GPU checks
 
-The learned-arm CUDA gate passed in24.1 seconds. Complete-objective peak allocated memory was13,407,639,552 bytes; the checked forward/backward took2.02 seconds. Explicit masked proxy and gradient maximum differences were2.09e-7 and2.38e-7. After one optimizer update the final-objective proxy-head gradient L1 sum was0.09770.
+The learned-arm CUDA gate passed in 24.1 seconds. Complete-objective peak allocated memory was 13,407,639,552 bytes; the checked forward/backward took 2.02 seconds. Explicit masked proxy and gradient maximum differences were 2.09e-7 and 2.38e-7. After one optimizer update the final-objective proxy-head gradient L1 sum was 0.09770.
 
-The full1,703-query pack contains1,654,326 duplicated query-context node instances and3,710,366 first-layer edges. One relation projection tensor alone needs10.16GB. No-grad inference fit, peaking at20.40GB; the autograd probe failed when another9.47GiB allocation was needed with4.69GiB free. This is why the experiment retains query-graph execution chunks while keeping all input data and the full biological graph resident. Probe receipts are committed alongside the code.
+The full 1,703-query pack contains 1,654,326 duplicated query-context node instances and 3,710,366 first-layer edges. One relation projection tensor alone needs 10.16GB. No-grad inference fit, peaking at 20.40GB; the autograd probe failed when another 9.47GiB allocation was needed with 4.69GiB free. This is why the experiment retains query-graph execution chunks while keeping all input data and the full biological graph resident. Probe receipts are committed alongside the code.
+
+## Frozen input receipts
+
+Input manifest SHA256: `95e5d26111d71fe061551acb47bbb532d3ab71eba7c7cef28916cce96e85f924`. The [input manifest](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_input_manifest.json) and [graph/source receipt](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_graph_receipt.json) record the exact prepared files, source hashes, annotation coverage, and typed relation edge counts reused in both arms. The existing frozen inputs already have prior preservation; this sprint performs no new Viper publication.
