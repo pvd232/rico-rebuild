@@ -81,3 +81,7 @@ names, and numerical equations are unchanged. Historical branch constructors
 are loaded only when their architecture is selected. Frozen historical drivers
 with source-hash guards must be reproduced at their recorded Git commit; those
 guards and historical provenance records are not rewritten to bless new bytes.
+
+Legacy unrotated/cluster64 and graph-experiment source, tools, tests, and workflows
+are retained in adjacent `archive/` directories. Current test discovery excludes
+archived tests; GitHub Actions reads active workflows from its top-level directory.
