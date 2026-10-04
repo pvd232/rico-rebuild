@@ -218,13 +218,21 @@ def unified_environment(model,env,*,full_graph=False):
         messages=core.prior_to_response(genes)
         core._unified_messages=torch.cat((messages,messages.new_zeros(1,64)))
         features={s:genes[ep.roots[s]] for s in env.context['student_features']}
+        noise_std=features['fit'].detach().std(0,unbiased=False)
+        bypass=getattr(core,'interaction_bypass','off')
+        if bypass!='off':
+            use_real=bypass=='real' and not getattr(core,'_initializing_bypass',False)
+            for split,value in features.items():
+                interaction=env.context['interaction_features'][split]
+                if interaction.shape!=(len(value),112):raise ValueError('Interaction112 axis mismatch')
+                features[split]=torch.cat((value,interaction if use_real else torch.zeros_like(interaction)),1)
         graphs=dict(env.context['graph'])
         for split in (('fit',) if full_graph else ()):
             template=graphs[split]
             packs=[proxy_pack(ep,p,template['roots'][i*template['pack_chunk']:(i+1)*template['pack_chunk']]) for i,p in enumerate(template['packs'])]
             graphs[split]=dict(template,packs=packs)
         yield replace(env,context=dict(env.context,student_features=features,graph=graphs,
-            student_family_noise_std=features['fit'].detach().std(0,unbiased=False),unified_width=core.unified.width))
+            student_family_noise_std=noise_std,unified_width=core.unified.width))
     finally:
         del core._unified_genes,core._unified_evidence,core._unified_messages
         ep.biological_active=False;del ep.biological_top

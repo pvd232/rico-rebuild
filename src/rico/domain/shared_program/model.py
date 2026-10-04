@@ -81,7 +81,11 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     architecture.validate(program_rank)
     seed_all(seed+23)
     base = nn.Module()
-    base.student = RetrievalQuery(architecture.unified_width or 176).to(device)
+    input_width=(architecture.unified_width or 176)+(112 if architecture.interaction_bypass!='off' else 0)
+    base.student = RetrievalQuery(input_width).to(device)
+    if architecture.interaction_bypass!='off':
+        with torch.no_grad():
+            base.student.body[0].weight[:,176:].div_(data.interaction_scalar)
     if not architecture.unified_width:
         with torch.no_grad():
             base.student.body[0].weight[:,64:].div_(data.interaction_scalar)
@@ -90,12 +94,15 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         base.text_projection = nn.Linear(64,64,bias=False,device=device)
         nn.init.zeros_(base.graph_input.weight)
         nn.init.zeros_(base.text_projection.weight)
-    model = (UnifiedMetricStudent(base,architecture.unified_width) if architecture.unified_width
+    model = (UnifiedMetricStudent(base,input_width) if architecture.unified_width
              else BalancedIdentityMetricStudent(base, 'pre', .1))
     model.core = ResponseContextEncoder(base, env.episodes, seed, 'regulatory', 64, .05, cis_gate='learned')
     model.core.heterograph_enabled = architecture.heterograph_enabled
     configure_context(model.core, architecture.ag_context)
     if architecture.unified_width:
+        model.core.interaction_bypass=architecture.interaction_bypass
+        # Both arms calibrate on zero bypass for exactly identical initial weights.
+        model.core._initializing_bypass=architecture.interaction_bypass!='off'
         model.core.unified = UnifiedBiologicalGraph(env.context['unified_inputs'],env.episodes.text,architecture.unified_width)
         model.core.prior_to_response = nn.Linear(architecture.unified_width,64,bias=False,device=device)
         model.core.active[0]=False
@@ -139,6 +146,9 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         program_calibration = (calibrate_program(model,coefficients,monitor)
             if architecture.program_enabled else dict(target=0.,achieved=0.,gain=[0.]*architecture.program_fields))
         program.enabled = architecture.program_enabled
+    if architecture.interaction_bypass!='off':
+        model.core._initializing_bypass=False
+        initialization['initial_model_sha256']=state_sha256(model.state_dict().items())
     return model, dict(initialization=initialization,calibration=program_calibration,
         propagation_depth=propagation_depth,terminal_channels_constructed=initialization['terminal_channels'],
         common_core_sha256=state_sha256(model.core.state_dict().items()))

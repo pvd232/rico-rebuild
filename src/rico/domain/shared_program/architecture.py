@@ -15,8 +15,13 @@ class Architecture:
     corum_annotation: str = 'off'
     graph_annotation: str = 'off'
     unified_width: int = 0
+    interaction_bypass: str = 'off'
 
     def validate(self, rank=32):
+        if self.interaction_bypass not in ('off','zero','real'):
+            raise ValueError('Unknown Interaction112 bypass')
+        if self.interaction_bypass != 'off' and self.unified_width != 176:
+            raise ValueError('Matched bypass experiment requires the 176-wide biological graph')
         if self.unified_width not in (0,64,176):
             raise ValueError('Unified width must be 64 or 176')
         if self.unified_width and (not self.heterograph_enabled or self.identity_encoder!='prepared_family64' or self.graph_annotation!='off' or self.corum_annotation!='off'):

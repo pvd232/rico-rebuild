@@ -147,7 +147,8 @@ class PreparedResponseData:
             ep.values=state['graph_values'];ep.cache.clear()
             features={s:self.identity.new_zeros(len(rows),176) for s,rows in self.split_rows.items()}
             context=dict(memory=state['memory'],decoder=state['basis'],student_features=features,
-                graph=self.templates,perts=self.perturbations,unified_inputs=inputs)
+                graph=self.templates,perts=self.perturbations,unified_inputs=inputs,
+                interaction_features={s:self.identity[rows,64:].detach().clone() for s,rows in self.split_rows.items()})
             targets={'fit':self.fit_truth}
             if self.tune_truth is not None:targets['tune']=self.tune_truth
             return ResponseEnvironment(context,self.fit_view(state),ep,state['keys'],state['shift'],targets,self.offsets,self.mechanism_graph)
