@@ -9,6 +9,8 @@ class ResponseContextEncoder(ResidentTypedRegulatoryCore):
         parameters = super().graph_parameters()
         if hasattr(self,'unified'):
             parameters += list(self.unified.parameters())+list(self.prior_to_response.parameters())
+        if hasattr(self, 'proxy_head'):
+            parameters += list(self.proxy_head.parameters())
         if hasattr(self, 'corum_annotation'):
             parameters += list(self.corum_annotation.parameters())
         if hasattr(self, 'typed_annotation'):

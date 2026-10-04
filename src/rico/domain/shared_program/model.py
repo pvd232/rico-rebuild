@@ -13,6 +13,7 @@ from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
 from .unified import UnifiedBiologicalGraph, UnifiedMetricStudent
+from .learned_proxy import GraphProxyHead
 from .corum_annotation import CorumAnnotation
 from .annotation_transfer import TypedAnnotationMessages
 from .biological import MembershipEncoder, biological_environment
@@ -24,6 +25,9 @@ TEMPERATURE_MULTIPLIER = .975
 
 
 def prepare(episodes, roots, hidden=None):
+    if hidden is not None:
+        # The resident core assembles masked packs itself; avoid doing it twice.
+        return dict(roots=roots,hidden=hidden,pack_chunk=64)
     return dict(roots=roots, hidden=hidden, pack_chunk=64,
                 packs=[episodes.prepare(q, hidden) for q in roots.split(64)])
 
@@ -105,6 +109,13 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         model.core._initializing_bypass=architecture.interaction_bypass!='off'
         model.core.unified = UnifiedBiologicalGraph(env.context['unified_inputs'],env.episodes.text,architecture.unified_width)
         model.core.prior_to_response = nn.Linear(architecture.unified_width,64,bias=False,device=device)
+        model.core.proxy_mode=architecture.proxy_mode
+        if architecture.proxy_mode!='off':
+            with torch.random.fork_rng(devices=rng_devices):
+                torch.manual_seed(seed+9307)
+                model.core.proxy_head=GraphProxyHead(architecture.unified_width,device)
+            # Both arms initialize/calibrate using the same fixed proxy path.
+            model.core._initializing_proxy=True
         model.core.active[0]=False
         for layer in model.core.layers:layer.messages['interaction'].requires_grad_(False)
     if architecture.corum_annotation != 'off':
@@ -146,6 +157,9 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         program_calibration = (calibrate_program(model,coefficients,monitor)
             if architecture.program_enabled else dict(target=0.,achieved=0.,gain=[0.]*architecture.program_fields))
         program.enabled = architecture.program_enabled
+    if architecture.proxy_mode!='off':
+        model.core._initializing_proxy=False
+        initialization['initial_model_sha256']=state_sha256(model.state_dict().items())
     if architecture.interaction_bypass!='off':
         model.core._initializing_bypass=False
         initialization['initial_model_sha256']=state_sha256(model.state_dict().items())

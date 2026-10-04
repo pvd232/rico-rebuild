@@ -16,8 +16,13 @@ class Architecture:
     graph_annotation: str = 'off'
     unified_width: int = 0
     interaction_bypass: str = 'off'
+    proxy_mode: str = 'off'
 
     def validate(self, rank=32):
+        if self.proxy_mode not in ('off','fixed','learned'):
+            raise ValueError('Unknown graph proxy mode')
+        if self.proxy_mode != 'off' and (self.unified_width != 176 or self.interaction_bypass != 'off'):
+            raise ValueError('Proxy experiment requires pure 176-wide unified student')
         if self.interaction_bypass not in ('off','zero','real'):
             raise ValueError('Unknown Interaction112 bypass')
         if self.interaction_bypass != 'off' and self.unified_width != 176:

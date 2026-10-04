@@ -10,6 +10,7 @@ from dataclasses import replace
 import torch
 from torch import nn
 from torch.nn import functional as F
+from .learned_proxy import dense_proxy
 
 TYPES = ('gene_family', 'go', 'corum')
 LEGACY_KEYS = ('family', 'family_target', 'family_frame', 'control_family',
@@ -144,19 +145,22 @@ def proxy_pack(episodes, pack, roots, hidden=None):
     ep=episodes;pack=dict(pack);nodes=pack['nodes']
     gp=torch.where(nodes<ep.gene_count)[0];gn=nodes[gp]
     qr=ep.row[roots][pack['owner'][gp]]
-    key=None if hidden is None else id(hidden)
-    if key not in ep.biological_top:
-        ep.biological_top[key]=ep.similarity.masked_fill(hidden[None],-torch.inf).topk(17,dim=-1)
-    top=ep.biological_top[key]
-    candidates,logits=top.indices[gn],top.values[gn]
-    valid=(candidates!=qr[:,None]) | (qr[:,None]<0)
-    position=torch.arange(17,device=nodes.device).expand_as(candidates)
-    choice=position.masked_fill(~valid,18).topk(16,largest=False,sorted=True).indices
-    donors=candidates.gather(1,choice);logits=logits.gather(1,choice)
-    torch._assert_async(torch.isfinite(logits).all(),'Insufficient eligible biological proxy donors')
-    torch._assert_async(~((donors==qr[:,None]) & (qr[:,None]>=0)).any(),'Query entered biological proxies')
-    if hidden is not None:torch._assert_async(~hidden[donors].any(),'Hidden donor entered biological proxies')
-    proxy=(logits.div(.18).softmax(1)[...,None]*ep.values[donors]).sum(1)
+    if hasattr(ep,'learned_proxy_logits'):
+        proxy=dense_proxy(ep,gn,qr,hidden)
+    else:
+        key=None if hidden is None else id(hidden)
+        if key not in ep.biological_top:
+            ep.biological_top[key]=ep.similarity.masked_fill(hidden[None],-torch.inf).topk(17,dim=-1)
+        top=ep.biological_top[key]
+        candidates,logits=top.indices[gn],top.values[gn]
+        valid=(candidates!=qr[:,None]) | (qr[:,None]<0)
+        position=torch.arange(17,device=nodes.device).expand_as(candidates)
+        choice=position.masked_fill(~valid,18).topk(16,largest=False,sorted=True).indices
+        donors=candidates.gather(1,choice);logits=logits.gather(1,choice)
+        torch._assert_async(torch.isfinite(logits).all(),'Insufficient eligible biological proxy donors')
+        torch._assert_async(~((donors==qr[:,None]) & (qr[:,None]>=0)).any(),'Query entered biological proxies')
+        if hidden is not None:torch._assert_async(~hidden[donors].any(),'Hidden donor entered biological proxies')
+        proxy=(logits.div(.18).softmax(1)[...,None]*ep.values[donors]).sum(1)
     row=ep.row[gn];observed=(row>=0)&(row!=qr)
     if hidden is not None:observed=observed & ~hidden[row.clamp_min(0)]
     seed=ep.values.new_zeros(len(nodes),64)
@@ -215,6 +219,9 @@ def unified_environment(model,env,*,full_graph=False):
     ep.biological_active=True;ep.biological_top={None:ep.ordinary_top}
     try:
         genes=core.unified(evidence[0]);core._unified_genes=genes
+        if getattr(core,'proxy_mode','off')=='learned' and not getattr(core,'_initializing_proxy',False):
+            ep.learned_proxy_logits=core.proxy_head(genes,ep.roots['fit'])
+            ep.learned_proxy_cache={}
         messages=core.prior_to_response(genes)
         core._unified_messages=torch.cat((messages,messages.new_zeros(1,64)))
         features={s:genes[ep.roots[s]] for s in env.context['student_features']}
@@ -234,5 +241,7 @@ def unified_environment(model,env,*,full_graph=False):
         yield replace(env,context=dict(env.context,student_features=features,graph=graphs,
             student_family_noise_std=noise_std,unified_width=core.unified.width))
     finally:
+        if hasattr(ep,'learned_proxy_logits'):
+            del ep.learned_proxy_logits,ep.learned_proxy_cache
         del core._unified_genes,core._unified_evidence,core._unified_messages
         ep.biological_active=False;del ep.biological_top

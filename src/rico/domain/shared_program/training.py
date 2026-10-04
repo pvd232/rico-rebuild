@@ -5,6 +5,7 @@ import hashlib
 import time
 import torch
 from .objective import ObjectiveInputs, compute_objective
+from .learned_proxy import reconstruction
 from .architecture import Architecture
 from .biological import MembershipEncoder, biological_environment, replace_family_dependencies
 from .stopping import learning_rate_multiplier, stop_reason
@@ -25,6 +26,7 @@ class TrainingRecipe:
     plateau_patience: int = 3
     negative_margin: float = .003
     reference_curve: tuple[float, ...] = ()
+    proxy_loss_weight: float = .1
 
 
 def train_teacher(data, state, pool, model, optimizer, start, epochs, seed, progress=None):
@@ -85,7 +87,7 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
         full_queries=full,reconstruction_target=data.normalized_responses)
 
 
-def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None, lr_multiplier=1.):
+def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, measure_objective=None, lr_multiplier=1., proxy_loss_weight=.1):
     model.train()
     n = len(env.keys)
     for group in optimizer.param_groups:
@@ -105,11 +107,18 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
             prepared = prepare(current.episodes,current.episodes.roots['fit'][rows],hidden)
             batch = objective_inputs(data,model,current,rows,prepared,hidden)
             result = compute_objective(batch)
+            proxy_mode=getattr(model.core,'proxy_mode','off')
+            proxy_mse,proxy_null=(reconstruction(current.episodes,hidden) if proxy_mode!='off' else (None,None))
         if measure_objective is not None:
             step = (epoch-1)*((n+127)//128)+batch_number
             measure_objective(batch.detached(),epoch,step)
         total,parts = result.total,result.terms
+        if proxy_mse is not None:
+            parts=dict(parts,proxy_mse=proxy_mse,proxy_null_mse=proxy_null)
+            if proxy_mode=='learned':total=total+proxy_loss_weight*proxy_mse
         total.backward()
+        if proxy_mode=='learned':
+            parts['proxy_head_grad_norm']=torch.stack([p.grad.detach().square().sum() for p in model.core.proxy_head.parameters() if p.grad is not None]).sum().sqrt()
         if gain.grad is not None:
             gain_sum.add_(gain.grad.detach(),alpha=len(rows))
         torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
@@ -163,7 +172,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     for epoch in range(1,recipe.predictor_passes+1):
         tick = time.monotonic()
         row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective,
-            learning_rate_multiplier(epoch,recipe.predictor_passes))
+            learning_rate_multiplier(epoch,recipe.predictor_passes),recipe.proxy_loss_weight)
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)
