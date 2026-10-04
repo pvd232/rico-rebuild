@@ -85,3 +85,7 @@ guards and historical provenance records are not rewritten to bless new bytes.
 Legacy unrotated/cluster64 and graph-experiment source, tools, tests, and workflows
 are retained in adjacent `archive/` directories. Current test discovery excludes
 archived tests; GitHub Actions reads active workflows from its top-level directory.
+
+Top-level stage ownership is recorded in `STAGE_LAYOUT.json`: atlas, response-panel,
+identifier, and current MIL stages remain active. Historical control/response
+reconstruction and Core83/Response40 Hopfield stages are in `stages/archive/`.
