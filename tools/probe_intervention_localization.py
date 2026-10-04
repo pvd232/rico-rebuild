@@ -6,7 +6,7 @@ import shutil
 import time
 import numpy as np
 import torch
-from rico.experiments import direct_mil_intervention_panel as original
+from rico.experiments.archive import direct_mil_intervention_panel as original
 
 
 def difference(a, b):

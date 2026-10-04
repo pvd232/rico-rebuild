@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import zstandard
 import direct_mil_gap_archive as archive
-from rico.experiments import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap as gap
 NAME="historical_training_targets.npz"
 EXPECTED="387b195778ce7c5a5b33024b3a841fdb9a294bc44ff35ab19d32d8b07da1e5fd"
 REL="mantra_archives/selective_v1930_v1938_6ce904d0b_20260712T205014Z/selective_v1930_v1938_6ce904d0b_20260712T205014Z_chunk_001.tar.zst"

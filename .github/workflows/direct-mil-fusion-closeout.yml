@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay exact learned fusion and pin shared identity heads
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_closeout prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_closeout prepare --out "$OUT"
       - name: Screen biological similarity and fit shared teacher and learned heads
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_closeout train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_closeout train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_closeout evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_closeout evaluate --out "$OUT"
       - name: Replay fusion and all identity consumers
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_closeout verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_closeout verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_{fusion_closeout,clean_fusion,prior_dedup,identity_train}.py "$OUT/code/"

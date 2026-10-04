@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_add_k1_freeze_test.py"
+      - "src/rico/experiments/archive/direct_mil_add_k1_freeze_test.py"
       - ".github/workflows/direct-mil-add-k1-freeze.yml"
   workflow_dispatch:
 
@@ -30,4 +30,4 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_add_k1_freeze_test
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.archive.direct_mil_add_k1_freeze_test

@@ -9,7 +9,7 @@ import time
 import numpy as np
 import torch
 from probe_shared_process_programs import load_environment,load_arm,evaluate,prepare,sha,ProgramSharedDecoder,ProcessPrograms
-from rico.domain.shared_process_programs import replace_optimizer_parameter
+from rico.domain.archive.shared_process_programs import replace_optimizer_parameter
 from check_shared_mechanism_decoder import objective,j
 from probe_joint_process_activity import PreparedEpisodes
 from train_fresh_unified import constrain

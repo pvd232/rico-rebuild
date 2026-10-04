@@ -5,12 +5,12 @@ import hashlib
 import time
 import torch
 from .objective import ObjectiveInputs, compute_objective
-from .learned_proxy import reconstruction
-from .gene_supervision import profiled_ridge,calibrate,evaluate_probe
 from .architecture import Architecture
-from .biological import MembershipEncoder, biological_environment, replace_family_dependencies
+from .runtime import biological_environment
 from .stopping import learning_rate_multiplier, stop_reason
-from .model import construct_model, optimizers, constrain, prepare, program_predict, predict_split, TEMPERATURE_MULTIPLIER
+from .model import construct_model
+from .optimization import optimizers, constrain
+from .inference import prepare, program_predict, predict_split, TEMPERATURE_MULTIPLIER
 from .teacher import CellResponseTeacher, cell_bank, teacher_terms
 from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
 
@@ -111,9 +111,12 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
             batch = objective_inputs(data,model,current,rows,prepared,hidden)
             result = compute_objective(batch)
             proxy_mode=getattr(model.core,'proxy_mode','off')
+            if proxy_mode != 'off':
+                from rico.domain.shared_program.archive.learned_proxy import reconstruction
             proxy_mse,proxy_null=(reconstruction(current.episodes,hidden) if proxy_mode!='off' else (None,None))
             direct=None
             if gene_supervision is not None:
+                from rico.domain.shared_program.archive.gene_supervision import profiled_ridge, calibrate
                 genes=model.core._unified_genes
                 direct=profiled_ridge(genes[current.episodes.roots['fit']],current.episodes.values,gene_supervision['alpha'])
                 if gene_supervision.get('weight') is None:
@@ -169,6 +172,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     if data.tune_truth is None:
         raise ValueError('TUNE targets are required for checkpoint selection')
     if recipe.architecture.identity_encoder != 'prepared_family64':
+        from rico.domain.shared_program.archive.biological import MembershipEncoder, replace_family_dependencies
         if biological_inputs is None:raise ValueError('Biological inputs are required')
         state=replace_family_dependencies(data,state,biological_inputs,seed=recipe.seed,
             shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
@@ -205,6 +209,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         if not torch.isfinite(torch.tensor(value)):
             raise RuntimeError('Nonfinite checkpoint-selection metric')
         if gene_supervision is not None:
+            from rico.domain.shared_program.archive.gene_supervision import evaluate_probe
             row['gene_probe']=evaluate_probe(model,env,state,data.tune_truth,recipe.gene_ridge_alpha)
             row['gene_supervision']=dict(gene_supervision)
         row.update(epoch=epoch,metrics={'pearson_delta':value},split='tune',pass_seconds=time.monotonic()-tick)

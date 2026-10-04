@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-gap-teacher.yml
-      - src/rico/experiments/direct_mil_gap_teacher.py
+      - src/rico/experiments/archive/direct_mil_gap_teacher.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,13 +30,13 @@ jobs:
       - name: Restore pinned existing FIT inputs
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_stage.py
       - name: Measure teacher target loss scoring and duration separately
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_teacher --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_teacher --out "$OUT"
       - name: Verify every trained checkpoint in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_teacher --out "$OUT" --verify
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_teacher --out "$OUT" --verify
       - name: Persist verified learning panel in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py src/rico/experiments/direct_mil_gap_learning.py src/rico/experiments/direct_mil_gap_readout.py src/rico/experiments/direct_mil_gap_teacher.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_gap.py src/rico/experiments/archive/direct_mil_gap_frozen.py src/rico/experiments/archive/direct_mil_gap_learning.py src/rico/experiments/archive/direct_mil_gap_readout.py src/rico/experiments/archive/direct_mil_gap_teacher.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

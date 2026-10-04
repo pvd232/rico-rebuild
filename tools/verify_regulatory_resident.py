@@ -11,7 +11,7 @@ import time
 import numpy as np
 import torch
 
-from rico.experiments import direct_mil_regulatory_graph as rg
+from rico.experiments.archive import direct_mil_regulatory_graph as rg
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 
 
@@ -148,9 +148,9 @@ def main():
     evidence['source_sha256'] = {name:j.c.base.sha(Path(name)) for name in (
         'src/rico/domain/resident_regulatory_graph.py',
         'src/rico/domain/typed_regulatory_response_graph.py',
-        'src/rico/experiments/direct_mil_regulatory_graph.py',
-        'src/rico/experiments/direct_mil_joint_hetero.py',
-        'src/rico/experiments/direct_mil_expanded_recovery.py')}
+        'src/rico/experiments/archive/direct_mil_regulatory_graph.py',
+        'src/rico/experiments/archive/direct_mil_joint_hetero.py',
+        'src/rico/experiments/archive/direct_mil_expanded_recovery.py')}
     evidence['scope'] = 'Same trained checkpoint; full FIT objective/backward/optimizer, no subsampling or precision change; deterministic mode retained'
     j.c.write(args.out/'verification.json', evidence)
     print('VERIFIED', json.dumps({k:v for k,v in evidence.items() if k != 'gradient_errors'}), flush=True)

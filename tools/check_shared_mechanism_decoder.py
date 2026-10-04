@@ -13,7 +13,7 @@ from torch.utils.checkpoint import checkpoint
 
 from verify_mechanism_integration import j,rg,MechanismActivity,mechanisms
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
+from rico.domain.archive.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
 from rico.domain.regulatory_gain_control import evidence_maps,project_spectral_ball_,map_geometry
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes

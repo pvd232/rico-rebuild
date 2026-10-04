@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay root and restore complete source support
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_scorer prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_scorer prepare --out "$OUT"
       - name: Compare frozen scorers and train one aligned student configuration
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_scorer run --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_scorer run --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for all frozen checkpoints
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_scorer evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_scorer evaluate --out "$OUT"
       - name: Replay common identity teacher and predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_scorer verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_scorer verify --out "$OUT"
       - name: Pin implementation and verified artifacts
         run: |
           cp src/rico/experiments/direct_mil_coherent_{identity,branches,scorer}.py "$OUT/code/"

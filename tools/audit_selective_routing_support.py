@@ -8,9 +8,9 @@ from pathlib import Path
 import time
 import numpy as np
 import torch
-from rico.domain.mechanism_activity import MechanismActivity
-from rico.domain.shared_process_programs import ProcessPrograms
-from rico.domain.selective_process_routing import SelectiveProcessRouter,compile_features
+from rico.domain.archive.mechanism_activity import MechanismActivity
+from rico.domain.archive.shared_process_programs import ProcessPrograms
+from rico.domain.archive.selective_process_routing import SelectiveProcessRouter, compile_features
 
 
 def main():

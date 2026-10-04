@@ -5,10 +5,10 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/domain/direct_mil_exact.py"
-      - "src/rico/stages/direct_mil_exact.py"
-      - "src/rico/experiments/direct_mil_exact.py"
-      - "src/rico/commands/run_direct_mil_exact.py"
+      - "src/rico/domain/archive/direct_mil_exact.py"
+      - "src/rico/stages/archive/direct_mil_exact.py"
+      - "src/rico/experiments/archive/direct_mil_exact.py"
+      - "src/rico/commands/archive/run_direct_mil_exact.py"
       - ".github/workflows/direct-mil-exact-live.yml"
   workflow_dispatch:
 
@@ -25,10 +25,10 @@ jobs:
       - name: Compile exact Direct MIL path
         run: |
           python3 -m compileall -q \
-            src/rico/domain/direct_mil_exact.py \
-            src/rico/stages/direct_mil_exact.py \
-            src/rico/experiments/direct_mil_exact.py \
-            src/rico/commands/run_direct_mil_exact.py
+            src/rico/domain/archive/direct_mil_exact.py \
+            src/rico/stages/archive/direct_mil_exact.py \
+            src/rico/experiments/archive/direct_mil_exact.py \
+            src/rico/commands/archive/run_direct_mil_exact.py
 
   l4:
     runs-on: [self-hosted, linux, x64, rico-l4]
@@ -180,7 +180,7 @@ jobs:
           ROOT=/home/machina/rico-direct-mil-exact
           cd "$ROOT"
           PYTHONPATH=src /home/machina/rico/.venv/bin/python \
-            -m rico.commands.run_direct_mil_exact \
+            -m rico.commands.archive.run_direct_mil_exact \
             --root "$ROOT" \
             2>&1 | tee /home/machina/rico_direct_mil_exact_latest.log
 

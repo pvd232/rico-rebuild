@@ -42,13 +42,13 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-learned-proxy
-          timeout 90s /home/machina/rico/.venv/bin/python -u tools/check_learned_proxy_cuda.py --arm '${{ matrix.arm }}'
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/archive/check_learned_proxy_cuda.py --arm '${{ matrix.arm }}'
       - name: Train and score; retain checkpoints locally
         shell: bash
         run: |
           set -euo pipefail
           cd /home/machina/rico-learned-proxy
-          /home/machina/rico/.venv/bin/python -u tools/run_learned_proxy.py --arm '${{ matrix.arm }}' | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_${{ matrix.arm }}_20261004_s123464/run.log
+          /home/machina/rico/.venv/bin/python -u tools/archive/run_learned_proxy.py --arm '${{ matrix.arm }}' | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_${{ matrix.arm }}_20261004_s123464/run.log
       - name: Preserve score receipts
         uses: actions/upload-artifact@v4
         if: always()

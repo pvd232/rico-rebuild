@@ -12,7 +12,7 @@ from diagnose_decoder_pressure import load_environment
 from check_shared_mechanism_decoder import j,rg,evaluate,MechanismActivity
 from probe_joint_process_activity import prepare
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.shared_process_programs import ProcessPrograms,ProgramSharedDecoder
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
 
 
 @torch.no_grad()

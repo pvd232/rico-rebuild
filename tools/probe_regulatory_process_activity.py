@@ -11,12 +11,12 @@ import numpy as np
 import torch
 
 from probe_joint_process_activity import PreparedEpisodes, evaluate, objective, prepare, sha
-from rico.domain.directed_process_activity import DirectedProcessActivity, propagate_activity
-from rico.domain.regulatory_process_activity import RegulatoryProcessCore
+from rico.domain.archive.directed_process_activity import DirectedProcessActivity, propagate_activity
+from rico.domain.archive.regulatory_process_activity import RegulatoryProcessCore
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
-from rico.experiments import direct_mil_regulatory_graph as rg
-from rico.experiments import direct_mil_joint_hetero as j
+from rico.experiments.archive import direct_mil_regulatory_graph as rg
+from rico.experiments.archive import direct_mil_joint_hetero as j
 
 
 def toy_verification():

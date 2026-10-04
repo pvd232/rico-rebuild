@@ -44,8 +44,8 @@ def main():
         import hashlib
         import os
         import torch
-        from rico.domain.mechanism_activity import MechanismActivity
-        from rico.domain.shared_process_programs import ProcessPrograms
+        from rico.domain.archive.mechanism_activity import MechanismActivity
+        from rico.domain.archive.shared_process_programs import ProcessPrograms
         torch.set_num_threads(1);torch.backends.cuda.matmul.allow_tf32=False
         gp=a.graph_run/'mechanism_graph.npz'
         assert hashlib.sha256(gp.read_bytes()).hexdigest()==out['manifest']['graph_sha256']

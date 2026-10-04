@@ -10,8 +10,8 @@ import time
 import numpy as np
 import torch
 
-from rico.domain.joint_process_activity import JointProcessCore, ProcessActivity
-from rico.experiments import direct_mil_joint_hetero as j
+from rico.domain.archive.joint_process_activity import JointProcessCore, ProcessActivity
+from rico.experiments.archive import direct_mil_joint_hetero as j
 
 
 def sha(path):

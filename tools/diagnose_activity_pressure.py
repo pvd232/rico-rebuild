@@ -11,7 +11,7 @@ import torch
 from torch.nn import functional as F
 
 from diagnose_decoder_pressure import load_environment,load_model,coefficient_query,j,mechanisms,prepare,PreparedEpisodes
-from rico.domain.mechanism_channel_audit import decode_hidden
+from rico.domain.archive.mechanism_channel_audit import decode_hidden
 
 GAINS=(-1.,-.25,0.,.25,1.)
 

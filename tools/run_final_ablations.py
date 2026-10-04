@@ -16,8 +16,8 @@ from probe_shared_process_programs import response_basis, ridge, rewired_table, 
 from probe_joint_process_activity import prepare, PreparedEpisodes
 from check_shared_mechanism_decoder import j
 from diagnose_decoder_pressure import coefficient_query
-from rico.domain.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
-from rico.domain.final_ablation_programs import FinalPrograms, MultiProgramDecoder, spectral
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
+from rico.domain.archive.final_ablation_programs import FinalPrograms, MultiProgramDecoder, spectral
 
 PLAN = Path('configs/final_rico_ablation_plan_20261001.json')
 SAVED = (0,1,4,8,16)
@@ -33,7 +33,7 @@ def save_pt(path, value):
 
 def code_hash():
     paths = [Path(__file__), Path(__file__).with_name('final_ablation_inputs.py'),
-             Path('src/rico/domain/final_ablation_programs.py'), PLAN]
+             Path('src/rico/domain/archive/final_ablation_programs.py'), PLAN]
     return hashlib.sha256(''.join(sha(p) for p in paths).encode()).hexdigest()
 
 

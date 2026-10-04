@@ -4,7 +4,7 @@ on:
   push:
     branches: [experiment/direct-mil-targeted-audit-20260925]
     paths:
-      - src/rico/experiments/direct_mil_targeted_audit.py
+      - src/rico/experiments/archive/direct_mil_targeted_audit.py
       - .github/workflows/direct-mil-targeted-audit.yml
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u \
-            -m rico.experiments.direct_mil_targeted_audit \
+            -m rico.experiments.archive.direct_mil_targeted_audit \
             --freeze configs/frozen_direct_mil_1500_clean_2026-09-25.json \
             --out "/home/machina/rico-controlstate-stopping-experiment/targeted_architecture_audit/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - name: Upload compact diagnostic artifacts

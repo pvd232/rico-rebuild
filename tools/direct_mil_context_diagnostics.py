@@ -8,8 +8,8 @@ from pathlib import Path
 import platform
 import numpy as np
 import torch
-from rico.experiments import direct_mil_sparse_hetero_panel as frozen
-from rico.experiments import direct_mil_context_diagnostics_core as core
+from rico.experiments.archive import direct_mil_sparse_hetero_panel as frozen
+from rico.experiments.archive import direct_mil_context_diagnostics_core as core
 
 PINS = {frozen.architecture: '0b03b92cbc7760329e96645ef423311b4d2197c836374fedd1169c4b50edd007',
         frozen: '5821c20cec7d87406af98eb747b5004a611102fb4bbc56be105eaae74a000f46',

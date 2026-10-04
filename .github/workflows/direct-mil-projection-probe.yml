@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay exact fusion baseline and check paired projection gradients
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_projection_probe prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_projection_probe prepare --out "$OUT"
       - name: Screen plain cosine and run three matched projection arms
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_projection_probe train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_projection_probe train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for every frozen prediction
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_projection_probe evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_projection_probe evaluate --out "$OUT"
       - name: Replay trained source encoder projection teacher keys and retrieval
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_projection_probe verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_projection_probe verify --out "$OUT"
       - name: Publish verified results and source
         run: |
           cp src/rico/experiments/direct_mil_{projection_probe,fusion_joint,fusion_closeout,clean_fusion,prior_dedup,identity_train}.py "$OUT/code/"

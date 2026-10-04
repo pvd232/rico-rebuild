@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin the unresolved source balance boundary
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_boundary prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_boundary prepare --out "$OUT"
       - name: Evaluate fixed ratios and conditionally fit aligned diagonal heads
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_boundary train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_boundary train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_boundary evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_boundary evaluate --out "$OUT"
       - name: Replay fusion and all identity consumers
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_boundary verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_boundary verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_{fusion_boundary,fusion_closeout,clean_fusion,prior_dedup,identity_train}.py "$OUT/code/"

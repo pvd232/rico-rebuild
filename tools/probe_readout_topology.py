@@ -14,10 +14,10 @@ from check_shared_mechanism_decoder import j,objective,mechanisms,evaluate
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from train_fresh_unified import constrain,write
 from verify_connected_routing_readout import norms,group
-from rico.domain.shared_process_programs import replace_optimizer_parameter
-from rico.domain.selective_process_routing import compile_features,segment_sum
-from rico.domain.connected_routing_readout import CalibratedSelectiveRouter,ConnectedRoutingReadout,ConnectedProgramDecoder
-from rico.domain.routing_topology_control import rewire
+from rico.domain.archive.shared_process_programs import replace_optimizer_parameter
+from rico.domain.archive.selective_process_routing import compile_features, segment_sum
+from rico.domain.archive.connected_routing_readout import CalibratedSelectiveRouter, ConnectedRoutingReadout, ConnectedProgramDecoder
+from rico.domain.archive.routing_topology_control import rewire
 
 ARMS=('baseline','real','rewired');BETA=999.5;DEPTH=12;STEPS=6
 PROTOCOL=Path(__file__).resolve().parents[1]/'reports/direct_mil_gap/regulatory_priors/readout_topology_v1/PROTOCOL.md'
@@ -106,7 +106,7 @@ def freeze(a,env,idx):
         for key,value in env[1].items():
             if key.startswith('edge_') and key.endswith('_index'):
                 rid=int(key.split('_')[1])
-                if str(env[1]['relation_names'][rid]) in __import__('rico.domain.selective_process_routing',fromlist=['OPTIONAL_RELATIONS']).OPTIONAL_RELATIONS:continue
+                if str(env[1]['relation_names'][rid]) in __import__('rico.domain.archive.selective_process_routing',fromlist=['OPTIONAL_RELATIONS']).OPTIONAL_RELATIONS:continue
             np.testing.assert_array_equal(graph[key],value)
     else:
         graph,receipt=rewire(env[1]);np.savez_compressed(path,**graph)

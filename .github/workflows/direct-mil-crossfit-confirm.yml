@@ -38,16 +38,16 @@ jobs:
         run: |
           for fold in 0 1 2; do
             for seed in 123461 123462; do
-              /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train student --fold "$fold" --seed "$seed"
-              /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train verify --fold "$fold" --seed "$seed"
+              /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train student --fold "$fold" --seed "$seed"
+              /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train verify --fold "$fold" --seed "$seed"
             done
           done
       - name: Fit the single preselected readout and freeze paired mean TUNE
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration fit_panel --out "$OUT" --confirm "$SCREEN"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration fit_panel --out "$OUT" --confirm "$SCREEN"
       - name: Evaluate all completed confirmation arms
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration evaluate --out "$OUT"
       - name: Fresh-process replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration verify --out "$OUT"
       - name: Pin additional fold students and verification
         run: |
           /home/machina/rico/.venv/bin/python - <<'PY'

@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Validate differentiable student head and freeze matched joint protocol
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_joint prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_joint prepare --out "$OUT"
       - name: Run matched head only and end to end fine tuning with early checkpoints
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_joint train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_joint train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_joint evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_joint evaluate --out "$OUT"
       - name: Replay fine tuned fusion and regenerated teacher keys
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_joint verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_joint verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_{fusion_joint,fusion_closeout,clean_fusion,prior_dedup,identity_train}.py "$OUT/code/"

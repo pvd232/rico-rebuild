@@ -3,8 +3,8 @@ on:
   push:
     branches: [experiment/direct-mil-press-graph-20260925]
     paths:
-      - src/rico/experiments/direct_mil_family_press.py
-      - src/rico/experiments/direct_mil_press_probe.py
+      - src/rico/experiments/archive/direct_mil_family_press.py
+      - src/rico/experiments/archive/direct_mil_press_probe.py
       - .github/workflows/direct-mil-press-probe.yml
   workflow_dispatch:
 permissions:
@@ -27,7 +27,7 @@ jobs:
           MKL_NUM_THREADS: '1'
         run: |
           set -euo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_press_probe --out "/home/machina/rico-controlstate-stopping-experiment/family_press_probe/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_press_probe --out "/home/machina/rico-controlstate-stopping-experiment/family_press_probe/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -15,7 +15,7 @@ import h5py
 import numpy as np
 import torch
 from anndata.io import read_elem
-from rico.experiments import direct_mil_external_splits as x
+from rico.experiments.archive import direct_mil_external_splits as x
 from rico.config import MatchedControlTransportConfig
 from rico.domain.transport_residuals import _whiten_on_controls,_pairwise_squared_distances,_sinkhorn_plan
 from rico.domain.control_state import _load_program_bank

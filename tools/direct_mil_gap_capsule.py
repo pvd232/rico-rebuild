@@ -1,7 +1,7 @@
 """Publish a minimal immutable baseline capsule and all completed result locators."""
 import argparse,json,os,shutil
 from pathlib import Path
-from rico.experiments import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap as gap
 def main(args):
     data=gap.context(args)
     gap.replay(argparse.Namespace(out=args.out/"baseline"),data)

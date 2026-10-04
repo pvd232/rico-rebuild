@@ -4,8 +4,8 @@ from pathlib import Path
 import anndata as ad, h5py, numpy as np, requests
 from anndata.io import read_elem
 from scipy import sparse
-from rico.experiments import direct_mil_gap as gap
-from rico.experiments import direct_mil_gap_readout as ro
+from rico.experiments.archive import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap_readout as ro
 
 def write(path,value):
     path.write_text(json.dumps(value,indent=2,default=lambda v:v.item() if isinstance(v,np.generic) else str(v))+"\n")

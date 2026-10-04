@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from rico.experiments import direct_mil_regulatory_graph as rg
+from rico.experiments.archive import direct_mil_regulatory_graph as rg
 
 j = rg.j
 

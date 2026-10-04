@@ -124,19 +124,19 @@ jobs:
             ASSET_SOURCE="$TYPED_REFERENCE/regulatory_assets"
           fi
           if [ "$CIS_GATE" = unit ]; then REFERENCE="$TYPED_REFERENCE"; fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph run --out "$OUT" --assets "$ASSET_SOURCE" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --execution "$EXECUTION" --cis-gate "$CIS_GATE" "${EXTRA[@]}" --chunk 64 --seeds 123460 --arms regulatory
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_regulatory_graph run --out "$OUT" --assets "$ASSET_SOURCE" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --execution "$EXECUTION" --cis-gate "$CIS_GATE" "${EXTRA[@]}" --chunk 64 --seeds 123460 --arms regulatory
       - name: Summarize matched score and existing diagnostics
         run: /home/machina/rico/.venv/bin/python -u tools/summarize_mil_regulatory_graph.py --out "$OUT"
       - name: Archive outputs and code without extra replay
         run: |
           mkdir -p "$OUT/code" "$OUT/regulatory_assets/sources"
           cp src/rico/domain/joint_response_graph.py src/rico/domain/regulatory_response_graph.py src/rico/domain/typed_regulatory_response_graph.py "$OUT/code/"
-          cp src/rico/domain/resident_regulatory_graph.py tools/verify_regulatory_resident.py tests/test_resident_regulatory_graph.py src/rico/experiments/direct_mil_expanded_recovery.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_regulatory_graph.py src/rico/experiments/direct_mil_joint_hetero.py "$OUT/code/"
+          cp src/rico/domain/resident_regulatory_graph.py tools/verify_regulatory_resident.py tests/test_resident_regulatory_graph.py src/rico/experiments/archive/direct_mil_expanded_recovery.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_regulatory_graph.py src/rico/experiments/archive/direct_mil_joint_hetero.py "$OUT/code/"
           cp tools/build_mil_regulatory_assets.py tools/mil_regulatory_promoters.py tools/build_mil_regulatory_evidence.py tools/summarize_mil_regulatory_graph.py "$OUT/code/"
           cp .github/workflows/direct-mil-regulatory-graph.yml "$OUT/code/"
           cp "$PARENT_ASSETS"/sources/* "$OUT/regulatory_assets/sources/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_regulatory_graph publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

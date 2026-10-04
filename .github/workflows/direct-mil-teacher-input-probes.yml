@@ -41,24 +41,24 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Restore pinned baseline and replay all three student seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_input_probes prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_input_probes prepare --out "$OUT"
       - name: Rebuild direct210 FIT cells and verify original64 parity
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_input_probes build --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_input_probes build --out "$OUT"
       - name: FIT magnitudes, bag means, attention and alternate-bag stability
         if: env.SOURCE_RUN == ''
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_input_probes diagnostics --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_input_probes diagnostics --out "$OUT"
       - name: Short one-factor teacher probes and immediate HOLD scoring
         run: |
           set -euo pipefail
           for variant in $VARIANTS; do
-            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_input_probes arm --out "$OUT" --variant "$variant" --seeds "$STUDENT_SEEDS" | tee "$OUT/$variant.log"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_input_probes arm --out "$OUT" --variant "$variant" --seeds "$STUDENT_SEEDS" | tee "$OUT/$variant.log"
           done
       - name: Fresh-process teacher and prediction replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_input_probes verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_input_probes verify --out "$OUT"
       - name: Publish verified numerical artifacts and implementation
         run: |
-          cp src/rico/experiments/direct_mil_teacher_input_probes.py src/rico/experiments/direct_mil_intact_full_alignment.py src/rico/experiments/direct_mil_aligned_retune.py src/rico/experiments/direct_mil_aligned_finishing.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup.py src/rico/experiments/direct_mil_ppi_dedup_heads.py src/rico/experiments/direct_mil_1500_clean_recovery.py src/rico/experiments/clean_mil_frozen_teacher.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_input_probes.py src/rico/experiments/archive/direct_mil_intact_full_alignment.py src/rico/experiments/archive/direct_mil_aligned_retune.py src/rico/experiments/archive/direct_mil_aligned_finishing.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup.py src/rico/experiments/archive/direct_mil_ppi_dedup_heads.py src/rico/experiments/archive/direct_mil_1500_clean_recovery.py src/rico/experiments/archive/clean_mil_frozen_teacher.py "$OUT/code/"
           cp .github/workflows/direct-mil-teacher-input-probes.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

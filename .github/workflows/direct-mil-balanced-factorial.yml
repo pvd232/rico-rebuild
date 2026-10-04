@@ -25,13 +25,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Three matched fits and teacher graph interaction
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_factorial run --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_factorial run --out "$OUT"
       - name: Fresh-process exact checkpoint replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_factorial verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_factorial verify --out "$OUT"
       - name: Publish verified factorial receipts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_balanced_factorial.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_balanced_factorial.py "$OUT/code/"
           cp .github/workflows/direct-mil-balanced-factorial.yml reports/direct_mil_integration_staged/INTEGRATION_COVERAGE_AUDIT.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

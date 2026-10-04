@@ -12,11 +12,11 @@ import torch
 from torch.utils.checkpoint import checkpoint as activation_checkpoint
 
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
-from rico.domain.mechanism_activity import MechanismActivity,JointGeneReadout
+from rico.domain.archive.mechanism_activity import MechanismActivity, JointGeneReadout
 from rico.domain.regulatory_gain_control import evidence_maps,map_geometry,project_spectral_ball_,signed_gain_pressure
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
-from rico.experiments import direct_mil_regulatory_graph as rg
+from rico.experiments.archive import direct_mil_regulatory_graph as rg
 
 j=rg.j
 

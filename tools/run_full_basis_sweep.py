@@ -15,8 +15,8 @@ import torch
 from torch import nn
 import run_final_ablations as f
 from full_basis_dependencies import DependencyBuilder,digest,x
-from rico.domain.shared_process_programs import ProgramSharedDecoder
-from rico.domain.shared_response_basis import AdaptiveProgramDecoder,SharedBasisPrograms,fixed_target_varpro
+from rico.domain.archive.shared_process_programs import ProgramSharedDecoder
+from rico.domain.archive.shared_response_basis import AdaptiveProgramDecoder, SharedBasisPrograms, fixed_target_varpro
 from evaluate_final_pass8_hold import predict_split
 
 CONFIG=Path('configs/full_basis_dependency_sweep_20261001.json')
@@ -67,7 +67,7 @@ class Runner:
         self.a=a;self.plan=json.loads(CONFIG.read_text());self.seed=self.plan['seed'];self.started=time.monotonic()
         self.out=a.out;self.out.mkdir(parents=True,exist_ok=True)
         assert f.code_hash()==BASE_HASH
-        sources=[CONFIG,Path(__file__),Path('tools/full_basis_dependencies.py'),Path('src/rico/domain/shared_response_basis.py')]
+        sources=[CONFIG,Path(__file__),Path('tools/full_basis_dependencies.py'),Path('src/rico/domain/archive/shared_response_basis.py')]
         self.method=hashlib.sha256(''.join(f.sha(p) for p in sources).encode()).hexdigest()
         path=self.out/'method_receipt.json'
         if path.exists():assert json.loads(path.read_text())['method_hash']==self.method

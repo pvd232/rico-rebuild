@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-modern-family.yml
-      - src/rico/experiments/direct_mil_modern_family.py
+      - src/rico/experiments/archive/direct_mil_modern_family.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,19 +27,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Verify modern source snapshot and restored FIT response targets
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_family prepare --out "$OUT"
       - name: Rebuild FIT-only GO, PPI, sequence and interaction projections
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family primitive --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_family primitive --out "$OUT"
       - name: Rebuild historical shared biological encoder using FIT responses only
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family shared --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_family shared --out "$OUT"
       - name: Rebuild RNA completion and five-source grouped-ridge family144 plus interaction32
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family family --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_family family --out "$OUT"
       - name: Fresh-process replay of shared encoder and complete descriptor
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_family verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_family verify --out "$OUT"
       - name: Publish verified source-derived descriptor and fitted transforms
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_modern_family.py src/rico/experiments/direct_mil_modern_sources.py reports/direct_mil_gap/MODERN_DESCRIPTOR_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_modern_family.py src/rico/experiments/archive/direct_mil_modern_sources.py reports/direct_mil_gap/MODERN_DESCRIPTOR_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

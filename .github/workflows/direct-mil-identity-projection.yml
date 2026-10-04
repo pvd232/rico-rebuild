@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin prediction PCA identity heads
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_projection prepare --out "$OUT"
       - name: Fit common prediction PCA identities and dependent models
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_projection train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_projection evaluate --out "$OUT"
       - name: Replay full response projection and all predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_projection verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_projection verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_identity_{projection,regularized,model,train,assets}.py "$OUT/code/"

@@ -42,15 +42,15 @@ jobs:
           uv pip install --python /home/machina/rico/.venv/bin/python --target "$DEPS" --no-deps 'torch-geometric==2.7.0' 'xxhash==3.6.0' 'psutil==7.0.0'
           echo "PYTHONPATH=$DEPS:$PYTHONPATH" >> "$GITHUB_ENV"
       - name: Verify root replay, author operator parity and source contract
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_train prepare --out "$OUT"
       - name: Train matched complete non-graph and graph identities
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_train train --out "$OUT" | tee "$OUT/training.log"
       - name: Evaluate frozen HOLD predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_train evaluate --out "$OUT"
       - name: Fresh-process encoder teacher and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_train verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_train verify --out "$OUT"
       - name: Publish verified identity experiment
         run: |
           cp src/rico/experiments/direct_mil_identity_{assets,model,train}.py reports/direct_mil_gap/IDENTITY_IMPLEMENTATION_PROTOCOL.md "$OUT/code/"

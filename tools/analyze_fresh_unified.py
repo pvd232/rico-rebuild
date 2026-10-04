@@ -9,7 +9,7 @@ import time
 import numpy as np
 import torch
 from scipy import sparse
-from rico.domain.mechanism_activity import MechanismActivity
+from rico.domain.archive.mechanism_activity import MechanismActivity
 
 
 def sha(path):

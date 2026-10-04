@@ -18,16 +18,16 @@ def worker(a):
     import torch
     from unittest.mock import patch
     import run_final_ablations as f
-    from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
-    from rico.domain.shared_process_programs import ProgramSharedDecoder
-    from rico.domain.shared_response_basis import AdaptiveProgramDecoder,SharedBasisPrograms,fixed_target_varpro
+    from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
+    from rico.domain.archive.shared_process_programs import ProgramSharedDecoder
+    from rico.domain.archive.shared_response_basis import AdaptiveProgramDecoder, SharedBasisPrograms, fixed_target_varpro
     from evaluate_final_pass8_hold import predict_split
     start=time.perf_counter();cfg0=json.loads(CONFIG.read_text())
     assert cfg0['rank']==cfg0['program_rank']==64 and cfg0['seed']==a.seed and a.through==8
     assert f.code_hash()==EXPECTED_CODE_HASH==cfg0['base_scientific_hash']
     root=a.out/'rank64_basis_tests/learned_k64'
     root.mkdir(parents=True,exist_ok=True)
-    source_paths=[CONFIG,Path(__file__),Path('src/rico/domain/shared_response_basis.py')]
+    source_paths=[CONFIG,Path(__file__),Path('src/rico/domain/archive/shared_response_basis.py')]
     method_hash=hashlib.sha256(''.join(f.sha(p) for p in source_paths).encode()).hexdigest()
     receipt=root/'method_receipt.json'
     if receipt.exists():assert json.loads(receipt.read_text())['method_hash']==method_hash

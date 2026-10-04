@@ -14,8 +14,8 @@ from check_shared_mechanism_decoder import j,rg,MechanismActivity,objective,eval
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from train_fresh_unified import optimizers,constrain,write
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.shared_process_programs import ProcessPrograms,ProgramSharedDecoder
-from rico.domain.selective_process_routing import SelectiveProcessRouter,segment_sum
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
+from rico.domain.archive.selective_process_routing import SelectiveProcessRouter, segment_sum
 
 ROOT=Path('/home/machina/rico-controlstate-stopping-experiment')
 PARENT=ROOT/'direct_mil_process_programs/36780362934-1/program_real.pt'

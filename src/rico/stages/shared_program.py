@@ -13,7 +13,8 @@ from rico.domain.shared_program.inputs import read_manifest, load_response_data,
 from rico.domain.shared_program.teacher import ResidentCellPool
 from rico.domain.shared_program.architecture import Architecture
 from rico.domain.shared_program.training import TrainingRecipe, train as fit_model
-from rico.domain.shared_program.model import construct_model, predict_split
+from rico.domain.shared_program.model import construct_model
+from rico.domain.shared_program.inference import predict_split
 from rico.domain.shared_program.serialization import seed_all, file_sha256, save_tensor_file, json_dumps
 
 

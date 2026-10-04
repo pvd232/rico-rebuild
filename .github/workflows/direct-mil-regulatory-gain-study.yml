@@ -35,7 +35,7 @@ jobs:
           cp tools/train_regulatory_gain_study.py tools/probe_cis_source_paths.py tools/probe_regulatory_checkpoint_reliance.py tools/probe_cis_content_mixing.py "$OUT/code/"
           cp src/rico/domain/regulatory_gain_control.py src/rico/domain/typed_regulatory_response_graph.py src/rico/domain/resident_regulatory_graph.py "$OUT/code/"
           cp .github/workflows/direct-mil-regulatory-gain-study.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_regulatory_graph publish --out "$OUT"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_regulatory_graph publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

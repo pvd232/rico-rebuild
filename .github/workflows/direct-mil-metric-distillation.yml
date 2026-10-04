@@ -25,17 +25,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Verify cached frozen baseline and declare four matched students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation prepare --out "$OUT"
       - name: Verify shared geometry, loss scale, gradient paths and donor masks
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation preflight --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation preflight --out "$OUT"
       - name: Train four matched16 students and select on TUNE before HOLD
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation run --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation run --out "$OUT"
       - name: Replay saved predictions and check immutable inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation verify --out "$OUT"
       - name: Publish verified patch and outcomes
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/domain/metric_distillation.py src/rico/experiments/direct_mil_metric_distillation.py src/rico/experiments/direct_mil_training_calibration.py src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/"
+          cp src/rico/domain/archive/metric_distillation.py src/rico/experiments/archive/direct_mil_metric_distillation.py src/rico/experiments/archive/direct_mil_training_calibration.py src/rico/experiments/archive/direct_mil_full_transfer.py "$OUT/code/"
           cp .github/workflows/direct-mil-metric-distillation.yml reports/direct_mil_integration_staged/METRIC_DISTILLATION_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

@@ -26,16 +26,16 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Verify source alignment and graph operators
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_typed_graph prepare --out "$OUT"
       - name: Run matched self-only PPI and signed Joung graph probes
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph train --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_typed_graph train --out "$OUT"
       - name: Report all frozen HOLD predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_typed_graph evaluate --out "$OUT"
       - name: Replay graph features and MIL predictions in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_typed_graph verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_typed_graph verify --out "$OUT"
       - name: Publish verified results
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_typed_graph.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_typed_graph.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
           cp -r third_party/txpert "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

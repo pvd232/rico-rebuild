@@ -35,7 +35,7 @@ jobs:
       - name: Persist source, diagnostic predictions and verification receipts
         run: |
           mkdir -p "$OUT/code"
-          cp tools/direct_mil_readout_headroom.py tools/targeted_l4_portability.py src/rico/experiments/direct_mil_control64_panel.py src/rico/experiments/direct_mil_unified_encoder_panel.py src/rico/domain/direct_mil.py "$OUT/code/"
+          cp tools/direct_mil_readout_headroom.py tools/targeted_l4_portability.py src/rico/experiments/archive/direct_mil_control64_panel.py src/rico/experiments/archive/direct_mil_unified_encoder_panel.py src/rico/domain/archive/direct_mil.py "$OUT/code/"
           cp .github/workflows/direct-mil-readout-headroom.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

@@ -4,8 +4,6 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from .experimental.propagation import PropagatedActivities
-from .experimental.fallback import process_descriptors
 
 
 def spectral(w):
@@ -43,6 +41,7 @@ class ProcessProgramEncoder(nn.Module):
         self.n_genes = len(basis)
         self.activities_encoder = DirectActivities(graph, basis.device)
         if depth:
+            from rico.domain.shared_program.archive.propagation import PropagatedActivities
             self.activities_encoder = PropagatedActivities(graph, basis.device)
         nodes = np.flatnonzero(np.isin(graph['state_ids'],graph.get('process_ids',[])) | (graph['process_group'] >= 0))
         groups = graph['process_group'][nodes].copy()
@@ -56,6 +55,7 @@ class ProcessProgramEncoder(nn.Module):
         self.A = nn.Parameter(basis.new_zeros(basis.shape[1], rank))
         self.fallback = fallback
         if fallback == 'evidence_shared':
+            from rico.domain.shared_program.archive.fallback import process_descriptors
             descriptors = process_descriptors(graph, nodes)
             self.register_buffer('descriptors', torch.as_tensor(descriptors, device=basis.device))
             self.fallback_map = nn.Sequential(nn.Linear(descriptors.shape[1],64,device=basis.device),

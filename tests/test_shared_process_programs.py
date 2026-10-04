@@ -1,7 +1,7 @@
 import torch
-from rico.domain.mechanism_activity import MechanismActivity
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
-from rico.domain.shared_process_programs import ProcessPrograms,ProgramSharedDecoder,replace_optimizer_parameter
+from rico.domain.archive.mechanism_activity import MechanismActivity
+from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder, replace_optimizer_parameter
 from test_mechanism_activity import toy
 
 

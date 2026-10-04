@@ -10,8 +10,8 @@ import torch
 from build_regulatory_activity_graph import sha
 from directed_activity_features import features, row_pd
 from probe_joint_regulatory_activity import prepare
-from rico.domain.joint_activity_input import JointActivityCore
-from rico.experiments import direct_mil_joint_hetero as j
+from rico.domain.archive.joint_activity_input import JointActivityCore
+from rico.experiments.archive import direct_mil_joint_hetero as j
 
 
 @torch.no_grad()

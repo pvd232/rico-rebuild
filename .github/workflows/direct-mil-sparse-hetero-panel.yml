@@ -27,13 +27,13 @@ jobs:
           /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
       - name: Train nine matched heterogeneous students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_sparse_hetero_panel --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_sparse_hetero_panel --out "$OUT"
       - name: Replay all nine TUNE-selected checkpoints in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_sparse_hetero_panel --verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_sparse_hetero_panel --verify --out "$OUT"
       - name: Persist inputs, reviewed source, checkpoints and predictions
         run: |
           mkdir -p "$OUT/code" "$OUT/statistical_inputs"
-          cp src/rico/experiments/direct_mil_sparse_hetero_model.py src/rico/experiments/direct_mil_sparse_hetero_panel.py src/rico/experiments/direct_mil_sparse_deg_assets.py src/rico/experiments/direct_mil_control64_panel.py src/rico/experiments/direct_mil_unified_encoder_panel.py src/rico/domain/direct_mil.py tools/targeted_l4_portability.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_sparse_hetero_model.py src/rico/experiments/archive/direct_mil_sparse_hetero_panel.py src/rico/experiments/archive/direct_mil_sparse_deg_assets.py src/rico/experiments/archive/direct_mil_control64_panel.py src/rico/experiments/archive/direct_mil_unified_encoder_panel.py src/rico/domain/archive/direct_mil.py tools/targeted_l4_portability.py "$OUT/code/"
           cp reports/direct_mil_sparse_hetero_review_2026-09-25.md reports/direct_mil_sparse_hetero_protocol_2026-09-25.md "$OUT/code/"
           cp /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/deg_assets.npz /home/machina/rico-controlstate-stopping-experiment/sparse_hetero_inputs/metadata.json "$OUT/statistical_inputs/"
           cp /home/machina/rico-controlstate-stopping-experiment/unified_encoder_panel/36160635802-1/cloud_results.ref.json "$OUT/original_cloud_results.ref.json"

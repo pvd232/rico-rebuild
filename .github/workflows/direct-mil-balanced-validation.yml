@@ -25,19 +25,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin protocol and immutable baseline
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_validation prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_validation prepare --out "$OUT"
       - name: Verify exact model, Adam, diagnostic and random-stream restoration
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_validation preflight --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_validation preflight --out "$OUT"
       - name: Continue16 to32 and freeze TUNE-selected duration
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_validation continuation --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_validation continuation --out "$OUT"
       - name: Two fresh student seeds and post-selection error profiles
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_validation seeds --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_validation seeds --out "$OUT"
       - name: Replay all checkpoints and verify immutable inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balanced_validation verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balanced_validation verify --out "$OUT"
       - name: Publish verified artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_balanced_validation.py src/rico/experiments/direct_mil_balance_probes.py src/rico/domain/balanced_identity_metric.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_balanced_validation.py src/rico/experiments/archive/direct_mil_balance_probes.py src/rico/domain/balanced_identity_metric.py "$OUT/code/"
           cp .github/workflows/direct-mil-balanced-validation.yml reports/direct_mil_integration_staged/BALANCED_VALIDATION_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

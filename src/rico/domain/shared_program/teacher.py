@@ -5,7 +5,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 from .serialization import seed_all
-from .biological import teacher_identity
+
 HIDDEN_DIM = 256
 
 class PrivilegedTeacher(nn.Module):
@@ -176,3 +176,10 @@ def row_correlation_loss_input(p, y):
     p = p-p.mean(1, keepdim=True)
     y = y-y.mean(1, keepdim=True)
     return (p*y).sum(1)/(p.norm(dim=1)*y.norm(dim=1)+1e-8)
+
+
+def teacher_identity(model, fit, rows):
+    identity=fit['identity'][rows]
+    if hasattr(model,'biological'):
+        identity=torch.cat((model.biological()[model.biological_fit_rows[rows]],identity[:,64:]),1)
+    return identity

@@ -1,8 +1,8 @@
 import copy
 import torch
-from rico.domain.mechanism_activity import MechanismActivity
-from rico.domain.shared_process_programs import ProcessPrograms,ProgramSharedDecoder,replace_optimizer_parameter
-from rico.domain.connected_routing_readout import CalibratedSelectiveRouter,ConnectedRoutingReadout,ConnectedProgramDecoder
+from rico.domain.archive.mechanism_activity import MechanismActivity
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder, replace_optimizer_parameter
+from rico.domain.archive.connected_routing_readout import CalibratedSelectiveRouter, ConnectedRoutingReadout, ConnectedProgramDecoder
 from test_mechanism_activity import toy
 
 

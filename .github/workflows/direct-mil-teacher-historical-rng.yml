@@ -27,13 +27,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Fit the historical constructor and batch order with a clean deterministic seed
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration historical_rng --out "$OUT" --inputs "$INPUTS"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration historical_rng --out "$OUT" --inputs "$INPUTS"
       - name: Report HOLD after prediction freeze
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
       - name: Fresh-process teacher and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration verify --out "$OUT"
       - name: Pin verified constructor diagnostic
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_contract_restoration.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_contract_restoration.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

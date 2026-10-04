@@ -1,7 +1,7 @@
 import torch
 
-from rico.domain.mechanism_channel_audit import channel_predictions,decode_hidden
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder
+from rico.domain.archive.mechanism_channel_audit import channel_predictions, decode_hidden
+from rico.domain.archive.shared_mechanism_decoder import SharedMechanismDecoder
 
 
 def test_cached_interventions_match_full_nonlinear_forward():

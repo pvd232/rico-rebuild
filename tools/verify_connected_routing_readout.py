@@ -15,9 +15,9 @@ from check_shared_mechanism_decoder import j,objective,mechanisms
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from probe_shared_process_programs import calibrate_gain
 from train_fresh_unified import constrain,write
-from rico.domain.shared_process_programs import replace_optimizer_parameter
-from rico.domain.selective_process_routing import segment_sum,compile_features
-from rico.domain.connected_routing_readout import CalibratedSelectiveRouter,ConnectedRoutingReadout,ConnectedProgramDecoder
+from rico.domain.archive.shared_process_programs import replace_optimizer_parameter
+from rico.domain.archive.selective_process_routing import segment_sum, compile_features
+from rico.domain.archive.connected_routing_readout import CalibratedSelectiveRouter, ConnectedRoutingReadout, ConnectedProgramDecoder
 
 DEPTHS=(2,4,8,12)
 

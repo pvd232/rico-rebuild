@@ -25,21 +25,21 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay frozen root and rebuild one-PPI identities
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_heads prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ppi_dedup_heads prepare --out "$OUT"
       - name: FIT-only aligned teachers and short student curves
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_heads train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ppi_dedup_heads train --out "$OUT" | tee "$OUT/training.log"
       - name: Canonical development screen
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_heads evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ppi_dedup_heads evaluate --out "$OUT"
       - name: Exact replay of every configuration and shared teacher inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ppi_dedup_heads verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ppi_dedup_heads verify --out "$OUT"
       - name: Publish verified artifacts and exact implementation
         run: |
-          cp src/rico/experiments/direct_mil_ppi_dedup_heads.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_residual.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_shared_family_tune.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_heads.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_residual.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_shared_family_tune.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup.py "$OUT/code/"
           cp .github/workflows/direct-mil-ppi-dedup-heads.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

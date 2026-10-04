@@ -9,8 +9,8 @@ import time
 import numpy as np
 import torch
 
-from rico.domain.mechanism_activity import MechanismActivity
-from rico.domain.shared_process_programs import ProcessPrograms
+from rico.domain.archive.mechanism_activity import MechanismActivity
+from rico.domain.archive.shared_process_programs import ProcessPrograms
 
 ROOT = Path('/home/machina/rico-controlstate-stopping-experiment')
 RANK = 128

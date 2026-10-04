@@ -24,9 +24,9 @@ jobs:
       - name: Probe single-model readouts from verified checkpoints
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_single_readout.py .github/workflows/direct-mil-single-readout.yml "$OUT/code/"
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_readout run --out "$OUT" 2>&1 | tee "$OUT/probe.log"
+          cp src/rico/experiments/archive/direct_mil_single_readout.py .github/workflows/direct-mil-single-readout.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_readout run --out "$OUT" 2>&1 | tee "$OUT/probe.log"
       - name: Replay single-model predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_readout verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_readout verify --out "$OUT"
       - name: Archive verified readout diagnostics
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

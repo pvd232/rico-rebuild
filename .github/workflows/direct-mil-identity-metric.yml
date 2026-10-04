@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin FIT derived similarity metric heads
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_metric prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_metric prepare --out "$OUT"
       - name: Screen metric heads and retrain the TUNE winner
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_metric train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_metric train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_metric evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_metric evaluate --out "$OUT"
       - name: Replay all metric head predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_metric verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_metric verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           mkdir -p "$OUT/code"

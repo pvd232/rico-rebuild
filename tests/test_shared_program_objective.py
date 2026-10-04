@@ -5,7 +5,7 @@ import pytest
 import torch
 from torch.nn import functional as F
 from rico.domain.shared_program.objective import ObjectiveInputs, compute_objective
-from rico.domain.shared_response_basis import fixed_target_varpro
+from rico.domain.archive.shared_response_basis import fixed_target_varpro
 from rico.domain.shared_program.teacher import row_correlation_loss_input
 from rico.metrics.shared_program_objective import shared_program_objective
 

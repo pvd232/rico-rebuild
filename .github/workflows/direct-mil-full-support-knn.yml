@@ -25,20 +25,20 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Exact replay of clean common-identity reference
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_support_knn prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_support_knn prepare --out "$OUT"
       - name: Complete physical graph and query-excluded FIT response seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_support_knn build --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_support_knn build --out "$OUT"
       - name: Matched fixed and learned residual graph messages
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_support_knn train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_support_knn train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for every frozen arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_support_knn evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_support_knn evaluate --out "$OUT"
       - name: Fresh-process learned graph and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_support_knn verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_support_knn verify --out "$OUT"
       - name: Publish verified model graph and source artifacts
         run: |
-          cp src/rico/experiments/direct_mil_full_support_knn.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_full_support_knn.py "$OUT/code/"
           cp .github/workflows/direct-mil-full-support-knn.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

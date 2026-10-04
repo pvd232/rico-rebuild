@@ -16,8 +16,8 @@ from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from probe_process_information_gpu import rewire,pd
 from train_fresh_unified import optimizers,constrain,BasisSum
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
-from rico.domain.shared_process_programs import ProcessPrograms,ProgramSharedDecoder,replace_optimizer_parameter
+from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder, replace_optimizer_parameter
 
 ARMS=('terminal_control','program_real','program_rewired','heterogeneous_baseline')
 EXPECTED={'real':'8e8d375a8a543979e3fecb7b45d89707025539810e00c1cbc8e89d3cbc764339',

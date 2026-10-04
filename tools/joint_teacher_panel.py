@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 from torch.nn import functional as F
-from rico.experiments import direct_mil_loss_panel as p
-from rico.experiments import direct_mil_1500_semantic_sweep as historical
+from rico.experiments.archive import direct_mil_loss_panel as p
+from rico.experiments.archive import direct_mil_1500_semantic_sweep as historical
 
 ARMS = (
     dict(name="frozen", lr=0., route="none", anchor=0.),

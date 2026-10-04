@@ -29,7 +29,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Exact current baseline and frozen input export
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_runtime export --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_runtime export --out "$OUT"
       - name: Gate the standalone implementation against the existing current-runtime state
         run: |
           /home/machina/rico/.venv/bin/python -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_control --control-checkpoint /home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/36273471442-1/arms/C18_memory_key_normalization/96/model.pt
@@ -49,11 +49,11 @@ jobs:
           "$LEGACY_ENV/bin/python" -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_torch_cuda --memory "$OUT/old_numpy_memory.npy"
           "$LEGACY_ENV/bin/python" -u tools/direct_mil_gap_runtime_worker.py --out "$OUT" --arm runtime_old_torch_cuda --memory "$OUT/old_numpy_memory.npy" --verify
       - name: Freeze TUNE selections and evaluate HOLD
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_runtime evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_runtime evaluate --out "$OUT"
       - name: Publish independently verified numerical experiment
         run: |
           mkdir -p "$OUT/code"
-          cp tools/direct_mil_gap_runtime_worker.py tools/direct_mil_gap_numpy_memory.py src/rico/experiments/direct_mil_gap_runtime.py "$OUT/code/"
+          cp tools/direct_mil_gap_runtime_worker.py tools/direct_mil_gap_numpy_memory.py src/rico/experiments/archive/direct_mil_gap_runtime.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

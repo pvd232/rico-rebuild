@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-modern-sources.yml
-      - src/rico/experiments/direct_mil_modern_sources.py
+      - src/rico/experiments/archive/direct_mil_modern_sources.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,9 +28,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin existing modern raw sources and download missing raw protein and pathway inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_sources acquire --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_sources acquire --out "$OUT"
       - name: Align current biological sources without response fitting
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_sources align_sources --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_sources align_sources --out "$OUT"
       - name: Install isolated ESM inference dependencies while retaining the pinned torch runtime
         run: |
           if [ ! -f "$ESM_RUNTIME/esm/models/esmc.py" ]; then
@@ -38,13 +38,13 @@ jobs:
             /home/machina/rico/.venv/bin/python -m pip install --no-cache-dir --target "$ESM_RUNTIME" --no-deps esm==3.2.1 transformers==4.48.1 'tokenizers>=0.21,<0.22' 'huggingface_hub>=0.24,<1' biotite biotraj biopython einops msgpack-numpy msgpack brotli cloudpathlib attrs zstd safetensors regex tenacity
           fi
       - name: Recompute ESM-C features from refreshed protein sequences
-        run: PYTHONPATH="$ESM_RUNTIME:$PYTHONPATH" /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_sources esmc --out "$OUT"
+        run: PYTHONPATH="$ESM_RUNTIME:$PYTHONPATH" /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_sources esmc --out "$OUT"
       - name: Verify source and feature integrity
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_modern_sources verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_modern_sources verify --out "$OUT"
       - name: Publish reusable modern source artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_modern_sources.py reports/direct_mil_gap/MODERN_DESCRIPTOR_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_modern_sources.py reports/direct_mil_gap/MODERN_DESCRIPTOR_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

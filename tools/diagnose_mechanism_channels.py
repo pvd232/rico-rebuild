@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from diagnose_decoder_pressure import load_environment,load_model,coefficient_query,j,mechanisms,prepare
-from rico.domain.mechanism_channel_audit import channel_predictions
+from rico.domain.archive.mechanism_channel_audit import channel_predictions
 
 
 @torch.no_grad()

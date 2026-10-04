@@ -27,13 +27,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Train the conditioning TUNE winner on two more student seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe students --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe students --out "$OUT" --confirm "$PARENT"
       - name: Report HOLD for the fixed students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe evaluate --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe evaluate --out "$OUT" --confirm "$PARENT"
       - name: Replay teacher and student predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe verify --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe verify --out "$OUT" --confirm "$PARENT"
       - name: Pin verified conditioning confirmation
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_conditioning_probe.py src/rico/experiments/direct_mil_teacher_normalization_probe.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_conditioning_probe.py src/rico/experiments/archive/direct_mil_teacher_normalization_probe.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

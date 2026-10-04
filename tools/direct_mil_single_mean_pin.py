@@ -96,7 +96,7 @@ def main():
         shift=dict(relative_path='shift_100.npz',logical_path=prefix+'shift_100.npz',sha256=args.shift_sha256,
             contents='FIT-trained beta and frozen fit/tune/hold shifts'),
         verification=verification,baseline=receipt['baseline'],
-        replay=dict(module='rico.experiments.direct_mil_recovery_freeze',phase='verify',
+        replay=dict(module='rico.experiments.archive.direct_mil_recovery_freeze',phase='verify',
             parent=protocol['parents'][0],additional_parents=protocol['parents'][1:],
             arms=list(dict.fromkeys(row['arm'] for row in receipt['rows'])),out='/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/'+root.name,
             runner='Authenticated GitHub Actions on mantra-rico-l4, using the pinned source commit and unchanged environment'))

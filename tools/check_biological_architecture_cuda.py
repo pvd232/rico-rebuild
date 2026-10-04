@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from rico.domain.shared_program.inputs import read_manifest,load_response_data,load_tensor_input
 from rico.domain.shared_program.teacher import CellResponseTeacher,ResidentCellPool,cell_bank,teacher_terms
-from rico.domain.shared_program.biological import MembershipEncoder,replace_family_dependencies,biological_environment
+from rico.domain.shared_program.archive.biological import MembershipEncoder, replace_family_dependencies, biological_environment
 from rico.domain.shared_program.model import construct_model,optimizers,prepare,predict_split,constrain
 from rico.domain.shared_program.training import objective_inputs
 from rico.domain.shared_program.architecture import Architecture

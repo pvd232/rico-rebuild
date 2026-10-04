@@ -21,7 +21,7 @@ from probe_shared_process_programs import (
 )
 from check_shared_mechanism_decoder import j, objective, evaluate, mechanisms
 from probe_joint_process_activity import prepare, PreparedEpisodes, sha
-from rico.domain.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
+from rico.domain.archive.shared_process_programs import ProcessPrograms, ProgramSharedDecoder
 
 
 RANK = 128

@@ -13,7 +13,7 @@ from check_shared_mechanism_decoder import j, rg, evaluate, mechanisms, Mechanis
 from probe_joint_process_activity import prepare, PreparedEpisodes, sha
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
 from rico.domain.ag_context_route import configure_ag_route
 
 

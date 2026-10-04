@@ -15,8 +15,8 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from rico.experiments import direct_mil_external_splits as x
-from rico.experiments import direct_mil_cell_augmentation as cells
+from rico.experiments.archive import direct_mil_external_splits as x
+from rico.experiments.archive import direct_mil_cell_augmentation as cells
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig,_fit_distribution_mlp,_mean_cluster_targets_by_perturbation
 from rico.priors.family64 import load_prior_build
 from rico.identifiers import load_gene_catalog

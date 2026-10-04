@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_1500_semantic_sweep.py"
+      - "src/rico/experiments/archive/direct_mil_1500_semantic_sweep.py"
       - ".github/workflows/direct-mil-1500-f176-focus.yml"
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_1500_semantic_sweep.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/direct_mil_1500_semantic_sweep.py
 
       - name: Run semantic recovery sweep
         shell: bash
@@ -45,7 +45,7 @@ jobs:
           set -euxo pipefail
           nvidia-smi
           rm -rf /home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_semantic_sweep
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_1500_semantic_sweep             2>&1 | tee /home/machina/direct_mil_1500_semantic_sweep.log
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.archive.direct_mil_1500_semantic_sweep             2>&1 | tee /home/machina/direct_mil_1500_semantic_sweep.log
 
       - name: Print semantic sweep evidence
         if: always()

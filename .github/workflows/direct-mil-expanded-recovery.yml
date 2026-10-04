@@ -40,15 +40,15 @@ jobs:
       - name: Matched fixed-frame student sprint
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_expanded_recovery.py .github/workflows/direct-mil-expanded-recovery.yml "$OUT/code/"
-          cp src/rico/domain/staged_graph_direct_mil.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_teacher_input_probes.py src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_expanded_recovery.py .github/workflows/direct-mil-expanded-recovery.yml "$OUT/code/"
+          cp src/rico/domain/archive/staged_graph_direct_mil.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_input_probes.py src/rico/experiments/archive/direct_mil_full_transfer.py "$OUT/code/"
           extra=()
           if [[ -n "$TEACHER_CACHE" ]]; then extra=(--teacher-cache "$TEACHER_CACHE"); fi
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
       - name: Fresh process replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
       - name: Validation readout and temperature diagnostic
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_expanded_recovery calibrate --out "$OUT" --arms $ARMS --seeds $SEEDS
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery calibrate --out "$OUT" --arms $ARMS --seeds $SEEDS
       - name: Archive verified results
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

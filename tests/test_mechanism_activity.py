@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from rico.domain.mechanism_activity import MechanismActivity,JointGeneReadout
+from rico.domain.archive.mechanism_activity import MechanismActivity, JointGeneReadout
 
 
 def toy():

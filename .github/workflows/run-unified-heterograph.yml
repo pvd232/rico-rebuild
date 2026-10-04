@@ -42,13 +42,13 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-unified-heterograph
-          timeout 90s /home/machina/rico/.venv/bin/python -u tools/check_unified_graph_cuda.py --width '${{ matrix.width }}'
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/archive/check_unified_graph_cuda.py --width '${{ matrix.width }}'
       - name: Train and score before publishing
         shell: bash
         run: |
           set -euo pipefail
           cd /home/machina/rico-unified-heterograph
-          /home/machina/rico/.venv/bin/python -u tools/run_unified_graph.py --width '${{ matrix.width }}' --phase run | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/run.log
+          /home/machina/rico/.venv/bin/python -u tools/archive/run_unified_graph.py --width '${{ matrix.width }}' --phase run | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/run.log
       - name: Preserve score receipts
         uses: actions/upload-artifact@v4
         if: always()

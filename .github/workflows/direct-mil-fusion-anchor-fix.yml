@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin the single anchor correction
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_anchor_fix prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_anchor_fix prepare --out "$OUT"
       - name: Train one matched corrected-anchor arm
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_anchor_fix train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_anchor_fix train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_anchor_fix evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_anchor_fix evaluate --out "$OUT"
       - name: Replay fusion and all identity consumers
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_fusion_anchor_fix verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_fusion_anchor_fix verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_{fusion_anchor_fix,fusion_boundary,fusion_closeout,clean_fusion,prior_dedup,identity_train}.py "$OUT/code/"

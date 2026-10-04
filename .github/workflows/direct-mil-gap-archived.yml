@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-gap-archived.yml
-      - src/rico/experiments/direct_mil_gap_archived.py
+      - src/rico/experiments/archive/direct_mil_gap_archived.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,11 +28,11 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
       - name: Measure historical readout 2x2 and strict current calibration
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_archived --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_archived --out "$OUT"
       - name: Persist verified baseline receipt in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py src/rico/experiments/direct_mil_gap_readout.py src/rico/experiments/direct_mil_gap_readout.py src/rico/experiments/direct_mil_gap_archived.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_gap.py src/rico/experiments/archive/direct_mil_gap_frozen.py src/rico/experiments/archive/direct_mil_gap_readout.py src/rico/experiments/archive/direct_mil_gap_readout.py src/rico/experiments/archive/direct_mil_gap_archived.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

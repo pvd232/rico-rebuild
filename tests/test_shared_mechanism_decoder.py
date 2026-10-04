@@ -1,6 +1,6 @@
 import torch
 
-from rico.domain.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
+from rico.domain.archive.shared_mechanism_decoder import SharedMechanismDecoder, CalibratedSharedMechanismDecoder, SignedActivitySharedDecoder
 
 
 def test_shared_decoder_calibration_direction_gradients_and_replay():

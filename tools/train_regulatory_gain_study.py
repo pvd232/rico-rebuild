@@ -344,7 +344,7 @@ def main():
         objective='Unchanged coefficient0.1 + genePearson0.2 + teacherAlignment1 + full FIT varpro0.1 + metricGram0.1; inherited reliability and augmentation.',
         shuffle_trigger='Capped final TUNE > heterogeneous baseline, own all-regulatory-off, and mean of three assay shuffles, each by >1e-5. HOLD never used for trigger. If enabled, run exactly one matched capped shuffled-assay training arm.',
         probe_indices=idx.cpu().tolist(),asset_receipt_sha256=j.c.base.sha(args.assets/'asset_receipt.json'),
-        source_sha256={p:j.c.base.sha(Path(p)) for p in [__file__,'src/rico/domain/regulatory_gain_control.py','src/rico/domain/resident_regulatory_graph.py','src/rico/domain/typed_regulatory_response_graph.py','src/rico/experiments/direct_mil_expanded_recovery.py']})
+        source_sha256={p:j.c.base.sha(Path(p)) for p in [__file__,'src/rico/domain/regulatory_gain_control.py','src/rico/domain/resident_regulatory_graph.py','src/rico/domain/typed_regulatory_response_graph.py','src/rico/experiments/archive/direct_mil_expanded_recovery.py']})
     j.c.write(args.out/'protocol.json',protocol)
     records={}
     for arm in args.arms:

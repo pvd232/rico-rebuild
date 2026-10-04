@@ -26,9 +26,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay six frozen students and diagnose added donor usage
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_external_split_diagnostics --source "$SOURCE" --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_external_split_diagnostics --source "$SOURCE" --out "$OUT"
       - name: Publish diagnostic receipts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_external_split_diagnostics.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_external_split_diagnostics.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

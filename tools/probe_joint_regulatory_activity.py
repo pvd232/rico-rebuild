@@ -14,8 +14,8 @@ import torch
 
 from build_regulatory_activity_graph import ROOT, sha
 from directed_activity_features import RELATIONS, features, row_pd
-from rico.domain.joint_activity_input import JointActivityCore
-from rico.experiments import direct_mil_joint_hetero as j
+from rico.domain.archive.joint_activity_input import JointActivityCore
+from rico.experiments.archive import direct_mil_joint_hetero as j
 
 
 def prepare(ep, roots, hidden=None, chunk=64):

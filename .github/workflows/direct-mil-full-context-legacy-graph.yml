@@ -25,20 +25,20 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Exact replay of clean common-identity reference
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_context_legacy_graph prepare --out "$OUT"
       - name: Expanded spectral candidate universe with original top4 rule
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph build --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_context_legacy_graph build --out "$OUT"
       - name: Original learned spectral graph operator checkpoints8 and16
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_context_legacy_graph train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for every frozen arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_context_legacy_graph evaluate --out "$OUT"
       - name: Fresh-process learned graph and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_full_context_legacy_graph verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_full_context_legacy_graph verify --out "$OUT"
       - name: Publish verified model graph and source artifacts
         run: |
-          cp src/rico/experiments/direct_mil_full_support_knn.py src/rico/experiments/direct_mil_full_context_legacy_graph.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_full_support_knn.py src/rico/experiments/archive/direct_mil_full_context_legacy_graph.py "$OUT/code/"
           cp .github/workflows/direct-mil-full-context-legacy-graph.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

@@ -1,5 +1,5 @@
 import numpy as np
-from rico.domain.routing_topology_control import rewire
+from rico.domain.archive.routing_topology_control import rewire
 from test_mechanism_activity import toy
 
 

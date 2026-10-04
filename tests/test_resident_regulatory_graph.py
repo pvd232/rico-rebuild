@@ -135,6 +135,6 @@ def test_resident_relation_ablation_matches_reference(disabled):
 
 
 def test_process_attachment_requires_AG_core():
-    from rico.domain.regulatory_process_activity import RegulatoryProcessCore
+    from rico.domain.archive.regulatory_process_activity import RegulatoryProcessCore
     with pytest.raises(TypeError,match='regulatory core'):
         RegulatoryProcessCore.attach(nn.Identity(),None,torch.arange(3))

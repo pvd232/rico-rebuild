@@ -46,7 +46,7 @@ class Fetch:
 
 def run(out):
     guard();out.mkdir(parents=True,exist_ok=False)
-    from rico.experiments import direct_mil_balance_probes as b
+    from rico.experiments.archive import direct_mil_balance_probes as b
     b.c.base.seed_all(123460)
     pin=read(BASE_PIN);bp=read(BUNDLE_PIN);contract=read(CONTRACT);fetch=Fetch(out)
     assert sha(BASE_PIN)=='0531d3e38bd9997887b02070475fdf567dabceb1210f5a58480b9da688583b87'

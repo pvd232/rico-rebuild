@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import numpy as np
 import torch
-from rico.domain.mechanism_activity import MechanismActivity
+from rico.domain.archive.mechanism_activity import MechanismActivity
 
 ROOT=Path('/home/machina/rico-controlstate-stopping-experiment')
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()

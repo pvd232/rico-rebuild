@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-crossfit-20260927]
     paths:
       - .github/workflows/direct-mil-response210-confirm.yml
-      - src/rico/experiments/direct_mil_response210_confirm.py
+      - src/rico/experiments/archive/direct_mil_response210_confirm.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,13 +28,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Confirm the promoted teacher with two fixed student seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm students --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_response210_confirm students --out "$OUT" --confirm "$PARENT"
       - name: Report HOLD for the two frozen students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm evaluate --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_response210_confirm evaluate --out "$OUT" --confirm "$PARENT"
       - name: Replay predictions in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response210_confirm verify --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_response210_confirm verify --out "$OUT" --confirm "$PARENT"
       - name: Pin verified seed confirmation
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_response210_confirm.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_response210_confirm.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

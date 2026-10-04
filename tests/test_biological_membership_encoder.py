@@ -2,10 +2,7 @@
 from types import SimpleNamespace
 import copy
 import torch
-from rico.domain.shared_program.biological import (
-    MembershipEncoder, TYPES, LEGACY_KEYS, proxy_pack, teacher_identity,
-    replace_family_dependencies, validate_inputs,
-)
+from rico.domain.shared_program.archive.biological import MembershipEncoder, TYPES, LEGACY_KEYS, proxy_pack, teacher_identity, replace_family_dependencies, validate_inputs
 
 
 def fixture():

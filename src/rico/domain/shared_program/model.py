@@ -1,10 +1,8 @@
-"""Explicit construction and inference for the response-context/program model."""
+"""Construction and calibration of the current MIL model."""
 from __future__ import annotations
 import copy
-import math
 import torch
 from torch import nn
-from torch.utils.checkpoint import checkpoint
 from rico.domain.balanced_identity_metric import BalancedIdentityMetricStudent
 from .query import RetrievalQuery
 from .graph import ResponseContextEncoder
@@ -12,47 +10,10 @@ from .context import configure_context
 from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
-from .unified import UnifiedBiologicalGraph, UnifiedMetricStudent
-from .learned_proxy import GraphProxyHead
-from .corum_annotation import CorumAnnotation
-from .annotation_transfer import TypedAnnotationMessages
-from .biological import MembershipEncoder, biological_environment
-from .experimental.loadings import RegulatoryLoadings
-from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
 from .serialization import seed_all, state_sha256
-
-TEMPERATURE_MULTIPLIER = .975
-
-
-def prepare(episodes, roots, hidden=None):
-    if hidden is not None:
-        # The resident core assembles masked packs itself; avoid doing it twice.
-        return dict(roots=roots,hidden=hidden,pack_chunk=64)
-    return dict(roots=roots, hidden=hidden, pack_chunk=64,
-                packs=[episodes.prepare(q, hidden) for q in roots.split(64)])
-
-
-def program_predict(model, coefficients, rows, basis=None):
-    basis = model.activity.gene_basis() if basis is None else basis
-    if torch.is_grad_enabled():
-        activity = torch.cat([checkpoint(model.activity.forward_with_basis, q, basis,
-                                         use_reentrant=False) for q in rows.split(32)])
-        return checkpoint(model.shared_decoder, coefficients, activity, use_reentrant=False)
-    activity = torch.cat([model.activity.forward_with_basis(q, basis) for q in rows.split(128)])
-    return model.shared_decoder(coefficients, activity)
-
-
-@torch.no_grad()
-def coefficient_query(model, env, rows):
-    with biological_environment(model,env) as env:
-        features = env.context['student_features']['fit']
-        query = model.query(features[rows], prepare(env.episodes, env.episodes.roots['fit'][rows]))
-        saved = model.log_temperature.clone()
-        try:
-            model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
-            return model.retrieve(query, features[rows], features, env.keys, env.context['memory'], rows)[0]
-        finally:
-            model.log_temperature.copy_(saved)
+# Preserve the established import API for callers and archived drivers.
+from .inference import prepare, program_predict, coefficient_query, predict_split, TEMPERATURE_MULTIPLIER
+from .optimization import optimizers, constrain
 
 
 @torch.no_grad()
@@ -79,6 +40,8 @@ def calibrate_program(model, coefficients, rows, target=.05):
 
 def construct_model(data, env, seed, program_rank=32, propagation_depth=0, architecture=None):
     """Fresh predictor with fixed response basis and explicit process readout."""
+    if architecture and architecture.unified_width:
+        from rico.domain.shared_program.archive.unified import UnifiedBiologicalGraph, UnifiedMetricStudent
     device = env.context['decoder'].device
     rng_devices = [device.index or 0] if device.type == 'cuda' else []
     architecture = architecture or Architecture()
@@ -112,6 +75,7 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         model.core.prior_to_response = nn.Linear(architecture.unified_width,64,bias=False,device=device)
         model.core.proxy_mode=architecture.proxy_mode
         if architecture.proxy_mode!='off':
+            from rico.domain.shared_program.archive.learned_proxy import GraphProxyHead
             with torch.random.fork_rng(devices=rng_devices):
                 torch.manual_seed(seed+9307)
                 model.core.proxy_head=GraphProxyHead(architecture.unified_width,device)
@@ -120,11 +84,14 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         model.core.active[0]=False
         for layer in model.core.layers:layer.messages['interaction'].requires_grad_(False)
     if architecture.corum_annotation != 'off':
+        from rico.domain.shared_program.archive.corum_annotation import CorumAnnotation
         model.core.corum_annotation = CorumAnnotation(data, env).to(device)
     if architecture.graph_annotation != 'off':
+        from rico.domain.shared_program.archive.annotation_transfer import TypedAnnotationMessages
         model.core.typed_annotation = TypedAnnotationMessages(
             data, env.context['graph_annotation_inputs'], architecture.graph_annotation).to(device)
     if architecture.identity_encoder != 'prepared_family64':
+        from rico.domain.shared_program.archive.biological import MembershipEncoder
         model.biological = MembershipEncoder(env.context['biological_inputs'],seed=seed+8801,
             shuffled=architecture.identity_encoder=='biological_shuffled')
     monitor = torch.randperm(len(env.keys),device=device,generator=torch.Generator(device=device).manual_seed(142161))[:128]
@@ -151,6 +118,7 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         program.field_scale.copy_(rms[rms>1e-12].median().clamp_min(1e-12))
         program.constrain()
         if architecture.loading_conditioner != 'off':
+            from rico.domain.shared_program.archive.loadings import RegulatoryLoadings
             with torch.random.fork_rng(devices=rng_devices):
                 torch.manual_seed(seed+61971)
                 model.activity.loading_conditioner = RegulatoryLoadings(env.mechanism_graph,model.core,
@@ -167,56 +135,3 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     return model, dict(initialization=initialization,calibration=program_calibration,
         propagation_depth=propagation_depth,terminal_channels_constructed=initialization['terminal_channels'],
         common_core_sha256=state_sha256(model.core.state_dict().items()))
-
-
-def optimizers(model):
-    context = [p for n,p in model.named_parameters() if n.endswith(('.context_weight','.context_shift'))]
-    context_ids = {id(p) for p in context}
-    backbone = list(model.core.student.parameters())+model.core.graph_parameters()
-    groups = [dict(params=[p for p in backbone if p.requires_grad and id(p) not in context_ids],
-                   lr=.001,weight_decay=.0001,multiplier=1.,role='backbone'),
-              dict(params=[model.matrix],lr=.0003,weight_decay=0.,multiplier=.3,role='backbone'),
-              dict(params=[model.log_temperature],lr=.0001,weight_decay=0.,multiplier=.1,role='backbone'),
-              dict(params=list(model.activity.parameters())+[p for n,p in model.shared_decoder.named_parameters()
-                   if n not in ('activity_gain','basis')],lr=.001,weight_decay=0.,multiplier=1.,role='mechanism'),
-              dict(params=context,lr=.001,weight_decay=0.,multiplier=1.,role='context')]
-    if hasattr(model,'log_family_interaction_ratio'):
-        groups.append(dict(params=[model.log_family_interaction_ratio],lr=.03,weight_decay=0.,multiplier=30.,role='backbone'))
-    if hasattr(model,'biological'):
-        groups.append(dict(params=list(model.biological.parameters()),lr=.001,weight_decay=.0001,multiplier=1.,role='biology'))
-    optimizer = torch.optim.AdamW(groups,fused=True)
-    gain_optimizer = torch.optim.Adam([model.shared_decoder.activity_gain],lr=.05)
-    actual = [id(p) for opt in (optimizer,gain_optimizer) for group in opt.param_groups for p in group['params']]
-    if len(actual) != len(set(actual)) or set(actual) != {id(p) for p in model.parameters() if p.requires_grad}:
-        raise ValueError('Optimizer coverage differs from trainable model parameters')
-    return optimizer, gain_optimizer
-
-
-def constrain(model):
-    model.core.constrain()
-    project_spectral_ball_(evidence_maps(model.core),1.)
-    model.shared_decoder.constrain()
-    model.activity.constrain()
-
-
-@torch.no_grad()
-def predict_split(model, env, split, rows=None):
-    with biological_environment(model,env) as env:
-        model.eval()
-        if rows is None:
-            rows = torch.arange(len(env.context['student_features'][split]),device=env.keys.device)
-        saved = model.log_temperature.clone()
-        try:
-            model.log_temperature.add_(math.log(TEMPERATURE_MULTIPLIER))
-            with model.core.reuse_evidence():
-                basis = model.activity.gene_basis()
-                predictions = []
-                for ix in rows.split(128):
-                    identity = env.context['student_features'][split][ix]
-                    query = model.query(identity,prepare(env.episodes,env.episodes.roots[split][ix]))
-                    coefficient,_ = model.retrieve(query,identity,env.context['student_features']['fit'],env.keys,
-                                                    env.context['memory'],ix if split=='fit' else None)
-                    predictions.append(program_predict(model,coefficient,ix+env.offsets[split],basis)+env.shifts[split][ix])
-                return torch.cat(predictions)
-        finally:
-            model.log_temperature.copy_(saved)

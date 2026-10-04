@@ -2,8 +2,8 @@
 import argparse, hashlib, io, json, os, platform
 from pathlib import Path
 import h5py, numpy as np, requests
-from rico.experiments import direct_mil_gap as gap
-from rico.experiments import direct_mil_gap_readout as ro
+from rico.experiments.archive import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap_readout as ro
 
 def write(path, value):
     path.write_text(json.dumps(value, indent=2, default=lambda x: x.item() if isinstance(x,np.generic) else str(x))+"\n")

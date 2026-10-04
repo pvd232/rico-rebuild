@@ -92,8 +92,8 @@ def test_early_termination_requires_matched_persistent_negative_evidence():
 
 
 def test_direct_and_propagated_states_match_existing_dynamics():
-    from rico.domain.mechanism_activity import MechanismActivity
-    from rico.domain.shared_program.experimental.propagation import PropagatedActivities
+    from rico.domain.archive.mechanism_activity import MechanismActivity
+    from rico.domain.shared_program.archive.propagation import PropagatedActivities
     g=graph_fixture()
     g['relation_names']=np.array(['positive','complex_required_component'])
     g['edge_1_index']=np.empty((2,0),dtype=np.int64)

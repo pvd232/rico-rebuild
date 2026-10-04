@@ -25,18 +25,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin one shared Family64 and replay all three seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_shared_family_tune prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_shared_family_tune prepare --out "$OUT"
       - name: Nearby frozen scorers and exact short checkpoint curves
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_shared_family_tune run --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_shared_family_tune run --out "$OUT" | tee "$OUT/training.log"
       - name: HOLD-guided development selection with paired seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_shared_family_tune evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_shared_family_tune evaluate --out "$OUT"
       - name: Exact replay of every configuration and shared teacher inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_shared_family_tune verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_shared_family_tune verify --out "$OUT"
       - name: Publish verified artifacts and exact implementation
         run: |
-          cp src/rico/experiments/direct_mil_shared_family_tune.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_shared_family_tune.py "$OUT/code/"
           cp .github/workflows/direct-mil-shared-family-tune.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

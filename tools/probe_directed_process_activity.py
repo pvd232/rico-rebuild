@@ -11,9 +11,9 @@ import numpy as np
 import torch
 
 from probe_joint_process_activity import PreparedEpisodes, evaluate, objective, prepare, sha
-from rico.domain.directed_process_activity import DirectedProcessActivity, propagate_activity
-from rico.domain.joint_process_activity import JointProcessCore
-from rico.experiments import direct_mil_joint_hetero as j
+from rico.domain.archive.directed_process_activity import DirectedProcessActivity, propagate_activity
+from rico.domain.archive.joint_process_activity import JointProcessCore
+from rico.experiments.archive import direct_mil_joint_hetero as j
 
 
 def toy_verification():

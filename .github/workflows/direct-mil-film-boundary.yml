@@ -25,19 +25,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin inputs and user-authorized HOLD tie-break rule
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_film_boundary prepare --out "$OUT"
       - name: Verify exact initialization and conditioning gradient boundaries
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary preflight --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_film_boundary preflight --out "$OUT"
       - name: One restricted-FiLM teacher25 with gradient diagnostics
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary teacher --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_film_boundary teacher --out "$OUT"
       - name: One matched C304 student16 and explicit selection
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary student --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_film_boundary student --out "$OUT"
       - name: Fresh-process exact teacher and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_film_boundary verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_film_boundary verify --out "$OUT"
       - name: Publish verified numerical artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_film_boundary.py .github/workflows/direct-mil-film-boundary.yml reports/direct_mil_integration_staged/FILM_BOUNDARY_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_film_boundary.py .github/workflows/direct-mil-film-boundary.yml reports/direct_mil_integration_staged/FILM_BOUNDARY_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

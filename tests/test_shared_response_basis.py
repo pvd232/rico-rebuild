@@ -1,6 +1,6 @@
 import unittest
 import torch
-from rico.domain.shared_response_basis import AdaptiveProgramDecoder,fixed_target_varpro
+from rico.domain.archive.shared_response_basis import AdaptiveProgramDecoder, fixed_target_varpro
 
 
 class SharedBasisChecks(unittest.TestCase):

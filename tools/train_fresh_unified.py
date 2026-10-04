@@ -17,7 +17,7 @@ from diagnose_decoder_pressure import load_environment, coefficient_query
 from check_shared_mechanism_decoder import j, rg, MechanismActivity, objective, evaluate
 from probe_joint_process_activity import prepare, PreparedEpisodes, sha
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
 from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
 
 ARMS = ('heterogeneous_baseline', 'real', 'target_shuffled')
@@ -154,9 +154,9 @@ def main():
         split_sizes={s:len(ctx['perts'][s]) for s in j.x.SPLITS},
         split_identity_hashes={s:hashlib.sha256('\n'.join(map(str,ctx['perts'][s])).encode()).hexdigest() for s in j.x.SPLITS},
         upstream='Existing FIT-derived teacher keys, Family64, response basis, donor memory and control prediction inputs; reused with declared lineage. Upstream teacher is not retrained in this comparison.',
-        builder_entrypoints=['src/rico/experiments/direct_mil_external_splits.py',
-            'src/rico/experiments/direct_mil_teacher_input_probes.py',
-            'src/rico/experiments/direct_mil_ag_relations.py',
+        builder_entrypoints=['src/rico/experiments/archive/direct_mil_external_splits.py',
+            'src/rico/experiments/archive/direct_mil_teacher_input_probes.py',
+            'src/rico/experiments/archive/direct_mil_ag_relations.py',
             'tools/compile_directed_process_graph.py', 'tools/compile_mechanism_graph.py',
             'tools/build_mil_regulatory_assets.py', 'tools/fetch_mechanism_sources.py'],
         cached_response_predictor_predictions_used=False,

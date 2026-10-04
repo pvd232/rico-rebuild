@@ -26,11 +26,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Fit seven predeclared calibrators and freeze complete TUNE ranking
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration fit_panel --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration fit_panel --out "$OUT"
       - name: Report every HOLD only after all canonical predictions freeze
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration evaluate --out "$OUT"
       - name: Fresh-process readout replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_calibration verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_calibration verify --out "$OUT"
       - name: Pin fold states and verified results
         run: |
           /home/machina/rico/.venv/bin/python - <<'PY'

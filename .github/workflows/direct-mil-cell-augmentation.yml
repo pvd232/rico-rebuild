@@ -29,11 +29,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$OUT/code"
-          cp src/rico/domain/joint_response_graph.py src/rico/experiments/direct_mil_joint_hetero.py src/rico/experiments/direct_mil_ag_edge_profile.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
+          cp src/rico/domain/joint_response_graph.py src/rico/experiments/archive/direct_mil_joint_hetero.py src/rico/experiments/archive/direct_mil_ag_edge_profile.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
           [[ "$ARMS" =~ ^[a-z_\ ]+$ ]] || exit 2
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_edge_profile run --out "$OUT" --seeds 123460 --arms $ARMS --chunk 512 2>&1 | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ag_edge_profile run --out "$OUT" --seeds 123460 --arms $ARMS --chunk 512 2>&1 | tee "$OUT/training.log"
       - name: Archive experiment outputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_ag_edge_profile publish --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ag_edge_profile publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

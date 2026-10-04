@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_scorer_light_sweep.py"
+      - "src/rico/experiments/archive/direct_mil_scorer_light_sweep.py"
       - ".github/workflows/direct-mil-scorer-light-sweep.yml"
   workflow_dispatch:
 
@@ -30,6 +30,6 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_scorer_light_sweep.py
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_scorer_light_sweep
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/direct_mil_scorer_light_sweep.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.archive.direct_mil_scorer_light_sweep
 # trigger

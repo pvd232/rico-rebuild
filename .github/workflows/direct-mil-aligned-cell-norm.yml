@@ -25,23 +25,23 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Restore and replay fully aligned frozen root
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_cell_norm prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_cell_norm prepare --out "$OUT"
       - name: Targeted adaptive checkpoint and scorer probes
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_cell_norm run --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_cell_norm run --out "$OUT" | tee "$OUT/training.log"
       - name: Exact replay of every configuration and shared teacher inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_cell_norm verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_cell_norm verify --out "$OUT"
       - name: Publish verified artifacts and exact implementation
         run: |
-          cp src/rico/experiments/direct_mil_intact_full_alignment.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_aligned_retune.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_aligned_cell_norm.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_sequence.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_heads.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_residual.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_shared_family_tune.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_intact_full_alignment.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_aligned_retune.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_aligned_cell_norm.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_sequence.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_heads.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_residual.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_shared_family_tune.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup.py "$OUT/code/"
           cp .github/workflows/direct-mil-aligned-cell-norm.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

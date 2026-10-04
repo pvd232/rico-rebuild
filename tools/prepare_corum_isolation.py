@@ -8,7 +8,7 @@ from pathlib import Path
 import argparse, copy, json, os
 import numpy as np
 import torch
-from rico.experiments import direct_mil_external_splits as x
+from rico.experiments.archive import direct_mil_external_splits as x
 from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
 
 

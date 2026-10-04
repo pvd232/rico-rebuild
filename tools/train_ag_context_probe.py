@@ -17,7 +17,7 @@ from preserve_mechanism_warmstart import source_optimizer,mechanism_hash
 from check_shared_mechanism_decoder import j,rg,MechanismActivity,objective,evaluate
 from probe_joint_process_activity import prepare,PreparedEpisodes,sha
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.shared_mechanism_decoder import SignedActivitySharedDecoder
+from rico.domain.archive.shared_mechanism_decoder import SignedActivitySharedDecoder
 from rico.domain.regulatory_gain_control import evidence_maps,project_spectral_ball_
 
 

@@ -25,9 +25,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay exact selected baseline and build source-owned inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_assets --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_assets --out "$OUT"
       - name: Publish verified source assets
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_identity_assets.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_identity_assets.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

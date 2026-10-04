@@ -9,7 +9,7 @@ import torch
 from torch.nn import functional as F
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
 from .serialization import file_sha256
-from .biological import proxy_pack
+from .proxies import proxy_pack
 
 EPISODE_FIELDS = ('n', 'row', 'values', 'similarity', 'roots', 'text', 'regulatory',
                   'gene_count', 'region_count', 'node_table', 'first_table', 'root_table',

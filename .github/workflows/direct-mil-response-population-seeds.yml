@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-response-population-seeds.yml
-      - src/rico/experiments/direct_mil_response_population_seeds.py
+      - src/rico/experiments/archive/direct_mil_response_population_seeds.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,9 +27,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Confirm fixed response recipes at two additional seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population_seeds run --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_response_population_seeds run --out "$OUT"
       - name: Verify all three seeds in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_response_population_seeds verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_response_population_seeds verify --out "$OUT"
       - name: Publish verified confirmation to ViperCloud
         run: |
           mkdir -p "$OUT/code"
