@@ -29,6 +29,7 @@ from rico.metrics.hopfield_objective import (
     hopfield_selection_pearson,
 )
 from rico.metrics.pearson_delta import pearson_delta
+from rico.stages.hopfield.family import replace_family64, FamilyTransferConfig
 
 
 def artifact(path, role="validation"):
@@ -36,7 +37,16 @@ def artifact(path, role="validation"):
     return shared_artifact(path, role)
 
 
-def declare_hopfield_training(source, release, *, preset="expanded", config=None):
+def declare_hopfield_training(
+    source,
+    release,
+    *,
+    preset="expanded",
+    config=None,
+    family=None,
+    catalog=None,
+    family_scale=1.0,
+):
     config = config or HopfieldTrainConfig()
     imported = stage(
         import_frozen_inputs,
@@ -54,6 +64,30 @@ def declare_hopfield_training(source, release, *, preset="expanded", config=None
     fit, queries, validation = (
         imported.outputs[k] for k in ("fit_data", "queries", "validation")
     )
+    prefix = (imported,)
+    if family is not None:
+        if catalog is None:
+            raise ValueError("A canonical catalog is required for transferred Family64")
+        transferred = stage(
+            replace_family64,
+            stage_id="replace_family64",
+            config=FamilyTransferConfig(scale=family_scale),
+            inputs={
+                "fit_data": fit,
+                "queries": queries,
+                "family": family,
+                "catalog": catalog,
+            },
+            outputs=StageOutputs(
+                fit_data=artifact("fit.pt"),
+                queries=artifact("queries.pt"),
+                transfer_record=artifact("transfer.json"),
+            ),
+            file_access="declared",
+            reuse="verified",
+        )
+        fit, queries = transferred.outputs["fit_data"], transferred.outputs["queries"]
+        prefix = (*prefix, transferred)
     keys = stage(
         donor_key_geometry,
         stage_id="donor_key_geometry",
@@ -137,7 +171,7 @@ def declare_hopfield_training(source, release, *, preset="expanded", config=None
         reuse="verified",
     )
     return (
-        (imported, keys, teacher, calibration, training, memory, encoded),
+        (*prefix, keys, teacher, calibration, training, memory, encoded),
         training,
         memory,
         encoded,

@@ -1,0 +1,39 @@
+# MIL Family64 transfer into Hopfield
+
+## Hypothesis and comparison
+
+The current MIL annotation representation may provide more useful query identity geometry to the selected asymmetric Hopfield encoder. Its sources are 676 HGNC groups, 5,628 GO terms, and 453 UniProt keywords. FIT-only ridge maps these 6,757 columns to 64 response coordinates, followed by FIT output standardization. Main Family64 has no CORUM, hash buckets, superclass flags, or membership cap.
+
+The experiment uses the frozen expanded Hopfield split and seed 123457. The baseline is the independently source-pinned September 27 checkpoint, reproduced exactly by the preceding native Viper component gate.
+
+Two arms are specified before inspecting outcomes:
+- mil_exact: the literal MIL Family64 values (FIT standard deviation 1).
+- mil_hopfield_scale: the same values multiplied by 1.4, matching the existing Hopfield family input scale.
+
+The primary transfer question concerns the literal shared representation; the second arm diagnoses the existing consumer's input scaling. These arms transfer both MIL's annotation content and its fitted supervised coordinate construction. They do not isolate those two factors.
+
+## Tensor path
+
+A portable Family64 artifact contains a [2057,64] matrix, canonical HGNC row identifiers, the supervised FIT membership, and source hashes. Hopfield symbols resolve through the same GeneCatalog/GeneIdentity records.
+
+The transfer requires exact identity-set equality between its 1703 supervised FIT genes and Hopfield FIT. The resulting matrices are [1703,64] FIT, [82,64] TUNE, and [272,64] HOLD.
+
+Queries become [zero64, zero64, scale * Family64], with shape [n,192]. Donors retain [zero64, decoded-response-key64, zero64]. Both pass through the existing shared 192→384→384→128 encoder. The response bank, control shifts, donor teacher, and readout search remain fixed. Gradient-norm loss calibration follows the existing FIT-only recipe and is recomputed for the replacement input.
+
+## Implementation review
+
+Reviewed the export, alignment, plan wiring, and experiment entry point:
+- Export authenticates the MIL dependency against its manifest and requires modern FIT-only source metadata.
+- MIL teacher/student/proxy family arrays must be exactly equal.
+- Catalog hashes agree across exported rows and the consumer.
+- Identity alignment handles canonical symbols and validated aliases; uniqueness and supervised split equality are required.
+- Only family_fit/family_tune/family_hold are replaced.
+- Loss calibration, training, donor memory, and query encoding consume the replaced artifacts.
+- Default Hopfield plans retain their original behavior.
+- Three focused tests verify row ordering/scaling, rejection of supervised split leakage, and rejection of overlapping queries. All passed.
+- Native Viper workers enforce declared files and source identity.
+- HOLD truth is opened only after native training and TUNE policy selection complete. HOLD scoring in this experiment is an analysis receipt, not an independent Viper benchmark confirmation.
+
+## Reproduction
+
+Run tools/validation/run_hopfield_mil_family.py from the repository root with the prepared frozen input artifacts and deterministic CUDA environment. It writes native Viper run receipts and reports/hopfield_mil_family64/results.json. No frozen model pointer is promoted by this experiment.
