@@ -3,7 +3,7 @@ from viper.authoring import stage, experiment, variant, replicate
 from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output
 from viper.metrics import measure, max, FloatComparator, MetricDependency
 from viper.benchmark import benchmark
-from rico.plans.shared_program import artifact
+from rico.plans.shared_program import artifact as shared_artifact
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.stages.hopfield.config import HopfieldInputsConfig, HopfieldTrainConfig, HopfieldEvalConfig, HopfieldCalibrationConfig
 from rico.stages.hopfield.preparation import import_frozen_inputs, donor_key_geometry, response_teacher, loss_calibration
@@ -11,6 +11,10 @@ from rico.stages.hopfield.training import train_encoder
 from rico.stages.hopfield.inference import donor_memory, encode_queries, evaluate_hopfield
 from rico.metrics.hopfield_objective import hopfield_objective, hopfield_selection_pearson
 from rico.metrics.pearson_delta import pearson_delta
+
+def artifact(path, role='validation'):
+    # The imported historical bundle contains TUNE truth; keep conservative lineage roles.
+    return shared_artifact(path, role)
 
 def declare_hopfield_training(source, release, *, preset='expanded', config=None):
     config = config or HopfieldTrainConfig()
