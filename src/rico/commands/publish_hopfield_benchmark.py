@@ -10,7 +10,7 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 from rico.plans.shared_program import declare_evaluation_data
-from rico.plans.hopfield import declare_hopfield
+from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 

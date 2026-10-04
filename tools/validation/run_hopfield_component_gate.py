@@ -8,7 +8,7 @@ from viper.authoring import input, experiment, variant, replicate, plan
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec,LocalEnvSpec,observe_python_env
-from rico.plans.hopfield import declare_hopfield_training
+from rico.plans.asymmetric_hopfield import declare_hopfield_training
 from rico.domain.shared_program.serialization import file_sha256
 root=Path.cwd()
 source=read_source(root)

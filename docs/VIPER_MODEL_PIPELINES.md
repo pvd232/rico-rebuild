@@ -2,7 +2,7 @@
 
 The current recipes have explicit artifact graphs in
 [`rico.plans.shared_program`](../src/rico/plans/shared_program.py) and
-[`rico.plans.hopfield`](../src/rico/plans/hopfield.py).
+[`rico.plans.asymmetric_hopfield`](../src/rico/plans/asymmetric_hopfield.py).
 Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
