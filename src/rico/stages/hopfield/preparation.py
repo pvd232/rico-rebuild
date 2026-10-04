@@ -1,12 +1,12 @@
 """Fitted donor geometry, response teacher, and objective calibration."""
 
 import json
+
 import torch
 from torch.nn import functional as F
 from viper.config import EmbedConfig
 from viper.stages import StageContext, build, embed
-from rico.stages.hopfield.config import HopfieldInputsConfig, HopfieldCalibrationConfig
-from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
+
 from rico.domain.hopfield.selected.key_geometry import build_key_geometry
 from rico.domain.hopfield.selected.objectives import donor_reference
 from rico.domain.hopfield.selected.teacher import (
@@ -15,59 +15,8 @@ from rico.domain.hopfield.selected.teacher import (
     probabilities,
 )
 from rico.domain.hopfield.selected.training import calibrate_loss
-
-
-@build(config=HopfieldInputsConfig)
-def import_frozen_inputs(context: StageContext[HopfieldInputsConfig]) -> None:
-    """Authenticate the adopted dataset and separate FIT responses from validation truth."""
-    release = json.loads(context.inputs["release"].read_text())
-    expected = release["presets"][context.config.preset]["data"]["sha256"]
-    if file_sha256(context.inputs["source"]) != expected:
-        raise ValueError("Dataset differs from the selected Hopfield preset")
-    data = torch.load(context.inputs["source"], map_location="cpu", weights_only=True)
-    if any(k in data for k in ("truth_hold", "matched_hold", "coefficient_hold")):
-        raise ValueError("HOLD responses entered Hopfield training data")
-    fit_names = (
-        "family_fit",
-        "coefficient_fit",
-        "decoder",
-        "matched_fit",
-        "truth_fit",
-        "values",
-        "shift_fit",
-        "policies",
-    )
-    fit = {k: data[k] for k in fit_names}
-    query_names = (
-        "family_tune",
-        "family_hold",
-        "shift_tune",
-        "shift_hold",
-        "ids_fit",
-        "ids_tune",
-        "ids_hold",
-        "gene_ids",
-    )
-    queries = {k: data[k] for k in query_names}
-    for split, count in zip(
-        ("fit", "tune", "hold"), release["counts"][context.config.preset], strict=True
-    ):
-        if (
-            len(data["ids_" + split]) != count
-            or len(set(data["ids_" + split])) != count
-        ):
-            raise ValueError("Preset perturbation membership differs")
-    if any(
-        set(data["ids_" + a]) & set(data["ids_" + b])
-        for a, b in (("fit", "tune"), ("fit", "hold"), ("tune", "hold"))
-    ):
-        raise ValueError("Overlapping perturbation splits")
-    save_tensor_file(context.outputs["fit_data"], fit)
-    save_tensor_file(context.outputs["queries"], queries)
-    save_tensor_file(
-        context.outputs["validation"],
-        dict(truth=data["truth_tune"], ids=data["ids_tune"]),
-    )
+from rico.domain.shared_program.serialization import save_tensor_file
+from rico.stages.hopfield.config import HopfieldCalibrationConfig
 
 
 @embed(config=EmbedConfig)

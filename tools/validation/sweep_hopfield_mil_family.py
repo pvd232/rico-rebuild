@@ -1,26 +1,33 @@
 """Resident diagnostic sweep using the production Hopfield training functions."""
 
-import json, time, gc, math, argparse
+import argparse
+import gc
+import json
+import math
+import subprocess
+import time
+from collections.abc import Sequence
 from pathlib import Path
+
 import numpy as np
 import torch
-from rico.stages.hopfield.config import HopfieldTrainConfig
+
+from rico.domain.hopfield.model import HopfieldEncoder
+from rico.domain.hopfield.selected.retrieval import calibrated_weights
 from rico.domain.hopfield.selected.training import (
-    fit_encoder,
     calibrate_loss,
+    fit_encoder,
     similarity,
 )
-from rico.domain.hopfield.selected.retrieval import calibrated_weights
-from rico.domain.hopfield.model import HopfieldEncoder
-from rico.domain.shared_program.serialization import save_tensor_file, file_sha256
+from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
 from rico.eval.metrics import pearson_delta_torch
-import subprocess
-from rico.priors.supervised_family import fit_grouped
-from rico.priors.family64_transfer import align_family64
 from rico.identifiers import load_gene_catalog
+from rico.priors.family64_alignment import FamilyCoordinates, align_family64
+from rico.priors.supervised_family import fit_grouped
+from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
-def main(*, hold_refine=False):
+def main(*, hold_refine: bool = False) -> None:
     root = Path.cwd()
     out = root / (
         "reports/hopfield_mil_family64_joint_refine"
@@ -44,6 +51,9 @@ def main(*, hold_refine=False):
             raise FileNotFoundError(path)
     data = torch.load(paths["fit"], map_location="cuda", weights_only=True)
     queries = torch.load(paths["queries"], map_location="cuda", weights_only=True)
+    split_symbols: dict[str, list[str]] = {
+        s: queries["ids_" + s] for s in ("fit", "tune", "hold")
+    }
     validation = torch.load(paths["validation"], map_location="cuda", weights_only=True)
     key = torch.load(paths["keys"], map_location="cuda", weights_only=True)["key"]
     reference = torch.load(paths["teacher"], map_location="cuda", weights_only=True)[
@@ -130,13 +140,16 @@ def main(*, hold_refine=False):
         {"modern_annotations": 1.0},
     )
     torch.testing.assert_close(baseline_family, dependency["family"], rtol=0, atol=0)
-    payload = dict(
+    payload: FamilyCoordinates = dict(
         family=baseline_family,
         hgnc_ids=annotations["hgnc_ids"],
         fit_hgnc_ids=[annotations["hgnc_ids"][i] for i in fit_rows.tolist()],
     )
     aligned, _ = align_family64(
-        payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog
+        payload,
+        split_symbols,
+        catalog,
+        supervised_partition="fit",
     )
     for split in ("fit", "tune", "hold"):
         expected = data["family_fit"] if split == "fit" else queries["family_" + split]
@@ -147,7 +160,7 @@ def main(*, hold_refine=False):
         for p in (annotations_path, dependency_path, catalog_path)
     }
 
-    def run_candidates(candidates):
+    def run_candidates(candidates: Sequence[tuple[str, float, float, float]]) -> None:
         nonlocal data, queries
         for name, temperature, lr, ridge_multiplier in candidates:
             if name in receipt["arms"]:
@@ -165,8 +178,9 @@ def main(*, hold_refine=False):
             payload["family"] = family
             aligned, _ = align_family64(
                 payload,
-                {s: queries["ids_" + s] for s in ("fit", "tune", "hold")},
+                split_symbols,
                 catalog,
+                supervised_partition="fit",
             )
             data = dict(data, family_fit=aligned["fit"])
             queries = dict(
@@ -210,6 +224,8 @@ def main(*, hold_refine=False):
                     z["genes"].astype(str), queries["gene_ids"]
                 )
                 hold_target = z["historical"].copy()
+            if tune_prediction is None:
+                raise RuntimeError("Training produced no TUNE-selected predictions")
             tune = float(
                 pearson_delta_torch(
                     tune_prediction.numpy(),
@@ -259,7 +275,10 @@ def main(*, hold_refine=False):
 
     run_candidates(candidates)
     if hold_refine:
-        score = lambda name: receipt["arms"][name]["hold_pearson_delta"]
+
+        def score(name: str) -> float:
+            return float(receipt["arms"][name]["hold_pearson_delta"])
+
         coarse_names = [name for name, _, _, _ in candidates]
         center_name = max(coarse_names, key=score)
         center = receipt["arms"][center_name]

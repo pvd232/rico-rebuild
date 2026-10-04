@@ -1,3 +1,5 @@
+> Historical experiment: commands and source paths below refer to the source revisions in its receipts. The three-source implementation is now archived.
+
 # Hopfield Family64 with three prior sources
 
 ## Source design
