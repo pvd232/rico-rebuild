@@ -38,9 +38,11 @@ def inventory(root):
  return files
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--label',required=True);p.add_argument('--dry-run',action='store_true');p.add_argument('--reuse-index',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--label',required=True);p.add_argument('--dry-run',action='store_true');p.add_argument('--reuse-index',type=Path);p.add_argument('--trials-only',action='store_true');a=p.parse_args()
  root=Path.cwd();out=root/'reports/family_archive'/a.label;out.mkdir(parents=True,exist_ok=True)
  files=inventory(root);inodes={};unique={};aliases={};tick=time.monotonic()
+ if a.trials_only:
+  files={k:p for k,p in files.items() if 'final_modern_family' not in p.parts and not any('modern_family_no_hash_corum_proxy_removed_final' in s for s in p.parts)}
  for logical,path in sorted(files.items()):
   st=path.stat();key=(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns)
   if key not in inodes:inodes[key]=file_sha256(path)
@@ -48,7 +50,8 @@ def main():
   if digest not in unique:unique[digest]=(canonical,path,st.st_size)
   aliases[logical]=unique[digest][0]
  stats=dict(logical_files=len(files),unique_files=len(unique),unique_bytes=sum(v[2] for v in unique.values()),
-  source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),label=a.label)
+  source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),label=a.label,
+  archive_script_sha256=file_sha256(Path(__file__)),trials_only=a.trials_only)
  (out/'inventory.json').write_text(json.dumps(dict(stats=stats,aliases=aliases),indent=2)+'\n')
  print('ARCHIVE_INVENTORY',json.dumps(stats),flush=True)
  if a.dry_run:return
