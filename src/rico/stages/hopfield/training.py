@@ -5,7 +5,7 @@ import numpy as np
 from viper.stages import StageContext, train
 from viper.resume import ResumeState, DataLoaderResumeState, DataLoaderConfiguration, save_resume_state
 from viper.randomness import capture_main_process_rng
-from .config import HopfieldTrainConfig
+from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.domain.hopfield.selected.objectives import LossWeights
 from rico.domain.hopfield.selected.training import fit_encoder
 from rico.domain.shared_program.serialization import save_tensor_file

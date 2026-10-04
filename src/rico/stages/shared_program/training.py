@@ -16,7 +16,7 @@ from rico.domain.shared_program.training import TrainingRecipe, train as fit_mod
 from rico.domain.shared_program.model import construct_model
 from rico.domain.shared_program.inference import predict_split
 from rico.domain.shared_program.serialization import seed_all, file_sha256, save_tensor_file, json_dumps
-from .config import SharedProgramTrainConfig, ResponseEvalConfig
+from rico.stages.shared_program.config import SharedProgramTrainConfig, ResponseEvalConfig
 
 @train(config=SharedProgramTrainConfig)
 def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> None:

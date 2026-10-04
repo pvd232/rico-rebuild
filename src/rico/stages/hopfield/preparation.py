@@ -5,7 +5,7 @@ import numpy as np
 from torch.nn import functional as F
 from viper.config import BuildConfig, EmbedConfig
 from viper.stages import StageContext, build, embed
-from .config import HopfieldInputsConfig, HopfieldCalibrationConfig
+from rico.stages.hopfield.config import HopfieldInputsConfig, HopfieldCalibrationConfig
 from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
 from rico.domain.hopfield.selected.key_geometry import build_key_geometry
 from rico.domain.hopfield.selected.objectives import donor_reference

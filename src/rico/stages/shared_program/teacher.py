@@ -4,7 +4,7 @@ import torch
 from viper.stages import StageContext, train
 from viper.resume import ResumeState, DataLoaderResumeState, DataLoaderConfiguration, save_resume_state
 from viper.randomness import capture_main_process_rng
-from .config import SharedProgramTrainConfig
+from rico.stages.shared_program.config import SharedProgramTrainConfig
 from rico.domain.shared_program.inputs import read_manifest, load_tensor_input, load_response_data
 from rico.domain.shared_program.teacher import ResidentCellPool, cell_bank
 from rico.domain.shared_program.training import TrainingRecipe, initialize_teacher, restore_teacher

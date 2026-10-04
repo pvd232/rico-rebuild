@@ -3,7 +3,7 @@ import torch
 import numpy as np
 from viper.config import EmbedConfig
 from viper.stages import StageContext, embed, eval
-from .config import HopfieldEvalConfig
+from rico.stages.hopfield.config import HopfieldEvalConfig
 from rico.domain.hopfield.model import HopfieldEncoder
 from rico.domain.hopfield.selected.retrieval import views, calibrated_weights
 from rico.domain.shared_program.serialization import save_tensor_file, file_sha256
