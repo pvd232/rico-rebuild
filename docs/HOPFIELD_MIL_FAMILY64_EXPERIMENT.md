@@ -77,3 +77,26 @@ This schema cleanup followed the frozen runs. The export and transfer adapters
 were replayed against the actual input artifacts: all file hashes matched exact
 bytes, and all transferred family tensors remained exactly equal to those used
 in the experiment (hash_review.json).
+
+## Verified baseline construction
+
+The frozen Hopfield Family64 predates the modern MIL annotation representation.
+At pinned source 13bd59cdade0978dff9105ce6a91c83d14e69e45,
+research/response_objective/paper_split_inputs.py calls crossfit.raw_sources and
+strength_confirmation.fitted_features. The raw source blocks are gene_family,
+ppi_spectral, grn_ppr_src (ppi_joung_src.npz), and corum.
+
+The gene-family builder at that revision (priors/family64.py) includes HGNC
+groups, GO, UniProt keywords, heuristic superclass indicators, 2,048 identity
+hash buckets, and a default cap of 128 active non-superclass features per gene.
+The local pinned-source gene-family input has shape [2057,8810].
+Hopfield fitting uses its FIT response coefficient frame, grouped ridge with
+PPI penalty multiplier 0.125 and other multipliers 1.0, then FIT output
+standardization and multiplication by 1.4.
+
+The replacement arms use the actual modern MIL matrix: 6,757 complete biological
+annotation columns, the MIL FIT response target frame, and its fitted ridge.
+The modern main Family64 design contains no separate PPI, GRN, or CORUM blocks.
+Consequently this experiment changes source composition, annotation encoding,
+and the supervised target frame together. Its score difference cannot identify
+the effect of CORUM alone. Both replacement arms use modern MIL annotations.
