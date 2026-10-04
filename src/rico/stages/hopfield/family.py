@@ -41,8 +41,8 @@ def export_mil_family64(context: StageContext[BuildConfig]) -> None:
     ):
         raise ValueError("Expected the current FIT-only modern MIL Family64")
     catalog = load_gene_catalog(context.inputs["catalog"])
-    canonical_digest = sha256_bytes(canonical_model_json_bytes(catalog))
-    if receipt["catalog_sha256"] != canonical_digest:
+    legacy_canonical_digest = sha256_bytes(canonical_model_json_bytes(catalog))
+    if receipt["catalog_sha256"] != legacy_canonical_digest:
         raise ValueError("MIL canonical catalog differs")
     if annotation["catalog_sha256"] != file_sha256(context.inputs["catalog"]):
         raise ValueError("Annotation catalog bytes differ")
@@ -63,11 +63,12 @@ def export_mil_family64(context: StageContext[BuildConfig]) -> None:
             family=family,
             hgnc_ids=ids,
             fit_hgnc_ids=[ids[i] for i in rows],
-            catalog_sha256=annotation["catalog_sha256"],
-            family_sha256=tensor_sha256(family),
-            source_receipt=receipt,
-            dependency_sha256=file_sha256(context.inputs["dependency"]),
-            annotations_sha256=file_sha256(context.inputs["annotations"]),
+            catalog_file_sha256=annotation["catalog_sha256"],
+            legacy_catalog_canonical_sha256=legacy_canonical_digest,
+            family_tensor_sha256=tensor_sha256(family),
+            legacy_source_receipt=receipt,
+            dependency_file_sha256=file_sha256(context.inputs["dependency"]),
+            annotations_file_sha256=file_sha256(context.inputs["annotations"]),
         ),
     )
 
@@ -79,7 +80,7 @@ def replace_family64(context: StageContext[FamilyTransferConfig]) -> None:
         context.inputs["queries"], map_location="cpu", weights_only=True
     )
     family = torch.load(context.inputs["family"], map_location="cpu", weights_only=True)
-    if file_sha256(context.inputs["catalog"]) != family["catalog_sha256"]:
+    if file_sha256(context.inputs["catalog"]) != family["catalog_file_sha256"]:
         raise ValueError("Family64 catalog changed")
     catalog = load_gene_catalog(context.inputs["catalog"])
     values, canonical = align_family64(
@@ -97,8 +98,10 @@ def replace_family64(context: StageContext[FamilyTransferConfig]) -> None:
         json.dumps(
             dict(
                 scale=context.config.scale,
-                family_sha256=family["family_sha256"],
-                source_dependency_sha256=family["dependency_sha256"],
+                source_family_tensor_sha256=family["family_tensor_sha256"],
+                family_artifact_file_sha256=file_sha256(context.inputs["family"]),
+                catalog_file_sha256=file_sha256(context.inputs["catalog"]),
+                source_dependency_file_sha256=family["dependency_file_sha256"],
                 fit_membership_exact=True,
                 canonical_ids=canonical,
                 shapes={s: list(v.shape) for s, v in values.items()},

@@ -37,3 +37,42 @@ Reviewed the export, alignment, plan wiring, and experiment entry point:
 ## Reproduction
 
 Run tools/validation/run_hopfield_mil_family.py from the repository root with the prepared frozen input artifacts and deterministic CUDA environment. It writes native Viper run receipts and reports/hopfield_mil_family64/results.json. No frozen model pointer is promoted by this experiment.
+
+## Results (seed 123457)
+
+| Input | TUNE Pearson delta | HOLD Pearson delta | HOLD change |
+|---|---:|---:|---:|
+| Frozen Hopfield baseline | 0.643241166 | 0.595914155 | 0 |
+| Exact MIL Family64 | 0.638958123 | 0.594717739 | -0.001196415 |
+| MIL Family64 × 1.4 | 0.638557176 | 0.594512902 | -0.001401253 |
+
+Both transferred arms selected epoch 30, top-k 1600, fixed temperature 0.055.
+The baseline selected epoch 60 with the same readout settings.
+Selection used TUNE throughout. All scores above use the canonical float64
+reporting metric; the training recipe retains its historical float32 selector.
+
+The exact shared MIL representation is close to the baseline in this seed.
+Matching the existing input scale did not recover the gap. This experiment
+establishes a functional shared Family64 interface and identifies a small
+performance cost for this direct transfer. Repeated matched seeds would be
+needed to estimate the reliability of that difference.
+
+Both arms executed through native Viper workers at source fc45f0a7.
+Their native run paths, model file hashes, aligned identities, and full scores
+are recorded in reports/hopfield_mil_family64/results.json. A recursive tensor
+comparison confirmed that every non-family field in the FIT and query artifacts
+was exactly preserved (isolation_review.json).
+
+## File hash convention
+
+Artifact SHA-256 fields identify the exact stored file bytes. Canonical JSON
+formatting, when used for a new artifact, precedes the write and file hash.
+The final portable representation names these fields catalog_file_sha256,
+dependency_file_sha256, and annotations_file_sha256. Tensor-content hashes are
+separately labeled. The old catalog semantic hash is explicitly named
+legacy_catalog_canonical_sha256; its original receipt remains legacy metadata.
+
+This naming cleanup followed the frozen runs. The export and transfer adapters
+were replayed against the actual input artifacts: all file hashes matched exact
+bytes, and all transferred family tensors remained exactly equal to those used
+in the experiment (hash_review.json).
