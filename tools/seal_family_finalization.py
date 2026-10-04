@@ -45,6 +45,7 @@ def main():
   root/'FAMILY_EXPERIMENT_DECISION.md',root/'MODERN_FAMILY_METHODS.md',root/'FINAL_FAMILY_REVIEW.md',
   root/'configs/shared_program_modern_baseline.json']
  paths+=list((root/'reports/final_modern_family').glob('terminal*'))
+ paths+=list((root/'reports/final_modern_family').glob('postverification_cache_eviction.json'))
  with (out/'upload.log').open('a') as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
   refs=cloud.resolved_files(destination,{str(p.relative_to(root)):p for p in paths})
   for ref in refs.values():cloud.verify_file(ref)

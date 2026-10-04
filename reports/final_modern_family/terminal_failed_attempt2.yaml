@@ -1,0 +1,81 @@
+schema_version: 2
+attempt_id: 2
+purpose: benchmark_confirmation
+status: failed
+started_at: '2026-10-04T09:53:11.695333Z'
+completed_at: '2026-10-04T09:58:26.889985Z'
+resolved_stages:
+- stage_id: train_shared_program
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: aa6ee7da42954393a6a810a8aea9b1eef9cc313540f186d9859cc4e04fa91640
+  resolved_spec:
+    sha256: 65dcc6deb7ab50c85fb9492fff6ebca70e376deacfa130ea4deb73423f8edfac
+    bytes: 22784
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/stages/train_shared_program/resolved.yaml
+invocations:
+- sha256: 52b9a78db0462914c9a89322446fe6a437051efeac0d600454ccf20c5d6e16cc
+  bytes: 8227
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 65a81b30e9a5365744c6cba517c0761256abbb047579095236ef73e4cfd01c3b
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/attempts/2/invocations/train_shared_program.yaml
+  kind: stage_invocation
+journal:
+  sha256: 9626443d64e5548f1a8ddb814062ffdcdab89e740206650eed049a95aa8f344c
+  bytes: 1054
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7bdd803774bf2dbfdef4a62b16b0fead0c1b53bf375ba0efd702eead32770c83
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/attempts/2/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: d003f25eee28b87ca477eab9098971b5c4f622e51b35c52df7217bbcda79ed13
+  bytes: 24516
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7bdd803774bf2dbfdef4a62b16b0fead0c1b53bf375ba0efd702eead32770c83
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/attempts/2/measurements/train_shared_program.shared_program_objective.jsonl
+metric_verification_files: []
+log_files:
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7bdd803774bf2dbfdef4a62b16b0fead0c1b53bf375ba0efd702eead32770c83
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/attempts/2/logs/train_shared_program.stderr.log
+- sha256: 9c238dd21858d74435cf61f04a6d17baa94e3471a93fb7feb29ae65129db8c4e
+  bytes: 3717
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 7bdd803774bf2dbfdef4a62b16b0fead0c1b53bf375ba0efd702eead32770c83
+    path: experiments/modern_family_no_hash_corum_proxy_removed_final_20261004/runs/modern_family_no_hash_corum_proxy_removed_final_20261004/01M434S1PFE63HVXA4JTSKN47W/attempts/2/logs/train_shared_program.stdout.log
+failure:
+  code: internal_error
+  stage_id: evaluate_response
+  message: '[Errno 28] No space left on device'
+  occurred_at: '2026-10-04T09:58:25.739351Z'
