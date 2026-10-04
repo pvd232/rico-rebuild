@@ -11,17 +11,17 @@ Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
 
 ---
 
-## Frozen clean asymmetric Hopfield — recovered 25 September 2026
+## Frozen asymmetric Hopfield — September 27 split presets
 
-Historical Direct-MIL: [full240 / balanced304 release](FROZEN_DIRECT_MIL.md) and [historical model pointer](models/archive/direct_mil_20260929.json).
+Expanded split: **HOLD Pearson Δ 0.5959141546 canonical / 0.5952368711 three-seed mean**.
+Original split: **0.5697837421 canonical / 0.5699130201 three-seed mean**.
 
+[Release and reproduction details](FROZEN_MODEL.md) ·
+[Active model pointer](models/asymmetric_hopfield.json) ·
+[Verification receipt](provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json).
 
-**HOLD PD: 0.5711695111 canonical / 0.5706092076 three-seed mean, with corrected PPI and repaired GRN.**
-The exact step-1500/MIL-shared upstream artifacts remain fixed. Recovery changes only
-Hopfield calibration, not the priors. Start at [FROZEN_MODEL.md](FROZEN_MODEL.md) for
-configuration, source hashes, verified Viper provenance and restore instructions.
-Machine-readable entry: [models/asymmetric_hopfield.json](models/asymmetric_hopfield.json).
-The legacy-prior rollback and lower-scoring clean reconstructions are not preferred.
+Historical releases: [September 25 Hopfield](FROZEN_MODEL_20260925.md);
+[September 29 Direct-MIL](FROZEN_DIRECT_MIL.md).
 
 # RICO
 

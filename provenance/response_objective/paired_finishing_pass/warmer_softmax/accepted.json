@@ -1,0 +1,365 @@
+{
+  "architecture": "query [0,0,Family64]; donor [0,decoded-white observed-effect Response64,0]",
+  "assay": "RICO CP10K/log1p/global-control Pearson delta; not native paper scores",
+  "canonical_seed": 123457,
+  "counts": {
+    "expanded": [
+      1703,
+      82,
+      272
+    ],
+    "original": [
+      1427,
+      357,
+      273
+    ]
+  },
+  "execution_status": {
+    "experimental_results_unaffected": true,
+    "github_artifact_upload": "failed: repository artifact storage quota exceeded",
+    "github_workflow_overall": "failure",
+    "model_files_verified": 251,
+    "training_and_replay_step": "success",
+    "viper_publication": "success"
+  },
+  "fits": 30,
+  "model_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+    "workspace": "rico_rebuild"
+  },
+  "prediction_matrices_verified": 60,
+  "preset_scope": "one architecture and code path; separate FIT-only learned inputs, weights and validation-selected settings",
+  "presets": {
+    "expanded": {
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "training_warmer",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.065,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "data": {
+        "bytes": 153422775,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/data/data.pt",
+        "sha256": "e1f6d16d198e320821d62e973159ee3c742299cdb981d2bfaa4cf35ddf0684a0"
+      },
+      "key_transform": {
+        "bytes": 219018,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/key_geometry/training_warmer.npz",
+        "sha256": "bce35ae6087cb0d93442c391078385e2634049448898e4b1cce77a449923b8aa"
+      },
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 363.24571337811034
+      },
+      "metrics": {
+        "canonical_test_PD": 0.5959141545978965,
+        "mean_test_PD": 0.5952368711491661,
+        "mean_validation_PD": 0.6411991437029317,
+        "selected_epochs": [
+          60,
+          40,
+          40
+        ],
+        "test_by_seed": [
+          0.5959141545978965,
+          0.5951767970406739,
+          0.5946196618089277
+        ],
+        "validation_by_seed": [
+          0.6432411656111364,
+          0.6367518622776678,
+          0.6436044032199908
+        ]
+      },
+      "models": [
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123457/checkpoint.pt",
+            "sha256": "f55b8f61db977ea862e044cd949b1b6de8e3285241223f16f265a6fa4e87847c"
+          },
+          "policy": {
+            "epoch": 60,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6432411670684814
+          },
+          "predictions": {
+            "bytes": 6612791,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123457/predictions.npz",
+            "sha256": "9c1366b007904b825a9b7e04f984dbb9acf440f79aa7932538390d26c18d6dd1"
+          },
+          "seed": 123457
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123458/checkpoint.pt",
+            "sha256": "3fd2cfc28623cc29c0449b7b7817d5e04c107659618410c1c8db8e12aa3f6bbd"
+          },
+          "policy": {
+            "epoch": 40,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6367518305778503
+          },
+          "predictions": {
+            "bytes": 6612225,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123458/predictions.npz",
+            "sha256": "0a4ff79772ca1dc1fca265f4e00a57bbd5d84a189601c20c51148ea243223c22"
+          },
+          "seed": 123458
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123459/checkpoint.pt",
+            "sha256": "d84ce42b6af7540610fe74d5f6e8a36fece120bfdf9d26bd2f93ebba3b77407d"
+          },
+          "policy": {
+            "epoch": 40,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.6436043381690979
+          },
+          "predictions": {
+            "bytes": 6611675,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/expanded/training_warmer/123459/predictions.npz",
+            "sha256": "8afd3c0071706f8825d7f671772ec88019f5fab6fd289826c2f61b7974a621a2"
+          },
+          "seed": 123459
+        }
+      ],
+      "selection_basis": "Explicit user adoption of training_warmer on both splits after seeing validation and test results; not the automatic validation winner. Checkpoints within each seed remain those selected by validation in the registered panel.",
+      "shift_scale": 1.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+        "workspace": "rico_rebuild"
+      },
+      "source_run": "36343324983",
+      "status": "user_adopted_go_forward",
+      "supersedes": {
+        "candidate": "baseline",
+        "commit": "2dcc0db",
+        "metrics": {
+          "canonical_test_PD": 0.5913802206558018,
+          "mean_test_PD": 0.5915677520388308,
+          "mean_validation_PD": 0.6417388269143549,
+          "selected_epochs": [
+            30,
+            30,
+            40
+          ],
+          "test_by_seed": [
+            0.5913802206558018,
+            0.5920704928019738,
+            0.5912525426587171
+          ],
+          "validation_by_seed": [
+            0.6425546639033876,
+            0.6381243706403636,
+            0.6445374461993136
+          ]
+        }
+      },
+      "teacher_temperature": 0.06335456383242172
+    },
+    "original": {
+      "candidate": {
+        "correlation_ratio": 0,
+        "deployment_ratio": 0,
+        "donor_family_scale": 0.0,
+        "extended_retrieval": false,
+        "key_geometry": "decoded_white",
+        "key_scale": 1,
+        "mse_ratio": 0.1,
+        "name": "training_warmer",
+        "query_weight_power": 0,
+        "settings": {
+          "epochs": 180,
+          "hidden_dim": 384,
+          "latent_dim": 128,
+          "learning_rate": 0.0002,
+          "mse_warmup_updates": 0,
+          "training_temperature": 0.065,
+          "weight_decay": 0.001
+        },
+        "teacher_multiplier": 1.4
+      },
+      "data": {
+        "bytes": 119251197,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/data/data.pt",
+        "sha256": "24b7cb9486f2485c4951e3abec396206c3f35a5fdb144af103da160f228b16ba"
+      },
+      "key_transform": {
+        "bytes": 219013,
+        "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/key_geometry/training_warmer.npz",
+        "sha256": "f237371ab9b270fda4fcea3fc40471ae760ed67c35ca5b28d6c72983dbada739"
+      },
+      "loss_weights": {
+        "coefficient_mse": 0.0,
+        "deployment_correlation": 0.0,
+        "donor_kl": 1.0,
+        "global_correlation": 0.0,
+        "matched_gene_mse": 402.59780088224966
+      },
+      "metrics": {
+        "canonical_test_PD": 0.5697837420832559,
+        "mean_test_PD": 0.569913020051079,
+        "mean_validation_PD": 0.3396782125637418,
+        "selected_epochs": [
+          70,
+          80,
+          50
+        ],
+        "test_by_seed": [
+          0.5697837420832559,
+          0.5705047323776282,
+          0.5694505856923529
+        ],
+        "validation_by_seed": [
+          0.33999964323949433,
+          0.33850812593897506,
+          0.34052686851275604
+        ]
+      },
+      "models": [
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123457/checkpoint.pt",
+            "sha256": "2d0fa10e02023ee7db3576770ed7f0690455644af26a684e9a9d155c955b961d"
+          },
+          "policy": {
+            "epoch": 70,
+            "regime": "fixed_055",
+            "topk": 600,
+            "tune_PD": 0.33999964594841003
+          },
+          "predictions": {
+            "bytes": 11766622,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123457/predictions.npz",
+            "sha256": "7c166a4fa10beaf613b2b0ec2e619beefd1a114626aa8f645b3411928b0a4e36"
+          },
+          "seed": 123457
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123458/checkpoint.pt",
+            "sha256": "4c1875109666c485c6f2d0a2f3dc5d173b11e0261eb4a23b984460b900e29197"
+          },
+          "policy": {
+            "epoch": 80,
+            "regime": "fixed_055",
+            "topk": 1600,
+            "tune_PD": 0.33850812911987305
+          },
+          "predictions": {
+            "bytes": 11764333,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123458/predictions.npz",
+            "sha256": "c076687cecba5ac97d567e06b11346046cd29c6cc4a73b4c2bb563912c342852"
+          },
+          "seed": 123458
+        },
+        {
+          "checkpoint": {
+            "bytes": 1092087,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123459/checkpoint.pt",
+            "sha256": "aaac8a078716d4ebc15431ba4008a1255955d6489a51ff524c34ecc276e2f157"
+          },
+          "policy": {
+            "epoch": 50,
+            "regime": "fixed_055",
+            "topk": 960,
+            "tune_PD": 0.34052687883377075
+          },
+          "predictions": {
+            "bytes": 11764735,
+            "path": "experiments/response_objective/paired_finishing_pass/36343324983/original/training_warmer/123459/predictions.npz",
+            "sha256": "af0c43edafccce0568f624ac818dbefc6e87858ef3872057e06d810d424dfaaa"
+          },
+          "seed": 123459
+        }
+      ],
+      "selection_basis": "Explicit user adoption of training_warmer on both splits after seeing validation and test results; not the automatic validation winner. Checkpoints within each seed remain those selected by validation in the registered panel.",
+      "shift_scale": 1.0,
+      "snapshot": {
+        "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+        "kind": "gcs",
+        "owner": "pvd232",
+        "prefix": "viper",
+        "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+        "workspace": "rico_rebuild"
+      },
+      "source_run": "36343324983",
+      "status": "user_adopted_go_forward",
+      "supersedes": {
+        "candidate": "mse_double",
+        "commit": "2dcc0db",
+        "metrics": {
+          "canonical_test_PD": 0.5700149069217012,
+          "mean_test_PD": 0.5693395557829272,
+          "mean_validation_PD": 0.34013943125643836,
+          "selected_epochs": [
+            70,
+            60,
+            30
+          ],
+          "test_by_seed": [
+            0.5700149069217012,
+            0.5694475311151697,
+            0.5685562293119106
+          ],
+          "validation_by_seed": [
+            0.34032873754324094,
+            0.3389937217876158,
+            0.3410958344384585
+          ]
+        }
+      },
+      "teacher_temperature": 0.06392106009786241
+    }
+  },
+  "schema": "rico.aligned-hopfield-split-closeout.v1",
+  "seeds": [
+    123457,
+    123458,
+    123459
+  ],
+  "selection": "Explicit user adoption of training_warmer on both splits after seeing validation and test results; not the automatic validation winner. Checkpoints within each seed remain those selected by validation in the registered panel.",
+  "source_run": "36343324983",
+  "status": "frozen_user_adopted_warmer_softmax",
+  "supersedes_config_commit": "2dcc0dbc2a47df02c07b6cd64e6268df5a2b54db",
+  "targets_for_reporting_only": {
+    "expanded_mean_test_at_least_0p591": true,
+    "original_mean_test_at_least_0p570": false
+  },
+  "training_source_commit": "168dc686e8e2109724dd968103b5193e97b5e1d4"
+}
