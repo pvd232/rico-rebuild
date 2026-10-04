@@ -15,6 +15,9 @@ from rico.domain.hopfield.model import HopfieldEncoder
 from rico.domain.shared_program.serialization import save_tensor_file, file_sha256
 from rico.eval.metrics import pearson_delta_torch
 import subprocess
+from rico.priors.supervised_family import fit_grouped
+from rico.priors.family64_transfer import align_family64
+from rico.identifiers import load_gene_catalog
 
 
 def main():
@@ -45,11 +48,13 @@ def main():
     assert validation["ids"] == queries["ids_tune"]
     assert not any("hold" in k for k in data)
     candidates = [
-        ("reference_replay", 0.065, 0.0002),
-        ("temperature_045", 0.045, 0.0002),
-        ("temperature_085", 0.085, 0.0002),
-        ("learning_rate_half", 0.065, 0.0001),
-        ("learning_rate_double", 0.065, 0.0004),
+        ("reference_replay", 0.065, 0.0002, 1.0),
+        ("temperature_045", 0.045, 0.0002, 1.0),
+        ("temperature_085", 0.085, 0.0002, 1.0),
+        ("learning_rate_half", 0.065, 0.0001, 1.0),
+        ("learning_rate_double", 0.065, 0.0004, 1.0),
+        ("ridge_quarter", 0.065, 0.0002, 0.25),
+        ("ridge_fourfold", 0.065, 0.0002, 4.0),
     ]
     receipt = dict(
         source_commit=subprocess.check_output(
@@ -65,8 +70,60 @@ def main():
         baseline={k: old[k] for k in ("tune_pearson_delta", "hold_pearson_delta")},
         arms={},
     )
+    if (out / "results.json").exists():
+        previous = json.loads((out / "results.json").read_text())
+        receipt["arms"].update(previous["arms"])
+        receipt["previous_source_commit"] = previous["source_commit"]
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    for name, temperature, lr in candidates:
+    annotations_path = root / "reports/viper_components/mil_gate/annotations.pt"
+    dependency_path = root / "inputs/mil_current/dependency.pt"
+    catalog_path = root / "inputs/modern_annotation_sources/gene_catalog.json"
+    annotations = torch.load(annotations_path, map_location="cuda", weights_only=True)
+    dependency = torch.load(dependency_path, map_location="cuda", weights_only=True)
+    catalog = load_gene_catalog(catalog_path)
+    fit_rows = annotations["fit_rows"].cuda()
+    target = dependency["family_target"]
+    baseline_family, _, _ = fit_grouped(
+        {"modern_annotations": annotations["matrix"]},
+        fit_rows,
+        target,
+        {"modern_annotations": 1.0},
+    )
+    torch.testing.assert_close(baseline_family, dependency["family"], rtol=0, atol=0)
+    payload = dict(
+        family=baseline_family,
+        hgnc_ids=annotations["hgnc_ids"],
+        fit_hgnc_ids=[annotations["hgnc_ids"][i] for i in fit_rows.tolist()],
+    )
+    aligned, _ = align_family64(
+        payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog
+    )
+    for split in ("fit", "tune", "hold"):
+        expected = data["family_fit"] if split == "fit" else queries["family_" + split]
+        torch.testing.assert_close(aligned[split], expected, rtol=0, atol=0)
+    receipt["ridge_reference_exact"] = True
+    receipt["ridge_input_file_sha256"] = {
+        str(p.relative_to(root)): file_sha256(p)
+        for p in (annotations_path, dependency_path, catalog_path)
+    }
+    for name, temperature, lr, ridge_multiplier in candidates:
+        if name in receipt["arms"]:
+            continue
+        family, _, ridge_receipt = fit_grouped(
+            {"modern_annotations": annotations["matrix"]},
+            fit_rows,
+            target,
+            {"modern_annotations": ridge_multiplier},
+        )
+        payload["family"] = family
+        aligned, _ = align_family64(
+            payload, {s: queries["ids_" + s] for s in ("fit", "tune", "hold")}, catalog
+        )
+        data = dict(data, family_fit=aligned["fit"])
+        queries = dict(
+            queries, family_tune=aligned["tune"], family_hold=aligned["hold"]
+        )
+
         started = time.monotonic()
         config = HopfieldTrainConfig(
             seed=123457, epochs=180, training_temperature=temperature, learning_rate=lr
@@ -112,6 +169,9 @@ def main():
         record = dict(
             tune_pearson_delta=tune,
             hold_pearson_delta=hold,
+            ridge_multiplier=ridge_multiplier,
+            ridge_penalty=100000.0 * ridge_multiplier,
+            ridge_receipt=ridge_receipt,
             temperature=temperature,
             learning_rate=lr,
             policy=checkpoint["policy"],
