@@ -75,6 +75,10 @@ artifact; subsequent teacher and predictor updates belong to the same stage.
 flowchart TD
     D["Authenticated split preset"] --> F["FIT response bank"]
     D --> Q["Query identities and validation truth"]
+    A["Gene-family, PPI spectral, CORUM"] --> R["FIT Family64 ridge"]
+    F --> R
+    Q --> R
+    R --> M
     F --> K["Decoded-white donor keys"]
     F --> T["Response-neighborhood teacher"]
     K --> L["FIT loss calibration"]
@@ -92,6 +96,7 @@ flowchart TD
 | Stage | Artifact |
 |---|---|
 | `hopfield_inputs` | Authenticated FIT response bank, query features/shifts, and separately stored TUNE truth |
+| `fit_hopfield_family` | FIT-only three-source ridge, source/output scaling, 2,057 × 64 Family64, fitted transform, and source file hashes |
 | `donor_key_geometry` | FIT-only decoded-gene metric, SVD64 projection, centering/scaling, and donor keys |
 | `response_teacher` | FIT decoded-response Pearson neighborhoods; entropy-matched temperature multiplied by 1.4 |
 | `loss_calibration` | Fixed KL and matched-gene MSE weights from canonical-seed FIT gradient norms |
@@ -153,6 +158,10 @@ python -m rico.commands.publish_hopfield_benchmark \
   --preset expanded --seed 123457 \
   --experiment-id hopfield_components
 ```
+
+Family fitting reads `inputs/hopfield/family_priors` (override with
+`--family-prior-dir`) and the pinned three-source contract in
+`configs/hopfield_family_sources.json`.
 
 The Hopfield input directory contains the authenticated preset's `data.pt`
 and aligned `hold_truth.npz` with `perts` and `historical` arrays.

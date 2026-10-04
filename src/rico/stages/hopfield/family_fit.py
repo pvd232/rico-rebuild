@@ -3,7 +3,7 @@
 import json
 import numpy as np
 import torch
-from viper.config import EmbedConfig
+from rico.stages.hopfield.config import HopfieldFamilyConfig
 from viper.stages import StageContext, embed
 from rico.identifiers import load_gene_catalog
 from rico.priors.hopfield_family import fit_response_family
@@ -16,8 +16,8 @@ from rico.domain.shared_program.serialization import (
 FAMILY_SOURCES = ("gene_family", "ppi_spectral", "corum")
 
 
-@embed(config=EmbedConfig)
-def fit_hopfield_family(context: StageContext[EmbedConfig]) -> None:
+@embed(config=HopfieldFamilyConfig)
+def fit_hopfield_family(context: StageContext[HopfieldFamilyConfig]) -> None:
     data = torch.load(context.inputs["fit_data"], map_location="cpu", weights_only=True)
     queries = torch.load(
         context.inputs["queries"], map_location="cpu", weights_only=True
@@ -63,6 +63,8 @@ def fit_hopfield_family(context: StageContext[EmbedConfig]) -> None:
         data["coefficient_fit"].numpy(),
         counts,
         {"gene_family": 1.0, "ppi_spectral": 0.125, "corum": 1.0},
+        ridge_scale=context.config.ridge_scale,
+        output_scale=context.config.output_multiplier,
     )
     nf, nt, _ = counts
     data["family_fit"] = torch.from_numpy(family[:nf])
@@ -90,7 +92,8 @@ def fit_hopfield_family(context: StageContext[EmbedConfig]) -> None:
                 family_shape=list(family.shape),
                 supervised_fit_rows=nf,
                 fit_only=True,
-                output_multiplier=1.4,
+                output_multiplier=context.config.output_multiplier,
+                ridge_scale=context.config.ridge_scale,
                 source_file_sha256=hashes,
                 family_tensor_sha256=tensor_sha256(torch.from_numpy(family)),
                 control_shifts="preserved",

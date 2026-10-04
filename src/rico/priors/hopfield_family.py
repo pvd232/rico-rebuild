@@ -5,9 +5,17 @@ import torch
 
 
 def fit_response_family(
-    blocks, fit_coefficients, counts, penalties, *, output_scale=1.4
+    blocks,
+    fit_coefficients,
+    counts,
+    penalties,
+    *,
+    output_scale=1.4,
+    ridge_scale=100000.0,
 ):
     """Fit source scaling, response SVD, ridge, and output scaling from FIT."""
+    if ridge_scale <= 0 or output_scale <= 0:
+        raise ValueError("Ridge strength and output scale must be positive")
     nf, nt, nh = counts
     widths = {name: values.shape[1] for name, values in blocks.items()}
     if set(widths) != set(penalties) or any(p <= 0 for p in penalties.values()):
@@ -45,7 +53,7 @@ def fit_response_family(
     xm, ym = x[:nf].mean(0, keepdim=True), y.mean(0, keepdim=True)
     xc = x[:nf] - xm
     penalty = np.concatenate(
-        [np.full(widths[n], 100000.0 * penalties[n], np.float32) for n in blocks]
+        [np.full(widths[n], ridge_scale * penalties[n], np.float32) for n in blocks]
     )
     inv = torch.as_tensor(penalty, device="cuda").reciprocal()
     kernel = (xc * inv.unsqueeze(0)) @ xc.T
@@ -75,7 +83,7 @@ def fit_response_family(
         output_multiplier=output_scale,
         source_widths=widths,
         penalties=penalties,
-        ridge_scale=100000.0,
+        ridge_scale=ridge_scale,
         fit_only=True,
     )
     return family, transform

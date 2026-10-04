@@ -8,6 +8,7 @@ from rico.plans.shared_program import artifact as shared_artifact
 from rico.artifact_loaders.resume_state import load as load_resume
 from rico.stages.hopfield.config import (
     HopfieldInputsConfig,
+    HopfieldFamilyConfig,
     HopfieldTrainConfig,
     HopfieldEvalConfig,
     HopfieldCalibrationConfig,
@@ -65,6 +66,7 @@ def declare_hopfield_training(
     catalog=None,
     family_scale=1.0,
     family_sources=None,
+    family_config=None,
     historical_family=False,
 ):
     config = config or HopfieldTrainConfig()
@@ -100,6 +102,7 @@ def declare_hopfield_training(
         fitted = stage(
             fit_hopfield_family,
             stage_id="fit_hopfield_family",
+            config=family_config or HopfieldFamilyConfig(),
             inputs={"fit_data": fit, "queries": queries, **family_sources},
             outputs=StageOutputs(
                 fit_data=artifact("fit.pt"),
@@ -236,10 +239,16 @@ def declare_hopfield(
     preset="expanded",
     config=None,
     family_sources=None,
+    family_config=None,
 ):
     config = config or HopfieldTrainConfig()
     stages, training, memory, encoded = declare_hopfield_training(
-        source, release, preset=preset, config=config, family_sources=family_sources
+        source,
+        release,
+        preset=preset,
+        config=config,
+        family_sources=family_sources,
+        family_config=family_config,
     )
     metric = measure(
         pearson_delta,

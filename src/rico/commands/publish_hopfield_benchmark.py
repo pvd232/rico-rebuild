@@ -23,6 +23,7 @@ def execute(
     seed=123457,
     confirm=True,
     family_prior_dir="inputs/hopfield/family_priors",
+    family_config=None,
 ):
     root = Path(root).resolve()
     source = read_source(root)
@@ -78,6 +79,7 @@ def execute(
         preset=preset,
         config=HopfieldTrainConfig(seed=seed),
         family_sources=family_prior_inputs(family_prior_dir),
+        family_config=family_config,
     )
     candidate = execution.run(
         plan(experiment=study, source=source, env=env, benchmark=specification),
