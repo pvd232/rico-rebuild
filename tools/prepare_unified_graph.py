@@ -25,7 +25,7 @@ def csr_relation(src,dst,weights=None):
     matrix=sp.coo_matrix((weights,(di,si)),shape=(len(destinations),len(sources))).tocsr()
     if binary:matrix.data[:]=1. # deduplicate repeated compiled views
     matrix=sp.diags(1/np.maximum(np.asarray(matrix.sum(1)).ravel(),1))@matrix
-    matrix=matrix.tocsr()
+    matrix=matrix.tocsr();matrix.sort_indices()
     return dict(sources=torch.from_numpy(sources),destinations=torch.from_numpy(destinations),
         crow=torch.from_numpy(matrix.indptr.astype(np.int64)),col=torch.from_numpy(matrix.indices.astype(np.int64)),value=torch.from_numpy(matrix.data.astype(np.float32)))
 
