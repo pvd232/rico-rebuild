@@ -6,3 +6,5 @@ See `MIL_CODE_MAP.md` and `ARCHIVE_MAP.json` at the repository root.
 
 Reproduce historical scores at their recorded Git commit. These relocated
 modules remain available for inspection and explicit experiments.
+
+The October 4 cleanup also archives obsolete unrotated/cluster64 and rejected graph experiments, with their callers recorded in ARCHIVE_MAP.json.
