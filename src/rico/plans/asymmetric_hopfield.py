@@ -30,7 +30,11 @@ from rico.metrics.hopfield_objective import (
     hopfield_selection_pearson,
 )
 from rico.metrics.pearson_delta import pearson_delta
-from rico.stages.hopfield.family import replace_family64, FamilyTransferConfig
+from rico.stages.hopfield.family import (
+    replace_family64,
+    FamilyTransferConfig,
+    export_mil_family64,
+)
 from rico.stages.hopfield.family_fit import fit_hopfield_family, FAMILY_SOURCES
 
 
@@ -54,6 +58,22 @@ def family_prior_inputs(directory="inputs/hopfield/family_priors"):
             data_role="training",
         ),
     }
+
+
+def declare_mil_family_export(sources):
+    """Export the canonical MIL Family64 with its validated identity and source contract."""
+    if set(sources) != {"catalog", "manifest", "dependency", "annotations"}:
+        raise ValueError(
+            "MIL export requires catalog, manifest, dependency and annotations"
+        )
+    return stage(
+        export_mil_family64,
+        stage_id="export_mil_family64",
+        inputs=sources,
+        outputs=StageOutputs(family=artifact("family64.pt")),
+        file_access="declared",
+        reuse="verified",
+    )
 
 
 def declare_hopfield_training(
@@ -240,8 +260,14 @@ def declare_hopfield(
     config=None,
     family_sources=None,
     family_config=None,
+    mil_sources=None,
 ):
     config = config or HopfieldTrainConfig()
+    if mil_sources is not None and family_sources is not None:
+        raise ValueError("Choose one Family64 source construction")
+    exported = (
+        declare_mil_family_export(mil_sources) if mil_sources is not None else None
+    )
     stages, training, memory, encoded = declare_hopfield_training(
         source,
         release,
@@ -249,7 +275,12 @@ def declare_hopfield(
         config=config,
         family_sources=family_sources,
         family_config=family_config,
+        family=exported.outputs["family"] if exported is not None else None,
+        catalog=mil_sources["catalog"] if mil_sources is not None else None,
+        family_scale=1.0,
     )
+    if exported is not None:
+        stages = (exported, *stages)
     metric = measure(
         pearson_delta,
         dependencies=(
