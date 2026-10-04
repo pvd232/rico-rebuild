@@ -14,7 +14,18 @@ from rico.plans.asymmetric_hopfield import (
 )
 from rico.stages.hopfield.config import HopfieldFamilyConfig
 from rico.eval.metrics import pearson_delta_torch
-from rico.commands.publish_hopfield_benchmark import execute
+from viper.authoring import stage, run_artifact
+from viper.artifacts import StageArtifactRef
+from viper.references import ResolvedRunRef
+from viper.serialization import parse_yaml_bytes
+from viper.outputs import EvalOutputs
+from viper.metrics import measure, max as maximize, FloatComparator, MetricDependency
+from viper.benchmark import benchmark
+from rico.plans.shared_program import declare_evaluation_data
+from rico.plans.asymmetric_hopfield import artifact
+from rico.stages.hopfield.inference import evaluate_hopfield
+from rico.stages.hopfield.config import HopfieldEvalConfig
+from rico.metrics.pearson_delta import pearson_delta
 
 
 def main():
@@ -50,8 +61,15 @@ def main():
             )
         },
     )
+    if out.exists():
+        previous = json.loads(out.read_text())
+        receipt["arms"].update(previous["arms"])
+        receipt["previous_source_commit"] = previous["source_commit"]
+    receipt["storage"] = "local"
     out.write_text(json.dumps(receipt, indent=2) + "\n")
     for name, ridge, scale in candidates:
+        if name in receipt["arms"]:
+            continue
         stages, trained, _, _ = declare_hopfield_training(
             input(
                 "source",
@@ -105,34 +123,87 @@ def main():
         receipt["selected_hold_pearson_delta"] = baseline["scores"]["hold"]
         receipt["evaluation_run"] = baseline["run"]
     else:
-        cfg = receipt["arms"][selected]
-        # Selection is persisted before the selected configuration receives HOLD evaluation.
-        result = execute(
-            root,
-            "inputs/hopfield/expanded",
-            "hopfield_no_ppr_selected_" + source.commit[:8],
-            confirm=False,
-            family_config=HopfieldFamilyConfig(
-                ridge_scale=cfg["ridge_scale"],
-                output_multiplier=cfg["output_multiplier"],
-            ),
+        selected_run = root / receipt["arms"][selected]["run"]
+        reference = ResolvedRunRef.model_validate(
+            parse_yaml_bytes(selected_run.with_name("resolved.ref.yaml").read_bytes())
         )
-        run = Path(result["candidate"]).parent
-        with np.load(
-            run / "artifacts/train_hopfield/predictions/tune_predictions.npz"
-        ) as z:
-            replay = float(
-                pearson_delta_torch(z["prediction"], z["target"], device="cpu")
+
+        def prior(stage_id, name, path):
+            return run_artifact(
+                reference,
+                StageArtifactRef(stage_id=stage_id, artifact_name=name),
+                path=path,
+                data_role="validation",
             )
-        if replay != cfg["tune_pearson_delta"]:
-            raise RuntimeError("Selected-run TUNE reproduction changed")
+
+        model = prior("train_hopfield", "model", "inputs/selected/model.pt")
+        memory = prior("donor_memory", "memory", "inputs/selected/memory.pt")
+        encoded = prior(
+            "encode_queries", "encoded_queries", "inputs/selected/queries.pt"
+        )
+        truth = declare_evaluation_data(
+            input(
+                "source",
+                path="inputs/hopfield/expanded/hold_truth.npz",
+                data_role="benchmark",
+            )
+        )
+        metric = measure(
+            pearson_delta,
+            dependencies=(
+                MetricDependency(
+                    source="artifact", name="predictions", data_role="benchmark"
+                ),
+            ),
+            comparator=FloatComparator(mode="exact"),
+        )
+        evaluation = stage(
+            evaluate_hopfield,
+            stage_id="evaluate_hopfield",
+            eval_id="hopfield_hold",
+            config=HopfieldEvalConfig(),
+            inputs=dict(
+                model=model,
+                memory=memory,
+                encoded_queries=encoded,
+                test=truth.outputs["split"],
+                scoring_truth=truth.outputs["truth"],
+            ),
+            split_inputs=("scoring_truth",),
+            outputs=EvalOutputs(predictions=artifact("predictions.npz", "benchmark")),
+            metrics=(metric,),
+            objective=maximize(metric),
+            file_access="declared",
+            reuse="never",
+        )
+        study = experiment(
+            experiment_id="hopfield_no_ppr_selected_eval_" + source.commit[:8],
+            variants=(
+                variant("expanded", stages=(truth, evaluation), estimator=model),
+            ),
+            replicates=(replicate(seed=123457),),
+        )
+        specification = benchmark(
+            benchmark_id="hopfield_no_ppr_selected_eval_" + source.commit[:8],
+            eval_id="hopfield_hold",
+            test=truth.outputs["split"],
+            splits={"scoring_truth": truth.outputs["truth"]},
+            metrics=(metric,),
+        )
+        result = execution.run(
+            plan(experiment=study, source=source, env=env, benchmark=specification),
+            repository_root=root,
+        )
+        if result.status != "succeeded":
+            raise RuntimeError("Selected HOLD evaluation failed")
+        run = result.path.parent
         with np.load(
             run / "artifacts/evaluate_hopfield/predictions/predictions.npz"
         ) as z:
             receipt["selected_hold_pearson_delta"] = float(
                 pearson_delta_torch(z["prediction"], z["target"], device="cpu")
             )
-        receipt["evaluation_run"] = str(Path(result["candidate"]).relative_to(root))
+        receipt["evaluation_run"] = str(result.path.relative_to(root))
     out.write_text(json.dumps(receipt, indent=2) + "\n")
     print("SELECTED_HOLD", receipt["selected_hold_pearson_delta"], flush=True)
 
