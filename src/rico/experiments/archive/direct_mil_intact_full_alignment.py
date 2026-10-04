@@ -118,7 +118,7 @@ def build_cells(out, *, capture_full=False):
     pt=torch.as_tensor(mapping,device='cuda')
     if capture_full:full_pt=torch.as_tensor(encoder,device='cuda')
     with h5py.File(raw/'historical_atlas.h5ad','r') as f:obs=read_elem(f['obs']);var=read_elem(f['var'])
-    selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy()&obs['qc_pass_minimal'].to_numpy(bool))
+    selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy())
     ids=np.asarray(obs.index[selected],dtype=str);labels=np.asarray(obs.iloc[selected]['gene'],dtype=str)
     assert len(ids)==202537 and len(set(ids))==202537
     np.testing.assert_array_equal(ids,saved['fit_cell_ids']);np.testing.assert_array_equal(labels,saved['fit_cell_labels'])

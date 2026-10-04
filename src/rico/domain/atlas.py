@@ -43,8 +43,10 @@ class CellQcRecord(AtlasRecord):
     selected_cell_ids: tuple[str, ...] = Field(
         description="Raw-atlas observation identifiers retained in source order."
     )
-    mitochondrial_ceiling_percent: float = Field(
-        description="Inclusive mitochondrial percentage ceiling."
+    mitochondrial_ceiling_percent: float | None = Field(
+        default=None,
+        exclude=True,
+        description="Read-only compatibility metadata from historical QC records.",
     )
     median_absolute_deviations: float = Field(
         description="Number of MADs used on each quality-control metric."
@@ -107,20 +109,6 @@ def _dense_rows(matrix: object) -> np.ndarray:
     return dense
 
 
-def _mitochondrial_gene_mask(var: pd.DataFrame) -> np.ndarray:
-    """Identify mitochondrial genes from chromosome metadata or gene names."""
-    if "chr" in var:
-        chromosome = var["chr"].astype(str).str.casefold()
-        mask = chromosome.isin(("mt", "chrm", "m", "mitochondrial")).to_numpy()
-        if mask.any():
-            return mask
-
-    for field in ("gene_name", "symbol"):
-        if field in var:
-            return var[field].astype(str).str.upper().str.startswith("MT-").to_numpy()
-    return np.asarray([str(x).upper().startswith("MT-") for x in var.index], dtype=bool)
-
-
 def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
     """Calculate one symmetric median plus-or-minus MAD interval."""
     median = float(np.median(values))
@@ -136,21 +124,14 @@ def _mad_bounds(values: np.ndarray, width: float) -> MadBounds:
 def calculate_cell_qc(
     raw_h5ad: Path,
     *,
-    mitochondrial_ceiling_percent: float = 15.0,
     median_absolute_deviations: float = 5.0,
     chunk_size: int = 1024,
 ) -> CellQcRecord:
     """Select one ordered cell set using the declared MANTRA quality policy."""
     with FastH5ADLoader(raw_h5ad) as atlas:
-        var = pd.DataFrame(index=pd.Index(atlas.var_names))
-        for field in ("chr", "gene_name", "symbol"):
-            if field in atlas.var_keys:
-                var[field] = atlas.read_var_column(field)
-        mitochondrial = _mitochondrial_gene_mask(var)
         total_counts = np.empty(atlas.n_obs, dtype=np.float64)
         detected_genes = np.empty(atlas.n_obs, dtype=np.float64)
         top20_percent = np.empty(atlas.n_obs, dtype=np.float64)
-        mitochondrial_percent = np.empty(atlas.n_obs, dtype=np.float64)
 
         for rows, values in atlas.iter_X_chunks(chunk_size=chunk_size):
             totals = values.sum(axis=1, dtype=np.float64)
@@ -161,21 +142,17 @@ def calculate_cell_qc(
             top = min(20, values.shape[1])
             top_counts = np.partition(values, values.shape[1] - top, axis=1)[:, -top:]
             top20_percent[rows] = top_counts.sum(axis=1) / totals * 100.0
-            mitochondrial_percent[rows] = (
-                values[:, mitochondrial].sum(axis=1) / totals * 100.0
-            )
 
         metrics = {
             "log1p_total_counts": np.log1p(total_counts),
             "log1p_detected_genes": np.log1p(detected_genes),
             "top20_count_percent": top20_percent,
-            "mitochondrial_percent": mitochondrial_percent,
         }
         bounds = {
             name: _mad_bounds(values, median_absolute_deviations)
             for name, values in metrics.items()
         }
-        selected = mitochondrial_percent <= mitochondrial_ceiling_percent
+        selected = np.ones(atlas.n_obs, dtype=bool)
         for name, values in metrics.items():
             interval = bounds[name]
             selected &= (values >= interval.lower) & (values <= interval.upper)
@@ -189,7 +166,6 @@ def calculate_cell_qc(
             selected_cells=len(indices),
             selected_indices=indices,
             selected_cell_ids=cell_ids,
-            mitochondrial_ceiling_percent=mitochondrial_ceiling_percent,
             median_absolute_deviations=median_absolute_deviations,
             bounds=bounds,
         )

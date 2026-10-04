@@ -75,7 +75,7 @@ def cells(args):
  genes=c.load(R/'labels/fit.npz')['response_gene_ids'].astype(str);np.testing.assert_array_equal(genes,summary['response_gene_ids'].astype(str))
  maps=[c.load(WORK/f'fold{k}/teacher_projection.npz') for k in range(3)];pt=torch.as_tensor(np.concatenate([v['gene_to64'] for v in maps],1),device='cuda')
  with h5py.File(src/'historical_atlas.h5ad','r') as h:obs=read_elem(h['obs']);var=read_elem(h['var'])
- selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy() & obs['qc_pass_minimal'].to_numpy(bool))
+ selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy())
  ids=np.asarray(obs.index[selected],dtype=str);labels=np.asarray(obs.iloc[selected]['gene'],dtype=str)
  np.testing.assert_array_equal(ids,saved['fit_cell_ids']);np.testing.assert_array_equal(labels,saved['fit_cell_labels']);assert len(ids)==202537
  lookup={str(g):i for i,g in enumerate(var['gene_id'])};gi=np.array([lookup[g] for g in genes]);projected=np.empty((len(ids),192),np.float32)
