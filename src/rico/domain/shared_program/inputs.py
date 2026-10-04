@@ -8,12 +8,27 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 from rico.domain.resident_regulatory_graph import ResidentRegulatoryEpisodes
-from .serialization import file_sha256
+from .serialization import file_sha256, tensor_sha256
 from .proxies import proxy_pack
 
 EPISODE_FIELDS = ('n', 'row', 'values', 'similarity', 'roots', 'text', 'regulatory',
                   'gene_count', 'region_count', 'node_table', 'first_table', 'root_table',
                   'edge_tables', 'active_relations')
+
+@torch.no_grad()
+def proxy_geometry(ep, split_rows, state):
+    """Fit proxy normalization on FIT genes and retain its input identity."""
+    proxy_family=state.get('proxy_family',state['family'])
+    if proxy_family.shape!=state['family'].shape or not torch.isfinite(proxy_family).all():
+        raise ValueError('Invalid proxy descriptor axis or values')
+    family = proxy_family.new_zeros(ep.gene_count,64)
+    for split in split_rows:
+        family[ep.roots[split]] = proxy_family[split_rows[split]]
+    support = family[ep.roots['fit']]
+    normalized = F.normalize((family-support.mean(0))/support.std(0,unbiased=False).clamp_min(1e-6),dim=1)
+    similarity = normalized @ normalized[ep.roots['fit']].T
+    return dict(similarity=similarity, family_sha256=tensor_sha256(proxy_family),
+                graph_values_sha256=tensor_sha256(state['graph_values']))
 
 class PreparedRegulatoryEpisodes(ResidentRegulatoryEpisodes):
     """Resident execution from a declared tensor schema, without historical objects."""
@@ -104,15 +119,14 @@ class PreparedResponseData:
     @torch.no_grad()
     def install_graph(self, state):
         ep = self.episodes
-        proxy_family=state.get('proxy_family',state['family'])
-        if proxy_family.shape!=state['family'].shape or not torch.isfinite(proxy_family).all():
-            raise ValueError('Invalid proxy descriptor axis or values')
-        family = proxy_family.new_zeros(ep.gene_count,64)
-        for split in self.perturbations:
-            family[ep.roots[split]] = proxy_family[self.split_rows[split]]
-        support = family[ep.roots['fit']]
-        normalized = F.normalize((family-support.mean(0))/support.std(0,unbiased=False).clamp_min(1e-6),dim=1)
-        ep.similarity = normalized @ normalized[ep.roots['fit']].T
+        geometry = getattr(self, 'prepared_proxy_geometry', None)
+        if geometry is None:
+            geometry = proxy_geometry(ep, self.split_rows, state)
+        if geometry['family_sha256'] != tensor_sha256(state.get('proxy_family',state['family'])):
+            raise ValueError('Compiled graph proxy identity differs')
+        if geometry['graph_values_sha256'] != tensor_sha256(state['graph_values']):
+            raise ValueError('Compiled graph response observations differ')
+        ep.similarity = geometry['similarity']
         ep.ordinary_top = ep.similarity.topk(17, dim=-1)
         ep.values = state['graph_values']
         ep.cache.clear()
