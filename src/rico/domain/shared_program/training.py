@@ -61,7 +61,10 @@ def objective_inputs(data, model, env, rows, prepared, hidden):
     features,fit = env.context['student_features']['fit'],env.fit
     identity = features[rows]
     if model.training:
-        noise = torch.randn_like(identity[:,:64])*features[:,:64].std(0,unbiased=False)*.6
+        noise_std = env.context.get('student_family_noise_std')
+        if noise_std is None:
+            noise_std = features[:,:64].std(0,unbiased=False)
+        noise = torch.randn_like(identity[:,:64])*noise_std*.6
         identity = torch.cat((identity[:,:64]+noise,identity[:,64:]),1)
     query = model.query(identity,prepared)
     pred,weights = model.retrieve(query,identity,features,env.keys,fit['memory'],rows,hidden)
@@ -190,4 +193,6 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         report['biological_control']={k:v for k,v in state['biological_control'].items() if k not in ('model','shift_beta')}
         report['family64_removed_from_active_paths']=True
         report['biological_encoders']='independent student, teacher and frozen fresh control predictor'
+    if 'student_family_intervention' in state:
+        report['student_family_intervention'] = state['student_family_intervention']
     return report,snapshot

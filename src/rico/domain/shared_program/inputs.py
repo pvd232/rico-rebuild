@@ -141,7 +141,8 @@ class PreparedResponseData:
 
     def environment(self, state):
         biological = state.get('biological_inputs')
-        family = self.identity.new_zeros(len(self.identity),64) if biological is not None else state['family']
+        family = (self.identity.new_zeros(len(self.identity),64) if biological is not None
+                  else state.get('student_family', state['family']))
         features = {s: torch.cat((family[self.split_rows[s]],
                                   self.identity[self.split_rows[s],64:]),1) for s in self.perturbations}
         if biological is None:
@@ -156,6 +157,11 @@ class PreparedResponseData:
                                   for p in t['packs']]) for s,t in self.templates.items()}
         context = dict(memory=state['memory'], decoder=state['basis'], student_features=features,
                        graph=graph, perts=self.perturbations)
+        if 'student_family' in state:
+            if biological is not None or family.shape != state['family'].shape or not torch.isfinite(family).all():
+                raise ValueError('Invalid isolated student Family64 intervention')
+            # Preserve the original noise distribution when ablating an input.
+            context['student_family_noise_std'] = state['family'][self.split_rows['fit']].std(0, unbiased=False)
         if biological is not None:context['biological_inputs']=biological
         targets = {'fit': self.fit_truth}
         if self.tune_truth is not None:
