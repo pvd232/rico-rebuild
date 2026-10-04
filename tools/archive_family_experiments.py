@@ -1,6 +1,6 @@
 """Deferred Viper publication with content deduplication and verified receipts."""
 from pathlib import Path
-import argparse,contextlib,json,subprocess,time
+import argparse,contextlib,json,os,shutil,subprocess,time
 from rico.domain.shared_program.serialization import file_sha256
 from viper.cloud import ViperCloud
 from viper._cloud import GcsRepository,ViperCloudDestination
@@ -11,9 +11,9 @@ def inventory(root):
  files={}
  for repository in (root,Path('/home/machina/rico-learned-proxy')):
   if not repository.exists():continue
-  for directory in ('inputs','references','reports/direct_mil_gap/regulatory_priors/architecture_cleanup','reports/annotation_covariates','reports/final_modern_family'):
+  for directory in ('inputs','references','reports/direct_mil_gap/regulatory_priors/architecture_cleanup','reports/annotation_covariates','reports/final_modern_family','reports/family_decision'):
    for path in (repository/directory).rglob('*'):
-    if path.is_file() and path.suffix in SUFFIXES and 'upload' not in path.name and 'controller' not in path.name:
+    if path.is_file() and path.suffix in SUFFIXES and 'family_archive_sources' not in path.parts and 'upload' not in path.name and 'controller' not in path.name:
      files[str(repository.name+'/'+str(path.relative_to(repository)))]=path
  # Preserve source bytes required to reproduce the modern input preparation.
  preparation=root/'inputs/modern_annotation_sources/preparation.json'
@@ -51,10 +51,22 @@ def main():
  (out/'inventory.json').write_text(json.dumps(dict(stats=stats,aliases=aliases),indent=2)+'\n')
  print('ARCHIVE_INVENTORY',json.dumps(stats),flush=True)
  if a.dry_run:return
+ # Viper publication requires repository-local sources. Import authenticated
+ # external bytes explicitly; hard links avoid redundant multi-GB copies.
+ sources={}
+ for digest,(name,path,_) in unique.items():
+  if not path.resolve().is_relative_to(root.resolve()):
+   target=root/'inputs/family_archive_sources'/digest/path.name;target.parent.mkdir(parents=True,exist_ok=True)
+   if not target.exists():
+    try:os.link(path.resolve(),target)
+    except OSError:shutil.copyfile(path,target)
+   assert file_sha256(target)==digest
+   path=target
+  sources[name]=path
  cloud=ViperCloud(root,GcsRepository(bucket='mantra-mlfg-prod-uscentral1-8e7a',prefix='viper'))
  destination=ViperCloudDestination(owner='pvd232',workspace='rico_rebuild')
  with (out/'upload.log').open('a') as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
-  refs=cloud.resolved_files(destination,{name:path for name,path,_ in unique.values()})
+  refs=cloud.resolved_files(destination,sources)
   for ref in refs.values():cloud.verify_file(ref)
   index=dict(stats=stats,all_cloud_files_verified=True,seconds=time.monotonic()-tick,
    files={name:refs[canonical].model_dump(mode='json') for name,canonical in aliases.items()})
