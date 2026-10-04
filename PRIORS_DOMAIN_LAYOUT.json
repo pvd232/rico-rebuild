@@ -1,0 +1,305 @@
+{
+  "basis_commit": "f85adbc95349ba6289f0b8fad28f1183aac2a0bd",
+  "scope": "Unused prior alternatives and reconstruction modules; byte-preserving file moves.",
+  "retained": {
+    "src/rico/domain/response_programs.py": {
+      "direct_callers": [
+        "src/rico/domain/response_targets.py"
+      ]
+    },
+    "src/rico/domain/gene_panels.py": {
+      "direct_callers": [
+        "src/rico/domain/response_programs.py",
+        "src/rico/domain/response_targets.py",
+        "src/rico/domain/transport_residuals.py",
+        "src/rico/domain/control_programs.py",
+        "src/rico/stages/gene_panels.py",
+        "tests/test_gene_panels.py"
+      ]
+    },
+    "src/rico/domain/joint_response_graph.py": {
+      "direct_callers": [
+        "src/rico/domain/regulatory_response_graph.py",
+        "src/rico/domain/resident_regulatory_graph.py",
+        "src/rico/domain/typed_regulatory_response_graph.py"
+      ]
+    },
+    "src/rico/domain/regulatory_response_graph.py": {
+      "direct_callers": [
+        "src/rico/domain/resident_regulatory_graph.py",
+        "src/rico/domain/typed_regulatory_response_graph.py",
+        "tests/test_resident_regulatory_graph.py"
+      ]
+    },
+    "src/rico/domain/ag_context_route.py": {
+      "direct_callers": [
+        "src/rico/domain/resident_regulatory_graph.py",
+        "src/rico/domain/typed_regulatory_response_graph.py",
+        "tests/test_ag_context_route.py"
+      ]
+    },
+    "src/rico/domain/identifiers.py": {
+      "direct_callers": [
+        "src/rico/stages/identifiers.py",
+        "src/rico/stages/priors/interactions.py",
+        "src/rico/priors/uniprot.py",
+        "src/rico/priors/family64.py",
+        "src/rico/priors/protein_domains.py",
+        "tools/build_process_activity_graph.py",
+        "tools/compile_mechanism_graph.py",
+        "tests/test_protein_domains.py",
+        "tests/test_uniprot_sources.py",
+        "tests/test_identifiers.py"
+      ]
+    },
+    "src/rico/domain/balanced_identity_metric.py": {
+      "direct_callers": [
+        "src/rico/domain/shared_program/model.py"
+      ]
+    },
+    "src/rico/domain/response_targets.py": {
+      "direct_callers": [
+        "src/rico/domain/hopfield/types.py",
+        "src/rico/domain/hopfield/loading.py"
+      ]
+    },
+    "src/rico/domain/control_state.py": {
+      "direct_callers": [
+        "src/rico/domain/response_targets.py",
+        "src/rico/domain/transport_residuals.py",
+        "src/rico/domain/ctrl19_holdout.py"
+      ]
+    },
+    "src/rico/domain/resident_regulatory_graph.py": {
+      "direct_callers": [
+        "src/rico/domain/shared_program/graph.py",
+        "src/rico/domain/shared_program/inputs.py",
+        "tests/test_ag_context_route.py",
+        "tests/test_resident_regulatory_graph.py",
+        "tests/test_shared_program_cleanup.py"
+      ]
+    },
+    "src/rico/domain/typed_regulatory_response_graph.py": {
+      "direct_callers": [
+        "src/rico/domain/resident_regulatory_graph.py",
+        "tests/test_ag_context_route.py",
+        "tests/test_resident_regulatory_graph.py"
+      ]
+    },
+    "src/rico/domain/transport_residuals.py": {
+      "direct_callers": [
+        "src/rico/domain/response_programs.py",
+        "src/rico/domain/response_targets.py"
+      ]
+    },
+    "src/rico/domain/regulatory_gain_control.py": {
+      "direct_callers": [
+        "src/rico/domain/shared_program/optimization.py",
+        "tests/test_regulatory_gain_control.py"
+      ]
+    },
+    "src/rico/domain/ctrl19_holdout.py": {
+      "direct_callers": [
+        "src/rico/domain/response_targets.py",
+        "tools/prepare_modern_family.py",
+        "tests/test_ctrl19_holdout.py"
+      ]
+    },
+    "src/rico/domain/atlas.py": {
+      "direct_callers": [
+        "src/rico/domain/gene_panels.py",
+        "src/rico/domain/response_targets.py",
+        "src/rico/domain/control_state.py",
+        "src/rico/domain/transport_residuals.py",
+        "src/rico/domain/control_programs.py",
+        "src/rico/stages/gene_panels.py",
+        "src/rico/stages/atlas.py",
+        "tests/test_atlas_pipeline.py",
+        "tests/test_gene_panels.py"
+      ]
+    },
+    "src/rico/domain/control_programs.py": {
+      "direct_callers": [
+        "src/rico/domain/response_programs.py",
+        "src/rico/domain/response_targets.py",
+        "src/rico/domain/control_state.py",
+        "src/rico/domain/transport_residuals.py",
+        "src/rico/domain/ctrl19_holdout.py",
+        "tests/_fresh_control_program_import.py",
+        "tests/_unsafe_cuda_worker.py"
+      ]
+    },
+    "src/rico/domain/direct_identity_metric.py": {
+      "direct_callers": [
+        "src/rico/domain/balanced_identity_metric.py"
+      ]
+    },
+    "src/rico/domain/hopfield/__init__.py": {
+      "direct_callers": [
+        "tests/test_cuda_capacity.py"
+      ]
+    },
+    "src/rico/domain/shared_program/__init__.py": {
+      "direct_callers": []
+    },
+    "src/rico/priors/sources.py": {
+      "direct_callers": [
+        "src/rico/plans/identifiers.py",
+        "src/rico/plans/priors/sources.py",
+        "src/rico/plans/priors/joung.py",
+        "tests/test_prior_sources.py"
+      ]
+    },
+    "src/rico/priors/uniprot.py": {
+      "direct_callers": [
+        "src/rico/stages/priors/uniprot.py",
+        "src/rico/priors/family64.py",
+        "src/rico/priors/protein_domains.py",
+        "src/rico/plans/priors/uniprot.py",
+        "tools/prepare_annotation_covariates.py",
+        "tools/prepare_unified_graph.py",
+        "tests/test_protein_domains.py",
+        "tests/test_uniprot_sources.py"
+      ]
+    },
+    "src/rico/priors/modern_annotations.py": {
+      "direct_callers": [
+        "tools/prepare_family64_no_corum.py",
+        "tools/prepare_annotation_covariates.py",
+        "tools/prepare_modern_family.py"
+      ]
+    },
+    "src/rico/priors/family64.py": {
+      "direct_callers": [
+        "tools/prepare_annotation_covariates.py",
+        "tools/prepare_unified_graph.py",
+        "tools/prepare_modern_family.py"
+      ]
+    },
+    "src/rico/priors/interactions.py": {
+      "direct_callers": [
+        "src/rico/stages/priors/interactions.py",
+        "src/rico/plans/priors/interactions.py",
+        "tests/test_interactions.py"
+      ]
+    },
+    "src/rico/priors/supervised_family.py": {
+      "direct_callers": [
+        "tools/prepare_family64_no_corum.py",
+        "tools/prepare_annotation_covariates.py",
+        "tools/prepare_modern_family.py"
+      ]
+    },
+    "src/rico/priors/protein_domains.py": {
+      "direct_callers": [
+        "src/rico/stages/priors/protein_domains.py",
+        "tests/test_protein_domains.py"
+      ]
+    }
+  },
+  "retention_notes": {
+    "src/rico/priors/family64.py": "Prior loader and historical annotation builder are still imported by current preparation and covariate tools. This module is not the selected main Family64 fitter.",
+    "src/rico/priors/modern_annotations.py": "Complete frozen HGNC/GO/UniProt annotation memberships used by the current input preparation.",
+    "src/rico/priors/supervised_family.py": "Current FIT-only supervised Family64 ridge projection.",
+    "src/rico/priors/sources.py": "Pinned prior catalog and canonical identifier acquisition.",
+    "src/rico/priors/uniprot.py": "Frozen UniProt annotation source reader.",
+    "src/rico/priors/interactions.py": "Retained interaction source construction and Viper plans.",
+    "src/rico/priors/protein_domains.py": "Retained protein-domain source construction and Viper plans.",
+    "src/rico/domain/hopfield/": "Retained numerical model package and target-loading contracts.",
+    "src/rico/domain/shared_program/": "Current MIL numerical model.",
+    "src/rico/domain/ctrl19_holdout.py": "Control predictor used by modern-family preparation.",
+    "src/rico/domain/response_targets.py": "Target metadata and loaders imported by the Hopfield package; its control/response dependencies remain active.",
+    "src/rico/domain/archive/": "Existing archive remains in place.",
+    "src/rico/domain/__init__.py": "Package initializer remains in place."
+  },
+  "moves": {
+    "src/rico/commands/family64.py": "src/rico/commands/archive/family64.py",
+    "src/rico/commands/grn.py": "src/rico/commands/archive/grn.py",
+    "src/rico/domain/cluster64.py": "src/rico/domain/archive/cluster64.py",
+    "src/rico/domain/response_coordinates.py": "src/rico/domain/archive/response_coordinates.py",
+    "src/rico/plans/priors/family64.py": "src/rico/plans/priors/archive/family64.py",
+    "src/rico/plans/priors/grn.py": "src/rico/plans/priors/archive/grn.py",
+    "src/rico/plans/priors/multiplex_diffusion.py": "src/rico/plans/priors/archive/multiplex_diffusion.py",
+    "src/rico/priors/family64_mlp.py": "src/rico/priors/archive/family64_mlp.py",
+    "src/rico/priors/graph_diffusion.py": "src/rico/priors/archive/graph_diffusion.py",
+    "src/rico/priors/grn.py": "src/rico/priors/archive/grn.py",
+    "src/rico/stages/priors/family64.py": "src/rico/stages/priors/archive/family64.py",
+    "src/rico/stages/priors/graph_diffusion.py": "src/rico/stages/priors/archive/graph_diffusion.py",
+    "src/rico/stages/priors/grn.py": "src/rico/stages/priors/archive/grn.py",
+    "tests/test_family64.py": "tests/archive/test_family64.py",
+    "tests/test_family64_mlp.py": "tests/archive/test_family64_mlp.py",
+    "tests/test_gpu_vectorization.py": "tests/archive/test_gpu_vectorization.py",
+    "tests/test_grn.py": "tests/archive/test_grn.py",
+    "tests/test_grn_command.py": "tests/archive/test_grn_command.py",
+    "tests/test_refit_scope.py": "tests/archive/test_refit_scope.py",
+    ".github/workflows/gene-aware-fit-only-encoder.yml": ".github/workflows/archive/gene-aware-fit-only-encoder.yml",
+    ".github/workflows/retrieval-trained-ppi-state.yml": ".github/workflows/archive/retrieval-trained-ppi-state.yml",
+    ".github/workflows/control-driven-response64-seed.yml": ".github/workflows/archive/control-driven-response64-seed.yml",
+    ".github/workflows/final-retuned-compact-downstream-tune-freeze.yml": ".github/workflows/archive/final-retuned-compact-downstream-tune-freeze.yml",
+    ".github/workflows/control-state-stopping-tune-shortlist.yml": ".github/workflows/archive/control-state-stopping-tune-shortlist.yml",
+    ".github/workflows/asymmetric-rf-f-battering-ram.yml": ".github/workflows/archive/asymmetric-rf-f-battering-ram.yml",
+    ".github/workflows/family64-prior-loo.yml": ".github/workflows/archive/family64-prior-loo.yml",
+    ".github/workflows/direct-control-response64-fixed-ppi.yml": ".github/workflows/archive/direct-control-response64-fixed-ppi.yml",
+    ".github/workflows/query-fusion-simplification.yml": ".github/workflows/archive/query-fusion-simplification.yml",
+    ".github/workflows/corrected-tune-correction-stack.yml": ".github/workflows/archive/corrected-tune-correction-stack.yml",
+    ".github/workflows/control-state-stopping-tune-refinement.yml": ".github/workflows/archive/control-state-stopping-tune-refinement.yml",
+    ".github/workflows/decoupled-fit-only-retrieval-geometry.yml": ".github/workflows/archive/decoupled-fit-only-retrieval-geometry.yml",
+    ".github/workflows/direct-response64-gnn-simplification.yml": ".github/workflows/archive/direct-response64-gnn-simplification.yml",
+    ".github/workflows/final-compact-downstream-tune-freeze.yml": ".github/workflows/archive/final-compact-downstream-tune-freeze.yml",
+    ".github/workflows/strict-fit-only-1500-recovery.yml": ".github/workflows/archive/strict-fit-only-1500-recovery.yml",
+    ".github/workflows/direct-fit-only-prior-recovery.yml": ".github/workflows/archive/direct-fit-only-prior-recovery.yml",
+    ".github/workflows/focused-0579-basin-search.yml": ".github/workflows/archive/focused-0579-basin-search.yml",
+    ".github/workflows/direct-control-response64-teacher-fit.yml": ".github/workflows/archive/direct-control-response64-teacher-fit.yml",
+    ".github/workflows/asymmetric-head-diagnostics.yml": ".github/workflows/archive/asymmetric-head-diagnostics.yml",
+    ".github/workflows/clean-rf-f-lever-sweep.yml": ".github/workflows/archive/clean-rf-f-lever-sweep.yml",
+    ".github/workflows/zero-init-ppi-gnn-ablation.yml": ".github/workflows/archive/zero-init-ppi-gnn-ablation.yml",
+    ".github/workflows/final-minimal-rico-stack-freeze.yml": ".github/workflows/archive/final-minimal-rico-stack-freeze.yml",
+    ".github/workflows/family64-curated-source-loo.yml": ".github/workflows/archive/family64-curated-source-loo.yml",
+    ".github/workflows/exact-historical-ppi-fit-only-recovery.yml": ".github/workflows/archive/exact-historical-ppi-fit-only-recovery.yml",
+    ".github/workflows/fullstack-controlstate-ablation.yml": ".github/workflows/archive/fullstack-controlstate-ablation.yml",
+    ".github/workflows/ablate-strict-downstream-only-1500.yml": ".github/workflows/archive/ablate-strict-downstream-only-1500.yml",
+    ".github/workflows/final-control-representation-decision.yml": ".github/workflows/archive/final-control-representation-decision.yml",
+    ".github/workflows/isolate-cluster64-strict-rules-1500.yml": ".github/workflows/archive/isolate-cluster64-strict-rules-1500.yml",
+    ".github/workflows/family64-paper-ablations.yml": ".github/workflows/archive/family64-paper-ablations.yml",
+    ".github/workflows/query-composer-width-ablation.yml": ".github/workflows/archive/query-composer-width-ablation.yml",
+    ".github/workflows/second-pass-057995-refinement.yml": ".github/workflows/archive/second-pass-057995-refinement.yml",
+    ".github/workflows/extend-strict-rank1400-training.yml": ".github/workflows/archive/extend-strict-rank1400-training.yml",
+    ".github/workflows/crossfit-control-response64-ppi.yml": ".github/workflows/archive/crossfit-control-response64-ppi.yml",
+    ".github/workflows/asymmetric-key-query-heads.yml": ".github/workflows/archive/asymmetric-key-query-heads.yml",
+    ".github/workflows/massive-fit-only-recovery.yml": ".github/workflows/archive/massive-fit-only-recovery.yml",
+    ".github/workflows/strict-fit-only-1500-fullstack.yml": ".github/workflows/archive/strict-fit-only-1500-fullstack.yml",
+    ".github/workflows/graph-regressor-fit-only-recovery.yml": ".github/workflows/archive/graph-regressor-fit-only-recovery.yml",
+    ".github/workflows/boundary-expand-058059.yml": ".github/workflows/archive/boundary-expand-058059.yml",
+    ".github/workflows/remove-family64-from-encoder.yml": ".github/workflows/archive/remove-family64-from-encoder.yml",
+    ".github/workflows/hopfield-control-state-direct-domain.yml": ".github/workflows/archive/hopfield-control-state-direct-domain.yml",
+    ".github/workflows/fit-loo-learned-inference-recovery.yml": ".github/workflows/archive/fit-loo-learned-inference-recovery.yml",
+    ".github/workflows/focused-rf-key-f-query.yml": ".github/workflows/archive/focused-rf-key-f-query.yml",
+    ".github/workflows/sparse-bio-candidate-oracle.yml": ".github/workflows/archive/sparse-bio-candidate-oracle.yml",
+    ".github/workflows/tune-matched-delta-frozen-recovery.yml": ".github/workflows/archive/tune-matched-delta-frozen-recovery.yml",
+    ".github/workflows/response-asymmetric-shared-refinement.yml": ".github/workflows/archive/response-asymmetric-shared-refinement.yml",
+    ".github/workflows/l4-full-residency-opt.yml": ".github/workflows/archive/l4-full-residency-opt.yml",
+    ".github/workflows/asymmetric-retrieval-tranche.yml": ".github/workflows/archive/asymmetric-retrieval-tranche.yml",
+    ".github/workflows/resume-fullstack-controlstate-ablation.yml": ".github/workflows/archive/resume-fullstack-controlstate-ablation.yml",
+    ".github/workflows/cross-historical-ppi-hybrid-search.yml": ".github/workflows/archive/cross-historical-ppi-hybrid-search.yml",
+    ".github/workflows/compact-hopfield-only-tune-freeze.yml": ".github/workflows/archive/compact-hopfield-only-tune-freeze.yml",
+    ".github/workflows/oof-control-ppi-response-width.yml": ".github/workflows/archive/oof-control-ppi-response-width.yml",
+    ".github/workflows/family64-compact-retune.yml": ".github/workflows/archive/family64-compact-retune.yml",
+    ".github/workflows/final-residual-mode-selection.yml": ".github/workflows/archive/final-residual-mode-selection.yml",
+    ".github/workflows/deployment-faithful-tune-audit.yml": ".github/workflows/archive/deployment-faithful-tune-audit.yml",
+    ".github/workflows/remove-control64-from-encoder.yml": ".github/workflows/archive/remove-control64-from-encoder.yml",
+    ".github/workflows/strict-fit-only-1500-rank1400.yml": ".github/workflows/archive/strict-fit-only-1500-rank1400.yml",
+    ".github/workflows/correct-0580-controlstate-parity.yml": ".github/workflows/archive/correct-0580-controlstate-parity.yml",
+    ".github/workflows/predicted-control-matched-response64.yml": ".github/workflows/archive/predicted-control-matched-response64.yml",
+    ".github/workflows/simplification-ratchet-ppi-gnn.yml": ".github/workflows/archive/simplification-ratchet-ppi-gnn.yml",
+    ".github/workflows/asymmetric-fusion-geometry-diagnostics.yml": ".github/workflows/archive/asymmetric-fusion-geometry-diagnostics.yml",
+    ".github/workflows/direct-control-response64.yml": ".github/workflows/archive/direct-control-response64.yml",
+    ".github/workflows/reproduce-0577363-historical-ppi-hold.yml": ".github/workflows/archive/reproduce-0577363-historical-ppi-hold.yml",
+    ".github/workflows/family64-compact-combinations.yml": ".github/workflows/archive/family64-compact-combinations.yml",
+    ".github/workflows/key-query-descriptor-composition.yml": ".github/workflows/archive/key-query-descriptor-composition.yml",
+    ".github/workflows/legal-tune-selected-strict-fit-recovery.yml": ".github/workflows/archive/legal-tune-selected-strict-fit-recovery.yml",
+    ".github/workflows/end-to-end-control-ppi-gnn.yml": ".github/workflows/archive/end-to-end-control-ppi-gnn.yml",
+    ".github/workflows/family64-cumulative-pruning.yml": ".github/workflows/archive/family64-cumulative-pruning.yml",
+    ".github/workflows/inductive-fit-only-response-factor.yml": ".github/workflows/archive/inductive-fit-only-response-factor.yml",
+    ".github/workflows/unified-knn-ppi-response-gnn.yml": ".github/workflows/archive/unified-knn-ppi-response-gnn.yml"
+  }
+}

@@ -89,3 +89,10 @@ archived tests; GitHub Actions reads active workflows from its top-level directo
 Top-level stage ownership is recorded in `STAGE_LAYOUT.json`: atlas, response-panel,
 identifier, and current MIL stages remain active. Historical control/response
 reconstruction and Core83/Response40 Hopfield stages are in `stages/archive/`.
+
+Prior and domain ownership is recorded in `PRIORS_DOMAIN_LAYOUT.json`, including
+the retained modules' direct callers. The unused Family64 MLP, graph-diffusion
+and curated-GRN builders, cluster64 descriptor, and response-coordinate fitter
+live in adjacent archives with their historical execution chains. Modern
+annotation fitting, the control predictor, shared source readers, and the
+Hopfield target-loading dependencies retain their existing paths.
