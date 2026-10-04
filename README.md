@@ -11,16 +11,21 @@ Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
 
 ---
 
-## Frozen asymmetric Hopfield — September 27 split presets
+## Frozen asymmetric Hopfield — MIL Family64, October 4
 
-Expanded split: **HOLD Pearson Δ 0.5959141546 canonical / 0.5952368711 three-seed mean**.
-Original split: **0.5697837421 canonical / 0.5699130201 three-seed mean**.
+Expanded split: **TUNE Pearson delta 0.6388242347 / HOLD 0.5969482481**.
+Seed 123457; modern annotation-only MIL Family64; training temperature 0.075.
+TUNE selects the checkpoint; HOLD ranked hyperparameters during development.
+
+Native Viper benchmark: **verified**, with exact checkpoint and prediction
+artifact parity. The candidate artifact graph is published to Viper Cloud.
 
 [Release and reproduction details](FROZEN_MODEL.md) ·
 [Active model pointer](models/asymmetric_hopfield.json) ·
-[Verification receipt](provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json).
+[Publication receipt](reports/hopfield_mil_family64_benchmark/publication.json).
 
-Historical releases: [September 25 Hopfield](archive/FROZEN_MODEL_20260925.md);
+Historical releases: [September 27 Hopfield split presets](archive/FROZEN_MODEL_20260927.md);
+[September 25 Hopfield](archive/FROZEN_MODEL_20260925.md);
 [September 29 Direct-MIL](archive/FROZEN_DIRECT_MIL.md).
 
 # RICO

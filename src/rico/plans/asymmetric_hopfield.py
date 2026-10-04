@@ -1,4 +1,4 @@
-"""Native component graph for the September 27 asymmetric Hopfield release."""
+"""Native Viper component graph for asymmetric Hopfield benchmarks."""
 
 from viper.authoring import stage, experiment, variant, replicate, input
 from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output

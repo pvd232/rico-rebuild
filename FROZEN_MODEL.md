@@ -1,38 +1,35 @@
-# Frozen asymmetric Hopfield split presets
+# Asymmetric Hopfield with MIL Family64
 
-The selected release is the September 27 `training_warmer` configuration,
-with canonical seed 123457 and replications 123458 and 123459.
+The adopted expanded-preset benchmark uses modern MIL Family64 at scale 1.0,
+ridge penalty 100,000, training temperature 0.075, learning rate 0.0002,
+and seed 123457. Family64 contains 64 FIT-supervised coordinates from 6,757
+HGNC-group, GO, and UniProt-keyword annotations. The control predictor and its
+shifts retain their existing frozen construction.
 
-| Preset | FIT / TUNE / HOLD | Canonical HOLD Pearson Δ | Three-seed mean |
-|---|---|---:|---:|
-| Expanded | 1,703 / 82 / 272 | 0.5959141545978965 | 0.5952368711491661 |
-| Original | 1,427 / 357 / 273 | 0.5697837420832559 | 0.5699130200510790 |
+| FIT / TUNE / HOLD | TUNE Pearson delta | HOLD Pearson delta |
+|---|---:|---:|
+| 1,703 / 82 / 272 | 0.6388242346972626 | 0.5969482481479693 |
+
+TUNE selected epoch 40, top-k 1600, fixed_055. HOLD ranked the hyperparameters
+during development. The user adopted this single-seed result on October 4, 2026.
+
+Native Viper training reproduced the adopted checkpoint byte-for-byte.
+Independent Viper benchmark confirmation passed. The complete candidate run
+artifact graph is published to Viper Cloud; the independent comparison receipt
+is retained in this repository.
 
 [Active pointer](models/asymmetric_hopfield.json) ·
-[Frozen configuration](configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json) ·
-[Replay verification](provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json) ·
-[Viper Cloud publication](provenance/response_objective/paired_finishing_pass/warmer_softmax/freeze_cloud.ref.json).
+[Frozen configuration](configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
+[Publication receipt](reports/hopfield_mil_family64_benchmark/publication.json) ·
+[Benchmark verification](reports/hopfield_mil_family64_benchmark/benchmark.result.yaml).
 
-Each preset has its own FIT-derived inputs, weights, and validation-selected
-checkpoint and retrieval settings. The configuration records all checkpoint,
-prediction, data, and key-transform hashes and their model snapshot.
+Reproduce and publish:
 
-The pinned receipt and reproduction code revision is
-`13bd59cdade0978dff9105ce6a91c83d14e69e45`.
-Training source: `168dc686e8e2109724dd968103b5193e97b5e1d4`.
-Replay source: `94395ee360c3084d6e8d441ad35b70d6222602a3`.
-Reproduction uses the pinned source and the corresponding preset's artifacts.
+    python -m rico.commands.publish_hopfield_benchmark --input-dir inputs/hopfield/expanded --experiment-id hopfield_mil_family64_benchmark_20261004 --publish-cloud
 
-Verification records six checkpoint hash checks and exact replay of twelve
-prediction matrices. This release uses Viper Cloud publication and checkpoint
-replay; native Viper stage execution is recorded as false. The GitHub artifact
-mirror exceeded its storage quota; training, replay, and Viper publication
-succeeded.
+The default command uses the MIL family export and temperature 0.075. Local
+Viper storage retains intermediate execution artifacts; cloud publication occurs
+after independent verification and exact adopted-score/checkpoint checks.
 
-The user adopted the configuration after inspecting validation and HOLD results.
-Within each fit, validation selected the checkpoint. HOLD is a development
-benchmark. The reported means summarize three separately evaluated seeds.
-
-The [September 25 release](archive/FROZEN_MODEL_20260925.md) and its
-[historical pointer](models/archive/asymmetric_hopfield_20260925.json) remain
-available with their original artifacts.
+The [September 27 release](archive/FROZEN_MODEL_20260927.md) preserves the
+historical expanded and original presets. The current release covers expanded.

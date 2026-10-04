@@ -103,3 +103,11 @@ These are single-seed development results with HOLD-ranked hyperparameters.
 The selected checkpoint's exact file-byte hash was verified.
 The corrected refinement completed in approximately 41 seconds.
 The full receipt is [results.json](../reports/hopfield_mil_family64_joint_refine/results.json).
+
+## Adopted Viper benchmark
+
+The temperature-0.075, ridge-100000 winner was adopted and reproduced through
+native Viper stages. Independent benchmark confirmation verified checkpoint
+and prediction artifact parity. The candidate graph was promoted to Viper Cloud.
+See [publication.json](../reports/hopfield_mil_family64_benchmark/publication.json)
+and [FROZEN_MODEL.md](../FROZEN_MODEL.md).

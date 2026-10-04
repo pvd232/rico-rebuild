@@ -1,0 +1,43 @@
+{
+  "schema": "rico.model-pointer.v1",
+  "model_id": "asymmetric_hopfield_split_presets_training_warmer_20260927",
+  "status": "FROZEN_USER_ADOPTED",
+  "configuration": "configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json",
+  "source_commit": "13bd59cdade0978dff9105ce6a91c83d14e69e45",
+  "training_source_commit": "168dc686e8e2109724dd968103b5193e97b5e1d4",
+  "canonical_seed": 123457,
+  "presets": {
+    "expanded": {
+      "counts": [
+        1703,
+        82,
+        272
+      ],
+      "canonical_HOLD_PD": 0.5959141545978965,
+      "three_seed_mean_HOLD_PD": 0.5952368711491661
+    },
+    "original": {
+      "counts": [
+        1427,
+        357,
+        273
+      ],
+      "canonical_HOLD_PD": 0.5697837420832559,
+      "three_seed_mean_HOLD_PD": 0.569913020051079
+    }
+  },
+  "release_verification": "provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json",
+  "cloud_publication": "provenance/response_objective/paired_finishing_pass/warmer_softmax/freeze_cloud.ref.json",
+  "model_snapshot": {
+    "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+    "kind": "gcs",
+    "owner": "pvd232",
+    "prefix": "viper",
+    "revision": "40091d20314be7cbaaadb1c76be7877060b780af7d19d1c988ec81ef3af43ea7",
+    "workspace": "rico_rebuild"
+  },
+  "verification_scope": "Cloud checkpoint hash validation and exact saved-prediction replay",
+  "native_viper_stage_execution": false,
+  "selection": "Explicit user adoption of training_warmer on both splits after seeing validation and test results; not the automatic validation winner. Checkpoints within each seed remain those selected by validation in the registered panel.",
+  "historical_pointer": "models/archive/asymmetric_hopfield_20260925.json"
+}

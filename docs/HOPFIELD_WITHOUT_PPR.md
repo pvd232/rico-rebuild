@@ -28,7 +28,8 @@ this intervention removes the diffusion source from the query Family64 producer.
 - The stage requires exactly three registered sources; extra sources fail.
 - The training plan requires an explicit Family64 producer. Frozen Family64
   reuse requires an explicit historical replay flag.
-- The publication command supplies the three-source builder by default.
+- The publication command supplies this builder with --family-mode three-source.
+  The adopted benchmark defaults to the modern MIL Family64 transfer.
 - Canonical HGNC identity joins reject duplicated or overlapping query rows.
 - Only FIT response coefficients enter SVD and ridge fitting.
 - Every downstream family consumer receives the newly fitted matrices.
@@ -41,7 +42,7 @@ comparison appears in reports/hopfield_without_ppr/builder_review.json.
 
 ## Execution
 
-python -m rico.commands.publish_hopfield_benchmark --input-dir inputs/hopfield/expanded --family-prior-dir inputs/hopfield/family_priors --experiment-id hopfield_without_ppr_20261004_s123457 --candidate-only
+python -m rico.commands.publish_hopfield_benchmark --input-dir inputs/hopfield/expanded --family-mode three-source --family-prior-dir inputs/hopfield/family_priors --experiment-id hopfield_without_ppr_20261004_s123457 --candidate-only
 
 TUNE selects the checkpoint and readout. HOLD is reported afterward through the
 registered Viper evaluation stage. Original frozen receipts remain historical

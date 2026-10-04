@@ -75,7 +75,7 @@ artifact; subsequent teacher and predictor updates belong to the same stage.
 flowchart TD
     D["Authenticated split preset"] --> F["FIT response bank"]
     D --> Q["Query identities and validation truth"]
-    A["Gene-family, PPI spectral, CORUM"] --> R["FIT Family64 ridge"]
+    A["Modern MIL Family64 artifact"] --> R["Canonical Family64 alignment"]
     F --> R
     Q --> R
     R --> M
@@ -96,7 +96,8 @@ flowchart TD
 | Stage | Artifact |
 |---|---|
 | `hopfield_inputs` | Authenticated FIT response bank, query features/shifts, and separately stored TUNE truth |
-| `fit_hopfield_family` | FIT-only three-source ridge, source/output scaling, 2,057 × 64 Family64, fitted transform, and source file hashes |
+| `export_mil_family64` | Authenticated modern MIL Family64, canonical IDs, FIT membership and file-byte hashes |
+| `replace_family64` | Canonically aligned FIT/TUNE/HOLD Family64 at scale 1.0; controls and response values preserved |
 | `donor_key_geometry` | FIT-only decoded-gene metric, SVD64 projection, centering/scaling, and donor keys |
 | `response_teacher` | FIT decoded-response Pearson neighborhoods; entropy-matched temperature multiplied by 1.4 |
 | `loss_calibration` | Fixed KL and matched-gene MSE weights from canonical-seed FIT gradient norms |
@@ -107,7 +108,7 @@ flowchart TD
 
 Queries use [zero64, zero64, Family64]; donors use [zero64, response-key64,
 zero64]. The shared encoder is trained jointly through both views.
-Training temperature is 0.065. The 180-update schedule and TUNE policy search
+The adopted benchmark training temperature is 0.075. The 180-update schedule and TUNE policy search
 match the selected September 27 implementation. Numerical components are under
 `domain/hopfield/selected/`; they have no experiment-runner or Viper dependency.
 
@@ -159,12 +160,16 @@ python -m rico.commands.publish_hopfield_benchmark \
   --experiment-id hopfield_components
 ```
 
-Family fitting reads `inputs/hopfield/family_priors` (override with
-`--family-prior-dir`) and the pinned three-source contract in
-`configs/hopfield_family_sources.json`.
+The default Hopfield benchmark exports the validated modern MIL Family64 from
+inputs/mil_current/dependency.pt, joins canonical gene identities, and uses
+temperature 0.075. Its 6,757 source annotations are HGNC groups, GO terms and
+UniProt keywords. The three-source Hopfield ablation is available explicitly
+with --family-mode three-source.
 
 The Hopfield input directory contains the authenticated preset's `data.pt`
 and aligned `hold_truth.npz` with `perts` and `historical` arrays.
+The Hopfield --publish-cloud option promotes the complete candidate graph after
+independent verification and exact adopted-checkpoint/score checks.
 The two commands support `--candidate-only`; the default also requests independent
 Viper benchmark confirmation.
 
