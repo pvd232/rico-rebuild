@@ -1,8 +1,9 @@
 """Declared configuration for the adopted Hopfield recipe."""
 
 from typing import Literal
+
 from pydantic import Field
-from viper.config import BuildConfig, TrainConfig, EvalConfig
+from viper.config import BuildConfig, EvalConfig, TrainConfig
 
 
 class HopfieldTrainConfig(TrainConfig):

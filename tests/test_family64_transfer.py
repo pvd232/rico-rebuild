@@ -1,17 +1,20 @@
+from pathlib import Path
+
 import pytest
 import torch
+
 from rico.identifiers import GeneCatalog, GeneIdentity
-from rico.priors.family64_alignment import align_family64
+from rico.priors.family64_alignment import FamilyCoordinates, align_family64
 
 
-def fixture():
+def fixture() -> tuple[GeneCatalog, FamilyCoordinates, dict[str, list[str]]]:
     catalog = GeneCatalog(
         genes=tuple(
             GeneIdentity(hgnc_id=f"HGNC:{i}", symbol=f"G{i}", biotype="protein_coding")
             for i in range(1, 4)
         )
     )
-    family = dict(
+    family: FamilyCoordinates = dict(
         hgnc_ids=["HGNC:3", "HGNC:1", "HGNC:2"],
         family=torch.arange(192, dtype=torch.float32).reshape(3, 64),
         fit_hgnc_ids=["HGNC:1"],
@@ -56,8 +59,10 @@ def test_split_names_are_supplied_separately():
     assert torch.equal(actual["training"], family["family"][[1]])
 
 
-def test_assembly_preserves_control_and_response_values(tmp_path):
-    from types import SimpleNamespace
+def test_assembly_preserves_control_and_response_values(tmp_path: Path) -> None:
+    from viper.config import BuildConfig
+    from viper.stages import StageContext
+
     from rico.stages.hopfield.inputs import assemble_inputs
 
     responses = {"coefficient_fit": torch.ones(1, 64), "shift_fit": torch.randn(1, 3)}
@@ -82,7 +87,16 @@ def test_assembly_preserves_control_and_response_values(tmp_path):
         inputs[name] = tmp_path / (name + ".pt")
         torch.save(value, inputs[name])
     outputs = {k: tmp_path / ("out_" + k + ".pt") for k in ("fit_data", "queries")}
-    context = SimpleNamespace(inputs=inputs, outputs=outputs)
+    context = StageContext(
+        run_id="test-run",
+        attempt_id=1,
+        stage_id="assemble",
+        config=BuildConfig(),
+        inputs=inputs,
+        outputs=outputs,
+        metrics={},
+        numpy_generators={},
+    )
     assemble_inputs(context)
     built = torch.load(outputs["fit_data"], weights_only=True)
     actual_queries = torch.load(outputs["queries"], weights_only=True)

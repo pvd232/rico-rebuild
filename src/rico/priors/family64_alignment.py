@@ -1,10 +1,27 @@
 """Canonical, split-safe alignment of fitted Family64 coordinates."""
 
+from collections.abc import Mapping, Sequence
+from typing import TypedDict
+
 import torch
+
 from rico.identifiers import GeneCatalog
 
 
-def align_family64(payload, split_symbols, catalog: GeneCatalog, *, supervised_partition, scale=1.0):
+class FamilyCoordinates(TypedDict):
+    family: torch.Tensor
+    hgnc_ids: list[str]
+    fit_hgnc_ids: list[str]
+
+
+def align_family64(
+    payload: FamilyCoordinates,
+    split_symbols: Mapping[str, Sequence[str]],
+    catalog: GeneCatalog,
+    *,
+    supervised_partition: str,
+    scale: float = 1.0,
+) -> tuple[dict[str, torch.Tensor], dict[str, list[str]]]:
     if not 0 < scale < float("inf"):
         raise ValueError("Family scale must be positive and finite")
     if supervised_partition not in split_symbols:
@@ -32,8 +49,12 @@ def align_family64(payload, split_symbols, catalog: GeneCatalog, *, supervised_p
     if len(flattened) != len(set(flattened)):
         raise ValueError("Repeated or overlapping query identities")
     fit_ids = payload["fit_hgnc_ids"]
-    if len(fit_ids) != len(set(fit_ids)) or set(canonical[supervised_partition]) != set(fit_ids):
-        raise ValueError("Supervised Family64 FIT membership differs from the declared supervised partition")
+    if len(fit_ids) != len(set(fit_ids)) or set(canonical[supervised_partition]) != set(
+        fit_ids
+    ):
+        raise ValueError(
+            "Supervised Family64 FIT membership differs from the declared supervised partition"
+        )
     aligned = {
         s: values[[lookup[h] for h in rows]].clone() * scale
         for s, rows in canonical.items()

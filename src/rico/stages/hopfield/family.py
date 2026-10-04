@@ -1,13 +1,15 @@
 """Apply a declared split to canonical Family64 coordinates."""
 
 import json
+
 import torch
 from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
+
+from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
 from rico.identifiers import load_gene_catalog
 from rico.priors.family64_alignment import align_family64
-from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
 
 
 class FamilySelectionConfig(BuildConfig):

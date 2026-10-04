@@ -1,4 +1,5 @@
 import pytest
+
 from rico.plans.asymmetric_hopfield import declare_hopfield_training, hopfield_inputs
 
 

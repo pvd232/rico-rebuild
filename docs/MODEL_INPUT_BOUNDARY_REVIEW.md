@@ -43,3 +43,22 @@ inputs. Recursive exact comparisons passed for every tensor and value in the
 response bank, query inputs and validation truth against the published Viper run.
 See [verification receipt](../reports/model_input_boundaries/verification.json).
 Training was not repeated; the numerical model implementation is unchanged.
+
+## Full static analysis
+
+Ruff 0.13.3 and Pyrefly 1.3.2 were run across the repository. Pyrefly used
+the L4 Python environment and the installed pinned Viper source. Its settings
+came from the existing `tool.pyright` section; no new suppressions were added.
+
+The changed production modules pass both tools. All changed active files pass
+Pyrefly. The diagnostic sweep runner retains its existing Ruff C901 complexity
+finding. The seven regression tests passed again after adding concrete Viper,
+Family64 and stage-context types and correcting heterogeneous result typing.
+
+The full active source tree retains **989 Ruff findings** and **619 Pyrefly
+errors**. Main at `d17ed866` had **667 active-source Pyrefly errors**. Comparing
+path, error kind and description found **zero new active-source type errors**.
+Archived experiments and historical tools contribute additional findings.
+
+See [machine-readable results](../reports/model_input_boundaries/static_checks.json).
+The optional test dependencies now include Pyrefly.

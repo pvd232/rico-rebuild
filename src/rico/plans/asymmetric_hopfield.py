@@ -1,42 +1,60 @@
 """Native Viper component graph for asymmetric Hopfield benchmarks."""
 
-from viper.authoring import stage, experiment, variant, replicate, input
-from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output
-from viper.metrics import measure, max, FloatComparator, MetricDependency
-from viper.benchmark import benchmark
-from rico.plans.shared_program import artifact as shared_artifact
+from collections.abc import Mapping
+from typing import Literal
+
+from viper.authoring import (
+    ExperimentDraft,
+    ExternalInputDraft,
+    StageDraft,
+    StageInputDraft,
+    experiment,
+    input,
+    replicate,
+    stage,
+    variant,
+)
+from viper.benchmark import BenchmarkDraft, RunArtifactDraft, benchmark
+from viper.metrics import FloatComparator, MetricDependency, max, measure
+from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
+
 from rico.artifact_loaders.resume_state import load as load_resume
-from rico.stages.hopfield.config import (
-    HopfieldTrainConfig,
-    HopfieldEvalConfig,
-    HopfieldCalibrationConfig,
-)
-from rico.stages.hopfield.preparation import (
-    donor_key_geometry,
-    response_teacher,
-    loss_calibration,
-)
-from rico.stages.hopfield.training import train_encoder
-from rico.stages.hopfield.inference import (
-    donor_memory,
-    encode_queries,
-    evaluate_hopfield,
-)
 from rico.metrics.hopfield_objective import (
     hopfield_objective,
     hopfield_selection_pearson,
 )
 from rico.metrics.pearson_delta import pearson_delta
-from rico.stages.hopfield.family import select_family64, FamilySelectionConfig
+from rico.plans.shared_program import artifact as shared_artifact
+from rico.stages.hopfield.config import (
+    HopfieldCalibrationConfig,
+    HopfieldEvalConfig,
+    HopfieldTrainConfig,
+)
+from rico.stages.hopfield.family import FamilySelectionConfig, select_family64
+from rico.stages.hopfield.inference import (
+    donor_memory,
+    encode_queries,
+    evaluate_hopfield,
+)
 from rico.stages.hopfield.inputs import assemble_inputs
+from rico.stages.hopfield.preparation import (
+    donor_key_geometry,
+    loss_calibration,
+    response_teacher,
+)
+from rico.stages.hopfield.training import train_encoder
 
 
-def artifact(path, role="validation"):
+def artifact(
+    path: str, role: Literal["training", "validation", "benchmark"] = "validation"
+) -> OutputDraft:
     # The imported historical bundle contains TUNE truth; keep conservative lineage roles.
     return shared_artifact(path, role)
 
 
-def hopfield_inputs(directory="inputs/hopfield/modern_family64"):
+def hopfield_inputs(
+    directory: str = "inputs/hopfield/modern_family64",
+) -> dict[str, ExternalInputDraft]:
     """Declare current data, annotation coordinates, and split independently."""
     files = {
         "responses": "responses.pt",
@@ -53,7 +71,12 @@ def hopfield_inputs(directory="inputs/hopfield/modern_family64"):
     }
 
 
-def declare_hopfield_training(inputs, *, config=None, family_scale=1.0):
+def declare_hopfield_training(
+    inputs: Mapping[str, StageInputDraft],
+    *,
+    config: HopfieldTrainConfig | None = None,
+    family_scale: float = 1.0,
+) -> tuple[tuple[StageDraft, ...], StageDraft, StageDraft, StageDraft]:
     config = config or HopfieldTrainConfig(training_temperature=0.075)
     required = {"responses", "queries", "validation", "family", "split", "catalog"}
     if set(inputs) != required:
@@ -176,14 +199,14 @@ def declare_hopfield_training(inputs, *, config=None, family_scale=1.0):
 
 
 def declare_hopfield(
-    experiment_id,
-    inputs,
-    test,
-    truth,
+    experiment_id: str,
+    inputs: Mapping[str, StageInputDraft],
+    test: RunArtifactDraft,
+    truth: RunArtifactDraft,
     *,
-    preset="expanded",
-    config=None,
-):
+    preset: str = "expanded",
+    config: HopfieldTrainConfig | None = None,
+) -> tuple[ExperimentDraft, BenchmarkDraft]:
     config = config or HopfieldTrainConfig(training_temperature=0.075)
     stages, training, memory, encoded = declare_hopfield_training(inputs, config=config)
     metric = measure(

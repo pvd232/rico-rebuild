@@ -1,14 +1,17 @@
 """Assemble the declared Hopfield response bank and query inputs."""
 
+from typing import Any
+
 import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
+
 from rico.domain.shared_program.serialization import save_tensor_file
 
 
 @build(config=BuildConfig)
 def assemble_inputs(context: StageContext[BuildConfig]) -> None:
-    def load(name):
+    def load(name: str) -> dict[str, Any]:
         return torch.load(context.inputs[name], map_location="cpu", weights_only=True)
 
     responses, queries, family = load("responses"), load("queries"), load("family")

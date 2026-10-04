@@ -9,19 +9,21 @@ import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+
 import torch
-from rico.identifiers import load_gene_catalog
-from rico.hashing import sha256_bytes
-from rico.serialization import canonical_model_json_bytes
-from rico.domain.shared_program.inputs import read_manifest, load_tensor_input
+
+from rico.domain.shared_program.inputs import load_tensor_input, read_manifest
 from rico.domain.shared_program.serialization import (
     file_sha256,
-    tensor_sha256,
     save_tensor_file,
+    tensor_sha256,
 )
+from rico.hashing import sha256_bytes
+from rico.identifiers import load_gene_catalog
+from rico.serialization import canonical_model_json_bytes
 
 
-def export_mil_family64(context) -> None:
+def export_mil_family64(context: SimpleNamespace) -> None:
     manifest = read_manifest(context.inputs["manifest"])
     state = load_tensor_input(
         "dependency", context.inputs["dependency"], manifest, device="cpu"
@@ -71,7 +73,7 @@ def export_mil_family64(context) -> None:
     )
 
 
-def import_frozen_inputs(context) -> None:
+def import_frozen_inputs(context: SimpleNamespace) -> None:
     """Authenticate the adopted dataset and separate FIT responses from validation truth."""
     release = json.loads(context.inputs["release"].read_text())
     expected = release["presets"][context.config.preset]["data"]["sha256"]
@@ -123,7 +125,7 @@ def import_frozen_inputs(context) -> None:
     )
 
 
-def prepare(root, destination):
+def prepare(root: Path, destination: Path) -> dict[str, dict[str, str]]:
     root, destination = Path(root).resolve(), Path(destination).resolve()
     destination.mkdir(parents=True, exist_ok=False)
     sources = {
@@ -175,7 +177,7 @@ def prepare(root, destination):
     return record
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument(

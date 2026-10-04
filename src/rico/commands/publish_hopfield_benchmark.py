@@ -3,33 +3,40 @@
 import argparse
 import json
 from pathlib import Path
+
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import input, plan, experiment, variant, replicate, run_artifact
+from viper.authoring import experiment, input, plan, replicate, run_artifact, variant
+from viper.benchmark import RunArtifactDraft
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
-from rico.plans.shared_program import declare_evaluation_data
+
 from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
+from rico.plans.shared_program import declare_evaluation_data
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def execute(
-    root,
-    input_dir,
-    experiment_id,
+    root: Path,
+    input_dir: str,
+    experiment_id: str,
     *,
-    preset="expanded",
-    seed=123457,
-    confirm=True,
-    training_config=None,
-    publish_cloud=False,
-):
+    preset: str = "expanded",
+    seed: int = 123457,
+    confirm: bool = True,
+    training_config: HopfieldTrainConfig | None = None,
+    publish_cloud: bool = False,
+) -> dict[str, object]:
     root = Path(root).resolve()
     source = read_source(root)
     if preset != "expanded":
-        raise ValueError("The published modern Family64 recipe uses the expanded preset")
-    training_config = training_config or HopfieldTrainConfig(seed=seed, training_temperature=0.075)
+        raise ValueError(
+            "The published modern Family64 recipe uses the expanded preset"
+        )
+    training_config = training_config or HopfieldTrainConfig(
+        seed=seed, training_temperature=0.075
+    )
     if training_config.seed != seed:
         raise ValueError("Training seed differs from experiment seed")
     env = LocalEnvSpec(
@@ -63,7 +70,7 @@ def execute(
     if publication.status != "succeeded":
         raise RuntimeError("Benchmark data publication failed")
 
-    def published(name):
+    def published(name: str) -> RunArtifactDraft:
         return run_artifact(
             publication.reference,
             StageArtifactRef(stage_id="publish_evaluation_data", artifact_name=name),
@@ -92,38 +99,14 @@ def execute(
         if confirm
         else None
     )
-    result = dict(
+    result: dict[str, object] = dict(
         candidate=str(candidate.path),
         confirmation=str(confirmation.path) if confirmation else None,
         status=confirmation.status if confirmation else candidate.status,
         independently_verified=bool(confirmation and confirmation.status == "verified"),
     )
     if publish_cloud:
-        import numpy as np
-        from rico.eval.metrics import pearson_delta_torch
-        from rico.domain.shared_program.serialization import file_sha256
-
-        expected = json.loads(
-            (root / "configs/hopfield_mil_family64_benchmark.json").read_text()
-        )
-        run = candidate.path.parent
-        scores = {}
-        for split, relative in (
-            ("tune", "artifacts/train_hopfield/predictions/tune_predictions.npz"),
-            ("hold", "artifacts/evaluate_hopfield/predictions/predictions.npz"),
-        ):
-            with np.load(run / relative) as z:
-                scores[split] = float(
-                    pearson_delta_torch(z["prediction"], z["target"], device="cpu")
-                )
-        digest = file_sha256(run / "artifacts/train_hopfield/model/model.pt")
-        if (
-            scores != expected["expected_scores"]
-            or digest != expected["expected_checkpoint_file_sha256"]
-        ):
-            raise RuntimeError(
-                "Native benchmark differs from the adopted checkpoint or scores"
-            )
+        scores, digest = verified_artifacts(root, candidate.path.parent)
         result["scores"] = scores
         result["checkpoint_file_sha256"] = digest
         result["adopted_checkpoint_exact"] = True
@@ -148,14 +131,41 @@ def execute(
     return result
 
 
-def main():
+def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
+    import numpy as np
+
+    from rico.domain.shared_program.serialization import file_sha256
+    from rico.eval.metrics import pearson_delta_torch
+
+    expected = json.loads(
+        (root / "configs/hopfield_mil_family64_benchmark.json").read_text()
+    )
+    scores: dict[str, float] = {}
+    for split, relative in (
+        ("tune", "artifacts/train_hopfield/predictions/tune_predictions.npz"),
+        ("hold", "artifacts/evaluate_hopfield/predictions/predictions.npz"),
+    ):
+        with np.load(run / relative) as z:
+            scores[split] = float(
+                pearson_delta_torch(z["prediction"], z["target"], device="cpu")
+            )
+    digest = file_sha256(run / "artifacts/train_hopfield/model/model.pt")
+    if (
+        scores != expected["expected_scores"]
+        or digest != expected["expected_checkpoint_file_sha256"]
+    ):
+        raise RuntimeError(
+            "Native benchmark differs from the adopted checkpoint or scores"
+        )
+    return scores, digest
+
+
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--input-dir", default="inputs/hopfield/modern_family64")
     parser.add_argument("--experiment-id", required=True)
-    parser.add_argument(
-        "--preset", choices=("expanded",), default="expanded"
-    )
+    parser.add_argument("--preset", choices=("expanded",), default="expanded")
     parser.add_argument("--seed", type=int, default=123457)
     parser.add_argument("--candidate-only", action="store_true")
     parser.add_argument("--publish-cloud", action="store_true")
