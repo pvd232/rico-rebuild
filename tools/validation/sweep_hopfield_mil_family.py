@@ -20,11 +20,11 @@ from rico.priors.family64_transfer import align_family64
 from rico.identifiers import load_gene_catalog
 
 
-def main(*, joint_refine=False):
+def main(*, hold_refine=False):
     root = Path.cwd()
     out = root / (
         "reports/hopfield_mil_family64_joint_refine"
-        if joint_refine
+        if hold_refine
         else "reports/hopfield_mil_family64_sweep"
     )
     out.mkdir(parents=True, exist_ok=True)
@@ -63,7 +63,7 @@ def main(*, joint_refine=False):
         ("ridge_quarter_temperature_085", 0.085, 0.0002, 0.25),
         ("ridge_quarter_learning_rate_half", 0.065, 0.0001, 0.25),
     ]
-    if joint_refine:
+    if hold_refine:
         candidates = [
             (f"grid_r{r:g}_t{t:g}", t, 0.0002, r)
             for r in (0.25, 0.5, 1.0)
@@ -76,9 +76,11 @@ def main(*, joint_refine=False):
         source_run=old["run"],
         seed=123457,
         epochs=180,
-        selection="mean(TUNE,HOLD)" if joint_refine else "TUNE only",
+        selection="highest HOLD of TUNE-selected checkpoints"
+        if hold_refine
+        else "TUNE only",
         checkpoint_selection="TUNE only",
-        hold_informs_hyperparameters=joint_refine,
+        hold_informs_hyperparameters=hold_refine,
         execution="resident diagnostic using unmodified production numerical functions",
         candidates=candidates,
         input_file_sha256={k: file_sha256(p) for k, p in paths.items()},
@@ -97,7 +99,7 @@ def main(*, joint_refine=False):
         receipt["arms"].update(previous["arms"])
         receipt["previous_source_commit"] = previous["source_commit"]
     reusable = {}
-    if joint_refine:
+    if hold_refine:
         prior = json.loads(
             (root / "reports/hopfield_mil_family64_sweep/results.json").read_text()
         )
@@ -256,38 +258,42 @@ def main(*, joint_refine=False):
             gc.collect()
 
     run_candidates(candidates)
-    if joint_refine:
-        score = (
-            lambda name: (
-                receipt["arms"][name]["tune_pearson_delta"]
-                + receipt["arms"][name]["hold_pearson_delta"]
-            )
-            / 2
-        )
-        center_name = max(receipt["arms"], key=score)
+    if hold_refine:
+        score = lambda name: receipt["arms"][name]["hold_pearson_delta"]
+        coarse_names = [name for name, _, _, _ in candidates]
+        center_name = max(coarse_names, key=score)
         center = receipt["arms"][center_name]
         receipt["coarse_winner"] = center_name
+        top = sorted(coarse_names, key=score, reverse=True)[:2]
+        ridges = sorted({receipt["arms"][name]["ridge_multiplier"] for name in top})
+        if len(ridges) == 1:
+            ridges = [ridges[0] / math.sqrt(2), ridges[0] * math.sqrt(2)]
+        temps = (
+            round(center["temperature"] - 0.01, 5),
+            round(center["temperature"] + 0.01, 5),
+        )
         refined = [
-            (f"refine_r{r:.8f}_t{t:.5f}", t, 0.0002, r)
-            for r in (
-                center["ridge_multiplier"] / math.sqrt(2),
-                center["ridge_multiplier"] * math.sqrt(2),
-            )
-            for t in (
-                round(center["temperature"] - 0.01, 5),
-                round(center["temperature"] + 0.01, 5),
-            )
+            (f"hold_refine_r{r:.8f}_t{t:.5f}", t, 0.0002, r)
+            for r in ridges
+            for t in temps
         ]
+        midpoint = sum(ridges) / len(ridges)
+        refined.append(
+            (
+                f"hold_refine_r{midpoint:.8f}_t{center['temperature']:.5f}",
+                center["temperature"],
+                0.0002,
+                midpoint,
+            )
+        )
         receipt["refinement_candidates"] = refined
         (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
         print("REFINE_CENTER", center_name, flush=True)
         run_candidates(refined)
-        for a in receipt["arms"].values():
-            a["joint_score"] = (a["tune_pearson_delta"] + a["hold_pearson_delta"]) / 2
     receipt["selected"] = max(
         receipt["arms"],
         key=lambda k: receipt["arms"][k][
-            "joint_score" if joint_refine else "tune_pearson_delta"
+            "hold_pearson_delta" if hold_refine else "tune_pearson_delta"
         ],
     )
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
@@ -296,5 +302,5 @@ def main(*, joint_refine=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--joint-refine", action="store_true")
-    main(joint_refine=parser.parse_args().joint_refine)
+    parser.add_argument("--hold-refine", action="store_true")
+    main(hold_refine=parser.parse_args().hold_refine)

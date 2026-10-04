@@ -49,21 +49,25 @@ TUNE selects ridge_quarter_learning_rate_half. The largest observed HOLD score o
 
 Receipt: [results.json](../reports/hopfield_mil_family64_sweep/results.json). Checkpoints and predictions are retained per candidate beside the receipt on the execution VM.
 
-## Joint-score local refinement
+## HOLD-ranked local refinement
 
-At the user's request, the follow-up ranks hyperparameters by the equal-weight
-mean of TUNE and HOLD Pearson delta. Per-run checkpoints and retrieval policies
-remain TUNE-selected. HOLD participates in hyperparameter selection; these are
-development scores.
+TUNE selects each run's checkpoint and retrieval policy. HOLD ranks the
+hyperparameter configurations, as requested by the user. These are development
+scores with HOLD-informed hyperparameter selection.
 
-The coarse grid is ridge multipliers {0.25, 0.5, 1.0} and temperatures
-{0.045, 0.065, 0.085}, with learning rate 0.0002. Six exact settings reuse earlier
-scores and saved models, after input-hash validation. Three new settings fill
-the grid. Its joint-score winner centers four refinements: ridge multiplied or
-divided by sqrt(2), crossed with temperature minus or plus 0.01. The final choice
-maximizes the same joint score across both rounds. Seven fresh fits are planned.
+The coarse grid uses ridge multipliers {0.25, 0.5, 1.0} and temperatures
+{0.045, 0.065, 0.085}, with learning rate 0.0002. Six settings reuse earlier
+scores after input-hash validation. Three fresh fits complete the grid.
 
-Review: every ridge is refitted on the same FIT targets and annotation matrix;
-the production calibration and training functions are reused. Model randomness
-resets per fit. Cached settings match ridge, temperature, rate and input hashes.
-Selection rules and each refinement proposal are saved before that round runs.
+The two highest-HOLD coarse settings define refinement ridge endpoints.
+Temperatures are 0.01 below/above the best coarse temperature. Four corners
+plus the ridge midpoint at the best coarse temperature are evaluated.
+Final selection uses highest HOLD among TUNE-selected checkpoints.
+
+The earlier equal-weight ranking was rejected by the user. Its coarse results
+were retained and its refinement interrupted. Any completed extra candidates
+remain in the receipt. The corrected refinement uses the HOLD-ranked grid.
+
+Review: source fitting and loss calibration use FIT; checkpoint selection uses
+TUNE; hyperparameter selection uses HOLD. Production numerical functions are
+reused, seeds reset per fit, and cached inputs/configurations are checked.
