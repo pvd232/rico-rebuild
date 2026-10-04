@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse,fcntl,json,os,subprocess,sys,time,traceback
 import numpy as np
+from run_progress import concise_console
 from rico.commands.run_architecture_suite import Suite,write,paired
 from viper.serialization import parse_yaml_bytes
 from viper.retention import evict_cloud_backed_run_files
@@ -13,7 +14,9 @@ def main():
     suite=Suite(root,name);out=suite.report
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     lock.write(str(os.getpid()));lock.flush()
-    def status(phase,**kwargs):write(out/'status.json',dict(status=phase,pid=os.getpid(),time=time.time(),source=suite.source,**kwargs))
+    def status(phase,**kwargs):
+        write(out/'status.json',dict(status=phase,pid=os.getpid(),time=time.time(),source=suite.source,**kwargs))
+        print('PROGRESS',phase,kwargs,flush=True)
     if (out/'result.json').exists():raise RuntimeError('Completed receipt exists; do not duplicate fit')
     try:
         gate=json.loads((out/'cuda_gate.json').read_text());assert gate['passed']
@@ -92,4 +95,6 @@ def main():
     except BaseException:
         status('failed',traceback=traceback.format_exc());raise
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    with concise_console(Path.cwd()/'reports/direct_mil_gap/regulatory_priors/architecture_cleanup'/'corum_graph_annotation_20261004_s123464_v2'/'raw_console.log'):
+        main()
