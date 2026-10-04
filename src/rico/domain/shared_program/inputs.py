@@ -104,9 +104,12 @@ class PreparedResponseData:
     @torch.no_grad()
     def install_graph(self, state):
         ep = self.episodes
-        family = state['family'].new_zeros(ep.gene_count, 64)
+        proxy_family=state.get('proxy_family',state['family'])
+        if proxy_family.shape!=state['family'].shape or not torch.isfinite(proxy_family).all():
+            raise ValueError('Invalid proxy descriptor axis or values')
+        family = proxy_family.new_zeros(ep.gene_count,64)
         for split in self.perturbations:
-            family[ep.roots[split]] = state['family'][self.split_rows[split]]
+            family[ep.roots[split]] = proxy_family[self.split_rows[split]]
         support = family[ep.roots['fit']]
         normalized = F.normalize((family-support.mean(0))/support.std(0,unbiased=False).clamp_min(1e-6),dim=1)
         ep.similarity = normalized @ normalized[ep.roots['fit']].T
