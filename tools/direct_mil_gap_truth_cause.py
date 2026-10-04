@@ -4,8 +4,8 @@ import pandas as pd
 from pathlib import Path
 import h5py,numpy as np
 from anndata.io import read_elem
-from rico.experiments import direct_mil_gap as gap
-from rico.experiments import direct_mil_gap_readout as ro
+from rico.experiments.archive import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap_readout as ro
 from rico.domain.atlas import _mad_bounds,_mitochondrial_gene_mask,_normalize_log1p
 from direct_mil_gap_truth_rebuild import sha,write,summarize
 

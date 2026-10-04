@@ -1,0 +1,14 @@
+"""FIT-wide ridge reconstruction auxiliary objective."""
+import torch
+
+def fixed_target_varpro(query,target,differentiable=False):
+    """Original ridge VarPro with regularization normalized by target dimension."""
+    q,t=query.double(),target.double()
+    qm,tm=q.mean(0),t.mean(0);x,y=q-qm,t-tm
+    normal=x.T@x/len(x)+.01*torch.eye(q.shape[1],device=q.device,dtype=q.dtype)
+    if differentiable:
+        w=torch.linalg.solve(normal,x.T@y/len(x));b=tm-qm@w
+    else:
+        with torch.no_grad():
+            w=torch.linalg.solve(normal,x.T@y/len(x));b=tm-qm@w
+    return torch.nn.functional.mse_loss(q@w+b,t)+.01*w.square().sum()/t.shape[1]

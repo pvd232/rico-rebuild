@@ -2,8 +2,8 @@
 import os,json,hashlib
 from pathlib import Path
 import numpy as np
-from rico.experiments import direct_mil_gap as gap
-from rico.experiments import direct_mil_gap_readout as readout
+from rico.experiments.archive import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap_readout as readout
 out=Path(os.environ["OUT"]);out.mkdir(parents=True,exist_ok=True)
 root=readout.ROOT
 for name in ("historical_student.npz","historical_family.npz"):

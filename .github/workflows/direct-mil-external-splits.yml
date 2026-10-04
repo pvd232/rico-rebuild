@@ -36,7 +36,7 @@ jobs:
           case "$OUT" in /home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/*) ;; *) exit 1 ;; esac
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_external_splits.py .github/workflows/direct-mil-external-splits.yml "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_external_splits.py .github/workflows/direct-mil-external-splits.yml "$OUT/code/"
       - name: Canonical strict and expanded students first
         run: |
           PY=/home/machina/rico/.venv/bin/python
@@ -49,11 +49,11 @@ jobs:
                 teacher) MARKER=teacher25/keys.npz ;;
               esac
               if [ ! -f "$OUT/$SPLIT/$MARKER" ]; then
-                "$PY" -u -m rico.experiments.direct_mil_external_splits "$PHASE" --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
+                "$PY" -u -m rico.experiments.archive.direct_mil_external_splits "$PHASE" --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
               fi
             done
             if [ ! -f "$OUT/$SPLIT/students/s123460/result.json" ]; then
-              "$PY" -u -m rico.experiments.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed 123460 2>&1 | tee -a "$OUT/training.log"
+              "$PY" -u -m rico.experiments.archive.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed 123460 2>&1 | tee -a "$OUT/training.log"
             fi
           done
       - name: Two matched student replications and exact fresh-process replay
@@ -62,11 +62,11 @@ jobs:
           for SPLIT in strict expanded; do
             for SEED in 123461 123462; do
               if [ ! -f "$OUT/$SPLIT/students/s$SEED/result.json" ]; then
-                "$PY" -u -m rico.experiments.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed "$SEED" 2>&1 | tee -a "$OUT/training.log"
+                "$PY" -u -m rico.experiments.archive.direct_mil_external_splits student --out "$OUT" --split "$SPLIT" --seed "$SEED" 2>&1 | tee -a "$OUT/training.log"
               fi
             done
-            "$PY" -u -m rico.experiments.direct_mil_external_splits verify --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
+            "$PY" -u -m rico.experiments.archive.direct_mil_external_splits verify --out "$OUT" --split "$SPLIT" 2>&1 | tee -a "$OUT/training.log"
           done
-          "$PY" -u -m rico.experiments.direct_mil_external_splits summarize --out "$OUT" 2>&1 | tee -a "$OUT/training.log"
+          "$PY" -u -m rico.experiments.archive.direct_mil_external_splits summarize --out "$OUT" 2>&1 | tee -a "$OUT/training.log"
       - name: Publish complete split-scoped artifacts and replay proof
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

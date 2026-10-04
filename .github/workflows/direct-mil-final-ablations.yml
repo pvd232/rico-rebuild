@@ -1,0 +1,85 @@
+name: Final matched RICO ablations
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_final_ablations.py, tools/final_ablation_inputs.py, src/rico/domain/archive/final_ablation_programs.py, .github/workflows/direct-mil-final-ablations.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1
+jobs:
+  prepare:
+    if: startsWith(github.event.head_commit.message, 'Run final matched RICO ablations')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Common fresh predictor and input-only frozen joins
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/logs"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py common --out "$OUT" 2>&1 | tee "$OUT/logs/common.log"
+      - name: Initialize all thirteen matched arms
+        shell: bash
+        run: |
+          set -o pipefail
+          for arm in A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12; do
+            timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py initialize --arm "$arm" --out "$OUT" 2>&1 | tee "$OUT/logs/initialize-$arm.log" || exit $?
+          done
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py target --out "$OUT" 2>&1 | tee "$OUT/logs/target.log"
+      - name: FIT-only gradients, bounds, initial parity and optimizer gates
+        shell: bash
+        run: |
+          set -o pipefail
+          for arm in A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12; do
+            timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py integration --arm "$arm" --out "$OUT" 2>&1 | tee "$OUT/logs/integration-$arm.log" || exit $?
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-rico-preflight-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/logs/*
+            ${{ env.OUT }}/s123460/*.json
+            ${{ env.OUT }}/s123460/*/*.json
+          retention-days: 30
+  primary:
+    needs: prepare
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Every arm receives sixteen complete FIT passes
+        shell: bash
+        run: |
+          set -o pipefail
+          for through in 1 2 4 6 8 10 12 14 16; do
+            for arm in A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12; do
+              timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py train --arm "$arm" --through "$through" --out "$OUT" 2>&1 | tee "$OUT/logs/train-$arm-$through.log" || exit $?
+            done
+            timeout 90s /home/machina/rico/.venv/bin/python -u tools/run_final_ablations.py summary --out "$OUT" 2>&1 | tee "$OUT/logs/summary-$through.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-rico-primary-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/logs/*
+            ${{ env.OUT }}/s123460/*.json
+            ${{ env.OUT }}/s123460/*/*.json
+            ${{ env.OUT }}/s123460/*/epoch*.npz
+          retention-days: 30

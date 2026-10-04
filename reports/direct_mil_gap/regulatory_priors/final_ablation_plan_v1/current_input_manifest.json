@@ -1,0 +1,50 @@
+{
+  "schema": "rico.final-study-input-lineage.v1",
+  "scope": "Current ablation inputs; each learned stage is rebuilt in the final pipeline",
+  "source_revision": "44cd1809069e3ea48613683ef8bf7939ba64362d",
+  "source_record": "reports/direct_mil_gap/regulatory_priors/fresh_unified_v1/fresh_training.json",
+  "training_code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+  "input_manifest": {
+    "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+    "AG_assets_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+    "source_hashes": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher_inputs.npz": "ff4401b47cd53b76d2cc3387d410138222540e78bb21ff0fc2608b60db212380",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/graph.pt": "a3623eddd2e4094e5356881d1e40bd9b9df3d2a13646d368cb407472686fc20d",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/active/identities/split_go_learned/metadata.json": "f2e2358db2e797913164e3e35b007abf0964342175ee0b29c2ad31cf8f6a5226",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192/keys.npz": "17c40d1c3674e5c8e9aadf84767fb06f323ceee22152f81fd7a62607cf8e6ee7",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/FIT_reliability.npz": "0a39498f11739fc00a8953c3a16b7162bdb57db36040b84749bb97e12529af2c",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/36568672547-1/shift_100.npz": "5e188455bed60dc31c72d3d96c34c029806c868a83211cd9affd596cea8b772b"
+    },
+    "context_hashes": {},
+    "split_sizes": {
+      "fit": 1703,
+      "tune": 82,
+      "hold": 272
+    },
+    "split_identity_hashes": {
+      "fit": "26954a02b7151e29fbfbb4c7bb66e5c2e0270f8f9413dbb2d75f4c47f5953a92",
+      "tune": "3f1c5c58dd48ca090c13aa465ea89ef1922f39a9a2c002ea5469c40e3536b6f1",
+      "hold": "f87c025cc123a55db048e16aa7fe017491c157e682125d15de997cc73ec5d518"
+    },
+    "upstream": "Existing FIT-derived teacher keys, Family64, response basis, donor memory and control prediction inputs; reused with declared lineage. Upstream teacher is not retrained in this comparison.",
+    "builder_entrypoints": [
+      "src/rico/experiments/direct_mil_external_splits.py",
+      "src/rico/experiments/direct_mil_teacher_input_probes.py",
+      "src/rico/experiments/direct_mil_ag_relations.py",
+      "tools/compile_directed_process_graph.py"
+    ],
+    "evaluation_predictions_reused": false
+  },
+  "related_receipts": [
+    "configs/fresh_process_depth_screen_20260930.json",
+    "configs/process_program_cleanup_candidate_20260930.json",
+    "reports/direct_mil_gap/regulatory_priors/program_initialization_v1/receipt.json",
+    "reports/direct_mil_gap/regulatory_priors/readout_topology_v1/github_receipt.json"
+  ],
+  "historical_program_implementation": "https://github.com/pvd232/rico-rebuild/blob/79fc18a48adbdcd5ded9736adc1c2b509a40e4eb/src/rico/domain/shared_process_programs.py"
+}

@@ -5,10 +5,10 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/domain/direct_mil.py"
-      - "src/rico/stages/direct_mil.py"
-      - "src/rico/experiments/direct_mil.py"
-      - "src/rico/commands/run_direct_mil_unified.py"
+      - "src/rico/domain/archive/direct_mil.py"
+      - "src/rico/stages/archive/direct_mil.py"
+      - "src/rico/experiments/archive/direct_mil.py"
+      - "src/rico/commands/archive/run_direct_mil_unified.py"
       - "tests/test_direct_mil.py"
       - ".github/workflows/direct-mil-unified-l4.yml"
   workflow_dispatch:
@@ -26,10 +26,10 @@ jobs:
       - name: Compile Direct MIL path
         run: |
           python3 -m compileall -q \
-            src/rico/domain/direct_mil.py \
-            src/rico/stages/direct_mil.py \
-            src/rico/experiments/direct_mil.py \
-            src/rico/commands/run_direct_mil_unified.py \
+            src/rico/domain/archive/direct_mil.py \
+            src/rico/stages/archive/direct_mil.py \
+            src/rico/experiments/archive/direct_mil.py \
+            src/rico/commands/archive/run_direct_mil_unified.py \
             tests/test_direct_mil.py
 
   l4:
@@ -99,7 +99,7 @@ jobs:
           ROOT=/home/machina/rico-direct-mil-live
           cd "$ROOT"
           PYTHONPATH=src /home/machina/rico/.venv/bin/python \
-            -m rico.commands.run_direct_mil_unified \
+            -m rico.commands.archive.run_direct_mil_unified \
             --root "$ROOT" \
             --device cuda \
             2>&1 | tee /home/machina/rico_direct_mil_unified_latest.log

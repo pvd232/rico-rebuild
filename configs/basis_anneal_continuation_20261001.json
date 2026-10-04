@@ -1,0 +1,16 @@
+{
+  "pairs": [[128,32],[256,64]],
+  "modes": ["annealed","frozen"],
+  "seed": 123460,
+  "start_epoch": 16,
+  "end_epoch": 32,
+  "basis_lr_start": 0.00001,
+  "basis_lr_end": 0.000001,
+  "basis_schedule": "Cosine decay over passes17-32 inclusive; frozen control has no basis gradient/update/retraction.",
+  "other_schedule": "Existing phase3: backbone/activity base LR0.0001 with original group multipliers; signed-gain LR0.005; teacher adapts one epoch per pass.",
+  "resume": "Same original pass16 model, teacher, optimizers and refreshed dependencies for each matched pair. No prefix retraining.",
+  "stopping": "Complete the bounded 16-pass continuation; no validation plateau stop before32. Abort numerical failure.",
+  "selection": "TUNE only: best from passes16-32, final32, and best over original plus continuation histories. Preserve earlier pass5 endpoint when it remains best.",
+  "diagnostics": ["fixed full-FIT metrics every4 passes", "TUNE every pass", "actual basis step and subspace movement", "Stiefel-projected minibatch gradient norms", "Family64 and teacher-key drift", "matched batch/hiding stream hashes"],
+  "interpretation": "One-seed, exploratory continuation after earlier development HOLD results. Annealed versus frozen isolates further basis updates after16, not the benefit of learning versus initialization before16. Upstream fits remain alternating and outside autograd."
+}

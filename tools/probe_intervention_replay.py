@@ -1,5 +1,5 @@
 import argparse,json,pathlib,torch,numpy as np
-from rico.experiments import direct_mil_intervention_closeout as c
+from rico.experiments.archive import direct_mil_intervention_closeout as c
 p=c.original
 out=pathlib.Path('/home/machina/rico-controlstate-stopping-experiment/intervention_panel/36191366962-1')
 a=argparse.Namespace(out=out,chunk_size=32,original=p.frozen.control.ORIGINAL,cache=p.panel.CACHE,stack=p.panel.SOURCE/'stack',freeze=pathlib.Path('configs/frozen_direct_mil_1500_clean_2026-09-25.json'))

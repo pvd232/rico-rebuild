@@ -1,0 +1,132 @@
+schema_version: 1
+benchmark:
+  sha256: f7a0a6789dfa56c2c594c1ca22df7233098dbbe90e942c0eee53af3c2727cffc
+  bytes: 1104
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 539374829053e4caf044dd150bc5e3281eedb7ba79d71ce7f4b157bf72f0f1a9
+    path: benchmarks/rico_frozen128_external_v5.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: e5edfe85701f55333b4a814babb6a40088e2b170379ab146da6a4e92dab084a4
+  bytes: 1006
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 3e0e0667f48942558228d095ae5cd7a33adc31c1e08a51c478be38348a659ab3
+    path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 7bb2962bfabe9a1f253c3aaa3d2ba9dd3a35a949b8e389fac01fb9094f6beeae
+  bytes: 5873
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 366913b6d87a62df261ee35c8460964466109541ce7c10e3df394c8284e8dbc6
+    path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/attempts/2/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_frozen128
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_frozen128
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 8e841bdd31cee4eb387845d1f057900e50d310f8bae8732bd5bc4694936c61b5
+    resolved_spec:
+      sha256: 6960c7b4cc53e24f5a9524d43d88be85fd926ccbb2ebb926f9cc9e6b23beefc9
+      bytes: 17253
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/stages/train_frozen128/resolved.yaml
+  confirmation_stage:
+    stage_id: train_frozen128
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 6d0ffb7451834c0bcebf02087d2ce598b536bb724754278cd8b2902ae2d97db0
+    resolved_spec:
+      sha256: 96c60f7c60556814012047f41dcf4637147e723435e2357b7935c40b19fec69a
+      bytes: 17253
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/stages/train_frozen128/resolved.yaml
+  candidate_digest: 6cd73b44f8197241ab338a6d2d17ff643c4eea70478abd9e1e1d7286b1057801
+  confirmation_digest: 6cd73b44f8197241ab338a6d2d17ff643c4eea70478abd9e1e1d7286b1057801
+  passed: true
+- artifact:
+    stage_id: evaluate_frozen128
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_frozen128
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: ddefa4bbc60e57fdd326646c0128cd7c086948524eefc7006a37db225f1f9838
+    resolved_spec:
+      sha256: 3c90616c0b71803a375e44d400f9c0b6478eb854930d0a32876ce06ec7f69549
+      bytes: 17700
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/stages/evaluate_frozen128/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_frozen128
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: dd18973d915568602d2cfbb8e84d159af1d200a1d58173e683fd749e554972c7
+    resolved_spec:
+      sha256: cd460e0d4775a1050249415fecdc069b22c7afa9cacfe0bc3efd3f5ad5d98b25
+      bytes: 17700
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/stages/evaluate_frozen128/resolved.yaml
+  candidate_digest: 1242e7c310e2fddcca44e8c3a360cb8286c4c8ead96c47f19e03fe82841b8d1f
+  confirmation_digest: 1242e7c310e2fddcca44e8c3a360cb8286c4c8ead96c47f19e03fe82841b8d1f
+  passed: true
+metrics:
+- metric_id: frozen128_hold_pd
+  candidate_verification:
+    sha256: e94bb85594004e259b47c45c2810b362b2f8d8799b150438ff812d0f106ef901
+    bytes: 20318
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: cada8775386602240b080a93c664ac8f179bad80d99ec8600ab15d5e53dd0b16
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/attempts/1/metric_verification/evaluate_frozen128.frozen128_hold_pd.yaml
+  confirmation_verification:
+    sha256: 17e056ef5b9fc22952f55ad9d6f9b43cafb979d7e3f47766c0161892440df1a3
+    bytes: 20318
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 0d5ab9b33a89c51f8a9c74104e7abbd1746649ac9d268ce488d1f13216db9866
+      path: experiments/rico_frozen128_external_v5/runs/frozen128_shared32/01M3YH6M8N9H9KE5D92Q1ZF759/attempts/2/metric_verification/evaluate_frozen128.frozen128_hold_pd.yaml
+  candidate_value: 0.6219074188586312
+  confirmation_value: 0.6219074188586312
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-02T15:04:51.526422Z'

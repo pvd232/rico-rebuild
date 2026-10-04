@@ -1,0 +1,192 @@
+{
+  "status": "complete",
+  "revision": "eb90919ccf75c6d27b0935a0c4971dfc88224144",
+  "run_id": "36817445008",
+  "protocol_sha256": "b993011e2570f9b5da28fe33b5ba0559f43cf9119d528e5ef0535933a75fe290",
+  "inputs": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1/mechanism_graph.npz": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b"
+  },
+  "environment": {
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "GPU": "NVIDIA L4",
+    "TF32": false,
+    "CPU_threads": 1
+  },
+  "numerical_check": {
+    "primal_RRR_projector_max_error": 1.862645149230957e-06,
+    "primal_ridge_max_error": 6.146728992462158e-06
+  },
+  "representation": {
+    "groups": 2981,
+    "rank": 128,
+    "program_depth": 0,
+    "process_states": 14284,
+    "nonzero_queries": 1404,
+    "seed_logits": [
+      0.0,
+      0.0,
+      0.0,
+      -0.10033534467220306,
+      -0.10033534467220306,
+      -0.10033534467220306,
+      -0.10033534467220306
+    ],
+    "activity_sha256": "1ff0041a1c39619d37372756668ba659d4c9712c1286f4564684fc1d23a29ada",
+    "grouping": "Existing response-free FIT graph grouping, fixed across folds; held-out identities may contribute membership covariates, never responses."
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "train": 1135,
+      "test": 568,
+      "train_index_sha256": "da2bcb6e1d02ddc4845b50acc2acea65de5844e9e69355822390a3daa6818d8f",
+      "test_index_sha256": "04b04c640f0ba0bf9ba7ff95828855fb697e47bee1e8d49af5a4388f4bdd9ae8",
+      "arms": {
+        "response_svd": {
+          "PD": 0.2937489449977875,
+          "MSE": 0.0031797944102436304,
+          "ridge_objective": 18155.509765625,
+          "basis_sha256": "557677d1fe58eaf22ba6633ccb7295ed93b2005e1edeb9fbec3a61a7a764ee5b",
+          "raw_response_energy_captured": 0.7225751876831055,
+          "predictable_regularized_energy_captured": 0.9274348616600037,
+          "orthonormal_max_error": 3.0232477001845837e-05
+        },
+        "reduced_rank_ridge": {
+          "PD": 0.285086989402771,
+          "MSE": 0.0031810917425900698,
+          "ridge_objective": 18017.83984375,
+          "basis_sha256": "76651458cc19d5ab8bcc94cafe2f2c2ae26e35fd8626e2cd00a970d5f3b958d2",
+          "raw_response_energy_captured": 0.6470679640769958,
+          "predictable_regularized_energy_captured": 0.9664993286132812,
+          "orthonormal_max_error": 0.0007348381914198399
+        },
+        "uncompressed_ridge": {
+          "PD": 0.2789146900177002,
+          "MSE": 0.00318079418502748
+        }
+      },
+      "RRR_minus_SVD_PD": -0.00866195559501648,
+      "RRR_minus_SVD_MSE": 1.2973323464393616e-06,
+      "subspace_overlap": 0.5595242381095886,
+      "seconds": 0.17523215501569211
+    },
+    {
+      "fold": 1,
+      "train": 1135,
+      "test": 568,
+      "train_index_sha256": "1d8d2cf88b76ba3a7f7dc4c111a710241c9f23624b3ff0cb8590971118dab4a3",
+      "test_index_sha256": "36df151fe9998a99b42796f6ae0578a82aba838ef8617b414c86696dfc200931",
+      "arms": {
+        "response_svd": {
+          "PD": 0.2754650115966797,
+          "MSE": 0.0031581425573676825,
+          "ridge_objective": 18200.787109375,
+          "basis_sha256": "5cb57a4ea256d34053a468c501e0ef43cdfa7cbc065da1a6113d3c3259f56b72",
+          "raw_response_energy_captured": 0.7326955795288086,
+          "predictable_regularized_energy_captured": 0.9257370829582214,
+          "orthonormal_max_error": 9.563984349370003e-05
+        },
+        "reduced_rank_ridge": {
+          "PD": 0.26818493008613586,
+          "MSE": 0.0031602438539266586,
+          "ridge_objective": 18069.7265625,
+          "basis_sha256": "9ec42aaaaf12ee2724738844554fac3b75ecbc112d37c2a77eb31d28b7e95565",
+          "raw_response_energy_captured": 0.6615329384803772,
+          "predictable_regularized_energy_captured": 0.9639565944671631,
+          "orthonormal_max_error": 0.0006981291808187962
+        },
+        "uncompressed_ridge": {
+          "PD": 0.26373153924942017,
+          "MSE": 0.0031601509544998407
+        }
+      },
+      "RRR_minus_SVD_PD": -0.007280081510543823,
+      "RRR_minus_SVD_MSE": 2.1012965589761734e-06,
+      "subspace_overlap": 0.5635440349578857,
+      "seconds": 0.08622611500322819
+    },
+    {
+      "fold": 2,
+      "train": 1136,
+      "test": 567,
+      "train_index_sha256": "26cd228cdd8c9ccc09e4c689c7b3c2062802d1d36ac3eec7038067c53c9d8bd7",
+      "test_index_sha256": "490e3371af862df65fb70d5ebd9993e138967b9e1220082ed0453cbe1112ee82",
+      "arms": {
+        "response_svd": {
+          "PD": 0.27101609110832214,
+          "MSE": 0.003132637357339263,
+          "ridge_objective": 18275.53125,
+          "basis_sha256": "6dfaea66165282dd735cd1635d57713d633d65d671a3749686ef9a6774bb4986",
+          "raw_response_energy_captured": 0.7275418043136597,
+          "predictable_regularized_energy_captured": 0.9245766997337341,
+          "orthonormal_max_error": 0.00011766632087528706
+        },
+        "reduced_rank_ridge": {
+          "PD": 0.26208412647247314,
+          "MSE": 0.0031355605460703373,
+          "ridge_objective": 18136.083984375,
+          "basis_sha256": "7ac3238684437c977602f0457d57b3c8c1ca2ab70c0a8695ef88a42008c14476",
+          "raw_response_energy_captured": 0.6543916463851929,
+          "predictable_regularized_energy_captured": 0.9661219716072083,
+          "orthonormal_max_error": 0.0006464007310569286
+        },
+        "uncompressed_ridge": {
+          "PD": 0.25556403398513794,
+          "MSE": 0.0031354124657809734
+        }
+      },
+      "RRR_minus_SVD_PD": -0.008931964635848999,
+      "RRR_minus_SVD_MSE": 2.923188731074333e-06,
+      "subspace_overlap": 0.552497386932373,
+      "seconds": 0.08407855799305253
+    }
+  ],
+  "protocol": {
+    "rank": 128,
+    "ridge_per_training_identity": 0.01,
+    "fold_seed": 881791,
+    "folds": 3,
+    "intercept": false,
+    "centering": false,
+    "target": "Direct historical 5000-gene response; no residual target.",
+    "response_access": "FIT only. Response basis and all regression coefficients rebuilt on outer training identities. TUNE and HOLD truth never opened.",
+    "gate": "Reduced-rank ridge held-out PD strictly greater than response-SVD in all three fixed FIT folds.",
+    "purpose": "Initialization screen, not full predictor accuracy. The uncompressed map is a diagnostic reference, not a generalization ceiling."
+  },
+  "arms": {
+    "response_svd": {
+      "PD": 0.28008201718330383,
+      "MSE": 0.003156872233375907,
+      "supported_PD": 0.33972910046577454,
+      "zero_support_PD": 0.0
+    },
+    "reduced_rank_ridge": {
+      "PD": 0.2717910408973694,
+      "MSE": 0.0031589793507009745,
+      "supported_PD": 0.3296724855899811,
+      "zero_support_PD": 0.0
+    },
+    "uncompressed_ridge": {
+      "PD": 0.2660762667655945,
+      "MSE": 0.0031587996054440737,
+      "supported_PD": 0.32274067401885986,
+      "zero_support_PD": 0.0
+    }
+  },
+  "paired_RRR_minus_SVD": {
+    "PD": -0.008290956728160381,
+    "interval95": [
+      -0.009239261038601398,
+      -0.007379013113677502
+    ],
+    "fraction_positive": 0.21667645871639252,
+    "uncertainty": "Identity bootstrap conditional on these three fixed fits; excludes refitting/fold/seed variability."
+  },
+  "gate_passed": false,
+  "next_action": "Stop this initialization hypothesis; no joint-training follow-up.",
+  "scores_sha256": "1a9e565e001acf0849b36f01d2958990b5e936af42389a4027490d2c4b14d645",
+  "seconds": 4.54905768900062,
+  "peak_allocated_bytes": 521089536
+}

@@ -1,0 +1,725 @@
+{
+  "status": "complete",
+  "revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+  "run_id": "36786631837",
+  "pair": "propagated",
+  "manifest": {
+    "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+    "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+    "upstream": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher_inputs.npz": "ff4401b47cd53b76d2cc3387d410138222540e78bb21ff0fc2608b60db212380",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/graph.pt": "a3623eddd2e4094e5356881d1e40bd9b9df3d2a13646d368cb407472686fc20d",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/active/identities/split_go_learned/metadata.json": "f2e2358db2e797913164e3e35b007abf0964342175ee0b29c2ad31cf8f6a5226",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192/keys.npz": "17c40d1c3674e5c8e9aadf84767fb06f323ceee22152f81fd7a62607cf8e6ee7",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/FIT_reliability.npz": "0a39498f11739fc00a8953c3a16b7162bdb57db36040b84749bb97e12529af2c",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/36568672547-1/shift_100.npz": "5e188455bed60dc31c72d3d96c34c029806c868a83211cd9affd596cea8b772b"
+    },
+    "context_hashes": {},
+    "split_identity_hashes": {
+      "fit": "26954a02b7151e29fbfbb4c7bb66e5c2e0270f8f9413dbb2d75f4c47f5953a92",
+      "tune": "3f1c5c58dd48ca090c13aa465ea89ef1922f39a9a2c002ea5469c40e3536b6f1",
+      "hold": "f87c025cc123a55db048e16aa7fe017491c157e682125d15de997cc73ec5d518"
+    }
+  },
+  "manifest_sha256": "450d99305bd5c57b68cf60afcd5e4ef10aef08edbdb14d042612e192af664745",
+  "zero_update_initialization_sha256": "757963132a10b41d8daf5cf7cb07baf1f5567bbc89714fbf2edd5cae71e1911b",
+  "upstream_initialization_receipt": {
+    "predictor_checkpoint_loads": 0,
+    "initializer_input_loads": [],
+    "common_core_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+    "unified_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26",
+    "calibration": {
+      "factor_block_RMS": 1,
+      "activity_block_RMS": 1,
+      "initial_mechanism_relative_RMS": 0.0003400867572054267,
+      "calibration_queries": 128,
+      "response_target_used": false,
+      "maximum_per_query_mechanism_RMS_in_FIT_reference_units": 0.25,
+      "initial_signed_gain": 0.0038461538461538464,
+      "initial_gain_rule": "L1 signed-gain budget <=1, initially .05 total; directions aligned with the common readout, with distinct perpendicular components; FIT loss learns signs jointly"
+    },
+    "arm_initial_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26"
+  },
+  "program_basis_sha256": "5637ce014587462cc1721e9e39c0636f40b5af97571b32f676a741bccf6e079b",
+  "protocol": {
+    "FIT_passes": 1,
+    "FIT_examples": 1703,
+    "batch": 128,
+    "rank": 128,
+    "predictor_checkpoint_loads": 0,
+    "optimizer_moments": "Fresh AdamW/Adam in every arm.",
+    "program_init": "Rebuild U,V from direct FIT response ridge and FIT-only rank-128 basis for each representation; never fit backbone errors.",
+    "shared_init": "Exactly matched random predictor, decoder and activity parameters, saved at zero updates by this run only.",
+    "common_inputs": "Previously constructed FIT-derived teacher keys, Family64, response basis, donor values and control predictions are reused. This is fresh predictor training, not a rebuild of upstream learned assets.",
+    "intervention": "Program depth 0 versus 12; original terminal route disabled in all arms; AG context retained and jointly trainable.",
+    "capacity": "Same graph-derived process grouping, U,V shapes and shared decoder width in all arms; grouping is held fixed and includes two-round typed FIT graph refinement.",
+    "null": "Same role/split-specific degree-preserving membership rewiring for both depths; equal node/query degrees and per-query seed weights. Grouped effective rank and weighted group mass may differ.",
+    "loss": "Complete shared objective including teacher alignment 1 and full-FIT reconstruction at every step; prediction loss uses deployed shared decoder.",
+    "optimizer": "Backbone, activity, AG context, decoder and U,V learn jointly at .001 with original backbone multipliers; gain Adam .05 takes one example-weighted mean-gradient update after the complete FIT pass.",
+    "bounds": "Same 5% initial FIT input-relative prediction RMS, .25 per-query program bound and 1.5 U/V spectral caps.",
+    "selection": "Rank, gains, budget and endpoint fixed before scores. TUNE/HOLD do not select a model. One-pass screen; HOLD is development evidence."
+  },
+  "arms": {
+    "propagated_real": {
+      "initialization": {
+        "predictor_checkpoint_loads": 0,
+        "initializer_input_loads": [],
+        "common_core_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+        "unified_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26",
+        "calibration": {
+          "factor_block_RMS": 1,
+          "activity_block_RMS": 1,
+          "initial_mechanism_relative_RMS": 0.0003400867572054267,
+          "calibration_queries": 128,
+          "response_target_used": false,
+          "maximum_per_query_mechanism_RMS_in_FIT_reference_units": 0.25,
+          "initial_signed_gain": 0.0038461538461538464,
+          "initial_gain_rule": "L1 signed-gain budget <=1, initially .05 total; directions aligned with the common readout, with distinct perpendicular components; FIT loss learns signs jointly"
+        },
+        "arm_initial_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26"
+      },
+      "base_common_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+      "parameter_count": 2040729,
+      "U_shape": [
+        2981,
+        128
+      ],
+      "V_shape": [
+        5000,
+        128
+      ],
+      "program_depth": 12,
+      "FIT_activity_geometry": {
+        "groups": 2981,
+        "rank_parameter": 128,
+        "queries": 1703,
+        "nonzero_queries": 1404,
+        "nonzero_groups": 2981,
+        "kernel_effective_rank": 204.6229248046875,
+        "kernel_rank_relative_1e_6": 786
+      },
+      "FIT_initialization": {
+        "FIT_direct_program_PD": 0.38606783747673035,
+        "FIT_nonzero": 1404,
+        "groups": 2981,
+        "rank": 128,
+        "operator_norm_before_normalizing": 6.4912333488464355,
+        "field_scale": 0.0013761688023805618,
+        "target": "Direct FIT response, not backbone errors; supervised FIT initialization. No held-out outcomes or fitted intercept.",
+        "zero_rule": "No seeded process activity gives zero added field; supported process groups share a low-rank expression basis."
+      },
+      "initial_program_disabled": {
+        "fit_PD": 0.31662801842664645,
+        "tune_PD": 0.5598559948123982,
+        "hold_PD": 0.5213207524723186
+      },
+      "calibration": {
+        "target_relative_FIT_RMS": 0.05,
+        "achieved_relative_FIT_RMS": 0.04999975860118866,
+        "gain": 0.9340897798538208
+      },
+      "initial": {
+        "fit_PD": 0.3252051799305751,
+        "tune_PD": 0.567141594627497,
+        "hold_PD": 0.5282616111120335
+      },
+      "prediction_loss_gradient_norms": {
+        "activity.U": 0.005846107844263315,
+        "activity.V": 0.0010440167970955372,
+        "activity.base.seed_logits": 0.00007890081178629771,
+        "activity.base.relation_logits": 0.0000035752923395193648,
+        "activity.base.propagation_logit": 7.456175126208109e-7
+      },
+      "training_seconds": 25.459370008989936,
+      "peak_allocated_cuda_bytes": 11810775040,
+      "updates": 14,
+      "FIT_examples_seen": 1703,
+      "max_gradient_norm": 0.5550583600997925,
+      "clipped_steps": 0,
+      "loss_columns": [
+        "total",
+        "coefficient",
+        "gene_correlation",
+        "metric_regularization",
+        "alignment",
+        "reconstruction"
+      ],
+      "loss_curve": [
+        [
+          1.2190296946873882,
+          0.003037706483155489,
+          0.12065430730581284,
+          0,
+          0.9988900423049927,
+          0.09644766886141078
+        ],
+        [
+          1.1827938806430236,
+          0.0033180327154695988,
+          0.11475908756256104,
+          0.000010907053365372121,
+          0.9682598114013672,
+          0.09644608462013154
+        ],
+        [
+          1.1401821324514634,
+          0.005277082324028015,
+          0.11660561710596085,
+          0.000027435105948825367,
+          0.9218222498893738,
+          0.09644975009434284
+        ],
+        [
+          1.0647700886099507,
+          0.0037535429000854492,
+          0.11566974967718124,
+          0.000047040182835189626,
+          0.8488397002220154,
+          0.09646006774594083
+        ],
+        [
+          1.045973324686518,
+          0.0032334893476217985,
+          0.11684274673461914,
+          0.0000680142838973552,
+          0.829351544380188,
+          0.09647754719876307
+        ],
+        [
+          1.0430801964112175,
+          0.003880802309140563,
+          0.11589927971363068,
+          0.00009067532664630562,
+          0.8267086744308472,
+          0.09650076243361366
+        ],
+        [
+          1.0248344138258685,
+          0.0035014876630157232,
+          0.12075008451938629,
+          0.00011495102808112279,
+          0.8039414882659912,
+          0.09652638137280822
+        ],
+        [
+          0.9695168168106187,
+          0.002524165203794837,
+          0.1150047555565834,
+          0.00013928068801760674,
+          0.7552931308746338,
+          0.09655547447587148
+        ],
+        [
+          0.9208726749375837,
+          0.0029797155875712633,
+          0.11173909902572632,
+          0.0001646680902922526,
+          0.7094049453735352,
+          0.0965842620090025
+        ],
+        [
+          0.9259705396516679,
+          0.0034903273917734623,
+          0.11691152304410934,
+          0.0001908160629682243,
+          0.7087656855583191,
+          0.09661220779255612
+        ],
+        [
+          0.8706899954877001,
+          0.003334736218675971,
+          0.10886994749307632,
+          0.00021704973187297583,
+          0.6616302728652954,
+          0.09663795669890461
+        ],
+        [
+          0.889641394609204,
+          0.0037484602071344852,
+          0.11331479996442795,
+          0.00024308700812980533,
+          0.6756734848022461,
+          0.09666154324411454
+        ],
+        [
+          0.850340373812789,
+          0.003160093678161502,
+          0.10905235260725021,
+          0.0002687009400688112,
+          0.6411769390106201,
+          0.09668225794898899
+        ],
+        [
+          0.8746407248350845,
+          0.0014682620530948043,
+          0.12481464445590973,
+          0.0002933147188741714,
+          0.6513633728027344,
+          0.09670112210242605
+        ]
+      ],
+      "stream_sha256": "da9d5a2ee10fecd7d507c3a5ba7907793dfb6b887b3284b5be3229beff0f877e",
+      "parameter_update_norms": {
+        "core.layers.0.context_weight": 0.6225225925445557,
+        "core.layers.1.context_weight": 0.601056694984436,
+        "activity.U": 2.106708288192749,
+        "activity.V": 3.7406015396118164,
+        "activity.base.process_source_logits": 0.06874996423721313,
+        "activity.base.relation_logits": 0.0094210896641016,
+        "activity.base.seed_logits": 0.01791304163634777,
+        "activity.base.propagation_logit": 0.00021632541029248387
+      },
+      "after": {
+        "fit_PD": 0.3827231012248085,
+        "tune_PD": 0.6381843492069446,
+        "hold_PD": 0.5903261190111345
+      },
+      "program_disabled": {
+        "fit_PD": 0.3638026135656438,
+        "tune_PD": 0.6299264299509495,
+        "hold_PD": 0.5835948529822642
+      },
+      "program_prediction_RMS": {
+        "fit": 0.06364757567644119,
+        "tune": 0.06746650487184525,
+        "hold": 0.06599904596805573
+      },
+      "max_query_program_prediction_RMS": {
+        "fit": 0.07363910228013992,
+        "tune": 0.0736413225531578,
+        "hold": 0.07364143431186676
+      },
+      "decoder_geometry": {
+        "input_spectral": 1.2306647600484977,
+        "output_spectral": 1.016961527440605,
+        "fixed_output_scale": 0.8052889704704285,
+        "max_factor_gain_error": 5.237004130353995e-8,
+        "signed_activity_gains": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.9840895533561707
+        ],
+        "activity_caps": [
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064
+        ],
+        "response_reference_RMS": 0.03991178423166275,
+        "mechanism_RMS_bound_in_reference_units": 0.24602240324020386
+      },
+      "depth_disabled": {
+        "fit_PD": 0.3823618527154685,
+        "tune_PD": 0.6381512431486606,
+        "hold_PD": 0.5902671458069207
+      },
+      "checkpoint_sha256": "c6384676075e9a577216505046fc47d7eafa783ddeaf9dbb4cecd202ea671fc7",
+      "checkpoint_replay_verified": true,
+      "seconds": 32.189449378987774
+    },
+    "propagated_rewired": {
+      "initialization": {
+        "predictor_checkpoint_loads": 0,
+        "initializer_input_loads": [],
+        "common_core_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+        "unified_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26",
+        "calibration": {
+          "factor_block_RMS": 1,
+          "activity_block_RMS": 1,
+          "initial_mechanism_relative_RMS": 0.0003400867572054267,
+          "calibration_queries": 128,
+          "response_target_used": false,
+          "maximum_per_query_mechanism_RMS_in_FIT_reference_units": 0.25,
+          "initial_signed_gain": 0.0038461538461538464,
+          "initial_gain_rule": "L1 signed-gain budget <=1, initially .05 total; directions aligned with the common readout, with distinct perpendicular components; FIT loss learns signs jointly"
+        },
+        "arm_initial_state_sha256": "77669aab1d1974cbf0655257cd74171fe5fd5768b02022b7a50617643d5e4d26"
+      },
+      "training_revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+      "base_common_sha256": "b3edf1f852831ddc7ea7a15515818b23a4ea832b164c83e1096842277e8ed2c0",
+      "parameter_count": 2040729,
+      "U_shape": [
+        2981,
+        128
+      ],
+      "V_shape": [
+        5000,
+        128
+      ],
+      "program_depth": 12,
+      "FIT_activity_geometry": {
+        "groups": 2981,
+        "rank_parameter": 128,
+        "queries": 1703,
+        "nonzero_queries": 1405,
+        "nonzero_groups": 2981,
+        "kernel_effective_rank": 505.8982238769531,
+        "kernel_rank_relative_1e_6": 1374
+      },
+      "FIT_initialization": {
+        "FIT_direct_program_PD": 0.3031878173351288,
+        "FIT_nonzero": 1405,
+        "groups": 2981,
+        "rank": 128,
+        "operator_norm_before_normalizing": 5.797386169433594,
+        "field_scale": 0.0016736305551603436,
+        "target": "Direct FIT response, not backbone errors; supervised FIT initialization. No held-out outcomes or fitted intercept.",
+        "zero_rule": "No seeded process activity gives zero added field; supported process groups share a low-rank expression basis."
+      },
+      "initial_program_disabled": {
+        "fit_PD": 0.31662801842664645,
+        "tune_PD": 0.5598559948123982,
+        "hold_PD": 0.5213207524723186
+      },
+      "calibration": {
+        "target_relative_FIT_RMS": 0.05,
+        "achieved_relative_FIT_RMS": 0.04999992623925209,
+        "gain": 0.869056761264801
+      },
+      "initial": {
+        "fit_PD": 0.3195221211866086,
+        "tune_PD": 0.5562364176789916,
+        "hold_PD": 0.5179772766897991
+      },
+      "prediction_loss_gradient_norms": {
+        "activity.U": 0.0047152359038591385,
+        "activity.V": 0.0009816938545554876,
+        "activity.base.seed_logits": 0.00027849950129166245,
+        "activity.base.relation_logits": 0.00000991615615930641,
+        "activity.base.propagation_logit": 0.000004359531885711476
+      },
+      "training_seconds": 25.36239033099264,
+      "peak_allocated_cuda_bytes": 11810779648,
+      "updates": 14,
+      "FIT_examples_seen": 1703,
+      "max_gradient_norm": 0.5539354681968689,
+      "clipped_steps": 0,
+      "loss_columns": [
+        "total",
+        "coefficient",
+        "gene_correlation",
+        "metric_regularization",
+        "alignment",
+        "reconstruction"
+      ],
+      "loss_curve": [
+        [
+          1.2199605180731037,
+          0.003037706483155489,
+          0.12158513069152832,
+          0,
+          0.9988900423049927,
+          0.09644766886141078
+        ],
+        [
+          1.184071484103454,
+          0.0033181030303239822,
+          0.1161310225725174,
+          0.000010909430784522556,
+          0.9681652784347534,
+          0.09644618172909103
+        ],
+        [
+          1.141316283172146,
+          0.005272804293781519,
+          0.11775965988636017,
+          0.0000275399779638974,
+          0.9218064546585083,
+          0.09644978088714229
+        ],
+        [
+          1.0657378844196013,
+          0.0037483249325305223,
+          0.11667809635400772,
+          0.000047348192310892045,
+          0.8488041162490845,
+          0.09646000333372859
+        ],
+        [
+          1.0471009554154596,
+          0.003231360809877515,
+          0.11799456924200058,
+          0.00006874810787849128,
+          0.8293288946151733,
+          0.09647736119100664
+        ],
+        [
+          1.044431250134944,
+          0.0038772926200181246,
+          0.11728191375732422,
+          0.00009205330570694059,
+          0.8266795873641968,
+          0.09650042984867002
+        ],
+        [
+          1.0258195009456001,
+          0.003503955900669098,
+          0.12168321758508682,
+          0.00011707688099704683,
+          0.8039894104003906,
+          0.09652584608653413
+        ],
+        [
+          0.9706113818248575,
+          0.002522937720641494,
+          0.11612115055322647,
+          0.00014237042341846973,
+          0.75527024269104,
+          0.09655469983423405
+        ],
+        [
+          0.9219969352758104,
+          0.002974512754008174,
+          0.11291756480932236,
+          0.00016893161227926612,
+          0.7093526721000671,
+          0.09658322390677279
+        ],
+        [
+          0.9267959349682257,
+          0.0034860738087445498,
+          0.11774195730686188,
+          0.00019648652232717723,
+          0.7087604999542236,
+          0.0966108866860792
+        ],
+        [
+          0.8713482618653439,
+          0.0033339092042297125,
+          0.10967031866312027,
+          0.0002243316703243181,
+          0.6614833474159241,
+          0.09663636985656243
+        ],
+        [
+          0.8906298835187415,
+          0.0037415213882923126,
+          0.11441230773925781,
+          0.00025210832245647907,
+          0.6755642294883728,
+          0.09665973078303139
+        ],
+        [
+          0.8509938701967501,
+          0.0031590580474585295,
+          0.10975789278745651,
+          0.00027957826387137175,
+          0.6411170959472656,
+          0.09668025225203268
+        ],
+        [
+          0.8759307113863428,
+          0.0014663459733128548,
+          0.12603048980236053,
+          0.0003061028546653688,
+          0.6514288187026978,
+          0.09669893955959868
+        ]
+      ],
+      "stream_sha256": "da9d5a2ee10fecd7d507c3a5ba7907793dfb6b887b3284b5be3229beff0f877e",
+      "parameter_update_norms": {
+        "core.layers.0.context_weight": 0.6233661770820618,
+        "core.layers.1.context_weight": 0.6018528938293457,
+        "activity.U": 2.1974143981933594,
+        "activity.V": 4.685539245605469,
+        "activity.base.process_source_logits": 0.06826725602149963,
+        "activity.base.relation_logits": 0.020396579056978226,
+        "activity.base.seed_logits": 0.021631544455885887,
+        "activity.base.propagation_logit": 0.011698123067617416
+      },
+      "after": {
+        "fit_PD": 0.37777032561476676,
+        "tune_PD": 0.6303851788392736,
+        "hold_PD": 0.5830441341112022
+      },
+      "program_disabled": {
+        "fit_PD": 0.3631054483274383,
+        "tune_PD": 0.6301718030416499,
+        "hold_PD": 0.5833320177290685
+      },
+      "program_prediction_RMS": {
+        "fit": 0.052424799650907516,
+        "tune": 0.05571175366640091,
+        "hold": 0.055285483598709106
+      },
+      "max_query_program_prediction_RMS": {
+        "fit": 0.0687585100531578,
+        "tune": 0.06876182556152344,
+        "hold": 0.06876170635223389
+      },
+      "decoder_geometry": {
+        "input_spectral": 1.238736750590819,
+        "output_spectral": 1.0168423174263743,
+        "fixed_output_scale": 0.8052889704704285,
+        "max_factor_gain_error": 6.103841532212329e-8,
+        "signed_activity_gains": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.9190561175346375
+        ],
+        "activity_caps": [
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064
+        ],
+        "response_reference_RMS": 0.03991178423166275,
+        "mechanism_RMS_bound_in_reference_units": 0.22976401448249817
+      },
+      "depth_disabled": {
+        "fit_PD": 0.3777249823628712,
+        "tune_PD": 0.6303916228574967,
+        "hold_PD": 0.5830408455752234
+      },
+      "checkpoint_sha256": "87218cc08d36fceb4166739491594c78adf657db58d9b9078f2126f1c0fa2653",
+      "checkpoint_replay_verified": true,
+      "seconds": 31.9359219869948
+    }
+  },
+  "rewiring": {
+    "0_fit": {
+      "edges": 8065,
+      "changed_fraction": 0.9150651097297668
+    },
+    "0_tune": {
+      "edges": 687,
+      "changed_fraction": 0.8093158602714539
+    },
+    "0_hold": {
+      "edges": 1670,
+      "changed_fraction": 0.8526946306228638
+    },
+    "1_fit": {
+      "edges": 1910,
+      "changed_fraction": 0.8141361474990845
+    },
+    "1_tune": {
+      "edges": 144,
+      "changed_fraction": 0.7430555820465088
+    },
+    "1_hold": {
+      "edges": 276,
+      "changed_fraction": 0.8260869979858398
+    },
+    "2_fit": {
+      "edges": 463,
+      "changed_fraction": 0.8812094926834106
+    },
+    "2_tune": {
+      "edges": 42,
+      "changed_fraction": 0.6904761791229248
+    },
+    "2_hold": {
+      "edges": 71,
+      "changed_fraction": 0.8591549396514893
+    },
+    "4_fit": {
+      "edges": 19518,
+      "changed_fraction": 0.9277589917182922
+    },
+    "4_tune": {
+      "edges": 1393,
+      "changed_fraction": 0.9066762328147888
+    },
+    "4_hold": {
+      "edges": 3680,
+      "changed_fraction": 0.9040760397911072
+    },
+    "5_fit": {
+      "edges": 3116,
+      "changed_fraction": 0.978498101234436
+    },
+    "5_tune": {
+      "edges": 308,
+      "changed_fraction": 0.899350643157959
+    },
+    "5_hold": {
+      "edges": 797,
+      "changed_fraction": 0.9585947394371033
+    },
+    "6_fit": {
+      "edges": 526,
+      "changed_fraction": 0.8650190234184265
+    },
+    "6_tune": {
+      "edges": 29,
+      "changed_fraction": 0.8965517282485962
+    },
+    "6_hold": {
+      "edges": 91,
+      "changed_fraction": 0.7582417726516724
+    },
+    "semantics": "Role and split-specific degree-preserving edge swaps; query and process degrees, zero coverage and per-query seed weights exactly preserved. Weighted process totals need not match. Old terminal routes and AG are unchanged."
+  },
+  "rewired_seed_sha256": "64b6fc46590cd581a73b37c61c35891f21d88399334f835381c225049a9c1437",
+  "completion_run": {
+    "revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+    "run_id": "36787208453",
+    "scope": "Reuse completed arm by verified checkpoint replay; train only the unfinished arm from the same zero-update initialization. No additional updates to completed arms."
+  },
+  "real_minus_rewired": {
+    "tune": {
+      "mean": 0.007799170367670875,
+      "conditional_CI95": [
+        0.0046426539560892564,
+        0.01176499519101209
+      ]
+    },
+    "hold": {
+      "mean": 0.0072819848999323995,
+      "conditional_CI95": [
+        0.005624849918835829,
+        0.008970271285743014
+      ]
+    }
+  },
+  "seconds": 60.69341065600747,
+  "seconds_scope": "Completion invocation only; original interrupted pair has a separate ninety-second wall budget."
+}

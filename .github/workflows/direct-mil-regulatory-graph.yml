@@ -1,0 +1,147 @@
+name: Direct MIL regulatory region graph
+on:
+  workflow_dispatch:
+    inputs:
+      study:
+        description: Standard regulatory run or matched gain-diagnostic study
+        type: choice
+        options: [standard, gain_study, directed_activity, ag_process, mechanism_sources, mechanism_integration, mechanism_full, mechanism_diagnostics, mechanism_gain_controlled, shared_decoder_check, shared_decoder_full, shared_decoder_diagnostics]
+        default: standard
+      execution:
+        description: Resident CUDA implementation or historical reference
+        type: choice
+        options: [resident, reference]
+        default: resident
+      architecture:
+        description: Architecture selected after methods review
+        type: choice
+        options: [legacy, typed]
+        default: typed
+      evidence_assets:
+        description: Select data independently of architecture for matched comparisons
+        type: choice
+        options: [dedup_frozen, element_context]
+        default: element_context
+      distillation_weight:
+        description: Raw teacher cosine weight for the matched objective comparison
+        type: choice
+        options: ['1', '0']
+        default: '1'
+      cis_gate:
+        description: Learned cis evidence gate or fixed unit gate
+        type: choice
+        options: [learned, unit]
+        default: learned
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  shared-decoder-diagnostics:
+    if: inputs.study == 'shared_decoder_diagnostics'
+    uses: ./.github/workflows/direct-mil-shared-decoder-diagnostics.yml
+  shared-decoder:
+    if: inputs.study == 'shared_decoder_check' || inputs.study == 'shared_decoder_full'
+    uses: ./.github/workflows/direct-mil-shared-decoder.yml
+    with:
+      full: ${{ inputs.study == 'shared_decoder_full' }}
+  mechanism-diagnostics:
+    if: inputs.study == 'mechanism_diagnostics'
+    uses: ./.github/workflows/direct-mil-mechanism-diagnostics.yml
+  mechanisms:
+    if: inputs.study == 'mechanism_integration' || inputs.study == 'mechanism_full' || inputs.study == 'mechanism_gain_controlled'
+    uses: ./.github/workflows/direct-mil-mechanisms.yml
+    with:
+      full: ${{ inputs.study == 'mechanism_full' || inputs.study == 'mechanism_gain_controlled' }}
+      ag_projection_bound: ${{ inputs.study == 'mechanism_gain_controlled' && 1 || 0 }}
+  mechanism-sources:
+    if: inputs.study == 'mechanism_sources'
+    uses: ./.github/workflows/direct-mil-mechanism-sources.yml
+  gain-study:
+    if: inputs.study == 'gain_study'
+    uses: ./.github/workflows/direct-mil-regulatory-gain-study.yml
+  directed-activity:
+    if: inputs.study == 'directed_activity'
+    uses: ./.github/workflows/direct-mil-directed-activity.yml
+  ag-process:
+    if: inputs.study == 'ag_process'
+    uses: ./.github/workflows/direct-mil-regulatory-process.yml
+  pilot:
+    if: inputs.study == 'standard'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/${{ github.run_id }}-${{ github.run_attempt }}
+      PARENT_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/20260930
+      REFERENCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36666594835-1
+      AG_CACHE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_acquisition/20260930
+      ARCHITECTURE: ${{ inputs.architecture }}
+      EVIDENCE_ASSETS: ${{ inputs.evidence_assets }}
+      DISTILLATION_WEIGHT: ${{ inputs.distillation_weight }}
+      EXECUTION: ${{ inputs.execution }}
+      CIS_GATE: ${{ inputs.cis_gate }}
+      TYPED_REFERENCE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Remove redundant fallback promoters with frozen surviving features
+        if: inputs.execution != 'resident'
+        run: |
+          mkdir -p "$OUT/dedup_assets"
+          /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_assets.py --out "$OUT/dedup_assets" --frozen-feature-reference "$PARENT_ASSETS" | tee "$OUT/asset_build.log"
+          if [ "$EVIDENCE_ASSETS" = element_context ]; then
+            /home/machina/rico/.venv/bin/python -u tools/build_mil_regulatory_evidence.py --topology "$OUT/dedup_assets" --ag-cache "$AG_CACHE" --out "$OUT/regulatory_assets" | tee "$OUT/evidence_build.log"
+          else
+            cp -a "$OUT/dedup_assets" "$OUT/regulatory_assets"
+          fi
+      - name: Verify resident execution against the trained reviewed model
+        if: inputs.execution == 'resident'
+        run: |
+          test "$ARCHITECTURE" = typed
+          test "$EVIDENCE_ASSETS" = element_context
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_resident_regulatory_graph.py
+          GATE_OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_resident/gate-${{ github.run_id }}-${{ github.run_attempt }}
+          /home/machina/rico/.venv/bin/python -u tools/verify_regulatory_resident.py --out "$GATE_OUT" --reference "$TYPED_REFERENCE" --chunk 64 --cis-gate "$CIS_GATE"
+          mkdir -p "$OUT"
+          cp "$GATE_OUT/verification.json" "$OUT/verification.json"
+      - name: Train one matched student seed with gradient and magnitude logging
+        run: |
+          EXTRA=()
+          ASSET_SOURCE="$OUT/regulatory_assets"
+          if [ "$EXECUTION" = resident ]; then
+            EXTRA=(--verification "$OUT/verification.json")
+            ASSET_SOURCE="$TYPED_REFERENCE/regulatory_assets"
+          fi
+          if [ "$CIS_GATE" = unit ]; then REFERENCE="$TYPED_REFERENCE"; fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_regulatory_graph run --out "$OUT" --assets "$ASSET_SOURCE" --reference "$REFERENCE" --reference-arm regulatory --architecture "$ARCHITECTURE" --distillation-weight "$DISTILLATION_WEIGHT" --execution "$EXECUTION" --cis-gate "$CIS_GATE" "${EXTRA[@]}" --chunk 64 --seeds 123460 --arms regulatory
+      - name: Summarize matched score and existing diagnostics
+        run: /home/machina/rico/.venv/bin/python -u tools/summarize_mil_regulatory_graph.py --out "$OUT"
+      - name: Archive outputs and code without extra replay
+        run: |
+          mkdir -p "$OUT/code" "$OUT/regulatory_assets/sources"
+          cp src/rico/domain/joint_response_graph.py src/rico/domain/regulatory_response_graph.py src/rico/domain/typed_regulatory_response_graph.py "$OUT/code/"
+          cp src/rico/domain/resident_regulatory_graph.py tools/verify_regulatory_resident.py tests/test_resident_regulatory_graph.py src/rico/experiments/archive/direct_mil_expanded_recovery.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_regulatory_graph.py src/rico/experiments/archive/direct_mil_joint_hetero.py "$OUT/code/"
+          cp tools/build_mil_regulatory_assets.py tools/mil_regulatory_promoters.py tools/build_mil_regulatory_evidence.py tools/summarize_mil_regulatory_graph.py "$OUT/code/"
+          cp .github/workflows/direct-mil-regulatory-graph.yml "$OUT/code/"
+          cp "$PARENT_ASSETS"/sources/* "$OUT/regulatory_assets/sources/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_regulatory_graph publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regulatory-graph-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/regulatory/s123460/*.json
+          if-no-files-found: warn

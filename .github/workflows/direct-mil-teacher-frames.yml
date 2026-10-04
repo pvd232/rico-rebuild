@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-teacher-frames.yml
-      - src/rico/experiments/direct_mil_teacher_frames.py
+      - src/rico/experiments/archive/direct_mil_teacher_frames.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,19 +27,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Fit orthogonal input frame maps using FIT rows only
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_frames prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_frames prepare --out "$OUT"
       - name: Train three coordinate frame teacher arms
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_frames teachers --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_frames teachers --out "$OUT"
       - name: Train twelve paired students and freeze TUNE ranking
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_frames students --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_frames students --out "$OUT"
       - name: Evaluate every coordinate frame arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_frames evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_frames evaluate --out "$OUT"
       - name: Fresh-process replay all predictions and teacher keys
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_frames verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_frames verify --out "$OUT"
       - name: Publish verified artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_closure.py src/rico/experiments/direct_mil_teacher_frames.py src/rico/experiments/direct_mil_teacher_population.py src/rico/experiments/direct_mil_teacher_checkpoint.py src/rico/experiments/direct_mil_aligned_population.py src/rico/experiments/direct_mil_1500_clean_recovery.py reports/direct_mil_gap/TEACHER_FRAMES_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_closure.py src/rico/experiments/archive/direct_mil_teacher_frames.py src/rico/experiments/archive/direct_mil_teacher_population.py src/rico/experiments/archive/direct_mil_teacher_checkpoint.py src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_1500_clean_recovery.py reports/direct_mil_gap/TEACHER_FRAMES_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

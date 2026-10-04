@@ -1,0 +1,62 @@
+name: Rank64 three-seed replication
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths:
+      - tools/run_final_multiseed_resident.py
+      - tools/summarize_rank64_multiseed.py
+      - configs/final_rico_pass8_multiseed_20261001.json
+      - .github/workflows/direct-mil-rank64-multiseed.yml
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1
+jobs:
+  replicate:
+    if: startsWith(github.event.head_commit.message, 'Run rank64 multi-seed replication')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Two fresh rank64 fits at eight passes
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY=/home/machina/rico/.venv/bin/python
+          mkdir -p "$OUT/logs"
+          for seed in 123461 123462; do
+            deadline=$("$PY" -c 'import time; print(time.time()+15*60)')
+            "$PY" -u tools/run_final_multiseed_resident.py --out "$OUT" --seed "$seed" --arms A3 --through 8 --deadline "$deadline" 2>&1 | tee "$OUT/logs/rank64-s${seed}-${{ github.run_id }}.log"
+          done
+      - name: Score sealed HOLD predictions and summarize all three seeds
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/summarize_rank64_multiseed.py --out "$OUT" --authorized-hold-diagnostic 2>&1 | tee "$OUT/logs/rank64-score-${{ github.run_id }}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rank64-multiseed-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/rank64_multiseed/*
+            ${{ env.OUT }}/logs/rank64-*-${{ github.run_id }}.log
+            ${{ env.OUT }}/s123461/*.json
+            ${{ env.OUT }}/s123461/A3/*.json
+            ${{ env.OUT }}/s123461/A3/epoch*.npz
+            ${{ env.OUT }}/s123461/hold_multiseed/*
+            ${{ env.OUT }}/s123462/*.json
+            ${{ env.OUT }}/s123462/A3/*.json
+            ${{ env.OUT }}/s123462/A3/epoch*.npz
+            ${{ env.OUT }}/s123462/hold_multiseed/*
+          retention-days: 30

@@ -235,7 +235,7 @@ def reject_hold_labels():
 
 def prepare(args):
     require_torch()
-    control = importlib.import_module('rico.experiments.direct_mil_control64_panel')
+    control = importlib.import_module('rico.experiments.archive.direct_mil_control64_panel')
     if sha(control.__file__) != CONTROL_SHA:
         raise RuntimeError('Pinned control.prepare implementation changed')
     if platform.node() != 'mantra-rico-l4-regular-2':

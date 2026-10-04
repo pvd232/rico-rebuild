@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 import numpy as np
 import torch
-from rico.experiments import direct_mil_loss_panel as panel
+from rico.experiments.archive import direct_mil_loss_panel as panel
 
 
 def main() -> None:

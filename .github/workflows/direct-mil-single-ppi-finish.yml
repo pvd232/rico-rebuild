@@ -48,20 +48,20 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Restore verified inputs and replay immutable clean baseline
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish prepare --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_finish prepare --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Frozen scorer refinements and fresh FIT-only training probes
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish run --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_finish run --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS" | tee "$OUT/training.log"
       - name: Score every frozen arm and separate canonical from confirmed results
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish evaluate --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_finish evaluate --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Fresh-process standalone replay of every arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_finish verify --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_finish verify --out "$OUT" --kind "$KIND" --recipes "$RECIPES" --epochs "$EPOCHS" --temperature "$TEMPERATURE" --family-weight "$FAMILY_WEIGHT" --average-windows "$AVERAGE_WINDOWS"
       - name: Publish verified provenance snapshot
         run: |
-          cp src/rico/experiments/direct_mil_single_ppi_finish.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_single_ppi_release.py "$OUT/code/"
-          cp src/rico/domain/single_ppi_direct_mil.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_single_ppi_finish.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_single_ppi_release.py "$OUT/code/"
+          cp src/rico/domain/archive/single_ppi_direct_mil.py "$OUT/code/"
           cp .github/workflows/direct-mil-single-ppi-finish.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

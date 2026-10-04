@@ -1,0 +1,1 @@
+These are arm templates. Run C0/C1 first. Resolve later templates against the selected parent architecture and record that resolved config; do not launch every template independently. Supply the matched reference_curve for negative-branch stopping. See reports/direct_mil_gap/regulatory_priors/architecture_cleanup/PROTOCOL.md.

@@ -1,0 +1,666 @@
+{
+  "status": "complete",
+  "arm": "dense",
+  "revision": "3cbe67ef5fc4b60e058c05a89c9fce58be7cccd7",
+  "run_id": "36801279623",
+  "parent_sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+  "upstream": {
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz": "83e85066a680e1c87ae421bfb697bb4f2d607c528eabcf4bf6e1ed7904964bbf",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/teacher_inputs.npz": "ff4401b47cd53b76d2cc3387d410138222540e78bb21ff0fc2608b60db212380",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/graph.pt": "a3623eddd2e4094e5356881d1e40bd9b9df3d2a13646d368cb407472686fc20d",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/active/identities/split_go_learned/metadata.json": "f2e2358db2e797913164e3e35b007abf0964342175ee0b29c2ad31cf8f6a5226",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/tune.npz": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/hold.npz": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192/keys.npz": "17c40d1c3674e5c8e9aadf84767fb06f323ceee22152f81fd7a62607cf8e6ee7",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_cell_augmentation/36628150383-1/FIT_reliability.npz": "0a39498f11739fc00a8953c3a16b7162bdb57db36040b84749bb97e12529af2c",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/36568672547-1/shift_100.npz": "5e188455bed60dc31c72d3d96c34c029806c868a83211cd9affd596cea8b772b"
+  },
+  "context_hashes": {},
+  "split_sizes": {
+    "fit": 1703,
+    "tune": 82,
+    "hold": 272
+  },
+  "split_identity_sha256": {
+    "fit": "26954a02b7151e29fbfbb4c7bb66e5c2e0270f8f9413dbb2d75f4c47f5953a92",
+    "tune": "3f1c5c58dd48ca090c13aa465ea89ef1922f39a9a2c002ea5469c40e3536b6f1",
+    "hold": "f87c025cc123a55db048e16aa7fe017491c157e682125d15de997cc73ec5d518"
+  },
+  "truth_sha256": {
+    "fit": "189cfff0e4726e146545416f485daf3f7f51ab719c1e66bdfdd22d963f10790b",
+    "tune": "2e39d0f764016fbdc62ce783c563138c9ed02e1a853505b334ea64a8fd34817b",
+    "hold": "45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8"
+  },
+  "protocol_sha256": "e547977372489f9e731a120e0cf3f6cab4a5d5ffc0a2235766188f7a78111e66",
+  "teacher_alignment": 1.0,
+  "HOLD_scope": "development evidence",
+  "scope": "Six-update joint checkpoint continuation; existing FIT-derived upstream assets reused.",
+  "program_depth": 2,
+  "optimizer": {
+    "groups": [
+      {
+        "role": "backbone",
+        "lr": 0.0003,
+        "parameters": [
+          "core.student.body.0.weight",
+          "core.student.body.0.bias",
+          "core.student.body.2.weight",
+          "core.student.body.2.bias",
+          "core.student.body.3.weight",
+          "core.student.body.3.bias",
+          "core.student.proto.weight",
+          "core.student.proto.bias",
+          "core.student.weight.weight",
+          "core.student.weight.bias",
+          "core.graph_input.weight",
+          "core.text_projection.weight",
+          "core.layers.0.gate",
+          "core.layers.0.mix_logit",
+          "core.layers.0.region_mix_logit",
+          "core.layers.0.messages.interaction.attention",
+          "core.layers.0.messages.interaction.value.weight",
+          "core.layers.0.messages.interaction.source.weight",
+          "core.layers.0.messages.interaction.target.weight",
+          "core.layers.0.messages.activation_up.attention",
+          "core.layers.0.messages.activation_up.value.weight",
+          "core.layers.0.messages.activation_up.source.weight",
+          "core.layers.0.messages.activation_up.target.weight",
+          "core.layers.0.messages.activation_down.attention",
+          "core.layers.0.messages.activation_down.value.weight",
+          "core.layers.0.messages.activation_down.source.weight",
+          "core.layers.0.messages.activation_down.target.weight",
+          "core.layers.0.messages.repression_up.attention",
+          "core.layers.0.messages.repression_up.value.weight",
+          "core.layers.0.messages.repression_up.source.weight",
+          "core.layers.0.messages.repression_up.target.weight",
+          "core.layers.0.messages.repression_down.attention",
+          "core.layers.0.messages.repression_down.value.weight",
+          "core.layers.0.messages.repression_down.source.weight",
+          "core.layers.0.messages.repression_down.target.weight",
+          "core.layers.0.messages.unsigned_up.attention",
+          "core.layers.0.messages.unsigned_up.value.weight",
+          "core.layers.0.messages.unsigned_up.source.weight",
+          "core.layers.0.messages.unsigned_up.target.weight",
+          "core.layers.0.messages.unsigned_down.attention",
+          "core.layers.0.messages.unsigned_down.value.weight",
+          "core.layers.0.messages.unsigned_down.source.weight",
+          "core.layers.0.messages.unsigned_down.target.weight",
+          "core.layers.0.messages.depmap.attention",
+          "core.layers.0.messages.depmap.value.weight",
+          "core.layers.0.messages.depmap.source.weight",
+          "core.layers.0.messages.depmap.target.weight",
+          "core.layers.0.messages.occupancy_to_region.attention",
+          "core.layers.0.messages.occupancy_to_region.value.weight",
+          "core.layers.0.messages.occupancy_to_region.source.weight",
+          "core.layers.0.messages.occupancy_to_region.target.weight",
+          "core.layers.0.messages.region_to_regulator.attention",
+          "core.layers.0.messages.region_to_regulator.value.weight",
+          "core.layers.0.messages.region_to_regulator.source.weight",
+          "core.layers.0.messages.region_to_regulator.target.weight",
+          "core.layers.0.messages.region_to_gene.attention",
+          "core.layers.0.messages.region_to_gene.value.weight",
+          "core.layers.0.messages.region_to_gene.source.weight",
+          "core.layers.0.messages.region_to_gene.target.weight",
+          "core.layers.0.messages.gene_to_region.attention",
+          "core.layers.0.messages.gene_to_region.value.weight",
+          "core.layers.0.messages.gene_to_region.source.weight",
+          "core.layers.0.messages.gene_to_region.target.weight",
+          "core.layers.0.self_projection.weight",
+          "core.layers.0.region_self_projection.weight",
+          "core.layers.1.gate",
+          "core.layers.1.mix_logit",
+          "core.layers.1.region_mix_logit",
+          "core.layers.1.messages.interaction.attention",
+          "core.layers.1.messages.interaction.value.weight",
+          "core.layers.1.messages.interaction.source.weight",
+          "core.layers.1.messages.interaction.target.weight",
+          "core.layers.1.messages.activation_up.attention",
+          "core.layers.1.messages.activation_up.value.weight",
+          "core.layers.1.messages.activation_up.source.weight",
+          "core.layers.1.messages.activation_up.target.weight",
+          "core.layers.1.messages.activation_down.attention",
+          "core.layers.1.messages.activation_down.value.weight",
+          "core.layers.1.messages.activation_down.source.weight",
+          "core.layers.1.messages.activation_down.target.weight",
+          "core.layers.1.messages.repression_up.attention",
+          "core.layers.1.messages.repression_up.value.weight",
+          "core.layers.1.messages.repression_up.source.weight",
+          "core.layers.1.messages.repression_up.target.weight",
+          "core.layers.1.messages.repression_down.attention",
+          "core.layers.1.messages.repression_down.value.weight",
+          "core.layers.1.messages.repression_down.source.weight",
+          "core.layers.1.messages.repression_down.target.weight",
+          "core.layers.1.messages.unsigned_up.attention",
+          "core.layers.1.messages.unsigned_up.value.weight",
+          "core.layers.1.messages.unsigned_up.source.weight",
+          "core.layers.1.messages.unsigned_up.target.weight",
+          "core.layers.1.messages.unsigned_down.attention",
+          "core.layers.1.messages.unsigned_down.value.weight",
+          "core.layers.1.messages.unsigned_down.source.weight",
+          "core.layers.1.messages.unsigned_down.target.weight",
+          "core.layers.1.messages.depmap.attention",
+          "core.layers.1.messages.depmap.value.weight",
+          "core.layers.1.messages.depmap.source.weight",
+          "core.layers.1.messages.depmap.target.weight",
+          "core.layers.1.messages.occupancy_to_region.attention",
+          "core.layers.1.messages.occupancy_to_region.value.weight",
+          "core.layers.1.messages.occupancy_to_region.source.weight",
+          "core.layers.1.messages.occupancy_to_region.target.weight",
+          "core.layers.1.messages.region_to_regulator.attention",
+          "core.layers.1.messages.region_to_regulator.value.weight",
+          "core.layers.1.messages.region_to_regulator.source.weight",
+          "core.layers.1.messages.region_to_regulator.target.weight",
+          "core.layers.1.messages.region_to_gene.attention",
+          "core.layers.1.messages.region_to_gene.value.weight",
+          "core.layers.1.messages.region_to_gene.source.weight",
+          "core.layers.1.messages.region_to_gene.target.weight",
+          "core.layers.1.messages.gene_to_region.attention",
+          "core.layers.1.messages.gene_to_region.value.weight",
+          "core.layers.1.messages.gene_to_region.source.weight",
+          "core.layers.1.messages.gene_to_region.target.weight",
+          "core.layers.1.self_projection.weight",
+          "core.layers.1.region_self_projection.weight",
+          "core.region_encoder.log_scale",
+          "core.region_encoder.atac.0.weight",
+          "core.region_encoder.atac.0.bias",
+          "core.region_encoder.atac.2.weight",
+          "core.region_encoder.atac.2.bias",
+          "core.region_encoder.histone.0.weight",
+          "core.region_encoder.histone.0.bias",
+          "core.region_encoder.histone.2.weight",
+          "core.region_encoder.histone.2.bias",
+          "core.region_encoder.binding.0.weight",
+          "core.region_encoder.binding.0.bias",
+          "core.region_encoder.binding.2.weight",
+          "core.region_encoder.binding.2.bias",
+          "core.region_encoder.measured.0.weight",
+          "core.region_encoder.measured.0.bias",
+          "core.region_encoder.measured.2.weight",
+          "core.region_encoder.measured.2.bias",
+          "core.region_encoder.fusion.0.weight",
+          "core.region_encoder.fusion.0.bias",
+          "core.region_encoder.fusion.2.weight",
+          "core.region_encoder.fusion.2.bias",
+          "core.cis_encoder.link.0.weight",
+          "core.cis_encoder.link.0.bias",
+          "core.cis_encoder.link.2.weight",
+          "core.cis_encoder.link.2.bias",
+          "core.cis_encoder.evidence.0.weight",
+          "core.cis_encoder.evidence.0.bias",
+          "core.cis_encoder.evidence.2.weight",
+          "core.cis_encoder.evidence.2.bias",
+          "core.cis_encoder.head.0.weight",
+          "core.cis_encoder.head.0.bias",
+          "core.cis_encoder.head.2.weight",
+          "core.cis_encoder.head.2.bias",
+          "core.occupancy_encoder.binding.0.weight",
+          "core.occupancy_encoder.binding.0.bias",
+          "core.occupancy_encoder.binding.2.weight",
+          "core.occupancy_encoder.binding.2.bias",
+          "core.occupancy_encoder.atac.0.weight",
+          "core.occupancy_encoder.atac.0.bias",
+          "core.occupancy_encoder.atac.2.weight",
+          "core.occupancy_encoder.atac.2.bias",
+          "core.occupancy_encoder.histone.0.weight",
+          "core.occupancy_encoder.histone.0.bias",
+          "core.occupancy_encoder.histone.2.weight",
+          "core.occupancy_encoder.histone.2.bias",
+          "core.occupancy_encoder.measured.0.weight",
+          "core.occupancy_encoder.measured.0.bias",
+          "core.occupancy_encoder.measured.2.weight",
+          "core.occupancy_encoder.measured.2.bias",
+          "core.occupancy_encoder.head.0.weight",
+          "core.occupancy_encoder.head.0.bias",
+          "core.occupancy_encoder.head.2.weight",
+          "core.occupancy_encoder.head.2.bias"
+        ],
+        "states_present": 163
+      },
+      {
+        "role": "backbone",
+        "lr": 8.999999999999999e-05,
+        "parameters": [
+          "matrix"
+        ],
+        "states_present": 1
+      },
+      {
+        "role": "backbone",
+        "lr": 2.9999999999999997e-05,
+        "parameters": [
+          "log_temperature"
+        ],
+        "states_present": 1
+      },
+      {
+        "role": "backbone",
+        "lr": 0.009,
+        "parameters": [
+          "log_family_interaction_ratio"
+        ],
+        "states_present": 1
+      },
+      {
+        "role": "mechanism",
+        "lr": 0.0003,
+        "parameters": [
+          "activity.base.process_source_logits",
+          "activity.base.relation_logits",
+          "activity.base.seed_logits",
+          "activity.base.propagation_logit",
+          "activity.base.output_logits",
+          "shared_decoder.input.weight",
+          "shared_decoder.output.weight"
+        ],
+        "states_present": 7
+      },
+      {
+        "role": "context",
+        "lr": 0.0003,
+        "parameters": [
+          "core.layers.0.context_weight",
+          "core.layers.1.context_weight"
+        ],
+        "states_present": 2
+      },
+      {
+        "role": "program",
+        "lr": 0.001,
+        "parameters": [
+          "activity.U",
+          "activity.V"
+        ],
+        "states_present": 2
+      },
+      {
+        "role": "router",
+        "lr": 0.001,
+        "parameters": [
+          "activity.router.relation_bias",
+          "activity.router.null_bias",
+          "activity.router.source_seed_weight",
+          "activity.router.evidence_weight",
+          "activity.router.query.weight",
+          "activity.router.key.weight"
+        ],
+        "states_present": 0
+      },
+      {
+        "role": "gain",
+        "lr": 0.015,
+        "parameters": [
+          "shared_decoder.activity_gain"
+        ],
+        "states_present": 1
+      }
+    ],
+    "missing": 0,
+    "duplicates": 0,
+    "intentionally_reset_moments": 0
+  },
+  "ready_sha256": "e8ee1edebf8a79864238f73a454698228bec90f50cd84f676cd2689203472c0a",
+  "steps": 6,
+  "batch": 128,
+  "parameter_count": 2044287,
+  "initial_router": {
+    "queries": 128,
+    "null_mean": 0.3550953269004822,
+    "null_max": 0.46091392636299133,
+    "simplex_max_error": 1.6093254089355469e-06,
+    "active_edge_fraction": 1.0,
+    "mean_active_edges": 81808.0,
+    "seeded_queries": 109,
+    "effective_routed_queries": 80,
+    "state_change_relative_norm": 0.022419491782784462,
+    "first_message_RMS": 0.00015319869271479547,
+    "last_message_RMS": 0.00015545990027021617,
+    "bound_max": 0.4073426127433777,
+    "coefficient_max": 0.2582857310771942,
+    "retained_gain_max": 0.2309698909521103,
+    "budget_max": 0.5,
+    "program_nonzero_queries": 109
+  },
+  "initial": {
+    "fit_PD": 0.42976432804671366,
+    "tune_PD": 0.6635903900318466,
+    "hold_PD": 0.6200018187654202
+  },
+  "initial_interventions": {
+    "program_disabled": {
+      "fit_PD": 0.42271445524359985,
+      "tune_PD": 0.6624734873682937,
+      "hold_PD": 0.6192100561000037
+    },
+    "program_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.05591944232583046,
+      "tune": 0.060955509543418884,
+      "hold": 0.0596018061041832
+    },
+    "max_per_query_program_RMS_in_FIT_units": {
+      "fit": 0.06866917014122009,
+      "tune": 0.06866832822561264,
+      "hold": 0.06867349147796631
+    },
+    "propagation_disabled": {
+      "fit_PD": 0.42947254619766917,
+      "tune_PD": 0.663576455060847,
+      "hold_PD": 0.6199858810820513
+    },
+    "propagation_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.0089959055185318,
+      "tune": 0.0013393148547038436,
+      "hold": 0.004086798522621393
+    },
+    "optional_disabled": {
+      "fit_PD": 0.4297656027683487,
+      "tune_PD": 0.66359112708154,
+      "hold_PD": 0.6200023089770478
+    },
+    "optional_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.00026323978090658784,
+      "tune": 0.0005631238454952836,
+      "hold": 0.00028827990172430873
+    }
+  },
+  "prediction_loss_gradients": {
+    "backbone": 0.012343660928308964,
+    "AG_context": 1.1613776223384775e-05,
+    "activity.U": 0.006602269131690264,
+    "activity.V": 0.0011090297484770417,
+    "retained_activity": 0.0007438770844601095,
+    "router": 1.1601559180007825e-07,
+    "decoder": 0.1449875831604004
+  },
+  "training_seconds": 13.224261261988431,
+  "full_objective_timing_ms": [
+    {
+      "forward": 597.6852416992188,
+      "backward": 1901.9151611328125
+    },
+    {
+      "forward": 513.6660766601562,
+      "backward": 1361.6475830078125
+    },
+    {
+      "forward": 515.1047973632812,
+      "backward": 1364.885498046875
+    },
+    {
+      "forward": 515.6055297851562,
+      "backward": 1365.44873046875
+    },
+    {
+      "forward": 516.6397705078125,
+      "backward": 1359.7244873046875
+    },
+    {
+      "forward": 519.2120361328125,
+      "backward": 1365.6566162109375
+    }
+  ],
+  "timing_note": "First backward includes an extra prediction-gradient attribution pass.",
+  "loss_names": [
+    "total",
+    "coefficient",
+    "gene_correlation",
+    "metric_regularization",
+    "alignment",
+    "reconstruction"
+  ],
+  "loss_curve": [
+    [
+      0.4108949252675895,
+      0.0018714371835812926,
+      0.08930768817663193,
+      0.0006247074925340712,
+      0.22524556517601013,
+      0.09384554115046301
+    ],
+    [
+      0.4203084848968686,
+      0.002211571903899312,
+      0.09975522011518478,
+      0.0006240800721570849,
+      0.22387681901454926,
+      0.09384079949542895
+    ],
+    [
+      0.4566598228191509,
+      0.002755897119641304,
+      0.10182841122150421,
+      0.0006236353074200451,
+      0.25761550664901733,
+      0.09383638119450949
+    ],
+    [
+      0.4410533439066569,
+      0.0020199951250106096,
+      0.10152687877416611,
+      0.0006232856540009379,
+      0.24305081367492676,
+      0.09383235682512919
+    ],
+    [
+      0.43430464105340505,
+      0.0016658668173477054,
+      0.09857846796512604,
+      0.0006228993879631162,
+      0.23960930109024048,
+      0.0938281057927277
+    ],
+    [
+      0.4449399013846875,
+      0.002006335649639368,
+      0.09002739191055298,
+      0.0006225992692634463,
+      0.2584593892097473,
+      0.0938241978019238
+    ]
+  ],
+  "max_gradient_norm": 0.24240371584892273,
+  "clipped_steps": 0,
+  "stability_bound_after_updates": [
+    0.4149168133735657,
+    0.41502925753593445,
+    0.415143221616745,
+    0.4152648448944092,
+    0.4153836667537689,
+    0.4154956340789795
+  ],
+  "parameter_update_norms": {
+    "backbone": 0.3239305913448334,
+    "AG_context": 0.3776976466178894,
+    "activity.U": 1.0537970066070557,
+    "activity.V": 2.8144586086273193,
+    "retained_activity": 0.05208340287208557,
+    "router": 0.010464588180184364,
+    "decoder": 0.06964007765054703
+  },
+  "stream_sha256": "026b82313fdddfc097a41bd06d991b5b0bf0de274571103d08f00acb30caf561",
+  "checkpoint_sha256": "6cc47d2c0a28c56413b9403145c76d46980e3539c7a1c97d2a3270049d68542a",
+  "after": {
+    "fit_PD": 0.4324348716343582,
+    "tune_PD": 0.6639492701533832,
+    "hold_PD": 0.6200805701857758
+  },
+  "interventions": {
+    "program_disabled": {
+      "fit_PD": 0.4226542388140243,
+      "tune_PD": 0.6627152617756293,
+      "hold_PD": 0.6192317937484606
+    },
+    "program_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.058810871094465256,
+      "tune": 0.06231056526303291,
+      "hold": 0.06122550368309021
+    },
+    "max_per_query_program_RMS_in_FIT_units": {
+      "fit": 0.06919541954994202,
+      "tune": 0.06919363886117935,
+      "hold": 0.06918812543153763
+    },
+    "propagation_disabled": {
+      "fit_PD": 0.4322218223561694,
+      "tune_PD": 0.6639305418539438,
+      "hold_PD": 0.6200781606022088
+    },
+    "propagation_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.00896687712520361,
+      "tune": 0.001935891225002706,
+      "hold": 0.004099143203347921
+    },
+    "optional_disabled": {
+      "fit_PD": 0.4324324268822877,
+      "tune_PD": 0.6639504351126516,
+      "hold_PD": 0.6200810131157288
+    },
+    "optional_disabled_prediction_RMS_in_FIT_units": {
+      "fit": 0.00026153353974223137,
+      "tune": 0.0005687907105311751,
+      "hold": 0.0003083886404056102
+    }
+  },
+  "final_router": {
+    "fit": [
+      {
+        "queries": 128,
+        "null_mean": 0.35491421818733215,
+        "null_max": 0.46067777276039124,
+        "simplex_max_error": 1.5497207641601562e-06,
+        "active_edge_fraction": 1.0,
+        "mean_active_edges": 81808.0,
+        "seeded_queries": 109,
+        "effective_routed_queries": 80,
+        "state_change_relative_norm": 0.02253546379506588,
+        "first_message_RMS": 0.00015372635971289128,
+        "last_message_RMS": 0.00015601387713104486,
+        "bound_max": 0.40799689292907715,
+        "coefficient_max": 0.25846385955810547,
+        "retained_gain_max": 0.23123954236507416,
+        "budget_max": 0.5,
+        "program_nonzero_queries": 109
+      }
+    ],
+    "tune": [
+      {
+        "queries": 82,
+        "null_mean": 0.35494428873062134,
+        "null_max": 0.4615381956100464,
+        "simplex_max_error": 1.6689300537109375e-06,
+        "active_edge_fraction": 1.0,
+        "mean_active_edges": 81808.0,
+        "seeded_queries": 77,
+        "effective_routed_queries": 63,
+        "state_change_relative_norm": 0.021462494507431984,
+        "first_message_RMS": 0.0001849853142630309,
+        "last_message_RMS": 0.0001874779409263283,
+        "bound_max": 0.4079970419406891,
+        "coefficient_max": 0.25846385955810547,
+        "retained_gain_max": 0.23123954236507416,
+        "budget_max": 0.5,
+        "program_nonzero_queries": 77
+      }
+    ],
+    "hold": [
+      {
+        "queries": 128,
+        "null_mean": 0.35482341051101685,
+        "null_max": 0.461564302444458,
+        "simplex_max_error": 1.4901161193847656e-06,
+        "active_edge_fraction": 1.0,
+        "mean_active_edges": 81808.0,
+        "seeded_queries": 113,
+        "effective_routed_queries": 88,
+        "state_change_relative_norm": 0.023224661126732826,
+        "first_message_RMS": 0.0002160045551136136,
+        "last_message_RMS": 0.00021914724493399262,
+        "bound_max": 0.4080035090446472,
+        "coefficient_max": 0.25846385955810547,
+        "retained_gain_max": 0.23123954236507416,
+        "budget_max": 0.5,
+        "program_nonzero_queries": 113
+      },
+      {
+        "queries": 128,
+        "null_mean": 0.3548814654350281,
+        "null_max": 0.46138548851013184,
+        "simplex_max_error": 1.6689300537109375e-06,
+        "active_edge_fraction": 1.0,
+        "mean_active_edges": 81808.0,
+        "seeded_queries": 115,
+        "effective_routed_queries": 89,
+        "state_change_relative_norm": 0.021609848365187645,
+        "first_message_RMS": 0.00016212477930821478,
+        "last_message_RMS": 0.00016475681331939995,
+        "bound_max": 0.4079958498477936,
+        "coefficient_max": 0.25846385955810547,
+        "retained_gain_max": 0.23123954236507416,
+        "budget_max": 0.5,
+        "program_nonzero_queries": 115
+      },
+      {
+        "queries": 16,
+        "null_mean": 0.35496047139167786,
+        "null_max": 0.46117570996284485,
+        "simplex_max_error": 1.0132789611816406e-06,
+        "active_edge_fraction": 1.0,
+        "mean_active_edges": 81808.0,
+        "seeded_queries": 15,
+        "effective_routed_queries": 9,
+        "state_change_relative_norm": 0.02356526628136635,
+        "first_message_RMS": 0.0001526351406937465,
+        "last_message_RMS": 0.00015488863573409617,
+        "bound_max": 0.40796276926994324,
+        "coefficient_max": 0.25846385955810547,
+        "retained_gain_max": 0.23123954236507416,
+        "budget_max": 0.5,
+        "program_nonzero_queries": 15
+      }
+    ]
+  },
+  "peak_allocated_cuda_bytes": 11839143936,
+  "decoder_geometry": {
+    "input_spectral": 1.500000089063104,
+    "output_spectral": 1.040770642350781,
+    "fixed_output_scale": 0.8052889704704285,
+    "max_factor_gain_error": 1.276481188527967e-07,
+    "signed_activity_gains": [
+      -0.10354581475257874,
+      -0.009837492369115353,
+      0.12307416647672653,
+      0.030142294242978096,
+      0.099394790828228,
+      0.1200610026717186,
+      -0.11132892221212387,
+      -0.1140967383980751,
+      0.04839203879237175,
+      0.015245153568685055,
+      0.036521319299936295,
+      -0.11657913774251938,
+      0.07178095728158951,
+      0.902693510055542
+    ],
+    "activity_caps": [
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064,
+      0.006084831431508064
+    ],
+    "response_reference_RMS": 0.03991178423166275,
+    "mechanism_RMS_bound_in_reference_units": 0.4756733775138855
+  }
+}

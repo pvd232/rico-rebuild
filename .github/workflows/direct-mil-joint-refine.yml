@@ -1,0 +1,45 @@
+name: Single-model teacher student refinement
+on:
+  workflow_dispatch:
+    inputs:
+      parent:
+        default: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1
+      source_arm:
+        default: gene02_task_teacher
+      arms:
+        default: student_continue teacher_fidelity joint_task1 joint_task3
+      seeds:
+        default: '123460'
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  refine:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PARENT: ${{ inputs.parent || '/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1' }}
+      SOURCE_ARM: ${{ inputs.source_arm || 'gene02_task_teacher' }}
+      ARMS: ${{ inputs.arms || 'student_continue teacher_fidelity joint_task1 joint_task3' }}
+      SEEDS: ${{ inputs.seeds || '123460' }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_joint_refine/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Matched teacher student refinement
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/archive/direct_mil_joint_refine.py src/rico/experiments/archive/direct_mil_expanded_recovery.py .github/workflows/direct-mil-joint-refine.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_joint_refine run --out "$OUT" --parent "$PARENT" --source-arm "$SOURCE_ARM" --arms $ARMS --seeds $SEEDS 2>&1 | tee "$OUT/training.log"
+      - name: Replay single models and teacher keys
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_joint_refine verify --out "$OUT" --parent "$PARENT" --source-arm "$SOURCE_ARM" --arms $ARMS --seeds $SEEDS
+      - name: Archive verified refinements
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

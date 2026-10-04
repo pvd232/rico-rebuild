@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-crossfit-20260927]
     paths:
       - .github/workflows/direct-mil-crossfit-inputs.yml
-      - src/rico/experiments/direct_mil_crossfit_inputs.py
+      - src/rico/experiments/archive/direct_mil_crossfit_inputs.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,8 +26,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Refit response SVD, Family64 conditioning and teacher maps per FIT fold
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_inputs prepare
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_inputs prepare
       - name: Restore hash-pinned raw treated and control sources
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_inputs raw_inputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_inputs raw_inputs
       - name: Reproject FIT treated cells and apply the frozen control transport
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_inputs cells
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_inputs cells

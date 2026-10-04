@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_1500_clean_recovery.py"
+      - "src/rico/experiments/archive/direct_mil_1500_clean_recovery.py"
       - ".github/workflows/direct-mil-1500-clean-recovery.yml"
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/direct_mil_1500_clean_recovery.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/direct_mil_1500_clean_recovery.py
 
       - name: Resolve pinned corrected PPI and verify repaired GRN
         shell: bash
@@ -185,7 +185,7 @@ jobs:
           set -euxo pipefail
           OUT=/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery
           nvidia-smi
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_1500_clean_recovery             --output "$OUT"             --teacher-root "$OUT/teacher1500"             2>&1 | tee "$OUT/recovery.log"
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.archive.direct_mil_1500_clean_recovery             --output "$OUT"             --teacher-root "$OUT/teacher1500"             2>&1 | tee "$OUT/recovery.log"
 
       - name: Print final recovery evidence
         if: always()

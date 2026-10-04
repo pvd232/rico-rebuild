@@ -1,0 +1,132 @@
+schema_version: 1
+benchmark:
+  sha256: 49552e42ae6b527f6b21710d980e9430f3a3fcb279e69cfc49f15695934aade6
+  bytes: 1124
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 6a436c575d0c8b34355e7ae9656380b958322414f35e655dd5f198cdd051dd67
+    path: benchmarks/rico_shared_program_external_v3.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: d364ece3a5567e6c6832618181144cf4ef3a0b7ff06eee3e86f8119310ad9990
+  bytes: 1022
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 72afa36e8115d9d5e428edea6d77a46f2540366209a49acc46b6db9c2d2f3a1e
+    path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: 73f81bb1e6d9f2656517ef87a947f6160a6f4664398d2559e4daa95a297c78d7
+  bytes: 5991
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 11947f17ca2c30b104bf75811a5c02e49dee97aff381f77077f2e81fe6562f34
+    path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/attempts/2/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_shared_program
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 04042ed56d22efb58893c1ccf4bd7806c7baeb5376da8e748f6c1e984c906a7e
+    resolved_spec:
+      sha256: 89fc90225c4a7fc931b5d2bcab46d55ef71e9d2f2c19c8cbebb087b7f2410d14
+      bytes: 20192
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/stages/train_shared_program/resolved.yaml
+  confirmation_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: bf22d8272dcafa0fc7ee1520104ef5a52ff9cb6159b332ebe201dc1327f0bdca
+    resolved_spec:
+      sha256: 4ded77ace41571b9f2f382f9d11db19475da8d646450846a76eb4c8576109f4f
+      bytes: 20192
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/stages/train_shared_program/resolved.yaml
+  candidate_digest: 5155fbcab97cdeff54ef3bce2c7de49b16f5ba9658e3403ab1805a3843635366
+  confirmation_digest: 5155fbcab97cdeff54ef3bce2c7de49b16f5ba9658e3403ab1805a3843635366
+  passed: true
+- artifact:
+    stage_id: evaluate_response
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 81311530551c96a7689cf286bc8f6dc9597314cdfae852300364697a1167858d
+    resolved_spec:
+      sha256: a9c5f690aaf54a52a06383644dacadc15edaded432453e943c938aee6e24a0ad
+      bytes: 18058
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/stages/evaluate_response/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 6d6bf23e2d440adf67bfb027a2e6fb5d379dc6927092fe9b146ccb365d20c996
+    resolved_spec:
+      sha256: 65820625cbdead308f16048dab7c067be3b36c4b3f20b292db10bcf8e732f006
+      bytes: 18058
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/stages/evaluate_response/resolved.yaml
+  candidate_digest: ea73fe6d6807c2a0e93431660217a7e6de616e8d5774fb87b5911d0b9ecb16b2
+  confirmation_digest: ea73fe6d6807c2a0e93431660217a7e6de616e8d5774fb87b5911d0b9ecb16b2
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: b18d890276e149fd92224062eeb3fc5cfb18a4e86da1d234b595a97c5f0e3fde
+    bytes: 20315
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 082c21cdab4c90fbca9161c31f1cc50777f9c1c53714626f2b038120455afb09
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/attempts/1/metric_verification/evaluate_response.pearson_delta.yaml
+  confirmation_verification:
+    sha256: 3cd1bfe7870eb3c8e7486bb9a9e4ce96d6e2604142221900bfa790d2ce280736
+    bytes: 20315
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 9f9b4fd6c2962f15a7aab7ea7dcca43455707f484872720186b10771e66d7442
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/attempts/2/metric_verification/evaluate_response.pearson_delta.yaml
+  candidate_value: 0.621907412819066
+  confirmation_value: 0.621907412819066
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-02T16:27:23.708331Z'

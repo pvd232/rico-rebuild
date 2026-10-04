@@ -1,0 +1,720 @@
+{
+  "status": "complete",
+  "method_hash": "cda4f970f716caf2150f885ff6263d5ab73adb0d4eff4d7f7de51a1a4609abf8",
+  "protocol": {
+    "pairs": [
+      [
+        128,
+        32
+      ],
+      [
+        256,
+        64
+      ]
+    ],
+    "modes": [
+      "annealed",
+      "frozen"
+    ],
+    "seed": 123460,
+    "start_epoch": 16,
+    "end_epoch": 32,
+    "basis_lr_start": 1e-05,
+    "basis_lr_end": 1e-06,
+    "basis_schedule": "Cosine decay over passes17-32 inclusive; frozen control has no basis gradient/update/retraction.",
+    "other_schedule": "Existing phase3: backbone/activity base LR0.0001 with original group multipliers; signed-gain LR0.005; teacher adapts one epoch per pass.",
+    "resume": "Same original pass16 model, teacher, optimizers and refreshed dependencies for each matched pair. No prefix retraining.",
+    "stopping": "Complete the bounded 16-pass continuation; no validation plateau stop before32. Abort numerical failure.",
+    "selection": "TUNE only: best from passes16-32, final32, and best over original plus continuation histories. Preserve earlier pass5 endpoint when it remains best.",
+    "diagnostics": [
+      "fixed full-FIT metrics every4 passes",
+      "TUNE every pass",
+      "actual basis step and subspace movement",
+      "Stiefel-projected minibatch gradient norms",
+      "Family64 and teacher-key drift",
+      "matched batch/hiding stream hashes"
+    ],
+    "interpretation": "One-seed, exploratory continuation after earlier development HOLD results. Annealed versus frozen isolates further basis updates after16, not the benefit of learning versus initialization before16. Upstream fits remain alternating and outside autograd."
+  },
+  "rows": [
+    {
+      "arm": "B128_S32_annealed",
+      "K": 128,
+      "rank": 32,
+      "mode": "annealed",
+      "source_checkpoint_sha256": "3dc83b4e05a11c6f42d85c119018cf666635e430525c3c5eaa28e893a1cfa4d6",
+      "endpoints": {
+        "final32": {
+          "epoch": 32,
+          "TUNE": 0.6518690019608433,
+          "checkpoint_sha256": "18582d66b1ca0140d7169dc76e7534d51ceeac5214460ddcdaf4505f8f66fc1b",
+          "HOLD": 0.613276581723885,
+          "vs_start16": {
+            "HOLD_delta": -0.0012922111791662432,
+            "HOLD_paired95": [
+              -0.0021017085261041163,
+              -0.0004669529313788206
+            ],
+            "TUNE_delta": -0.0018009692451989561
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.007383370004994783,
+            "HOLD_paired95": [
+              -0.011086928373781816,
+              -0.0036074364484583454
+            ],
+            "TUNE_delta": -0.0087700387644499
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.005634813304011964,
+            "HOLD_paired95": [
+              -0.010027699099493463,
+              -0.0011992637236098252
+            ],
+            "TUNE_delta": -0.007404083505854367
+          }
+        },
+        "late_selected": {
+          "epoch": 17,
+          "TUNE": 0.6538687764456987,
+          "checkpoint_sha256": "508b94e151831a7f0d83b189345708ffbeb0fcb1f041804bd982e59c2f1622ff",
+          "HOLD": 0.6144498257435629,
+          "vs_start16": {
+            "HOLD_delta": -0.00011896715948848411,
+            "HOLD_paired95": [
+              -0.00043451901296209675,
+              0.00017464800146906363
+            ],
+            "TUNE_delta": 0.0001988052396564973
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.006210125985317024,
+            "HOLD_paired95": [
+              -0.009533418686672018,
+              -0.0029194189469747686
+            ],
+            "TUNE_delta": -0.0067702642795944455
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.004461569284334207,
+            "HOLD_paired95": [
+              -0.008474125116585907,
+              -0.0004239593299328523
+            ],
+            "TUNE_delta": -0.005404309020998914
+          }
+        },
+        "overall_selected": {
+          "epoch": 5,
+          "TUNE": 0.6606390407252932,
+          "checkpoint_sha256": "35588261be9b4c046432277a556c3d9c048c25394a41d29a4d3e9634997fe53c",
+          "inherited_parent_best": true,
+          "HOLD": 0.6206599517288799,
+          "vs_start16": {
+            "HOLD_delta": 0.006091158825828539,
+            "HOLD_paired95": [
+              0.002822667031776518,
+              0.009432294409873003
+            ],
+            "TUNE_delta": 0.006969069519250943
+          },
+          "vs_parent_best": {
+            "HOLD_delta": 0.0,
+            "HOLD_paired95": [
+              0.0,
+              0.0
+            ],
+            "TUNE_delta": 0.0
+          },
+          "vs_shared210": {
+            "HOLD_delta": 0.0017485567009828183,
+            "HOLD_paired95": [
+              -0.0004240412483267776,
+              0.0040040083478939245
+            ],
+            "TUNE_delta": 0.0013659552585955314
+          }
+        }
+      },
+      "predictor_training_seconds": 344.5190942999616,
+      "pass_seconds": 436.6306254249357,
+      "final_diagnostics": {
+        "losses": {
+          "coefficient": 0.0029978030476078207,
+          "gene_correlation": 0.09632978899403313,
+          "metric_regularization": 0.0005996588625629606,
+          "alignment": 0.24631385147326565,
+          "reconstruction": 0.0770097851488557
+        },
+        "stream_sha256": "bce4f60c5dd84ebe65383f4391308ad9471a399c421cf59acdef4ed7edc0768a",
+        "basis_gradient_norm": 0.039559852331876755,
+        "basis_lr": 1e-06,
+        "backbone_base_lr": 0.0001,
+        "gain_lr": 0.005,
+        "projected_gradient_rms": 0.015725188001431863,
+        "projected_gradient_max": 0.024508778005838394,
+        "basis_movement": {
+          "coordinate_relative_step": 0.00019909422553610057,
+          "subspace_rms_sine": 0.00016166382399609397,
+          "max_principal_angle_deg": 0.0649154282560187,
+          "orthogonality_max": 3.5762786865234375e-07
+        },
+        "epoch": 32,
+        "scores": {
+          "fit_PD": 0.4676652776193549,
+          "fit_MSE": 0.0032155192026879055,
+          "tune_PD": 0.651869008251485,
+          "tune_MSE": 0.004637379075722348
+        },
+        "training_seconds": 21.91563093601144,
+        "pass_seconds": 28.088149602001067,
+        "basis_sha256": "bebc928dc625ab667db4b4cdefd8dafde94775c85bf0e0de1eb65ad15e0e7003",
+        "family_sha256": "83fc75f5f920536805addeb18adc836b16fc7d33798c0b9e1be0ccf57b1df79d",
+        "control_family_sha256": "a56445ca8c0b162dec6611394b9f8c2829e18be57dad9be081628e87d2d85ad6",
+        "keys_sha256": "215c9f54d04d36fa91a655fe3a6a19fbf32b16c7240454cfd1d331ae2c0739e5",
+        "family_relative_change": 9.86028608167544e-05,
+        "control_family_relative_change": 0.00011279011960141361,
+        "teacher_keys_relative_change": 0.11990910023450851,
+        "movement_from_pass16": {
+          "coordinate_relative_step": 0.015979506075382233,
+          "subspace_rms_sine": 0.012092285796078012,
+          "max_principal_angle_deg": 5.107610244680066,
+          "orthogonality_max": 3.5762786865234375e-07
+        },
+        "teacher_epochs": 57,
+        "control_tune_KL": 0.4778214395046234
+      },
+      "last4_mean_subspace_step": 0.0002157487017272265,
+      "last4_mean_TUNE": 0.6521940041046035
+    },
+    {
+      "arm": "B128_S32_frozen",
+      "K": 128,
+      "rank": 32,
+      "mode": "frozen",
+      "source_checkpoint_sha256": "3dc83b4e05a11c6f42d85c119018cf666635e430525c3c5eaa28e893a1cfa4d6",
+      "endpoints": {
+        "final32": {
+          "epoch": 32,
+          "TUNE": 0.6525063781005181,
+          "checkpoint_sha256": "7b43f9750f5790c652c39d03a8999a45ba8e8c46d5a38488f84d4eae32ad8d2a",
+          "HOLD": 0.6137209729555855,
+          "vs_start16": {
+            "HOLD_delta": -0.000847819947465953,
+            "HOLD_paired95": [
+              -0.001606316089655826,
+              -5.6254808247375055e-05
+            ],
+            "TUNE_delta": -0.001163593105524257
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.006938978773294493,
+            "HOLD_paired95": [
+              -0.010576343935125613,
+              -0.003226294672033622
+            ],
+            "TUNE_delta": -0.0081326626247752
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.005190422072311675,
+            "HOLD_paired95": [
+              -0.009513618138689008,
+              -0.0008454898691855713
+            ],
+            "TUNE_delta": -0.0067667073661796685
+          }
+        },
+        "late_selected": {
+          "epoch": 17,
+          "TUNE": 0.6539288486043643,
+          "checkpoint_sha256": "900ebb30c7d5f99b827809c02fd82715027a6c41425789c8c97a68f42c209d56",
+          "HOLD": 0.614479677485691,
+          "vs_start16": {
+            "HOLD_delta": -8.911541736033099e-05,
+            "HOLD_paired95": [
+              -0.00041045819971852014,
+              0.00020739754203894848
+            ],
+            "TUNE_delta": 0.00025887739832196826
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.006180274243188871,
+            "HOLD_paired95": [
+              -0.009494245069379034,
+              -0.0028986489210477894
+            ],
+            "TUNE_delta": -0.006710192120928975
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.004431717542206053,
+            "HOLD_paired95": [
+              -0.008440098328028967,
+              -0.0004039080904010553
+            ],
+            "TUNE_delta": -0.005344236862333443
+          }
+        },
+        "overall_selected": {
+          "epoch": 5,
+          "TUNE": 0.6606390407252932,
+          "checkpoint_sha256": "35588261be9b4c046432277a556c3d9c048c25394a41d29a4d3e9634997fe53c",
+          "inherited_parent_best": true,
+          "HOLD": 0.6206599517288799,
+          "vs_start16": {
+            "HOLD_delta": 0.006091158825828539,
+            "HOLD_paired95": [
+              0.002822667031776518,
+              0.009432294409873003
+            ],
+            "TUNE_delta": 0.006969069519250943
+          },
+          "vs_parent_best": {
+            "HOLD_delta": 0.0,
+            "HOLD_paired95": [
+              0.0,
+              0.0
+            ],
+            "TUNE_delta": 0.0
+          },
+          "vs_shared210": {
+            "HOLD_delta": 0.0017485567009828183,
+            "HOLD_paired95": [
+              -0.0004240412483267776,
+              0.0040040083478939245
+            ],
+            "TUNE_delta": 0.0013659552585955314
+          }
+        }
+      },
+      "predictor_training_seconds": 340.6025060809334,
+      "pass_seconds": 359.30985438395874,
+      "final_diagnostics": {
+        "losses": {
+          "coefficient": 0.002990454347028725,
+          "gene_correlation": 0.09646412962528096,
+          "metric_regularization": 0.0005972872146952699,
+          "alignment": 0.24703628096031707,
+          "reconstruction": 0.07702259377715151
+        },
+        "stream_sha256": "bce4f60c5dd84ebe65383f4391308ad9471a399c421cf59acdef4ed7edc0768a",
+        "basis_gradient_norm": 0.0,
+        "basis_lr": 0.0,
+        "backbone_base_lr": 0.0001,
+        "gain_lr": 0.005,
+        "projected_gradient_rms": null,
+        "projected_gradient_max": null,
+        "basis_movement": {
+          "coordinate_relative_step": 0.0,
+          "subspace_rms_sine": 0.0,
+          "max_principal_angle_deg": 0.0,
+          "orthogonality_max": 3.5762786865234375e-07
+        },
+        "epoch": 32,
+        "scores": {
+          "fit_PD": 0.46700396296205904,
+          "fit_MSE": 0.0032235446672773792,
+          "tune_PD": 0.6525063691197743,
+          "tune_MSE": 0.00464720171340977
+        },
+        "training_seconds": 21.637996073026443,
+        "pass_seconds": 23.25332381701446,
+        "basis_sha256": "de862e2e880ca548807befa2e919feda3ac7372d15c0f1004a57c47d5d4f7423",
+        "family_sha256": "acbee771dae0f9c2d8764f4dd7aabcbe295a0627f7d5a2fe63e22e795a4425e0",
+        "control_family_sha256": "feea702a3a37e2cf33d4ebc2feab3b4041ea905aa8abc32376979447b552523e",
+        "keys_sha256": "5b61b8ab6bfc0d8cbc202b0426d184c44e31af5b050ddc60a1c9b9e6d94988fb",
+        "family_relative_change": 0.0,
+        "control_family_relative_change": 0.0,
+        "teacher_keys_relative_change": 0.11965549737215042,
+        "movement_from_pass16": {
+          "coordinate_relative_step": 0.0,
+          "subspace_rms_sine": 0.0,
+          "max_principal_angle_deg": 0.0,
+          "orthogonality_max": 3.5762786865234375e-07
+        },
+        "teacher_epochs": 57,
+        "control_tune_KL": 0.4778323173522949
+      },
+      "last4_mean_subspace_step": 0.0,
+      "last4_mean_TUNE": 0.6528058739998508
+    },
+    {
+      "arm": "B256_S64_annealed",
+      "K": 256,
+      "rank": 64,
+      "mode": "annealed",
+      "source_checkpoint_sha256": "b78b9cea10abcf726be645ffda7f888ac15cbbf0a13907979953ce1b9874ef09",
+      "endpoints": {
+        "final32": {
+          "epoch": 32,
+          "TUNE": 0.6469247687364924,
+          "checkpoint_sha256": "18ecd7732e8f2f811e1e22b2b79458bb96f6c780a0b76e9f55ce1e440ae837d9",
+          "HOLD": 0.6124163988136537,
+          "vs_start16": {
+            "HOLD_delta": -0.002015222468031156,
+            "HOLD_paired95": [
+              -0.0031579425899433025,
+              -0.0008023451304771431
+            ],
+            "TUNE_delta": -0.0028873972871506044
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.008218563997600103,
+            "HOLD_paired95": [
+              -0.011867334809911426,
+              -0.004436447699689366
+            ],
+            "TUNE_delta": -0.013856124583609004
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.006494996214243317,
+            "HOLD_paired95": [
+              -0.01089186435811502,
+              -0.0019319449982451336
+            ],
+            "TUNE_delta": -0.012348316730205302
+          }
+        },
+        "late_selected": {
+          "epoch": 16,
+          "TUNE": 0.649812166023643,
+          "checkpoint_sha256": "ad52464a953087aeec0956d1de7e62e0cfad864ac9f8c563311609f05362e03e",
+          "HOLD": 0.6144316212816849,
+          "vs_start16": {
+            "HOLD_delta": 0.0,
+            "HOLD_paired95": [
+              0.0,
+              0.0
+            ],
+            "TUNE_delta": 0.0
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.006203341529568948,
+            "HOLD_paired95": [
+              -0.009340301510825972,
+              -0.0030051340489100414
+            ],
+            "TUNE_delta": -0.010968727296458402
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.004479773746212161,
+            "HOLD_paired95": [
+              -0.00842715530678946,
+              -0.0003315450740222698
+            ],
+            "TUNE_delta": -0.009460919443054697
+          }
+        },
+        "overall_selected": {
+          "epoch": 5,
+          "TUNE": 0.6607808933201015,
+          "checkpoint_sha256": "1719e02a0c2c2cafff7089d985a7b4e6a72f84632a235d728aad3687c2efc1e6",
+          "inherited_parent_best": true,
+          "HOLD": 0.6206349628112539,
+          "vs_start16": {
+            "HOLD_delta": 0.006203341529568948,
+            "HOLD_paired95": [
+              0.003005134048910041,
+              0.00934030151082597
+            ],
+            "TUNE_delta": 0.010968727296458402
+          },
+          "vs_parent_best": {
+            "HOLD_delta": 0.0,
+            "HOLD_paired95": [
+              0.0,
+              0.0
+            ],
+            "TUNE_delta": 0.0
+          },
+          "vs_shared210": {
+            "HOLD_delta": 0.0017235677833567868,
+            "HOLD_paired95": [
+              -0.0006379063355105558,
+              0.0041556506901512654
+            ],
+            "TUNE_delta": 0.0015078078534037048
+          }
+        }
+      },
+      "predictor_training_seconds": 363.43355714096106,
+      "pass_seconds": 460.0245661759982,
+      "final_diagnostics": {
+        "losses": {
+          "coefficient": 0.0030322659753057373,
+          "gene_correlation": 0.09546439945085287,
+          "metric_regularization": 0.0005991586511495293,
+          "alignment": 0.23743617364888464,
+          "reconstruction": 0.07648032996208676
+        },
+        "stream_sha256": "bce4f60c5dd84ebe65383f4391308ad9471a399c421cf59acdef4ed7edc0768a",
+        "basis_gradient_norm": 0.0437212698161602,
+        "basis_lr": 1e-06,
+        "backbone_base_lr": 0.0001,
+        "gain_lr": 0.005,
+        "projected_gradient_rms": 0.015335130568163111,
+        "projected_gradient_max": 0.02248101495206356,
+        "basis_movement": {
+          "coordinate_relative_step": 0.00020058787777088583,
+          "subspace_rms_sine": 0.00016310480311447723,
+          "max_principal_angle_deg": 0.09401429938337373,
+          "orthogonality_max": 4.76837158203125e-07
+        },
+        "epoch": 32,
+        "scores": {
+          "fit_PD": 0.47140652315943365,
+          "fit_MSE": 0.0031699344936965265,
+          "tune_PD": 0.6469247571081076,
+          "tune_MSE": 0.004645622441359304
+        },
+        "training_seconds": 22.68053609301569,
+        "pass_seconds": 29.235629797010915,
+        "basis_sha256": "6520c7be120b3bb480d1cf0af44d2016ca0acd586e8a2cb6b7cfaa73a58512fa",
+        "family_sha256": "9637b00948db6662dd3506cf345f90982ce4d1502e46307cb437c9d974c99c5d",
+        "control_family_sha256": "232f63c698ae8671333cf6c175bd3b1f2cf69d7f348f5f0857d020def6d0a2b9",
+        "keys_sha256": "8fc62ed2a6982898f2bf2b3931c178c49628316de07b9bf5357f9a89ae025e80",
+        "family_relative_change": 0.00012827686441596597,
+        "control_family_relative_change": 0.0002362289815209806,
+        "teacher_keys_relative_change": 0.14166879653930664,
+        "movement_from_pass16": {
+          "coordinate_relative_step": 0.015852410346269608,
+          "subspace_rms_sine": 0.0123369007331744,
+          "max_principal_angle_deg": 7.682388953863861,
+          "orthogonality_max": 4.76837158203125e-07
+        },
+        "teacher_epochs": 57,
+        "control_tune_KL": 0.4784492552280426
+      },
+      "last4_mean_subspace_step": 0.00021717164990514085,
+      "last4_mean_TUNE": 0.6471395499136372
+    },
+    {
+      "arm": "B256_S64_frozen",
+      "K": 256,
+      "rank": 64,
+      "mode": "frozen",
+      "source_checkpoint_sha256": "b78b9cea10abcf726be645ffda7f888ac15cbbf0a13907979953ce1b9874ef09",
+      "endpoints": {
+        "final32": {
+          "epoch": 32,
+          "TUNE": 0.6475248541659415,
+          "checkpoint_sha256": "742740e78136420d955002915303173bd25863610a4cf825132e1bee2dcdf446",
+          "HOLD": 0.6124415302767109,
+          "vs_start16": {
+            "HOLD_delta": -0.0019900910049740475,
+            "HOLD_paired95": [
+              -0.003089722764713562,
+              -0.0008102098128074806
+            ],
+            "TUNE_delta": -0.002287311857701459
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.008193432534542995,
+            "HOLD_paired95": [
+              -0.011803650928002665,
+              -0.004422252572788784
+            ],
+            "TUNE_delta": -0.01325603915415986
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.006469864751186209,
+            "HOLD_paired95": [
+              -0.010851811168600053,
+              -0.0019193188988385435
+            ],
+            "TUNE_delta": -0.011748231300756156
+          }
+        },
+        "late_selected": {
+          "epoch": 17,
+          "TUNE": 0.6498435606900342,
+          "checkpoint_sha256": "282aaf674b1022d14f92995f8a76a0c56dfd06d165d30179efab51aee862e30b",
+          "HOLD": 0.6142762698203557,
+          "vs_start16": {
+            "HOLD_delta": -0.00015535146132934029,
+            "HOLD_paired95": [
+              -0.000497176630573287,
+              0.00019878825980331326
+            ],
+            "TUNE_delta": 3.139466639133013e-05
+          },
+          "vs_parent_best": {
+            "HOLD_delta": -0.006358692990898289,
+            "HOLD_paired95": [
+              -0.009448637626732797,
+              -0.003176161921270937
+            ],
+            "TUNE_delta": -0.010937332630067069
+          },
+          "vs_shared210": {
+            "HOLD_delta": -0.004635125207541501,
+            "HOLD_paired95": [
+              -0.008552376938181902,
+              -0.0005030064611685984
+            ],
+            "TUNE_delta": -0.009429524776663365
+          }
+        },
+        "overall_selected": {
+          "epoch": 5,
+          "TUNE": 0.6607808933201015,
+          "checkpoint_sha256": "1719e02a0c2c2cafff7089d985a7b4e6a72f84632a235d728aad3687c2efc1e6",
+          "inherited_parent_best": true,
+          "HOLD": 0.6206349628112539,
+          "vs_start16": {
+            "HOLD_delta": 0.006203341529568948,
+            "HOLD_paired95": [
+              0.003005134048910041,
+              0.00934030151082597
+            ],
+            "TUNE_delta": 0.010968727296458402
+          },
+          "vs_parent_best": {
+            "HOLD_delta": 0.0,
+            "HOLD_paired95": [
+              0.0,
+              0.0
+            ],
+            "TUNE_delta": 0.0
+          },
+          "vs_shared210": {
+            "HOLD_delta": 0.0017235677833567868,
+            "HOLD_paired95": [
+              -0.0006379063355105558,
+              0.0041556506901512654
+            ],
+            "TUNE_delta": 0.0015078078534037048
+          }
+        }
+      },
+      "predictor_training_seconds": 357.77764552502776,
+      "pass_seconds": 376.8667883640155,
+      "final_diagnostics": {
+        "losses": {
+          "coefficient": 0.0030208744594845886,
+          "gene_correlation": 0.09581803383893009,
+          "metric_regularization": 0.0005902302516988001,
+          "alignment": 0.23854158499348674,
+          "reconstruction": 0.07649922842306446
+        },
+        "stream_sha256": "bce4f60c5dd84ebe65383f4391308ad9471a399c421cf59acdef4ed7edc0768a",
+        "basis_gradient_norm": 0.0,
+        "basis_lr": 0.0,
+        "backbone_base_lr": 0.0001,
+        "gain_lr": 0.005,
+        "projected_gradient_rms": null,
+        "projected_gradient_max": null,
+        "basis_movement": {
+          "coordinate_relative_step": 0.0,
+          "subspace_rms_sine": 0.0,
+          "max_principal_angle_deg": 0.0,
+          "orthogonality_max": 7.152557373046875e-07
+        },
+        "epoch": 32,
+        "scores": {
+          "fit_PD": 0.46935545892789693,
+          "fit_MSE": 0.0031722638606154338,
+          "tune_PD": 0.6475248388595432,
+          "tune_MSE": 0.00463951743343684
+        },
+        "training_seconds": 22.358471514977282,
+        "pass_seconds": 24.052347199001815,
+        "basis_sha256": "4379dff28b47aa011441b9926337614fb630724d258872830e55971440382fb1",
+        "family_sha256": "49d65b8de7ba2c973b18335caf7369c1c101c31ba1d3a52d89801a0ebd46fd40",
+        "control_family_sha256": "25a684f8362ecadf32522d0dc6d3780a2354425eb196c9205a7ef0702c9ee1c8",
+        "keys_sha256": "66c57bd71e9713fd85a35897ce3b7c3b71669636cc8e86dba9a78ed498334b9e",
+        "family_relative_change": 0.0,
+        "control_family_relative_change": 0.0,
+        "teacher_keys_relative_change": 0.14220638573169708,
+        "movement_from_pass16": {
+          "coordinate_relative_step": 0.0,
+          "subspace_rms_sine": 0.0,
+          "max_principal_angle_deg": 0.0,
+          "orthogonality_max": 7.152557373046875e-07
+        },
+        "teacher_epochs": 57,
+        "control_tune_KL": 0.47852611541748047
+      },
+      "last4_mean_subspace_step": 0.0,
+      "last4_mean_TUNE": 0.6477718831788799
+    }
+  ],
+  "start_rows": [
+    {
+      "arm": "B128_S32",
+      "parent_best_epoch": 5,
+      "parent_best": {
+        "HOLD": 0.6206599517288799,
+        "TUNE": 0.6606390407252932
+      },
+      "start16": {
+        "HOLD": 0.6145687929030513,
+        "TUNE": 0.6536699712060423
+      }
+    },
+    {
+      "arm": "B256_S64",
+      "parent_best_epoch": 5,
+      "parent_best": {
+        "HOLD": 0.6206349628112539,
+        "TUNE": 0.6607808933201015
+      },
+      "start16": {
+        "HOLD": 0.6144316212816849,
+        "TUNE": 0.649812166023643
+      }
+    }
+  ],
+  "shared210_reference": {
+    "HOLD": 0.618911395027897,
+    "TUNE": 0.6592730854666977
+  },
+  "annealed_minus_frozen": [
+    {
+      "pair": "B128_S32",
+      "endpoint": "final32",
+      "HOLD_delta": -0.00044439123170028996,
+      "HOLD_paired95": [
+        -0.0006072041985150194,
+        -0.00029297132890509776
+      ],
+      "TUNE_delta": -0.0006373761396746992
+    },
+    {
+      "pair": "B128_S32",
+      "endpoint": "late_selected",
+      "HOLD_delta": -2.985174212815311e-05,
+      "HOLD_paired95": [
+        -4.7575001783872445e-05,
+        -1.3483175707989609e-05
+      ],
+      "TUNE_delta": -6.007215866547094e-05
+    },
+    {
+      "pair": "B256_S64",
+      "endpoint": "final32",
+      "HOLD_delta": -2.5131463057108605e-05,
+      "HOLD_paired95": [
+        -0.0002671062050000333,
+        0.00021946834505180278
+      ],
+      "TUNE_delta": -0.0006000854294491452
+    },
+    {
+      "pair": "B256_S64",
+      "endpoint": "late_selected",
+      "HOLD_delta": 0.00015535146132934029,
+      "HOLD_paired95": [
+        -0.0001987882598033134,
+        0.0004971766305732867
+      ],
+      "TUNE_delta": -3.139466639133013e-05
+    }
+  ],
+  "all_predictions_sealed_before_scoring": true,
+  "matching_batch_and_hiding_streams": true,
+  "frozen_basis_and_families_unchanged": true,
+  "additional_predictor_passes": 64,
+  "HOLD_is_development_evidence": true,
+  "source_revision": "a447f574bf11a5d7f32590e60c1c3561f5c46e08",
+  "run_id": "36936964129"
+}

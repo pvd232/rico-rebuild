@@ -1,0 +1,95 @@
+{
+  "repository": "pvd232/rico-rebuild",
+  "branch": "perf/regulatory-gpu-resident-20260930",
+  "training": {
+    "run_id": 36780362934,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36780362934",
+    "revision": "5b643e163a33c9634533da039b6fa8d9d2cc1a52",
+    "status": "All four arms and checkpoint replays completed; job marked failed by dtype error in final bootstrap export.",
+    "artifact": {
+      "id": 11126999851,
+      "name": "shared-process-programs-36780362934",
+      "size_in_bytes": 77302704,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11126999851",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11126999851/zip",
+      "expired": false,
+      "created_at": "2026-09-30T21:37:06Z",
+      "expires_at": "2026-10-30T21:37:02Z",
+      "updated_at": "2026-09-30T21:37:06Z",
+      "digest": "sha256:3ca5474486a378d6b0604d5fbe3ec103388921ec74631b230160cf9ec7ecf49c",
+      "workflow_run": {
+        "id": 36780362934,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "5b643e163a33c9634533da039b6fa8d9d2cc1a52"
+      }
+    }
+  },
+  "finalizer": {
+    "run_id": 36780720502,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36780720502",
+    "revision": "936681e1fc295cefc114943ace92688aae47966f",
+    "status": "success",
+    "training_updates": 0,
+    "artifact": {
+      "id": 11127289348,
+      "name": "shared-process-programs-final-36780720502",
+      "size_in_bytes": 26517933,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11127289348",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11127289348/zip",
+      "expired": false,
+      "created_at": "2026-09-30T21:39:24Z",
+      "expires_at": "2026-10-30T21:39:23Z",
+      "updated_at": "2026-09-30T21:39:24Z",
+      "digest": "sha256:3deba72f8c30d737817c84052a1afa25a0ec078b24e79b2e58599244eb414ba5",
+      "workflow_run": {
+        "id": 36780720502,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "936681e1fc295cefc114943ace92688aae47966f"
+      }
+    }
+  },
+  "checkpoints": {
+    "terminal_control": {
+      "sha256": "616c5a223e9d04fe32458afcb3d93d0f01b794eef77a2a1a24c4fb2fc5f5b3a8",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/terminal_control.pt",
+      "strict_independent_replay": true
+    },
+    "program_real": {
+      "sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/program_real.pt",
+      "strict_independent_replay": true
+    },
+    "program_rewired": {
+      "sha256": "97f89ca2fae0c6cf7a92ed2ec61a9f11884d6ca584066f8559d8538741b50e37",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/program_rewired.pt",
+      "strict_independent_replay": true
+    },
+    "heterogeneous_baseline": {
+      "sha256": "bf15e9920acbd7cbca8224ae7c1d1811e4bfdceb6432c47e06b948e05b762e31",
+      "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_programs/36780362934-1/heterogeneous_baseline.pt",
+      "strict_independent_replay": true
+    }
+  },
+  "upstream_checkpoint_hashes": {
+    "real": "8e8d375a8a543979e3fecb7b45d89707025539810e00c1cbc8e89d3cbc764339",
+    "heterogeneous_baseline": "10cd7b264ecb303e9b5f9be5ef221320d87f929d2c4bde38f2fd6541c5d60dd4"
+  },
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+  "debugging_runs": [
+    {
+      "run": 36780065309,
+      "reason": "Boundary-gradient assertion in new test; separated cap check and interior gradient check."
+    },
+    {
+      "run": 36780198711,
+      "reason": "FIT initializer rejected float64 targets against float32 features; no training completed."
+    }
+  ],
+  "retention": "Actions artifacts expire 2026-10-30; checkpoint hashes and result JSON are committed. No permanent model archive claimed.",
+  "scope": "Short diagnostic continuation from verified fresh-training epoch16 checkpoints; not a from-input rebuild or completed accuracy training."
+}

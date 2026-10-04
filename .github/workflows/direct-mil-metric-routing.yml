@@ -25,17 +25,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Verify cached frozen baseline and declare three matched students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation prepare --out "$OUT" --route-retrieval-only
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation prepare --out "$OUT" --route-retrieval-only
       - name: Verify shared geometry, loss scale, gradient paths and donor masks
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation preflight --out "$OUT" --route-retrieval-only
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation preflight --out "$OUT" --route-retrieval-only
       - name: Train three matched16 students and select on TUNE before HOLD
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation run --out "$OUT" --route-retrieval-only
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation run --out "$OUT" --route-retrieval-only
       - name: Replay saved predictions and check immutable inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_metric_distillation verify --out "$OUT" --route-retrieval-only
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_metric_distillation verify --out "$OUT" --route-retrieval-only
       - name: Publish verified patch and outcomes
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/domain/metric_distillation.py src/rico/experiments/direct_mil_metric_distillation.py src/rico/experiments/direct_mil_training_calibration.py src/rico/experiments/direct_mil_full_transfer.py "$OUT/code/"
+          cp src/rico/domain/archive/metric_distillation.py src/rico/experiments/archive/direct_mil_metric_distillation.py src/rico/experiments/archive/direct_mil_training_calibration.py src/rico/experiments/archive/direct_mil_full_transfer.py "$OUT/code/"
           cp .github/workflows/direct-mil-metric-routing.yml reports/direct_mil_integration_staged/METRIC_ROUTING_FOLLOWUP_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

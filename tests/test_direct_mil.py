@@ -5,15 +5,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-from rico.domain.direct_mil import (
-    DONOR_TEMPERATURE,
-    DirectMILStudent,
-    coefficient_readout,
-    coefficient_teacher_embedding,
-    direct_mil_logits,
-    fit_standardize,
-    ridge_whiten_teacher_smooth,
-)
+from rico.domain.archive.direct_mil import DONOR_TEMPERATURE, DirectMILStudent, coefficient_readout, coefficient_teacher_embedding, direct_mil_logits, fit_standardize, ridge_whiten_teacher_smooth
 
 
 def test_direct_mil_logits_match_selected_formula() -> None:

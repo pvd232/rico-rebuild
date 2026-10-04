@@ -1,0 +1,51 @@
+name: Fresh unified regulatory activity training
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-fresh-unified.yml, tools/train_fresh_unified.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_unified/${{ github.run_id }}-1
+jobs:
+  train:
+    if: github.event.head_commit.message == 'Train fresh unified AG and activity models across full FIT epochs'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Validate runner and graph invariants
+        run: |
+          /home/machina/rico/.venv/bin/python -m py_compile tools/train_fresh_unified.py
+          /home/machina/rico/.venv/bin/python -m pytest -q tests/test_ag_context_route.py tests/test_resident_regulatory_graph.py
+      - name: Train all matched arms through epoch 16 in one resident process
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 1500s /home/machina/rico/.venv/bin/python -u tools/train_fresh_unified.py \
+            --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --through-epoch 16 --out "$OUT" 2>&1 | tee "$OUT/training.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-unified-resident-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/training.log
+            ${{ env.OUT }}/*.pt
+            ${{ env.OUT }}/*.npz
+          retention-days: 30

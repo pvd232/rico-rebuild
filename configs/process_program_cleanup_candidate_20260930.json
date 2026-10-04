@@ -1,0 +1,67 @@
+{
+  "schema": "rico.process_program_cleanup_candidate.v1",
+  "status": "Candidate for matched fresh predictor training; explicit opt-in route configuration",
+  "code_revision": "a3cd3cd74545846c73928227806ddfc0f4c98147",
+  "checkpoint": {
+    "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_cleanup_continue/36784230023-1/terminals_disabled.pt",
+    "sha256": "c6b3064a0e1e7ebb38c7f8637467d3be1abeb3029b90ae8a45671619fb11f97f",
+    "replay": true
+  },
+  "matched_reference": {
+    "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_process_cleanup_continue/36784230023-1/reference.pt",
+    "sha256": "68f6153057df82610ca578ebcdc29426b0332e764199bdc7e7cc9f2a256c1bc0",
+    "replay": true
+  },
+  "parent_sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+  "architecture": {
+    "core": "ResidentTypedRegulatoryCore",
+    "heterogeneous_relations_active": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "AG_route": "context_modulation",
+    "AG_context_cap": 0.1,
+    "activity": "ProcessPrograms",
+    "engine": "MechanismActivity",
+    "program_rank": 128,
+    "process_groups": 2981,
+    "activity_depth": 12,
+    "execution": "separate",
+    "activity_enabled": true,
+    "program_enabled": true,
+    "base_terminal_enabled": false,
+    "program_depth": null,
+    "output_mask": null,
+    "decoder": "ProgramSharedDecoder",
+    "legacy_terminal_slots_retained_for_checkpoint_compatibility": true
+  },
+  "training": {
+    "scope": "Continue successful process-program checkpoint for six matched 128-query updates",
+    "teacher_alignment": 1,
+    "full_FIT_reconstruction_each_update": true,
+    "upstream_inputs_reused": true
+  },
+  "scores": {
+    "tune_PD": 0.663662612750917,
+    "hold_PD": 0.6202233732370516
+  },
+  "not_completed": [
+    "Fresh predictor retraining under this route configuration",
+    "Complete upstream input rebuild",
+    "Physical removal of inactive terminal buffers and decoder columns",
+    "Independent training-seed replication"
+  ],
+  "construction": "Use tools/continue_process_readout_cleanup.py construction with the pinned rank and assets, load state strictly, and restore terminal_enabled, program_depth and execution from the checkpoint. Evaluation requires the existing calibrated shifts and donor inputs."
+}

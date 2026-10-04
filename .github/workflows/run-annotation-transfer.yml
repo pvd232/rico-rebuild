@@ -1,0 +1,65 @@
+name: GO and gene-family graph transfer
+run-name: GO and gene-family graph addback — parallel L4s, scores before uploads
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/annotation-transfer-20261004]
+    paths: [.github/workflows/run-annotation-transfer.yml]
+permissions:
+  contents: read
+concurrency:
+  group: annotation-transfer-20261004
+  cancel-in-progress: false
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: go
+            runner: rico-l4
+          - source: gene_family
+            runner: mantra-rico-l4-regular-2
+    runs-on: [self-hosted, Linux, X64, '${{ matrix.runner }}']
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-pr6-runtime:/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:/home/machina/rico-annotation-transfer/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Verify pinned source and idle GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-annotation-transfer
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code -- src tools ANNOTATION_TRANSFER_METHODS.md
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+      - name: Prepare authenticated graph annotations
+        run: |
+          cd /home/machina/rico-annotation-transfer
+          /home/machina/rico/.venv/bin/python -u tools/run_annotation_transfer.py --source '${{ matrix.source }}' --phase prepare
+      - name: Verify fresh initialization and live graph gradients
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-annotation-transfer
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/check_annotation_transfer_cuda.py --source '${{ matrix.source }}'
+      - name: Train and score before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-annotation-transfer
+          /home/machina/rico/.venv/bin/python -u tools/run_annotation_transfer.py --source '${{ matrix.source }}' --phase run | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/${{ matrix.source }}_graph_transfer_20261004_s123464/run.log
+      - name: Preserve score receipts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: annotation-transfer-${{ matrix.source }}-${{ github.run_id }}
+          path: |
+            /home/machina/rico-annotation-transfer/ANNOTATION_TRANSFER_METHODS.md
+            /home/machina/rico-annotation-transfer/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/${{ matrix.source }}_graph_transfer_20261004_s123464/*.json
+            /home/machina/rico-annotation-transfer/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/${{ matrix.source }}_graph_transfer_20261004_s123464/run.log
+          retention-days: 30

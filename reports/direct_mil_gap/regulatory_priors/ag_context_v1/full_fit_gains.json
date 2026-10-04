@@ -1,0 +1,224 @@
+{
+  "status": "complete",
+  "execution": {
+    "GITHUB_SHA": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
+    "GITHUB_RUN_ID": "36761178261"
+  },
+  "parent_checkpoint_sha256": "ec812f4e4e358b9b2a12fcfa0b7254f674ba8185fe8ad93bd7083b18a6dd81d0",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "protocol": {
+    "role": "Diagnostic continuation, one matched joint update per arm; not fresh training",
+    "gain_estimator": "All 1703 FIT identities, same training family noise and random donor withholding, actual shared-readout gene objective. No TUNE/HOLD outcomes used.",
+    "gain_update": "Full-FIT arms use one SGD direction of fixed L2 length .01 for the 13 gains, retaining relative gradient magnitudes. No inherited gain moments. Standard real keeps inherited minibatch Adam.",
+    "unchanged": "Joint backbone/activity/directions/AG context optimization, inputs, loss weights, calibration and bounds. Other optimizer rates/moments retained.",
+    "controls": "Common real-trained parent and batch, hiding/noise; activity-disabled, standard real, full-FIT real, full-FIT shuffled terminal targets. This is a continuation null, not an independent fresh null.",
+    "FIT_calibration_gradients": {
+      "real": [
+        1.0277601347752352e-7,
+        -0.0000071269205363933,
+        0.00001498014808021253,
+        0.00000750946264815866,
+        -0.000007563125109300017,
+        -0.000005229831458564149,
+        0.0000023204465833259746,
+        0.000003455594423940056,
+        -0.0000020212728486512788,
+        -0.0000010778670684885583,
+        2.563002112765389e-7,
+        -7.461289897037204e-8,
+        -0.000003831418325717095
+      ],
+      "shuffled": [
+        0.0000012282473562663654,
+        -0.000007373607786576031,
+        0.000038939386286074296,
+        0.000016314874301315285,
+        0.000026458896172698587,
+        0.000001948212457136833,
+        0.0000043789923438453116,
+        4.7487074539276364e-7,
+        7.864418449798904e-8,
+        -0.0000031906070034892764,
+        4.1246997284360987e-7,
+        -0.000005117178716318449,
+        -0.0000015907605757092824
+      ]
+    },
+    "FIT_gradient_dot_current_gain": {
+      "real": 0.000001944535824804916,
+      "shuffled": 0.000007620825726917246
+    }
+  },
+  "arms": {
+    "activity_disabled": {
+      "initial": {
+        "fit_PD": 0.42229513358258836,
+        "tune_PD": 0.6625338593375835,
+        "hold_PD": 0.6188654923724572
+      },
+      "gradient_norm": 0.36175039410591125,
+      "losses": {
+        "coefficient": 0.001347356359474361,
+        "gene_correlation": 0.10739059746265411,
+        "metric_regularization": 0.0006554638384841383,
+        "alignment": 0.23888033628463745,
+        "reconstruction": 0.09388038946395413
+      },
+      "gain_displacement": [
+        -0.0051015764474868774,
+        -0.005105741322040558,
+        0.0009975805878639221,
+        -0.00390930101275444,
+        0.004021897912025452,
+        0.0008108112961053848,
+        -0.00047310255467891693,
+        0.0018246769905090332,
+        -0.00439365953207016,
+        -0.003294423222541809,
+        -0.0032681450247764587,
+        -0.005312278866767883,
+        -0.004366051405668259
+      ],
+      "after": {
+        "fit_PD": 0.42229216966160066,
+        "tune_PD": 0.6625506797742058,
+        "hold_PD": 0.6188700637176021
+      },
+      "checkpoint_sha256": "27cbb32e736a6cb7bce14b349f1fe9905a3177ae813d648f6122d2dd85fc1b58",
+      "checkpoint_replay_verified": true
+    },
+    "standard_real": {
+      "initial": {
+        "fit_PD": 0.4223164997794243,
+        "tune_PD": 0.6625331571378161,
+        "hold_PD": 0.6188562630653434
+      },
+      "gradient_norm": 0.36179080605506897,
+      "losses": {
+        "coefficient": 0.001347356359474361,
+        "gene_correlation": 0.10738064348697662,
+        "metric_regularization": 0.0006554638384841383,
+        "alignment": 0.23888033628463745,
+        "reconstruction": 0.09388038946395413
+      },
+      "gain_displacement": [
+        -0.0005489885807037354,
+        -0.004572991281747818,
+        0.0002622529864311218,
+        -0.004978768527507782,
+        0.005328632891178131,
+        0.0019920039921998978,
+        0.0007537137717008591,
+        0.002471320331096649,
+        -0.0032482966780662537,
+        -0.002012498676776886,
+        -0.004166454076766968,
+        -0.005184441804885864,
+        -0.004416771233081818
+      ],
+      "after": {
+        "fit_PD": 0.42231416312881154,
+        "tune_PD": 0.6625476902099797,
+        "hold_PD": 0.6188604138262475
+      },
+      "activity_disabled": {
+        "fit_PD": 0.42229217664863794,
+        "tune_PD": 0.6625506812390083,
+        "hold_PD": 0.6188700636118252
+      },
+      "activity_prediction_RMS": {
+        "fit": 0.0003910489031113684,
+        "tune": 0.0005373822059482336,
+        "hold": 0.00047650205669924617
+      },
+      "checkpoint_sha256": "6fd54ff578ea02603fb35b881b40941d6ddc31e04f21e1795c4b1f5d0b921c9a",
+      "checkpoint_replay_verified": true
+    },
+    "full_FIT_real": {
+      "initial": {
+        "fit_PD": 0.4223164997810677,
+        "tune_PD": 0.6625331571420207,
+        "hold_PD": 0.6188562630656125
+      },
+      "gradient_norm": 0.3617907762527466,
+      "losses": {
+        "coefficient": 0.001347356359474361,
+        "gene_correlation": 0.10738064348697662,
+        "metric_regularization": 0.0006554638384841383,
+        "alignment": 0.23888033628463745,
+        "reconstruction": 0.09388038946395413
+      },
+      "gain_displacement": [
+        -0.00004826486110687256,
+        0.0033467598259449005,
+        -0.00703459233045578,
+        -0.003526400774717331,
+        0.0035516023635864258,
+        0.002455897629261017,
+        -0.0010896660387516022,
+        -0.0016227364540100098,
+        0.000949174165725708,
+        0.0005061551928520203,
+        -0.00012035667896270752,
+        0.000035040080547332764,
+        0.001799207180738449
+      ],
+      "after": {
+        "fit_PD": 0.42231541471584433,
+        "tune_PD": 0.6625506935549172,
+        "hold_PD": 0.6188614950096402
+      },
+      "activity_disabled": {
+        "fit_PD": 0.4222921747166254,
+        "tune_PD": 0.6625506817986735,
+        "hold_PD": 0.6188700651511235
+      },
+      "activity_prediction_RMS": {
+        "fit": 0.00037434330442920327,
+        "tune": 0.0005159139400348067,
+        "hold": 0.0004584640555549413
+      },
+      "checkpoint_sha256": "24a64c3617d97772b36a87ddbd2f0431e62e79a2d48f6a18bc85b9f3c74a1c04",
+      "checkpoint_replay_verified": true
+    },
+    "full_FIT_shuffled": {
+      "initial": {
+        "fit_PD": 0.42227684500816465,
+        "tune_PD": 0.6625168159252954,
+        "hold_PD": 0.6188462864064969
+      },
+      "gradient_norm": 0.36171430349349976,
+      "losses": {
+        "coefficient": 0.001347356359474361,
+        "gene_correlation": 0.10739696025848389,
+        "metric_regularization": 0.0006554638384841383,
+        "alignment": 0.23888033628463745,
+        "reconstruction": 0.09388038946395413
+      },
+      "gain_displacement": [
+        -0.00024084746837615967,
+        0.0014458969235420227,
+        -0.007635653018951416,
+        -0.0031991973519325256,
+        -0.005188353359699249,
+        -0.00038202665746212006,
+        -0.0008586794137954712,
+        -0.000093117356300354,
+        -0.000015422701835632324,
+        0.0006256513297557831,
+        -0.00008087605237960815,
+        0.0010034367442131042,
+        0.00031192973256111145
+      ],
+      "after": {
+        "fit_PD": 0.4222760708823476,
+        "tune_PD": 0.6625355587256316,
+        "hold_PD": 0.6188529787999774
+      },
+      "checkpoint_sha256": "9a016ca08eae922a3a3157c258f439866125d3c89bcecfff3c4e735d72eb37c3",
+      "checkpoint_replay_verified": true
+    }
+  },
+  "seconds": 55.81081475899555,
+  "peak_cuda_bytes": 11594604544
+}

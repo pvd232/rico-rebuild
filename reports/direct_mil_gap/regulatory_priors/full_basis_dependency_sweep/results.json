@@ -1,0 +1,906 @@
+{
+  "status": "complete",
+  "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+  "rows": [
+    {
+      "arm": "B210_S64",
+      "K": 210,
+      "rank": 64,
+      "status": "complete",
+      "trained_epochs": 32,
+      "selected_epoch": 6,
+      "selected_TUNE": 0.6595192969817897,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "fbe837b4a5057caac78e86c202cc99595683cd06f17c80edfb05fd6e74ead5ed",
+      "prediction_sha256": "630375e87047bfe2388ea974d8aea85455d7d413e98f04acea5cc1cfe5655bfc",
+      "basis_sha256": "72f0622508fb820c6f7fe47dc2e9afb1a3475bb481f054acc6d1127fba674331",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6189075543777146,
+      "TUNE_PD": 0.6595193032510058,
+      "basis_learning_in_selected_checkpoint": false,
+      "TUNE_pass8": 0.658144959560642,
+      "TUNE_pass16": 0.6591708479182358,
+      "last_TUNE": 0.6580963703568136,
+      "predictor_training_seconds": 719.0886062609788,
+      "pass_total_seconds": 758.301498871966,
+      "stopping_gate": [],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "free210_HOLD_delta": 0.0,
+      "free210_HOLD_paired95": [
+        0.0,
+        0.0
+      ],
+      "free210_TUNE_delta": 0.0,
+      "shared210_HOLD_delta": -3.840650182430925e-06,
+      "shared210_HOLD_paired95": [
+        -0.0006527339778570734,
+        0.0007365952447114758
+      ],
+      "shared210_TUNE_delta": 0.00024621778430796457,
+      "arm_label": "fixed210/free64"
+    },
+    {
+      "arm": "B32_S16",
+      "K": 32,
+      "rank": 16,
+      "status": "pruned",
+      "trained_epochs": 16,
+      "selected_epoch": 7,
+      "selected_TUNE": 0.6467681776644503,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "a267ac7c5a6ec54e1f556b8f9d1da966b2f63698aeac8a7a51e83c64bc5a3d1e",
+      "prediction_sha256": "b507f3dcc7f5438431a322e8b016472803b402fe306c8ce5cffe446dddba07af",
+      "basis_sha256": "48811c1fc9f2bc1f798f56bec02fc2acbbe0dba669a896a82448118545432f2c",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6049528191582495,
+      "TUNE_PD": 0.6467681812318953,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6453654391843204,
+      "TUNE_pass16": 0.6413758784095962,
+      "last_TUNE": 0.6413758784095962,
+      "predictor_training_seconds": 333.716548284021,
+      "pass_total_seconds": 406.4616042179987,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.014991353829136514,
+          "paired95": [
+            -0.022763398192831984,
+            -0.007036185343839174
+          ],
+          "significantly_behind": true
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.017794969508639586,
+          "paired95": [
+            -0.02522550693411429,
+            -0.009875194518476082
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": -0.013954735219465096,
+      "HOLD_paired95": [
+        -0.017583275368399317,
+        -0.010241151664386787
+      ],
+      "HOLD_win_fraction": 0.22058823529411764,
+      "TUNE_minus_baseline": -0.012751122019110448,
+      "free210_HOLD_delta": -0.013954735219465096,
+      "free210_HOLD_paired95": [
+        -0.017583275368399317,
+        -0.010241151664386787
+      ],
+      "free210_TUNE_delta": -0.012751122019110448,
+      "shared210_HOLD_delta": -0.01395857586964753,
+      "shared210_HOLD_paired95": [
+        -0.0174855232215574,
+        -0.010325290326671366
+      ],
+      "shared210_TUNE_delta": -0.012504904234802482,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": -0.01319056434584037,
+          "paired95": [
+            -0.021773204459041972,
+            -0.004888430623978007
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.01251776412293063,
+          "paired95": [
+            -0.020545633894724778,
+            -0.00443954342372934
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.01498510354120945,
+          "paired95": [
+            -0.022624437529580536,
+            -0.0073481055378133734
+          ],
+          "significantly_behind": true
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.01780568784267686,
+          "paired95": [
+            -0.025020927069608106,
+            -0.010338968891159568
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned32/shared16"
+    },
+    {
+      "arm": "B32_S8",
+      "K": 32,
+      "rank": 8,
+      "status": "pruned",
+      "trained_epochs": 16,
+      "selected_epoch": 7,
+      "selected_TUNE": 0.6465370825102221,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "b37945ae0c67f2df002fc1a2cc6912fd127440d1b0315223a050ac6a5fa1272b",
+      "prediction_sha256": "ad39373b90b06beaa7ff51653a85cbe92ea4d527e643a1d08bce1982d2c926da",
+      "basis_sha256": "4b67c3100297b028e93604d7f742d4f1591a7f1ce8d1646f61022270c0c091e7",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.605031140908685,
+      "TUNE_PD": 0.6465370830991884,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6450457765215613,
+      "TUNE_pass16": 0.6412606147355282,
+      "last_TUNE": 0.6412606147355282,
+      "predictor_training_seconds": 334.18121800088556,
+      "pass_total_seconds": 406.75317146393354,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.015176921856043834,
+          "paired95": [
+            -0.023023833141213843,
+            -0.007179067440945668
+          ],
+          "significantly_behind": true
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.017910233182707593,
+          "paired95": [
+            -0.02554803410416507,
+            -0.009760405402018807
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": -0.013876413469029517,
+      "HOLD_paired95": [
+        -0.01752183587912252,
+        -0.010153211320664017
+      ],
+      "HOLD_win_fraction": 0.20588235294117646,
+      "TUNE_minus_baseline": -0.012982220151817232,
+      "free210_HOLD_delta": -0.013876413469029517,
+      "free210_HOLD_paired95": [
+        -0.01752183587912252,
+        -0.010153211320664017
+      ],
+      "free210_TUNE_delta": -0.012982220151817232,
+      "shared210_HOLD_delta": -0.013880254119211946,
+      "shared210_HOLD_paired95": [
+        -0.0174489741149752,
+        -0.010209232313707432
+      ],
+      "shared210_TUNE_delta": -0.01273600236750927,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": -0.013519623390843526,
+          "paired95": [
+            -0.022327013914819303,
+            -0.005169411890096391
+          ],
+          "significantly_behind": true
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.012837426785689785,
+          "paired95": [
+            -0.021123849080679106,
+            -0.004613553137335285
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.015170671568116767,
+          "paired95": [
+            -0.02294102692540696,
+            -0.0073221252002217425
+          ],
+          "significantly_behind": true
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.017920951516744867,
+          "paired95": [
+            -0.025498871508595707,
+            -0.010250555143574194
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned32/shared8"
+    },
+    {
+      "arm": "B64_S32",
+      "K": 64,
+      "rank": 32,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 4,
+      "selected_TUNE": 0.6571489099737277,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "6f1394c0481b41313ade1417173e76567ddb29c84f9d06df6924a36c4d49b403",
+      "prediction_sha256": "1645f4129a7e76cd735d053a928f9cc277423dbe304217066e1ffbccf5689d39",
+      "basis_sha256": "4e04585b10f1d16f460d158ca0dfe24d03652fb5677c42383a18b219dcb27d0d",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.615581206089138,
+      "TUNE_PD": 0.6571489108598483,
+      "basis_learning_in_selected_checkpoint": false,
+      "TUNE_pass8": 0.6538653674873993,
+      "TUNE_pass16": 0.6473587914855264,
+      "last_TUNE": 0.6473587914855264,
+      "predictor_training_seconds": 339.3957641290035,
+      "pass_total_seconds": 413.49978104195907,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.008262608300160613,
+          "paired95": [
+            -0.014444689298719159,
+            -0.0023855891704939137
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.011812056432709326,
+          "paired95": [
+            -0.018682345079138032,
+            -0.005381115320978842
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": -0.0033263482885765756,
+      "HOLD_paired95": [
+        -0.006398414796837159,
+        -0.00029260137375589643
+      ],
+      "HOLD_win_fraction": 0.33455882352941174,
+      "TUNE_minus_baseline": -0.002370392391157319,
+      "free210_HOLD_delta": -0.0033263482885765756,
+      "free210_HOLD_paired95": [
+        -0.006398414796837159,
+        -0.00029260137375589643
+      ],
+      "free210_TUNE_delta": -0.002370392391157319,
+      "shared210_HOLD_delta": -0.0033301889387590067,
+      "shared210_HOLD_paired95": [
+        -0.006080676228593976,
+        -0.0005240632399628576
+      ],
+      "shared210_TUNE_delta": -0.0021241746068493546,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 3.1109581780873846e-05,
+          "paired95": [
+            -0.005979440828954417,
+            0.006282842879784216
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.0040178358198516995,
+          "paired95": [
+            -0.010687409300356885,
+            0.0016085367796437988
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.008256358012233548,
+          "paired95": [
+            -0.014267536581847455,
+            -0.00262270159942952
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.011822774766746598,
+          "paired95": [
+            -0.018602254836946077,
+            -0.005701921535971878
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned64/shared32"
+    },
+    {
+      "arm": "B64_S16",
+      "K": 64,
+      "rank": 16,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 4,
+      "selected_TUNE": 0.6573735532201801,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "af5bb00ea9125fd93aa3b13ec0667bf7cd0806c2c535ba96fc38c62578fd2b41",
+      "prediction_sha256": "990f7480a2ab3a2aa945865454934778d09cf11988f31a4a97f4cadc20ab8192",
+      "basis_sha256": "4e04585b10f1d16f460d158ca0dfe24d03652fb5677c42383a18b219dcb27d0d",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6157363068826868,
+      "TUNE_PD": 0.6573735571723903,
+      "basis_learning_in_selected_checkpoint": false,
+      "TUNE_pass8": 0.654353258128722,
+      "TUNE_pass16": 0.6479474030268961,
+      "last_TUNE": 0.6479474030268961,
+      "predictor_training_seconds": 339.7575784489745,
+      "pass_total_seconds": 413.83842799798003,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.007443465311163939,
+          "paired95": [
+            -0.013560755534690133,
+            -0.0015649874794317487
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.011223444891339727,
+          "paired95": [
+            -0.018039137371093757,
+            -0.004929137427377543
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": -0.003171247495027888,
+      "HOLD_paired95": [
+        -0.006334014380344796,
+        -7.942244116710956e-05
+      ],
+      "HOLD_win_fraction": 0.3492647058823529,
+      "TUNE_minus_baseline": -0.002145746078615343,
+      "free210_HOLD_delta": -0.003171247495027888,
+      "free210_HOLD_paired95": [
+        -0.006334014380344796,
+        -7.942244116710956e-05
+      ],
+      "free210_TUNE_delta": -0.002145746078615343,
+      "shared210_HOLD_delta": -0.003175088145210319,
+      "shared210_HOLD_paired95": [
+        -0.006067320069744495,
+        -0.00034095510083835133
+      ],
+      "shared210_TUNE_delta": -0.0018995282943073785,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 0.0002557528282333772,
+          "paired95": [
+            -0.005724643536772067,
+            0.006404756388065058
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.0035299451785290085,
+          "paired95": [
+            -0.010140968557214962,
+            0.0021216441692758184
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.007437215023236876,
+          "paired95": [
+            -0.013371484068687125,
+            -0.0018185989287963814
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.011234163225376998,
+          "paired95": [
+            -0.01797759119101728,
+            -0.0052062657473957216
+          ],
+          "significantly_behind": true
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned64/shared16"
+    },
+    {
+      "arm": "B128_S64",
+      "K": 128,
+      "rank": 64,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 5,
+      "selected_TUNE": 0.6606060492830957,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "b204f6acfea3bf16ddc23f2cfd03566cac174fb77c539c783e44e9f387fbb9c2",
+      "prediction_sha256": "40fd1f2615d21e97666858f4cd24e04ebfb7f925c886bc2b938dcae5abc99cf0",
+      "basis_sha256": "30dd87929e0216dd95965834fbf37d21e9c5040f01a380250e01c77abc2a71b2",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6204137625779189,
+      "TUNE_PD": 0.6606060501636831,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6598711255245585,
+      "TUNE_pass16": 0.653171161172958,
+      "last_TUNE": 0.653171161172958,
+      "predictor_training_seconds": 339.56854198797373,
+      "pass_total_seconds": 415.120851128042,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.0016264572900246336,
+          "paired95": [
+            -0.006922784597219062,
+            0.0037464775881728457
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.00599968674527775,
+          "paired95": [
+            -0.011761087519909261,
+            -0.00017545897899999034
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": 0.0015062082002041857,
+      "HOLD_paired95": [
+        -0.0007459427145087878,
+        0.0038313742390728954
+      ],
+      "HOLD_win_fraction": 0.5441176470588235,
+      "TUNE_minus_baseline": 0.0010867469126774906,
+      "free210_HOLD_delta": 0.0015062082002041857,
+      "free210_HOLD_paired95": [
+        -0.0007459427145087878,
+        0.0038313742390728954
+      ],
+      "free210_TUNE_delta": 0.0010867469126774906,
+      "shared210_HOLD_delta": 0.0015023675500217544,
+      "shared210_HOLD_paired95": [
+        -0.0007016701906431833,
+        0.003721654055590397
+      ],
+      "shared210_TUNE_delta": 0.0013329646969854553,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 0.002932372724083514,
+          "paired95": [
+            -0.0021948823463241404,
+            0.00874145163786472
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": 0.0019879222173074924,
+          "paired95": [
+            -0.0027322571296273836,
+            0.006689635134804014
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.0016202070020975695,
+          "paired95": [
+            -0.00674837042254773,
+            0.0034684328660490064
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.006010405079315022,
+          "paired95": [
+            -0.011589082116756709,
+            -0.0004088154090130202
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned128/shared64"
+    },
+    {
+      "arm": "B128_S32",
+      "K": 128,
+      "rank": 32,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 5,
+      "selected_TUNE": 0.6606390361911735,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "35588261be9b4c046432277a556c3d9c048c25394a41d29a4d3e9634997fe53c",
+      "prediction_sha256": "1d547cba1d6b93f0407ee967fe3481d030dfcf26031f709df3cbaef4bc67b378",
+      "basis_sha256": "88203c3c8334f476b3f0fa5dc4f94ef534d14c00f793dff8b0a67526ac9c2294",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6206599517288799,
+      "TUNE_PD": 0.6606390407252932,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6600557130012535,
+      "TUNE_pass16": 0.6536699642282424,
+      "last_TUNE": 0.6536699642282424,
+      "predictor_training_seconds": 339.59307280398207,
+      "pass_total_seconds": 415.0607241409307,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.0012911111958608605,
+          "paired95": [
+            -0.006693524737484421,
+            0.0041929737630672075
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.005500883689993282,
+          "paired95": [
+            -0.011265059164577755,
+            0.00037644453406090713
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": 0.001752397351165249,
+      "HOLD_paired95": [
+        -0.000509143518211244,
+        0.00408595971438587
+      ],
+      "HOLD_win_fraction": 0.5441176470588235,
+      "TUNE_minus_baseline": 0.0011197374742875667,
+      "free210_HOLD_delta": 0.001752397351165249,
+      "free210_HOLD_paired95": [
+        -0.000509143518211244,
+        0.00408595971438587
+      ],
+      "free210_TUNE_delta": 0.0011197374742875667,
+      "shared210_HOLD_delta": 0.0017485567009828183,
+      "shared210_HOLD_paired95": [
+        -0.0004240412483267776,
+        0.0040040083478939245
+      ],
+      "shared210_TUNE_delta": 0.0013659552585955314,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 0.0028957680382896912,
+          "paired95": [
+            -0.0022440210918999153,
+            0.008686424839508449
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": 0.0021725096940024306,
+          "paired95": [
+            -0.0026269620236656246,
+            0.006977964557455544
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.0012848609079337962,
+          "paired95": [
+            -0.006513460057515342,
+            0.003908164317589497
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.005511602024030553,
+          "paired95": [
+            -0.011072132765978527,
+            5.2471193451501765e-05
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned128/shared32"
+    },
+    {
+      "arm": "B256_S128",
+      "K": 256,
+      "rank": 128,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 5,
+      "selected_TUNE": 0.6603725462236212,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "59df7f76ae477d265037618872ba6543ec18804f2fdecb080f3c043c7136b156",
+      "prediction_sha256": "e837f280cb9aa0bc4b57f3fb008e5dcf58e2caa910635ce08de41f715a7c6b65",
+      "basis_sha256": "f417ffc6e60dbc4670edf9981b5b538761e4b5025fdab0726742ca529eea9197",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6201383446840787,
+      "TUNE_PD": 0.660372554253541,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6570843364400778,
+      "TUNE_pass16": 0.6491140867291716,
+      "last_TUNE": 0.6491140867291716,
+      "predictor_training_seconds": 359.1065328549885,
+      "pass_total_seconds": 437.941074524977,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.005558284558505618,
+          "paired95": [
+            -0.011203436327132322,
+            -0.00046839243795847595
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.010056761189064145,
+          "paired95": [
+            -0.016618696818157287,
+            -0.0042638905456301454
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": 0.0012307903063640564,
+      "HOLD_paired95": [
+        -0.001098937287764692,
+        0.0036453000748411183
+      ],
+      "HOLD_win_fraction": 0.5992647058823529,
+      "TUNE_minus_baseline": 0.0008532510025354178,
+      "free210_HOLD_delta": 0.0012307903063640564,
+      "free210_HOLD_paired95": [
+        -0.001098937287764692,
+        0.0036453000748411183
+      ],
+      "free210_TUNE_delta": 0.0008532510025354178,
+      "shared210_HOLD_delta": 0.0012269496561816253,
+      "shared210_HOLD_paired95": [
+        -0.0011924910140401251,
+        0.003719766969708497
+      ],
+      "shared210_TUNE_delta": 0.0010994687868433825,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 0.00225684193514975,
+          "paired95": [
+            -0.002731320951981832,
+            0.007407687833199125
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.0007988668671733161,
+          "paired95": [
+            -0.006697183593783897,
+            0.004497389458349707
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.0055520342705785534,
+          "paired95": [
+            -0.01130024731356582,
+            -0.0003823671515503589
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.010067479523101417,
+          "paired95": [
+            -0.016693128011486494,
+            -0.0043238597991731185
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned256/shared128"
+    },
+    {
+      "arm": "B256_S64",
+      "K": 256,
+      "rank": 64,
+      "status": "plateau",
+      "trained_epochs": 16,
+      "selected_epoch": 5,
+      "selected_TUNE": 0.6607808862571901,
+      "method_hash": "f6b8a0acc85bc1a4310ef3766a7d8ead8665baad00daaee99309236d7739c8e7",
+      "checkpoint_sha256": "1719e02a0c2c2cafff7089d985a7b4e6a72f84632a235d728aad3687c2efc1e6",
+      "prediction_sha256": "29bfaf441c7b0c12a461f47c12d1b9ce4db706aca2d6087ba67c7b7d4288b603",
+      "basis_sha256": "f908d1ec66a463219057b30c36a2dda1f9aeac45f010702b0b1d75cc8e12c6ec",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.6206349628112539,
+      "TUNE_PD": 0.6607808933201015,
+      "basis_learning_in_selected_checkpoint": true,
+      "TUNE_pass8": 0.6576217906461943,
+      "TUNE_pass16": 0.6498121511382235,
+      "last_TUNE": 0.6498121511382235,
+      "predictor_training_seconds": 357.74540862007416,
+      "pass_total_seconds": 436.1635037130036,
+      "stopping_gate": [
+        {
+          "pass_number": 12,
+          "mean_delta": -0.004897380227108769,
+          "paired95": [
+            -0.010613713887420146,
+            0.00018324425198445392
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.009358696780012133,
+          "paired95": [
+            -0.015701602282991868,
+            -0.0036142906026344537
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "old_report_HOLD_comparison": "Development comparison only; new objective/upstream rebuild/budget.",
+      "HOLD_minus_baseline": 0.0017274084335392177,
+      "HOLD_paired95": [
+        -0.0005994104516759711,
+        0.004153719264878729
+      ],
+      "HOLD_win_fraction": 0.6102941176470589,
+      "TUNE_minus_baseline": 0.0012615900690957403,
+      "free210_HOLD_delta": 0.0017274084335392177,
+      "free210_HOLD_paired95": [
+        -0.0005994104516759711,
+        0.004153719264878729
+      ],
+      "free210_TUNE_delta": 0.0012615900690957403,
+      "shared210_HOLD_delta": 0.0017235677833567868,
+      "shared210_HOLD_paired95": [
+        -0.0006379063355105558,
+        0.0041556506901512654
+      ],
+      "shared210_TUNE_delta": 0.0015078078534037048,
+      "retrospective_shared210_gates": [
+        {
+          "pass_number": 4,
+          "mean_delta": 0.002652592710921257,
+          "paired95": [
+            -0.0022312590448022537,
+            0.007817927782216303
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 8,
+          "mean_delta": -0.00026141266105672394,
+          "paired95": [
+            -0.006097932659029619,
+            0.0049897386978075406
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 12,
+          "mean_delta": -0.004891129939181705,
+          "paired95": [
+            -0.010595583350639582,
+            0.0002444027111045168
+          ],
+          "significantly_behind": false
+        },
+        {
+          "pass_number": 16,
+          "mean_delta": -0.009369415114049404,
+          "paired95": [
+            -0.015679762735845624,
+            -0.0036963115041939803
+          ],
+          "significantly_behind": false
+        }
+      ],
+      "stop_valid_against_shared210": true,
+      "arm_label": "learned256/shared64"
+    },
+    {
+      "arm": "S210_S64",
+      "K": 210,
+      "rank": 64,
+      "status": "complete",
+      "trained_epochs": 32,
+      "selected_epoch": 6,
+      "selected_TUNE": 0.6592730811971861,
+      "method_hash": "131fca0689c050ed5d8a0fb7de643c9393e0ebf34bd5a0ae12302f35f3d02341",
+      "checkpoint_sha256": "5bcc88a865ca1ff7b39b3a2c4100e3a05ed1448e9a9751ca8a55d5c532c83d08",
+      "prediction_sha256": "d699e1020ef265fd3e98895f926152b39aaf2cd42505054ce274363056bdcfe4",
+      "basis_sha256": "72f0622508fb820c6f7fe47dc2e9afb1a3475bb481f054acc6d1127fba674331",
+      "HOLD_outcome_access": false,
+      "HOLD_PD": 0.618911395027897,
+      "TUNE_PD": 0.6592730854666977,
+      "arm_label": "fixed210/shared64",
+      "basis_learning_in_selected_checkpoint": false,
+      "TUNE_pass8": 0.657883203307251,
+      "TUNE_pass16": 0.6591815662522731,
+      "last_TUNE": 0.6582971920010177,
+      "predictor_training_seconds": 714.0925503479957,
+      "pass_total_seconds": 753.0223818679224,
+      "stopping_gate": [],
+      "free210_HOLD_delta": 3.840650182430925e-06,
+      "free210_HOLD_paired95": [
+        -0.0007365952447114758,
+        0.0006527339778570729
+      ],
+      "free210_TUNE_delta": -0.00024621778430796457,
+      "shared210_HOLD_delta": 0.0,
+      "shared210_HOLD_paired95": [
+        0.0,
+        0.0
+      ],
+      "shared210_TUNE_delta": 0.0
+    }
+  ],
+  "selected_by": "TUNE only",
+  "HOLD_is_development_evidence": true,
+  "one_seed_screen": true,
+  "rank_pairs_interpretation": "Half and quarter of K_full; 32:(16,8),64:(32,16),128:(64,32),256:(128,64).",
+  "run_id": "36926309766",
+  "source_revision": "9513377cb4a956fb1abe7eb1fb41feb7aa099c59",
+  "shared210_method_hash": "131fca0689c050ed5d8a0fb7de643c9393e0ebf34bd5a0ae12302f35f3d02341",
+  "all_ten_sealed_before_HOLD": true,
+  "original_pruning_reference": "fixed210/free64",
+  "requested_reference": "fixed210/shared64",
+  "batch_and_hiding_streams_match": true
+}

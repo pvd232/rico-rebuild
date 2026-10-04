@@ -28,13 +28,13 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
       - name: Measure teacher target loss scoring and duration separately
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_learning --out "$OUT" --specs configs/direct_mil_gap_interactions.json
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_learning --out "$OUT" --specs configs/direct_mil_gap_interactions.json
       - name: Verify every trained checkpoint in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_learning --out "$OUT" --verify
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_learning --out "$OUT" --verify
       - name: Persist verified learning panel in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_gap.py src/rico/experiments/direct_mil_gap_frozen.py src/rico/experiments/direct_mil_gap_learning.py src/rico/experiments/direct_mil_gap_readout.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_gap.py src/rico/experiments/archive/direct_mil_gap_frozen.py src/rico/experiments/archive/direct_mil_gap_learning.py src/rico/experiments/archive/direct_mil_gap_readout.py configs/direct_mil_gap_historical_inputs.json configs/frozen_direct_mil_unified_encoder_candidate_2026-09-25.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

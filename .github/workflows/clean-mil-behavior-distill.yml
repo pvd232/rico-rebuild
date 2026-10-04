@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/clean_mil_behavior_distill.py"
+      - "src/rico/experiments/archive/clean_mil_behavior_distill.py"
       - ".github/workflows/clean-mil-behavior-distill.yml"
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_behavior_distill.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/clean_mil_behavior_distill.py
 
       - name: Run MIL behavior-distillation ablation
         shell: bash
@@ -43,7 +43,7 @@ jobs:
           nvidia-smi
           OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_behavior_distill
           rm -rf "$OUT"
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_behavior_distill             --epochs 80             2>&1 | tee /home/machina/clean_mil_behavior_distill.log
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.archive.clean_mil_behavior_distill             --epochs 80             2>&1 | tee /home/machina/clean_mil_behavior_distill.log
 
       - name: Print behavior-distillation evidence
         if: always()

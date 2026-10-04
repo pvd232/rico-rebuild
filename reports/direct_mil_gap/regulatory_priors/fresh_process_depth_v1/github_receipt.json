@@ -1,0 +1,151 @@
+{
+  "schema": "rico.fresh-process-depth.receipt.v1",
+  "status": "complete",
+  "initial_run": {
+    "id": 36786631837,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36786631837",
+    "revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+    "job_id": 110129482905,
+    "conclusion": "failure",
+    "reason": "Ninety-second cap interrupted the propagated pair before its rewired control was saved. Direct pair and propagated real checkpoints completed and replayed."
+  },
+  "completion_run": {
+    "id": 36787208453,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36787208453",
+    "revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+    "job_id": 110131374175,
+    "conclusion": "success",
+    "scope": "Only missing control trained from the original zero-update initialization; completed propagated real checkpoint replayed without further updates."
+  },
+  "coverage_audit": {
+    "id": 36787629096,
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36787629096",
+    "revision": "66b144177405fe211be5d759e842bd5f21c47fd4",
+    "job_id": 110132737479,
+    "conclusion": "success",
+    "scope": "Saved activity models only; no training, no new score selection."
+  },
+  "runner_directory": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_fresh_process_depth/36786631837-1",
+  "checkpoints": {
+    "direct_real": {
+      "file": "direct_real.pt",
+      "sha256": "62ab1d108ea9263572a1a5d95ef89e6d867a02ca128c39eb9fdcbf1d975696c5",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 0
+    },
+    "direct_rewired": {
+      "file": "direct_rewired.pt",
+      "sha256": "34b947c2f04fcf105e5cddeb767fe0b03526178862a2d92b71ca63a0d622fcf2",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 0
+    },
+    "propagated_real": {
+      "file": "propagated_real.pt",
+      "sha256": "c6384676075e9a577216505046fc47d7eafa783ddeaf9dbb4cecd202ea671fc7",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 12
+    },
+    "propagated_rewired": {
+      "file": "propagated_rewired.pt",
+      "sha256": "87218cc08d36fceb4166739491594c78adf657db58d9b9078f2126f1c0fa2653",
+      "training_revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 12
+    }
+  },
+  "zero_update_initialization_sha256": "757963132a10b41d8daf5cf7cb07baf1f5567bbc89714fbf2edd5cae71e1911b",
+  "program_basis_sha256": "5637ce014587462cc1721e9e39c0636f40b5af97571b32f676a741bccf6e079b",
+  "rewired_seed_sha256": "64b6fc46590cd581a73b37c61c35891f21d88399334f835381c225049a9c1437",
+  "artifacts": {
+    "initial": {
+      "artifacts": [
+        {
+          "id": 11130715211,
+          "name": "fresh-process-depth-36786631837",
+          "size_in_bytes": 81242199,
+          "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11130715211",
+          "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11130715211/zip",
+          "expired": false,
+          "created_at": "2026-09-30T22:40:39Z",
+          "expires_at": "2026-10-30T22:40:34Z",
+          "updated_at": "2026-09-30T22:40:39Z",
+          "digest": "sha256:ddcece29b54dbf397eaf43864cab7bbfe67c1a406c6f9bee80ae404d77143f66",
+          "workflow_run": {
+            "id": 36786631837,
+            "repository_id": 1372635622,
+            "head_repository_id": 1372635622,
+            "head_branch": "perf/regulatory-gpu-resident-20260930",
+            "head_sha": "83f627f16526814fee3b0df63422cb4170fc5f23"
+          }
+        }
+      ]
+    },
+    "completion": {
+      "artifacts": [
+        {
+          "id": 11129978123,
+          "name": "fresh-process-depth-completed-36787208453",
+          "size_in_bytes": 107153975,
+          "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11129978123",
+          "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11129978123/zip",
+          "expired": false,
+          "created_at": "2026-09-30T22:44:59Z",
+          "expires_at": "2026-10-30T22:44:52Z",
+          "updated_at": "2026-09-30T22:44:59Z",
+          "digest": "sha256:862de79530b020c76a1ddd221e417f67157c12cdcf71a547da67b1f578fc9119",
+          "workflow_run": {
+            "id": 36787208453,
+            "repository_id": 1372635622,
+            "head_repository_id": 1372635622,
+            "head_branch": "perf/regulatory-gpu-resident-20260930",
+            "head_sha": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7"
+          }
+        }
+      ]
+    },
+    "coverage": {
+      "artifacts": [
+        {
+          "id": 11130138287,
+          "name": "fresh-process-depth-coverage-36787629096",
+          "size_in_bytes": 36723,
+          "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11130138287",
+          "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11130138287/zip",
+          "expired": false,
+          "created_at": "2026-09-30T22:48:26Z",
+          "expires_at": "2026-10-30T22:48:25Z",
+          "updated_at": "2026-09-30T22:48:26Z",
+          "digest": "sha256:9ae4f5fafe8260e3414084147d47903ad267ca91ff514891a62ac03c87a1116d",
+          "workflow_run": {
+            "id": 36787629096,
+            "repository_id": 1372635622,
+            "head_repository_id": 1372635622,
+            "head_branch": "perf/regulatory-gpu-resident-20260930",
+            "head_sha": "66b144177405fe211be5d759e842bd5f21c47fd4"
+          }
+        }
+      ]
+    }
+  },
+  "checks": {
+    "tests_passed": 14,
+    "all_pairing_checks_passed": true,
+    "finite_gradients": true,
+    "clipped_steps": 0,
+    "post_training_coverage_identity_matched": true,
+    "old_terminal_route_disabled": true,
+    "AG_context_active": true
+  },
+  "storage_scope": "JSON reports and hashes committed to GitHub. Model files on the self-hosted runner and in 30-day Actions artifacts; not a claim of permanent model archival."
+}

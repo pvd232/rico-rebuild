@@ -1,0 +1,379 @@
+{
+  "protocol": "Matched 6-step real/shuffled joint optimization from hetero epoch16; same initial model, Adam state, minibatches, donor hiding and augmentation RNG. Full backbone/student/scorer train. Replace only gene-Pearson term with actual deployed gain2/shift100/temperature0.975 readout in BOTH arms. Inherited coefficient/reconstruction/alignment terms unchanged. FIT-only optimization; no holdout selection.",
+  "graph_sha256": "e5706e3a06621f8b94fb6768da4db47031ce32f43f4b2b7203eba81f7607d782",
+  "script_sha256": "fc838da888fe9a48539d42a71cb26a6393c19511ba647e0bb92bc4b47f7017c5",
+  "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+  "paths": [
+    "signaling_0->curated_signed",
+    "signaling_0->curated_unsigned",
+    "signaling_0->ag_proximal",
+    "signaling_0->ag_distal",
+    "signaling_0->complex_dependency->curated_signed",
+    "signaling_0->complex_dependency->curated_unsigned",
+    "signaling_1->curated_signed",
+    "signaling_1->curated_unsigned",
+    "signaling_1->ag_proximal",
+    "signaling_1->ag_distal",
+    "signaling_1->complex_dependency->curated_signed",
+    "signaling_1->complex_dependency->curated_unsigned",
+    "signaling_2->curated_signed",
+    "signaling_2->curated_unsigned",
+    "signaling_2->ag_proximal",
+    "signaling_2->ag_distal",
+    "signaling_2->complex_dependency->curated_signed",
+    "signaling_2->complex_dependency->curated_unsigned",
+    "signaling_3->curated_signed",
+    "signaling_3->curated_unsigned",
+    "signaling_3->ag_proximal",
+    "signaling_3->ag_distal",
+    "signaling_3->complex_dependency->curated_signed",
+    "signaling_3->complex_dependency->curated_unsigned"
+  ],
+  "activity_representation": {
+    "nodes": 19259,
+    "output_positions": 5000,
+    "paths": 24,
+    "mixing": "Learned convex mixture of 24 typed paths plus null. Signaling activity precedes one terminal expression edge.",
+    "initial_input_weights": "zero; initial query equals successful checkpoint; route gradients open after the input projection updates"
+  },
+  "arms": {
+    "joint_real": {
+      "initial": {
+        "tune_PD": 0.6625077604370405,
+        "hold_PD": 0.6188527192565487,
+        "fit_monitor_PD": 0.42228430911703974
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10970799127635428,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915337085724,
+            "reconstruction": 0.0938816225887895
+          },
+          "student_gradient": 0.17461372911930084,
+          "hetero_graph_gradient": 0.02111363783478737,
+          "scorer_gradient": 0.005069292616099119,
+          "original_readout_gene_loss_diagnostic_only": 0.10969644039869308,
+          "activity_input_gradient": 0.00011872804316226393,
+          "activity_route_gradient": 0.0,
+          "total_gradient": 0.18017086386680603
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.0025147153064608574,
+            "gene_correlation": 0.09675265672582212,
+            "metric_regularization": 0.0006555730360560119,
+            "alignment": 0.23602591454982758,
+            "reconstruction": 0.09387584609808196
+          },
+          "student_gradient": 0.1583528369665146,
+          "hetero_graph_gradient": 0.015877090394496918,
+          "scorer_gradient": 0.005268614739179611,
+          "original_readout_gene_loss_diagnostic_only": 0.09689214080572128,
+          "activity_input_gradient": 4.4362717744661495e-05,
+          "activity_route_gradient": 3.465494202714581e-08,
+          "total_gradient": 0.16365714371204376
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002190297469496727,
+            "gene_correlation": 0.09726301447090394,
+            "metric_regularization": 0.000655592477414757,
+            "alignment": 0.2430257797241211,
+            "reconstruction": 0.09387062224232637
+          },
+          "student_gradient": 0.15980227291584015,
+          "hetero_graph_gradient": 0.017826924100518227,
+          "scorer_gradient": 0.004291714634746313,
+          "original_readout_gene_loss_diagnostic_only": 0.09722264111042023,
+          "activity_input_gradient": 5.034814967075363e-05,
+          "activity_route_gradient": 4.6775088691219935e-08,
+          "total_gradient": 0.1651102751493454
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.0024420958943665028,
+            "gene_correlation": 0.10311886638987766,
+            "metric_regularization": 0.0006556071457453072,
+            "alignment": 0.2538225054740906,
+            "reconstruction": 0.09386648898137252
+          },
+          "student_gradient": 0.1728924810886383,
+          "hetero_graph_gradient": 0.024093328043818474,
+          "scorer_gradient": 0.006610598880797625,
+          "original_readout_gene_loss_diagnostic_only": 0.1028955951333046,
+          "activity_input_gradient": 5.073292049928568e-05,
+          "activity_route_gradient": 3.108847579369467e-07,
+          "total_gradient": 0.1800040453672409
+        },
+        {
+          "step": 5,
+          "losses": {
+            "coefficient": 0.0023473205510526896,
+            "gene_correlation": 0.10163622515062737,
+            "metric_regularization": 0.0006558407912962139,
+            "alignment": 0.24736595153808594,
+            "reconstruction": 0.09386190481028306
+          },
+          "student_gradient": 0.18522433936595917,
+          "hetero_graph_gradient": 0.028014343231916428,
+          "scorer_gradient": 0.006683842279016972,
+          "original_readout_gene_loss_diagnostic_only": 0.10171397030353546,
+          "activity_input_gradient": 4.5707623939961195e-05,
+          "activity_route_gradient": 1.9255188021816139e-07,
+          "total_gradient": 0.1940855234861374
+        },
+        {
+          "step": 6,
+          "losses": {
+            "coefficient": 0.0022487284149974585,
+            "gene_correlation": 0.10273358182930979,
+            "metric_regularization": 0.0006560435867868364,
+            "alignment": 0.2510078251361847,
+            "reconstruction": 0.09385819699843569
+          },
+          "student_gradient": 0.1709950715303421,
+          "hetero_graph_gradient": 0.01930852420628071,
+          "scorer_gradient": 0.005329274106770754,
+          "original_readout_gene_loss_diagnostic_only": 0.10289621353149414,
+          "activity_input_gradient": 6.514551932923496e-05,
+          "activity_route_gradient": 3.630260323461698e-07,
+          "total_gradient": 0.17629916965961456
+        }
+      ],
+      "after": {
+        "tune_PD": 0.6626109701338914,
+        "hold_PD": 0.6187087962213593,
+        "fit_monitor_PD": 0.42302173936125487
+      },
+      "shared_parameter_update_norm": 0.28168928623199463,
+      "activity_route_weights": [
+        0.03999657928943634,
+        0.040000900626182556,
+        0.040007106959819794,
+        0.04000479355454445,
+        0.04000185802578926,
+        0.04000185802578926,
+        0.04000210762023926,
+        0.03998815640807152,
+        0.0400199368596077,
+        0.04000683128833771,
+        0.04000246152281761,
+        0.04000337794423103,
+        0.039999548345804214,
+        0.039991769939661026,
+        0.03997687250375748,
+        0.03998198360204697,
+        0.040001481771469116,
+        0.04000149294734001,
+        0.04000008478760719,
+        0.04000214487314224,
+        0.04000040143728256,
+        0.04000219702720642,
+        0.040002018213272095,
+        0.040002115070819855,
+        0.04000185802578926
+      ],
+      "activity_input_weight_norm": 0.5071979761123657
+    },
+    "joint_shuffled": {
+      "initial": {
+        "tune_PD": 0.6625077604370405,
+        "hold_PD": 0.6188527192565487,
+        "fit_monitor_PD": 0.42228430911703974
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10970799127635428,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915337085724,
+            "reconstruction": 0.0938816225887895
+          },
+          "student_gradient": 0.17461372911930084,
+          "hetero_graph_gradient": 0.02111363783478737,
+          "scorer_gradient": 0.005069292616099119,
+          "original_readout_gene_loss_diagnostic_only": 0.10969644039869308,
+          "activity_input_gradient": 0.00010371857933932915,
+          "activity_route_gradient": 0.0,
+          "total_gradient": 0.18017084896564484
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.00251471484079957,
+            "gene_correlation": 0.09675265796789523,
+            "metric_regularization": 0.0006555730360560119,
+            "alignment": 0.236025869846344,
+            "reconstruction": 0.09387584648296511
+          },
+          "student_gradient": 0.158352792263031,
+          "hetero_graph_gradient": 0.015877068042755127,
+          "scorer_gradient": 0.005268613807857037,
+          "original_readout_gene_loss_diagnostic_only": 0.09689214080572128,
+          "activity_input_gradient": 4.745787737192586e-05,
+          "activity_route_gradient": 2.683066746556051e-08,
+          "total_gradient": 0.16365709900856018
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002190297469496727,
+            "gene_correlation": 0.09726300796895233,
+            "metric_regularization": 0.000655592477414757,
+            "alignment": 0.2430257946252823,
+            "reconstruction": 0.09387062255898866
+          },
+          "student_gradient": 0.15980225801467896,
+          "hetero_graph_gradient": 0.01782694086432457,
+          "scorer_gradient": 0.004291716497391462,
+          "original_readout_gene_loss_diagnostic_only": 0.09722264111042023,
+          "activity_input_gradient": 4.904479646938853e-05,
+          "activity_route_gradient": 4.854409496601875e-08,
+          "total_gradient": 0.1651102751493454
+        },
+        {
+          "step": 4,
+          "losses": {
+            "coefficient": 0.0024420947302132845,
+            "gene_correlation": 0.10311886144296363,
+            "metric_regularization": 0.0006556071457453072,
+            "alignment": 0.2538225054740906,
+            "reconstruction": 0.0938664891986777
+          },
+          "student_gradient": 0.17289264500141144,
+          "hetero_graph_gradient": 0.02409341000020504,
+          "scorer_gradient": 0.006610581651329994,
+          "original_readout_gene_loss_diagnostic_only": 0.1028955802321434,
+          "activity_input_gradient": 5.18628912686836e-05,
+          "activity_route_gradient": 2.8856271683253e-07,
+          "total_gradient": 0.18000422418117523
+        },
+        {
+          "step": 5,
+          "losses": {
+            "coefficient": 0.002347320783883333,
+            "gene_correlation": 0.10163619822255761,
+            "metric_regularization": 0.000655840733088553,
+            "alignment": 0.24736514687538147,
+            "reconstruction": 0.09386190558808172
+          },
+          "student_gradient": 0.18522393703460693,
+          "hetero_graph_gradient": 0.028014151379466057,
+          "scorer_gradient": 0.006683829706162214,
+          "original_readout_gene_loss_diagnostic_only": 0.10171395540237427,
+          "activity_input_gradient": 5.1359256758587435e-05,
+          "activity_route_gradient": 1.7599056434391969e-07,
+          "total_gradient": 0.19408507645130157
+        },
+        {
+          "step": 6,
+          "losses": {
+            "coefficient": 0.0022487270180135965,
+            "gene_correlation": 0.10273357905180301,
+            "metric_regularization": 0.0006560435867868364,
+            "alignment": 0.25100719928741455,
+            "reconstruction": 0.09385819841191854
+          },
+          "student_gradient": 0.17099428176879883,
+          "hetero_graph_gradient": 0.01930856518447399,
+          "scorer_gradient": 0.005329263862222433,
+          "original_readout_gene_loss_diagnostic_only": 0.10289621353149414,
+          "activity_input_gradient": 5.743362271459773e-05,
+          "activity_route_gradient": 4.430652040809946e-07,
+          "total_gradient": 0.1762983500957489
+        }
+      ],
+      "after": {
+        "tune_PD": 0.662611401530738,
+        "hold_PD": 0.6187087743138997,
+        "fit_monitor_PD": 0.42302087610573214
+      },
+      "shared_parameter_update_norm": 0.28168779611587524,
+      "activity_route_weights": [
+        0.039994362741708755,
+        0.040002744644880295,
+        0.04003389552235603,
+        0.04002887010574341,
+        0.03999469056725502,
+        0.03999469056725502,
+        0.039997637271881104,
+        0.03999616578221321,
+        0.040027908980846405,
+        0.04001864418387413,
+        0.03999249264597893,
+        0.0399927943944931,
+        0.039994560182094574,
+        0.039991945028305054,
+        0.03999219462275505,
+        0.03999258950352669,
+        0.03999470919370651,
+        0.03999479115009308,
+        0.03999502956867218,
+        0.0399937629699707,
+        0.0399964302778244,
+        0.03999529406428337,
+        0.039994630962610245,
+        0.03999444097280502,
+        0.03999469056725502
+      ],
+      "activity_input_weight_norm": 0.46642568707466125
+    }
+  },
+  "status": "complete",
+  "shuffle": {
+    "curated_signed": {
+      "seed": 932031,
+      "accepted_swaps": 37685,
+      "edges": 30769,
+      "unchanged_edge_fraction": 0.2916246871851539
+    },
+    "curated_unsigned": {
+      "seed": 932032,
+      "accepted_swaps": 79192,
+      "edges": 55720,
+      "unchanged_edge_fraction": 0.20834529791816225
+    },
+    "ag_proximal": {
+      "seed": 932033,
+      "accepted_swaps": 221719,
+      "edges": 156423,
+      "unchanged_edge_fraction": 0.18031235815704852
+    },
+    "ag_distal": {
+      "seed": 932034,
+      "accepted_swaps": 200233,
+      "edges": 182473,
+      "unchanged_edge_fraction": 0.3021816926339787
+    },
+    "signaling_signed": {
+      "seed": 932035,
+      "accepted_swaps": 38069,
+      "edges": 69102,
+      "unchanged_edge_fraction": 0.7016294752684438
+    }
+  },
+  "shuffle_semantics": "Directed degree-preserving swaps within sign, source/target node type and measured-target strata. Complex membership kept fixed. Every node preserves sign-specific in/out degree. Weighted incoming strength and path coverage can change; report actual nonzero feature coverage.",
+  "feature_coverage": {
+    "real": {
+      "fit": 462,
+      "tune": 25,
+      "hold": 59
+    },
+    "shuffled": {
+      "fit": 523,
+      "tune": 29,
+      "hold": 72
+    }
+  },
+  "seconds": 49.65162917500129,
+  "interpretation": "Capped joint diagnostic only; 6 warm-start steps cannot establish converged generalization or select an architecture."
+}

@@ -57,7 +57,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     frozen_code = args.run / 'code/direct_mil_unified_encoder_panel.py'
-    base_path = Path('/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/direct_mil_1500_clean_recovery.py')
+    base_path = Path('/home/machina/actions-runner/_work/rico-rebuild/rico-rebuild/src/rico/experiments/archive/direct_mil_1500_clean_recovery.py')
     assert sha(base_path) == '2f3008ae143323b004b9a47d9514a373dc14d004b17332557712fa43893d38f6'
     base = extract(base_path, ('seed_all', 'rowcorr_t'), ('EXP',))
     domain_path = args.run / 'code/direct_mil.py'

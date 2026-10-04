@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-press-graph-20260925]
     paths:
       - .github/workflows/direct-mil-seed-identity-panel.yml
-      - src/rico/experiments/direct_mil_seed_identity_panel.py
+      - src/rico/experiments/archive/direct_mil_seed_identity_panel.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,13 +29,13 @@ jobs:
           /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2", platform.node(); print("RUNNER_CONFIRMED", platform.node())'
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
       - name: Confirm two new seeds and conditionally test identity weights
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_seed_identity_panel --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_seed_identity_panel --out "$OUT"
       - name: Verify frozen canonical model in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_seed_identity_panel --verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_seed_identity_panel --verify --out "$OUT"
       - name: Pin selected model and complete experiment in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_seed_identity_panel.py src/rico/experiments/direct_mil_graph_probe.py src/rico/domain/direct_mil.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json reports/direct_mil_press_graph_reference.json configs/frozen_direct_mil_1500_clean_2026-09-25.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_seed_identity_panel.py src/rico/experiments/archive/direct_mil_graph_probe.py src/rico/domain/archive/direct_mil.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json reports/direct_mil_press_graph_reference.json configs/frozen_direct_mil_1500_clean_2026-09-25.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

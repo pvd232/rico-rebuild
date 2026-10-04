@@ -1,0 +1,44 @@
+name: Pass-eight HOLD diagnostic
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/evaluate_final_pass8_hold.py, .github/workflows/direct-mil-final-hold.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1
+jobs:
+  evaluate:
+    if: startsWith(github.event.head_commit.message, 'Run authorized pass8 HOLD diagnostic')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Seal predictions from all thirteen fixed checkpoints with one input load
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/hold_pass8_diagnostic_20261001"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/evaluate_final_pass8_hold.py predict --out "$OUT" 2>&1 | tee "$OUT/hold_pass8_diagnostic_20261001/predict.log"
+      - name: Score sealed predictions on explicitly authorized HOLD outcomes
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/evaluate_final_pass8_hold.py score --authorized-hold-diagnostic --out "$OUT" 2>&1 | tee "$OUT/hold_pass8_diagnostic_20261001/score.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-rico-hold-pass8-${{ github.run_id }}
+          path: ${{ env.OUT }}/hold_pass8_diagnostic_20261001/*
+          retention-days: 30

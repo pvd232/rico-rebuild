@@ -35,7 +35,7 @@ jobs:
       - name: Persist reviewed source, interventions and receipts
         run: |
           mkdir -p "$OUT/code"
-          cp tools/direct_mil_context_diagnostics.py tools/targeted_l4_portability.py src/rico/experiments/direct_mil_context_diagnostics_core.py src/rico/experiments/direct_mil_sparse_hetero_model.py src/rico/experiments/direct_mil_sparse_hetero_panel.py src/rico/experiments/direct_mil_control64_panel.py "$OUT/code/"
+          cp tools/direct_mil_context_diagnostics.py tools/targeted_l4_portability.py src/rico/experiments/archive/direct_mil_context_diagnostics_core.py src/rico/experiments/archive/direct_mil_sparse_hetero_model.py src/rico/experiments/archive/direct_mil_sparse_hetero_panel.py src/rico/experiments/archive/direct_mil_control64_panel.py "$OUT/code/"
           cp .github/workflows/direct-mil-context-diagnostics.yml reports/direct_mil_context_diagnostics_review_2026-09-25.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,82 @@
+{
+  "HOLD_is_untouched": false,
+  "aggregate": {
+    "gene02_projected_anchor_teacher": {
+      "hold": {
+        "mean": 0.6161695368872238,
+        "values": [
+          0.6161695368872238
+        ]
+      },
+      "tune": {
+        "mean": 0.6588115644400804,
+        "values": [
+          0.6588115644400804
+        ]
+      }
+    },
+    "gene02_task_projected_anchor_teacher": {
+      "hold": {
+        "mean": 0.6160436362599545,
+        "values": [
+          0.6160436362599545
+        ]
+      },
+      "tune": {
+        "mean": 0.6579887250167094,
+        "values": [
+          0.6579887250167094
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "arm": "gene02_projected_anchor_teacher",
+      "checkpoint_sha256": "24f0c1378c168d68826d8d53df753460d1f152fb633cba9aeeb7943a54c9dcd4",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "anchor_projected"
+      },
+      "hold_PD": 0.6161695368872238,
+      "prediction_sha256": {
+        "fit": "d5671c49a627f8a7b30ddb283b1c91ed51865672d9dfba157c221c92aff6f275",
+        "hold": "7296ce40d967b1ff120f1dd494aa00c401e714c914692272138fe0eac7b1544f",
+        "tune": "7dcf15349834c80b175381580fdb4db121c3af8902d98935594cee8543cb2d82"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "3e0eaac8c7aedf351751dfa581422eced5897331647927ecdec6ba5528bf2422",
+      "tune_PD": 0.6588115644400804
+    },
+    {
+      "arm": "gene02_task_projected_anchor_teacher",
+      "checkpoint_sha256": "9a7c27035de170d2ded4b9c0163df45202230628154068eb801299b11dba0165",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene_anchor_projected"
+      },
+      "hold_PD": 0.6160436362599545,
+      "prediction_sha256": {
+        "fit": "6d7920d93873ebdb4038f8702e4a81459593282b4a54a7ea7ece86d9d8a31f47",
+        "hold": "5d58f76311f91e9114ce81fa46bf62dce40171d47ec168f7e4acf01c9b5922f0",
+        "tune": "83d62f57e34a3783f5aef09bbb2c373a2c873a7cfb291c823f6cbd8854f91e17"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "8e8bf01752f22cf29913dec845b93ce6454879ed4479a109e1620af757022237",
+      "tune_PD": 0.6579887250167094
+    }
+  ],
+  "teacher_fixed": true
+}

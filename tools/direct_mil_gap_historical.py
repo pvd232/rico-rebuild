@@ -1,7 +1,7 @@
 """Verify historical input bytes and inspect array headers without loading response truth."""
 import argparse, ast, json, os, tarfile, zipfile
 from pathlib import Path
-from rico.experiments import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap as gap
 
 def main():
     p=argparse.ArgumentParser()

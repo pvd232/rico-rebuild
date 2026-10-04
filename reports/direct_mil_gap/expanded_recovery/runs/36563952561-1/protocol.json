@@ -1,0 +1,76 @@
+{
+  "FIT": 1703,
+  "HOLD": 272,
+  "TUNE": 82,
+  "arms": {
+    "baseline": {
+      "alignment": 1.0,
+      "coef_corr": 0.2,
+      "epochs": 16,
+      "gene_corr": 0.0,
+      "mse": 1.0,
+      "ratio_rate": 30.0
+    },
+    "coef_align02": {
+      "alignment": 0.2,
+      "coef_corr": 0.2,
+      "epochs": 16,
+      "gene_corr": 0.0,
+      "mse": 1.0,
+      "ratio_rate": 30.0
+    },
+    "gene02_align02": {
+      "alignment": 0.2,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 0.2,
+      "mse": 1.0,
+      "ratio_rate": 30.0
+    },
+    "gene02_align1": {
+      "alignment": 1.0,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 0.2,
+      "mse": 1.0,
+      "ratio_rate": 30.0
+    },
+    "gene1_align02": {
+      "alignment": 0.2,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 1.0,
+      "mse": 1.0,
+      "ratio_rate": 30.0
+    },
+    "gene1_mse01_align02": {
+      "alignment": 0.2,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 1.0,
+      "mse": 0.1,
+      "ratio_rate": 30.0
+    },
+    "gene1_mse01_align02_ratio10": {
+      "alignment": 0.2,
+      "coef_corr": 0.0,
+      "epochs": 16,
+      "gene_corr": 1.0,
+      "mse": 0.1,
+      "ratio_rate": 10.0
+    }
+  },
+  "authoritative_population": "Historical treated cells + current 5-MAD-QC controls",
+  "fixed": "All preprocessing, full240 teacher25, observed graph, donor bank, full176 C304 learned scorer, 20% coherent donor withholding",
+  "gene_objective": "Per-perturbation Pearson delta of decoded prediction plus fixed predicted control shift against FIT historical global-control truth",
+  "production_pointer_changed": false,
+  "run_id": "36563952561",
+  "seeds": [
+    123460
+  ],
+  "selection": "TUNE primary; HOLD may decide near ties as requested; all screen results disclosed; HOLD is development, not untouched test",
+  "source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded",
+  "source_commit": "c963986e432de9a6c8ff098619fd2867534cdf9d",
+  "target": "Expanded HOLD PD >=0.620, confirmed as three-student-seed mean with fixed teacher",
+  "training": "16 epochs; same initialization, ordering, hiding streams and decay as frozen recipe; no per-epoch checkpoint selection"
+}

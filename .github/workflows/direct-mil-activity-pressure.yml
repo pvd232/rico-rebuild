@@ -1,0 +1,41 @@
+name: Activity sign and strength pressure
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-activity-pressure.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.event.head_commit.message == 'Probe activity sign and strength under the actual FIT loss'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_activity_pressure/${{ github.run_id }}-${{ github.run_attempt }}
+      SOURCE_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_calibrated_decoder_probe/36749145427-1
+      GRAPH_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1
+      REGULATORY_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Audit saved checkpoint within ninety seconds
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/diagnose_activity_pressure.py --run "$SOURCE_RUN" --graph-run "$GRAPH_RUN" --out "$OUT" --regulatory-assets "$REGULATORY_ASSETS" 2>&1 | tee "$OUT/activity_pressure.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: activity-pressure-${{ github.run_id }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30

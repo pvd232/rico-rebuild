@@ -1,0 +1,25 @@
+{
+  "schema": "rico.learned-shared-basis.screen.v1",
+  "rank": 64,
+  "program_rank": 64,
+  "seed": 123460,
+  "passes": 8,
+  "arms": ["K64_fixed","K64_learned"],
+  "basis_initialization": "Leading64 right singular vectors of all1703 pinned full-gene FIT matched residuals, no centering; common orthonormal initialization.",
+  "basis_training": "Frozen buffer versus trainable shared decoder parameter; AdamW lr0.001 weight_decay0 with sign-stable reduced-QR retraction after updates.",
+  "donor_coordinates": "Recompute full matched FIT residual matrix times current D inside every training forward; gradient retained through donor encoding, response decoding, and activity decoding.",
+  "gene_retrieval_MSE": "Replace coefficient MSE by full-gene matched-residual MSE. Multiply by fixed mean(old FIT memory squared)/mean(full FIT matched residual squared), retaining cfg mse0.1 and reliability weights.",
+  "reconstruction": "Full-FIT VarPro with fixed centered full-gene matched responses divided by their fixed global RMS; weight0.1. All5000 genes retained. Original ridge0.01 and detached exact solve retained; penalty denominator changed from hardcoded210 to actual target dimension5000.",
+  "gene_correlation": "Existing calibrated common-decoder prediction plus pinned control shift versus historical global-control FIT truth; inherited weight0.2.",
+  "unchanged": "Teacher alignment1, metric penalty, biological evidence, donor exclusion, hiding/noise streams, optimizer group rates, gain update schedule, spectral bounds, decoder width64, initial program influence5%, maximum program influence25%.",
+  "upstream": "Teacher keys, graph observations, biological identity features and control predictions are pinned. This jointly learns the predictor's shared response basis; it is not a raw-input pipeline rebuild.",
+  "gate_before_HOLD": {
+    "minimum_TUNE_learned_minus_fixed": 0.001,
+    "maximum_TUNE_drop_from_reused_A3": 0.001,
+    "if_passed": "Paired frozen/learned K32 and K128 screens followed by confirmation of selected pair in two new seeds.",
+    "if_failed": "Stop learned-basis branch after K64 pair; report both scores and retain existing candidate."
+  },
+  "stage_seconds": 90,
+  "absolute_minutes": 15,
+  "base_scientific_hash": "0cf66c99e5da66d881ca81b6fd1da5e70afef05254458b1ebb0c9ed4dacc5646"
+}

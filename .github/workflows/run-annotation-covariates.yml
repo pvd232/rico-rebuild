@@ -1,0 +1,46 @@
+name: Annotation-content covariates
+run-name: Paired annotation content controls — fixed teacher and proxies
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/modern-family-finalize-20261004]
+    paths: [.github/workflows/run-annotation-covariates.yml]
+permissions:
+  contents: read
+concurrency:
+  group: annotation-covariates-20261004
+  cancel-in-progress: false
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - modes: no_hash modern uncapped
+            runner: rico-l4
+          - modes: legacy no_flags modern_no_go
+            runner: mantra-rico-l4-regular-2
+    runs-on: [self-hosted, Linux, X64, '${{ matrix.runner }}']
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-pr6-runtime:/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:/home/machina/rico-gene-supervision/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Verify pinned source and idle GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-gene-supervision
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code -- src tools MODERN_FAMILY_CODE_REVIEW.md
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+      - name: Gate, train and score each content control
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-gene-supervision
+          mkdir -p reports/annotation_covariates
+          /home/machina/rico/.venv/bin/python -u tools/run_annotation_covariates.py ${{ matrix.modes }} 2>&1 | tee reports/annotation_covariates/${{ matrix.runner }}.log

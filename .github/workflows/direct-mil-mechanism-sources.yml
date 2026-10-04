@@ -1,0 +1,26 @@
+name: Direct MIL mechanism source acquisition
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      OUT: /home/machina/rico-controlstate-stopping-experiment/mechanism_sources/20260930
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Acquire baseline RNA binding and causal activities
+        run: |
+          timeout 180s /home/machina/rico/.venv/bin/python -u tools/fetch_mechanism_sources.py --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mechanism-sources-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/source_receipt.json
+            ${{ env.OUT }}/selected_eclip_files.json
+          retention-days: 30

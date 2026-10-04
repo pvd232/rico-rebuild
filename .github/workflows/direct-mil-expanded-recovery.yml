@@ -1,0 +1,54 @@
+name: Expanded MIL objective recovery
+on:
+  workflow_dispatch:
+    inputs:
+      arms:
+        description: Space-separated registered arms
+        default: gene02_task_teacher gene02_task_teacher_t123461 gene02_task_teacher_t123462
+        required: true
+      seeds:
+        description: Space-separated student seeds
+        default: '123460 123461 123462'
+        required: true
+      teacher_cache:
+        description: Optional verified teacher run to reuse without retraining
+        default: ''
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  sprint:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      ARMS: ${{ inputs.arms || 'gene02_task_teacher gene02_task_teacher_t123461 gene02_task_teacher_t123462' }}
+      SEEDS: ${{ inputs.seeds || '123460 123461 123462' }}
+      TEACHER_CACHE: ${{ inputs.teacher_cache }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Matched fixed-frame student sprint
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/archive/direct_mil_expanded_recovery.py .github/workflows/direct-mil-expanded-recovery.yml "$OUT/code/"
+          cp src/rico/domain/archive/staged_graph_direct_mil.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_input_probes.py src/rico/experiments/archive/direct_mil_full_transfer.py "$OUT/code/"
+          extra=()
+          if [[ -n "$TEACHER_CACHE" ]]; then extra=(--teacher-cache "$TEACHER_CACHE"); fi
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery run --out "$OUT" --arms $ARMS --seeds $SEEDS "${extra[@]}" 2>&1 | tee "$OUT/training.log"
+      - name: Fresh process replay
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery verify --out "$OUT" --arms $ARMS --seeds $SEEDS
+      - name: Validation readout and temperature diagnostic
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_expanded_recovery calibrate --out "$OUT" --arms $ARMS --seeds $SEEDS
+      - name: Archive verified results
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

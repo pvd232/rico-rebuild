@@ -1,0 +1,44 @@
+name: Resident RICO checkpoint sprint
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_final_ablations_resident.py, .github/workflows/direct-mil-final-resident.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1
+jobs:
+  resume:
+    if: startsWith(github.event.head_commit.message, 'Run resident RICO checkpoint sprint')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Reuse shared GPU inputs and preserve all completed passes
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT/logs"
+          /home/machina/rico/.venv/bin/python -u tools/run_final_ablations_resident.py --out "$OUT" --through 8 --deadline 1790844861 2>&1 | tee "$OUT/logs/resident-${{ github.run_id }}.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-rico-resident-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/resident_progress.json
+            ${{ env.OUT }}/logs/resident-*.log
+            ${{ env.OUT }}/s123460/*.json
+            ${{ env.OUT }}/s123460/*/*.json
+            ${{ env.OUT }}/s123460/*/epoch*.npz
+          retention-days: 30

@@ -1,0 +1,648 @@
+{
+  "protocol": "FIT-only, unsigned TF->region->gene reachability. Outcomes exclude all occupancy regulators. Targets compared with unlinked genes matched on incoming TF degree and mean FIT control expression quartiles. Absolute effects converted to per-gene percentiles against non-occupancy-regulator FIT perturbations. Equal regulator weighting; at least 3 usable linked outcomes. Primary specificity null permutes the measured KO identity among eligible regulators, keeping each graph target set fixed. No TUNE/HOLD labels, model training, or checkpoint changes.",
+  "sources": {
+    "inputs": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/inputs.npz",
+    "truth": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_external_splits/36560927982-1/expanded/truth/fit.npz",
+    "assets": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets",
+    "hgnc": "/home/machina/rico-controlstate-stopping-experiment/graph_context_prior_recovery/36095850817/payloads/54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa/hgnc_complete_set.json"
+  },
+  "sha256": {
+    "script": "90e1515a1c91da2bf35da799a5228eeb98b71b922c3b47e05031ceebab72b821",
+    "hgnc": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa",
+    "asset_receipt": "a03feb053398b3e9ae09005ddb407f8b3db2d5da784fb23dc92ab10e60ff7846"
+  },
+  "coverage": {
+    "graph_genes": 2057,
+    "output_genes": 5000,
+    "mapped_output_genes": 785,
+    "occupancy_regulators": 55,
+    "occupancy_regulators_in_fit": 48,
+    "eligible_regulators": 48,
+    "outcome_universe": 736,
+    "usable_linked_pairs": 5605,
+    "background_fit": 1655
+  },
+  "seed": 20260930,
+  "permutations": 8192,
+  "readouts": {
+    "matched_control_primary": {
+      "mean_percentile_contrast": 0.008181984536349773,
+      "bootstrap_regulator_95pct": [
+        -0.0020201203878968954,
+        0.019018178805708885
+      ],
+      "identity_permutation_null_mean": -4.32704619015567e-05,
+      "excess_over_identity_null": 0.008225254714488983,
+      "identity_permutation_p_greater": 0.03747101128101349,
+      "identity_permutation_null_95pct": [
+        -0.009245969355106354,
+        0.008822247385978699
+      ],
+      "mean_raw_absolute_effect_contrast": 0.0054668886587023735,
+      "positive_regulators": 23,
+      "per_regulator": [
+        {
+          "regulator": "ARID3A",
+          "linked_genes": 126,
+          "percentile_contrast": 0.007036576978862286,
+          "raw_absolute_effect_contrast": 0.003402508795261383
+        },
+        {
+          "regulator": "BCLAF1",
+          "linked_genes": 105,
+          "percentile_contrast": -0.030853107571601868,
+          "raw_absolute_effect_contrast": -0.0012294495245441794
+        },
+        {
+          "regulator": "BRD4",
+          "linked_genes": 123,
+          "percentile_contrast": 0.00257636490277946,
+          "raw_absolute_effect_contrast": 0.0004307713534217328
+        },
+        {
+          "regulator": "BRF2",
+          "linked_genes": 135,
+          "percentile_contrast": -0.017490606755018234,
+          "raw_absolute_effect_contrast": -0.0010760922450572252
+        },
+        {
+          "regulator": "CBX1",
+          "linked_genes": 117,
+          "percentile_contrast": -0.022671546787023544,
+          "raw_absolute_effect_contrast": -0.0009951655520126224
+        },
+        {
+          "regulator": "COPS2",
+          "linked_genes": 124,
+          "percentile_contrast": -0.04021520912647247,
+          "raw_absolute_effect_contrast": -0.0072400690987706184
+        },
+        {
+          "regulator": "CTCF",
+          "linked_genes": 89,
+          "percentile_contrast": -0.0262359119951725,
+          "raw_absolute_effect_contrast": 0.0011350564891472459
+        },
+        {
+          "regulator": "DDX20",
+          "linked_genes": 115,
+          "percentile_contrast": -0.004633331671357155,
+          "raw_absolute_effect_contrast": -0.0017634809482842684
+        },
+        {
+          "regulator": "EP400",
+          "linked_genes": 120,
+          "percentile_contrast": 0.056622643023729324,
+          "raw_absolute_effect_contrast": 0.022630125284194946
+        },
+        {
+          "regulator": "GABPA",
+          "linked_genes": 93,
+          "percentile_contrast": 0.003045115154236555,
+          "raw_absolute_effect_contrast": 0.000406450912123546
+        },
+        {
+          "regulator": "GATA1",
+          "linked_genes": 129,
+          "percentile_contrast": 0.05680043622851372,
+          "raw_absolute_effect_contrast": 4.29004430770874e-05
+        },
+        {
+          "regulator": "GTF2F1",
+          "linked_genes": 143,
+          "percentile_contrast": -0.038757260888814926,
+          "raw_absolute_effect_contrast": -0.006937953177839518
+        },
+        {
+          "regulator": "HCFC1",
+          "linked_genes": 98,
+          "percentile_contrast": 0.03360855579376221,
+          "raw_absolute_effect_contrast": 0.00326714338734746
+        },
+        {
+          "regulator": "HDAC3",
+          "linked_genes": 125,
+          "percentile_contrast": 0.06007549166679382,
+          "raw_absolute_effect_contrast": 0.008502332493662834
+        },
+        {
+          "regulator": "HINFP",
+          "linked_genes": 120,
+          "percentile_contrast": -0.005641212686896324,
+          "raw_absolute_effect_contrast": -0.0031120935454964638
+        },
+        {
+          "regulator": "HNRNPL",
+          "linked_genes": 108,
+          "percentile_contrast": 0.019612248986959457,
+          "raw_absolute_effect_contrast": 0.011191774159669876
+        },
+        {
+          "regulator": "MAX",
+          "linked_genes": 97,
+          "percentile_contrast": 0.05587731674313545,
+          "raw_absolute_effect_contrast": 0.03808949887752533
+        },
+        {
+          "regulator": "MCM5",
+          "linked_genes": 94,
+          "percentile_contrast": -0.0352734699845314,
+          "raw_absolute_effect_contrast": -0.004485189449042082
+        },
+        {
+          "regulator": "MYC",
+          "linked_genes": 95,
+          "percentile_contrast": 0.055576980113983154,
+          "raw_absolute_effect_contrast": 0.018707219511270523
+        },
+        {
+          "regulator": "NRF1",
+          "linked_genes": 115,
+          "percentile_contrast": 0.12912589311599731,
+          "raw_absolute_effect_contrast": 0.03772440552711487
+        },
+        {
+          "regulator": "POLR2A",
+          "linked_genes": 133,
+          "percentile_contrast": -0.013203940354287624,
+          "raw_absolute_effect_contrast": 0.006516807246953249
+        },
+        {
+          "regulator": "POLR2B",
+          "linked_genes": 129,
+          "percentile_contrast": -0.007883844897150993,
+          "raw_absolute_effect_contrast": 0.020977187901735306
+        },
+        {
+          "regulator": "POLR2G",
+          "linked_genes": 131,
+          "percentile_contrast": 0.00842415913939476,
+          "raw_absolute_effect_contrast": 0.022261226549744606
+        },
+        {
+          "regulator": "POLR2H",
+          "linked_genes": 133,
+          "percentile_contrast": -0.0015521305613219738,
+          "raw_absolute_effect_contrast": 0.023374805226922035
+        },
+        {
+          "regulator": "PRDM10",
+          "linked_genes": 114,
+          "percentile_contrast": 0.030156569555401802,
+          "raw_absolute_effect_contrast": 0.0036314460448920727
+        },
+        {
+          "regulator": "RAD21",
+          "linked_genes": 84,
+          "percentile_contrast": 0.049887798726558685,
+          "raw_absolute_effect_contrast": 0.012940340675413609
+        },
+        {
+          "regulator": "RAD51",
+          "linked_genes": 121,
+          "percentile_contrast": 0.018843507394194603,
+          "raw_absolute_effect_contrast": 0.0024809171445667744
+        },
+        {
+          "regulator": "RBM17",
+          "linked_genes": 111,
+          "percentile_contrast": -0.02325056679546833,
+          "raw_absolute_effect_contrast": 0.00016820646123960614
+        },
+        {
+          "regulator": "RCOR1",
+          "linked_genes": 131,
+          "percentile_contrast": 0.02432827278971672,
+          "raw_absolute_effect_contrast": 0.00477078789845109
+        },
+        {
+          "regulator": "SMARCE1",
+          "linked_genes": 143,
+          "percentile_contrast": -0.031124431639909744,
+          "raw_absolute_effect_contrast": -0.004085697699338198
+        },
+        {
+          "regulator": "SRF",
+          "linked_genes": 126,
+          "percentile_contrast": 0.02267823927104473,
+          "raw_absolute_effect_contrast": 0.004484700504690409
+        },
+        {
+          "regulator": "STAT5A",
+          "linked_genes": 125,
+          "percentile_contrast": -0.0346277579665184,
+          "raw_absolute_effect_contrast": -0.0020646993070840836
+        },
+        {
+          "regulator": "SUPT5H",
+          "linked_genes": 129,
+          "percentile_contrast": -0.013427209109067917,
+          "raw_absolute_effect_contrast": 0.017932163551449776
+        },
+        {
+          "regulator": "TAF7",
+          "linked_genes": 135,
+          "percentile_contrast": 0.01187620498239994,
+          "raw_absolute_effect_contrast": 0.014351623132824898
+        },
+        {
+          "regulator": "TARDBP",
+          "linked_genes": 108,
+          "percentile_contrast": 0.019105739891529083,
+          "raw_absolute_effect_contrast": 0.002709857886657119
+        },
+        {
+          "regulator": "TFDP1",
+          "linked_genes": 149,
+          "percentile_contrast": 0.08508001267910004,
+          "raw_absolute_effect_contrast": 0.014285748824477196
+        },
+        {
+          "regulator": "THAP1",
+          "linked_genes": 92,
+          "percentile_contrast": -0.03187282383441925,
+          "raw_absolute_effect_contrast": -0.004342844244092703
+        },
+        {
+          "regulator": "TOE1",
+          "linked_genes": 127,
+          "percentile_contrast": 0.01239025965332985,
+          "raw_absolute_effect_contrast": 8.100992999970913e-05
+        },
+        {
+          "regulator": "U2AF2",
+          "linked_genes": 136,
+          "percentile_contrast": -0.018596161156892776,
+          "raw_absolute_effect_contrast": -4.594185156747699e-05
+        },
+        {
+          "regulator": "UBTF",
+          "linked_genes": 108,
+          "percentile_contrast": -0.02002471312880516,
+          "raw_absolute_effect_contrast": -0.0008140307618305087
+        },
+        {
+          "regulator": "USF2",
+          "linked_genes": 122,
+          "percentile_contrast": -0.0033916952088475227,
+          "raw_absolute_effect_contrast": 0.00019766660989262164
+        },
+        {
+          "regulator": "XRCC5",
+          "linked_genes": 96,
+          "percentile_contrast": -0.025744345039129257,
+          "raw_absolute_effect_contrast": -0.002143906895071268
+        },
+        {
+          "regulator": "YY1",
+          "linked_genes": 117,
+          "percentile_contrast": 0.09358499944210052,
+          "raw_absolute_effect_contrast": 0.009660129435360432
+        },
+        {
+          "regulator": "ZBTB11",
+          "linked_genes": 92,
+          "percentile_contrast": -0.009912930428981781,
+          "raw_absolute_effect_contrast": 0.003071028273552656
+        },
+        {
+          "regulator": "ZC3H8",
+          "linked_genes": 113,
+          "percentile_contrast": -0.02365405485033989,
+          "raw_absolute_effect_contrast": -0.007427284959703684
+        },
+        {
+          "regulator": "ZNF24",
+          "linked_genes": 112,
+          "percentile_contrast": -0.00520753487944603,
+          "raw_absolute_effect_contrast": 0.0006381258135661483
+        },
+        {
+          "regulator": "ZNF317",
+          "linked_genes": 126,
+          "percentile_contrast": 0.02364959754049778,
+          "raw_absolute_effect_contrast": 0.0008676788420416415
+        },
+        {
+          "regulator": "ZNF407",
+          "linked_genes": 91,
+          "percentile_contrast": -0.0019819799344986677,
+          "raw_absolute_effect_contrast": -0.0007571113528683782
+        }
+      ]
+    },
+    "historical_global_control_sensitivity": {
+      "mean_percentile_contrast": 0.006505624856799841,
+      "bootstrap_regulator_95pct": [
+        -0.003459700383245945,
+        0.016857605427503586
+      ],
+      "identity_permutation_null_mean": 4.666580935008824e-05,
+      "excess_over_identity_null": 0.006458959076553583,
+      "identity_permutation_p_greater": 0.08006834983825684,
+      "identity_permutation_null_95pct": [
+        -0.009179430082440376,
+        0.008957159705460072
+      ],
+      "mean_raw_absolute_effect_contrast": 0.005266476422548294,
+      "positive_regulators": 23,
+      "per_regulator": [
+        {
+          "regulator": "ARID3A",
+          "linked_genes": 126,
+          "percentile_contrast": 0.0031992713920772076,
+          "raw_absolute_effect_contrast": 0.002673803362995386
+        },
+        {
+          "regulator": "BCLAF1",
+          "linked_genes": 105,
+          "percentile_contrast": -0.030989769846200943,
+          "raw_absolute_effect_contrast": -0.0012144561624154449
+        },
+        {
+          "regulator": "BRD4",
+          "linked_genes": 123,
+          "percentile_contrast": 0.009881719946861267,
+          "raw_absolute_effect_contrast": 0.0011304160580039024
+        },
+        {
+          "regulator": "BRF2",
+          "linked_genes": 135,
+          "percentile_contrast": -0.011990275233983994,
+          "raw_absolute_effect_contrast": -0.0005127436015754938
+        },
+        {
+          "regulator": "CBX1",
+          "linked_genes": 117,
+          "percentile_contrast": -0.017420906573534012,
+          "raw_absolute_effect_contrast": -0.0006251301965676248
+        },
+        {
+          "regulator": "COPS2",
+          "linked_genes": 124,
+          "percentile_contrast": -0.03801753371953964,
+          "raw_absolute_effect_contrast": -0.007250451482832432
+        },
+        {
+          "regulator": "CTCF",
+          "linked_genes": 89,
+          "percentile_contrast": -0.030377203598618507,
+          "raw_absolute_effect_contrast": 0.0012764083221554756
+        },
+        {
+          "regulator": "DDX20",
+          "linked_genes": 115,
+          "percentile_contrast": -0.007369980216026306,
+          "raw_absolute_effect_contrast": -0.0019118511117994785
+        },
+        {
+          "regulator": "EP400",
+          "linked_genes": 120,
+          "percentile_contrast": 0.046173494309186935,
+          "raw_absolute_effect_contrast": 0.021663261577486992
+        },
+        {
+          "regulator": "GABPA",
+          "linked_genes": 93,
+          "percentile_contrast": -0.0006550352554768324,
+          "raw_absolute_effect_contrast": 9.627014514990151e-05
+        },
+        {
+          "regulator": "GATA1",
+          "linked_genes": 129,
+          "percentile_contrast": 0.04756384342908859,
+          "raw_absolute_effect_contrast": -0.0033735521137714386
+        },
+        {
+          "regulator": "GTF2F1",
+          "linked_genes": 143,
+          "percentile_contrast": -0.034422192722558975,
+          "raw_absolute_effect_contrast": -0.0062749190255999565
+        },
+        {
+          "regulator": "HCFC1",
+          "linked_genes": 98,
+          "percentile_contrast": 0.03865506872534752,
+          "raw_absolute_effect_contrast": 0.004271449521183968
+        },
+        {
+          "regulator": "HDAC3",
+          "linked_genes": 125,
+          "percentile_contrast": 0.06608820706605911,
+          "raw_absolute_effect_contrast": 0.008818781934678555
+        },
+        {
+          "regulator": "HINFP",
+          "linked_genes": 120,
+          "percentile_contrast": -0.004712127149105072,
+          "raw_absolute_effect_contrast": -0.0033570127561688423
+        },
+        {
+          "regulator": "HNRNPL",
+          "linked_genes": 108,
+          "percentile_contrast": 0.011574903503060341,
+          "raw_absolute_effect_contrast": 0.008363813161849976
+        },
+        {
+          "regulator": "MAX",
+          "linked_genes": 97,
+          "percentile_contrast": 0.05308648943901062,
+          "raw_absolute_effect_contrast": 0.04010993242263794
+        },
+        {
+          "regulator": "MCM5",
+          "linked_genes": 94,
+          "percentile_contrast": -0.038360774517059326,
+          "raw_absolute_effect_contrast": -0.004672522656619549
+        },
+        {
+          "regulator": "MYC",
+          "linked_genes": 95,
+          "percentile_contrast": 0.06517118960618973,
+          "raw_absolute_effect_contrast": 0.020536307245492935
+        },
+        {
+          "regulator": "NRF1",
+          "linked_genes": 115,
+          "percentile_contrast": 0.11491794139146805,
+          "raw_absolute_effect_contrast": 0.03543713688850403
+        },
+        {
+          "regulator": "POLR2A",
+          "linked_genes": 133,
+          "percentile_contrast": -0.0237421952188015,
+          "raw_absolute_effect_contrast": 0.0044498201459646225
+        },
+        {
+          "regulator": "POLR2B",
+          "linked_genes": 129,
+          "percentile_contrast": -0.0013106521219015121,
+          "raw_absolute_effect_contrast": 0.021312590688467026
+        },
+        {
+          "regulator": "POLR2G",
+          "linked_genes": 131,
+          "percentile_contrast": 0.013584010303020477,
+          "raw_absolute_effect_contrast": 0.022967008873820305
+        },
+        {
+          "regulator": "POLR2H",
+          "linked_genes": 133,
+          "percentile_contrast": 0.006065575405955315,
+          "raw_absolute_effect_contrast": 0.024710971862077713
+        },
+        {
+          "regulator": "PRDM10",
+          "linked_genes": 114,
+          "percentile_contrast": 0.02340281382203102,
+          "raw_absolute_effect_contrast": 0.0017503927228972316
+        },
+        {
+          "regulator": "RAD21",
+          "linked_genes": 84,
+          "percentile_contrast": 0.043699610978364944,
+          "raw_absolute_effect_contrast": 0.013766657561063766
+        },
+        {
+          "regulator": "RAD51",
+          "linked_genes": 121,
+          "percentile_contrast": 0.015461808070540428,
+          "raw_absolute_effect_contrast": 0.0023168812040239573
+        },
+        {
+          "regulator": "RBM17",
+          "linked_genes": 111,
+          "percentile_contrast": -0.027136987075209618,
+          "raw_absolute_effect_contrast": -0.0010801522294059396
+        },
+        {
+          "regulator": "RCOR1",
+          "linked_genes": 131,
+          "percentile_contrast": 0.0242961123585701,
+          "raw_absolute_effect_contrast": 0.0050804829224944115
+        },
+        {
+          "regulator": "SMARCE1",
+          "linked_genes": 143,
+          "percentile_contrast": -0.04735146090388298,
+          "raw_absolute_effect_contrast": -0.0057442630641162395
+        },
+        {
+          "regulator": "SRF",
+          "linked_genes": 126,
+          "percentile_contrast": 0.022095046937465668,
+          "raw_absolute_effect_contrast": 0.004944426938891411
+        },
+        {
+          "regulator": "STAT5A",
+          "linked_genes": 125,
+          "percentile_contrast": -0.03095051273703575,
+          "raw_absolute_effect_contrast": -0.001845570863224566
+        },
+        {
+          "regulator": "SUPT5H",
+          "linked_genes": 129,
+          "percentile_contrast": -0.01854676753282547,
+          "raw_absolute_effect_contrast": 0.0171252079308033
+        },
+        {
+          "regulator": "TAF7",
+          "linked_genes": 135,
+          "percentile_contrast": 0.005165509879589081,
+          "raw_absolute_effect_contrast": 0.01359686627984047
+        },
+        {
+          "regulator": "TARDBP",
+          "linked_genes": 108,
+          "percentile_contrast": 0.02715885639190674,
+          "raw_absolute_effect_contrast": 0.003830996807664633
+        },
+        {
+          "regulator": "TFDP1",
+          "linked_genes": 149,
+          "percentile_contrast": 0.08979420363903046,
+          "raw_absolute_effect_contrast": 0.015191473066806793
+        },
+        {
+          "regulator": "THAP1",
+          "linked_genes": 92,
+          "percentile_contrast": -0.02483648993074894,
+          "raw_absolute_effect_contrast": -0.0035455257166177034
+        },
+        {
+          "regulator": "TOE1",
+          "linked_genes": 127,
+          "percentile_contrast": 0.012764438055455685,
+          "raw_absolute_effect_contrast": 3.060675226151943e-05
+        },
+        {
+          "regulator": "U2AF2",
+          "linked_genes": 136,
+          "percentile_contrast": -0.013300945982336998,
+          "raw_absolute_effect_contrast": 0.0004983348771929741
+        },
+        {
+          "regulator": "UBTF",
+          "linked_genes": 108,
+          "percentile_contrast": -0.014838735572993755,
+          "raw_absolute_effect_contrast": -0.00043947697849944234
+        },
+        {
+          "regulator": "USF2",
+          "linked_genes": 122,
+          "percentile_contrast": -0.010693220421671867,
+          "raw_absolute_effect_contrast": -0.00042408742592670023
+        },
+        {
+          "regulator": "XRCC5",
+          "linked_genes": 96,
+          "percentile_contrast": -0.03846791386604309,
+          "raw_absolute_effect_contrast": -0.0032105364371091127
+        },
+        {
+          "regulator": "YY1",
+          "linked_genes": 117,
+          "percentile_contrast": 0.07661188393831253,
+          "raw_absolute_effect_contrast": 0.007876294665038586
+        },
+        {
+          "regulator": "ZBTB11",
+          "linked_genes": 92,
+          "percentile_contrast": -0.01120483223348856,
+          "raw_absolute_effect_contrast": 0.0026376687455922365
+        },
+        {
+          "regulator": "ZC3H8",
+          "linked_genes": 113,
+          "percentile_contrast": -0.02605890855193138,
+          "raw_absolute_effect_contrast": -0.006722454447299242
+        },
+        {
+          "regulator": "ZNF24",
+          "linked_genes": 112,
+          "percentile_contrast": -0.008068920113146305,
+          "raw_absolute_effect_contrast": 7.069649291224778e-05
+        },
+        {
+          "regulator": "ZNF317",
+          "linked_genes": 126,
+          "percentile_contrast": 0.016243193298578262,
+          "raw_absolute_effect_contrast": 1.5560814063064754e-05
+        },
+        {
+          "regulator": "ZNF407",
+          "linked_genes": 91,
+          "percentile_contrast": -0.009560884907841682,
+          "raw_absolute_effect_contrast": -0.0015549641102552414
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "A FIT association screen cannot identify direct causal effects or establish generalization.",
+    "Assay-derived edges are unsigned candidate links; magnitude is tested, not activation/repression.",
+    "Coverage is limited to mapped occupancy regulators and measured graph-gene outcomes.",
+    "Regulator bootstrap and identity permutation are descriptive under correlated perturbations and imperfect exchangeability."
+  ],
+  "seconds": 4.134896287010633
+}

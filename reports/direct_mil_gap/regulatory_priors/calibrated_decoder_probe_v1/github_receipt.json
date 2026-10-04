@@ -1,0 +1,36 @@
+{
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
+  "code_sha": "f9601d9ec124d9add5ca7e5796e79df5de31e3ca",
+  "artifact_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427/artifacts/11114381582",
+  "artifact_digest": "sha256:39e8af9859d5f54341c70d5799c66428432c0b972f15c873344606f46c216ecb",
+  "seconds": 314.3935384840006,
+  "compute_cap_seconds": 360,
+  "epochs_per_arm": 2,
+  "updates_per_arm": 28,
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "checkpoints": {
+    "decoder_control_probe.pt": {
+      "sha256": "1887b22f61537ecff50e5304296f6cea7c9f8d571c578f582326e37efb961e1e",
+      "replay_verified": true,
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "training_stream_sha256": "a089d5a98f5cdb6886500c705522a5a9d6d2872362a364489eade8802b9f33be"
+    },
+    "real_probe.pt": {
+      "sha256": "484e268071d33ead5d273f3eeea4d2a240bb47136ce86d295b6b408397832d62",
+      "replay_verified": true,
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "training_stream_sha256": "a089d5a98f5cdb6886500c705522a5a9d6d2872362a364489eade8802b9f33be"
+    },
+    "target_shuffled_probe.pt": {
+      "sha256": "08fa11e2c91fbccbdbcf2e58d33b27a278862908e9b6a121e38bb179cf04d76a",
+      "replay_verified": true,
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "training_stream_sha256": "a089d5a98f5cdb6886500c705522a5a9d6d2872362a364489eade8802b9f33be"
+    }
+  },
+  "verification": "All three checkpoints saved, strictly reloaded and scores replayed within 3e-7 in training job. Workflow independently recomputed file SHA256 hashes after completion. Same initial parameters and FIT/hiding stream hashes across arms. Models not independently downloaded and hashed on the workstation.",
+  "publication_provenance": "training_probe.json recovered from the completed job's CALIBRATED_PROBE_RESULT log record without changing numerical values. Per-perturbation score arrays and model files remain in the existing Actions artifact; only aggregate JSON, report and plot committed to Git.",
+  "limitation": "Fixed two-epoch single-seed continuation from the reviewed AG parent. HOLD is development evidence, not an untouched final benchmark. No endpoint selected on scores; no additional full run.",
+  "artifact_retention": "30 days; committed aggregates, hashes and report persist."
+}

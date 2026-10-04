@@ -1,0 +1,72 @@
+name: Basis annealing continuation
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_basis_anneal_continuation.py, tools/score_basis_anneal_continuation.py, configs/basis_anneal_continuation_20261001.json, .github/workflows/direct-mil-basis-anneal.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+jobs:
+  ranks:
+    if: startsWith(github.event.head_commit.message, 'Run basis anneal continuation')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        K: [128,256]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/run_basis_anneal_continuation.py --out "$OUT" --K ${{ matrix.K }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basis-anneal-${{ matrix.K }}-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/anneal_continuation_v1/*.json
+            ${{ env.OUT }}/anneal_continuation_v1/B${{ matrix.K }}_*/*.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: basis-anneal-${{ matrix.K }}-annealed-predictions-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/anneal_continuation_v1/B${{ matrix.K }}_*_annealed/sealed_predictions.npz
+            ${{ env.OUT }}/anneal_continuation_v1/B${{ matrix.K }}_*start16_predictions.npz
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: basis-anneal-${{ matrix.K }}-frozen-predictions-${{ github.run_id }}
+          path: ${{ env.OUT }}/anneal_continuation_v1/B${{ matrix.K }}_*_frozen/sealed_predictions.npz
+  score:
+    needs: ranks
+    if: always() && ((startsWith(github.event.head_commit.message, 'Run basis anneal continuation') && needs.ranks.result == 'success') || startsWith(github.event.head_commit.message, 'Score basis anneal continuation'))
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: timeout 120s /home/machina/rico/.venv/bin/python -u tools/score_basis_anneal_continuation.py --out "$OUT" --authorized-hold-diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basis-anneal-final-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/anneal_continuation_v1/*.json
+            ${{ env.OUT }}/anneal_continuation_v1/*.md
+            ${{ env.OUT }}/anneal_continuation_v1/per_identity_scores.npz
+            ${{ env.OUT }}/anneal_continuation_v1/B*/*.json
+          retention-days: 30

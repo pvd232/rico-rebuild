@@ -5,7 +5,7 @@ on:
     paths:
       - .github/workflows/direct-mil-crossfit-restore.yml
       - tools/direct_mil_crossfit_restore.py
-      - src/rico/experiments/direct_mil_crossfit_baseline.py
+      - src/rico/experiments/archive/direct_mil_crossfit_baseline.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,6 @@ jobs:
       - name: Restore exact pinned baseline and modern source artifacts
         run: /home/machina/rico/.venv/bin/python -u tools/direct_mil_crossfit_restore.py --out "$OUT"
       - name: Replay all three selected students in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_baseline --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_baseline --out "$OUT"
       - name: Persist verified receipts outside exhausted Actions artifact quota
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

@@ -1,0 +1,76 @@
+{
+  "schema": "rico.fresh-process-depth.v1",
+  "status": "diagnostic_one_FIT_pass",
+  "experiment_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+  "completion_revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+  "rank": 128,
+  "groups": 2981,
+  "shared_decoder_width": 64,
+  "teacher_alignment": 1,
+  "old_terminals_enabled": false,
+  "AG_context_mode": "context_modulation",
+  "AG_context_cap": 0.1,
+  "predictor_initialization": "Fresh random backbone and shared decoder; FIT response ridge/SVD initializes U,V; upstream FIT-derived inputs reused.",
+  "arms": {
+    "direct_real": {
+      "file": "direct_real.pt",
+      "sha256": "62ab1d108ea9263572a1a5d95ef89e6d867a02ca128c39eb9fdcbf1d975696c5",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 0
+    },
+    "direct_rewired": {
+      "file": "direct_rewired.pt",
+      "sha256": "34b947c2f04fcf105e5cddeb767fe0b03526178862a2d92b71ca63a0d622fcf2",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 0
+    },
+    "propagated_real": {
+      "file": "propagated_real.pt",
+      "sha256": "c6384676075e9a577216505046fc47d7eafa783ddeaf9dbb4cecd202ea671fc7",
+      "training_revision": "83f627f16526814fee3b0df63422cb4170fc5f23",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 12
+    },
+    "propagated_rewired": {
+      "file": "propagated_rewired.pt",
+      "sha256": "87218cc08d36fceb4166739491594c78adf657db58d9b9078f2126f1c0fa2653",
+      "training_revision": "e451a8daf27f2cbcb629e4fe0cfb73507b2712a7",
+      "updates": 14,
+      "FIT_passes": 1,
+      "replay_verified": true,
+      "program_depth": 12
+    }
+  },
+  "scores": {
+    "direct_real": {
+      "fit_PD": 0.3821157389674606,
+      "tune_PD": 0.6377073531932835,
+      "hold_PD": 0.5901326133945469
+    },
+    "direct_rewired": {
+      "fit_PD": 0.37805780452739673,
+      "tune_PD": 0.6302664609849032,
+      "hold_PD": 0.582958506332324
+    },
+    "propagated_real": {
+      "fit_PD": 0.3827231012248085,
+      "tune_PD": 0.6381843492069446,
+      "hold_PD": 0.5903261190111345
+    },
+    "propagated_rewired": {
+      "fit_PD": 0.37777032561476676,
+      "tune_PD": 0.6303851788392736,
+      "hold_PD": 0.5830441341112022
+    }
+  },
+  "decision": "Keep direct programs as the simpler experimental reference and propagated programs as a candidate; no converged-model selection from this one-pass screen.",
+  "scope": "Not a replacement for the previously trained 0.620-level checkpoint."
+}

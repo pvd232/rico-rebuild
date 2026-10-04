@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/clean_mil_scorer_memory_sweep.py"
+      - "src/rico/experiments/archive/clean_mil_scorer_memory_sweep.py"
       - ".github/workflows/clean-mil-scorer-memory-sweep.yml"
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_scorer_memory_sweep.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/clean_mil_scorer_memory_sweep.py
 
       - name: Run focused MIL scorer and value sweep
         shell: bash
@@ -41,7 +41,7 @@ jobs:
           set -euxo pipefail
           OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_scorer_memory_sweep
           rm -rf "$OUT"
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_scorer_memory_sweep             2>&1 | tee /home/machina/clean_mil_scorer_memory_sweep.log
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.archive.clean_mil_scorer_memory_sweep             2>&1 | tee /home/machina/clean_mil_scorer_memory_sweep.log
 
       - name: Print focused sweep evidence
         if: always()

@@ -1,0 +1,28 @@
+{
+  "FIT": 1703,
+  "HOLD_is_untouched": false,
+  "arms": {
+    "joint_task1": 1.0,
+    "joint_task3": 3.0,
+    "student_continue": null,
+    "teacher_fidelity": 0.0
+  },
+  "calibration": "Task/fidelity teacher gradient scale fixed from first FIT update; log norms and cosine each update",
+  "ensembles": false,
+  "gradient": "Accumulate downstream retrieval dL/dkey across each student epoch; exact encoder VJP at fixed teacher weights; raw alignment target detached",
+  "gradient_cache_reference": "https://aclanthology.org/2021.repl4nlp-1.31/",
+  "models_per_prediction": 1,
+  "parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1",
+  "population": "Historical treated/current 5-MAD-QC controls",
+  "production_pointer_changed": false,
+  "run_id": "36598383184",
+  "seeds": [
+    123460
+  ],
+  "source_arm": "gene02_task_teacher",
+  "source_commit": "91784fc59ca350ffa22614696efd12221a378ac0",
+  "student": "Resume saved optimizer, eight alternating epochs plus one frozen-teacher finishing epoch, LR 0.0001 with saved multipliers",
+  "teacher": "One full FIT gradient update per alternating epoch, AdamW LR 0.001; preserve response head fidelity and original keys",
+  "test": 272,
+  "validation": 82
+}

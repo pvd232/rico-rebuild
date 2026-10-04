@@ -1,0 +1,48 @@
+name: Process evidence audit and component probes
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-process-cleanup.yml, tools/audit_shared_process_cleanup.py, src/rico/domain/archive/shared_process_programs.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_cleanup/${{ github.run_id }}-1
+jobs:
+  audit:
+    if: github.event.head_commit.message == 'Audit process evidence and probe component reuse'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Validate separate and batched activity routes
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_shared_process_programs.py tests/test_mechanism_activity.py tests/test_shared_mechanism_decoder.py
+      - name: Audit sources and saved checkpoints
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          ROOT=/home/machina/rico-controlstate-stopping-experiment
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/audit_shared_process_cleanup.py \
+            --run "$ROOT/direct_mil_signed_activity_check/36753890153-1" \
+            --graph-run "$ROOT/direct_mil_mechanisms/36715056818-1" \
+            --regulatory-assets "$ROOT/direct_mil_regulatory_graph/36673106677-1/regulatory_assets" \
+            --checkpoints "$ROOT/direct_mil_fresh_unified/36764918167-1" \
+            --completed-run "$ROOT/direct_mil_process_programs/36780362934-1" \
+            --out "$OUT" 2>&1 | tee "$OUT/audit.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: process-cleanup-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

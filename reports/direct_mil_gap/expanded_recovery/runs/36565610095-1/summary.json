@@ -1,0 +1,179 @@
+{
+  "HOLD_is_untouched": false,
+  "aggregate": {
+    "gene02_reliable_mse01": {
+      "hold": {
+        "mean": 0.6162159441546596,
+        "values": [
+          0.6144160362050033,
+          0.6177532238089113,
+          0.6164785724500642
+        ]
+      },
+      "tune": {
+        "mean": 0.6590828716644075,
+        "values": [
+          0.6575920618405366,
+          0.6601587505448872,
+          0.6594978026077987
+        ]
+      }
+    },
+    "gene02_reliable_teacher": {
+      "hold": {
+        "mean": 0.6162083660116991,
+        "values": [
+          0.6146072899572786,
+          0.6175457333218987,
+          0.6164720747559203
+        ]
+      },
+      "tune": {
+        "mean": 0.6586320189518126,
+        "values": [
+          0.6573246129219343,
+          0.659937687004287,
+          0.6586337569292162
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "arm": "gene02_reliable_mse01",
+      "checkpoint_sha256": "06d33bb628fb13e4f0f009a4a68ace03796293343c09e52aaa363cd465b04ee5",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all"
+      },
+      "hold_PD": 0.6144160362050033,
+      "prediction_sha256": {
+        "fit": "926e190fdfc039dde730fffe1ceb19c7536eb8462ac4ad504ef5182271c84440",
+        "hold": "65db2d99102c3dec541d296312d5ec483d7e80dca22d791f1fcc105c2ef3599f",
+        "tune": "305c9d00c1a97a4679bf3351d716e4cc18cdfbbcf4e5812e63bc6cdf9c0364b0"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "a70c15c2b232299839894e1c72e34b72b9add20cb7eddfd7f26acc48c294c33d",
+      "tune_PD": 0.6575920618405366
+    },
+    {
+      "arm": "gene02_reliable_mse01",
+      "checkpoint_sha256": "0909fe119fd4bd2b6c3f3e1f5617bd66352bf16a498ef1e2f274e08d380e9a52",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all"
+      },
+      "hold_PD": 0.6177532238089113,
+      "prediction_sha256": {
+        "fit": "4ced10ed5b5015a556d51a56086488ef9304c8ade0c16a05fd4518325b6f18ca",
+        "hold": "2d5266ae604dc552e2363ace69ffe31efcc6e19713e5e7ca97b6f1fbc2304a47",
+        "tune": "06ef942b3a11e61351a1981a24082dad1cc10900fb2280c338806bfa2c9fafb8"
+      },
+      "seed": 123461,
+      "teacher_keys_sha256": "a70c15c2b232299839894e1c72e34b72b9add20cb7eddfd7f26acc48c294c33d",
+      "tune_PD": 0.6601587505448872
+    },
+    {
+      "arm": "gene02_reliable_mse01",
+      "checkpoint_sha256": "199af523d46b286bc5ecfbaa36aa31450d6e8bd406ef5e30634053ab812164eb",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all"
+      },
+      "hold_PD": 0.6164785724500642,
+      "prediction_sha256": {
+        "fit": "5ce4defe8d21e34fa56c7ef17aa5692a30a1c3437040f9d7dd2e369ad954a3d2",
+        "hold": "9c5b742773e3b3a0fd360fa371b13efdc42055347a7775f46bbcacfde4aaf637",
+        "tune": "25bfb3feec86525818375c5722a15b44539146a784f7eeff6cbcd7b9e199e870"
+      },
+      "seed": 123462,
+      "teacher_keys_sha256": "a70c15c2b232299839894e1c72e34b72b9add20cb7eddfd7f26acc48c294c33d",
+      "tune_PD": 0.6594978026077987
+    },
+    {
+      "arm": "gene02_reliable_teacher",
+      "checkpoint_sha256": "4199f25defabd36b604680bea85b5372b9345b64e8b7d3b214db08070ba0a36c",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "reliable"
+      },
+      "hold_PD": 0.6146072899572786,
+      "prediction_sha256": {
+        "fit": "283efbc99684e1c007e93b5f802c48f509e8fe856d5193c797ebb9c42cd18f16",
+        "hold": "feca9ccda2b02221ccd755188394da0961175c66915868720adae19efa905de6",
+        "tune": "abb289d2c8d3a785fdf0ef9836c67874c3f9b06ba212e416c0647bad57f86306"
+      },
+      "seed": 123460,
+      "teacher_keys_sha256": "0c3c12d787e74e97fcec80576757628329dc0b2c61771008f24e9f6d6d93f7e5",
+      "tune_PD": 0.6573246129219343
+    },
+    {
+      "arm": "gene02_reliable_teacher",
+      "checkpoint_sha256": "4ce0c2ba212e1fd9298c2eb76249b4c7cf5efbf0568d4a6c9f64b33d5119a0d9",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "reliable"
+      },
+      "hold_PD": 0.6175457333218987,
+      "prediction_sha256": {
+        "fit": "74a09a745b5022d4a871e9b99de107087e9004c086b65481afa5c4cc8dae5c32",
+        "hold": "bd3e1df471d369a0f8fb87aba18a5afc1620a284de70d0b1954a006deaf11bf8",
+        "tune": "3179989676f6d9d268282694c4db0f1728e4120b878b00d78fb523c1ef7f0358"
+      },
+      "seed": 123461,
+      "teacher_keys_sha256": "0c3c12d787e74e97fcec80576757628329dc0b2c61771008f24e9f6d6d93f7e5",
+      "tune_PD": 0.659937687004287
+    },
+    {
+      "arm": "gene02_reliable_teacher",
+      "checkpoint_sha256": "3777259e805fa87c214f7fba4557ffd942a76a7c56f17dd7507dbb14aa461829",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "reliable"
+      },
+      "hold_PD": 0.6164720747559203,
+      "prediction_sha256": {
+        "fit": "03a942cfdeb350deb553dcc53ae86ee29ec6dbab942a31d3150ea992a81250a5",
+        "hold": "9096df72c91d3982773d0ae6f83da53d6603464557209e1636efd98499e940c2",
+        "tune": "9518c964b553c98d1f44ff02b12e5632e3190d147329b011a23f8a91ae96ae20"
+      },
+      "seed": 123462,
+      "teacher_keys_sha256": "0c3c12d787e74e97fcec80576757628329dc0b2c61771008f24e9f6d6d93f7e5",
+      "tune_PD": 0.6586337569292162
+    }
+  ],
+  "teacher_fixed": true
+}

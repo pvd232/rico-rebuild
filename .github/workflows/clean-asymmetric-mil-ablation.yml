@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/clean_mil_ablation.py"
+      - "src/rico/experiments/archive/clean_mil_ablation.py"
       - ".github/workflows/clean-asymmetric-mil-ablation.yml"
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_ablation.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/clean_mil_ablation.py
 
       - name: Run clean MIL ablation on L4
         shell: bash
@@ -41,7 +41,7 @@ jobs:
           set -euxo pipefail
           nvidia-smi
           rm -rf /home/machina/rico-controlstate-stopping-experiment/clean_asymmetric_mil_ablation
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_ablation             --epochs 60             2>&1 | tee /home/machina/clean_asymmetric_mil_ablation.log
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.archive.clean_mil_ablation             --epochs 60             2>&1 | tee /home/machina/clean_asymmetric_mil_ablation.log
 
       - name: Print clean MIL evidence
         if: always()

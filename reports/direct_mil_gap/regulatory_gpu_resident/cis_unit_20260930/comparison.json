@@ -1,0 +1,115 @@
+{
+  "cis_contribution_relative_change": -0.2133316758120566,
+  "clipped_steps": 0,
+  "conclusion": "Small positive score change in one matched seed; fixing cis gates gives little recovery despite reduced cis-message magnitude. Gate saturation is a weaker primary explanation; the cis message content and integration remain unresolved.",
+  "delta": {
+    "hold": 7.831963129223407e-05,
+    "tune": 0.00013596090965140029
+  },
+  "delta_heterogeneous": {
+    "hold": -0.0005864488378075627,
+    "tune": -3.202489070075476e-05
+  },
+  "full_initialization_matches": {
+    "reference": {
+      "cuda_rng_sha256": "852317a1d6cae6fb95b0814687b35fd9f718ed2e621870616c82164dabb7d06d",
+      "full_sha256": "6be9bccd5456fac1f9774adf62672f5150077427f0e85962433716d2a6a68fd1",
+      "shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5"
+    },
+    "resident": {
+      "cuda_rng_sha256": "852317a1d6cae6fb95b0814687b35fd9f718ed2e621870616c82164dabb7d06d",
+      "full_sha256": "6be9bccd5456fac1f9774adf62672f5150077427f0e85962433716d2a6a68fd1",
+      "shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5"
+    }
+  },
+  "heterogeneous_reference": {
+    "arm": "hetero",
+    "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+    "eta": 0.0,
+    "failed": false,
+    "hold_PD": 0.6188527202431726,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "prediction_sha256": {
+      "fit": "b9e9308eb727202758d50ba72f40a09f310637cc2f949263001eeb0b81345fa6",
+      "hold": "ba6e0a2a2b8e759896bac2e8ac84322d7648bdb05dda04970ca4f9b0bee4f7b1",
+      "tune": "ee53b7c1ddd0ce49ac9a74733a95d49b4a55896ed43cdf561f65c767c63bfbd0"
+    },
+    "seconds": 192.0985836982727,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6625077597087649
+  },
+  "max_gradient_norm": 0.5096878730369315,
+  "mechanism": {
+    "learned": {
+      "cis_contribution_rms": 0.3078867444142386,
+      "cis_gate_logit_rms": 5.126170403148713,
+      "cis_weight_rms": 0.053006725501445105,
+      "graph_rms": 0.8285735253212596,
+      "probe_losses": {
+        "alignment": 0.24517911672592163,
+        "coefficient": 0.002366540255025029,
+        "gene_correlation": 0.10076842457056046,
+        "metric_regularization": 0.0006645256071351469,
+        "reconstruction": 0.09383152434691798
+      },
+      "region_embedding_rms": 1.1782491957529688,
+      "regulatory_share_rms": 0.05347109213471413
+    },
+    "unit": {
+      "cis_contribution_rms": 0.2422047492680307,
+      "cis_gate_logit_rms": 0.0,
+      "cis_weight_rms": 0.05255688013258048,
+      "graph_rms": 0.816437163938127,
+      "probe_losses": {
+        "alignment": 0.24584925174713135,
+        "coefficient": 0.0023689549416303635,
+        "gene_correlation": 0.10081223398447037,
+        "metric_regularization": 0.0006619417108595371,
+        "reconstruction": 0.09383954573316627
+      },
+      "region_embedding_rms": 1.1957662270460285,
+      "regulatory_share_rms": 0.053465336561203
+    }
+  },
+  "reference": {
+    "arm": "regulatory",
+    "checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+    "eta": 1.0,
+    "failed": false,
+    "hold_PD": 0.6181879517740728,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "prediction_sha256": {
+      "fit": "e14b2afcf244653419cfc9760a1a688e40486ac5591b0da20b29a0e1776fa008",
+      "hold": "765964df0940247feefea9419af403780f7ac0e9f6ea4ce6276c6285c36c4c7a",
+      "tune": "4f5e84981bc83f9d5784142dc1529f674a95f0bd42c5d939908b1f9dfe408470"
+    },
+    "seconds": 1018.5006301403046,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6623397739084127
+  },
+  "result": {
+    "arm": "regulatory",
+    "checkpoint_sha256": "c33edb0b9cb00cb81dee90c8d29e63c5c245e5334f2f9d95d3b24773f4f8325f",
+    "eta": 1.0,
+    "failed": false,
+    "hold_PD": 0.618266271405365,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "peak_GPU_allocated_GB": 12.024167424,
+    "prediction_sha256": {
+      "fit": "5dfb93940a7fdeb34be74bf5c93d81f3f4daf97b5680f311a7855f65d447c77c",
+      "hold": "a5c1dee050981398eb8ea8040881c57566736aab116d247646157a58a5511c51",
+      "tune": "710f526f61be83dc28fabb2e55757bf7f4a31c66448758c66a1271e9a3076523"
+    },
+    "seconds": 657.9265203475952,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6624757348180641
+  },
+  "run_id": 36681002022,
+  "shared_initialization_matches": true,
+  "source_commit": "76c5df0df8e9c901fbf3f47defaa9a49eeb7f458",
+  "training_stream_matches": true,
+  "workflow_conclusion": "success"
+}

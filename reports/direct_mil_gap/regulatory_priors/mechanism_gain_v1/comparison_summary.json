@@ -1,0 +1,100 @@
+{
+  "scores": {
+    "AG_continuation": {
+      "fit_PD": 0.43572011759591867,
+      "tune_PD": 0.6609559472202705,
+      "hold_PD": 0.6159668772923527
+    },
+    "real": {
+      "fit_PD": 0.43751887502961495,
+      "tune_PD": 0.660777397743464,
+      "hold_PD": 0.615823903869451
+    },
+    "target_shuffled": {
+      "fit_PD": 0.4373603576030731,
+      "tune_PD": 0.6607328014175406,
+      "hold_PD": 0.6158254467618358
+    }
+  },
+  "paired": {
+    "AG_continuation": {
+      "tune": {
+        "mean_delta": -0.00017854947680656517,
+        "wins": 42,
+        "n": 82,
+        "target_bootstrap_95": [
+          -0.0005092331273652562,
+          0.00011902688020026655
+        ]
+      },
+      "hold": {
+        "mean_delta": -0.00014297342290172524,
+        "wins": 149,
+        "n": 272,
+        "target_bootstrap_95": [
+          -0.0004237023278962921,
+          0.00012823774715831117
+        ]
+      }
+    },
+    "target_shuffled": {
+      "tune": {
+        "mean_delta": 4.45963259233612e-05,
+        "wins": 42,
+        "n": 82,
+        "target_bootstrap_95": [
+          -3.339441298816902e-05,
+          0.00013574198002510131
+        ]
+      },
+      "hold": {
+        "mean_delta": -1.5428923848594877e-06,
+        "wins": 132,
+        "n": 272,
+        "target_bootstrap_95": [
+          -5.771196005975518e-05,
+          5.753057147058461e-05
+        ]
+      }
+    }
+  },
+  "seconds": 2185.0502673220035,
+  "protocol": {
+    "epochs": 16,
+    "steps": 224,
+    "batch_size": 128,
+    "calibration_FIT_queries": 128,
+    "teacher_alignment": 1.0,
+    "joint_optimization": true,
+    "ag_projection_bound": 1.0,
+    "ag_projection_rule": "Cap each original AG evidence-map singular value at the bound before training and after every Adam update; moments preserved; zero disables the constraint",
+    "expression_readout": "Shared SiLU gene readout of AG-backed retrieved expression and target-specific mechanism channels; no baseline-error targets",
+    "null": "Permute terminal output gene identities after activity calculation; exact per-query channel coverage and norms retained",
+    "inference": "Twelve bounded directed activity updates; transcription and RNA-processing terminal outputs never feed back as protein activity",
+    "scope": "Fixed 16-epoch continuation from the same reviewed checkpoint and Adam state; final epoch chosen in advance; FIT PD uses fixed 128-query monitor; HOLD is development evidence"
+  },
+  "original_AG_checkpoint": {
+    "tune_PD": 0.6623397739,
+    "hold_PD": 0.6181879518
+  },
+  "previous_successful_heterograph": {
+    "tune_PD": 0.66250776,
+    "hold_PD": 0.61885272
+  },
+  "scope": "Descriptive single-seed comparison; target bootstrap assumes exchangeable perturbations and does not capture seed or study-selection uncertainty. HOLD is development evidence.",
+  "total_updates": {
+    "AG_continuation": 224,
+    "real": 224,
+    "target_shuffled": 224
+  },
+  "training_stream_hashes": {
+    "AG_continuation": "3730edcc0871afe8031196307eed1cb5f790c1311e88d84b440fead87948643a",
+    "real": "3730edcc0871afe8031196307eed1cb5f790c1311e88d84b440fead87948643a",
+    "target_shuffled": "3730edcc0871afe8031196307eed1cb5f790c1311e88d84b440fead87948643a"
+  },
+  "clipped_steps": {
+    "AG_continuation": 0,
+    "real": 0,
+    "target_shuffled": 0
+  }
+}

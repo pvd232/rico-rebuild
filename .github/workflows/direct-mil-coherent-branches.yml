@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay root and restore complete source support
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_branches prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_branches prepare --out "$OUT"
       - name: Fit two source-disjoint complete-support identities
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_branches train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_branches train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for all frozen checkpoints
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_branches evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_branches evaluate --out "$OUT"
       - name: Replay common identity teacher and predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_branches verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_branches verify --out "$OUT"
       - name: Pin implementation and verified artifacts
         run: |
           cp src/rico/experiments/direct_mil_coherent_{identity,branches}.py "$OUT/code/"

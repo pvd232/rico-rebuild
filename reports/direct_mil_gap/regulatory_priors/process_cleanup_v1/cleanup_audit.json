@@ -1,0 +1,1573 @@
+{
+  "status": "complete",
+  "revision": "e6dc9451b5a8234c9f41bf38da30c1b8f2a28db5",
+  "run_id": "36783845845",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "AG_sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+  "parent_checkpoints": {
+    "program_real": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+    "program_rewired": "97f89ca2fae0c6cf7a92ed2ec61a9f11884d6ca584066f8559d8538741b50e37"
+  },
+  "protocol": "Checkpoint interventions; zero training updates. TUNE/HOLD descriptive development evidence, no checkpoint or gain selection. Direct-only changes the added program propagation depth from 12 to 0 and keeps its learned maps/calibration. It is not a matched retraining of a seed-only model.",
+  "arms": {
+    "program_real": {
+      "reference": {
+        "fit_PD": 0.4297655075200665,
+        "tune_PD": 0.6635899194533514,
+        "hold_PD": 0.6200020921368449
+      },
+      "saved_checkpoint_replay": true,
+      "interventions": {
+        "program_off": {
+          "scores": {
+            "fit_PD": 0.42271445524271656,
+            "tune_PD": 0.6624734873700353,
+            "hold_PD": 0.6192100560997964
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.05592381954193115,
+            "tune": 0.0609552226960659,
+            "hold": 0.05960218235850334
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.007051052277349918,
+              "conditional_CI95": [
+                -0.009660063648232263,
+                -0.004794499455115941
+              ]
+            },
+            "tune": {
+              "mean": -0.0011164320833161356,
+              "conditional_CI95": [
+                -0.0020391185978154663,
+                -0.00038035334741011884
+              ]
+            },
+            "hold": {
+              "mean": -0.0007920360370485414,
+              "conditional_CI95": [
+                -0.0013252517061326551,
+                -0.00025079817328424133
+              ]
+            }
+          }
+        },
+        "terminals_off": {
+          "scores": {
+            "fit_PD": 0.4297236733140701,
+            "tune_PD": 0.6635950510280991,
+            "hold_PD": 0.6200042815671633
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.004621902015060186,
+            "tune": 0.006127962842583656,
+            "hold": 0.005370169412344694
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.00004183420599639638,
+              "conditional_CI95": [
+                -0.00007968543077728257,
+                -0.000013237424264712284
+              ]
+            },
+            "tune": {
+              "mean": 0.000005131574747679687,
+              "conditional_CI95": [
+                -0.00002737065703012379,
+                0.0000391973100713874
+              ]
+            },
+            "hold": {
+              "mean": 0.0000021894303184883283,
+              "conditional_CI95": [
+                -0.000010012877113553143,
+                0.00001588894204813196
+              ]
+            }
+          }
+        },
+        "both_activity_readouts_off": {
+          "scores": {
+            "fit_PD": 0.4226718415396954,
+            "tune_PD": 0.6624789235821542,
+            "hold_PD": 0.6192116196365783
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.05609686300158501,
+            "tune": 0.06126490607857704,
+            "hold": 0.05983462929725647
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.007093665980371074,
+              "conditional_CI95": [
+                -0.009696678002619398,
+                -0.00484632337252187
+              ]
+            },
+            "tune": {
+              "mean": -0.0011109958711973513,
+              "conditional_CI95": [
+                -0.0020379152088684654,
+                -0.00037340295969724306
+              ]
+            },
+            "hold": {
+              "mean": -0.0007904725002665445,
+              "conditional_CI95": [
+                -0.0013262538555588084,
+                -0.00025320375833525366
+              ]
+            }
+          }
+        },
+        "program_direct_only": {
+          "scores": {
+            "fit_PD": 0.4294725461956115,
+            "tune_PD": 0.663576454362229,
+            "hold_PD": 0.6199858810818876
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.008998780511319637,
+            "tune": 0.0014156716642901301,
+            "hold": 0.0040917363949120045
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.00029296132445496924,
+              "conditional_CI95": [
+                -0.000748348104135193,
+                -0.00000539478789036605
+              ]
+            },
+            "tune": {
+              "mean": -0.000013465091122569624,
+              "conditional_CI95": [
+                -0.00003677341224173933,
+                0.0000021240650582507122
+              ]
+            },
+            "hold": {
+              "mean": -0.000016211054957324134,
+              "conditional_CI95": [
+                -0.00004137852318903855,
+                -0.0000010580956680115025
+              ]
+            }
+          }
+        },
+        "direct_program_terminals_off": {
+          "scores": {
+            "fit_PD": 0.429430842927796,
+            "tune_PD": 0.663581579872871,
+            "hold_PD": 0.6199880717665571
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.010131658054888248,
+            "tune": 0.006291843485087156,
+            "hold": 0.006755446549504995
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.0003346645922705435,
+              "conditional_CI95": [
+                -0.0008084978641624544,
+                -0.000039448763786218116
+              ]
+            },
+            "tune": {
+              "mean": -0.000008339580480476772,
+              "conditional_CI95": [
+                -0.000043481337376828805,
+                0.00002733907570260225
+              ]
+            },
+            "hold": {
+              "mean": -0.000014020370287867495,
+              "conditional_CI95": [
+                -0.000043605127924580746,
+                0.000007930457594687137
+              ]
+            }
+          }
+        },
+        "AG_context_off": {
+          "scores": {
+            "fit_PD": 0.4296306994784791,
+            "tune_PD": 0.6634696358761786,
+            "hold_PD": 0.619971391065735
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.02290586195886135,
+            "tune": 0.029089627787470818,
+            "hold": 0.02883329801261425
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.0001348080415873785,
+              "conditional_CI95": [
+                -0.00035249346213820374,
+                0.00005120038004002496
+              ]
+            },
+            "tune": {
+              "mean": -0.0001202835771728037,
+              "conditional_CI95": [
+                -0.0006026033081639385,
+                0.00038153454187207564
+              ]
+            },
+            "hold": {
+              "mean": -0.00003070107110979469,
+              "conditional_CI95": [
+                -0.00023121659105632052,
+                0.00017127520676468147
+              ]
+            }
+          }
+        },
+        "AG_terminals_off": {
+          "scores": {
+            "fit_PD": 0.4297516252315651,
+            "tune_PD": 0.6635912944408116,
+            "hold_PD": 0.620002237479018
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.0025185858830809593,
+            "tune": 0.003213388379663229,
+            "hold": 0.0027257869951426983
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.000013882288501352311,
+              "conditional_CI95": [
+                -0.000024341411909924202,
+                -0.000003724087999783759
+              ]
+            },
+            "tune": {
+              "mean": 0.000001374987460068022,
+              "conditional_CI95": [
+                -0.000011250558286352526,
+                0.000012112084398610346
+              ]
+            },
+            "hold": {
+              "mean": 1.4534217304342894e-7,
+              "conditional_CI95": [
+                -0.0000034048581897558194,
+                0.000003701652166845186
+              ]
+            }
+          }
+        },
+        "AG_both_off": {
+          "scores": {
+            "fit_PD": 0.4296168412984037,
+            "tune_PD": 0.6634710996235554,
+            "hold_PD": 0.6199715756725093
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.023024242371320724,
+            "tune": 0.029239460825920105,
+            "hold": 0.028940580785274506
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.00014866622166271595,
+              "conditional_CI95": [
+                -0.0003674859979336898,
+                0.00003577726110227767
+              ]
+            },
+            "tune": {
+              "mean": -0.00011881982979606894,
+              "conditional_CI95": [
+                -0.0005990143097609144,
+                0.000380388582011229
+              ]
+            },
+            "hold": {
+              "mean": -0.000030516464335564665,
+              "conditional_CI95": [
+                -0.0002314758019758124,
+                0.00017206356363297265
+              ]
+            }
+          }
+        }
+      },
+      "direct_vs_propagated_program_effect_RMS": {
+        "fit": {
+          "propagated": 0.05592381954193115,
+          "direct": 0.05622827261686325
+        },
+        "tune": {
+          "propagated": 0.0609552226960659,
+          "direct": 0.06098846346139908
+        },
+        "hold": {
+          "propagated": 0.05960218235850334,
+          "direct": 0.05966274067759514
+        }
+      },
+      "restored_after_interventions": true
+    },
+    "program_rewired": {
+      "reference": {
+        "fit_PD": 0.42792615328922046,
+        "tune_PD": 0.661937150197707,
+        "hold_PD": 0.6186547039024075
+      },
+      "saved_checkpoint_replay": true,
+      "interventions": {
+        "program_off": {
+          "scores": {
+            "fit_PD": 0.42270955042025055,
+            "tune_PD": 0.6624767792522318,
+            "hold_PD": 0.6192139200723216
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.051019247621297836,
+            "tune": 0.05592617392539978,
+            "hold": 0.054544687271118164
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.005216602868969859,
+              "conditional_CI95": [
+                -0.007201484351819999,
+                -0.0033718317186624807
+              ]
+            },
+            "tune": {
+              "mean": 0.0005396290545247617,
+              "conditional_CI95": [
+                -0.00020572821015769763,
+                0.0012578223104640408
+              ]
+            },
+            "hold": {
+              "mean": 0.0005592161699141845,
+              "conditional_CI95": [
+                0.000023139879530477464,
+                0.001061517312762278
+              ]
+            }
+          }
+        },
+        "terminals_off": {
+          "scores": {
+            "fit_PD": 0.4278870925447603,
+            "tune_PD": 0.6619407583288227,
+            "hold_PD": 0.6186552792530071
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.0046142954379320145,
+            "tune": 0.006118174642324448,
+            "hold": 0.005361632443964481
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.000039060744460133326,
+              "conditional_CI95": [
+                -0.00007168371917859795,
+                -0.000013127972179710217
+              ]
+            },
+            "tune": {
+              "mean": 0.0000036081311157183493,
+              "conditional_CI95": [
+                -0.000027236097957810467,
+                0.000035463144381402425
+              ]
+            },
+            "hold": {
+              "mean": 5.753505995692688e-7,
+              "conditional_CI95": [
+                -0.000011604016240776391,
+                0.000014097555817097035
+              ]
+            }
+          }
+        },
+        "both_activity_readouts_off": {
+          "scores": {
+            "fit_PD": 0.422667045155222,
+            "tune_PD": 0.6624821925209051,
+            "hold_PD": 0.6192154853397078
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.05118641257286072,
+            "tune": 0.056234609335660934,
+            "hold": 0.054779693484306335
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.005259108133998405,
+              "conditional_CI95": [
+                -0.007231342018936288,
+                -0.0034187323266172
+              ]
+            },
+            "tune": {
+              "mean": 0.000545042323198167,
+              "conditional_CI95": [
+                -0.00018478564454614286,
+                0.0012458355247268586
+              ]
+            },
+            "hold": {
+              "mean": 0.0005607814373003284,
+              "conditional_CI95": [
+                0.000025702951793025415,
+                0.0010685276270061017
+              ]
+            }
+          }
+        },
+        "program_direct_only": {
+          "scores": {
+            "fit_PD": 0.4279622995050816,
+            "tune_PD": 0.6619476868749361,
+            "hold_PD": 0.6186539087084929
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.0011742444476112723,
+            "tune": 0.0009843476582318544,
+            "hold": 0.002014105673879385
+          },
+          "paired_change": {
+            "fit": {
+              "mean": 0.000036146215861136775,
+              "conditional_CI95": [
+                -0.000002416883896983718,
+                0.00007799476032012134
+              ]
+            },
+            "tune": {
+              "mean": 0.00001053667722911782,
+              "conditional_CI95": [
+                0.0000017232777256182337,
+                0.00002250535479166268
+              ]
+            },
+            "hold": {
+              "mean": -7.951939146074853e-7,
+              "conditional_CI95": [
+                -0.000012119249632917502,
+                0.00001094517687254822
+              ]
+            }
+          }
+        },
+        "direct_program_terminals_off": {
+          "scores": {
+            "fit_PD": 0.4279232315786738,
+            "tune_PD": 0.6619513020002238,
+            "hold_PD": 0.6186544807429742
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.00476074917241931,
+            "tune": 0.006195466034114361,
+            "hold": 0.005727035459131002
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.000002921710546615816,
+              "conditional_CI95": [
+                -0.00005824204095055959,
+                0.000048172611074424364
+              ]
+            },
+            "tune": {
+              "mean": 0.000014151802516772058,
+              "conditional_CI95": [
+                -0.000019496706197588608,
+                0.00004955940767736437
+              ]
+            },
+            "hold": {
+              "mean": -2.231594332722646e-7,
+              "conditional_CI95": [
+                -0.000017830275709220994,
+                0.00001927870231586509
+              ]
+            }
+          }
+        },
+        "AG_context_off": {
+          "scores": {
+            "fit_PD": 0.4277764159593183,
+            "tune_PD": 0.6617621864388802,
+            "hold_PD": 0.618599145842742
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.022886479273438454,
+            "tune": 0.029067307710647583,
+            "hold": 0.028816666454076767
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.00014973732990210086,
+              "conditional_CI95": [
+                -0.000367308605814954,
+                0.00004024739022366856
+              ]
+            },
+            "tune": {
+              "mean": -0.000174963758826842,
+              "conditional_CI95": [
+                -0.0006624662543283125,
+                0.000323954544300649
+              ]
+            },
+            "hold": {
+              "mean": -0.000055558059665576915,
+              "conditional_CI95": [
+                -0.0002583911971192785,
+                0.00014735913216302283
+              ]
+            }
+          }
+        },
+        "AG_terminals_off": {
+          "scores": {
+            "fit_PD": 0.4279130449919222,
+            "tune_PD": 0.6619383690324964,
+            "hold_PD": 0.6186543234258782
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.0025145418476313353,
+            "tune": 0.0032086295541375875,
+            "hold": 0.0027217152528464794
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.000013108297298212772,
+              "conditional_CI95": [
+                -0.00002271060851784806,
+                -0.0000037906795338296046
+              ]
+            },
+            "tune": {
+              "mean": 0.000001218834789365244,
+              "conditional_CI95": [
+                -0.000011127655944875932,
+                0.000012014755039013524
+              ]
+            },
+            "hold": {
+              "mean": -3.8047652934102106e-7,
+              "conditional_CI95": [
+                -0.00000396626015128239,
+                0.000003221093061800346
+              ]
+            }
+          }
+        },
+        "AG_both_off": {
+          "scores": {
+            "fit_PD": 0.42776333022185287,
+            "tune_PD": 0.6617634822755889,
+            "hold_PD": 0.6185988158667565
+          },
+          "prediction_change_RMS_in_FIT_reference_units": {
+            "fit": 0.023004552349448204,
+            "tune": 0.029216725379228592,
+            "hold": 0.028923654928803444
+          },
+          "paired_change": {
+            "fit": {
+              "mean": -0.00016282306736752384,
+              "conditional_CI95": [
+                -0.0003780113363833401,
+                0.000026895489767035995
+              ]
+            },
+            "tune": {
+              "mean": -0.00017366792211815968,
+              "conditional_CI95": [
+                -0.0006603009615513096,
+                0.0003241182418638955
+              ]
+            },
+            "hold": {
+              "mean": -0.00005588803565107151,
+              "conditional_CI95": [
+                -0.0002588237165641678,
+                0.00014512879868058695
+              ]
+            }
+          }
+        }
+      },
+      "direct_vs_propagated_program_effect_RMS": {
+        "fit": {
+          "propagated": 0.051019247621297836,
+          "direct": 0.05076587572693825
+        },
+        "tune": {
+          "propagated": 0.05592617392539978,
+          "direct": 0.05577905476093292
+        },
+        "hold": {
+          "propagated": 0.054544687271118164,
+          "direct": 0.05442873015999794
+        }
+      },
+      "restored_after_interventions": true
+    }
+  },
+  "evidence": {
+    "tables": {
+      "activity/collision_engagement_unknown": {
+        "edges": 11,
+        "unique_pairs": 11,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/complex_required_component": {
+        "edges": 2258,
+        "unique_pairs": 2258,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_activity_translation_unknown": {
+        "edges": 4611,
+        "unique_pairs": 4611,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_direct_negative": {
+        "edges": 580,
+        "unique_pairs": 580,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_direct_positive": {
+        "edges": 2237,
+        "unique_pairs": 2237,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_enabled_by": {
+        "edges": 4611,
+        "unique_pairs": 4611,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_upstream_negative": {
+        "edges": 15,
+        "unique_pairs": 15,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_upstream_positive": {
+        "edges": 48,
+        "unique_pairs": 48,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/gocam_upstream_unknown": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/mitochondrial_stress_engagement_unknown": {
+        "edges": 3,
+        "unique_pairs": 3,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/omnipath_signaling_negative": {
+        "edges": 6270,
+        "unique_pairs": 6270,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/omnipath_signaling_positive": {
+        "edges": 62832,
+        "unique_pairs": 62832,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/product_state_to_activity_unknown": {
+        "edges": 3113,
+        "unique_pairs": 3113,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/product_to_activator": {
+        "edges": 1433,
+        "unique_pairs": 1433,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/product_to_catalyst": {
+        "edges": 2874,
+        "unique_pairs": 2874,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/product_to_inhibitor": {
+        "edges": 654,
+        "unique_pairs": 654,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/product_to_input_unknown": {
+        "edges": 22776,
+        "unique_pairs": 22776,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_SAPK_activation": {
+        "edges": 2,
+        "unique_pairs": 2,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_collision_ISR": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_collision_sensing": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_kinase_activation": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_phosphorylation": {
+        "edges": 2,
+        "unique_pairs": 2,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_protease_activation": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_proteolysis_release": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_selective_translation": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "activity/stress_translation_to_TF_capacity": {
+        "edges": 1,
+        "unique_pairs": 1,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/RNA_process_target_unknown": {
+        "edges": 54115,
+        "unique_pairs": 54115,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/ag_distal": {
+        "edges": 68526,
+        "unique_pairs": 68526,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/ag_proximal": {
+        "edges": 71507,
+        "unique_pairs": 71507,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/curated_signed_negative": {
+        "edges": 1608,
+        "unique_pairs": 1608,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/curated_signed_positive": {
+        "edges": 6235,
+        "unique_pairs": 6235,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/curated_unsigned": {
+        "edges": 18192,
+        "unique_pairs": 18192,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/eclip_RNA_binding_unknown": {
+        "edges": 74083,
+        "unique_pairs": 74083,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/reactome_RNA_product_unknown": {
+        "edges": 49,
+        "unique_pairs": 49,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/stress_ag_distal": {
+        "edges": 303,
+        "unique_pairs": 303,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/stress_ag_proximal": {
+        "edges": 236,
+        "unique_pairs": 236,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/stress_curated_signed_negative": {
+        "edges": 2,
+        "unique_pairs": 2,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/stress_curated_signed_positive": {
+        "edges": 24,
+        "unique_pairs": 24,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "terminal/stress_curated_unsigned": {
+        "edges": 58,
+        "unique_pairs": 58,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/interaction": {
+        "edges": 8228,
+        "unique_pairs": 8228,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/activation_up": {
+        "edges": 319,
+        "unique_pairs": 319,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/activation_down": {
+        "edges": 319,
+        "unique_pairs": 319,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/repression_up": {
+        "edges": 74,
+        "unique_pairs": 74,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/repression_down": {
+        "edges": 74,
+        "unique_pairs": 74,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/unsigned_up": {
+        "edges": 480,
+        "unique_pairs": 480,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/unsigned_down": {
+        "edges": 480,
+        "unique_pairs": 480,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/depmap": {
+        "edges": 63178,
+        "unique_pairs": 63178,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/occupancy_to_region": {
+        "edges": 16049,
+        "unique_pairs": 16049,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/region_to_regulator": {
+        "edges": 16049,
+        "unique_pairs": 16049,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/region_to_gene": {
+        "edges": 6377,
+        "unique_pairs": 6377,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      },
+      "heterogeneous/gene_to_region": {
+        "edges": 6377,
+        "unique_pairs": 6377,
+        "duplicate_rows": 0,
+        "max_pair_multiplicity": 1
+      }
+    },
+    "seed_rows": 42786,
+    "unique_typed_seeds": 42786,
+    "terminal_cross_relation_overlap": [
+      {
+        "left": "RNA_process_target_unknown",
+        "right": "reactome_RNA_product_unknown",
+        "shared_pairs": 5,
+        "examples": [
+          [
+            "REACTOME:BiochemicalReaction8967",
+            "HGNC:7419"
+          ],
+          [
+            "REACTOME:BiochemicalReaction8967",
+            "HGNC:7422"
+          ],
+          [
+            "REACTOME:BiochemicalReaction8967",
+            "HGNC:7462"
+          ]
+        ]
+      },
+      {
+        "left": "ag_distal",
+        "right": "ag_proximal",
+        "shared_pairs": 12027,
+        "examples": [
+          [
+            "HGNC:10061",
+            "HGNC:10904"
+          ],
+          [
+            "HGNC:10061",
+            "HGNC:11110"
+          ],
+          [
+            "HGNC:10061",
+            "HGNC:1123"
+          ]
+        ]
+      },
+      {
+        "left": "ag_distal",
+        "right": "curated_signed_negative",
+        "shared_pairs": 36,
+        "examples": [
+          [
+            "HGNC:11366",
+            "HGNC:1585"
+          ],
+          [
+            "HGNC:11633",
+            "HGNC:7553"
+          ],
+          [
+            "HGNC:11745",
+            "HGNC:6973"
+          ]
+        ]
+      },
+      {
+        "left": "ag_distal",
+        "right": "curated_signed_positive",
+        "shared_pairs": 214,
+        "examples": [
+          [
+            "HGNC:11205",
+            "HGNC:10421"
+          ],
+          [
+            "HGNC:11205",
+            "HGNC:11026"
+          ],
+          [
+            "HGNC:11205",
+            "HGNC:12468"
+          ]
+        ]
+      },
+      {
+        "left": "ag_distal",
+        "right": "curated_unsigned",
+        "shared_pairs": 495,
+        "examples": [
+          [
+            "HGNC:1046",
+            "HGNC:11024"
+          ],
+          [
+            "HGNC:1046",
+            "HGNC:11063"
+          ],
+          [
+            "HGNC:1046",
+            "HGNC:132"
+          ]
+        ]
+      },
+      {
+        "left": "ag_distal",
+        "right": "eclip_RNA_binding_unknown",
+        "shared_pairs": 336,
+        "examples": [
+          [
+            "HGNC:10520",
+            "HGNC:11868"
+          ],
+          [
+            "HGNC:10520",
+            "HGNC:29680"
+          ],
+          [
+            "HGNC:10791",
+            "HGNC:11296"
+          ]
+        ]
+      },
+      {
+        "left": "ag_proximal",
+        "right": "curated_signed_negative",
+        "shared_pairs": 34,
+        "examples": [
+          [
+            "HGNC:11745",
+            "HGNC:6973"
+          ],
+          [
+            "HGNC:12856",
+            "HGNC:17012"
+          ],
+          [
+            "HGNC:12856",
+            "HGNC:25596"
+          ]
+        ]
+      },
+      {
+        "left": "ag_proximal",
+        "right": "curated_signed_positive",
+        "shared_pairs": 266,
+        "examples": [
+          [
+            "HGNC:11205",
+            "HGNC:14214"
+          ],
+          [
+            "HGNC:11205",
+            "HGNC:1727"
+          ],
+          [
+            "HGNC:11205",
+            "HGNC:20996"
+          ]
+        ]
+      },
+      {
+        "left": "ag_proximal",
+        "right": "curated_unsigned",
+        "shared_pairs": 859,
+        "examples": [
+          [
+            "HGNC:1046",
+            "HGNC:20893"
+          ],
+          [
+            "HGNC:1046",
+            "HGNC:2384"
+          ],
+          [
+            "HGNC:1046",
+            "HGNC:29001"
+          ]
+        ]
+      },
+      {
+        "left": "ag_proximal",
+        "right": "eclip_RNA_binding_unknown",
+        "shared_pairs": 404,
+        "examples": [
+          [
+            "HGNC:10520",
+            "HGNC:12393"
+          ],
+          [
+            "HGNC:10520",
+            "HGNC:18037"
+          ],
+          [
+            "HGNC:10520",
+            "HGNC:22211"
+          ]
+        ]
+      },
+      {
+        "left": "curated_signed_negative",
+        "right": "eclip_RNA_binding_unknown",
+        "shared_pairs": 1,
+        "examples": [
+          [
+            "HGNC:2428",
+            "HGNC:4832"
+          ]
+        ]
+      },
+      {
+        "left": "curated_signed_positive",
+        "right": "eclip_RNA_binding_unknown",
+        "shared_pairs": 1,
+        "examples": [
+          [
+            "HGNC:3508",
+            "HGNC:7553"
+          ]
+        ]
+      },
+      {
+        "left": "curated_unsigned",
+        "right": "eclip_RNA_binding_unknown",
+        "shared_pairs": 7,
+        "examples": [
+          [
+            "HGNC:2428",
+            "HGNC:14685"
+          ],
+          [
+            "HGNC:2428",
+            "HGNC:1516"
+          ],
+          [
+            "HGNC:2428",
+            "HGNC:17300"
+          ]
+        ]
+      },
+      {
+        "left": "stress_ag_distal",
+        "right": "stress_ag_proximal",
+        "shared_pairs": 45,
+        "examples": [
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10118"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10291"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10304"
+          ]
+        ]
+      },
+      {
+        "left": "stress_ag_distal",
+        "right": "stress_curated_signed_positive",
+        "shared_pairs": 6,
+        "examples": [
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:1493"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:17868"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:20"
+          ]
+        ]
+      },
+      {
+        "left": "stress_ag_distal",
+        "right": "stress_curated_unsigned",
+        "shared_pairs": 18,
+        "examples": [
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10537"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10943"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:11026"
+          ]
+        ]
+      },
+      {
+        "left": "stress_ag_proximal",
+        "right": "stress_curated_signed_positive",
+        "shared_pairs": 14,
+        "examples": [
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:11059"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:13448"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:14375"
+          ]
+        ]
+      },
+      {
+        "left": "stress_ag_proximal",
+        "right": "stress_curated_unsigned",
+        "shared_pairs": 32,
+        "examples": [
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10537"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:10852"
+          ],
+          [
+            "STRESS:ATF4_translation",
+            "HGNC:11398"
+          ]
+        ]
+      }
+    ],
+    "heterogeneous_terminal_overlap": [
+      {
+        "heterogeneous": "activation_up",
+        "terminal": "ag_distal",
+        "shared_canonical_pairs": 51
+      },
+      {
+        "heterogeneous": "activation_up",
+        "terminal": "ag_proximal",
+        "shared_canonical_pairs": 27
+      },
+      {
+        "heterogeneous": "activation_up",
+        "terminal": "curated_signed_positive",
+        "shared_canonical_pairs": 171
+      },
+      {
+        "heterogeneous": "activation_up",
+        "terminal": "eclip_RNA_binding_unknown",
+        "shared_canonical_pairs": 1
+      },
+      {
+        "heterogeneous": "repression_up",
+        "terminal": "ag_distal",
+        "shared_canonical_pairs": 9
+      },
+      {
+        "heterogeneous": "repression_up",
+        "terminal": "ag_proximal",
+        "shared_canonical_pairs": 3
+      },
+      {
+        "heterogeneous": "repression_up",
+        "terminal": "curated_signed_negative",
+        "shared_canonical_pairs": 44
+      },
+      {
+        "heterogeneous": "unsigned_up",
+        "terminal": "ag_distal",
+        "shared_canonical_pairs": 55
+      },
+      {
+        "heterogeneous": "unsigned_up",
+        "terminal": "ag_proximal",
+        "shared_canonical_pairs": 33
+      },
+      {
+        "heterogeneous": "unsigned_up",
+        "terminal": "curated_unsigned",
+        "shared_canonical_pairs": 216
+      }
+    ],
+    "signed_target_conflicts": 0,
+    "witness_file_sha256": "5d96567a9ddb4138dcba738d5d1a8031069be6c9b4b3bd50e11f42647a7ab16a",
+    "compiled_records_without_local_witness": {
+      "activity/complex_required_component": 2258,
+      "activity/omnipath_signaling_negative": 6270,
+      "activity/omnipath_signaling_positive": 62832,
+      "activity/product_to_activator": 1433,
+      "activity/product_to_catalyst": 2874,
+      "activity/product_to_inhibitor": 654,
+      "activity/product_to_input_unknown": 22776,
+      "terminal/ag_distal": 68526,
+      "terminal/ag_proximal": 71507,
+      "terminal/curated_signed_negative": 1608,
+      "terminal/curated_signed_positive": 6235,
+      "terminal/curated_unsigned": 18192
+    },
+    "repeated_witness_keys": 178,
+    "witness_note": "Missing local witness does not mean no provenance: graph_receipt.json pins inherited source graphs. The final witness archive is not a complete per-edge provenance index.",
+    "canonical_gene_axis": "Existing pinned HGNC axes; no symbol/alias resolution introduced. Region IDs are indices scoped to the hashed AG asset.",
+    "source_reuse": [
+      {
+        "source": "HGNC family/CORUM/GO",
+        "roles": [
+          "Family64 identity and fallback similarity",
+          "process/complex assignments where compiled"
+        ]
+      },
+      {
+        "source": "Curated TF targets",
+        "roles": [
+          "response-message relations",
+          "activity terminal targets"
+        ]
+      },
+      {
+        "source": "AG",
+        "roles": [
+          "region/occupancy/cis context encoders",
+          "compiled proximal/distal terminal links"
+        ]
+      }
+    ],
+    "mutation": "No edges, weights, normalization, mappings, or source assets changed.",
+    "registry_sha256": "95236bb027985febeffac9021c96fe004510fa731926db13c6d7981c96d6a95b",
+    "source_assets": {
+      "interaction_graph.pt": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_interaction_graph/36632180265-1/interaction_graph.pt",
+        "sha256": "029f8c7fbd37cf810327f9b5c976797eef5dc3893f1f8641270ca6a3e200d484",
+        "registry_rows": 8228
+      },
+      "relations.pt": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_relations/36642732215-1/assets/relations.pt",
+        "sha256": "a6bdcc9656a7bb00b6496aa12fd2e07ab19e115b53e14ab16772a273e6fd0f2c",
+        "registry_rows": 64924
+      },
+      "regulatory_features.npz": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets/regulatory_features.npz",
+        "sha256": "77bccc5cabf62c6cf743988a0eb857c0983a9c94760f42e0f2dd0355cf8e9ff7",
+        "registry_rows": 44852
+      },
+      "mechanism_graph.npz": {
+        "path": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1/mechanism_graph.npz",
+        "sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+        "registry_rows": 409276
+      }
+    },
+    "activity_cross_relation_overlap": [
+      {
+        "left": "complex_required_component",
+        "right": "omnipath_signaling_negative",
+        "shared_pairs": 2,
+        "examples": [
+          [
+            "HGNC:22953",
+            "COMPLEX:AKT1S1_DEPTOR_MLST8_MTOR_RPTOR"
+          ],
+          [
+            "HGNC:22953",
+            "COMPLEX:DEPTOR_EEF1A1_MLST8_MTOR_PRR5_RICTOR"
+          ]
+        ]
+      },
+      {
+        "left": "complex_required_component",
+        "right": "omnipath_signaling_positive",
+        "shared_pairs": 2,
+        "examples": [
+          [
+            "HGNC:10899",
+            "COMPLEX:CUL3_RBX1_SKP1"
+          ],
+          [
+            "HGNC:9508",
+            "COMPLEX:APH1A_NCSTN_PSEN1_PSENEN"
+          ]
+        ]
+      },
+      {
+        "left": "gocam_direct_positive",
+        "right": "gocam_upstream_positive",
+        "shared_pairs": 1,
+        "examples": [
+          [
+            "GOCAM:http://model.geneontology.org/6348a65d00002174/6348a65d00002192",
+            "GOCAM:http://model.geneontology.org/6348a65d00002174/6348a65d00002175"
+          ]
+        ]
+      },
+      {
+        "left": "product_to_activator",
+        "right": "product_to_catalyst",
+        "shared_pairs": 1,
+        "examples": [
+          [
+            "REACTOME:BiochemicalReaction11845",
+            "REACTOME:BiochemicalReaction11846"
+          ]
+        ]
+      },
+      {
+        "left": "product_to_activator",
+        "right": "product_to_input_unknown",
+        "shared_pairs": 5,
+        "examples": [
+          [
+            "REACTOME:BiochemicalReaction11845",
+            "REACTOME:BiochemicalReaction11846"
+          ],
+          [
+            "REACTOME:BiochemicalReaction14033",
+            "REACTOME:BiochemicalReaction14034"
+          ],
+          [
+            "REACTOME:BiochemicalReaction14366",
+            "REACTOME:BiochemicalReaction14442"
+          ]
+        ]
+      },
+      {
+        "left": "product_to_catalyst",
+        "right": "product_to_input_unknown",
+        "shared_pairs": 1307,
+        "examples": [
+          [
+            "REACTOME:BiochemicalReaction100",
+            "REACTOME:BiochemicalReaction101"
+          ],
+          [
+            "REACTOME:BiochemicalReaction10000",
+            "REACTOME:BiochemicalReaction10001"
+          ],
+          [
+            "REACTOME:BiochemicalReaction10002",
+            "REACTOME:BiochemicalReaction1439"
+          ]
+        ]
+      },
+      {
+        "left": "product_to_inhibitor",
+        "right": "product_to_input_unknown",
+        "shared_pairs": 2,
+        "examples": [
+          [
+            "REACTOME:BiochemicalReaction14773",
+            "REACTOME:BiochemicalReaction14758"
+          ],
+          [
+            "REACTOME:BiochemicalReaction658",
+            "REACTOME:BiochemicalReaction657"
+          ]
+        ]
+      }
+    ],
+    "activity_sign_conflicts": 0,
+    "registry_scope": "Current compiled graph rows and component-to-file lineage. Family64 feature construction and publication-level witnesses in inherited archives remain separate upstream provenance.",
+    "registry_export_correction": "Split the heterogeneous component source label into interaction_graph.pt, relations.pt, or regulatory_features.npz. No graph values or audit scores changed."
+  },
+  "computation_cleanup": {
+    "value_max_abs": 9.5367431640625e-7,
+    "gradient_max_abs": 2.3283064365386963e-10,
+    "gradient_parameters": 7,
+    "separate": {
+      "forward_backward_seconds": 0.11888307120534591,
+      "peak_allocated_bytes": 3709966848
+    },
+    "batched": {
+      "forward_backward_seconds": 0.12247717480058781,
+      "peak_allocated_bytes": 3729929216
+    },
+    "scope": "Activity branch only, 32-query forward/backward; no optimizer updates or end-to-end speed claim.",
+    "selected_execution": "separate",
+    "score_max_abs": 3.247402347028583e-13
+  },
+  "active_model": {
+    "core": "ResidentTypedRegulatoryCore",
+    "activity": "ProcessPrograms",
+    "activity_engine": "MechanismActivity",
+    "decoder": "ProgramSharedDecoder",
+    "gene_relations": [
+      "interaction",
+      "activation_up",
+      "activation_down",
+      "repression_up",
+      "repression_down",
+      "unsigned_up",
+      "unsigned_down",
+      "depmap",
+      "occupancy_to_region",
+      "region_to_regulator",
+      "region_to_gene",
+      "gene_to_region"
+    ],
+    "terminal_channels": [
+      "RNA_process_target_unknown",
+      "ag_distal",
+      "ag_proximal",
+      "curated_signed_negative",
+      "curated_signed_positive",
+      "curated_unsigned",
+      "eclip_RNA_binding_unknown",
+      "reactome_RNA_product_unknown",
+      "stress_ag_distal",
+      "stress_ag_proximal",
+      "stress_curated_signed_negative",
+      "stress_curated_signed_positive",
+      "stress_curated_unsigned"
+    ],
+    "AG_route": [
+      "context_modulation",
+      "context_modulation"
+    ],
+    "activity_depth": 12,
+    "program_groups": 2981,
+    "program_rank": 128,
+    "parameter_counts": {
+      "core.": 844251,
+      "activity.base.": 68014,
+      "activity.U": 381568,
+      "activity.V": 640000,
+      "shared_decoder.": 14478
+    },
+    "frozen_parameter_names": [
+      "core.eta",
+      "core.layers.0.regulatory_share_logit",
+      "core.layers.1.regulatory_share_logit"
+    ],
+    "obsolete_readout_instantiated": false
+  },
+  "seconds": 53.99261360097444,
+  "training_updates": 0,
+  "registry_finalization": {
+    "revision": "8ff91f0e781d6e2583a3503311130ad5ba6d5278",
+    "run_id": "36784431511",
+    "seconds": 8.286558554013027,
+    "original_registry_sha256": "9b14c5d9ab3dd12a46ee66ddbb56b455af2fb3744d68091d96d2bbfea9dd25ee",
+    "model_evaluations": 0,
+    "training_updates": 0
+  }
+}

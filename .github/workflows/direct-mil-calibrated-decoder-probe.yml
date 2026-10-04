@@ -1,0 +1,53 @@
+name: Calibrated decoder two-epoch probe
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-calibrated-decoder-probe.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event.head_commit.message == 'Probe calibrated decoder learning for two matched epochs'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 9
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_calibrated_decoder_probe/${{ github.run_id }}-${{ github.run_attempt }}
+      GRAPH_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_mechanisms/36715056818-1
+      BASELINE: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory/s123460/model.pt
+      REGULATORY_ASSETS: /home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Run fixed two-epoch comparison within six minutes
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          timeout 360s /home/machina/rico/.venv/bin/python -u tools/check_shared_mechanism_decoder.py --graph-run "$GRAPH_RUN" --out "$OUT" --checkpoint "$BASELINE" --regulatory-assets "$REGULATORY_ASSETS" --preserve-factor-gains --probe-epochs 2 2>&1 | tee "$OUT/probe.log"
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          out=Path(os.environ['OUT']);r=json.loads((out/'training_probe.json').read_text())
+          assert r['status']=='complete' and r['protocol']['updates_per_arm']==28
+          for label,arm in r['arms'].items():
+              assert hashlib.sha256((out/(label+'_probe.pt')).read_bytes()).hexdigest()==arm['checkpoint_sha256']
+              assert len(arm['history'])==2 and all(x['examples']==1703 and x['updates']==14 for x in arm['history'])
+          r['execution']={k:os.environ.get(k) for k in ('GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT')}
+          (out/'training_probe.json').write_text(json.dumps(r,indent=2)+'\n')
+          print('CALIBRATED_PROBE_RESULT '+json.dumps(r),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calibrated-decoder-probe-${{ github.run_id }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30

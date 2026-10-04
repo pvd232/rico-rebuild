@@ -1,0 +1,148 @@
+{
+  "HOLD_is_untouched": false,
+  "aggregate": {
+    "gene02_reliable_alignment": {
+      "hold": {
+        "mean": 0.6136912773954087,
+        "values": [
+          0.6136912773954087
+        ]
+      },
+      "tune": {
+        "mean": 0.6568524781446868,
+        "values": [
+          0.6568524781446868
+        ]
+      }
+    },
+    "gene02_reliable_all": {
+      "hold": {
+        "mean": 0.6142262104820171,
+        "values": [
+          0.6142262104820171
+        ]
+      },
+      "tune": {
+        "mean": 0.6574746427925624,
+        "values": [
+          0.6574746427925624
+        ]
+      }
+    },
+    "gene02_valuegain": {
+      "hold": {
+        "mean": 0.6134721208226843,
+        "values": [
+          0.6134721208226843
+        ]
+      },
+      "tune": {
+        "mean": 0.6552388179696734,
+        "values": [
+          0.6552388179696734
+        ]
+      }
+    },
+    "gene02_valuenorm": {
+      "hold": {
+        "mean": 0.6133583536409098,
+        "values": [
+          0.6133583536409098
+        ]
+      },
+      "tune": {
+        "mean": 0.655284274050195,
+        "values": [
+          0.655284274050195
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "arm": "gene02_reliable_alignment",
+      "checkpoint_sha256": "1c4823015791350e32b4f99089da84f15dddb79d80a686c33f7e729a66dea244",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "reliability": "alignment"
+      },
+      "hold_PD": 0.6136912773954087,
+      "prediction_sha256": {
+        "fit": "3fafbad1dc7700110170ddf97cb76cbd4294e1a5d1025b2df5c19f8c8a909ddf",
+        "hold": "213367600cc29cb67989fe6f973d58eca8b8fbb45d5e90ab97b7f5a5cd78eec2",
+        "tune": "198a03d5faab6632b0b8cb526a0e0a8ce2589e2a6db56a13e19113292d708c15"
+      },
+      "seed": 123460,
+      "tune_PD": 0.6568524781446868
+    },
+    {
+      "arm": "gene02_reliable_all",
+      "checkpoint_sha256": "f4de33f61a2c67d2a5f2c26f605e072a1a8245ab8c3dba618f6d37ab30977b51",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "reliability": "all"
+      },
+      "hold_PD": 0.6142262104820171,
+      "prediction_sha256": {
+        "fit": "9fb9fb79e0ee04652264e236d86577e97f2e55582b77b9ae41bb6a255fd3f08a",
+        "hold": "84d5428dd8d32c64be76244f089cf04940b32de08129da69f953afbbd1dec87e",
+        "tune": "a39f82bcd5dce515faab4c7f464f4c21dcfa9b0f365afde2f9f0d86adc817e9d"
+      },
+      "seed": 123460,
+      "tune_PD": 0.6574746427925624
+    },
+    {
+      "arm": "gene02_valuegain",
+      "checkpoint_sha256": "ce8fa595c62f7617bbe20fe9ebc6c9720022bc54297fc8b84738bd74e0c8fe7b",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "value_calibration": "gain"
+      },
+      "hold_PD": 0.6134721208226843,
+      "prediction_sha256": {
+        "fit": "9ca253fc02937f32be768f42d1238abcdda43d94ce46b6087b2c6a491a4f45b5",
+        "hold": "ffdb9170f0afc1ecba54c78dac85a8bbfb6afb77f28924b671d8a5fefb90c524",
+        "tune": "649765711aa06347c523e3ea941242b8be6145328ac6ce7c220ba8aa045e992d"
+      },
+      "seed": 123460,
+      "tune_PD": 0.6552388179696734
+    },
+    {
+      "arm": "gene02_valuenorm",
+      "checkpoint_sha256": "721799579ab4b300efe5bfdf107cf939efd202dbc6001cf0af5ecb9ab9f3a4da",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "gene_corr": 0.2,
+        "mse": 1.0,
+        "ratio_rate": 30.0,
+        "value_calibration": "norm"
+      },
+      "hold_PD": 0.6133583536409098,
+      "prediction_sha256": {
+        "fit": "ab45befa5936d6fed39a2e02dc81c7590f5d8335a7c85ba10ae686b8fa6d842d",
+        "hold": "5ea6a7058247769a5bcf6381b22d1286ec2ac0de6fc9583cb9d29e5ea18f55d4",
+        "tune": "3a6b585c6ef8256ac0329baa4f709dd95f7c258829659e56b0a63df97881040f"
+      },
+      "seed": 123460,
+      "tune_PD": 0.655284274050195
+    }
+  ],
+  "teacher_fixed": true
+}

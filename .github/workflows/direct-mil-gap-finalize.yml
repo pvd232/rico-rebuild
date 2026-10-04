@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-gap-finalize.yml
-      - src/rico/experiments/direct_mil_gap_finalize.py
+      - src/rico/experiments/archive/direct_mil_gap_finalize.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,9 +28,9 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
       - name: Measure teacher target loss scoring and duration separately
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_finalize --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_finalize --out "$OUT"
       - name: Verify every trained checkpoint in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_gap_finalize --out "$OUT" --verify
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_gap_finalize --out "$OUT" --verify
       - name: Persist verified learning panel in ViperCloud
         run: |
           mkdir -p "$OUT/code"

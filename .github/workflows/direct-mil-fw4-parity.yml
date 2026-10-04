@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/direct_mil_single_embedding_parity.py"
+      - "src/rico/experiments/archive/direct_mil_single_embedding_parity.py"
       - ".github/workflows/direct-mil-fw4-parity.yml"
   workflow_dispatch:
 
@@ -30,4 +30,4 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.direct_mil_single_embedding_parity
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -u             -m rico.experiments.archive.direct_mil_single_embedding_parity

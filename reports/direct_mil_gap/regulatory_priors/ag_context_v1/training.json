@@ -1,0 +1,716 @@
+{
+  "status": "complete",
+  "execution": {
+    "GITHUB_SHA": "62bb56bda55b36df0f8129c6b346e403d11efab2",
+    "GITHUB_RUN_ID": "36760155551"
+  },
+  "experiment_role": "diagnostic_joint_continuation",
+  "parent_checkpoint_sha256": "9a86c333565a779058ad63a28deca501035786ddc47de97ccbe1ddf53075caa4",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "protocol": {
+    "fresh_predictor_initialization": false,
+    "prior_predictor_weights_loaded": true,
+    "upstream_inputs": "Pinned FIT-derived teacher keys, Family64, response basis, donor bank and control shift; fixed AG assay and process graph assets reused",
+    "eligibility": "Short integration only; full fresh matched training still required",
+    "AG_route": "Coordinate-wise bounded context multiplier on established gene state; zero head gives identity; cap .1 per layer; region computation retained",
+    "loss": "Unchanged full objective, with deployed shared-decoder gene-Pearson term; alignment weight 1",
+    "steps": 3,
+    "batch_size": 32,
+    "backbone_rate": 0.00003,
+    "activity_decoder_rate": 0.0001,
+    "signed_gain_rate": 0.01,
+    "context_rate": 0.001,
+    "all_intended_components_jointly_trainable": true,
+    "new_order_seed": 223489,
+    "initial_parameters_sha256": "1cb6630abada7e4676e826e80d25ebd6b9612cd0e399c8bcd0587382df3d2f5e",
+    "controls": "Same initial model including learned mechanism when warm; same FIT order, hiding and noise; baseline disables old AG context and activity, activity-disabled retains context, null permutes terminal activity targets"
+  },
+  "arms": {
+    "baseline_control": {
+      "initial": {
+        "fit_PD": 0.42228380888251243,
+        "tune_PD": 0.6625074619770056,
+        "hold_PD": 0.6188527489605837
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.001375993131659925,
+            "gene_correlation": 0.11266138404607773,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2677384614944458,
+            "reconstruction": 0.09388162260329459
+          },
+          "gradient_norm": 0.4048176407814026,
+          "graph_layer_gradient_norm": 0.05967658758163452,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0,
+            0
+          ]
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.006444685161113739,
+            "gene_correlation": 0.09960154443979263,
+            "metric_regularization": 0.0006555320578627288,
+            "alignment": 0.25967568159103394,
+            "reconstruction": 0.09388121645050558
+          },
+          "gradient_norm": 0.3985677659511566,
+          "graph_layer_gradient_norm": 0.035458967089653015,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0,
+            0
+          ]
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.002213790314272046,
+            "gene_correlation": 0.08910086750984192,
+            "metric_regularization": 0.0006555098807439208,
+            "alignment": 0.25557824969291687,
+            "reconstruction": 0.09388073513972456
+          },
+          "gradient_norm": 0.37602129578590393,
+          "graph_layer_gradient_norm": 0.038836829364299774,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0,
+            0
+          ]
+        }
+      ],
+      "after": {
+        "fit_PD": 0.42229398302975985,
+        "tune_PD": 0.6625312580801628,
+        "hold_PD": 0.6188638734810704
+      },
+      "training_stream_sha256": "ee8e0b28212a98c7a07edebea4fafc5690c9a3a88fc4aa3c90c975d54bc58987",
+      "update_norms": {
+        "core.": 0.01687471568584442,
+        "activity.": 0,
+        "shared_decoder.": 0.037641942501068115
+      },
+      "context_head_norms": [
+        0,
+        0
+      ],
+      "decoder_geometry": {
+        "input_spectral": 1.0651280127502114,
+        "output_spectral": 1.0058746276490436,
+        "fixed_output_scale": 1.4107980728149414,
+        "max_factor_gain_error": 6.590944912066021e-8,
+        "signed_activity_gains": [
+          0.15493237972259521,
+          -0.02564190700650215,
+          0.10548804700374603,
+          0.03207021579146385,
+          0.07533279806375504,
+          0.02381100505590439,
+          0.01383309904485941,
+          0.08028001338243484,
+          -0.052318025380373,
+          -0.026992149651050568,
+          0.10171718150377274,
+          -0.08638608455657959,
+          -0.032224129885435104
+        ],
+        "activity_caps": [
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035
+        ],
+        "response_reference_RMS": 0.06782122701406479,
+        "mechanism_RMS_bound_in_reference_units": 0.20275674760341644
+      },
+      "checkpoint_sha256": "13a5e70423ac92a583b546677c840d67d89be8c402960d73e15615c5fe8874c2",
+      "checkpoint_replay_verified": true
+    },
+    "activity_disabled": {
+      "initial": {
+        "fit_PD": 0.42228380888251243,
+        "tune_PD": 0.6625074619770056,
+        "hold_PD": 0.6188527489605837
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.001375993131659925,
+            "gene_correlation": 0.11266138404607773,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2677384614944458,
+            "reconstruction": 0.09388162260329459
+          },
+          "gradient_norm": 0.4048187732696533,
+          "graph_layer_gradient_norm": 0.059684254229068756,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0.0007557819481007755,
+            0.0005863936385139823
+          ]
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.006444673519581556,
+            "gene_correlation": 0.09960146993398666,
+            "metric_regularization": 0.0006555320578627288,
+            "alignment": 0.2596781849861145,
+            "reconstruction": 0.09388121400887664
+          },
+          "gradient_norm": 0.39857134222984314,
+          "graph_layer_gradient_norm": 0.035464320331811905,
+          "AG_encoder_gradient_norm": 0.000048652505938662216,
+          "occupancy_encoder_gradient_norm": 4.092291305823892e-8,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0.0004680835409089923,
+            0.0003657010674942285
+          ]
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.0022137511987239122,
+            "gene_correlation": 0.08910070359706879,
+            "metric_regularization": 0.0006555098807439208,
+            "alignment": 0.25557470321655273,
+            "reconstruction": 0.09388073977274003
+          },
+          "gradient_norm": 0.3760130703449249,
+          "graph_layer_gradient_norm": 0.03884723782539368,
+          "AG_encoder_gradient_norm": 0.00010593389015411958,
+          "occupancy_encoder_gradient_norm": 6.901200322317891e-8,
+          "activity_gradient_norm": 0,
+          "signed_gain_gradient": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "context_head_gradient_norms": [
+            0.0004642968124244362,
+            0.00042006687726825476
+          ]
+        }
+      ],
+      "after": {
+        "fit_PD": 0.42229513827092446,
+        "tune_PD": 0.662533860406401,
+        "hold_PD": 0.6188654865131465
+      },
+      "training_stream_sha256": "ee8e0b28212a98c7a07edebea4fafc5690c9a3a88fc4aa3c90c975d54bc58987",
+      "update_norms": {
+        "core.": 0.17867536842823029,
+        "activity.": 0,
+        "shared_decoder.": 0.03764194995164871
+      },
+      "context_head_norms": [
+        0.12472383677959442,
+        0.12581361830234528
+      ],
+      "decoder_geometry": {
+        "input_spectral": 1.0651280277452908,
+        "output_spectral": 1.0058746257431672,
+        "fixed_output_scale": 1.4107980728149414,
+        "max_factor_gain_error": 8.173956689283557e-8,
+        "signed_activity_gains": [
+          0.15493237972259521,
+          -0.02564190700650215,
+          0.10548804700374603,
+          0.03207021579146385,
+          0.07533279806375504,
+          0.02381100505590439,
+          0.01383309904485941,
+          0.08028001338243484,
+          -0.052318025380373,
+          -0.026992149651050568,
+          0.10171718150377274,
+          -0.08638608455657959,
+          -0.032224129885435104
+        ],
+        "activity_caps": [
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035
+        ],
+        "response_reference_RMS": 0.06782122701406479,
+        "mechanism_RMS_bound_in_reference_units": 0.20275674760341644
+      },
+      "checkpoint_sha256": "ae3cd18c0a13a070a0bd2b5af04caaa2db3f9436185696d253c9c0c35cf8d758",
+      "checkpoint_replay_verified": true
+    },
+    "real": {
+      "initial": {
+        "fit_PD": 0.4223041043602301,
+        "tune_PD": 0.6625151731272353,
+        "hold_PD": 0.618844585126047
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.001375993131659925,
+            "gene_correlation": 0.11265678703784943,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2677384614944458,
+            "reconstruction": 0.09388162260329459
+          },
+          "gradient_norm": 0.40482574701309204,
+          "graph_layer_gradient_norm": 0.059679191559553146,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0.00002966235661006067,
+          "signed_gain_gradient": [
+            -1.563085305633649e-7,
+            0.00006300644599832594,
+            0.000046363671572180465,
+            0.00007045080565148965,
+            -0.00011262585030635819,
+            0.00006257570930756629,
+            0.000015826119124540128,
+            -0.000018774584532366134,
+            0.000001339215373263869,
+            9.752693586051464e-7,
+            -4.155086497092952e-9,
+            -0.000001960657982635894,
+            -0.000002095676563840243
+          ],
+          "context_head_gradient_norms": [
+            0.0007557007484138012,
+            0.0005863434635102749
+          ]
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.006444673519581556,
+            "gene_correlation": 0.09959747642278671,
+            "metric_regularization": 0.0006555321742780507,
+            "alignment": 0.2596781849861145,
+            "reconstruction": 0.09388121403269323
+          },
+          "gradient_norm": 0.3985739052295685,
+          "graph_layer_gradient_norm": 0.03546452149748802,
+          "AG_encoder_gradient_norm": 0.000048652356781531125,
+          "occupancy_encoder_gradient_norm": 4.091973337949639e-8,
+          "activity_gradient_norm": 0.000029872497179894708,
+          "signed_gain_gradient": [
+            0.000008298590728372801,
+            0.00002826752097462304,
+            0.00001883851655293256,
+            0.000004192908818367869,
+            0.000010545149052632041,
+            8.301689717882255e-7,
+            -0.00004448372419574298,
+            0.000021773421394755132,
+            0.00001549767875985708,
+            0.000017628724890528247,
+            1.0788281379348064e-8,
+            0.00003316510992590338,
+            0.000037988716940162703
+          ],
+          "context_head_gradient_norms": [
+            0.000468085432657972,
+            0.0003657021443359554
+          ]
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.0022137516643851995,
+            "gene_correlation": 0.08910077810287476,
+            "metric_regularization": 0.0006555098807439208,
+            "alignment": 0.25557467341423035,
+            "reconstruction": 0.09388073978334588
+          },
+          "gradient_norm": 0.37603724002838135,
+          "graph_layer_gradient_norm": 0.03884720057249069,
+          "AG_encoder_gradient_norm": 0.00010593370097922161,
+          "occupancy_encoder_gradient_norm": 6.90506993805684e-8,
+          "activity_gradient_norm": 0.000015296500350814313,
+          "signed_gain_gradient": [
+            0.000011859939149871934,
+            0.00003064783231820911,
+            0.0000074352228693896905,
+            -0.00003011844091815874,
+            0.000017254897102247924,
+            0.00001992371107917279,
+            -0.000011729055586329196,
+            -9.775753817553579e-11,
+            2.6023576538136695e-7,
+            -0.0000010685639608709607,
+            0.000005208521542954259,
+            0.000007551062935817754,
+            0.000008591347977926489
+          ],
+          "context_head_gradient_norms": [
+            0.00046429954818449914,
+            0.00042006888543255627
+          ]
+        }
+      ],
+      "after": {
+        "fit_PD": 0.4223164997790673,
+        "tune_PD": 0.6625331571367351,
+        "hold_PD": 0.6188562630656848
+      },
+      "training_stream_sha256": "ee8e0b28212a98c7a07edebea4fafc5690c9a3a88fc4aa3c90c975d54bc58987",
+      "update_norms": {
+        "core.": 0.17867717146873474,
+        "activity.": 0.012801287695765495,
+        "shared_decoder.": 0.0417778417468071
+      },
+      "context_head_norms": [
+        0.1247258260846138,
+        0.12581412494182587
+      ],
+      "decoder_geometry": {
+        "input_spectral": 1.065128945801211,
+        "output_spectral": 1.0058746789883304,
+        "fixed_output_scale": 1.4107980728149414,
+        "max_factor_gain_error": 7.899943177402946e-8,
+        "signed_activity_gains": [
+          0.1379997730255127,
+          -0.04027678072452545,
+          0.09732327610254288,
+          0.02761945128440857,
+          0.07909730076789856,
+          0.018045177683234215,
+          0.016174500808119774,
+          0.08056502044200897,
+          -0.060912735760211945,
+          -0.03665470704436302,
+          0.0951058566570282,
+          -0.08964783698320389,
+          -0.042007509618997574
+        ],
+        "activity_caps": [
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035
+        ],
+        "response_reference_RMS": 0.06782122701406479,
+        "mechanism_RMS_bound_in_reference_units": 0.20535747706890106
+      },
+      "activity_disabled": {
+        "fit_PD": 0.42229513358258836,
+        "tune_PD": 0.6625338593375835,
+        "hold_PD": 0.6188654923724572
+      },
+      "activity_prediction_RMS": {
+        "fit": 0.00038000012864358723,
+        "tune": 0.0005218430887907743,
+        "hold": 0.0004636101657524705
+      },
+      "AG_context_disabled": {
+        "fit_PD": 0.42231534405051646,
+        "tune_PD": 0.6625305472517777,
+        "hold_PD": 0.6188546424324247
+      },
+      "AG_context_prediction_RMS": {
+        "fit": 0.000006279407443798846,
+        "tune": 0.000008456130672129802,
+        "hold": 0.00000682177369526471
+      },
+      "checkpoint_sha256": "ec812f4e4e358b9b2a12fcfa0b7254f674ba8185fe8ad93bd7083b18a6dd81d0",
+      "checkpoint_replay_verified": true
+    },
+    "target_shuffled": {
+      "initial": {
+        "fit_PD": 0.42226963894665415,
+        "tune_PD": 0.6624924643570911,
+        "hold_PD": 0.6188348471260613
+      },
+      "steps": [
+        {
+          "step": 1,
+          "losses": {
+            "coefficient": 0.001375993131659925,
+            "gene_correlation": 0.11265864223241806,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2677384614944458,
+            "reconstruction": 0.09388162260329459
+          },
+          "gradient_norm": 0.4048082232475281,
+          "graph_layer_gradient_norm": 0.05968658626079559,
+          "AG_encoder_gradient_norm": 0,
+          "occupancy_encoder_gradient_norm": 0,
+          "activity_gradient_norm": 0.000021773403204861097,
+          "signed_gain_gradient": [
+            -0.000004708809683506843,
+            0.000018241858924739063,
+            0.00010267136531183496,
+            -0.00009994248830480501,
+            -0.000023521903131040744,
+            -0.00003382029171916656,
+            -0.000023346870875684544,
+            -0.000010016087799158413,
+            0.0000037985748804203467,
+            -0.0000032908565117395483,
+            -8.479413615702924e-9,
+            -0.000006260485861275811,
+            0.000007829974492779002
+          ],
+          "context_head_gradient_norms": [
+            0.0007558102952316403,
+            0.0005864150589331985
+          ]
+        },
+        {
+          "step": 2,
+          "losses": {
+            "coefficient": 0.006444673519581556,
+            "gene_correlation": 0.09960703551769257,
+            "metric_regularization": 0.0006555320578627288,
+            "alignment": 0.2596781551837921,
+            "reconstruction": 0.09388121403693866
+          },
+          "gradient_norm": 0.39855578541755676,
+          "graph_layer_gradient_norm": 0.035464320331811905,
+          "AG_encoder_gradient_norm": 0.00004865361552219838,
+          "occupancy_encoder_gradient_norm": 4.093333316745884e-8,
+          "activity_gradient_norm": 0.00002271716766699683,
+          "signed_gain_gradient": [
+            0.0000035847829167323653,
+            0.000009838506230153143,
+            0.00004713200178230181,
+            -0.000008760052878642455,
+            0.000054593860113527626,
+            -0.00004768974758917466,
+            0.0000058464611356612295,
+            0.000010887672942772042,
+            -0.000003384151796126389,
+            -0.000004371061095298501,
+            -3.6380103374256123e-9,
+            0.0000016521405541425338,
+            -0.000008589047865825705
+          ],
+          "context_head_gradient_norms": [
+            0.00046808371553197503,
+            0.00036570074735209346
+          ]
+        },
+        {
+          "step": 3,
+          "losses": {
+            "coefficient": 0.0022137516643851995,
+            "gene_correlation": 0.0890984907746315,
+            "metric_regularization": 0.0006555098807439208,
+            "alignment": 0.25557470321655273,
+            "reconstruction": 0.09388073977733258
+          },
+          "gradient_norm": 0.37601590156555176,
+          "graph_layer_gradient_norm": 0.03884723037481308,
+          "AG_encoder_gradient_norm": 0.0001059366186382249,
+          "occupancy_encoder_gradient_norm": 6.901197480146948e-8,
+          "activity_gradient_norm": 0.000014249761079554446,
+          "signed_gain_gradient": [
+            -3.729039974587067e-7,
+            0.00003468129943939857,
+            -0.000001294072035307181,
+            -0.0000019604274257289944,
+            -0.000009274309377360623,
+            0.000026824416636372916,
+            0.00002580833825049922,
+            -1.329980708897338e-10,
+            0.000011627817002590746,
+            -0.000002646274424478179,
+            0.000001852487457654206,
+            -0.000004541813268588157,
+            0.0000010250184914184501
+          ],
+          "context_head_gradient_norms": [
+            0.0004642948042601347,
+            0.0004200643743388355
+          ]
+        }
+      ],
+      "after": {
+        "fit_PD": 0.42228091098986936,
+        "tune_PD": 0.6625143972700905,
+        "hold_PD": 0.6188454756365052
+      },
+      "training_stream_sha256": "ee8e0b28212a98c7a07edebea4fafc5690c9a3a88fc4aa3c90c975d54bc58987",
+      "update_norms": {
+        "core.": 0.17867562174797058,
+        "activity.": 0.012601464986801147,
+        "shared_decoder.": 0.03349510207772255
+      },
+      "context_head_norms": [
+        0.12472477555274963,
+        0.12581311166286469
+      ],
+      "decoder_geometry": {
+        "input_spectral": 1.065128027014159,
+        "output_spectral": 1.0058745967616645,
+        "fixed_output_scale": 1.4107980728149414,
+        "max_factor_gain_error": 6.644524885857095e-8,
+        "signed_activity_gains": [
+          0.15404827892780304,
+          -0.0337759405374527,
+          0.08963578939437866,
+          0.04527242109179497,
+          0.07460476458072662,
+          0.027684304863214493,
+          0.015185111202299595,
+          0.0806175023317337,
+          -0.05742545798420906,
+          -0.017841797322034836,
+          0.09753397107124329,
+          -0.07573766261339188,
+          -0.035200461745262146
+        ],
+        "activity_caps": [
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035,
+          0.005902009550482035
+        ],
+        "response_reference_RMS": 0.06782122701406479,
+        "mechanism_RMS_bound_in_reference_units": 0.2011408507823944
+      },
+      "checkpoint_sha256": "6ebd219f0637c91937c75729ddaa0b149b9b5f0a799da043c216b88b2f4a6c30",
+      "checkpoint_replay_verified": true
+    }
+  },
+  "seconds": 70.54027857098845,
+  "peak_cuda_bytes": 11555590656
+}

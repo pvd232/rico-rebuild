@@ -1,0 +1,139 @@
+{
+  "run_id": 36969014390,
+  "source_revision": "ac90fffaf136e10eed808deec6dcec67162ca156",
+  "job": {
+    "id": 110718866132,
+    "run_id": 36969014390,
+    "workflow_name": "Frozen initial basis quick probe",
+    "head_branch": "perf/regulatory-gpu-resident-20260930",
+    "run_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/runs/36969014390",
+    "run_attempt": 1,
+    "node_id": "CR_kwDOUdDB5s8AAAAZx1vS1A",
+    "head_sha": "ac90fffaf136e10eed808deec6dcec67162ca156",
+    "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/jobs/110718866132",
+    "html_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36969014390/job/110718866132",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-10-02T05:27:29Z",
+    "started_at": "2026-10-02T05:27:31Z",
+    "completed_at": "2026-10-02T05:31:40Z",
+    "name": "probe",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1,
+        "started_at": "2026-10-02T05:27:32Z",
+        "completed_at": "2026-10-02T05:27:33Z"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2,
+        "started_at": "2026-10-02T05:27:33Z",
+        "completed_at": "2026-10-02T05:27:34Z"
+      },
+      {
+        "name": "Verify shutdown capability and VM identity",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3,
+        "started_at": "2026-10-02T05:27:34Z",
+        "completed_at": "2026-10-02T05:27:34Z"
+      },
+      {
+        "name": "Eight-pass frozen control",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4,
+        "started_at": "2026-10-02T05:27:34Z",
+        "completed_at": "2026-10-02T05:31:28Z"
+      },
+      {
+        "name": "Score sealed predictions",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5,
+        "started_at": "2026-10-02T05:31:28Z",
+        "completed_at": "2026-10-02T05:31:34Z"
+      },
+      {
+        "name": "Run actions/upload-artifact@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6,
+        "started_at": "2026-10-02T05:31:34Z",
+        "completed_at": "2026-10-02T05:31:35Z"
+      },
+      {
+        "name": "Run actions/upload-artifact@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7,
+        "started_at": "2026-10-02T05:31:35Z",
+        "completed_at": "2026-10-02T05:31:37Z"
+      },
+      {
+        "name": "Power off GPU VM after upload",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8,
+        "started_at": "2026-10-02T05:31:37Z",
+        "completed_at": "2026-10-02T05:31:37Z"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 16,
+        "started_at": "2026-10-02T05:31:37Z",
+        "completed_at": "2026-10-02T05:31:38Z"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 17,
+        "started_at": "2026-10-02T05:31:38Z",
+        "completed_at": "2026-10-02T05:31:38Z"
+      }
+    ],
+    "check_run_url": "https://api.github.com/repos/pvd232/rico-rebuild/check-runs/110718866132",
+    "labels": [
+      "self-hosted",
+      "linux",
+      "x64",
+      "rico-l4"
+    ],
+    "runner_id": 2,
+    "runner_name": "mantra-rico-l4",
+    "runner_group_id": 1,
+    "runner_group_name": "Default"
+  },
+  "additional_predictor_passes": 8,
+  "shutdown": {
+    "instance": "mantra-rico-l4",
+    "zone": "us-east1-d",
+    "project_number": "126764032188",
+    "command": "sudo -n shutdown -h +1",
+    "command_succeeded": true,
+    "accepted_at_utc": "2026-10-02T05:31:37Z",
+    "scheduled_poweroff_utc": "2026-10-02T05:32:37Z",
+    "artifacts_uploaded_before_command": true,
+    "cloud_power_state_independently_verified": false
+  },
+  "artifacts": [
+    {
+      "id": 11211060840,
+      "name": "frozen-initial-basis-predictions-36969014390",
+      "size_bytes": 19868160
+    },
+    {
+      "id": 11210279433,
+      "name": "frozen-initial-basis-metadata-36969014390",
+      "size_bytes": 14430
+    }
+  ]
+}

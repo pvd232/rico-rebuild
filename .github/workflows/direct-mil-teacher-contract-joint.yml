@@ -27,14 +27,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Run the three declared coupled contract tests
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration joint --out "$OUT" --inputs "$INPUTS"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration joint --out "$OUT" --inputs "$INPUTS"
       - name: Report HOLD for all three frozen arms
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
       - name: Fresh-process teacher and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration verify --out "$OUT"
       - name: Pin verified contract interactions
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_contract_restoration.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_contract_restoration.py "$OUT/code/"
           cp reports/direct_mil_gap/TEACHER_RESTORATION_PROTOCOL.md "$OUT/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

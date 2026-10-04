@@ -1,0 +1,237 @@
+{
+  "status": "complete",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "protocol": {
+    "full": false,
+    "epochs": 0,
+    "updates_per_arm": 3,
+    "all_backbone_parameters_trainable": true,
+    "teacher_alignment": 1.0,
+    "AG_projection_bound": 1.0,
+    "readout": "All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip",
+    "initialization": "FIT input RMS only, both feature blocks unit energy, initial mechanism pattern 50% of retrieved expression RMS; no response labels used",
+    "bounds": "Absolute spectral norm <=1.5 on both decoder maps; fixed FIT-derived scale; no constraint on distance from initialization",
+    "controls": "Same decoder, initialization, parent, Adam state, FIT/hiding streams and learning rates; zero mechanism versus real versus target-shuffled",
+    "learning_rate": "Backbone continues at .0003 for epochs1-8 then .0001; new parameters .001 then .0003; integration uses same initial rates",
+    "selection": "Fixed endpoint; integration gate uses FIT only; TUNE and HOLD reported, not used to choose/checkpoint/stop; HOLD development evidence"
+  },
+  "arms": {
+    "decoder_control": {
+      "initial": {
+        "fit_PD": 0.4226519830372268,
+        "tune_PD": 0.6619850943436939,
+        "hold_PD": 0.6186820761968754
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.0016165435857449968,
+            "gene_correlation": 0.10115624715884526,
+            "metric_regularization": 0.0006642516430777808,
+            "alignment": 0.23772545158863068,
+            "reconstruction": 0.09385030180878932
+          },
+          "max_gradient_norm": 0.37308555841445923,
+          "clipped_steps": 0,
+          "seconds": 8.416133748003631,
+          "scores": {
+            "fit_PD": 0.43083278024538957,
+            "tune_PD": 0.6382195942680828,
+            "hold_PD": 0.5965941976626169
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.0873033345325236,
+            "output_spectral": 1.0028643724433606,
+            "fixed_output_scale": 1.4107980728149414
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.43083278024538957,
+        "tune_PD": 0.6382195942680828,
+        "hold_PD": 0.5965941976626169
+      },
+      "parameter_update_norms": {
+        "core.": 0.3174426555633545,
+        "activity.": 0.0,
+        "shared_decoder.": 0.23266559839248657
+      },
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.0000000186157587,
+        "second_max": 1.0000000159935292,
+        "combined_max": 0.9999750444091727,
+        "first_min": 0.7719749934389707,
+        "second_min": 0.7032561070734459,
+        "combined_min": 0.5832941884486408
+      },
+      "checkpoint_sha256": "c4b70a1143a2e3b3d10ca67b05af16cd8d932da5e99fabfe1b1811d963a3ae67",
+      "replay_verified": true,
+      "seconds": 10.409640632002265
+    },
+    "real": {
+      "initial": {
+        "fit_PD": 0.38457467800707956,
+        "tune_PD": 0.6041140926172168,
+        "hold_PD": 0.5671207001917177
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "initial_mechanism_relative_RMS": 0.5000001192092896,
+      "actual_expression_loss_gradients": {
+        "1": {
+          "activity.process_source_logits": 0.00041471797158010304,
+          "activity.relation_logits": 0.0021687394473701715,
+          "activity.seed_logits": 0.0009483534377068281,
+          "activity.propagation_logit": 0.00045328689157031476,
+          "activity.output_logits": 0.0006902123568579555,
+          "shared_decoder.input.weight": 0.09646663814783096,
+          "shared_decoder.output.weight": 0.0561271496117115
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.0016164262002954881,
+            "gene_correlation": 0.10736513137817383,
+            "metric_regularization": 0.0006643526915771266,
+            "alignment": 0.23772033552328745,
+            "reconstruction": 0.0938504566383564
+          },
+          "max_gradient_norm": 0.39615434408187866,
+          "clipped_steps": 0,
+          "seconds": 8.58594295399962,
+          "scores": {
+            "fit_PD": 0.4159325002939297,
+            "tune_PD": 0.63284920409282,
+            "hold_PD": 0.592001815800674
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.1035898301678142,
+            "output_spectral": 0.9974342657890529,
+            "fixed_output_scale": 1.4107980728149414
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.415932500730394,
+        "tune_PD": 0.6328492043530042,
+        "hold_PD": 0.5920018158126273
+      },
+      "parameter_update_norms": {
+        "core.": 0.31872087717056274,
+        "activity.": 0.2539157271385193,
+        "shared_decoder.": 0.25370848178863525
+      },
+      "mechanism_disabled": {
+        "fit_PD": 0.4302734701494058,
+        "tune_PD": 0.6518447455000647,
+        "hold_PD": 0.6086780999869816
+      },
+      "mechanism_prediction_RMS": {
+        "fit": 0.018285686150193214,
+        "tune": 0.024722930043935776,
+        "hold": 0.023689288645982742
+      },
+      "final_mechanism_relative_RMS": 0.2696160920472114,
+      "FIT_loss_improved": true,
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.0000000117722379,
+        "second_max": 1.000000018899523,
+        "combined_max": 0.9999750648245541,
+        "first_min": 0.7719752939552242,
+        "second_min": 0.7032635446487358,
+        "combined_min": 0.5833035352872907
+      },
+      "checkpoint_sha256": "5a56154c215f2f2a5da435103d625386743ea66f9f45bb8b6a423abcaaa7981f",
+      "replay_verified": true,
+      "seconds": 12.102814732003026
+    },
+    "target_shuffled": {
+      "initial": {
+        "fit_PD": 0.3838519010318604,
+        "tune_PD": 0.6026646124783057,
+        "hold_PD": 0.5669900940303501
+      },
+      "initial_parameter_sha256": "b71dee47a6cf0e8fb12b78537c0c2c9501e39dd1e222e6a48a7ef22b47d764e9",
+      "actual_expression_loss_gradients": {
+        "1": {
+          "activity.process_source_logits": 0.0004269230703357607,
+          "activity.relation_logits": 0.0021302811801433563,
+          "activity.seed_logits": 0.0010166914435103536,
+          "activity.propagation_logit": 0.00047765011549927294,
+          "activity.output_logits": 0.0006836726097390056,
+          "shared_decoder.input.weight": 0.09698333591222763,
+          "shared_decoder.output.weight": 0.057143110781908035
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "updates": 3,
+          "examples": 96,
+          "losses": {
+            "coefficient": 0.001616416925874849,
+            "gene_correlation": 0.10742972294489543,
+            "metric_regularization": 0.0006643578526563942,
+            "alignment": 0.23772009213765463,
+            "reconstruction": 0.0938504569970582
+          },
+          "max_gradient_norm": 0.40027791261672974,
+          "clipped_steps": 0,
+          "seconds": 8.574643180007115,
+          "scores": {
+            "fit_PD": 0.4158592887740275,
+            "tune_PD": 0.6318621207662394,
+            "hold_PD": 0.5918474914495072
+          },
+          "decoder_geometry": {
+            "input_spectral": 1.1014894197203275,
+            "output_spectral": 0.9976423282889826,
+            "fixed_output_scale": 1.4107980728149414
+          }
+        }
+      ],
+      "after": {
+        "fit_PD": 0.4158592887626752,
+        "tune_PD": 0.6318621208253444,
+        "hold_PD": 0.5918474914391448
+      },
+      "parameter_update_norms": {
+        "core.": 0.3187316954135895,
+        "activity.": 0.25701525807380676,
+        "shared_decoder.": 0.2523110508918762
+      },
+      "training_stream_sha256": "545ee0da642a5c97aa70f05ce6562d03d5c0211f8aa4e71300b9792221dab772",
+      "AG_map_geometry": {
+        "first_max": 1.0000000173839843,
+        "second_max": 1.0000000150317434,
+        "combined_max": 0.9999750766294491,
+        "first_min": 0.7719754111760658,
+        "second_min": 0.7032645848388869,
+        "combined_min": 0.583304939389566
+      },
+      "checkpoint_sha256": "91d6d3dd4c8f0a6dbfb0327c9af2cca713198444bc656de6aa424b8d1305210e",
+      "replay_verified": true,
+      "seconds": 11.763872541996534
+    }
+  },
+  "calibration": {
+    "factor_block_RMS": 1.0,
+    "activity_block_RMS": 1.0,
+    "initial_mechanism_relative_RMS": 0.5,
+    "calibration_queries": 128,
+    "response_target_used": false
+  },
+  "seconds": 62.74573551899812,
+  "peak_cuda_bytes": 11405248512,
+  "ready_for_full_run": true
+}

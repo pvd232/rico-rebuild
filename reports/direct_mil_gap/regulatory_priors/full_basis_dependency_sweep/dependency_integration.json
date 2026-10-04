@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "K": 32,
+      "graph_parity_max": 0.0,
+      "query_response_exclusion": true,
+      "teacher_loss": {
+        "direct_coefficient": 0.8314415023597073,
+        "direct_gene": 0.0028083990107898023,
+        "retrieval_coefficient": 0.523837879378867,
+        "retrieval_correlation": 0.11761307541808169,
+        "anchor": 0.6830337623498473,
+        "direct_gene_correlation": 0.12457629115579412
+      },
+      "family_sha256": "fb7776be43f506d7e5d73c68760bdce6bf1d11c2ae0446d24bdf1ccba7faf266",
+      "control_family_sha256": "af8294624a19a86b49a70aaa16db129cb2f1d447ca896ff75b366933cce1dac6",
+      "basis_sha256": "21ea929eb6d0a35692d7da990b467bbad187625f57a7af2da94b171efd6be57c",
+      "keys_shape": [
+        1703,
+        128
+      ],
+      "control_selected_epoch": 88
+    },
+    {
+      "K": 256,
+      "graph_parity_max": 0.0,
+      "query_response_exclusion": true,
+      "teacher_loss": {
+        "direct_coefficient": 1.0055810222188934,
+        "direct_gene": 0.0030016522245898325,
+        "retrieval_coefficient": 0.9096542146719699,
+        "retrieval_correlation": 0.11606537163502598,
+        "anchor": 0.8071941288162944,
+        "direct_gene_correlation": 0.1334437378848992
+      },
+      "family_sha256": "7e97b8672d2cfa27d19ab80613a75cc1a46daee38f5c9ff7e120c90b6fc5cfe9",
+      "control_family_sha256": "8265abc16ef5a100b5debbd70600358c87d268f1eeb1972d33e0e838288b99ea",
+      "basis_sha256": "098f58aa2a4e9c0ee2096ccd177ed02a880d70e9ff8ab2c0bcc041d127be9e9f",
+      "keys_shape": [
+        1703,
+        128
+      ],
+      "control_selected_epoch": 84
+    }
+  ],
+  "elapsed_seconds": 45.57339357500314,
+  "source_recipe": {
+    "main_sources": [
+      "gene_family",
+      "corum",
+      "go257"
+    ],
+    "main_raw_sha256": "5185032d0f95b1b1a32a5136cd522a7154dd052819266fa6a962e90ada2cb3c8",
+    "main_operator_sha256": "fee7a2e7cd89fe8d56941af226014f7fde18741c195b33a625761283320f1c2c",
+    "control_sources": [
+      "gene_family",
+      "ppi_spectral",
+      "grn_ppr_src",
+      "corum"
+    ],
+    "control_raw_sha256": "7747c11eedec647ec23d8f47f4f1eb3a75645d7ad853bee8d0ec7f423074ba66",
+    "control_operator_sha256": "d12083c0b12eaadd94c567b64b1ccc77ae90ca721e441cf865a87075393893ed",
+    "control_source_paths": {
+      "gene_family": "/home/machina/rico/inputs/regenerated/priors/gene_family.npz",
+      "ppi_spectral": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_1500_clean_recovery/sources/ppi_spectral.npz",
+      "grn_ppr_src": "/home/machina/rico-controlstate-stopping-experiment/grn_recovery_comparison/36109862564/features/ppi_joung_src.npz",
+      "corum": "/home/machina/rico/inputs/regenerated/priors/corum.npz"
+    },
+    "response_arrays_reused_from_source_files": false
+  }
+}

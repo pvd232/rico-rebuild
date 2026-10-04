@@ -1,0 +1,37 @@
+name: FIT topology geometry comparison
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-topology-geometry.yml, tools/compare_readout_topology_geometry.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: startsWith(github.event.head_commit.message, 'Audit readout topology geometry')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_readout_topology_geometry/${{ github.run_id }}-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Compare FIT identity geometry without outcome labels
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/compare_readout_topology_geometry.py --source /home/machina/rico-controlstate-stopping-experiment/direct_mil_readout_topology/36813840265-1 --out "$OUT" 2>&1 | tee "$OUT/geometry.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readout-topology-geometry-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

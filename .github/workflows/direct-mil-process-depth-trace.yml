@@ -1,0 +1,46 @@
+name: Process propagation depth and pooling diagnosis
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-process-depth-trace.yml, tools/trace_process_depth.py, tools/evaluate_process_depth_checkpoints.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_process_depth_trace/${{ github.run_id }}-1
+jobs:
+  diagnose:
+    if: github.event.head_commit.message == 'Trace process propagation depth and pooling'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify observer parity and activity/readout tests
+        run: /home/machina/rico/.venv/bin/python -m pytest -q tests/test_mechanism_activity.py tests/test_shared_process_programs.py tests/test_shared_mechanism_decoder.py
+      - name: Trace activity geometry and equally fit readouts
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/trace_process_depth.py --out "$OUT" 2>&1 | tee "$OUT/trace.log"
+      - name: Evaluate saved full predictors across depths
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s /home/machina/rico/.venv/bin/python -u tools/evaluate_process_depth_checkpoints.py --out "$OUT" 2>&1 | tee "$OUT/checkpoint.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: process-depth-trace-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

@@ -1,0 +1,362 @@
+{
+  "schema": "rico.final-study-execution.v1",
+  "status": "rank64_basis_comparisons_complete_learned_sweep_gate_failed",
+  "authorization": "User instructed run it after approving final ablations, raw-input rebuild and publication. No further routine permission required.",
+  "branch": "perf/regulatory-gpu-resident-20260930",
+  "repository": "pvd232/rico-rebuild",
+  "implementation_revision": "64095154bc3cc6d9f078fda1a3cf5a43178b3f28",
+  "implementation_code_hash": "0cf66c99e5da66d881ca81b6fd1da5e70afef05254458b1ebb0c9ed4dacc5646",
+  "workflow_run": 36837811462,
+  "preflight_job": 110263526912,
+  "output": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_final_ablations/20261001-v1",
+  "runner_python": "/home/machina/rico/.venv/bin/python",
+  "concurrency": "direct-mil-crossfit-rico-l4",
+  "protocol": "reports/direct_mil_gap/regulatory_priors/final_ablation_plan_v1/PROTOCOL.md",
+  "plan": "configs/final_rico_ablation_plan_20261001.json",
+  "input_audit": {
+    "run": 36828385155,
+    "artifact": 11145749292,
+    "grouping_child_columns": 1991,
+    "AG_output_axis_overlap": 785,
+    "note": "All13 pass8 checkpoints now have TUNE and user-authorized HOLD evaluation. All TUNE prediction replays exact; checkpoint/model hashes unchanged. Training remains paused and no final architecture selected."
+  },
+  "execution": {
+    "fresh_common_initialization": "s<seed>/common.pt",
+    "input_assets": "s<seed>/assets.pt",
+    "initial_models": "s<seed>/A*/initial.pt",
+    "resumable_checkpoints": "s<seed>/A*/latest.pt",
+    "results": "s<seed>/A*/training.json",
+    "per_identity_arrays": "s<seed>/A*/epoch{0,1,4,8,16}.npz",
+    "train_command": "python -u tools/run_final_ablations.py train --out <output> --seed <seed> --arm <arm> --through <pass>",
+    "numerical_stage_cap_seconds": 90,
+    "recovery": "Use the resident driver with one shared environment, unchanged scientific code and existing checkpoints. Each arm-stage has an external 90-second watchdog; a user deadline stops the worker and prevents late starts. Never return to process-per-arm-stage loading.",
+    "code_compatibility": "Original run_final_ablations.py, input helper, variant module and plan remain byte-identical. The new orchestration wrapper checks the original code hash and performs prediction replay against each saved checkpoint before further updates.",
+    "HOLD": "User explicitly authorized and completed HOLD evaluation of all13 sealed pass8 checkpoints. Original training guard is unchanged. HOLD is a previously used development benchmark; do not claim that outcomes remain unopened.",
+    "FIT_evaluation": "Complete FIT scores at saved passes; fixed 128-query FIT monitor at other passes; all 82 TUNE queries at every pass.",
+    "resident_driver": "tools/run_final_ablations_resident.py",
+    "user_deadline_utc": "2026-10-01T08:54:21Z",
+    "current_target_pass": 8,
+    "orchestration_amendment": "User requested correction of repeated setup and then a 20-minute cap at 08:34:21Z. Original run was cancelled with checkpoints retained. This sprint targets matched pass8; the scientific pass16 endpoint remains pending, and pass8 does not select a winner.",
+    "preserved_passes": 80,
+    "new_passes": 24,
+    "all_arms_pass": 8,
+    "environment_loads": 1,
+    "training_stopped": true,
+    "scientific_endpoint_pass": 16,
+    "winner_selected": false
+  },
+  "next": "Both authorized basis comparisons are complete. Report results. The learned K64 TUNE gate failed; do not launch K32/K128 or additional learned-basis seeds. Broader sixteen-pass study and raw-input rebuild remain paused outside this bounded comparison.",
+  "raw_rebuild_findings": {
+    "raw_atlases": {
+      "root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_crossfit/work_v1/raw",
+      "historical_sha256": "51d6c7ecb349d34ec4c0e1bfb44a6d832e4113b26f46a319fc7993c028a5f060",
+      "current_sha256": "9438ee7004c2f68b2bdeb98a6216b5218a89417d4d95cddce431aaca2f74b45b",
+      "note": "Source atlas expression is log1p CP10K; inspect raw layers before making raw-count normalization claims."
+    },
+    "control_bank": {
+      "recipe_source": "reports/direct_mil_gap/aligned_population/aligned-population-36296604190-1/sources/control_program_bank.json",
+      "nominal_rank": 30,
+      "historical_retained_rank": 20,
+      "restarts": 12,
+      "max_iterations": 500,
+      "program_regularization": 10,
+      "usage_regularization": 0,
+      "l1_ratio": 1,
+      "minimum_run_coverage": 0.7,
+      "consensus_initializations": 10,
+      "historical_seed": 9,
+      "warning": "A new seed can alter retained rank. Use actual realized dimension in NNLS, whitening and transport; do not hardcode 20. Rebuild from control expression and pinned panel."
+    },
+    "control_state": {
+      "NNLS_iterations": 1500,
+      "tolerance": 1e-05,
+      "historical_solver_seconds": 179.67,
+      "staging": "Projection needs batches/checkpoints to respect 90-second stages."
+    },
+    "expanded_control": {
+      "runner_directory": "response_objective/36277943726/data",
+      "source_revision": "a5f22441e51e0a47afa52c663fb270a1531ffe9f",
+      "source_entrypoints": [
+        "src/rico/research/response_objective/paper_split_inputs.py",
+        "src/rico/research/response_objective/paper_split_replay.py"
+      ],
+      "note": "Research modules were removed from current branch. Fetch pinned revision to inspect original input/control-feature recipe. Do not reuse fitted control state/predictor."
+    },
+    "current_inputs": "direct_mil_external_splits/36560927982-1/expanded",
+    "control_shift": "FIT ridge penalty100, not obsolete penalty10000 in early external-splits prose. Current policy response gain2 and temperature multiplier .975.",
+    "main_family": "FIT supervised gene_family + CORUM + GO257 -> Family64; separate Interaction112 component. Rebuild FIT PCA/normalization from pinned raw primitive evidence, not old fitted projections. Control predictor uses its distinct older four-source Family64 branch and also needs rebuild.",
+    "teacher": {
+      "module": "src/rico/experiments/direct_mil_cell_augmentation.py",
+      "training": "25 epochs, farthest192 from own perturbation mean in all-FIT-SD scaled response64; all-FIT-cell normalization and reliability",
+      "conditioning": "full240 = biological176 + predicted control64",
+      "keys": "All-cell teacher aggregation at inference",
+      "current_directory": "direct_mil_cell_augmentation/36628150383-1/teacher_cell_farthest192",
+      "warning": "Do not replace with the unsuccessful all-cell training variant or warm-load an old teacher."
+    },
+    "final_pipeline_code_status": "Not yet implemented or launched. Ablation inputs are pinned learned assets, explicitly not a raw-input rebuild."
+  },
+  "preflight_artifact": {
+    "id": 11146784899,
+    "sha256": "155afaf46412c19c82cd122e848a58bda1f6e650f214b56963f77d4baa2878ca"
+  },
+  "primary_job": 110289381046,
+  "preflight_passed_arms": [
+    "A0",
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "A10",
+    "A11",
+    "A12"
+  ],
+  "initial_influence_target": 0.05,
+  "followthrough": {
+    "automation_id": "6abe0e4bfbc08191aaf403663a9f8f13",
+    "title": "Complete final RICO study",
+    "purpose": "Resume bounded confirmation and final raw rebuild after long-running primary training; recover actual failures without duplicate work",
+    "recurrence": "hourly condition watch",
+    "initial_local_start": "2026-10-01T04:39:47 America/New_York",
+    "paused_for": "Foreground rank64 basis comparisons complete. Learned K64 failed its TUNE gate. No automatic rank sweep, further epochs or raw-input rebuild."
+  },
+  "prior_workflow_run": 36829790320,
+  "resident_implementation_revision": "095a4823c88312c6158bbb3cff35423e26789a76",
+  "workflow_conclusion": "success",
+  "completed_at": "2026-10-01T08:51:34Z",
+  "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/sprint_summary.json",
+  "result_report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/PASS8_RESULTS.md",
+  "resident_artifact": {
+    "id": 11150313583,
+    "name": "final-rico-resident-36837811462",
+    "size_in_bytes": 82071088,
+    "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11150313583",
+    "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11150313583/zip",
+    "expired": false,
+    "created_at": "2026-10-01T08:51:33Z",
+    "expires_at": "2026-10-31T08:51:29Z",
+    "updated_at": "2026-10-01T08:51:33Z",
+    "digest": "sha256:a5f860f430a07fce166b3f9e7e96879abd1fc85189a071cb23dc2d61d95039d8",
+    "workflow_run": {
+      "id": 36837811462,
+      "repository_id": 1372635622,
+      "head_repository_id": 1372635622,
+      "head_branch": "perf/regulatory-gpu-resident-20260930",
+      "head_sha": "095a4823c88312c6158bbb3cff35423e26789a76"
+    }
+  },
+  "hold_diagnostic": {
+    "run_id": 36840163120,
+    "job_id": 110297124062,
+    "source_revision": "6cfba778aa78c56c24e00ea8c217a8205d0c0111",
+    "status": "complete",
+    "authorized_at_utc": "2026-10-01T08:57:48Z",
+    "checkpoint_pass": 8,
+    "arms": 13,
+    "additional_training_updates": 0,
+    "HOLD_outcome_access": true,
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/HOLD_PASS8_RESULTS.md",
+    "numeric_receipt": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/hold_pass8_results.json",
+    "artifact": {
+      "id": 11151446349,
+      "name": "final-rico-hold-pass8-36840163120",
+      "size_in_bytes": 66218629,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151446349",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151446349/zip",
+      "expired": false,
+      "created_at": "2026-10-01T09:04:04Z",
+      "expires_at": "2026-10-31T09:04:00Z",
+      "updated_at": "2026-10-01T09:04:04Z",
+      "digest": "sha256:04f8eed43f199af4849cc060ef5a3d5a71838b5a5661b8fb4c6cfa9c9363c8fd",
+      "workflow_run": {
+        "id": 36840163120,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "6cfba778aa78c56c24e00ea8c217a8205d0c0111"
+      }
+    }
+  },
+  "updated_at_utc": "2026-10-01T18:23:25.728312+00:00",
+  "current_task": {
+    "status": "complete",
+    "scope": "Three-seed fixed210-span rank64 comparison and one-seed frozen-versus-learned shared K64 screen",
+    "authorization": "User: ya let\u2019s do both. Also, I thought we already learn k=64? Clarify",
+    "passes": 8,
+    "fixed_span_seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "shared_K64_seeds": [
+      123460
+    ],
+    "new_training_updates": 560,
+    "discarded_integration_updates": 5,
+    "worker_seconds": 1045.9890047769877,
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/BASIS_TESTS_RESULTS.md",
+    "rank_sweep_gate_passed": false,
+    "rank_sweep_launched": false,
+    "raw_rebuild_launched": false,
+    "workflow_runs": [
+      36903780771,
+      36905249501
+    ],
+    "outside_scope": "Unrelated models, sixteen-pass extension, raw-input rebuild."
+  },
+  "automation_enabled": false,
+  "rank64_multiseed": {
+    "status": "complete",
+    "scope": "A3 rank64 only",
+    "seeds": [
+      123460,
+      123461,
+      123462
+    ],
+    "new_seeds": [
+      123461,
+      123462
+    ],
+    "passes": 8,
+    "config": "configs/final_rico_pass8_multiseed_20261001.json",
+    "expected_L4_minutes": [
+      8,
+      10
+    ],
+    "user_scope_correction": "no just for the winning Rank 64",
+    "outside_scope": "All other configurations, sixteen-pass extension and raw-input rebuild.",
+    "report_after": "Both new fixed-seed fits and sealed HOLD scoring complete.",
+    "source_revision": "1fe140781b49cce2724c4013608fd0a2125bccab",
+    "workflow_run": 36842660020,
+    "workflow_conclusion": "success",
+    "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/rank64_multiseed_results.json",
+    "report": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/RANK64_MULTISEED_RESULTS.md",
+    "statistics": {
+      "tune_PD": {
+        "mean": 0.6625762483076155,
+        "sample_SD": 0.0014032624186955819,
+        "minimum": 0.6615068644697045,
+        "maximum": 0.6641651978189717
+      },
+      "hold_PD": {
+        "mean": 0.6208069152053778,
+        "sample_SD": 0.0006711374599673362,
+        "minimum": 0.6200617147000088,
+        "maximum": 0.6213637236155085
+      }
+    },
+    "workflow_wall_seconds": 511,
+    "additional_training_updates": 224,
+    "artifact": {
+      "id": 11151997011,
+      "node_id": "MDg6QXJ0aWZhY3QxMTE1MTk5NzAxMQ==",
+      "name": "rank64-multiseed-36842660020",
+      "size_in_bytes": 22925333,
+      "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011",
+      "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11151997011/zip",
+      "expired": false,
+      "digest": "sha256:02ee05e5582b97655eb85e7c6e2dbedb5141c8d9e4298118b59707fb4e7dfd42",
+      "created_at": "2026-10-01T09:34:12Z",
+      "updated_at": "2026-10-01T09:34:12Z",
+      "expires_at": "2026-10-31T09:34:10Z",
+      "workflow_run": {
+        "id": 36842660020,
+        "repository_id": 1372635622,
+        "head_repository_id": 1372635622,
+        "head_branch": "perf/regulatory-gpu-resident-20260930",
+        "head_sha": "1fe140781b49cce2724c4013608fd0a2125bccab"
+      }
+    }
+  },
+  "prior_next": [
+    "Respect user 20-minute cap: do not launch further numerical work automatically after 08:54:21Z. Publish sprint status and preliminary matched-pass results; pass16 selection and full study remain pending.",
+    "Complete and verify every runnable primary arm at pass 16; no early outcome stop.",
+    "Run tools/select_final_ablation.py primary on complete outputs. Confirm only A0/A1/A2 plus sole qualifying challenger and matched null in seed 123461. Conditional A13 must run in both seeds; if A11 selected also A10/A12 in confirmation.",
+    "Extend runner only as needed to materialize conditional A13. For A8/A9 null inherit initialized parent map from A2; A9 child coefficients must start at zero, not a new child ridge fit. Preserve all completed primary states and record code compatibility.",
+    "Apply confirmation rule, freeze one tested architecture; no stacking or runner-up search.",
+    "Inspect actual rebuild receipts using tools/inspect_final_rebuild_lineage.py. Implement staged raw rebuild, final three pipeline seeds and predetermined controls, then publish all findings and artifacts."
+  ],
+  "basis_comparisons": {
+    "fixed_response_span": {
+      "source_revision": "98ebb3126cf9709a38012af0e10f31f2ab0854d4",
+      "workflow_run": 36903780771,
+      "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/rank64_fixed_span_results.json",
+      "artifact": {
+        "id": 11182689570,
+        "node_id": "MDg6QXJ0aWZhY3QxMTE4MjY4OTU3MA==",
+        "name": "rank64-fixed-span-36903780771",
+        "size_in_bytes": 34241425,
+        "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11182689570",
+        "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11182689570/zip",
+        "expired": false,
+        "digest": "sha256:f1cf69d2b3a01412dfa0010a80ba5628ba3766333642e2f3760b16f332c3af72",
+        "created_at": "2026-10-01T18:12:34Z",
+        "updated_at": "2026-10-01T18:12:34Z",
+        "expires_at": "2026-10-31T18:12:31Z",
+        "workflow_run": {
+          "id": 36903780771,
+          "repository_id": 1372635622,
+          "head_repository_id": 1372635622,
+          "head_branch": "perf/regulatory-gpu-resident-20260930",
+          "head_sha": "98ebb3126cf9709a38012af0e10f31f2ab0854d4"
+        }
+      },
+      "statistics": {
+        "hold_PD": {
+          "mean": 0.6206907938903004,
+          "sample_SD": 0.0008153516597856506
+        },
+        "tune_PD_verified": {
+          "mean": 0.6623563604234474,
+          "sample_SD": 0.001422442275932906
+        },
+        "hold_delta": {
+          "mean": -0.00011612131507759956,
+          "sample_SD": 0.00014842662895119262
+        },
+        "tune_delta": {
+          "mean": -0.0002198878841682477,
+          "sample_SD": 0.00017360127519135628
+        }
+      }
+    },
+    "shared_K64": {
+      "source_revision": "804c58bf56c063852b27c1c6aa269e58304f4d29",
+      "workflow_run": 36905249501,
+      "result": "reports/direct_mil_gap/regulatory_priors/final_ablation_run_v1/learned_shared_k64_results.json",
+      "artifact": {
+        "id": 11182744762,
+        "node_id": "MDg6QXJ0aWZhY3QxMTE4Mjc0NDc2Mg==",
+        "name": "learned-shared-basis-36905249501",
+        "size_in_bytes": 22755472,
+        "url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11182744762",
+        "archive_download_url": "https://api.github.com/repos/pvd232/rico-rebuild/actions/artifacts/11182744762/zip",
+        "expired": false,
+        "digest": "sha256:5728d6388b6a0b9b1e62b4f7802d68f012dd07f1914be154e13d8e13afc6ebbe",
+        "created_at": "2026-10-01T18:21:16Z",
+        "updated_at": "2026-10-01T18:21:16Z",
+        "expires_at": "2026-10-31T18:21:15Z",
+        "workflow_run": {
+          "id": 36905249501,
+          "repository_id": 1372635622,
+          "head_repository_id": 1372635622,
+          "head_branch": "perf/regulatory-gpu-resident-20260930",
+          "head_sha": "804c58bf56c063852b27c1c6aa269e58304f4d29"
+        }
+      },
+      "TUNE_gate": {
+        "fixed_TUNE": 0.657364184980282,
+        "learned_TUNE": 0.6326996382577017,
+        "learned_minus_fixed": -0.02466454672258034,
+        "reference_A3_TUNE": 0.6615068644697046,
+        "passed": false,
+        "HOLD_outcome_access": false
+      },
+      "learned_minus_fixed_hold": -0.020709092344269313
+    }
+  }
+}

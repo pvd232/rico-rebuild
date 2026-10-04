@@ -25,15 +25,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin component restoration diagnostics
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_mechanisms prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_mechanisms prepare --out "$OUT"
       - name: Fit four component restoration diagnostics
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_mechanisms train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_mechanisms train --out "$OUT" | tee "$OUT/training.log"
       - name: Report every frozen HOLD arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_mechanisms evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_mechanisms evaluate --out "$OUT"
       - name: Replay all component diagnostics
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_identity_mechanisms verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_mechanisms verify --out "$OUT"
       - name: Publish verified results and implementation
         run: |
           cp src/rico/experiments/direct_mil_identity_{mechanisms,regularized,model,train,assets}.py "$OUT/code/"

@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-gap-20260926]
     paths:
       - .github/workflows/direct-mil-aligned-population.yml
-      - src/rico/experiments/direct_mil_aligned_population.py
+      - src/rico/experiments/archive/direct_mil_aligned_population.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,17 +27,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Resume verified response features and train the teacher
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population resume --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_population resume --out "$OUT"
       - name: Retrain students and freeze three-seed TUNE selection
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population students --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_population students --out "$OUT"
       - name: Report HOLD for every completed arm and checkpoint
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_population evaluate --out "$OUT"
       - name: Replay saved teacher and every student in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_aligned_population verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_aligned_population verify --out "$OUT"
       - name: Publish verified artifacts to ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_aligned_population.py src/rico/experiments/direct_mil_response_population.py src/rico/experiments/direct_mil_gap_learning.py src/rico/experiments/direct_mil_gap_frozen.py reports/direct_mil_gap/ALIGNED_POPULATION_PROTOCOL.md configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_response_population.py src/rico/experiments/archive/direct_mil_gap_learning.py src/rico/experiments/archive/direct_mil_gap_frozen.py reports/direct_mil_gap/ALIGNED_POPULATION_PROTOCOL.md configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

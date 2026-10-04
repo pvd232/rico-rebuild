@@ -1,0 +1,38 @@
+name: Capped resident GPU profile
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-gpu-profile.yml, tools/profile_unified_gpu.py]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_gpu_profile/${{ github.run_id }}-1
+jobs:
+  profile:
+    if: github.event.head_commit.message == 'Profile unified training GPU bottlenecks with a capped L4 check'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Profile five steps on the actual resident training path
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          timeout 120s /home/machina/rico/.venv/bin/python -u tools/profile_unified_gpu.py --out "$OUT" 2>&1 | tee "$OUT/profile.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resident-gpu-profile-${{ github.run_id }}
+          path: ${{ env.OUT }}
+          retention-days: 30

@@ -25,26 +25,26 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay frozen root and rebuild one-PPI identities
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_release prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_release prepare --out "$OUT"
       - name: Frozen checkpoint readouts with standalone inference
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_release run --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_release run --out "$OUT" | tee "$OUT/training.log"
       - name: Paired development selection and separate ensemble accounting
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_release evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_release evaluate --out "$OUT"
       - name: Exact replay of every configuration and shared teacher inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_single_ppi_release verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_single_ppi_release verify --out "$OUT"
       - name: Publish verified artifacts and exact implementation
         run: |
-          cp src/rico/experiments/direct_mil_single_ppi_release.py "$OUT/code/"
-          cp src/rico/domain/single_ppi_direct_mil.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_confirm.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_teacher_head.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_sequence.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_heads.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup_residual.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_shared_family_tune.py "$OUT/code/"
-          cp src/rico/experiments/direct_mil_ppi_dedup.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_single_ppi_release.py "$OUT/code/"
+          cp src/rico/domain/archive/single_ppi_direct_mil.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_confirm.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_teacher_head.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_sequence.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_heads.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup_residual.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_shared_family_tune.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_ppi_dedup.py "$OUT/code/"
           cp .github/workflows/direct-mil-single-ppi-release.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

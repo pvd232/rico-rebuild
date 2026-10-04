@@ -1,0 +1,640 @@
+schema_version: 2
+kind: train
+spec:
+  kind: train
+  schema_version: 2
+  env: null
+  metric_ids:
+  - shared_program_objective
+  outputs:
+    model:
+      kind: file
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/model/training/model.pt
+      relative_path: training/model.pt
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: validation
+    resume_state:
+      kind: file
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/resume_state/training/resume.pt
+      relative_path: training/resume.pt
+      loader:
+        path: src/rico/artifact_loaders/resume_state.py
+        symbol: load
+        sha256: f9e3eff600c846bf9be7821ab568ec715a08e259bae8ee2650e9e52e7445ba30
+        bytes: 393
+      data_role: validation
+    training_snapshot:
+      kind: file
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/training_snapshot/training/snapshot.pt
+      relative_path: training/snapshot.pt
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: validation
+    training_record:
+      kind: file
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/training_record/training/training.json
+      relative_path: training/training.json
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: validation
+    selection_predictions:
+      kind: file
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz
+      relative_path: training/tune_predictions.npz
+      loader:
+        path: src/rico/artifact_loaders/path_file.py
+        symbol: load
+        sha256: 0a26472bf8461be95e3a82468d9e3babd08db6b27f7916904219e7236d150a8b
+        bytes: 317
+      data_role: validation
+  implementation:
+    path: src/rico/stages/shared_program.py
+    symbol: train_shared_program
+    sha256: ba4002cf776c50d3e4de4e977868c6de032ad9bbc2603b41eab2762fb96c1b4f
+    bytes: 6897
+    dependencies:
+    - path: src/rico/domain/ag_context_route.py
+      sha256: 1e6c8c1fd9486cbda473c604e1462cb4a97bf9e53762105b2e43ef27e4dd6dad
+      bytes: 2293
+    - path: src/rico/domain/balanced_identity_metric.py
+      sha256: 515773a1d5c4e57c8eeaf3b9c459487da107e85effc68a3fc53a32b25b0913c9
+      bytes: 1642
+    - path: src/rico/domain/direct_mil.py
+      sha256: 4a8c139d668934e7f900dbfd4c6d4c2b57c1cbb39da115daa3c1b0020fe97799
+      bytes: 27334
+    - path: src/rico/domain/final_ablation_programs.py
+      sha256: 723be11a86dc451aed550a3d8b6a63e83c86de9db78544d8b38640eb3c405b0c
+      bytes: 6496
+    - path: src/rico/domain/mechanism_activity.py
+      sha256: ad5aa74c686877e5ea30fb0b09639d7a7bf81f01bb0fa285baeeecc833931749
+      bytes: 13221
+    - path: src/rico/domain/regulatory_gain_control.py
+      sha256: e2bb732c6ad0724dbd5f367e0938b80f4060a092670f0fb087d747db7409121c
+      bytes: 2916
+    - path: src/rico/domain/resident_regulatory_graph.py
+      sha256: d04e051c68d74b7bf16c882113acd23c41c002b41517d52b81e7140376491860
+      bytes: 15387
+    - path: src/rico/domain/shared_mechanism_decoder.py
+      sha256: 5a22807a26ea6070c7d4786755c0f0d949d08d7d81ceeb8d46c17e325ae5ace5
+      bytes: 12690
+    - path: src/rico/domain/shared_process_programs.py
+      sha256: 4771c96744eae98293d1a5a9c7adcf0fb7b25d354572bb31f4c3581185f61e6d
+      bytes: 7496
+    - path: src/rico/domain/shared_program/inputs.py
+      sha256: 1e8c7dac2d742260d06833e6c540f22da2b3896c55e414d36b6b1de9350631b7
+      bytes: 7505
+    - path: src/rico/domain/shared_program/model.py
+      sha256: a849c8135c3f24408edd63b8dc485302172cf436bef83de55a9af0893ee51093
+      bytes: 9516
+    - path: src/rico/domain/shared_program/serialization.py
+      sha256: 98ec94165c23c9e779db02e3d59d9602490325fa588eb21a89ee95557e3e17b6
+      bytes: 2609
+    - path: src/rico/domain/shared_program/teacher.py
+      sha256: 3aad8708ce838712a9dfc4ea04200f592ba823aea8656d0522c75591618af15a
+      bytes: 8040
+    - path: src/rico/domain/shared_program/training.py
+      sha256: 7ed114947c11640271d3a6f0f7d1a39d16ee8542389b148bee666891ddd39200
+      bytes: 9766
+    - path: src/rico/domain/shared_response_basis.py
+      sha256: 9d2fa33ad0e2c228725b9aab25412d7e530a29b61fe85c2510cccca17f26e9ad
+      bytes: 3414
+  config_type:
+    owner: workspace
+    path: src/rico/stages/shared_program.py
+    symbol: SharedProgramTrainConfig
+    sha256: ba4002cf776c50d3e4de4e977868c6de032ad9bbc2603b41eab2762fb96c1b4f
+    bytes: 6897
+    definition_sha256: 2ebb6c9c7eb619c3e4933bad0d4890cfec36de5f9e395253214a7901a7159ed8
+    schema_sha256: 142aeb8606495755290fc598aa343b3c1165050e9c351849efcda556ceefced5
+  reuse: never
+  file_access: declared
+  inputs:
+    response_data:
+      kind: external
+      source:
+        kind: local
+        path: inputs/shared_program_external_v3/response_data.pt
+      data_role: training
+    dependency:
+      kind: external
+      source:
+        kind: local
+        path: inputs/shared_program_external_v3/dependency.pt
+      data_role: training
+    cell_pool:
+      kind: external
+      source:
+        kind: local
+        path: inputs/shared_program_external_v3/cell_pool.pt
+      data_role: training
+    manifest:
+      kind: external
+      source:
+        kind: local
+        path: inputs/shared_program_external_v3/manifest.json
+      data_role: training
+    tune_truth:
+      kind: external
+      source:
+        kind: local
+        path: inputs/shared_program_external_v3/tune_truth.npz
+      data_role: validation
+  input_roots: any
+  objective:
+    metric_id: shared_program_objective
+    direction: min
+  config:
+    schema_version: 2
+    seed: 123460
+    predictor_passes: 8
+    teacher_initial_epochs: 25
+    program_rank: 32
+    selection_metric: pearson_delta
+    selection_split: tune
+artifacts:
+  model:
+    kind: file
+    relative_path: training/model.pt
+    file:
+      sha256: 2bbbf25d2939bf72dfc6c2ba0669fd2e7b43415feac85b39e3ef4146feb7748b
+      bytes: 72205523
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/model/training/model.pt
+  resume_state:
+    kind: file
+    relative_path: training/resume.pt
+    file:
+      sha256: 55d82b8ef814c539eeeba9ade601d1f8348d7e415f53916c0158ac442cd21623
+      bytes: 85405682
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/resume_state/training/resume.pt
+  training_snapshot:
+    kind: file
+    relative_path: training/snapshot.pt
+    file:
+      sha256: 95c0c81573610a1e407a37d989ec009aada794787dbb87ca6a482cc04c0bb7bc
+      bytes: 85397477
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/training_snapshot/training/snapshot.pt
+  training_record:
+    kind: file
+    relative_path: training/training.json
+    file:
+      sha256: 3f7df3cb2e1fc98531c1452513a235025f35c877aea3b25826e1adb69624b93c
+      bytes: 17864
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/training_record/training/training.json
+  selection_predictions:
+    kind: file
+    relative_path: training/tune_predictions.npz
+    file:
+      sha256: 6889f928f2950eb73644ed81ddd6581613f1d0cf44074bb56ab1cd57f62945dc
+      bytes: 3249152
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz
+completed_at: '2026-10-02T16:24:17.959345Z'
+completion:
+  kind: executed
+  source:
+    sha256: ba4002cf776c50d3e4de4e977868c6de032ad9bbc2603b41eab2762fb96c1b4f
+    bytes: 6897
+    stored_at:
+      kind: git
+      repository: https://github.com/pvd232/rico-rebuild.git
+      commit: 184f29d8a27e9fdfc5f03d58eb10769133555b42
+      path: src/rico/stages/shared_program.py
+  env:
+    kind: local
+    compute:
+      kind: cuda
+      model: NVIDIA L4
+      count: 1
+    lockfile:
+      sha256: f9d122d0e650f6eb613fe792cb7c85837592dfc7a5c114e2bcd784f13b891852
+      bytes: 983
+      stored_at:
+        kind: git
+        repository: https://github.com/pvd232/rico-rebuild.git
+        commit: 184f29d8a27e9fdfc5f03d58eb10769133555b42
+        path: pyproject.toml
+    python_env:
+      python_version: 3.13.15
+      distributions:
+      - name: anndata
+        version: 0.12.19
+      - name: annotated-types
+        version: 0.8.0
+      - name: anyio
+        version: 4.15.1
+      - name: array-api-compat
+        version: 1.15.0
+      - name: certifi
+        version: 2026.7.22
+      - name: cffi
+        version: 2.1.1
+      - name: charset-normalizer
+        version: 3.5.1
+      - name: click
+        version: 8.5.0
+      - name: cloudpickle
+        version: 3.1.2
+      - name: contourpy
+        version: 1.4.0
+      - name: cryptography
+        version: 50.0.1
+      - name: cuda-bindings
+        version: 13.4.3
+      - name: cuda-pathfinder
+        version: 1.8.2
+      - name: cuda-toolkit
+        version: 13.0.3.0
+      - name: cycler
+        version: 0.12.1
+      - name: donfig
+        version: 0.8.1.post1
+      - name: fast-array-utils
+        version: '1.5'
+      - name: filelock
+        version: 4.0.3
+      - name: fonttools
+        version: 4.65.0
+      - name: formulaic
+        version: 1.2.2
+      - name: fsspec
+        version: 2026.9.0
+      - name: google-api-core
+        version: 2.37.0
+      - name: google-auth
+        version: 2.58.0
+      - name: google-cloud-core
+        version: 2.7.0
+      - name: google-cloud-storage
+        version: 3.14.1
+      - name: google-crc32c
+        version: 1.8.0
+      - name: google-resumable-media
+        version: 2.10.2
+      - name: googleapis-common-protos
+        version: 1.75.3
+      - name: h11
+        version: 0.16.0
+      - name: h5py
+        version: 3.16.0
+      - name: hf-xet
+        version: 1.6.0
+      - name: httpcore
+        version: 1.0.9
+      - name: httpx
+        version: 0.28.1
+      - name: huggingface-hub
+        version: 1.32.0
+      - name: idna
+        version: '3.20'
+      - name: iniconfig
+        version: 2.3.0
+      - name: interface-meta
+        version: 2.0.1
+      - name: jinja2
+        version: 3.1.6
+      - name: joblib
+        version: 1.6.0
+      - name: kiwisolver
+        version: 1.5.1
+      - name: legacy-api-wrap
+        version: '1.5'
+      - name: llvmlite
+        version: 0.49.0
+      - name: markupsafe
+        version: 3.0.3
+      - name: matplotlib
+        version: 3.11.2
+      - name: mpmath
+        version: 1.3.0
+      - name: msgspec
+        version: 0.21.1
+      - name: narwhals
+        version: 2.26.0
+      - name: natsort
+        version: 8.4.0
+      - name: networkx
+        version: '3.7'
+      - name: nodeenv
+        version: 1.10.0
+      - name: numba
+        version: 0.67.0
+      - name: numcodecs
+        version: 0.16.5
+      - name: numpy
+        version: 2.5.3
+      - name: nvidia-cublas
+        version: 13.1.1.3
+      - name: nvidia-cuda-cupti
+        version: 13.0.85
+      - name: nvidia-cuda-nvrtc
+        version: 13.0.88
+      - name: nvidia-cuda-runtime
+        version: 13.0.96
+      - name: nvidia-cudnn-cu13
+        version: 9.24.0.43
+      - name: nvidia-cufft
+        version: 12.0.0.61
+      - name: nvidia-cufile
+        version: 1.15.1.6
+      - name: nvidia-curand
+        version: 10.4.0.35
+      - name: nvidia-cusolver
+        version: 12.0.4.66
+      - name: nvidia-cusparse
+        version: 12.6.3.3
+      - name: nvidia-cusparselt-cu13
+        version: 0.8.1
+      - name: nvidia-nccl-cu13
+        version: 2.30.7
+      - name: nvidia-nvjitlink
+        version: 13.4.92
+      - name: nvidia-nvshmem-cu13
+        version: 3.4.5
+      - name: nvidia-nvtx
+        version: 13.0.85
+      - name: opentelemetry-api
+        version: 1.44.0
+      - name: packaging
+        version: '26.3'
+      - name: pandas
+        version: 2.3.3
+      - name: patsy
+        version: 1.0.3
+      - name: pillow
+        version: 12.3.0
+      - name: pip
+        version: 26.2.1
+      - name: pluggy
+        version: 1.6.0
+      - name: proto-plus
+        version: 1.28.4
+      - name: protobuf
+        version: 7.36.1
+      - name: psutil
+        version: 7.0.0
+      - name: pyasn1
+        version: 0.6.4
+      - name: pyasn1-modules
+        version: 0.4.2
+      - name: pycparser
+        version: '3.0'
+      - name: pydantic
+        version: 2.13.5
+      - name: pydantic-core
+        version: 2.46.5
+      - name: pygments
+        version: 2.21.0
+      - name: pynndescent
+        version: 0.6.0
+      - name: pyparsing
+        version: 3.3.2
+      - name: pyright
+        version: 1.1.414
+      - name: pytest
+        version: 9.1.1
+      - name: python-dateutil
+        version: 2.9.0.post0
+      - name: pytz
+        version: 2026.3.post1
+      - name: pyyaml
+        version: 6.0.3
+      - name: requests
+        version: 2.34.2
+      - name: rico
+        version: 0.1.0
+      - name: ruff
+        version: 0.13.3
+      - name: scanpy
+        version: 1.12.4
+      - name: scikit-learn
+        version: 1.9.1
+      - name: scikit-misc
+        version: 0.5.2
+      - name: scipy
+        version: 1.18.1
+      - name: scverse-misc
+        version: 0.1.6
+      - name: seaborn
+        version: 0.13.2
+      - name: session-info2
+        version: 0.4.2
+      - name: setuptools
+        version: 84.0.0
+      - name: six
+        version: 1.17.0
+      - name: statsmodels
+        version: 0.15.0
+      - name: sympy
+        version: 1.14.0
+      - name: threadpoolctl
+        version: 3.7.0
+      - name: torch
+        version: 2.14.0
+      - name: torch-geometric
+        version: 2.7.0
+      - name: torchdata
+        version: 0.11.0
+      - name: tqdm
+        version: 4.70.1
+      - name: triton
+        version: 3.8.0
+      - name: typing-extensions
+        version: 4.16.0
+      - name: typing-inspection
+        version: 0.4.4
+      - name: tzdata
+        version: '2026.4'
+      - name: umap-learn
+        version: 0.5.12
+      - name: urllib3
+        version: 2.8.0
+      - name: viper-provenance
+        version: 0.1.0a5
+      - name: wrapt
+        version: 2.4.1
+      - name: xxhash
+        version: 3.6.0
+      - name: zarr
+        version: 3.4.0
+  execution_context:
+    host:
+      provider: local
+      operating_system: Linux
+      release: 6.8.0-1069-gcp
+      architecture: x86_64
+    cpu:
+      architecture: x86_64
+      model: x86_64
+      instruction_features:
+      - X86_V2
+      - X86_V3
+      - X86_V4
+    backend:
+      kind: cuda
+      gpu_devices:
+      - ordinal: 0
+        model: NVIDIA L4
+        compute_capability_major: 8
+        compute_capability_minor: 9
+        memory_bytes: 23659151360
+      nvidia_driver_version: 580.126.20
+      pytorch_cuda_version: '13.0'
+      cudnn_version: '92400'
+    numerical_runtime:
+      python_version: 3.13.15
+      pytorch_version: 2.14.0+cu130
+      numpy_version: 2.5.3
+      blas:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      lapack:
+        implementation: scipy-openblas
+        version: 0.3.34.106.0
+      native_thread_pools:
+      - implementation: pytorch_intraop
+        version: 2.14.0+cu130
+        threads: 1
+      - implementation: pytorch_interop
+        version: 2.14.0+cu130
+        threads: 1
+  startup:
+    env:
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+      CUDA_VISIBLE_DEVICES: '0'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONHASHSEED: '123460'
+    observed_controls:
+      backend: cuda
+      deterministic_algorithms: true
+      deterministic_warn_only: false
+      cudnn_deterministic: true
+      cudnn_benchmark: false
+      cudnn_allow_tf32: false
+      float32_matmul_precision: highest
+      torch_intraop_threads: 1
+      torch_interop_threads: 1
+      autocast_enabled: false
+      autocast_dtype: null
+    reproducibility:
+      determinism:
+        deterministic_algorithms: true
+        deterministic_warn_only: false
+        cudnn_deterministic: true
+        cudnn_benchmark: false
+        cublas_workspace_config: :4096:8
+      precision:
+        float32_matmul_precision: highest
+        cudnn_allow_tf32: false
+        autocast_enabled: false
+        autocast_dtype: null
+      parallelism:
+        process_count: 1
+        torch_intraop_threads: 1
+        torch_interop_threads: 1
+        dataloader:
+          workers: 0
+          prefetch_factor: null
+          persistent_workers: false
+          in_order: true
+      numpy_randomness:
+        generators: {}
+        capture_legacy_global: true
+    generators:
+    - family: python
+      seed: 123460
+      name: null
+      device_index: null
+      state_sha256: af4158e59a0e854ea7fbb245c7a106c2ff6d0e1f759ee7ab195a322946e796be
+    - family: numpy_legacy
+      seed: 123460
+      name: null
+      device_index: null
+      state_sha256: b66b35a7756d03fade20a8e40b4361d871ebc712632b76b682d8fc6b14f417ab
+    - family: torch_cpu
+      seed: 123460
+      name: null
+      device_index: null
+      state_sha256: 6c089bf777d8283e69bdc70c2b731365cb3e2abe4f23838c96680b9a7a241045
+    - family: torch_cuda
+      seed: 123460
+      name: null
+      device_index: 0
+      state_sha256: 24b124575b1a44ce6e57732c9412982f2b04413a5c16a235d71727281cbdca6e
+  invocation:
+    sha256: 3e75542da460c324ed904f01fb990bfbdf2d0eabb2bbfba3a7cb2df1838ceaa7
+    bytes: 6329
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 686fdd0ef75cf05922c45c96855bdb431dba1e4009a7204b72a3749585f9a063
+      path: experiments/rico_shared_program_external_v3/runs/response128_program32/01M3YP3TP3PQZG6934APXA64BY/attempts/2/invocations/train_shared_program.yaml
+    kind: stage_invocation
+  command:
+  - python
+  - -m
+  - viper._workers.stages
+inputs:
+  response_data:
+    kind: external
+    source:
+      kind: local
+      path: inputs/shared_program_external_v3/response_data.pt
+    file:
+      sha256: 0dca1d6578c3729bd108ed7cf4dbe25491ace13dc72cc28e927b3f984be7734d
+      bytes: 2023379575
+      path: inputs/train_shared_program/response_data.pt
+    data_role: training
+  dependency:
+    kind: external
+    source:
+      kind: local
+      path: inputs/shared_program_external_v3/dependency.pt
+    file:
+      sha256: fb87b35ba5c4512b03a66d4f8f74500d0f1e1a9445f3f5fd55e1edd7df8da0e1
+      bytes: 52792104
+      path: inputs/train_shared_program/dependency.pt
+    data_role: training
+  cell_pool:
+    kind: external
+    source:
+      kind: local
+      path: inputs/shared_program_external_v3/cell_pool.pt
+    file:
+      sha256: c52947431a99f55c53dc4db7cc4082a7ba2a3d1806ccb28557105531037abfb4
+      bytes: 63461678
+      path: inputs/train_shared_program/cell_pool.pt
+    data_role: training
+  manifest:
+    kind: external
+    source:
+      kind: local
+      path: inputs/shared_program_external_v3/manifest.json
+    file:
+      sha256: 0603d2cca472c7a9169c672c7a653630f896ec1a1dcd8cf7ad4b036c439acb3c
+      bytes: 1700
+      path: inputs/train_shared_program/manifest.json
+    data_role: training
+  tune_truth:
+    kind: external
+    source:
+      kind: local
+      path: inputs/shared_program_external_v3/tune_truth.npz
+    file:
+      sha256: d130dc681c067c67db79cfdcb2438e0b9d512b27f79c4da92b9ee22433227c7b
+      bytes: 1691211
+      path: inputs/train_shared_program/tune_truth.npz
+    data_role: validation
+download_source_closure: null

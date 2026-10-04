@@ -1,0 +1,3639 @@
+{
+  "claims": {
+    "checkpoint_replay_performed": false,
+    "isolated_AG_benefit_established": false,
+    "new_AG_predictions": false,
+    "no_ensemble": true,
+    "production_changed": false,
+    "three_seed_confirmation": false
+  },
+  "clipped_steps": 0,
+  "coordinates": {
+    "TSS_offset_quantiles": [
+      0.0,
+      36.0,
+      1946.2000000000053,
+      66902.84000000016,
+      338213.0
+    ],
+    "annotation_assembly": "GRCh38",
+    "cache_interval_widths": [
+      16384
+    ],
+    "fraction_TSS_within_1000bp": 0.8706968933669186,
+    "self_promoter_rows": 2382
+  },
+  "coverage": {
+    "ABC_links": 5960,
+    "ABC_target_genes": 1967,
+    "AG_available_region_gene_edges": 5711,
+    "AG_cached_regions": 5411,
+    "AG_missing_regions": 1967,
+    "AG_missing_request_windows": 659,
+    "broader_AG_fetched": false,
+    "ccre_supported_regions": 7349,
+    "connected_regulators": 55,
+    "current_cache_API_revision": "unrecorded; immutable cache SHA pinned",
+    "genes": 2057,
+    "implied_pairs_outside_curated": 8671,
+    "implied_regulator_gene_pairs": 8828,
+    "no_TUNE_HOLD_response_labels_used": true,
+    "no_external_functional_labels_used_by_first_graph": true,
+    "profile_shape": [
+      7378,
+      317,
+      16
+    ],
+    "rE2G_links_archived": 4786,
+    "rE2G_used_in_first_graph": false,
+    "region_gene_edges": 8017,
+    "regions": 7378,
+    "regulator_region_edges": 14911,
+    "standardized_abs_max": 16.223445892333984,
+    "target_genes_with_occupancy": 1771,
+    "tracked_regulators": 55
+  },
+  "coverage_error_profiles": {
+    "hold": {
+      "all_linked_regions_AG_covered": {
+        "PD": 0.6110393532984228,
+        "delta_reference": -0.0010689414002722634,
+        "n": 120
+      },
+      "has_missing_AG_region": {
+        "PD": 0.6241454071037321,
+        "delta_reference": -3.185962192266965e-05,
+        "n": 152
+      },
+      "other_gene": {
+        "PD": 0.6225687635023692,
+        "delta_reference": -0.0005824724751832078,
+        "n": 267
+      },
+      "tracked_regulator": {
+        "PD": 0.39379288408908864,
+        "delta_reference": 0.004480904061799818,
+        "n": 5
+      }
+    },
+    "tune": {
+      "all_linked_regions_AG_covered": {
+        "PD": 0.6585286184185907,
+        "delta_reference": -0.0009965028680282272,
+        "n": 33
+      },
+      "has_missing_AG_region": {
+        "PD": 0.6631026136158272,
+        "delta_reference": -0.0014138617649951993,
+        "n": 49
+      },
+      "other_gene": {
+        "PD": 0.6658624607974714,
+        "delta_reference": -0.001379747645542808,
+        "n": 80
+      },
+      "tracked_regulator": {
+        "PD": 0.4772378055956585,
+        "delta_reference": 0.004107995256864186,
+        "n": 2
+      }
+    }
+  },
+  "delta": {
+    "hold": -0.0004893957006063543,
+    "tune": -0.0012459002576792333
+  },
+  "error_profiles": {
+    "FIT_magnitude_thresholds": [
+      0.033718198122960244,
+      0.04538599179998511,
+      0.06818280278388432
+    ],
+    "profiles": {
+      "hold": [
+        {
+          "PD": 0.40063278307759714,
+          "delta_baseline": -0.0024466714079748302,
+          "group": "FIT_response_Q1",
+          "n": 15,
+          "prediction_RMS": 0.03944457546581307,
+          "small_group": false,
+          "truth_RMS": 0.030692472413318968
+        },
+        {
+          "PD": 0.49366803424400413,
+          "delta_baseline": -0.0011740349655322375,
+          "group": "FIT_response_Q2",
+          "n": 47,
+          "prediction_RMS": 0.04517341496359352,
+          "small_group": false,
+          "truth_RMS": 0.04090389506642083
+        },
+        {
+          "PD": 0.5849953129149179,
+          "delta_baseline": -0.00032313511850931386,
+          "group": "FIT_response_Q3",
+          "n": 102,
+          "prediction_RMS": 0.06252924166667126,
+          "small_group": false,
+          "truth_RMS": 0.05668770602455053
+        },
+        {
+          "PD": 0.7343834537280024,
+          "delta_baseline": -7.663087016046078e-05,
+          "group": "FIT_response_Q4",
+          "n": 108,
+          "prediction_RMS": 0.10431431546037538,
+          "small_group": false,
+          "truth_RMS": 0.08764993226612094
+        },
+        {
+          "PD": 0.5357824032362193,
+          "delta_baseline": 0.004002539215538665,
+          "group": "HGNC:RNA binding motif containing",
+          "n": 12,
+          "prediction_RMS": 0.06733757619564551,
+          "small_group": false,
+          "truth_RMS": 0.06912260777225603
+        },
+        {
+          "PD": 0.29666926736031024,
+          "delta_baseline": 0.004265087056141721,
+          "group": "HGNC:Heterogeneous nuclear ribonucleoproteins",
+          "n": 3,
+          "prediction_RMS": 0.05019041231966683,
+          "small_group": true,
+          "truth_RMS": 0.04817041555581666
+        },
+        {
+          "PD": 0.935246797539268,
+          "delta_baseline": -2.5583027026876426e-05,
+          "group": "HGNC:L ribosomal proteins",
+          "n": 8,
+          "prediction_RMS": 0.16861972624519278,
+          "small_group": true,
+          "truth_RMS": 0.08056621534187519
+        },
+        {
+          "PD": 0.643439218701398,
+          "delta_baseline": -0.005427776860759509,
+          "group": "HGNC:MicroRNA protein coding host genes",
+          "n": 20,
+          "prediction_RMS": 0.07514065663593109,
+          "small_group": false,
+          "truth_RMS": 0.07319478430304475
+        },
+        {
+          "PD": 0.6665776001418919,
+          "delta_baseline": 0.00023965746037561962,
+          "group": "HGNC:Eukaryotic translation initiation factor 3 complex subunits",
+          "n": 5,
+          "prediction_RMS": 0.09250083375756317,
+          "small_group": true,
+          "truth_RMS": 0.06735833310275931
+        },
+        {
+          "PD": 0.6073071037781063,
+          "delta_baseline": -9.795972701755196e-05,
+          "group": "HGNC:Mitochondrial ribosomal proteins",
+          "n": 14,
+          "prediction_RMS": 0.053840813844050754,
+          "small_group": false,
+          "truth_RMS": 0.048467271666188985
+        },
+        {
+          "PD": 0.592692115559816,
+          "delta_baseline": -0.0004388691747941653,
+          "group": "HGNC:Small subunit mitochondrial ribosomal proteins",
+          "n": 5,
+          "prediction_RMS": 0.046259566935848116,
+          "small_group": true,
+          "truth_RMS": 0.05103517256970843
+        },
+        {
+          "PD": 0.6985829091366409,
+          "delta_baseline": 0.006326261435019239,
+          "group": "HGNC:Armadillo like helical domain containing",
+          "n": 9,
+          "prediction_RMS": 0.10420773229761403,
+          "small_group": true,
+          "truth_RMS": 0.06929844120508077
+        },
+        {
+          "PD": 0.8098699316329514,
+          "delta_baseline": -0.00038225891191406847,
+          "group": "HGNC:Small nucleolar RNA protein coding host genes",
+          "n": 8,
+          "prediction_RMS": 0.11548964478932634,
+          "small_group": true,
+          "truth_RMS": 0.06916186030590439
+        },
+        {
+          "PD": 0.7164954939058141,
+          "delta_baseline": 0.0023379847647939656,
+          "group": "HGNC:SNAP complex ",
+          "n": 1,
+          "prediction_RMS": 0.04918269638162501,
+          "small_group": true,
+          "truth_RMS": 0.04302977516233321
+        },
+        {
+          "PD": 0.641014927977411,
+          "delta_baseline": -0.000858508923483936,
+          "group": "HGNC:NRZ tethering complex",
+          "n": 1,
+          "prediction_RMS": 0.028932661830777594,
+          "small_group": true,
+          "truth_RMS": 0.04767111413460833
+        },
+        {
+          "PD": 0.20563503124900775,
+          "delta_baseline": -0.06547242566038833,
+          "group": "HGNC:Elongator acetyltransferase complex ",
+          "n": 1,
+          "prediction_RMS": 0.009046377781478153,
+          "small_group": true,
+          "truth_RMS": 0.03547932816068417
+        },
+        {
+          "PD": 0.8782467122698695,
+          "delta_baseline": 0.00022376578098664318,
+          "group": "HGNC:S ribosomal proteins",
+          "n": 7,
+          "prediction_RMS": 0.15365808061918043,
+          "small_group": true,
+          "truth_RMS": 0.09301519965404648
+        },
+        {
+          "PD": 0.6182177302976822,
+          "delta_baseline": -0.0017972873876545893,
+          "group": "HGNC:WD repeat domain containing",
+          "n": 15,
+          "prediction_RMS": 0.07676801108425815,
+          "small_group": false,
+          "truth_RMS": 0.0677980204949627
+        },
+        {
+          "PD": 0.7679822355920116,
+          "delta_baseline": -0.0006368395799858373,
+          "group": "HGNC:Nucleoporins",
+          "n": 2,
+          "prediction_RMS": 0.05414899579341023,
+          "small_group": true,
+          "truth_RMS": 0.07394837729515105
+        },
+        {
+          "PD": 0.7335775136175511,
+          "delta_baseline": -0.00021556033868730395,
+          "group": "HGNC:GATOR2 subcomplex",
+          "n": 1,
+          "prediction_RMS": 0.04474897575894021,
+          "small_group": true,
+          "truth_RMS": 0.07513643565666545
+        },
+        {
+          "PD": 0.7335775136175511,
+          "delta_baseline": -0.00021556033868730395,
+          "group": "HGNC:Coat protein complex II",
+          "n": 1,
+          "prediction_RMS": 0.04474897575894021,
+          "small_group": true,
+          "truth_RMS": 0.07513643565666545
+        },
+        {
+          "PD": 0.7571958206612668,
+          "delta_baseline": -0.0007478722889781908,
+          "group": "HGNC:NTC associated proteins",
+          "n": 5,
+          "prediction_RMS": 0.10536469130483188,
+          "small_group": true,
+          "truth_RMS": 0.0864457086580932
+        },
+        {
+          "PD": 0.6936039829837908,
+          "delta_baseline": 0.00044625272720609385,
+          "group": "HGNC:Spliceosomal C complex",
+          "n": 11,
+          "prediction_RMS": 0.08189234284871008,
+          "small_group": false,
+          "truth_RMS": 0.08523398087527309
+        },
+        {
+          "PD": 0.6823646408763084,
+          "delta_baseline": 0.007065500151175646,
+          "group": "HGNC:Spliceosomal P complex",
+          "n": 10,
+          "prediction_RMS": 0.0799947183865247,
+          "small_group": false,
+          "truth_RMS": 0.08312894243757261
+        },
+        {
+          "PD": 0.8354926205850297,
+          "delta_baseline": -0.002683014989803889,
+          "group": "HGNC:U11 small nuclear ribonucleoprotein",
+          "n": 2,
+          "prediction_RMS": 0.08594525054673849,
+          "small_group": true,
+          "truth_RMS": 0.10023436843128525
+        },
+        {
+          "PD": 0.8423131832039598,
+          "delta_baseline": -0.0007514807647996946,
+          "group": "HGNC:DNA polymerases",
+          "n": 3,
+          "prediction_RMS": 0.09009155436403565,
+          "small_group": true,
+          "truth_RMS": 0.06550765100175326
+        },
+        {
+          "PD": 0.45223929725813455,
+          "delta_baseline": -0.02085914636212992,
+          "group": "HGNC:Flavoproteins",
+          "n": 2,
+          "prediction_RMS": 0.023591326642942945,
+          "small_group": true,
+          "truth_RMS": 0.06980894595805773
+        },
+        {
+          "PD": 0.3180092711495089,
+          "delta_baseline": 0.0009869246515295527,
+          "group": "HGNC:MIER complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.030633780294945446,
+          "small_group": true,
+          "truth_RMS": 0.04262814729356122
+        },
+        {
+          "PD": 0.8754071160555199,
+          "delta_baseline": 0.00018772647117332175,
+          "group": "HGNC:U5 small nuclear ribonucleoprotein",
+          "n": 2,
+          "prediction_RMS": 0.10738880479634152,
+          "small_group": true,
+          "truth_RMS": 0.07130944928067257
+        },
+        {
+          "PD": 0.6881256133269682,
+          "delta_baseline": 0.00019656610777824915,
+          "group": "HGNC:Spliceosomal Bact complex",
+          "n": 6,
+          "prediction_RMS": 0.09219067266514347,
+          "small_group": true,
+          "truth_RMS": 0.06938956077639712
+        },
+        {
+          "PD": 0.23442523161071363,
+          "delta_baseline": 0.014885597347690405,
+          "group": "HGNC:NudC family",
+          "n": 1,
+          "prediction_RMS": 0.04495140304594546,
+          "small_group": true,
+          "truth_RMS": 0.04493422898852851
+        },
+        {
+          "PD": 0.5954281987486262,
+          "delta_baseline": -0.0014771378373646948,
+          "group": "HGNC:CTD interacting domain containing",
+          "n": 2,
+          "prediction_RMS": 0.06893831627087203,
+          "small_group": true,
+          "truth_RMS": 0.06534582614708365
+        },
+        {
+          "PD": 0.7493205650118815,
+          "delta_baseline": 0.00029659082291717224,
+          "group": "HGNC:Proteasome",
+          "n": 7,
+          "prediction_RMS": 0.12041218541470376,
+          "small_group": true,
+          "truth_RMS": 0.06592586600157838
+        },
+        {
+          "PD": 0.8526627234188551,
+          "delta_baseline": 0.00011300398616104212,
+          "group": "HGNC:TIM23 complex",
+          "n": 2,
+          "prediction_RMS": 0.15006597113989417,
+          "small_group": true,
+          "truth_RMS": 0.0844826517812462
+        },
+        {
+          "PD": 0.7544753871989407,
+          "delta_baseline": -0.000751367120847668,
+          "group": "HGNC:PHD finger proteins",
+          "n": 1,
+          "prediction_RMS": 0.09809850091390475,
+          "small_group": true,
+          "truth_RMS": 0.09337381024987487
+        },
+        {
+          "PD": 0.8631097285564368,
+          "delta_baseline": -0.0005029630522562408,
+          "group": "HGNC:SF3b complex",
+          "n": 3,
+          "prediction_RMS": 0.10808639830385303,
+          "small_group": true,
+          "truth_RMS": 0.07788351169861994
+        },
+        {
+          "PD": 0.7360749600162655,
+          "delta_baseline": -0.001768619059239529,
+          "group": "HGNC:Zinc fingers HIT-type",
+          "n": 1,
+          "prediction_RMS": 0.0768564301966716,
+          "small_group": true,
+          "truth_RMS": 0.0551359692555751
+        },
+        {
+          "PD": 0.8176715476193469,
+          "delta_baseline": 0.013535332011681667,
+          "group": "HGNC:Spliceosomal B complex",
+          "n": 2,
+          "prediction_RMS": 0.08274586155202446,
+          "small_group": true,
+          "truth_RMS": 0.07248272208913874
+        },
+        {
+          "PD": 0.6541640916361433,
+          "delta_baseline": -0.00025854101546185504,
+          "group": "HGNC:General transcription factor IIE complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.06323594071261342,
+          "small_group": true,
+          "truth_RMS": 0.055269142828775396
+        },
+        {
+          "PD": 0.6702877358606907,
+          "delta_baseline": -0.0012307358710528238,
+          "group": "HGNC:Dynein 1 complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.035595948315744474,
+          "small_group": true,
+          "truth_RMS": 0.037261317217712336
+        },
+        {
+          "PD": 0.5627145189920997,
+          "delta_baseline": 0.004866502454962451,
+          "group": "HGNC:Dynein 2 complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.042063414964997534,
+          "small_group": true,
+          "truth_RMS": 0.03238103750601518
+        },
+        {
+          "PD": 0.5627145189920997,
+          "delta_baseline": 0.004866502454962451,
+          "group": "HGNC:Dyneins, axonemal outer arm complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.042063414964997534,
+          "small_group": true,
+          "truth_RMS": 0.03238103750601518
+        },
+        {
+          "PD": 0.5627145189920997,
+          "delta_baseline": 0.004866502454962451,
+          "group": "HGNC:Dyneins, axonemal inner arm I1/f complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.042063414964997534,
+          "small_group": true,
+          "truth_RMS": 0.03238103750601518
+        },
+        {
+          "PD": 0.5627145189920997,
+          "delta_baseline": 0.004866502454962451,
+          "group": "HGNC:Dynein light chain roadblock-type family",
+          "n": 1,
+          "prediction_RMS": 0.042063414964997534,
+          "small_group": true,
+          "truth_RMS": 0.03238103750601518
+        },
+        {
+          "PD": 0.7592148503774319,
+          "delta_baseline": -0.000593809253533544,
+          "group": "HGNC:Ribosome biogenesis factors",
+          "n": 7,
+          "prediction_RMS": 0.11028465711231095,
+          "small_group": true,
+          "truth_RMS": 0.06518608331601523
+        },
+        {
+          "PD": 0.5320861148120505,
+          "delta_baseline": 0.0024873281849899787,
+          "group": "HGNC:Components of oligomeric golgi complex",
+          "n": 1,
+          "prediction_RMS": 0.024296064270192232,
+          "small_group": true,
+          "truth_RMS": 0.02467571002873656
+        },
+        {
+          "PD": 0.5414219028600287,
+          "delta_baseline": 0.012273906121509096,
+          "group": "HGNC:Protein phosphatase 1 regulatory subunits",
+          "n": 6,
+          "prediction_RMS": 0.040945799083504014,
+          "small_group": true,
+          "truth_RMS": 0.05873086100707837
+        },
+        {
+          "PD": 0.6154265416771564,
+          "delta_baseline": 9.143441063612213e-05,
+          "group": "HGNC:Large subunit mitochondrial ribosomal proteins",
+          "n": 9,
+          "prediction_RMS": 0.058052617681941095,
+          "small_group": true,
+          "truth_RMS": 0.04704066005312264
+        },
+        {
+          "PD": 0.4331995591954402,
+          "delta_baseline": 0.03273792664523856,
+          "group": "HGNC:N-alpha-acetyltransferase subunits",
+          "n": 1,
+          "prediction_RMS": 0.05473469831435765,
+          "small_group": true,
+          "truth_RMS": 0.0454773462793546
+        },
+        {
+          "PD": 0.8263360688438692,
+          "delta_baseline": -0.00019016348569517172,
+          "group": "HGNC:Aminoacyl tRNA synthetases, Class I",
+          "n": 2,
+          "prediction_RMS": 0.08718243863387518,
+          "small_group": true,
+          "truth_RMS": 0.0737214158311868
+        },
+        {
+          "PD": 0.6624732521729111,
+          "delta_baseline": -0.0005772966951775038,
+          "group": "HGNC:Brix domain containing",
+          "n": 2,
+          "prediction_RMS": 0.09817812486524977,
+          "small_group": true,
+          "truth_RMS": 0.06125130070347372
+        },
+        {
+          "PD": 0.24487209445510763,
+          "delta_baseline": 0.0052618540528317215,
+          "group": "HGNC:Zinc fingers C2H2-type",
+          "n": 3,
+          "prediction_RMS": 0.01817789150427322,
+          "small_group": true,
+          "truth_RMS": 0.04708327028031039
+        },
+        {
+          "PD": 0.2947844687334449,
+          "delta_baseline": 0.015955847933090073,
+          "group": "HGNC:BTB domain containing",
+          "n": 1,
+          "prediction_RMS": 0.01125126796075126,
+          "small_group": true,
+          "truth_RMS": 0.04445493048493291
+        },
+        {
+          "PD": 0.038190004641170706,
+          "delta_baseline": -0.0024260039770408193,
+          "group": "HGNC:Diphthamide biosynthesis genes",
+          "n": 1,
+          "prediction_RMS": 0.012411863986801979,
+          "small_group": true,
+          "truth_RMS": 0.038667661697639744
+        },
+        {
+          "PD": 0.8138843867014987,
+          "delta_baseline": 8.392110198984781e-05,
+          "group": "HGNC:SAGA complex",
+          "n": 1,
+          "prediction_RMS": 0.15115856465653343,
+          "small_group": true,
+          "truth_RMS": 0.12400957928907227
+        },
+        {
+          "PD": 0.8022749821001891,
+          "delta_baseline": 0.00031099192212041826,
+          "group": "HGNC:General transcription factor IID complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.14805453541606522,
+          "small_group": true,
+          "truth_RMS": 0.09963356711271065
+        },
+        {
+          "PD": 0.6111102327526452,
+          "delta_baseline": -0.002450484271728892,
+          "group": "HGNC:Exportins",
+          "n": 1,
+          "prediction_RMS": 0.031780778180339295,
+          "small_group": true,
+          "truth_RMS": 0.0999719729170392
+        },
+        {
+          "PD": 0.6613409274922231,
+          "delta_baseline": -0.005419747014604681,
+          "group": "HGNC:G-patch domain containing",
+          "n": 3,
+          "prediction_RMS": 0.06600507834554045,
+          "small_group": true,
+          "truth_RMS": 0.07001962894958937
+        },
+        {
+          "PD": 0.7337406820512056,
+          "delta_baseline": 0.0025613315755136923,
+          "group": "HGNC:Minor histocompatibility antigens",
+          "n": 2,
+          "prediction_RMS": 0.08706735746492024,
+          "small_group": true,
+          "truth_RMS": 0.08492490073447444
+        },
+        {
+          "PD": 0.6590989863359104,
+          "delta_baseline": -0.006615207317010929,
+          "group": "HGNC:Gla domain containing",
+          "n": 1,
+          "prediction_RMS": 0.009755077096694193,
+          "small_group": true,
+          "truth_RMS": 0.043816660025218
+        },
+        {
+          "PD": 0.8012130580642154,
+          "delta_baseline": 0.00016621277682312327,
+          "group": "HGNC:JAMM/MPN+ metallopeptidase family",
+          "n": 3,
+          "prediction_RMS": 0.10623514873827511,
+          "small_group": true,
+          "truth_RMS": 0.07052874766719258
+        },
+        {
+          "PD": 0.6848053320469872,
+          "delta_baseline": 0.002239199852507867,
+          "group": "HGNC:Kinesins",
+          "n": 1,
+          "prediction_RMS": 0.03209932616663223,
+          "small_group": true,
+          "truth_RMS": 0.04295319988409685
+        },
+        {
+          "PD": 0.6440152695513612,
+          "delta_baseline": -0.0029941692489343086,
+          "group": "HGNC:INO80 complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.04351151390208544,
+          "small_group": true,
+          "truth_RMS": 0.048632778798369025
+        },
+        {
+          "PD": 0.9033813293855449,
+          "delta_baseline": -0.00013282073934939298,
+          "group": "HGNC:Sm spliceosomal proteins",
+          "n": 3,
+          "prediction_RMS": 0.16071015746591455,
+          "small_group": true,
+          "truth_RMS": 0.09911451216455647
+        },
+        {
+          "PD": 0.41911814662506747,
+          "delta_baseline": 0.07127197250699774,
+          "group": "HGNC:Exon junction complex",
+          "n": 1,
+          "prediction_RMS": 0.041358856357581374,
+          "small_group": true,
+          "truth_RMS": 0.05982067939314238
+        },
+        {
+          "PD": 0.7078430930475313,
+          "delta_baseline": 0.002222928610898345,
+          "group": "HGNC:Zinc fingers CCCH-type",
+          "n": 2,
+          "prediction_RMS": 0.0809250483183991,
+          "small_group": true,
+          "truth_RMS": 0.10685667721230926
+        },
+        {
+          "PD": 0.5662501911792506,
+          "delta_baseline": 0.00011262758077451585,
+          "group": "HGNC:Spliceosomal A complex",
+          "n": 3,
+          "prediction_RMS": 0.05847938157047015,
+          "small_group": true,
+          "truth_RMS": 0.08024191078764027
+        },
+        {
+          "PD": 0.7655620498973543,
+          "delta_baseline": 0.004538601845985091,
+          "group": "HGNC:Spliceosomal E complex",
+          "n": 1,
+          "prediction_RMS": 0.058981277858445334,
+          "small_group": true,
+          "truth_RMS": 0.11448898865063763
+        },
+        {
+          "PD": 0.8258626661178541,
+          "delta_baseline": 0.00013385273960120347,
+          "group": "HGNC:UTPc subcomplex",
+          "n": 2,
+          "prediction_RMS": 0.12781035105391447,
+          "small_group": true,
+          "truth_RMS": 0.09212871287135865
+        },
+        {
+          "PD": 0.7726430472216512,
+          "delta_baseline": 0.0001751627884147844,
+          "group": "HGNC:Zinc fingers matrin-type",
+          "n": 1,
+          "prediction_RMS": 0.0909892262766332,
+          "small_group": true,
+          "truth_RMS": 0.06806676536656338
+        },
+        {
+          "PD": 0.7726430472216512,
+          "delta_baseline": 0.0001751627884147844,
+          "group": "HGNC:U2 small nuclear ribonucleoprotein",
+          "n": 1,
+          "prediction_RMS": 0.0909892262766332,
+          "small_group": true,
+          "truth_RMS": 0.06806676536656338
+        },
+        {
+          "PD": 0.7726430472216512,
+          "delta_baseline": 0.0001751627884147844,
+          "group": "HGNC:SF3a complex",
+          "n": 1,
+          "prediction_RMS": 0.0909892262766332,
+          "small_group": true,
+          "truth_RMS": 0.06806676536656338
+        },
+        {
+          "PD": 0.4383274741951408,
+          "delta_baseline": -0.0008570593440817564,
+          "group": "HGNC:Origin recognition complex",
+          "n": 1,
+          "prediction_RMS": 0.05767582445852117,
+          "small_group": true,
+          "truth_RMS": 0.051597436578687525
+        },
+        {
+          "PD": 0.5152298754202965,
+          "delta_baseline": -0.002338051124608405,
+          "group": "HGNC:DEAD-box helicases",
+          "n": 5,
+          "prediction_RMS": 0.07501967234176414,
+          "small_group": true,
+          "truth_RMS": 0.06603901590888085
+        },
+        {
+          "PD": 0.6994762761521778,
+          "delta_baseline": -0.0015621854388930684,
+          "group": "HGNC:SSU processome",
+          "n": 8,
+          "prediction_RMS": 0.11008691421577099,
+          "small_group": true,
+          "truth_RMS": 0.07637619585999131
+        },
+        {
+          "PD": 0.0809857310714325,
+          "delta_baseline": 0.03555952668891644,
+          "group": "HGNC:Ankyrin repeat domain containing",
+          "n": 1,
+          "prediction_RMS": 0.011355190905454242,
+          "small_group": true,
+          "truth_RMS": 0.03966756882292256
+        },
+        {
+          "PD": 0.5442086134256464,
+          "delta_baseline": -0.0002284590811235665,
+          "group": "HGNC:SPOUT methyltransferase domain containing",
+          "n": 1,
+          "prediction_RMS": 0.04364608577053519,
+          "small_group": true,
+          "truth_RMS": 0.04942231712616304
+        },
+        {
+          "PD": 0.5442086134256464,
+          "delta_baseline": -0.0002284590811235665,
+          "group": "HGNC:Mitochondrial RNase P complex",
+          "n": 1,
+          "prediction_RMS": 0.04364608577053519,
+          "small_group": true,
+          "truth_RMS": 0.04942231712616304
+        },
+        {
+          "PD": 0.5109760522829057,
+          "delta_baseline": 0.006090102713336758,
+          "group": "HGNC:DNA/RNA methyltransferases",
+          "n": 4,
+          "prediction_RMS": 0.05299949234710849,
+          "small_group": true,
+          "truth_RMS": 0.060794887926786556
+        },
+        {
+          "PD": 0.5473497323106762,
+          "delta_baseline": -0.046534290242180476,
+          "group": "HGNC:Retriever complex",
+          "n": 1,
+          "prediction_RMS": 0.019897631008926928,
+          "small_group": true,
+          "truth_RMS": 0.05343620838344934
+        },
+        {
+          "PD": 0.8964675589137208,
+          "delta_baseline": 0.0030246595561499445,
+          "group": "HGNC:NineTeen complex",
+          "n": 1,
+          "prediction_RMS": 0.11083080652497204,
+          "small_group": true,
+          "truth_RMS": 0.09428819293676347
+        },
+        {
+          "PD": 0.9100589391563048,
+          "delta_baseline": 0.0018285161214860457,
+          "group": "HGNC:Charged multivesicular body proteins",
+          "n": 1,
+          "prediction_RMS": 0.09684986954014581,
+          "small_group": true,
+          "truth_RMS": 0.06247834630674969
+        },
+        {
+          "PD": 0.9100589391563048,
+          "delta_baseline": 0.0018285161214860457,
+          "group": "HGNC:ESCRT-III",
+          "n": 1,
+          "prediction_RMS": 0.09684986954014581,
+          "small_group": true,
+          "truth_RMS": 0.06247834630674969
+        },
+        {
+          "PD": 0.5414520288108847,
+          "delta_baseline": -0.006409535447994719,
+          "group": "HGNC:Ring finger proteins",
+          "n": 3,
+          "prediction_RMS": 0.05707350625027877,
+          "small_group": true,
+          "truth_RMS": 0.06233473730203848
+        },
+        {
+          "PD": 0.4265988529649838,
+          "delta_baseline": -0.012816416416985832,
+          "group": "HGNC:SCF complex core subunits",
+          "n": 2,
+          "prediction_RMS": 0.06440799826872488,
+          "small_group": true,
+          "truth_RMS": 0.05509308738322344
+        },
+        {
+          "PD": 0.6544942299674477,
+          "delta_baseline": -0.0004207443106125641,
+          "group": "HGNC:Pentatricopeptide repeat containing",
+          "n": 2,
+          "prediction_RMS": 0.044570186184199334,
+          "small_group": true,
+          "truth_RMS": 0.046100879524556354
+        },
+        {
+          "PD": 0.22941085196312785,
+          "delta_baseline": -0.006978893197604891,
+          "group": "HGNC:HIRA histone chaperone complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.020856029097505394,
+          "small_group": true,
+          "truth_RMS": 0.02465294055272846
+        },
+        {
+          "PD": 0.7549464530819927,
+          "delta_baseline": 8.000194974799868e-05,
+          "group": "HGNC:Nuclear RNase P complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.09591375415372386,
+          "small_group": true,
+          "truth_RMS": 0.06479940986341763
+        },
+        {
+          "PD": 0.7549464530819927,
+          "delta_baseline": 8.000194974799868e-05,
+          "group": "HGNC:RNase MRP complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.09591375415372386,
+          "small_group": true,
+          "truth_RMS": 0.06479940986341763
+        },
+        {
+          "PD": 0.7778609527292816,
+          "delta_baseline": -0.007327974197068099,
+          "group": "HGNC:Dynein heavy chains",
+          "n": 1,
+          "prediction_RMS": 0.02912848166649142,
+          "small_group": true,
+          "truth_RMS": 0.04214159692940948
+        },
+        {
+          "PD": 0.6052114862296828,
+          "delta_baseline": -0.0023159745678651977,
+          "group": "HGNC:RNA polymerase subunits",
+          "n": 7,
+          "prediction_RMS": 0.07307915851303907,
+          "small_group": true,
+          "truth_RMS": 0.04506460090921708
+        },
+        {
+          "PD": 0.3704482639421115,
+          "delta_baseline": -0.002877832339805486,
+          "group": "HGNC:DNAJ (HSP40) heat shock proteins",
+          "n": 2,
+          "prediction_RMS": 0.019317140085939214,
+          "small_group": true,
+          "truth_RMS": 0.038074364112350836
+        },
+        {
+          "PD": 0.46801069605673024,
+          "delta_baseline": 0.02380766750889186,
+          "group": "HGNC:Cilia and flagella associated",
+          "n": 3,
+          "prediction_RMS": 0.0628755229416512,
+          "small_group": true,
+          "truth_RMS": 0.06856794007122913
+        },
+        {
+          "PD": 0.6019847344032607,
+          "delta_baseline": -0.000109435106925862,
+          "group": "HGNC:Mediator complex",
+          "n": 4,
+          "prediction_RMS": 0.21016934275273427,
+          "small_group": true,
+          "truth_RMS": 0.07081845137078197
+        },
+        {
+          "PD": 0.5953428576010005,
+          "delta_baseline": -0.004406144266642764,
+          "group": "HGNC:Rhomboid family",
+          "n": 1,
+          "prediction_RMS": 0.02265806627301413,
+          "small_group": true,
+          "truth_RMS": 0.05277428275869538
+        },
+        {
+          "PD": 0.5619334532874538,
+          "delta_baseline": -0.020628080915767844,
+          "group": "HGNC:Golgi associated retrograde protein (GARP) complex",
+          "n": 1,
+          "prediction_RMS": 0.01614510949798068,
+          "small_group": true,
+          "truth_RMS": 0.03120617815875583
+        },
+        {
+          "PD": 0.9060594082771428,
+          "delta_baseline": -4.729518513135744e-05,
+          "group": "HGNC:PeBoW complex",
+          "n": 1,
+          "prediction_RMS": 0.08758363300172914,
+          "small_group": true,
+          "truth_RMS": 0.06262420196638949
+        },
+        {
+          "PD": 0.4134024402257287,
+          "delta_baseline": -0.0034949091566308828,
+          "group": "HGNC:Mitochondrial respiratory chain complex assembly factors",
+          "n": 2,
+          "prediction_RMS": 0.03335773933823877,
+          "small_group": true,
+          "truth_RMS": 0.05417039630529391
+        },
+        {
+          "PD": 0.8546099678497723,
+          "delta_baseline": 0.003567885524499159,
+          "group": "HGNC:Large ribosomal subunit biogenesis complex",
+          "n": 1,
+          "prediction_RMS": 0.07233848425506373,
+          "small_group": true,
+          "truth_RMS": 0.06037283535367033
+        },
+        {
+          "PD": 0.9349653556634165,
+          "delta_baseline": -2.8864003172701658e-05,
+          "group": "HGNC:RIO kinase family",
+          "n": 1,
+          "prediction_RMS": 0.12134524297050792,
+          "small_group": true,
+          "truth_RMS": 0.06895731039652218
+        },
+        {
+          "PD": 0.6659846573228578,
+          "delta_baseline": -0.0019538014793405445,
+          "group": "HGNC:Actin related proteins",
+          "n": 1,
+          "prediction_RMS": 0.046032159346559104,
+          "small_group": true,
+          "truth_RMS": 0.04947422198832769
+        },
+        {
+          "PD": 0.6462457375980086,
+          "delta_baseline": 0.000102931280369839,
+          "group": "HGNC:Exosome complex",
+          "n": 2,
+          "prediction_RMS": 0.15838100051130818,
+          "small_group": true,
+          "truth_RMS": 0.07961705565475702
+        },
+        {
+          "PD": 0.2698270686680648,
+          "delta_baseline": 0.0024764157430656186,
+          "group": "HGNC:UDP-N-acetylglucosaminyltransferase subunits",
+          "n": 1,
+          "prediction_RMS": 0.01642411304091831,
+          "small_group": true,
+          "truth_RMS": 0.037619262952233154
+        },
+        {
+          "PD": 0.2698270686680648,
+          "delta_baseline": 0.0024764157430656186,
+          "group": "HGNC:OTU domain containing",
+          "n": 1,
+          "prediction_RMS": 0.01642411304091831,
+          "small_group": true,
+          "truth_RMS": 0.037619262952233154
+        },
+        {
+          "PD": 0.2698270686680648,
+          "delta_baseline": 0.0024764157430656186,
+          "group": "HGNC:Tudor domain containing",
+          "n": 1,
+          "prediction_RMS": 0.01642411304091831,
+          "small_group": true,
+          "truth_RMS": 0.037619262952233154
+        },
+        {
+          "PD": 0.7483985406650322,
+          "delta_baseline": -6.998596396867729e-05,
+          "group": "HGNC:Cleavage and polyadenylation specific factor subunits",
+          "n": 2,
+          "prediction_RMS": 0.1060678023325492,
+          "small_group": true,
+          "truth_RMS": 0.08315953914324345
+        },
+        {
+          "PD": 0.846672945132356,
+          "delta_baseline": -4.722730374895345e-05,
+          "group": "HGNC:MBL fold containing DNA/RNA interacting subfamily",
+          "n": 1,
+          "prediction_RMS": 0.10926678588674553,
+          "small_group": true,
+          "truth_RMS": 0.06709471251250601
+        },
+        {
+          "PD": 0.8941186488810877,
+          "delta_baseline": -1.9283867012831468e-05,
+          "group": "HGNC:Endoribonucleases",
+          "n": 2,
+          "prediction_RMS": 0.11478742525708857,
+          "small_group": true,
+          "truth_RMS": 0.07421133342239986
+        },
+        {
+          "PD": 0.3221168648993161,
+          "delta_baseline": 0.003133129965030887,
+          "group": "HGNC:tri-snRP complex",
+          "n": 2,
+          "prediction_RMS": 0.060639347545195385,
+          "small_group": true,
+          "truth_RMS": 0.06803926415282978
+        },
+        {
+          "PD": 0.9415643526298195,
+          "delta_baseline": 8.659569723290517e-06,
+          "group": "HGNC:PIN-like domain superfamily",
+          "n": 1,
+          "prediction_RMS": 0.1203080646274316,
+          "small_group": true,
+          "truth_RMS": 0.08132795433229369
+        },
+        {
+          "PD": 0.8442491167246987,
+          "delta_baseline": -0.00032948590773873576,
+          "group": "HGNC:LSm proteins",
+          "n": 1,
+          "prediction_RMS": 0.12385750392049975,
+          "small_group": true,
+          "truth_RMS": 0.0786116818150862
+        },
+        {
+          "PD": 0.6470122088576676,
+          "delta_baseline": -0.0003861977224108859,
+          "group": "HGNC:Protein phosphatase 2 modulatory subunits",
+          "n": 1,
+          "prediction_RMS": 0.023366479371901505,
+          "small_group": true,
+          "truth_RMS": 0.06057364355556344
+        },
+        {
+          "PD": 0.7618237397637446,
+          "delta_baseline": -0.0023543105588827995,
+          "group": "HGNC:Translational GTPases",
+          "n": 1,
+          "prediction_RMS": 0.04087254738246792,
+          "small_group": true,
+          "truth_RMS": 0.03979122876411043
+        },
+        {
+          "PD": 0.7320656113330427,
+          "delta_baseline": -0.0005450604979213569,
+          "group": "HGNC:AAA ATPases",
+          "n": 3,
+          "prediction_RMS": 0.07637943389500396,
+          "small_group": true,
+          "truth_RMS": 0.05476175786057694
+        },
+        {
+          "PD": 0.7873029966420773,
+          "delta_baseline": -0.000124380080703701,
+          "group": "HGNC:Replication factor C",
+          "n": 2,
+          "prediction_RMS": 0.07185830098961057,
+          "small_group": true,
+          "truth_RMS": 0.055576588815130765
+        },
+        {
+          "PD": 0.35206275019270983,
+          "delta_baseline": -0.001232636071921811,
+          "group": "HGNC:Cullins",
+          "n": 1,
+          "prediction_RMS": 0.06976679965465146,
+          "small_group": true,
+          "truth_RMS": 0.03132991140355116
+        },
+        {
+          "PD": 0.27284518434769955,
+          "delta_baseline": -0.009218039349379203,
+          "group": "HGNC:Ubiquitin specific peptidases",
+          "n": 1,
+          "prediction_RMS": 0.05338235741184522,
+          "small_group": true,
+          "truth_RMS": 0.030497336230472932
+        },
+        {
+          "PD": 0.8981200380726994,
+          "delta_baseline": -0.0014273881240798314,
+          "group": "HGNC:Aminoacyl tRNA synthetases, Class II",
+          "n": 1,
+          "prediction_RMS": 0.07825212480847372,
+          "small_group": true,
+          "truth_RMS": 0.09234496734881448
+        },
+        {
+          "PD": 0.4284821712169428,
+          "delta_baseline": 0.000252178231312461,
+          "group": "HGNC:FASTK mitochondrial RNA binding family",
+          "n": 1,
+          "prediction_RMS": 0.03929630619675837,
+          "small_group": true,
+          "truth_RMS": 0.045233066453269015
+        },
+        {
+          "PD": 0.3954860304998359,
+          "delta_baseline": -0.0023331056630963576,
+          "group": "HGNC:Atypical dual specificity phosphatases",
+          "n": 1,
+          "prediction_RMS": 0.06212885261555256,
+          "small_group": true,
+          "truth_RMS": 0.04323131898783499
+        },
+        {
+          "PD": 0.4924879175468124,
+          "delta_baseline": -0.006103196445853637,
+          "group": "HGNC:Cleavage stimulation factor subunits",
+          "n": 2,
+          "prediction_RMS": 0.07832866608021655,
+          "small_group": true,
+          "truth_RMS": 0.06800852372491922
+        },
+        {
+          "PD": 0.5349251959642294,
+          "delta_baseline": 0.014427618469615044,
+          "group": "HGNC:Lysine acetyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.051237766010288496,
+          "small_group": true,
+          "truth_RMS": 0.06009557833325952
+        },
+        {
+          "PD": 0.5349251959642294,
+          "delta_baseline": 0.014427618469615044,
+          "group": "HGNC:Transcription and export complex 2",
+          "n": 1,
+          "prediction_RMS": 0.051237766010288496,
+          "small_group": true,
+          "truth_RMS": 0.06009557833325952
+        },
+        {
+          "PD": 0.6927316148409217,
+          "delta_baseline": 0.0005770910343989577,
+          "group": "HGNC:7BS DNA/RNA methyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.03256472489750346,
+          "small_group": true,
+          "truth_RMS": 0.0626275506499994
+        },
+        {
+          "PD": 0.37136697840981936,
+          "delta_baseline": 0.008320593774185925,
+          "group": "HGNC:Heat shock 70kDa proteins",
+          "n": 1,
+          "prediction_RMS": 0.03258670723072053,
+          "small_group": true,
+          "truth_RMS": 0.06825603343109288
+        },
+        {
+          "PD": 0.5240071929321707,
+          "delta_baseline": -0.009883944687129609,
+          "group": "HGNC:Cytosolic iron-sulfur assembly components",
+          "n": 1,
+          "prediction_RMS": 0.012860731619263103,
+          "small_group": true,
+          "truth_RMS": 0.04010186198226214
+        },
+        {
+          "PD": 0.7740378849111864,
+          "delta_baseline": 0.007678708656801536,
+          "group": "HGNC:UTPa subcomplex",
+          "n": 2,
+          "prediction_RMS": 0.1183369615176443,
+          "small_group": true,
+          "truth_RMS": 0.08624776087473277
+        },
+        {
+          "PD": 0.6345756469611532,
+          "delta_baseline": 0.00020663332146519942,
+          "group": "HGNC:SM family of SNARE chaperones",
+          "n": 1,
+          "prediction_RMS": 0.02897759151974417,
+          "small_group": true,
+          "truth_RMS": 0.04362429834418712
+        },
+        {
+          "PD": 0.6289768567719239,
+          "delta_baseline": -0.008690817626193947,
+          "group": "HGNC:Chaperonins",
+          "n": 1,
+          "prediction_RMS": 0.03586821459638884,
+          "small_group": true,
+          "truth_RMS": 0.10140793125632591
+        },
+        {
+          "PD": 0.46559037926692914,
+          "delta_baseline": -0.021453621670293854,
+          "group": "HGNC:Adaptor related protein complex 2",
+          "n": 1,
+          "prediction_RMS": 0.011885532187590657,
+          "small_group": true,
+          "truth_RMS": 0.04992490652685749
+        },
+        {
+          "PD": 0.25015482885336227,
+          "delta_baseline": -0.018907387918911722,
+          "group": "HGNC:tRNA-splicing endonuclease subunits",
+          "n": 1,
+          "prediction_RMS": 0.013046441685961573,
+          "small_group": true,
+          "truth_RMS": 0.048920736499195046
+        },
+        {
+          "PD": 0.49605306993673726,
+          "delta_baseline": 0.0032480840409806477,
+          "group": "HGNC:Zinc fingers MIZ-type",
+          "n": 1,
+          "prediction_RMS": 0.017734461113042742,
+          "small_group": true,
+          "truth_RMS": 0.0659806265158466
+        },
+        {
+          "PD": 0.4740544030438809,
+          "delta_baseline": 0.00182663022579993,
+          "group": "HGNC:Zinc fingers CCHC-type",
+          "n": 1,
+          "prediction_RMS": 0.03676758383757675,
+          "small_group": true,
+          "truth_RMS": 0.0474113587039232
+        },
+        {
+          "PD": 0.6524097779510682,
+          "delta_baseline": 0.0007637367565987707,
+          "group": "HGNC:U11/U12 di-snRNP",
+          "n": 2,
+          "prediction_RMS": 0.04981761201343545,
+          "small_group": true,
+          "truth_RMS": 0.05592067980058604
+        },
+        {
+          "PD": 0.7295470595103609,
+          "delta_baseline": -0.00021600791569487132,
+          "group": "HGNC:Anaphase promoting complex",
+          "n": 1,
+          "prediction_RMS": 0.04686587995255419,
+          "small_group": true,
+          "truth_RMS": 0.045032450437564056
+        },
+        {
+          "PD": 0.4906734219032225,
+          "delta_baseline": -0.00982299418499211,
+          "group": "HGNC:Tetratricopeptide repeat domain containing",
+          "n": 4,
+          "prediction_RMS": 0.0648521652941506,
+          "small_group": true,
+          "truth_RMS": 0.07650255532682862
+        },
+        {
+          "PD": 0.9214121287709254,
+          "delta_baseline": -0.0024571235790001866,
+          "group": "HGNC:Paf1/RNA polymerase II complex ",
+          "n": 1,
+          "prediction_RMS": 0.1721546981062514,
+          "small_group": true,
+          "truth_RMS": 0.12474828696577245
+        },
+        {
+          "PD": 0.24970971610485707,
+          "delta_baseline": -0.00976029643502127,
+          "group": "HGNC:Pyruvate dehydrogenase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0247420631525259,
+          "small_group": true,
+          "truth_RMS": 0.0971747189262705
+        },
+        {
+          "PD": 0.24970971610485707,
+          "delta_baseline": -0.00976029643502127,
+          "group": "HGNC:Oxoglutarate dehydrogenase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0247420631525259,
+          "small_group": true,
+          "truth_RMS": 0.0971747189262705
+        },
+        {
+          "PD": 0.24970971610485707,
+          "delta_baseline": -0.00976029643502127,
+          "group": "HGNC:Oxoadipate dehydrogenase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0247420631525259,
+          "small_group": true,
+          "truth_RMS": 0.0971747189262705
+        },
+        {
+          "PD": 0.24970971610485707,
+          "delta_baseline": -0.00976029643502127,
+          "group": "HGNC:Branched chain alpha-keto acid dehydrogenase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0247420631525259,
+          "small_group": true,
+          "truth_RMS": 0.0971747189262705
+        },
+        {
+          "PD": 0.24970971610485707,
+          "delta_baseline": -0.00976029643502127,
+          "group": "HGNC:Oxidoreductases",
+          "n": 1,
+          "prediction_RMS": 0.0247420631525259,
+          "small_group": true,
+          "truth_RMS": 0.0971747189262705
+        },
+        {
+          "PD": 0.1717852799204439,
+          "delta_baseline": 0.002230430569747782,
+          "group": "HGNC:7BS 2'O-ribose DNA/RNA methyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.10222549240762936,
+          "small_group": true,
+          "truth_RMS": 0.06654469176995977
+        },
+        {
+          "PD": 0.8442390031902977,
+          "delta_baseline": 4.162691623910142e-05,
+          "group": "HGNC:DEAH-box helicases",
+          "n": 1,
+          "prediction_RMS": 0.12409260006288643,
+          "small_group": true,
+          "truth_RMS": 0.057025452169455905
+        },
+        {
+          "PD": 0.32864799176995996,
+          "delta_baseline": 0.0025010914383583605,
+          "group": "HGNC:ASAP complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.03139663730317335,
+          "small_group": true,
+          "truth_RMS": 0.07181685170865668
+        },
+        {
+          "PD": 0.2758678917681642,
+          "delta_baseline": -0.004358640398494332,
+          "group": "HGNC:SIN3 histone deacetylase complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.025237632038647984,
+          "small_group": true,
+          "truth_RMS": 0.052648606625297314
+        },
+        {
+          "PD": 0.871108565103313,
+          "delta_baseline": -0.00013786862673437206,
+          "group": "HGNC:NDC80 kinetochore complex ",
+          "n": 2,
+          "prediction_RMS": 0.06387984267376923,
+          "small_group": true,
+          "truth_RMS": 0.07618665664379272
+        },
+        {
+          "PD": 0.8018036104688582,
+          "delta_baseline": 0.0005932549928373554,
+          "group": "HGNC:UTPb subcomplex",
+          "n": 3,
+          "prediction_RMS": 0.12672881703518565,
+          "small_group": true,
+          "truth_RMS": 0.07344461994318949
+        },
+        {
+          "PD": 0.30331224137978274,
+          "delta_baseline": 0.014287541947603163,
+          "group": "HGNC:ATAC complex",
+          "n": 2,
+          "prediction_RMS": 0.05882912366456364,
+          "small_group": true,
+          "truth_RMS": 0.06782512196239394
+        },
+        {
+          "PD": 0.37681317617908006,
+          "delta_baseline": 0.0034435227875157515,
+          "group": "HGNC:NSL histone acetyltransferase complex",
+          "n": 1,
+          "prediction_RMS": 0.10212052250141822,
+          "small_group": true,
+          "truth_RMS": 0.0960659582747468
+        },
+        {
+          "PD": 0.37681317617908006,
+          "delta_baseline": 0.0034435227875157515,
+          "group": "HGNC:WRAD complex",
+          "n": 1,
+          "prediction_RMS": 0.10212052250141822,
+          "small_group": true,
+          "truth_RMS": 0.0960659582747468
+        },
+        {
+          "PD": 0.22981130658048546,
+          "delta_baseline": 0.025131561107690575,
+          "group": "HGNC:YEATS domain containing",
+          "n": 1,
+          "prediction_RMS": 0.015537724827709062,
+          "small_group": true,
+          "truth_RMS": 0.03958428565004108
+        },
+        {
+          "PD": 0.5722207934277045,
+          "delta_baseline": -0.01864936463743061,
+          "group": "HGNC:Structural maintenance of chromosomes proteins",
+          "n": 1,
+          "prediction_RMS": 0.014432208364043604,
+          "small_group": true,
+          "truth_RMS": 0.029945086976084334
+        },
+        {
+          "PD": 0.5462413845763158,
+          "delta_baseline": -0.004924527390867572,
+          "group": "HGNC:Condensin I subunits",
+          "n": 2,
+          "prediction_RMS": 0.017077823006329873,
+          "small_group": true,
+          "truth_RMS": 0.04569932856584351
+        },
+        {
+          "PD": 0.5722207934277045,
+          "delta_baseline": -0.01864936463743061,
+          "group": "HGNC:Condensin II subunits",
+          "n": 1,
+          "prediction_RMS": 0.014432208364043604,
+          "small_group": true,
+          "truth_RMS": 0.029945086976084334
+        },
+        {
+          "PD": 0.7096603213621363,
+          "delta_baseline": 0.002048205543640269,
+          "group": "HGNC:THO complex",
+          "n": 1,
+          "prediction_RMS": 0.08148732303482652,
+          "small_group": true,
+          "truth_RMS": 0.0555357915062325
+        },
+        {
+          "PD": 0.6351787009446104,
+          "delta_baseline": 0.021781348330323858,
+          "group": "HGNC:7BS N7-guanosine RNA methyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.03356166631276598,
+          "small_group": true,
+          "truth_RMS": 0.06458499216102404
+        },
+        {
+          "PD": 0.3158238216175094,
+          "delta_baseline": -0.029299362329792966,
+          "group": "HGNC:Protein phosphatase 4 regulatory subunits",
+          "n": 1,
+          "prediction_RMS": 0.014944497118639407,
+          "small_group": true,
+          "truth_RMS": 0.040961410312635865
+        },
+        {
+          "PD": 0.2354990871976308,
+          "delta_baseline": 0.007789140528217248,
+          "group": "HGNC:Actin related protein 2/3 complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.013525565354092838,
+          "small_group": true,
+          "truth_RMS": 0.03081028843059614
+        },
+        {
+          "PD": 0.4647047746181813,
+          "delta_baseline": -0.008173820784397545,
+          "group": "HGNC:Oligosaccharyltransferase complex subunits",
+          "n": 2,
+          "prediction_RMS": 0.022177114371465932,
+          "small_group": true,
+          "truth_RMS": 0.05331891420714196
+        },
+        {
+          "PD": 0.514850857563642,
+          "delta_baseline": -0.03780069892233606,
+          "group": "HGNC:Short chain dehydrogenase/reductase superfamily",
+          "n": 1,
+          "prediction_RMS": 0.015563236449751149,
+          "small_group": true,
+          "truth_RMS": 0.06063505557771148
+        },
+        {
+          "PD": 0.6799670325067286,
+          "delta_baseline": -0.0008451097900279425,
+          "group": "HGNC:H/ACA ribonucleoprotein complex",
+          "n": 1,
+          "prediction_RMS": 0.05820543598935135,
+          "small_group": true,
+          "truth_RMS": 0.047756686448732336
+        },
+        {
+          "PD": 0.6799670325067286,
+          "delta_baseline": -0.0008451097900279425,
+          "group": "HGNC:Telomerase holoenzyme subunits",
+          "n": 1,
+          "prediction_RMS": 0.05820543598935135,
+          "small_group": true,
+          "truth_RMS": 0.047756686448732336
+        },
+        {
+          "PD": 0.17882111198160763,
+          "delta_baseline": -0.0024074334983563983,
+          "group": "HGNC:Iron (II) and 2-oxoglutarate dependent oxygenases",
+          "n": 1,
+          "prediction_RMS": 0.08743137115535833,
+          "small_group": true,
+          "truth_RMS": 0.07219348040127364
+        },
+        {
+          "PD": 0.33301313872141153,
+          "delta_baseline": -0.023600469677395874,
+          "group": "HGNC:Pseudokinases",
+          "n": 1,
+          "prediction_RMS": 0.01700993924657502,
+          "small_group": true,
+          "truth_RMS": 0.06993741255816417
+        },
+        {
+          "PD": 0.33301313872141153,
+          "delta_baseline": -0.023600469677395874,
+          "group": "HGNC:Nuclear receptor binding protein family",
+          "n": 1,
+          "prediction_RMS": 0.01700993924657502,
+          "small_group": true,
+          "truth_RMS": 0.06993741255816417
+        },
+        {
+          "PD": 0.6063751481594924,
+          "delta_baseline": 0.012145300835137762,
+          "group": "HGNC:PRELI domain containing",
+          "n": 1,
+          "prediction_RMS": 0.09076619095916076,
+          "small_group": true,
+          "truth_RMS": 0.040146924308295265
+        },
+        {
+          "PD": 0.8307651528582557,
+          "delta_baseline": -0.00029915671260238863,
+          "group": "HGNC:Zinc fingers U11-48K-like CHHC-type",
+          "n": 1,
+          "prediction_RMS": 0.06286764018929415,
+          "small_group": true,
+          "truth_RMS": 0.06443000089724889
+        },
+        {
+          "PD": 0.8082712880604469,
+          "delta_baseline": 1.8932047274100583e-05,
+          "group": "HGNC:Chaperonin containing TCP1",
+          "n": 1,
+          "prediction_RMS": 0.12427213448526193,
+          "small_group": true,
+          "truth_RMS": 0.08826752899375469
+        },
+        {
+          "PD": 0.4501291860407429,
+          "delta_baseline": -0.010384428747984786,
+          "group": "HGNC:Mitochondrial iron-sulfur assembly components",
+          "n": 1,
+          "prediction_RMS": 0.022504546028751623,
+          "small_group": true,
+          "truth_RMS": 0.06383269828240347
+        },
+        {
+          "PD": 0.22308779176636834,
+          "delta_baseline": -0.011218372235347024,
+          "group": "HGNC:EMSY complex",
+          "n": 1,
+          "prediction_RMS": 0.019078626774122618,
+          "small_group": true,
+          "truth_RMS": 0.033480361541937946
+        },
+        {
+          "PD": 0.520261975724927,
+          "delta_baseline": 0.008800309855695465,
+          "group": "HGNC:Kleisins",
+          "n": 1,
+          "prediction_RMS": 0.019723437648616143,
+          "small_group": true,
+          "truth_RMS": 0.061453570155602676
+        },
+        {
+          "PD": 0.4254041411088237,
+          "delta_baseline": -0.0005968761523635902,
+          "group": "HGNC:Zinc fingers MYND-type",
+          "n": 1,
+          "prediction_RMS": 0.111511277704578,
+          "small_group": true,
+          "truth_RMS": 0.055157495177265904
+        },
+        {
+          "PD": 0.6349033653555074,
+          "delta_baseline": 0.0015687706042537553,
+          "group": "HGNC:Helicases",
+          "n": 1,
+          "prediction_RMS": 0.07723586246039685,
+          "small_group": true,
+          "truth_RMS": 0.09869878102200319
+        },
+        {
+          "PD": 0.6349033653555074,
+          "delta_baseline": 0.0015687706042537553,
+          "group": "HGNC:DNA-(apurinic or apyrimidinic site) lyases",
+          "n": 1,
+          "prediction_RMS": 0.07723586246039685,
+          "small_group": true,
+          "truth_RMS": 0.09869878102200319
+        },
+        {
+          "PD": 0.21714042452705232,
+          "delta_baseline": 0.012149225500163202,
+          "group": "HGNC:DDB1 and CUL4 associated factors",
+          "n": 1,
+          "prediction_RMS": 0.030267375119793896,
+          "small_group": true,
+          "truth_RMS": 0.07210688227998077
+        },
+        {
+          "PD": 0.30647697699144905,
+          "delta_baseline": 0.017951435549276307,
+          "group": "HGNC:Cornichon family",
+          "n": 1,
+          "prediction_RMS": 0.015271251247366262,
+          "small_group": true,
+          "truth_RMS": 0.06162270654151778
+        },
+        {
+          "PD": 0.6787959451847454,
+          "delta_baseline": -0.00045976738677111495,
+          "group": "HGNC:HAUS augmin like complex ",
+          "n": 1,
+          "prediction_RMS": 0.043650068344202195,
+          "small_group": true,
+          "truth_RMS": 0.04133978466564875
+        },
+        {
+          "PD": 0.8611169121807093,
+          "delta_baseline": -0.00042764438611020417,
+          "group": "HGNC:U4/U6 small nuclear ribonucleoprotein particle",
+          "n": 2,
+          "prediction_RMS": 0.12401115969378532,
+          "small_group": true,
+          "truth_RMS": 0.1147097855894926
+        },
+        {
+          "PD": 0.7751654369122207,
+          "delta_baseline": -0.024115309854303102,
+          "group": "HGNC:Signal recognition particle",
+          "n": 1,
+          "prediction_RMS": 0.032187839917511375,
+          "small_group": true,
+          "truth_RMS": 0.06479161511901046
+        },
+        {
+          "PD": 0.4461972098490212,
+          "delta_baseline": -0.001859948096647468,
+          "group": "HGNC:NADH:ubiquinone oxidoreductase supernumerary subunits",
+          "n": 1,
+          "prediction_RMS": 0.028770061283871197,
+          "small_group": true,
+          "truth_RMS": 0.04057250367659335
+        },
+        {
+          "PD": 0.34952798252278233,
+          "delta_baseline": 0.001157019113452451,
+          "group": "HGNC:SRCAP complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0861083442902307,
+          "small_group": true,
+          "truth_RMS": 0.06306381086183573
+        },
+        {
+          "PD": 0.34952798252278233,
+          "delta_baseline": 0.001157019113452451,
+          "group": "HGNC:Tip60/Nua4 histone acetyltransferase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.0861083442902307,
+          "small_group": true,
+          "truth_RMS": 0.06306381086183573
+        },
+        {
+          "PD": 0.5215394295104683,
+          "delta_baseline": 0.00016800665897798162,
+          "group": "HGNC:Mitochondrial complex III: ubiquinol-cytochrome c reductase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.03698286107874682,
+          "small_group": true,
+          "truth_RMS": 0.04286414672290233
+        },
+        {
+          "PD": 0.3288612917378881,
+          "delta_baseline": -0.0007850950768320542,
+          "group": "HGNC:CD molecules",
+          "n": 1,
+          "prediction_RMS": 0.022308269312772095,
+          "small_group": true,
+          "truth_RMS": 0.03801706878646252
+        },
+        {
+          "PD": 0.3288612917378881,
+          "delta_baseline": -0.0007850950768320542,
+          "group": "HGNC:Syndecans",
+          "n": 1,
+          "prediction_RMS": 0.022308269312772095,
+          "small_group": true,
+          "truth_RMS": 0.03801706878646252
+        },
+        {
+          "PD": 0.6879261666327007,
+          "delta_baseline": 0.016049365999262655,
+          "group": "HGNC:Non-canonical poly(A) polymerases",
+          "n": 1,
+          "prediction_RMS": 0.05789922427538095,
+          "small_group": true,
+          "truth_RMS": 0.09692370169999714
+        },
+        {
+          "PD": 0.6879261666327007,
+          "delta_baseline": 0.016049365999262655,
+          "group": "HGNC:Terminal nucleotidyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.05789922427538095,
+          "small_group": true,
+          "truth_RMS": 0.09692370169999714
+        },
+        {
+          "PD": 0.4184077310305692,
+          "delta_baseline": 0.004970330634198827,
+          "group": "HGNC:RBR E3 ubiquitin ligases",
+          "n": 1,
+          "prediction_RMS": 0.026275407173607757,
+          "small_group": true,
+          "truth_RMS": 0.06114246139698397
+        },
+        {
+          "PD": 0.5247986613929531,
+          "delta_baseline": 0.00041505778532535675,
+          "group": "HGNC:Zinc fingers FYVE-type",
+          "n": 1,
+          "prediction_RMS": 0.030287968529439147,
+          "small_group": true,
+          "truth_RMS": 0.07995478224959757
+        },
+        {
+          "PD": 0.5247986613929531,
+          "delta_baseline": 0.00041505778532535675,
+          "group": "HGNC:ESCRT-0",
+          "n": 1,
+          "prediction_RMS": 0.030287968529439147,
+          "small_group": true,
+          "truth_RMS": 0.07995478224959757
+        },
+        {
+          "PD": 0.7005250156300367,
+          "delta_baseline": 0.014466518787929927,
+          "group": "HGNC:Constitutive centromere associated network",
+          "n": 1,
+          "prediction_RMS": 0.04223348462313944,
+          "small_group": true,
+          "truth_RMS": 0.05372370785196195
+        },
+        {
+          "PD": 0.6132438782862681,
+          "delta_baseline": 0.00020648643542531264,
+          "group": "HGNC:Negative elongation factor complex members",
+          "n": 1,
+          "prediction_RMS": 0.048746275705617334,
+          "small_group": true,
+          "truth_RMS": 0.06850138347298848
+        },
+        {
+          "PD": 0.6543962421044176,
+          "delta_baseline": 0.0017036584648087993,
+          "group": "HGNC:MIF4G domain containing proteins",
+          "n": 1,
+          "prediction_RMS": 0.10853266127958938,
+          "small_group": true,
+          "truth_RMS": 0.08426281192273792
+        },
+        {
+          "PD": 0.5139365820911288,
+          "delta_baseline": -0.00435971128500634,
+          "group": "HGNC:Dynamin superfamily",
+          "n": 1,
+          "prediction_RMS": 0.047438669416715595,
+          "small_group": true,
+          "truth_RMS": 0.058290119028931546
+        },
+        {
+          "PD": 0.24187382646528954,
+          "delta_baseline": 0.0034462106701795003,
+          "group": "HGNC:Exocyst complex",
+          "n": 1,
+          "prediction_RMS": 0.01884748535797077,
+          "small_group": true,
+          "truth_RMS": 0.09054865898983659
+        }
+      ],
+      "tune": [
+        {
+          "PD": 0.4589097154241947,
+          "delta_baseline": -0.003906646776627065,
+          "group": "FIT_response_Q1",
+          "n": 5,
+          "prediction_RMS": 0.04881147693077809,
+          "small_group": true,
+          "truth_RMS": 0.03099907083404818
+        },
+        {
+          "PD": 0.47654282801247067,
+          "delta_baseline": 0.0012622281176815386,
+          "group": "FIT_response_Q2",
+          "n": 13,
+          "prediction_RMS": 0.04805796339797018,
+          "small_group": false,
+          "truth_RMS": 0.039248555670920664
+        },
+        {
+          "PD": 0.599902162995319,
+          "delta_baseline": -0.0013839986980370418,
+          "group": "FIT_response_Q3",
+          "n": 26,
+          "prediction_RMS": 0.06926668525334997,
+          "small_group": false,
+          "truth_RMS": 0.055898344129201916
+        },
+        {
+          "PD": 0.7930634446270433,
+          "delta_baseline": -0.0016593575428278384,
+          "group": "FIT_response_Q4",
+          "n": 38,
+          "prediction_RMS": 0.10934076328723638,
+          "small_group": false,
+          "truth_RMS": 0.08836013552444055
+        },
+        {
+          "PD": 0.381930180258723,
+          "delta_baseline": 0.0006777910170589485,
+          "group": "HGNC:TIM22 complex",
+          "n": 1,
+          "prediction_RMS": 0.028291162565868975,
+          "small_group": true,
+          "truth_RMS": 0.033140358161899315
+        },
+        {
+          "PD": 0.9112937076845564,
+          "delta_baseline": -4.028764885255498e-06,
+          "group": "HGNC:Mediator complex",
+          "n": 3,
+          "prediction_RMS": 0.21141340691699753,
+          "small_group": true,
+          "truth_RMS": 0.10167412914069306
+        },
+        {
+          "PD": 0.3499712098365974,
+          "delta_baseline": -0.00011294521689858561,
+          "group": "HGNC:Protein phosphatase catalytic subunits",
+          "n": 1,
+          "prediction_RMS": 0.013739495340000523,
+          "small_group": true,
+          "truth_RMS": 0.040163945737978865
+        },
+        {
+          "PD": 0.9050451043683793,
+          "delta_baseline": -0.0001459251175673637,
+          "group": "HGNC:L ribosomal proteins",
+          "n": 4,
+          "prediction_RMS": 0.1711519402347409,
+          "small_group": true,
+          "truth_RMS": 0.09729775000298056
+        },
+        {
+          "PD": 0.7703563744592212,
+          "delta_baseline": 0.0008024480077882812,
+          "group": "HGNC:DEAD-box helicases",
+          "n": 2,
+          "prediction_RMS": 0.10050731860457932,
+          "small_group": true,
+          "truth_RMS": 0.06288316669398547
+        },
+        {
+          "PD": 0.6731954225693637,
+          "delta_baseline": 0.0015566967757463246,
+          "group": "HGNC:Spliceosomal A complex",
+          "n": 1,
+          "prediction_RMS": 0.0976545832457359,
+          "small_group": true,
+          "truth_RMS": 0.051759341882673254
+        },
+        {
+          "PD": 0.8254816469488919,
+          "delta_baseline": -0.00017282936619605893,
+          "group": "HGNC:SSU processome",
+          "n": 2,
+          "prediction_RMS": 0.12362039157860888,
+          "small_group": true,
+          "truth_RMS": 0.08614059039712785
+        },
+        {
+          "PD": 0.5382698428116353,
+          "delta_baseline": -0.0013202177079452149,
+          "group": "HGNC:Ubiquitin specific peptidases",
+          "n": 1,
+          "prediction_RMS": 0.09600070974219331,
+          "small_group": true,
+          "truth_RMS": 0.07440556963440556
+        },
+        {
+          "PD": 0.5382698428116353,
+          "delta_baseline": -0.0013202177079452149,
+          "group": "HGNC:tri-snRP complex",
+          "n": 1,
+          "prediction_RMS": 0.09600070974219331,
+          "small_group": true,
+          "truth_RMS": 0.07440556963440556
+        },
+        {
+          "PD": 0.5237816259952774,
+          "delta_baseline": -0.0007733832881399172,
+          "group": "HGNC:NADH:ubiquinone oxidoreductase supernumerary subunits",
+          "n": 2,
+          "prediction_RMS": 0.029222776187540787,
+          "small_group": true,
+          "truth_RMS": 0.03405464060018491
+        },
+        {
+          "PD": 0.39967471316076075,
+          "delta_baseline": -0.0033623902523396976,
+          "group": "HGNC:WD repeat domain containing",
+          "n": 2,
+          "prediction_RMS": 0.05194479732609279,
+          "small_group": true,
+          "truth_RMS": 0.06105452572619775
+        },
+        {
+          "PD": 0.5443086867737372,
+          "delta_baseline": -0.0025060951854751212,
+          "group": "HGNC:Nucleoporins",
+          "n": 2,
+          "prediction_RMS": 0.047050359891624774,
+          "small_group": true,
+          "truth_RMS": 0.07014096552027876
+        },
+        {
+          "PD": 0.47826101518697295,
+          "delta_baseline": -0.0009922213704531835,
+          "group": "HGNC:GATOR2 subcomplex",
+          "n": 1,
+          "prediction_RMS": 0.04697046806330992,
+          "small_group": true,
+          "truth_RMS": 0.07349800251567476
+        },
+        {
+          "PD": 0.8675173263490787,
+          "delta_baseline": 4.819923983023777e-05,
+          "group": "HGNC:U5 small nuclear ribonucleoprotein",
+          "n": 1,
+          "prediction_RMS": 0.10336005396342274,
+          "small_group": true,
+          "truth_RMS": 0.0740069915052977
+        },
+        {
+          "PD": 0.8640124964954474,
+          "delta_baseline": -0.0004499992849348322,
+          "group": "HGNC:LSm proteins",
+          "n": 1,
+          "prediction_RMS": 0.12887975414117972,
+          "small_group": true,
+          "truth_RMS": 0.0712620801939395
+        },
+        {
+          "PD": 0.24027691029777165,
+          "delta_baseline": 0.02581338953770168,
+          "group": "HGNC:tRNA splicing ligase complex",
+          "n": 1,
+          "prediction_RMS": 0.03767872515699047,
+          "small_group": true,
+          "truth_RMS": 0.035568261234181255
+        },
+        {
+          "PD": 0.24027691029777165,
+          "delta_baseline": 0.02581338953770168,
+          "group": "HGNC:RNA ligases",
+          "n": 1,
+          "prediction_RMS": 0.03767872515699047,
+          "small_group": true,
+          "truth_RMS": 0.035568261234181255
+        },
+        {
+          "PD": 0.9499178984454111,
+          "delta_baseline": 0.00013650326085312692,
+          "group": "HGNC:S ribosomal proteins",
+          "n": 2,
+          "prediction_RMS": 0.15284166293338797,
+          "small_group": true,
+          "truth_RMS": 0.08424199652908501
+        },
+        {
+          "PD": 0.6980883115421407,
+          "delta_baseline": -0.000523208265262004,
+          "group": "HGNC:AAA ATPases",
+          "n": 4,
+          "prediction_RMS": 0.10304190104327413,
+          "small_group": true,
+          "truth_RMS": 0.06536960660769543
+        },
+        {
+          "PD": 0.8062414868654937,
+          "delta_baseline": 0.00020092352430786664,
+          "group": "HGNC:Proteasome",
+          "n": 4,
+          "prediction_RMS": 0.12153678448846433,
+          "small_group": true,
+          "truth_RMS": 0.06825133075278413
+        },
+        {
+          "PD": 0.6953329778333665,
+          "delta_baseline": -3.087586896558895e-05,
+          "group": "HGNC:Mitochondrial ribosomal proteins",
+          "n": 3,
+          "prediction_RMS": 0.05536546255098875,
+          "small_group": true,
+          "truth_RMS": 0.04851599014209551
+        },
+        {
+          "PD": 0.6738630678829274,
+          "delta_baseline": -5.901280715270296e-05,
+          "group": "HGNC:Large subunit mitochondrial ribosomal proteins",
+          "n": 2,
+          "prediction_RMS": 0.059138422874230975,
+          "small_group": true,
+          "truth_RMS": 0.05340320683944434
+        },
+        {
+          "PD": 0.7966279055841596,
+          "delta_baseline": -0.0002109458734597669,
+          "group": "HGNC:Nucleotide excision repair",
+          "n": 2,
+          "prediction_RMS": 0.07238057554925903,
+          "small_group": true,
+          "truth_RMS": 0.06395289236281976
+        },
+        {
+          "PD": 0.9129327964357841,
+          "delta_baseline": -7.669548492239553e-05,
+          "group": "HGNC:ESCRT-I",
+          "n": 1,
+          "prediction_RMS": 0.1001556602901194,
+          "small_group": true,
+          "truth_RMS": 0.10408894958629228
+        },
+        {
+          "PD": 0.6615728676336402,
+          "delta_baseline": 0.0007537011813526506,
+          "group": "HGNC:U2 small nuclear ribonucleoprotein",
+          "n": 1,
+          "prediction_RMS": 0.09567216507617951,
+          "small_group": true,
+          "truth_RMS": 0.02900716907124063
+        },
+        {
+          "PD": 0.6615728676336402,
+          "delta_baseline": 0.0007537011813526506,
+          "group": "HGNC:SF3a complex",
+          "n": 1,
+          "prediction_RMS": 0.09567216507617951,
+          "small_group": true,
+          "truth_RMS": 0.02900716907124063
+        },
+        {
+          "PD": 0.6170788981404131,
+          "delta_baseline": 0.01422410869464652,
+          "group": "HGNC:Exonucleases",
+          "n": 1,
+          "prediction_RMS": 0.01927920044811592,
+          "small_group": true,
+          "truth_RMS": 0.0466067446184434
+        },
+        {
+          "PD": 0.2162455558878493,
+          "delta_baseline": -0.004373188788542426,
+          "group": "HGNC:Mitochondrial complex II: succinate dehydrogenase subunits",
+          "n": 1,
+          "prediction_RMS": 0.015931099520739105,
+          "small_group": true,
+          "truth_RMS": 0.04618936453857811
+        },
+        {
+          "PD": 0.9268478270309043,
+          "delta_baseline": 0.0004564000550757452,
+          "group": "HGNC:Aminoacyl tRNA synthetases, Class II",
+          "n": 1,
+          "prediction_RMS": 0.1082477269799187,
+          "small_group": true,
+          "truth_RMS": 0.11136415038868477
+        },
+        {
+          "PD": 0.9093585436234507,
+          "delta_baseline": 1.034003787869775e-05,
+          "group": "HGNC:Exosome complex",
+          "n": 1,
+          "prediction_RMS": 0.15653815019974537,
+          "small_group": true,
+          "truth_RMS": 0.10048236406852049
+        },
+        {
+          "PD": 0.8116842585733492,
+          "delta_baseline": -0.0016299950210895142,
+          "group": "HGNC:MIS12 kinetochore complex",
+          "n": 1,
+          "prediction_RMS": 0.06328625601975447,
+          "small_group": true,
+          "truth_RMS": 0.04414316218153514
+        },
+        {
+          "PD": 0.721522700094249,
+          "delta_baseline": -0.03237030865963186,
+          "group": "HGNC:Sec7 family",
+          "n": 1,
+          "prediction_RMS": 0.017145457693855014,
+          "small_group": true,
+          "truth_RMS": 0.08765455300017463
+        },
+        {
+          "PD": 0.696666193051934,
+          "delta_baseline": -0.0003086137461267846,
+          "group": "HGNC:GCN5 related N-acetyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.1271587781064293,
+          "small_group": true,
+          "truth_RMS": 0.09722007420971843
+        },
+        {
+          "PD": 0.5937836359420818,
+          "delta_baseline": 0.012239531860395891,
+          "group": "HGNC:RNA binding motif containing",
+          "n": 3,
+          "prediction_RMS": 0.048042780990059035,
+          "small_group": true,
+          "truth_RMS": 0.06125872922995029
+        },
+        {
+          "PD": 0.8413812281753233,
+          "delta_baseline": -0.0005644243380683959,
+          "group": "HGNC:RNA polymerase subunits",
+          "n": 3,
+          "prediction_RMS": 0.11744194199773839,
+          "small_group": true,
+          "truth_RMS": 0.07441489231721739
+        },
+        {
+          "PD": 0.6850647919943971,
+          "delta_baseline": 0.004117441911299258,
+          "group": "HGNC:Pentatricopeptide repeat containing",
+          "n": 1,
+          "prediction_RMS": 0.05533680547417662,
+          "small_group": true,
+          "truth_RMS": 0.07991319602233077
+        },
+        {
+          "PD": 0.6850647919943971,
+          "delta_baseline": 0.004117441911299258,
+          "group": "HGNC:Mitochondrial transcription initiation complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.05533680547417662,
+          "small_group": true,
+          "truth_RMS": 0.07991319602233077
+        },
+        {
+          "PD": 0.5709877859209774,
+          "delta_baseline": -0.002887576976441153,
+          "group": "HGNC:Clathrin subunits",
+          "n": 1,
+          "prediction_RMS": 0.018499127422083345,
+          "small_group": true,
+          "truth_RMS": 0.044673047604177944
+        },
+        {
+          "PD": 0.18658261158743095,
+          "delta_baseline": 0.002210541660213977,
+          "group": "HGNC:Actins",
+          "n": 1,
+          "prediction_RMS": 0.019220588640435972,
+          "small_group": true,
+          "truth_RMS": 0.04321110539273755
+        },
+        {
+          "PD": 0.18658261158743095,
+          "delta_baseline": 0.002210541660213977,
+          "group": "HGNC:BAF complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.019220588640435972,
+          "small_group": true,
+          "truth_RMS": 0.04321110539273755
+        },
+        {
+          "PD": 0.18658261158743095,
+          "delta_baseline": 0.002210541660213977,
+          "group": "HGNC:PBAF complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.019220588640435972,
+          "small_group": true,
+          "truth_RMS": 0.04321110539273755
+        },
+        {
+          "PD": 0.18658261158743095,
+          "delta_baseline": 0.002210541660213977,
+          "group": "HGNC:GBAF complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.019220588640435972,
+          "small_group": true,
+          "truth_RMS": 0.04321110539273755
+        },
+        {
+          "PD": 0.5100399917434552,
+          "delta_baseline": -0.012384552117736036,
+          "group": "HGNC:THO complex",
+          "n": 1,
+          "prediction_RMS": 0.048154686978376625,
+          "small_group": true,
+          "truth_RMS": 0.02970579568764569
+        },
+        {
+          "PD": 0.5224690894131095,
+          "delta_baseline": -0.0013931900297023958,
+          "group": "HGNC:LYR motif containing",
+          "n": 1,
+          "prediction_RMS": 0.031446420204646525,
+          "small_group": true,
+          "truth_RMS": 0.03245979843629009
+        },
+        {
+          "PD": 0.7165639102987964,
+          "delta_baseline": 5.94199533054951e-06,
+          "group": "HGNC:Ring finger proteins",
+          "n": 1,
+          "prediction_RMS": 0.06909894679177898,
+          "small_group": true,
+          "truth_RMS": 0.06446682106079177
+        },
+        {
+          "PD": 0.7165639102987964,
+          "delta_baseline": 5.94199533054951e-06,
+          "group": "HGNC:CDK activating kinase complex",
+          "n": 1,
+          "prediction_RMS": 0.06909894679177898,
+          "small_group": true,
+          "truth_RMS": 0.06446682106079177
+        },
+        {
+          "PD": 0.6155204130316076,
+          "delta_baseline": -0.0182281152067654,
+          "group": "HGNC:Ribosome biogenesis factors",
+          "n": 2,
+          "prediction_RMS": 0.11757486174720799,
+          "small_group": true,
+          "truth_RMS": 0.06266373416398287
+        },
+        {
+          "PD": 0.37947207958152174,
+          "delta_baseline": 0.05392580413647158,
+          "group": "HGNC:Exon junction complex",
+          "n": 1,
+          "prediction_RMS": 0.03026318347838055,
+          "small_group": true,
+          "truth_RMS": 0.07723420146173988
+        },
+        {
+          "PD": 0.570011209277307,
+          "delta_baseline": 0.025629303524753427,
+          "group": "HGNC:Spliceosomal P complex",
+          "n": 2,
+          "prediction_RMS": 0.05831573872714395,
+          "small_group": true,
+          "truth_RMS": 0.08011225791943694
+        },
+        {
+          "PD": 0.6345282508360729,
+          "delta_baseline": -0.004699061758198009,
+          "group": "HGNC:Protein phosphatase 1 regulatory subunits",
+          "n": 1,
+          "prediction_RMS": 0.019474802566432633,
+          "small_group": true,
+          "truth_RMS": 0.03474307906569718
+        },
+        {
+          "PD": 0.6751496501498573,
+          "delta_baseline": -0.0011219714779855394,
+          "group": "HGNC:MSL histone acetyltransferase complex",
+          "n": 1,
+          "prediction_RMS": 0.07480185785813512,
+          "small_group": true,
+          "truth_RMS": 0.05549056951476349
+        },
+        {
+          "PD": 0.6751496501498573,
+          "delta_baseline": -0.0011219714779855394,
+          "group": "HGNC:NSL histone acetyltransferase complex",
+          "n": 1,
+          "prediction_RMS": 0.07480185785813512,
+          "small_group": true,
+          "truth_RMS": 0.05549056951476349
+        },
+        {
+          "PD": 0.6751496501498573,
+          "delta_baseline": -0.0011219714779855394,
+          "group": "HGNC:MYST type domain containing lysine acetyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.07480185785813512,
+          "small_group": true,
+          "truth_RMS": 0.05549056951476349
+        },
+        {
+          "PD": 0.6751496501498573,
+          "delta_baseline": -0.0011219714779855394,
+          "group": "HGNC:Zinc fingers MYST C2HC-type",
+          "n": 1,
+          "prediction_RMS": 0.07480185785813512,
+          "small_group": true,
+          "truth_RMS": 0.05549056951476349
+        },
+        {
+          "PD": 0.3705684011814787,
+          "delta_baseline": 0.0023886835899120107,
+          "group": "HGNC:Integrator complex",
+          "n": 1,
+          "prediction_RMS": 0.15234864830861145,
+          "small_group": true,
+          "truth_RMS": 0.036920268411359126
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:EMSY complex",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:NuRD complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:SIN3 histone deacetylase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:Polycomb repressive complex 2",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:NURF complex",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.32108841113454856,
+          "delta_baseline": -0.005732559134226212,
+          "group": "HGNC:MuvB complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.056919126588875664,
+          "small_group": true,
+          "truth_RMS": 0.04861104893672075
+        },
+        {
+          "PD": 0.7382727977342449,
+          "delta_baseline": 2.5398007408639067e-05,
+          "group": "HGNC:Small subunit mitochondrial ribosomal proteins",
+          "n": 1,
+          "prediction_RMS": 0.047819541904504305,
+          "small_group": true,
+          "truth_RMS": 0.038741556747397855
+        },
+        {
+          "PD": 0.8362992465469467,
+          "delta_baseline": 0.00013182894944718804,
+          "group": "HGNC:Proteoglycans",
+          "n": 1,
+          "prediction_RMS": 0.10112402215068403,
+          "small_group": true,
+          "truth_RMS": 0.11288844827127108
+        },
+        {
+          "PD": 0.8362992465469467,
+          "delta_baseline": 0.00013182894944718804,
+          "group": "HGNC:Structural maintenance of chromosomes proteins",
+          "n": 1,
+          "prediction_RMS": 0.10112402215068403,
+          "small_group": true,
+          "truth_RMS": 0.11288844827127108
+        },
+        {
+          "PD": 0.8362992465469467,
+          "delta_baseline": 0.00013182894944718804,
+          "group": "HGNC:Cohesin complex",
+          "n": 1,
+          "prediction_RMS": 0.10112402215068403,
+          "small_group": true,
+          "truth_RMS": 0.11288844827127108
+        },
+        {
+          "PD": 0.5847862209376038,
+          "delta_baseline": 0.003242095051130267,
+          "group": "HGNC:Ubiquitin like modifier activating enzymes",
+          "n": 1,
+          "prediction_RMS": 0.04799679200631813,
+          "small_group": true,
+          "truth_RMS": 0.05518123817177416
+        },
+        {
+          "PD": 0.6035353422585588,
+          "delta_baseline": -0.0416756895528152,
+          "group": "HGNC:Armadillo like helical domain containing",
+          "n": 1,
+          "prediction_RMS": 0.015109309029654393,
+          "small_group": true,
+          "truth_RMS": 0.07935674103280528
+        },
+        {
+          "PD": 0.5956455358693836,
+          "delta_baseline": -0.002399034313434245,
+          "group": "HGNC:V-type ATPase subunits",
+          "n": 2,
+          "prediction_RMS": 0.026966282623767768,
+          "small_group": true,
+          "truth_RMS": 0.05963494128350043
+        },
+        {
+          "PD": 0.5392746108749729,
+          "delta_baseline": 0.002166165653667118,
+          "group": "HGNC:Negative elongation factor complex members",
+          "n": 1,
+          "prediction_RMS": 0.04376599969584757,
+          "small_group": true,
+          "truth_RMS": 0.05643429968001305
+        },
+        {
+          "PD": 0.8599700351001187,
+          "delta_baseline": 3.202085590148229e-05,
+          "group": "HGNC:Lysine acetyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.1123021869677765,
+          "small_group": true,
+          "truth_RMS": 0.11742061718100145
+        },
+        {
+          "PD": 0.7691568703953893,
+          "delta_baseline": 0.00036284430950916935,
+          "group": "HGNC:Bromodomain containing",
+          "n": 2,
+          "prediction_RMS": 0.10421125443135953,
+          "small_group": true,
+          "truth_RMS": 0.09376503982695392
+        },
+        {
+          "PD": 0.8599700351001187,
+          "delta_baseline": 3.202085590148229e-05,
+          "group": "HGNC:General transcription factor IID complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.1123021869677765,
+          "small_group": true,
+          "truth_RMS": 0.11742061718100145
+        },
+        {
+          "PD": 0.8599700351001187,
+          "delta_baseline": 3.202085590148229e-05,
+          "group": "HGNC:TATA-box binding protein associated factor 1 family",
+          "n": 1,
+          "prediction_RMS": 0.1123021869677765,
+          "small_group": true,
+          "truth_RMS": 0.11742061718100145
+        },
+        {
+          "PD": 0.4442397125070584,
+          "delta_baseline": -0.0006545279831499662,
+          "group": "HGNC:Ragulator complex",
+          "n": 1,
+          "prediction_RMS": 0.018431321524592918,
+          "small_group": true,
+          "truth_RMS": 0.05954680983789167
+        },
+        {
+          "PD": 0.3906859223848998,
+          "delta_baseline": -0.004826332014295331,
+          "group": "HGNC:Ubiquitin conjugating enzymes E2",
+          "n": 1,
+          "prediction_RMS": 0.02020055355839913,
+          "small_group": true,
+          "truth_RMS": 0.06360461504457013
+        },
+        {
+          "PD": 0.21853644807204553,
+          "delta_baseline": -0.007186983934108493,
+          "group": "HGNC:Pyruvate kinase family",
+          "n": 1,
+          "prediction_RMS": 0.04049294982881882,
+          "small_group": true,
+          "truth_RMS": 0.030682232813165185
+        },
+        {
+          "PD": 0.508933532412143,
+          "delta_baseline": 0.002303110278153997,
+          "group": "HGNC:Serine proteases",
+          "n": 1,
+          "prediction_RMS": 0.048162628237994845,
+          "small_group": true,
+          "truth_RMS": 0.05417756772947558
+        },
+        {
+          "PD": 0.508933532412143,
+          "delta_baseline": 0.002303110278153997,
+          "group": "HGNC:Mitochondrial nucleoid associated proteins",
+          "n": 1,
+          "prediction_RMS": 0.048162628237994845,
+          "small_group": true,
+          "truth_RMS": 0.05417756772947558
+        },
+        {
+          "PD": 0.7961258607593487,
+          "delta_baseline": -0.005719209097265143,
+          "group": "HGNC:Spliceosomal C complex",
+          "n": 2,
+          "prediction_RMS": 0.07622286160582785,
+          "small_group": true,
+          "truth_RMS": 0.08130811174080352
+        },
+        {
+          "PD": 0.6567415754739232,
+          "delta_baseline": 0.0017941531070099215,
+          "group": "HGNC:Spliceosomal B complex",
+          "n": 1,
+          "prediction_RMS": 0.09432935497221488,
+          "small_group": true,
+          "truth_RMS": 0.035242215548518877
+        },
+        {
+          "PD": 0.723216182494723,
+          "delta_baseline": -0.0011030263480451552,
+          "group": "HGNC:MicroRNA protein coding host genes",
+          "n": 2,
+          "prediction_RMS": 0.09433144596947601,
+          "small_group": true,
+          "truth_RMS": 0.04554240220007845
+        },
+        {
+          "PD": 0.11817636464437035,
+          "delta_baseline": 0.008084161564281184,
+          "group": "HGNC:Activating transcription factor 4 family",
+          "n": 1,
+          "prediction_RMS": 0.04931763014626378,
+          "small_group": true,
+          "truth_RMS": 0.05123516975100996
+        },
+        {
+          "PD": 0.6783437056906597,
+          "delta_baseline": 0.0006936677631168564,
+          "group": "HGNC:Tip60/Nua4 histone acetyltransferase complex subunits",
+          "n": 1,
+          "prediction_RMS": 0.09612032189494259,
+          "small_group": true,
+          "truth_RMS": 0.07010946247290639
+        },
+        {
+          "PD": 0.8485335494940478,
+          "delta_baseline": -0.0001193444422460388,
+          "group": "HGNC:7BS N6-adenosine DNA/RNA methyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.13137919519600566,
+          "small_group": true,
+          "truth_RMS": 0.07336861651810636
+        },
+        {
+          "PD": 0.8485335494940478,
+          "delta_baseline": -0.0001193444422460388,
+          "group": "HGNC:DNA/RNA methyltransferases",
+          "n": 1,
+          "prediction_RMS": 0.13137919519600566,
+          "small_group": true,
+          "truth_RMS": 0.07336861651810636
+        },
+        {
+          "PD": 0.673455388289254,
+          "delta_baseline": -0.025258148871022956,
+          "group": "HGNC:SNAP complex ",
+          "n": 1,
+          "prediction_RMS": 0.028678850258720537,
+          "small_group": true,
+          "truth_RMS": 0.08607773062300786
+        },
+        {
+          "PD": 0.4532401497950253,
+          "delta_baseline": -0.003014216260069924,
+          "group": "HGNC:DEAH-box helicases",
+          "n": 1,
+          "prediction_RMS": 0.08601904919038214,
+          "small_group": true,
+          "truth_RMS": 0.0432584089397874
+        }
+      ]
+    }
+  },
+  "final_modalities": {
+    "modality_ATAC": {
+      "abs_max": 4.3923540115356445,
+      "finite": true,
+      "gradient": {
+        "abs_max": 5.9219291870249435e-05,
+        "finite": true,
+        "norm": 0.0003623502228347881,
+        "rms": 1.1706515529094784e-06
+      },
+      "gradient_times_input_rms": 1.1211317314518965e-06,
+      "norm": 275.5193804641361,
+      "rms": 0.8901255478020159
+    },
+    "modality_binding": {
+      "abs_max": 15.704984664916992,
+      "finite": true,
+      "gradient": {
+        "abs_max": 3.1094243695406476e-06,
+        "finite": true,
+        "norm": 0.0001461217606419506,
+        "rms": 2.6986918409929128e-08
+      },
+      "gradient_times_input_rms": 2.3236506052626282e-08,
+      "norm": 4649.484988995698,
+      "rms": 0.8587035325537542
+    },
+    "modality_histone": {
+      "abs_max": 6.668027400970459,
+      "finite": true,
+      "gradient": {
+        "abs_max": 2.470279468980152e-05,
+        "finite": true,
+        "norm": 0.0003254758436100075,
+        "rms": 3.3252007835753793e-07
+      },
+      "gradient_times_input_rms": 3.1005973255560093e-07,
+      "norm": 849.4399295806455,
+      "rms": 0.8678242563605507
+    }
+  },
+  "final_relation_contributions": {
+    "layer0_contribution": {
+      "abs_max": 28.641876220703125,
+      "finite": true,
+      "gradient": {
+        "abs_max": 8.106644236249849e-05,
+        "finite": true,
+        "norm": 0.002188958191555232,
+        "rms": 1.4188813118002815e-06
+      },
+      "gradient_times_input_rms": 3.46031157505422e-07,
+      "norm": 516.6486444675448,
+      "relations": {
+        "activation_down": {
+          "abs_max": 4.747263431549072,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 13.527856433432165,
+          "rms": 0.030375833979499972
+        },
+        "activation_up": {
+          "abs_max": 19.32457160949707,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 76.53529795259446,
+          "rms": 0.17185453701549527
+        },
+        "depmap": {
+          "abs_max": 20.5353946685791,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 295.44458984481736,
+          "rms": 0.6633996934716685
+        },
+        "gene_to_region": {
+          "abs_max": 25.551368713378906,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 302.26171895276184,
+          "rms": 0.6787070692572348
+        },
+        "interaction": {
+          "abs_max": 28.641876220703125,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 235.8805795702313,
+          "rms": 0.5296529689882082
+        },
+        "occupancy_to_region": {
+          "abs_max": 18.460851669311523,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 74.19211648568655,
+          "rms": 0.16659309063831948
+        },
+        "region_to_gene": {
+          "abs_max": 4.817786693572998,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 121.21886843303504,
+          "rms": 0.27218829833268177
+        },
+        "region_to_regulator": {
+          "abs_max": 1.2794992923736572,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 20.9839910663456,
+          "rms": 0.04711805096359288
+        },
+        "repression_down": {
+          "abs_max": 4.803562164306641,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 26.327924904537753,
+          "rms": 0.0591174721479566
+        },
+        "repression_up": {
+          "abs_max": 1.8445743322372437,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 14.37956099040764,
+          "rms": 0.032288275640126526
+        },
+        "unsigned_down": {
+          "abs_max": 7.405032634735107,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 36.89362799237075,
+          "rms": 0.08284200267147272
+        },
+        "unsigned_up": {
+          "abs_max": 16.919828414916992,
+          "finite": true,
+          "gradient": {
+            "abs_max": 8.106644236249849e-05,
+            "finite": true,
+            "norm": 0.0006318978005696248,
+            "rms": 1.4188813118002815e-06
+          },
+          "norm": 60.79460158729333,
+          "rms": 0.1365099292524753
+        }
+      },
+      "rms": 0.3348913237493648
+    },
+    "layer1_contribution": {
+      "abs_max": 5.5559515953063965,
+      "finite": true,
+      "gradient": {
+        "abs_max": 7.480091881006956e-05,
+        "finite": true,
+        "norm": 0.002037620951802338,
+        "rms": 9.190789101792977e-06
+      },
+      "gradient_times_input_rms": 2.2881031327415258e-06,
+      "norm": 59.10594092942078,
+      "relations": {
+        "activation_down": {
+          "abs_max": 0.11574292927980423,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 0.4248271950632625,
+          "rms": 0.0066379249228634765
+        },
+        "activation_up": {
+          "abs_max": 1.129564642906189,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 4.2493975805359465,
+          "rms": 0.06639683719587416
+        },
+        "depmap": {
+          "abs_max": 2.2460579872131348,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 14.767192306706736,
+          "rms": 0.23073737979229275
+        },
+        "gene_to_region": {
+          "abs_max": 0.0,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 0.0,
+          "rms": 0.0
+        },
+        "interaction": {
+          "abs_max": 2.0303800106048584,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 9.656558818173693,
+          "rms": 0.15088373153396395
+        },
+        "occupancy_to_region": {
+          "abs_max": 0.0,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 0.0,
+          "rms": 0.0
+        },
+        "region_to_gene": {
+          "abs_max": 5.5559515953063965,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 56.04898256512779,
+          "rms": 0.8757653525801217
+        },
+        "region_to_regulator": {
+          "abs_max": 0.4431646168231964,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 2.2805399612978796,
+          "rms": 0.03563343689527937
+        },
+        "repression_down": {
+          "abs_max": 0.054545704275369644,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 0.19730036506662496,
+          "rms": 0.003082818204166015
+        },
+        "repression_up": {
+          "abs_max": 0.663853645324707,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 1.6101484519933735,
+          "rms": 0.02515856956239646
+        },
+        "unsigned_down": {
+          "abs_max": 0.13703922927379608,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 0.3893033083522222,
+          "rms": 0.006082864193003472
+        },
+        "unsigned_up": {
+          "abs_max": 1.4591768980026245,
+          "finite": true,
+          "gradient": {
+            "abs_max": 7.480091881006956e-05,
+            "finite": true,
+            "norm": 0.0005882105025147505,
+            "rms": 9.190789101792977e-06
+          },
+          "norm": 3.805644063553568,
+          "rms": 0.0594631884930245
+        }
+      },
+      "rms": 0.2666002414555251
+    }
+  },
+  "gate_range": [
+    0.882327675819397,
+    1.8124653100967407
+  ],
+  "gradients": {
+    "AG_ATAC_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.003195193912369675,
+          "parameter_norm": 6.545386196788003,
+          "parameters": 608,
+          "relative_norm": 0.0004881597229415802,
+          "rms": 0.00012958222431324245,
+          "total_fraction": 0.01992906186250199
+        },
+        "coefficient": {
+          "norm": 2.5284445909132698e-05,
+          "parameter_norm": 6.545386196788003,
+          "parameters": 608,
+          "relative_norm": 3.862941795785931e-06,
+          "rms": 1.0254196869708505e-06,
+          "total_fraction": 0.016926970175055112
+        },
+        "gene_correlation": {
+          "norm": 0.00023878410037585115,
+          "parameter_norm": 6.545386196788003,
+          "parameters": 608,
+          "relative_norm": 3.648128516740982e-05,
+          "rms": 9.683974026600307e-06,
+          "total_fraction": 0.021984324688446664
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 6.545386196788003,
+          "parameters": 608,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 5.4653956566756584e-05,
+          "parameter_norm": 6.545386196788003,
+          "parameters": 608,
+          "relative_norm": 8.349997223017451e-06,
+          "rms": 2.216510626169556e-06,
+          "total_fraction": 0.03326857808768734
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.1723410566426607,
+        "reconstruction": 0.21286051603403458
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.007543627198090263,
+        "parameter_norm": 6.545621463252858,
+        "parameters": 608,
+        "relative_norm": 0.001152469210210247,
+        "rms": 0.0003059344811387187,
+        "total_fraction": 0.024525601869081915
+      },
+      "max_gradient_RMS": 0.0003059344811387187,
+      "max_gradient_norm": 0.007543627198090263
+    },
+    "AG_binding_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.00928718255980046,
+          "parameter_norm": 8.57180488370732,
+          "parameters": 156768,
+          "relative_norm": 0.0010834570648537367,
+          "rms": 2.345607133505383e-05,
+          "total_fraction": 0.05792601038894291
+        },
+        "coefficient": {
+          "norm": 9.574498640112454e-05,
+          "parameter_norm": 8.57180488370732,
+          "parameters": 156768,
+          "relative_norm": 1.1169758026469994e-05,
+          "rms": 2.418172805948146e-07,
+          "total_fraction": 0.06409760906160528
+        },
+        "gene_correlation": {
+          "norm": 0.000798300745666765,
+          "parameter_norm": 8.57180488370732,
+          "parameters": 156768,
+          "relative_norm": 9.313099825500211e-05,
+          "rms": 2.0162195710717918e-06,
+          "total_fraction": 0.0734977863439945
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 8.57180488370732,
+          "parameters": 156768,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 0.00011100686806102005,
+          "parameter_norm": 8.57180488370732,
+          "parameters": 156768,
+          "relative_norm": 1.2950232718434134e-05,
+          "rms": 2.8036328554481854e-07,
+          "total_fraction": 0.06757133225747014
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.08560279055771045,
+        "reconstruction": -0.04850649312143185
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.02587766635920867,
+        "parameter_norm": 8.567321499167894,
+        "parameters": 156768,
+        "relative_norm": 0.003020508377294123,
+        "rms": 6.535764578739614e-05,
+        "total_fraction": 0.08413264942195946
+      },
+      "max_gradient_RMS": 6.535764578739614e-05,
+      "max_gradient_norm": 0.02587766635920867
+    },
+    "AG_histone_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.006867805632118496,
+          "parameter_norm": 6.6589536144935,
+          "parameters": 5216,
+          "relative_norm": 0.001031364089572635,
+          "rms": 9.509314351391804e-05,
+          "total_fraction": 0.04283587383296621
+        },
+        "coefficient": {
+          "norm": 7.764945461435856e-05,
+          "parameter_norm": 6.6589536144935,
+          "parameters": 5216,
+          "relative_norm": 1.1660909372510294e-05,
+          "rms": 1.0751513841464032e-06,
+          "total_fraction": 0.05198334213413768
+        },
+        "gene_correlation": {
+          "norm": 0.0006524454599736069,
+          "parameter_norm": 6.6589536144935,
+          "parameters": 5216,
+          "relative_norm": 9.798017792968721e-05,
+          "rms": 9.033902979158161e-06,
+          "total_fraction": 0.0600692123595567
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 6.6589536144935,
+          "parameters": 5216,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 9.087696730736718e-05,
+          "parameter_norm": 6.6589536144935,
+          "parameters": 5216,
+          "relative_norm": 1.3647334486542983e-05,
+          "rms": 1.25830242688499e-06,
+          "total_fraction": 0.055317998424222296
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.27736221086827073,
+        "reconstruction": 0.025542669117796624
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.022567754823570728,
+        "parameter_norm": 6.658975624906902,
+        "parameters": 5216,
+        "relative_norm": 0.003389073048887492,
+        "rms": 0.0003124780844391404,
+        "total_fraction": 0.07337156984932515
+      },
+      "max_gradient_RMS": 0.0003124780844391404,
+      "max_gradient_norm": 0.022567754823570728
+    },
+    "AG_occupancy_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.00012401434024643943,
+          "parameter_norm": 3.4760931464039637,
+          "parameters": 1697,
+          "relative_norm": 3.5676357054681606e-05,
+          "rms": 3.010447002202483e-06,
+          "total_fraction": 0.0007735021805846247
+        },
+        "coefficient": {
+          "norm": 8.660003080640831e-07,
+          "parameter_norm": 3.4760931464039637,
+          "parameters": 1697,
+          "relative_norm": 2.491303516880625e-07,
+          "rms": 2.1022149746047587e-08,
+          "total_fraction": 0.0005797541080737924
+        },
+        "gene_correlation": {
+          "norm": 3.997735952633502e-06,
+          "parameter_norm": 3.4760931464039637,
+          "parameters": 1697,
+          "relative_norm": 1.150065830879469e-06,
+          "rms": 9.704500455581908e-08,
+          "total_fraction": 0.0003680627188453282
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 3.4760931464039637,
+          "parameters": 1697,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 1.4135336837732477e-06,
+          "parameter_norm": 3.4760931464039637,
+          "parameters": 1697,
+          "relative_norm": 4.066443631510725e-07,
+          "rms": 3.4313517552657235e-08,
+          "total_fraction": 0.0008604364384991384
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": -0.381418136594549,
+        "reconstruction": 0.48537963005838397
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.0004796534825782498,
+        "parameter_norm": 3.474925624279876,
+        "parameters": 1697,
+        "relative_norm": 0.00013803273348552618,
+        "rms": 1.164358400693206e-05,
+        "total_fraction": 0.0015594342137971613
+      },
+      "max_gradient_RMS": 3.095587174805003e-05,
+      "max_gradient_norm": 0.0012752166069620809
+    },
+    "GenePT": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.021903107506751538,
+          "parameter_norm": 1.4337229213353198,
+          "parameters": 4096,
+          "relative_norm": 0.015277085398308164,
+          "rms": 0.0003422360547929928,
+          "total_fraction": 0.13661405112009375
+        },
+        "coefficient": {
+          "norm": 0.00016222196175387144,
+          "parameter_norm": 1.4337229213353198,
+          "parameters": 4096,
+          "relative_norm": 0.0001131473587677482,
+          "rms": 2.5347181524042412e-06,
+          "total_fraction": 0.10860140333764993
+        },
+        "gene_correlation": {
+          "norm": 0.0017459775837199332,
+          "parameter_norm": 1.4337229213353198,
+          "parameters": 4096,
+          "relative_norm": 0.0012177928927116478,
+          "rms": 2.7280899745623956e-05,
+          "total_fraction": 0.1607482995678152
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 1.4337229213353198,
+          "parameters": 4096,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 0.00013992552110808884,
+          "parameter_norm": 1.4337229213353198,
+          "parameters": 4096,
+          "relative_norm": 9.759592946855245e-05,
+          "rms": 2.186336267313888e-06,
+          "total_fraction": 0.08517449454476068
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.45747599321312865,
+        "reconstruction": -0.039215994333287034
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.04936705713614736,
+        "parameter_norm": 1.433224878335043,
+        "parameters": 4096,
+        "relative_norm": 0.03444473919089123,
+        "rms": 0.0007713602677523025,
+        "total_fraction": 0.16050061289824655
+      },
+      "max_gradient_RMS": 0.0008994747442991846,
+      "max_gradient_norm": 0.057566383635147815
+    },
+    "cis_edge_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.0032368502460392895,
+          "parameter_norm": 4.054501928649755,
+          "parameters": 257,
+          "relative_norm": 0.0007983348640599211,
+          "rms": 0.0002019091708889053,
+          "total_fraction": 0.020188880725905835
+        },
+        "coefficient": {
+          "norm": 5.4071579025100624e-05,
+          "parameter_norm": 4.054501928649755,
+          "parameters": 257,
+          "relative_norm": 1.3336182834942625e-05,
+          "rms": 3.372892429290184e-06,
+          "total_fraction": 0.03619885556382395
+        },
+        "gene_correlation": {
+          "norm": 0.00033733729202992764,
+          "parameter_norm": 4.054501928649755,
+          "parameters": 257,
+          "relative_norm": 8.32006737119173e-05,
+          "rms": 2.1042522133056527e-05,
+          "total_fraction": 0.031057899356925912
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 4.054501928649755,
+          "parameters": 257,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 7.790319378836442e-06,
+          "parameter_norm": 4.054501928649755,
+          "parameters": 257,
+          "relative_norm": 1.921399845388852e-06,
+          "rms": 4.859467714533078e-07,
+          "total_fraction": 0.004742069282143915
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.9576882647958218,
+        "reconstruction": -0.2202771194692905
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.005576893246285272,
+        "parameter_norm": 4.051154413404748,
+        "parameters": 257,
+        "relative_norm": 0.0013766182863413081,
+        "rms": 0.0003478770427736764,
+        "total_fraction": 0.01813141872379253
+      },
+      "max_gradient_RMS": 0.0008145146299168946,
+      "max_gradient_norm": 0.013057662852272016
+    },
+    "graph_to_student": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.025263189040979826,
+          "parameter_norm": 3.6695739075313263,
+          "parameters": 16384,
+          "relative_norm": 0.006884502036906899,
+          "rms": 0.0001973686643826549,
+          "total_fraction": 0.15757154997468556
+        },
+        "coefficient": {
+          "norm": 0.00021243776438468356,
+          "parameter_norm": 3.6695739075313263,
+          "parameters": 16384,
+          "relative_norm": 5.789167073285607e-05,
+          "rms": 1.6596700342553403e-06,
+          "total_fraction": 0.14221896397168352
+        },
+        "gene_correlation": {
+          "norm": 0.0014581588830091315,
+          "parameter_norm": 3.6695739075313263,
+          "parameters": 16384,
+          "relative_norm": 0.0003973646313585479,
+          "rms": 1.139186627350884e-05,
+          "total_fraction": 0.13424946753555886
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 3.6695739075313263,
+          "parameters": 16384,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 0.0002520957291842174,
+          "parameter_norm": 3.6695739075313263,
+          "parameters": 16384,
+          "relative_norm": 6.869891042848966e-05,
+          "rms": 1.9694978842516983e-06,
+          "total_fraction": 0.15345396708275919
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.3573562514550103,
+        "reconstruction": -0.13468734190522358
+      },
+      "first_nonzero_step": 1,
+      "last": {
+        "norm": 0.05217260800703189,
+        "parameter_norm": 3.6664210058504283,
+        "parameters": 16384,
+        "relative_norm": 0.014229846469835623,
+        "rms": 0.00040759850005493665,
+        "total_fraction": 0.1696219310487762
+      },
+      "max_gradient_RMS": 0.00040759850005493665,
+      "max_gradient_norm": 0.05217260800703189
+    },
+    "measured_region_encoder": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.0015595553609016812,
+          "parameter_norm": 6.737793250242607,
+          "parameters": 224,
+          "relative_norm": 0.00023146381952956577,
+          "rms": 0.00010420217564644063,
+          "total_fraction": 0.009727257912292335
+        },
+        "coefficient": {
+          "norm": 1.4286114952734186e-05,
+          "parameter_norm": 6.737793250242607,
+          "parameters": 224,
+          "relative_norm": 2.1202958330933924e-06,
+          "rms": 9.545312060928486e-07,
+          "total_fraction": 0.009564007951425792
+        },
+        "gene_correlation": {
+          "norm": 0.00015234687467555338,
+          "parameter_norm": 6.737793250242607,
+          "parameters": 224,
+          "relative_norm": 2.2610796891113842e-05,
+          "rms": 1.0179103731816218e-05,
+          "total_fraction": 0.014026240243239308
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 6.737793250242607,
+          "parameters": 224,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 3.808036005478327e-05,
+          "parameter_norm": 6.737793250242607,
+          "parameters": 224,
+          "relative_norm": 5.651755499237397e-06,
+          "rms": 2.5443510801784137e-06,
+          "total_fraction": 0.02318001315316282
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.3346226493660619,
+        "reconstruction": 0.4686678186811268
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.003611932700533375,
+        "parameter_norm": 6.737997971659209,
+        "parameters": 224,
+        "relative_norm": 0.0005360542873010021,
+        "rms": 0.00024133240481216166,
+        "total_fraction": 0.011743001220106087
+      },
+      "max_gradient_RMS": 0.0002539051387499699,
+      "max_gradient_norm": 0.0038001041517747498
+    },
+    "region_fusion": {
+      "final_by_loss": {
+        "alignment": {
+          "norm": 0.015844274681043886,
+          "parameter_norm": 9.502649253628157,
+          "parameters": 8448,
+          "relative_norm": 0.001667353414627449,
+          "rms": 0.00017238338729964574,
+          "total_fraction": 0.0988239020682213
+        },
+        "coefficient": {
+          "norm": 0.00012706190051963882,
+          "parameter_norm": 9.502649253628157,
+          "parameters": 8448,
+          "relative_norm": 1.3371208084011518e-05,
+          "rms": 1.3824148627334245e-06,
+          "total_fraction": 0.08506308614439087
+        },
+        "gene_correlation": {
+          "norm": 0.0013774827554500527,
+          "parameter_norm": 9.502649253628157,
+          "parameters": 8448,
+          "relative_norm": 0.00014495776058704086,
+          "rms": 1.4986810574258808e-05,
+          "total_fraction": 0.12682179467093502
+        },
+        "metric_regularization": {
+          "norm": 0.0,
+          "parameter_norm": 9.502649253628157,
+          "parameters": 8448,
+          "relative_norm": 0.0,
+          "rms": 0.0,
+          "total_fraction": 0.0
+        },
+        "reconstruction": {
+          "norm": 0.00026374918347024434,
+          "parameter_norm": 9.502649253628157,
+          "parameters": 8448,
+          "relative_norm": 2.775533184806791e-05,
+          "rms": 2.869552476170589e-06,
+          "total_fraction": 0.16054757710223577
+        }
+      },
+      "final_retrieval_cosines": {
+        "alignment": 0.4158559662589086,
+        "reconstruction": 0.07239598236058267
+      },
+      "first_nonzero_step": 2,
+      "last": {
+        "norm": 0.03783228173128246,
+        "parameter_norm": 9.501352190501853,
+        "parameters": 8448,
+        "relative_norm": 0.0039817786955736656,
+        "rms": 0.0004116096827023263,
+        "total_fraction": 0.1229991163634479
+      },
+      "max_gradient_RMS": 0.0004116096827023263,
+      "max_gradient_norm": 0.03783228173128246
+    }
+  },
+  "max_gate_saturation": 0.0,
+  "max_total_gradient": 0.5097770757838591,
+  "reference": {
+    "arm": "hetero",
+    "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+    "eta": 0.0,
+    "failed": false,
+    "hold_PD": 0.6188527202431726,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "prediction_sha256": {
+      "fit": "b9e9308eb727202758d50ba72f40a09f310637cc2f949263001eeb0b81345fa6",
+      "hold": "ba6e0a2a2b8e759896bac2e8ac84322d7648bdb05dda04970ca4f9b0bee4f7b1",
+      "tune": "ee53b7c1ddd0ce49ac9a74733a95d49b4a55896ed43cdf561f65c767c63bfbd0"
+    },
+    "seconds": 192.0985836982727,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6625077597087649
+  },
+  "result": {
+    "arm": "regulatory",
+    "checkpoint_sha256": "10a3eea829ad26514fb60453eacbb14e0296a011ce59d6c058a1d0bf3d426a08",
+    "eta": 1.0,
+    "failed": false,
+    "hold_PD": 0.6183633245425663,
+    "initial_shared_sha256": "da6f9ada50081309f7230613b39d09c962169097a301be122b430930d1db50d5",
+    "prediction_sha256": {
+      "fit": "1f81b9d90a228814335ffff10f9467b4b094735be0746e6cbcdbcd048a143d84",
+      "hold": "cd06ca3577c09d79fd646585dcca4b00e30160ab8d13ebdec23736bbd409bba5",
+      "tune": "38977fafb4063b1a4c4ed5644319e15e64053e1e73d7442b45931c90b2c5beb8"
+    },
+    "seconds": 878.1402945518494,
+    "seed": 123460,
+    "training_stream_sha256": "e378dda87a92566ff886435d8b60d96fdce334c60e2cc574071ce52c5daa5b4b",
+    "tune_PD": 0.6612618594510856
+  },
+  "shared_initialization_matches": true,
+  "steps": 224,
+  "training_stream_matches": true
+}

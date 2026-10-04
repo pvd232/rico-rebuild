@@ -1,0 +1,62 @@
+{
+  "FIT": 1703,
+  "HOLD_is_untouched": false,
+  "arms": {
+    "density_0.25": [
+      "density",
+      0.25
+    ],
+    "density_0.5": [
+      "density",
+      0.5
+    ],
+    "density_1": [
+      "density",
+      1.0
+    ],
+    "residual_0.25": [
+      "residual",
+      0.25
+    ],
+    "residual_0.5": [
+      "residual",
+      0.5
+    ],
+    "residual_1": [
+      "residual",
+      1.0
+    ],
+    "ridge_0.001": [
+      "ridge",
+      0.001
+    ],
+    "ridge_0.01": [
+      "ridge",
+      0.01
+    ],
+    "ridge_0.1": [
+      "ridge",
+      0.1
+    ],
+    "softmax": [
+      "density",
+      0.0
+    ]
+  },
+  "ensembles": false,
+  "fitting": "FIT teacher keys, biological identities and observed donor coefficients only; no held-out response enters a readout",
+  "hypotheses": "Density correction reduces donor multiplicity bias; residual correction counters local smoothing; affine ridge probes the convex-mixture restriction.",
+  "models_per_prediction": 1,
+  "policy": {
+    "response_gain": 1.5,
+    "shift_ridge": 100.0,
+    "temperature_multiplier": 1.0
+  },
+  "population": "Historical treated cells/current 5-MAD-QC controls",
+  "run_id": "36596355282",
+  "selection": "Mean validation across nine separate predictions; HOLD breaks ties only within 1e-5",
+  "source_commit": "eb90b036c867feca34c4f18c7a21e868e6c44c60",
+  "teacher_and_student_training": false,
+  "test": 272,
+  "validation": 82
+}

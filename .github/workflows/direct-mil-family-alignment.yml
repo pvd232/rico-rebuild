@@ -25,18 +25,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Restore pinned artifacts and replay both alignment directions exactly
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_family_alignment prepare --out "$OUT"
       - name: Train only the missing two student seeds and freeze mean TUNE selection
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_family_alignment train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for every arm and both complete three-seed alignments
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_family_alignment evaluate --out "$OUT"
       - name: Fresh-process replay of nine students and both pinned teacher outputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_family_alignment verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_family_alignment verify --out "$OUT"
       - name: Publish verified artifacts and exact implementation
         run: |
-          cp src/rico/experiments/direct_mil_family_alignment.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_family_alignment.py "$OUT/code/"
           cp .github/workflows/direct-mil-family-alignment.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

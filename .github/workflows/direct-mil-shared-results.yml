@@ -1,0 +1,45 @@
+name: Collect shared decoder results
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [.github/workflows/direct-mil-shared-results.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    if: github.event.head_commit.message == 'Collect shared-decoder results after local monitor disconnect'
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: /home/machina/rico-controlstate-stopping-experiment/direct_mil_shared_decoder/36732345022-1
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_shared_decoder_report/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Generate figures and verify saved checkpoint hashes
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          /home/machina/rico/.venv/bin/python -c 'import matplotlib' || /home/machina/rico/.venv/bin/python -m pip install --quiet matplotlib
+          /home/machina/rico/.venv/bin/python - <<'PY'
+          import json,os,subprocess,urllib.request,base64
+          from pathlib import Path
+          source=Path(os.environ['SOURCE_RUN']);out=Path(os.environ['OUT'])
+          req=urllib.request.Request('https://api.github.com/repos/pvd232/rico-rebuild/actions/runs/36732345022/artifacts',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(req) as response: artifacts=json.load(response)['artifacts']
+          artifact=next(x for x in artifacts if x['name']=='shared-decoder-36732345022-1')
+          subprocess.run(['/home/machina/rico/.venv/bin/python','tools/report_shared_mechanism_decoder.py','--run',str(source),'--out',str(out),'--run-id','36732345022','--artifact-id',str(artifact['id']),'--artifact-digest',artifact['digest']],check=True)
+          for name in ('github_receipt.json','comparison.json','full_training.json','decoder_parameter_diagnostics.json'):
+              print('REPORT_FILE '+json.dumps({'path':name,'content':json.loads((out/name).read_text())}),flush=True)
+          print('REPORT_MARKDOWN '+json.dumps((out/'RESULTS.md').read_text()),flush=True)
+          print('REPORT_PNG '+base64.b64encode((out/'training_curves.png').read_bytes()).decode(),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-decoder-report-${{ github.run_id }}
+          path: ${{ env.OUT }}/*
+          retention-days: 30

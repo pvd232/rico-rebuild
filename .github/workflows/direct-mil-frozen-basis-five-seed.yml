@@ -1,0 +1,50 @@
+name: Frozen basis five-seed confirmation
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/run_frozen_basis_five_seed.py, tools/score_frozen_basis_five_seed.py, configs/frozen_basis_five_seed_20261002.json, .github/workflows/direct-mil-frozen-basis-five-seed.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  confirmation:
+    if: startsWith(github.event.head_commit.message, 'Run frozen basis five-seed confirmation')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify shutdown capability
+        run: sudo -n true
+      - name: Four new seeds in one resident process
+        run: timeout 1200s /home/machina/rico/.venv/bin/python -u tools/run_frozen_basis_five_seed.py --out "$OUT"
+      - name: Score all five sealed seeds
+        run: timeout 90s /home/machina/rico/.venv/bin/python -u tools/score_frozen_basis_five_seed.py --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frozen-basis-five-seed-metadata-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/frozen_basis_five_seed_v1/*.json
+            ${{ env.OUT }}/frozen_basis_five_seed_v1/*.md
+            ${{ env.OUT }}/frozen_basis_five_seed_v1/per_identity_scores.npz
+            ${{ env.OUT }}/frozen_basis_five_seed_v1/s*/*.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: frozen-basis-five-seed-predictions-${{ github.run_id }}
+          path: ${{ env.OUT }}/frozen_basis_five_seed_v1/s*/predictions.npz
+      - name: Power off GPU VM after upload
+        if: success()
+        run: sudo -n shutdown -h +1

@@ -1,0 +1,172 @@
+"""Fixed response basis and explicitly calibrated program features."""
+import math
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+class ResponseDecoderBase(nn.Module):
+    def __init__(self, decoder, channels, width=64):
+        super().__init__()
+        self.register_buffer('basis', decoder.detach().clone())
+        self.register_buffer('factor_scale', decoder.new_ones(()))
+        self.register_buffer('activity_scale', decoder.new_ones(()))
+        self.register_buffer('output_scale', decoder.new_ones(()))
+        d=decoder.shape[1]+channels
+        self.width=min(width,d)
+        self.execution='reference'
+        self.input=nn.Linear(d,self.width,bias=False,device=decoder.device)
+        self.output=nn.Linear(2*self.width,1,bias=False,device=decoder.device)
+
+    def features(self, coefficients, activity):
+        factors=2*coefficients[:,None,:]*self.basis[None]
+        return torch.cat((factors*self.factor_scale,activity*self.activity_scale),-1)
+
+    def projected_features(self, coefficients, activity, weight):
+        """Contract batch/hidden/factor first, avoiding batch/gene/factor storage.
+
+        (b,f) * (h,f) -> (b,h,f), then one GEMM against the fixed (g,f)
+        basis. This is algebraically the same common dense input map, with all
+        coefficient, activity and weight gradients retained.
+        """
+        n=self.basis.shape[1]
+        factors=(2*self.factor_scale*coefficients[:,None,:])*weight[None,:,:n]
+        hidden=F.linear(factors,self.basis).transpose(1,2)
+        return hidden+F.linear(activity*self.activity_scale,weight[:,n:])
+
+    def forward(self, coefficients, activity):
+        hidden=(self.projected_features(coefficients,activity,self.input.weight)
+                if self.execution=='contracted' else self.input(self.features(coefficients,activity)))
+        paired=torch.cat((F.silu(hidden),F.silu(-hidden)),-1)
+        return self.output_scale*self.output(paired).squeeze(-1)
+
+    @torch.no_grad()
+    def constrain(self):
+        # Absolute spectral bounds on BOTH maps, no radius around initialization.
+        for weight in (self.input.weight,self.output.weight):
+            u,s,vh=torch.linalg.svd(weight.double(),full_matrices=False)
+            weight.sub_(((u*(s-1.5).clamp_min(0).unsqueeze(0))@vh).to(weight.dtype))
+
+    @torch.no_grad()
+    def geometry(self):
+        return dict(input_spectral=float(torch.linalg.svdvals(self.input.weight.double())[0]),
+                    output_spectral=float(torch.linalg.svdvals(self.output.weight.double())[0]),
+                    fixed_output_scale=float(self.output_scale))
+
+
+class CalibratedResponseDecoder(ResponseDecoderBase):
+    """Constrain each response factor's linear gain to one.
+
+    Paired SiLU has an exactly linear odd part. Alternating projections enforce
+    unit factor gains and spectral bounds while the nonlinear part learns.
+    """
+
+    @torch.no_grad()
+    def constrain(self):
+        super().constrain()
+        wp,wm=self.output.weight.double().chunk(2,-1)
+        odd=(.5*(wp-wm)).flatten()
+        square=odd.square().sum()
+        if float(square)<1e-12:raise RuntimeError('Degenerate odd output map')
+        n=self.basis.shape[1]
+        target=torch.ones(n,device=odd.device,dtype=odd.dtype)/(self.factor_scale.double()*self.output_scale.double())
+        # Alternating projections onto two convex sets for fixed output weights:
+        # the input spectral ball and exact inherited linear transfer.
+        weight=self.input.weight.double()
+        for _ in range(32):
+            error=target-odd@weight[:,:n]
+            weight[:,:n].add_(odd[:,None]*error[None]/square)
+            u,s,vh=torch.linalg.svd(weight,full_matrices=False)
+            if float(s[0])<=1.500002:break
+            weight=(u*s.clamp_max(1.5)[None])@vh
+        else:raise RuntimeError('Gain and spectral constraints did not converge; retain no invalid update')
+        self.input.weight.copy_(weight)
+
+    @torch.no_grad()
+    def geometry(self):
+        result=super().geometry()
+        wp,wm=self.output.weight.double().chunk(2,-1)
+        gain=(.5*(wp-wm)@self.input.weight.double()).flatten()[:self.basis.shape[1]]*self.output_scale.double()*self.factor_scale.double()
+        result['max_factor_gain_error']=float((gain-1).abs().max())
+        assert result['max_factor_gain_error']<2e-5
+        return result
+
+
+class FixedBasisDecoder(CalibratedResponseDecoder):
+    """Common decoder with a fixed D and one shared L1 program-gain budget."""
+    def __init__(self, basis, fields=1, width=64):
+        super().__init__(basis, fields, width)
+        self.execution = 'contracted'
+        self.activity_gain = nn.Parameter(basis.new_zeros(fields))
+        self.register_buffer('activity_cap', basis.new_ones(fields))
+        self.register_buffer('response_rms', basis.new_ones(()))
+
+    def effective_weight(self):
+        n = self.basis.shape[1]
+        gain = self.activity_gain / self.activity_gain.abs().sum().clamp_min(1.)
+        direction = F.normalize(self.input.weight[:, n:], dim=0, eps=1e-12)
+        return torch.cat((self.input.weight[:, :n], direction*(gain*self.activity_cap)[None]), 1)
+
+    def forward(self, coefficients, activity):
+        hidden = self.projected_features(coefficients, activity, self.effective_weight())
+        return self.output_scale*self.output(torch.cat((F.silu(hidden), F.silu(-hidden)), -1)).squeeze(-1)
+
+    @torch.no_grad()
+    def initialize(self, coefficients):
+        """Initialize 2 c D^T using FIT retrieval inputs; program gains start at zero."""
+        n = self.basis.shape[1]
+        if n < self.width:
+            raise ValueError('Response rank must cover decoder width')
+        factors = 2*coefficients[:, None]*self.basis[None]
+        self.factor_scale.copy_(factors.square().sum(-1).mean().clamp_min(1e-20).rsqrt())
+        self.activity_scale.fill_(1.)
+        self.response_rms.copy_((2*coefficients@self.basis.T).square().mean().sqrt())
+        generator = torch.Generator(device=coefficients.device).manual_seed(818171)
+        vector = torch.ones(n, device=coefficients.device)/self.factor_scale
+        norm = vector.norm()
+        seed = torch.randn(n, self.width, device=coefficients.device, generator=generator)
+        seed[:, 0] = vector/norm
+        q, _ = torch.linalg.qr(seed, mode='reduced')
+        rotation, _ = torch.linalg.qr(torch.randn(self.width, self.width,
+            device=coefficients.device, generator=generator))
+        projection = rotation@q.T
+        linear = projection@vector/norm
+        self.input.weight[:, :n].copy_(projection)
+        self.output.weight.copy_(torch.cat((linear, -linear))[None]/math.sqrt(2))
+        self.output_scale.copy_(norm*math.sqrt(2))
+        self.input.weight[:, n:].copy_(F.normalize(linear, dim=0)[:, None])
+        self.activity_gain.zero_()
+        self.activity_cap.fill_(.25*self.response_rms/(2.4*self.output_scale*self.activity_scale))
+        self.constrain()
+        zero = coefficients.new_zeros(len(coefficients), len(self.basis), len(self.activity_gain))
+        torch.testing.assert_close(self(coefficients, zero), 2*coefficients@self.basis.T, rtol=2e-4, atol=2e-6)
+        return dict(initialization='response_only', terminal_channels=0,
+                    response_reference_RMS=float(self.response_rms), response_target_used=False)
+
+    @torch.no_grad()
+    def constrain(self):
+        self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.))
+        n = self.basis.shape[1]
+        sign = torch.where(self.activity_gain < 0, -1., 1.)
+        old = F.normalize(self.input.weight[:, n:], dim=0, eps=1e-12)
+        self.input.weight.copy_(self.effective_weight())
+        super().constrain()
+        column = self.input.weight[:, n:].clone()
+        norm = column.norm(dim=0)
+        self.activity_gain.copy_(sign*norm/self.activity_cap)
+        self.activity_gain.div_(self.activity_gain.abs().sum().clamp_min(1.))
+        direction = sign[None]*F.normalize(column, dim=0, eps=1e-12)
+        self.input.weight[:, n:].copy_(torch.where((norm > 1e-12)[None], direction, old))
+
+    @torch.no_grad()
+    def geometry(self):
+        raw = self.input.weight.clone()
+        try:
+            self.input.weight.copy_(self.effective_weight())
+            result = super().geometry()
+        finally:
+            self.input.weight.copy_(raw)
+        result.update(basis_learned=False, basis_rank=self.basis.shape[1],
+            signed_activity_gains=self.activity_gain.tolist(),
+            mechanism_RMS_bound_in_reference_units=float(2.4*self.output_scale*self.activity_scale*
+                (self.activity_gain.abs()*self.activity_cap).sum()/self.response_rms))
+        return result

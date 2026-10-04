@@ -1,0 +1,1917 @@
+{
+  "schema": "rico.regulatory_prior_spec.v1",
+  "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
+  "date": "2026-09-30",
+  "base_revision": "d32031d8",
+  "scope": "Broad human process and regulatory evidence for joint perturbation prediction; two external-information regimes.",
+  "priorities": {
+    "0": "First ingestion and inherited-input audit",
+    "1": "Next mechanism-specific extension",
+    "2": "Conditional extension after coverage and provenance checks",
+    "3": "Exploratory or lower-priority external transfer"
+  },
+  "settings": {
+    "A": {
+      "name": "Unseen intervention responses",
+      "reserved_identities": "TUNE union HOLD canonical gene IDs",
+      "target_responses": "FIT only; TUNE selection only; HOLD never used for fitting or source construction",
+      "external_intervention_filter": "Exclude all interventions involving a reserved identity, across contexts, modalities, doses, times, knockdown/knockout/activation/overexpression and combinations. Keep other external perturbations if provenance passes.",
+      "scope_note": "Filtering ATAC, splicing, protein and quantitative fitness responses is a conservative project policy for the clean unseen-intervention claim, not a universal field rule.",
+      "curated_assertions": "General fixed mechanistic and membership assertions can include held-out genes even when the underlying literature used perturbation experiments. Exclude assertions imported from the actual evaluation samples; classify computed effect signatures as response-derived.",
+      "opaque_derivatives": "Excluded until construction lineage is certified or artifact is rebuilt after filtering."
+    },
+    "B": {
+      "name": "Independent external response augmentation",
+      "external_intervention_filter": "Held-out gene identities may occur in independent external experiments. Actual target evaluation samples, reprocessed copies and outcome-guided construction remain prohibited.",
+      "strata": [
+        "external response in K562",
+        "external response only in other contexts",
+        "no external response for the held-out gene"
+      ],
+      "comparators": "Same-information heterogeneous backbone and linear/direct-transfer baselines; compare real and coverage-matched shuffled priors."
+    }
+  },
+  "source_policy": {
+    "response_derived_includes": [
+      "expression profiles",
+      "differential-expression lists",
+      "splicing changes",
+      "perturbation accessibility maps",
+      "protein/phosphoprotein response measurements",
+      "quantitative fitness/coessentiality signatures",
+      "effect-derived similarities",
+      "PCA/latent embeddings",
+      "pathway footprints",
+      "teacher targets and conditioning",
+      "features, source availability masks and learned weights derived from any prohibited response"
+    ],
+    "filter_order": [
+      "Canonicalize source intervention IDs in a whole-human identifier map",
+      "Resolve study/sample lineage and target-benchmark overlap",
+      "Exclude prohibited source experiments",
+      "Fit source normalization, feature selection, embedding, signature and graph construction on allowed source data",
+      "Fit target-task learned transformations and calibrations on FIT only",
+      "Freeze source/split hashes before TUNE model selection",
+      "Evaluate fixed model on HOLD"
+    ],
+    "unknown_sign": "null with an explicit unknown mask; distinct from a measured zero effect",
+    "evidence_classes": [
+      "curated mechanism",
+      "observed binding/contact",
+      "predicted relation",
+      "external intervention response",
+      "FIT-learned relation",
+      "cell context"
+    ],
+    "common_metadata": [
+      "source_release",
+      "retrieval_utc",
+      "raw_sha256",
+      "source_record_id",
+      "source_accessions",
+      "PMIDs_or_DOIs",
+      "license_and_redistribution_terms",
+      "taxon",
+      "cell_line_and_clone",
+      "treatment_and_time",
+      "genome_assembly",
+      "stable_gene_and_isoform_ids",
+      "entity_type",
+      "relation_type",
+      "sign_and_sign_evidence",
+      "compartment",
+      "site_or_coordinate",
+      "confidence",
+      "mapping_status",
+      "intervention_target_ids",
+      "source_sample_lineage",
+      "source_dependency_ids",
+      "split_eligibility",
+      "exclusion_reason"
+    ],
+    "existing_lineage_checks": [
+      "Preserve current Joung exclusion; prevent historical mixed Family64/Joung caches from being reintroduced",
+      "DepMap graph and coessentiality features",
+      "CollecTRI/DoRothEA constituent sources",
+      "GO/PPI composite inputs and descriptor-completion models",
+      "Teacher, response SVD, donor values, learned embeddings, initialization checkpoint and optimizer state",
+      "Independently preserved control-state predictor lineage"
+    ]
+  },
+  "coverage": {
+    "baseline_graph_sha256": "e5706e3a06621f8b94fb6768da4db47031ce32f43f4b2b7203eba81f7607d782",
+    "baseline_usable_paths": {
+      "FIT": 462,
+      "TUNE": 25,
+      "HOLD": 59
+    },
+    "split_totals": {
+      "FIT": 1703,
+      "TUNE": 82,
+      "HOLD": 272
+    },
+    "disconnected": {
+      "FIT": 1241,
+      "TUNE": 57,
+      "HOLD": 213
+    },
+    "disconnected_fit_with_ag": 1176,
+    "disconnected_fit_with_corum": 537,
+    "fit_failure_modes": {
+      "no_outgoing": 942,
+      "outgoing_no_allowed_terminal_path": 299
+    },
+    "new_source_coverage_status": "not_measured",
+    "required_per_gene_fields": [
+      "split",
+      "canonical_id",
+      "mapping_status",
+      "process_memberships",
+      "outgoing_route_types",
+      "curated_terminal_routes",
+      "candidate_binding_terminal_routes",
+      "FIT_learned_terminal_routes",
+      "allowed_external_response_coverage",
+      "context_conflicts",
+      "unknown_steps",
+      "evidence_sources",
+      "reason_still_uncovered"
+    ],
+    "coverage_levels": [
+      "mapped gene",
+      "supported process assignment",
+      "curated or measured candidate terminal route",
+      "FIT-learned terminal route",
+      "usable non-silent numerical contribution"
+    ],
+    "learned_coverage_caveat": "A trainable output connection alone is not an experimentally supported mechanism or successful generalization.",
+    "current_mechanism_candidate_paths": {
+      "fit": 1039,
+      "tune": 62,
+      "hold": 192
+    },
+    "current_mechanism_exact_zero_activity": {
+      "fit": 664,
+      "tune": 20,
+      "hold": 80
+    },
+    "current_connected_below_amplitude_screen": {
+      "fit": 140,
+      "tune": 6,
+      "hold": 25
+    },
+    "amplitude_screen": "Bounded activity RMS <1% of connected FIT median; descriptive input-strength screen, not prediction success."
+  },
+  "sources": [
+    {
+      "id": "hgnc",
+      "name": "HGNC and reference identifier mapping",
+      "priority": 0,
+      "evidence_class": "identity",
+      "purpose": "Resolve gene identity independently of the requested gene universe; recover aliases and distinguish families from complexes.",
+      "ingestion_slice": "Pinned HGNC complete set; retain original IDs, all ambiguous matches, and mapping reasons.",
+      "urls": [
+        "https://www.genenames.org/download/"
+      ],
+      "limitations": "Never use first-match mapping. Genomic coordinates require a pinned assembly and transcript annotation.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "go_uniprot",
+      "name": "GO annotations and UniProt functional records",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Assign proteins to molecular activities, processes and compartments when detailed reaction models are absent.",
+      "ingestion_slice": "Human annotations with evidence codes, qualifiers, references and isoform information.",
+      "urls": [
+        "https://geneontology.org/docs/download-go-annotations/",
+        "https://www.uniprot.org/help/function_section"
+      ],
+      "limitations": "Broad or domain-only terms support uncertain membership, not a signed process-to-expression effect.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "reactome",
+      "name": "Reactome reactions",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Explicit catalysts, reactions, transport, complex assembly and regulatory events across cellular machinery.",
+      "ingestion_slice": "Human ReactionLikeEvent and physical-entity records; inputs, outputs, CatalystActivity, activeUnit, regulation, compartments and EntitySet logic.",
+      "urls": [
+        "https://reactome.org/documentation/data-model",
+        "https://reactome.org/download-data"
+      ],
+      "limitations": "Retain reaction hyperedges and inferred-species flags; pathway membership alone cannot establish a causal route.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "reaction_roles_parsed",
+      "build_receipt": "process_v1/graph_receipt.json",
+      "coverage_note": "Process assignments and candidate RNA routes are reported separately; membership does not establish a complete causal route.",
+      "disconnected_process_assignment_coverage": {
+        "fit": 941,
+        "tune": 51,
+        "hold": 181
+      }
+    },
+    {
+      "id": "gocam",
+      "name": "GO-CAM",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Link specific molecular activities to their enabling gene products and downstream activities.",
+      "ingestion_slice": "Released human models; enabling entities, causal predicates, location, evidence and model status.",
+      "urls": [
+        "https://geneontology.org/docs/gocam-overview/"
+      ],
+      "limitations": "Model availability and overlap with Reactome must be measured; GO-CAM is not comprehensive coverage of human mechanisms. User reports archived coverage 261/2057; current numerator not recomputed. Reuse targeted model instances rather than assume genome-wide causal coverage.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json",
+      "runtime_counts": {
+        "human_models": 1103,
+        "activity_instances": 4611,
+        "causal_edges": 2881
+      }
+    },
+    {
+      "id": "corum",
+      "name": "CORUM",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Assign missing subunits to protein complexes and known complex functions.",
+      "ingestion_slice": "Human complexes, subunits, function annotations and references; preserve variants.",
+      "urls": [
+        "https://pubmed.ncbi.nlm.nih.gov/30357367/"
+      ],
+      "limitations": "Existing memberships cover 537 disconnected FIT genes, but membership does not identify the limiting subunit or downstream response.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "existing_pinned_memberships_reused",
+      "build_receipt": "process_v1/graph_receipt.json",
+      "coverage_note": "Process assignments and candidate RNA routes are reported separately; membership does not establish a complete causal route.",
+      "disconnected_process_assignment_coverage": {
+        "fit": 537,
+        "tune": 41,
+        "hold": 121
+      }
+    },
+    {
+      "id": "complex_portal",
+      "name": "Complex Portal",
+      "priority": 0,
+      "evidence_class": "mixed",
+      "purpose": "Recover complex function, stoichiometry, topology, variants and cross-references.",
+      "ingestion_slice": "Separate manually curated, orthology-inferred and machine-predicted records; preserve subcomplex and molecule-set semantics.",
+      "urls": [
+        "https://www.ebi.ac.uk/training/online/courses/complex-portal-quick-tour/what-is-complex-portal/"
+      ],
+      "limitations": "The current portal also includes predicted complexes. A source-wide curated label would misclassify them.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "famplex",
+      "name": "FamPlex",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Recover named regulator families and complexes without expanding all members as simultaneously required.",
+      "ingestion_slice": "Use explicit isa and partof relations, synonyms and database equivalences.",
+      "urls": [
+        "https://github.com/sorgerlab/famplex",
+        "https://pubmed.ncbi.nlm.nih.gov/29954318/"
+      ],
+      "limitations": "Family membership does not mean complex assembly or an independent experiment for every expanded edge.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "mitocarta",
+      "name": "MitoCarta3.0 and MitoPathways",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Map mitochondrial ribosomes, import, RNA maturation, respiratory assembly and metabolism to distinct processes.",
+      "ingestion_slice": "Human inventory and fine-grained MitoPathways; retain sub-mitochondrial compartments and supporting evidence.",
+      "urls": [
+        "https://www.broadinstitute.org/mitocarta/mitocarta30-inventory-mammalian-mitochondrial-proteins-and-pathways"
+      ],
+      "limitations": "Localization and process assignments do not prove that every mitochondrial perturbation activates the same stress pathway.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "gmx_process_assignments_parsed",
+      "build_receipt": "process_v1/graph_receipt.json",
+      "coverage_note": "Process assignments and candidate RNA routes are reported separately; membership does not establish a complete causal route.",
+      "disconnected_process_assignment_coverage": {
+        "fit": 173,
+        "tune": 10,
+        "hold": 34
+      }
+    },
+    {
+      "id": "epifactors",
+      "name": "EpiFactors",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Map chromatin remodelers, writers, erasers, readers and associated complexes to activities.",
+      "ingestion_slice": "Protein and complex tables, molecular functions, targets/products and source references.",
+      "urls": [
+        "https://epifactors.autosome.org/description"
+      ],
+      "limitations": "Activities on histones or chromatin need locus information or a FIT-learned output map to reach expression.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "tcofbase",
+      "name": "TcoFBase",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Attach cofactors and transcriptional machinery to candidate occupied regulatory elements.",
+      "ingestion_slice": "Human K562 ChIP records first; keep occupancy, inferred targets and other cell types separate.",
+      "urls": [
+        "https://academic.oup.com/nar/article/50/D1/D391/6414596"
+      ],
+      "limitations": "Published human peak collection uses hg19. Lift over to the project assembly with ambiguity checks; co-occupancy alone has no activation sign.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "encode_dna",
+      "name": "ENCODE K562 DNA occupancy and accessibility",
+      "priority": 1,
+      "evidence_class": "observational",
+      "purpose": "Measure baseline regulatory-element availability and TF/cofactor occupancy.",
+      "ingestion_slice": "Untreated K562 ATAC/DNase, histone and ChIP datasets with experiment, biosample, replicate and QC metadata.",
+      "urls": [
+        "https://www.encodeproject.org/",
+        "https://screen.encodeproject.org/"
+      ],
+      "limitations": "Audit experimental treatments; exclude withheld-identity perturbation conditions from Setting A.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "remap",
+      "name": "ReMap",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Extend DNA-occupancy coverage across assayed factors and contexts.",
+      "ingestion_slice": "Human dataset-level peaks, prioritized by K562 context; trace ENCODE/GEO accessions.",
+      "urls": [
+        "https://remap.univ-amu.fr/"
+      ],
+      "limitations": "Many records overlap ENCODE. Binding remains unsigned and treatment metadata must be retained.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "screen_abc",
+      "name": "SCREEN cCREs and Activity-by-Contact maps",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Link candidate regulatory elements to target genes using activity and contact evidence.",
+      "ingestion_slice": "Separate element annotations, predicted element-gene links and experimentally tested links.",
+      "urls": [
+        "https://screen.encodeproject.org/",
+        "https://www.nature.com/articles/s41588-019-0538-0",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9153265/"
+      ],
+      "limitations": "Element identity is not a TF-target edge. Audit model-training and validation provenance and avoid target-benchmark-derived links.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "dna_motifs",
+      "name": "HOCOMOCO and JASPAR",
+      "priority": 2,
+      "evidence_class": "predicted",
+      "purpose": "Propose sequence-compatible TF binding where occupancy experiments are absent.",
+      "ingestion_slice": "Pinned human motif releases and genome sequence; context-mask candidate matches.",
+      "urls": [
+        "https://hocomoco.autosome.org/",
+        "https://jaspar.elixir.no/downloads/"
+      ],
+      "limitations": "Motif matches imply neither occupancy nor regulatory sign; paralogues often share motifs.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "alphagenome",
+      "name": "Existing AlphaGenome raw tracks",
+      "priority": 2,
+      "evidence_class": "predicted",
+      "purpose": "Provide locus context for the existing element graph and candidate regulatory routes. Existing cache reuse is conditional on a demonstrated locus-route gap.",
+      "ingestion_slice": "Preserve raw track IDs, genomic coordinates, modality and exact cached bytes; audit model/data provenance.",
+      "urls": [
+        "evidence/k562/prior_inventory/source_sets/alphagenome_regulatory_tracks.json",
+        "configs/direct_mil_prior_registry_2026-09-27.json"
+      ],
+      "limitations": "Do not interpret whole-genome context coverage as intervention-source connectivity. Existing API revision is incompletely recorded.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "encode_eclip",
+      "name": "ENCODE K562 eCLIP",
+      "priority": 0,
+      "evidence_class": "observational",
+      "purpose": "Connect RNA-binding proteins to candidate transcripts and splice-region/UTR features.",
+      "ingestion_slice": "Baseline high-quality eCLIP, input controls, replicated peaks, transcript annotations and assay QC.",
+      "urls": [
+        "https://www.nature.com/articles/s41586-020-2077-3"
+      ],
+      "limitations": "Binding does not identify the sign of RNA abundance or splicing change. Preserve isoform and binding-position context.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json",
+      "runtime_counts": {
+        "experiments": 145,
+        "RBPs": 139,
+        "catalog_RBP_RNA_pairs": 137010,
+        "measured_RNA_target_pairs": 74083,
+        "process_RNA_pairs": 54115
+      }
+    },
+    {
+      "id": "postar",
+      "name": "POSTAR3",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Expand RBP binding, RNA processing, translation and structure context.",
+      "ingestion_slice": "Human CLIP and annotation layers with original accessions; separate assays, species and treatment conditions.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8728292/"
+      ],
+      "limitations": "Deduplicate ENCODE-derived records. Any intervention-derived layer is subject to response filtering.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "cisbp_rna",
+      "name": "CisBP-RNA",
+      "priority": 2,
+      "evidence_class": "predicted",
+      "purpose": "Propose RNA targets for unassayed RBPs from sequence specificity.",
+      "ingestion_slice": "Measured and inferred motif models kept separate; transcript-region and accessibility context retained.",
+      "urls": [
+        "https://cisbp-rna.ccbr.utoronto.ca/",
+        "https://academic.oup.com/nar/article/54/D1/D98/8306128"
+      ],
+      "limitations": "Predicted target sets are uncertain candidate binding, with learned response direction.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "rnadecay",
+      "name": "RNAdecayCafe",
+      "priority": 2,
+      "evidence_class": "kinetic",
+      "purpose": "Add transcript turnover priors to RNA synthesis/processing/decay states.",
+      "ingestion_slice": "Baseline human half-life estimates with cell-line, assay, uncertainty and condition provenance.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC12393342/",
+        "https://zenodo.org/records/16884513"
+      ],
+      "limitations": "Cross-study half-life scales vary. This does not supply perturbation-specific changes in decay or absolute expression.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "modomics",
+      "name": "MODOMICS",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Connect tRNA/rRNA modification enzymes to specific RNA modification activities.",
+      "ingestion_slice": "Human enzyme, RNA substrate and modification-pathway records with evidence.",
+      "urls": [
+        "https://academic.oup.com/nar/article/52/D1/D239/7453254"
+      ],
+      "limitations": "Modification effects on translation and expression remain context-dependent and often unknown.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "snodb",
+      "name": "snoDB and RNAcentral",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Identify snoRNA hosts, noncoding RNA identities, RNA targets and maturation routes.",
+      "ingestion_slice": "Stable ncRNA IDs, genome coordinates, host relationships, target annotations and evidence.",
+      "urls": [
+        "https://academic.oup.com/nar/article/51/D1/D291/6723747",
+        "https://blog.rnacentral.org/2026/07/rnacentral-release-27.html"
+      ],
+      "limitations": "Host-gene membership alone does not show that a protein perturbation changes the hosted RNA. Use guide/TSS and intervention-type information.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "mirtarbase",
+      "name": "miRTarBase",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Support candidate miRNA-mediated RNA regulation where a host/processing route is justified.",
+      "ingestion_slice": "Human target assertions with assay type, cell context and primary references.",
+      "urls": [
+        "https://academic.oup.com/nar/article/53/D1/D147/7907368"
+      ],
+      "limitations": "Reporter/binding and high-throughput expression evidence are different classes. Response-derived entries require filtering.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "signor",
+      "name": "SIGNOR and PhosphoSIGNOR",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Connect activity states through signed mechanisms, including phosphorylation and complex-mediated regulation.",
+      "ingestion_slice": "Human causal assertions, mechanism, site, phenotype/process entity and supporting references.",
+      "urls": [
+        "https://signor.uniroma2.it/",
+        "https://signor.uniroma2.it/about/"
+      ],
+      "limitations": "Pan-human assertions need context weighting. Keep activation of activity distinct from increased protein abundance.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "omnipath",
+      "name": "OmniPath stable core",
+      "priority": 0,
+      "evidence_class": "mixed",
+      "purpose": "Retain existing upstream signaling and recover per-resource evidence and entity semantics.",
+      "ingestion_slice": "Pinned core interactions and references; retain direction/sign conflicts as uncertainty.",
+      "urls": [
+        "https://r.omnipathdb.org/reference/omnipath-interactions.html"
+      ],
+      "limitations": "The current graph retained 69,102 signed directed interactions. Additional import must avoid double-counting integrated SIGNOR/PSP records.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "psp",
+      "name": "PhosphoSitePlus regulatory sites and kinase substrates",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Join enzyme-site relationships to documented changes in protein activity, localization, stability or interaction.",
+      "ingestion_slice": "Join by accession, isoform, residue and position; retain species, consequence and references.",
+      "urls": [
+        "https://www.phosphosite.org/staticDownloads.action",
+        "https://academic.oup.com/nar/article/43/D1/D512/2439467"
+      ],
+      "limitations": "A phosphosite alone has no fixed regulatory sign. Direct download returned 403 in this review; access and reuse terms remain to be checked.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "depod",
+      "name": "DEPOD",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Add phosphatase-substrate/site links and non-protein substrates.",
+      "ingestion_slice": "Use current Bonn download endpoint and referenced human dephosphorylation records.",
+      "urls": [
+        "https://depod.zellbiologie.uni-bonn.de/download.php",
+        "https://academic.oup.com/database/article/doi/10.1093/database/baz133/5677402"
+      ],
+      "limitations": "Old Freiburg endpoint failed during review. Dephosphorylation is not automatically inhibitory.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "ubibrowser",
+      "name": "UbiBrowser 2.0",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Connect E3 ligases and deubiquitinases to candidate protein substrates.",
+      "ingestion_slice": "Import known and predicted interactions into separate evidence strata.",
+      "urls": [
+        "https://academic.oup.com/nar/article/50/D1/D719/6406468"
+      ],
+      "limitations": "Ubiquitination need not mean degradation; substrate specificity may depend on a complete ligase complex.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "ubinet",
+      "name": "UbiNet 2.0",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Add experimentally supported E3-substrate assertions and ligase classifications.",
+      "ingestion_slice": "Human interactions with evidence and source lineage.",
+      "urls": [
+        "https://preview.academic.oup.com/database/article/doi/10.1093/database/baab010/6162640"
+      ],
+      "limitations": "Deduplicate shared UbiBrowser/source publications; infer degradation sign only where documented.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "human_gem",
+      "name": "Human-GEM",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Map enzymes and transporters to compartment-specific metabolic reaction capacity.",
+      "ingestion_slice": "Pinned model release, gene-protein-reaction Boolean rules, stoichiometry, compartments and annotations.",
+      "urls": [
+        "https://github.com/SysBioChalmers/Human-GEM",
+        "https://sysbiochalmers.github.io/Human-GEM-guide/"
+      ],
+      "limitations": "Reaction participation does not fix flux, metabolite accumulation or downstream transcriptional sign.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "rhea",
+      "name": "Rhea and ChEBI",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Standardize reaction chemistry, substrates/products and metabolic entity identity.",
+      "ingestion_slice": "Rhea-UniProt mappings, reaction equations and ChEBI IDs with directional forms.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8728268/",
+        "https://www.rhea-db.org/help/advanced-search"
+      ],
+      "limitations": "Match compartments and protonation conventions; metabolic mass flow is distinct from signed activity regulation.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "cosmos",
+      "name": "COSMOS prior-knowledge network",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Connect metabolic reaction or metabolite states to regulators through supported interaction types.",
+      "ingestion_slice": "Pin traceable source-resolved PKN components and distinguish enzyme, transporter, receptor and allosteric relations.",
+      "urls": [
+        "https://github.com/saezlab/OmnipathR/blob/master/vignettes/cosmos.Rmd"
+      ],
+      "limitations": "Some network directions follow construction conventions. Review them before causal propagation.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "omnipath_metabo",
+      "name": "OmniPath Metabo controlled local build",
+      "priority": 1,
+      "evidence_class": "mixed",
+      "purpose": "Add metabolite-dependent activity and transport mechanisms beyond reaction membership.",
+      "ingestion_slice": "Acquire allosteric, receptor and transporter layers separately using a pinned local build; archive full-column records, upstream resource identities and build configuration. Evaluate enzyme-reaction-metabolite layers against Reactome for incremental coverage.",
+      "urls": [
+        "https://saezlab.github.io/omnipath-metabo/quickstart/",
+        "https://saezlab.github.io/omnipath-metabo/",
+        "https://metabo.omnipathdb.org/"
+      ],
+      "limitations": "Hosted preview is not the reproducibility boundary. Pin local code/dependencies/configuration, immutable input records and checksums. Preserve native relation meanings: stoichiometry, binding, transport and activation/inhibition are distinct. A cosmosR mor/sign field alone does not establish a causal activity effect.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null,
+      "acquisition_status": "planned_now_not_yet_downloaded",
+      "evaluation": "Report additional disconnected genes with usable typed routes and unique mechanisms beyond Reactome; deduplicate shared primary evidence; compare layer ablations and coverage-matched nulls under the same objective.",
+      "relation_policy": {
+        "allosteric": "metabolite regulates enzyme activity; sign only where supported",
+        "receptor": "binding separately from agonism/antagonism",
+        "transporter": "cargo, direction and compartment; no automatic activity sign",
+        "enzyme_reaction_metabolite": "substrate/product roles and stoichiometry; no inferred regulatory sign"
+      }
+    },
+    {
+      "id": "mito_stress",
+      "name": "OMA1-DELE1-HRI mitochondrial stress mechanism",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Connect supported mitochondrial stress states to EIF2AK1, EIF2S1 and ATF4 activity.",
+      "ingestion_slice": "Manually trace the published mechanism and context into typed events.",
+      "urls": [
+        "https://www.nature.com/articles/s41586-020-2078-2",
+        "https://www.nature.com/articles/s41586-020-2076-4"
+      ],
+      "limitations": "Learning is still needed for whether and how strongly each mitochondrial intervention engages this route.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json"
+    },
+    {
+      "id": "ribosome_stress",
+      "name": "Ribosome collision and integrated stress mechanisms",
+      "priority": 0,
+      "evidence_class": "curated",
+      "purpose": "Connect collision/translation-stress states to MAP3K20/ZAK, p38/JNK and EIF2AK4/GCN2 routes.",
+      "ingestion_slice": "Represent distinct stress events, gene aliases and documented relations rather than one generic ribosome edge.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC7384957/"
+      ],
+      "limitations": "Loss of ribosomal capacity and ribosome collisions are not interchangeable. Preserve stimulus and severity dependence.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": true,
+      "newly_connected_perturbations": null,
+      "ingestion_status": "consumed_by_verified_mechanistic_heterograph",
+      "build_receipt": "mechanism_v1/graph_receipt.json"
+    },
+    {
+      "id": "other_stress",
+      "name": "UPR, proteostasis, energy, DNA damage and cell-cycle mechanisms",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Supply process-to-regulator routes for ER stress, protein turnover, energy stress, replication stress and division.",
+      "ingestion_slice": "Human Reactome/SIGNOR events; separate ERN1-XBP1, EIF2AK3-EIF2S1-ATF4, ATF6, AMPK/mTOR, checkpoint and E2F/FOXM1 activities where supported.",
+      "urls": [
+        "https://www.reactome.org/content/detail/R-HSA-381119",
+        "https://reactome.org/documentation/data-model",
+        "https://signor.uniroma2.it/"
+      ],
+      "limitations": "No automatic assignment of every machinery knockout to every stress program; individual routes need source-supported event chains.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "collectri",
+      "name": "CollecTRI",
+      "priority": 0,
+      "evidence_class": "mixed",
+      "purpose": "Connect TF/complex activity to candidate RNA outputs.",
+      "ingestion_slice": "Source-resolved human regulons, signed assertions, provenance and explicit named complexes.",
+      "urls": [
+        "https://github.com/saezlab/CollecTRI",
+        "https://academic.oup.com/nar/article/51/20/10934/7318114"
+      ],
+      "limitations": "Response-derived constituent sources require the response policy. Shared family expansions are correlated evidence.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "dorothea",
+      "name": "DoRothEA",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Supplement missing TF-target assertions and confidence metadata.",
+      "ingestion_slice": "Retain source class and confidence; identify overlapping CollecTRI records.",
+      "urls": [
+        "https://saezlab.github.io/dorothea/articles/dorothea.html"
+      ],
+      "limitations": "A confidence letter alone does not identify experimental provenance or certify Setting A eligibility.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "trrust",
+      "name": "TRRUST v2",
+      "priority": 2,
+      "evidence_class": "curated",
+      "purpose": "Supplement manually curated TF-target assertions with references and regulation mode.",
+      "ingestion_slice": "Human assertions and original PMIDs; preserve unknown sign.",
+      "urls": [
+        "https://www.grnpedia.org/trrust/",
+        "https://academic.oup.com/nar/article/46/D1/D380/4566018"
+      ],
+      "limitations": "Often overlaps CollecTRI and remains incomplete for non-TF machinery.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "physical_interactions",
+      "name": "BioGRID physical, IntAct, HuRI, APID and ComPPI",
+      "priority": 2,
+      "evidence_class": "observational",
+      "purpose": "Support physical complexes, interactions, localization and candidate process assignments.",
+      "ingestion_slice": "Preserve original physical evidence and compartment metadata; audit current mapped archives.",
+      "urls": [
+        "configs/direct_mil_prior_registry_2026-09-27.json",
+        "reports/direct_mil_gap/prior_dedup/source_audit/prior_root_cause_audit_results.md"
+      ],
+      "limitations": "Physical contact is not a signed causal relation. Existing archive has documented identifier-universe sensitivity.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "biogrid_genetic",
+      "name": "BioGRID genetic interactions",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Represent buffering, suppression, enhancement and synthetic phenotypes as functional constraints.",
+      "ingestion_slice": "Keep curated assertion and quantitative screen layers separate; human context first.",
+      "urls": [
+        "https://wiki.thebiogrid.org/doku.php/curation_guide:genetic_experimental_systems"
+      ],
+      "limitations": "Interaction signs describe combined-perturbation phenotypes. They must not become transcriptional activation/repression signs.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "hpa",
+      "name": "Human Protein Atlas and existing ComPPI localization",
+      "priority": 1,
+      "evidence_class": "context",
+      "purpose": "Weight feasibility of compartment-specific routes and protein presence.",
+      "ingestion_slice": "Protein localization and baseline cell-line evidence with reliability and context.",
+      "urls": [
+        "https://www.proteinatlas.org/humanproteome/subcellular"
+      ],
+      "limitations": "A location measured in another cell type is weak context evidence, not an absolute exclusion in K562.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "cellosaurus",
+      "name": "Cellosaurus K562 and baseline CCLE/DepMap molecular data",
+      "priority": 0,
+      "evidence_class": "context",
+      "purpose": "Represent the actual cell line, genotype, fusions, copy number and baseline expression.",
+      "ingestion_slice": "Baseline molecular profiles and strain/subclone provenance; separate all perturbation/fitness datasets.",
+      "urls": [
+        "https://www.cellosaurus.org/CVCL_0004",
+        "https://depmap.org/portal/"
+      ],
+      "limitations": "K562 TP53 p.Gln136fs*13 is recorded as homozygous. Verify source-strain applicability before disabling a pathway.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "encode_kd",
+      "name": "ENCODE K562 RBP knockdown RNA-seq",
+      "priority": 1,
+      "evidence_class": "response",
+      "purpose": "Supply external RBP disruption effects on expression and splicing.",
+      "ingestion_slice": "Separate from eCLIP; preserve target identity, shRNA/CRISPR, accession, time, controls and efficiency.",
+      "urls": [
+        "https://www.nature.com/articles/s41586-020-2077-3"
+      ],
+      "limitations": "235 K562 RBP depletion experiments in the published resource do not imply 235 new covered benchmark genes.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "knocktf",
+      "name": "KnockTF 2.0",
+      "priority": 2,
+      "evidence_class": "response",
+      "purpose": "Supply TF and cofactor disruption expression profiles.",
+      "ingestion_slice": "Human experiment-level profiles with target, context and original GEO/ENCODE lineage.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC10767813/"
+      ],
+      "limitations": "Deduplicate ENCODE and other reanalyses. Cofactor inclusion is useful, but observed effects are additional supervision.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "sciatac",
+      "name": "K562 CRISPR-sciATAC",
+      "priority": 1,
+      "evidence_class": "response",
+      "purpose": "Measure chromatin-machinery perturbation effects on regulatory-element accessibility.",
+      "ingestion_slice": "Guide/perturbation identities, element changes, controls, timing and baseline coordinate mapping.",
+      "urls": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8516442/"
+      ],
+      "limitations": "Same-complex subunits can have opposite effects. Accessibility response is intervention data even without RNA labels.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "spear_atac",
+      "name": "Spear-ATAC",
+      "priority": 2,
+      "evidence_class": "response",
+      "purpose": "Measure TF perturbation and temporal accessibility effects.",
+      "ingestion_slice": "Per-intervention K562 accessibility responses and source controls; retain assay distinctions.",
+      "urls": [
+        "https://www.nature.com/articles/s41467-021-23213-w"
+      ],
+      "limitations": "May overlap ENCODE deposits; remove prohibited identities before deriving any shared representation.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "progeny",
+      "name": "PROGENy",
+      "priority": 2,
+      "evidence_class": "response",
+      "purpose": "Offer pathway-to-expression footprints as soft external response priors.",
+      "ingestion_slice": "Retain source experiments and interventions; rebuild signatures after identity exclusion for Setting A.",
+      "urls": [
+        "https://www.nature.com/articles/s41467-017-02391-6",
+        "https://saezlab.github.io/progeny/"
+      ],
+      "limitations": "An activity-inference footprint is not an identified forward causal coefficient. An opaque pretrained footprint stays outside Setting A.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "speed2",
+      "name": "SPEED2",
+      "priority": 2,
+      "evidence_class": "response",
+      "purpose": "Offer complementary pathway-response gene signatures.",
+      "ingestion_slice": "Trace the perturbation experiments and pathway assignments before using signature values.",
+      "urls": [
+        "https://academic.oup.com/nar/article/48/W1/W307/5822960"
+      ],
+      "limitations": "Pathway members and response genes have different roles; drug/stimulus target ambiguity must remain explicit.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "joung",
+      "name": "Joung TF differentiation atlas, legacy and optional external source",
+      "priority": 3,
+      "evidence_class": "response",
+      "purpose": "Prevent legacy response-derived information from being accidentally reintroduced; catalogue for explicit future augmentation only.",
+      "ingestion_slice": "Historical lineage only unless separately authorized in a named external-response experiment.",
+      "urls": [
+        "configs/direct_mil_prior_registry_2026-09-27.json",
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE216481",
+        "src/rico/experiments/direct_mil_external_splits.py"
+      ],
+      "limitations": "September 27 registry is superseded. Current expanded builder selects only gene_family, corum and go257 for Family64.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null,
+      "current_model_use": "Excluded from current Family64 and shared biological identity"
+    },
+    {
+      "id": "depmap_functional",
+      "name": "DepMap fitness and coessentiality",
+      "priority": 0,
+      "evidence_class": "response",
+      "purpose": "Audit inherited functional relations; optionally constrain shared dependencies in the augmented setting.",
+      "ingestion_slice": "Track original perturbation fitness profiles, cell lines and coessentiality construction.",
+      "urls": [
+        "configs/evaluated_mil_typed_priors_2026-09-29.json",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC8686573/"
+      ],
+      "limitations": "Fitness is a different phenotype from expression. This specification conservatively treats raw and learned fitness profiles as intervention information.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "lincs",
+      "name": "LINCS L1000 and iLINCS",
+      "priority": 3,
+      "evidence_class": "response",
+      "purpose": "Broaden external knockdown/overexpression and chemical-response coverage.",
+      "ingestion_slice": "Gene identity, cell type, dose/time, controls, replicate concordance and directly measured versus imputed genes.",
+      "urls": [
+        "https://www.ilincs.org/help/signatureLibraries/LINCS-gene-overexpression-signatures"
+      ],
+      "limitations": "L1000 landmark and inferred values must remain distinct. Cross-context transfer requires matched simple baselines.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "external_perturbseq",
+      "name": "Independent Perturb-seq datasets",
+      "priority": 3,
+      "evidence_class": "response",
+      "purpose": "Supply cross-study or cross-cell-type intervention responses for the augmented setting.",
+      "ingestion_slice": "Pin specific studies and sample identifiers; include independent Replogle RPE1 only with explicit identity filtering for Setting A.",
+      "urls": [
+        "https://www.nature.com/articles/s41592-025-02772-6"
+      ],
+      "limitations": "Exclude actual target TUNE/HOLD samples and all their reprocessed copies in both settings; independent experiments on the same gene are allowed only under the stated regime.",
+      "setting_a": "response_identity_filter_before_all_derivations",
+      "setting_b": "independent_external_interventions_allowed_with_overlap_strata",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "learned_process_output",
+      "name": "FIT-learned process-to-expression effects",
+      "priority": 0,
+      "evidence_class": "learned",
+      "purpose": "Give supported process states a shared, trainable route to the measured response when curated downstream effects are unknown.",
+      "ingestion_slice": "Estimate using FIT responses only; share across annotated members with subunit-specific inputs and uncertainty.",
+      "urls": [
+        "reports/direct_mil_gap/regulatory_gpu_resident/CONNECTIVITY_AUDIT.md"
+      ],
+      "limitations": "This is a modeling component, not an external database or proof of causality. Membership-only and learned-output reachability need separate coverage counts.",
+      "setting_a": "fit_only_learning",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null,
+      "implementation_status": "Existing candidate-route scalar and per-target gains are trainable; learned programs for missing terminal routes are not yet implemented."
+    },
+    {
+      "id": "re2g",
+      "name": "ENCODE-rE2G",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Refine candidate enhancer-gene connections after a locus-route bottleneck is demonstrated.",
+      "ingestion_slice": "Pinned predicted K562 links with version, features, training screen identities and validation partition.",
+      "urls": [
+        "https://github.com/EngreitzLab/ENCODE_rE2G",
+        "https://www.encodeproject.org/software/distal-regulation-encode_re2g/"
+      ],
+      "limitations": "Trained on enhancer perturbation screens. Distinguish element interventions from gene knockdowns and audit overlap with benchmark-target perturbations.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "hallmark",
+      "name": "MSigDB Hallmark",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Provide compact supporting process labels and interpretation panels.",
+      "ingestion_slice": "Gene-set membership with founder-set provenance; distinguish fixed annotations from quantitative response footprints.",
+      "urls": [
+        "https://www.gsea-msigdb.org/gsea/msigdb/collections.jsp"
+      ],
+      "limitations": "Coherent expression sets are not directed activity graphs; inherited expression-based construction should be disclosed.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "ramp",
+      "name": "RaMP-DB",
+      "priority": 2,
+      "evidence_class": "curated",
+      "purpose": "Support metabolite, gene and pathway assignments and chemical cross-references.",
+      "ingestion_slice": "Source-resolved memberships and identifiers, retaining upstream database lineage.",
+      "urls": [
+        "https://github.com/ncats/RaMP-DB",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9825745/"
+      ],
+      "limitations": "Pathway co-membership does not establish a signed reaction or downstream expression effect.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "protein_domains",
+      "name": "UniProt Pfam and InterPro domain annotations",
+      "priority": 2,
+      "evidence_class": "curated",
+      "purpose": "Support specific hypotheses about shared function or binding when direct process annotations are incomplete.",
+      "ingestion_slice": "Existing independent domain primitives; preserve source and sequence-region identity.",
+      "urls": [
+        "reports/direct_mil_gap/identity_migration/sources_v1/source_registry.json",
+        "evidence/k562/prior_inventory/source_sets/protein_domains.json"
+      ],
+      "limitations": "A domain family does not define a single causal process; prior descriptor experiments did not establish general benefit from adding domains.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "string_support",
+      "name": "STRING evidence channels",
+      "priority": 2,
+      "evidence_class": "mixed",
+      "purpose": "Retain as optional supporting functional association evidence when it adds information beyond existing physical sources.",
+      "ingestion_slice": "Separate experimental, database, text-mining, coexpression and prediction channels; retain original evidence lineage.",
+      "urls": [
+        "evidence/k562/prior_inventory/source_sets/go_localized_string.json"
+      ],
+      "limitations": "Functional associations are not uniformly physical or directed. Reuse only under a concrete source hypothesis.",
+      "setting_a": "assertion_level_provenance_filter",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    },
+    {
+      "id": "uniprot_ptm",
+      "name": "UniProt PTM site records",
+      "priority": 1,
+      "evidence_class": "curated",
+      "purpose": "Attach known protein modifications to reaction/activity states.",
+      "ingestion_slice": "Existing raw modified-residue records, isoform/site coordinates and functional evidence; join to Reactome or source-resolved site consequences.",
+      "urls": [
+        "evidence/k562/prior_inventory/source_sets/ptm_uniprot.json"
+      ],
+      "limitations": "Site existence alone supplies no activity sign. Existing compressed PTM descriptors do not replace functional state semantics.",
+      "setting_a": "eligible_with_provenance_and_context_checks",
+      "setting_b": "same_rules_as_a_except_permitted_external_interventions",
+      "verification_date": "2026-09-30",
+      "new_ingestion_completed": false,
+      "newly_connected_perturbations": null
+    }
+  ],
+  "priority_note": "Priority bands reflect relevance; execution is governed by the first-principles workstreams and marginal supported coverage, not source-list order.",
+  "current_identity_audit": {
+    "conclusion": "Current expanded Family64 excludes Joung.",
+    "family64_sources": [
+      "gene_family",
+      "corum",
+      "go257"
+    ],
+    "fit_only_response_supervised": true,
+    "shared_identity": "Family64 plus intact physical interaction112",
+    "teacher_biological_identity": "Current shared identity; expanded loader additionally supplies its control-state features.",
+    "evidence_paths": [
+      "src/rico/experiments/direct_mil_external_splits.py",
+      "src/rico/experiments/direct_mil_ag_relations.py",
+      "reports/direct_mil_gap/intact_interactions/36387342869-1/identity_contract.json"
+    ],
+    "superseded_document": "configs/direct_mil_prior_registry_2026-09-27.json",
+    "scope_limit": "Confirms current Family64/shared biological identity composition. Does not certify every historical upstream input of the independently preserved control predictor.",
+    "gocam_archived_coverage": {
+      "reported_by_user": 261,
+      "denominator": 2057,
+      "local_numerator_recomputed": false,
+      "local_parity_artifact_shape": [
+        2057,
+        256
+      ],
+      "receipt": "evidence/k562/prior_inventory/parity_reports/gocam_mechanistic.json"
+    }
+  },
+  "workstreams": [
+    {
+      "order": 0,
+      "name": "Source semantics and split audit",
+      "criterion": "Certify permitted information and keep current Joung exclusion."
+    },
+    {
+      "order": 1,
+      "name": "Joint reaction and complex activity representation",
+      "sources": [
+        "reactome",
+        "complex_portal",
+        "corum",
+        "famplex"
+      ],
+      "criterion": "Connect components to specific activities and complete downstream or FIT-learned output routes."
+    },
+    {
+      "order": 2,
+      "name": "First targeted machinery routes",
+      "sources": [
+        "mitocarta",
+        "encode_eclip",
+        "postar",
+        "mito_stress",
+        "ribosome_stress",
+        "epifactors",
+        "learned_process_output"
+      ],
+      "criterion": "Address audited mitochondrial, translation, RNA-processing, chromatin and transport gaps; preserve intervention and subunit specificity."
+    },
+    {
+      "order": 3,
+      "name": "Reuse mechanistic and terminal assets within the core",
+      "sources": [
+        "gocam",
+        "collectri",
+        "dorothea",
+        "signor",
+        "omnipath"
+      ],
+      "criterion": "Use existing assertions wherever they complete paths; source acquisition is conditional on a verified missing link."
+    },
+    {
+      "order": 4,
+      "name": "Remaining mechanism-specific additions",
+      "sources": [
+        "omnipath_metabo",
+        "psp",
+        "depod",
+        "ubibrowser",
+        "ubinet",
+        "human_gem",
+        "rhea",
+        "cosmos",
+        "modomics",
+        "snodb",
+        "uniprot_ptm"
+      ],
+      "criterion": "Start controlled Metabo acquisition with allosteric, receptor and transporter layers; quantify novel mechanisms beyond Reactome. Rank remaining sources by per-gene missing steps and FIT learnability."
+    },
+    {
+      "order": 5,
+      "name": "Conditional regulatory-element refinement",
+      "sources": [
+        "screen_abc",
+        "encode_dna",
+        "dna_motifs",
+        "re2g",
+        "alphagenome"
+      ],
+      "criterion": "Refine only where the element route is limiting; existing available evidence can be reused sooner."
+    },
+    {
+      "order": 6,
+      "name": "Supporting annotations",
+      "sources": [
+        "physical_interactions",
+        "string_support",
+        "go_uniprot",
+        "protein_domains",
+        "hpa",
+        "hallmark",
+        "ramp"
+      ],
+      "criterion": "Preserve useful current inputs, avoid duplicates, and require a specific new hypothesis."
+    },
+    {
+      "order": 7,
+      "name": "External functional layer",
+      "sources": [
+        "encode_kd",
+        "sciatac",
+        "spear_atac",
+        "knocktf",
+        "progeny",
+        "speed2",
+        "depmap_functional",
+        "lincs",
+        "external_perturbseq"
+      ],
+      "criterion": "Build separately for A/B after identity and sample-lineage exclusions, then use same-information comparators."
+    }
+  ],
+  "verification_scope": "Verification dates describe source/repository review. Actual completed imports, canonical identifier checks, payload hashes and measured coverage are recorded separately in first_process_build and each source ingestion status.",
+  "first_process_build": {
+    "receipt": "process_v1/graph_receipt.json",
+    "validation": "process_v1/validation.json",
+    "analysis": "process_v1/coverage_analysis.json",
+    "external_response_records_imported": 0,
+    "settings_identical_for_this_layer": true,
+    "canonical_identifier_contract_enforced": true,
+    "matched_perturbation_identities": 2057,
+    "rna_display_name_fallback_enabled": false,
+    "report": "PROCESS_ACTIVITY_BUILD.md"
+  },
+  "runtime_consumption_audit": {
+    "code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167",
+    "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
+    "consumed": [
+      "Reviewed AG element/context regulatory graph with trained encoders and gates",
+      "Reactome typed process seeds and product dependencies",
+      "CORUM and MitoCarta intervention memberships",
+      "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+      "Mapped human GO-CAM enabling/causal activity predicates",
+      "K562 baseline replicated eCLIP target identities",
+      "Reactome identified RNA-product targets",
+      "Witnessed mitochondrial ISR and ribosome collision stress chains"
+    ],
+    "dedicated_imports_not_completed": [
+      "Complex Portal recovery",
+      "Typed OmniPath Metabo",
+      "Additional stress mechanisms"
+    ],
+    "prediction_path": "Fresh jointly trained eight-relation backbone, full bounded AG context route, directed scalar activity graph and signed shared expression decoder; existing FIT teacher and cached control-state shifts reused explicitly.",
+    "external_response_imports_in_this_probe": false,
+    "scope_receipt": "fresh_unified_v1/RESULTS.md",
+    "integration_receipt": "shared_decoder_v1/integration.json",
+    "source_receipt": "mechanism_v1/source_receipt.json",
+    "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
+    "full_training_receipt": "fresh_unified_v1/fresh_training.json",
+    "checkpoint_diagnostics_receipt": "fresh_unified_v1/endpoint_audit.json",
+    "github_receipt": "fresh_unified_v1/github_receipt.json",
+    "accuracy": {
+      "heterogeneous_baseline": {
+        "fit_PD": 0.42232366565204704,
+        "tune_PD": 0.6619913538996757,
+        "hold_PD": 0.6192106405963876
+      },
+      "real": {
+        "fit_PD": 0.42259818074001126,
+        "tune_PD": 0.6622749359410129,
+        "hold_PD": 0.6191359029137297
+      },
+      "target_shuffled": {
+        "fit_PD": 0.42257665192831995,
+        "tune_PD": 0.6622710339741656,
+        "hold_PD": 0.6191271993719816
+      }
+    },
+    "structural_coverage_at_equal_depth": {
+      "full": {
+        "fit": 1039,
+        "tune": 62,
+        "hold": 192
+      },
+      "inherited_signaling_TF_only": {
+        "fit": 476,
+        "tune": 27,
+        "hold": 63
+      },
+      "without_eclip_targets": {
+        "fit": 1013,
+        "tune": 62,
+        "hold": 188
+      },
+      "without_GO_CAM": {
+        "fit": 1030,
+        "tune": 62,
+        "hold": 191
+      },
+      "without_stress_engagement": {
+        "fit": 1032,
+        "tune": 62,
+        "hold": 191
+      },
+      "without_process_seeds": {
+        "fit": 537,
+        "tune": 29,
+        "hold": 77
+      },
+      "added_to_inherited_at_same_depth": {
+        "fit": 563,
+        "tune": 35,
+        "hold": 129
+      }
+    },
+    "unresolved_runtime_limitations": [
+      "No demonstrated substantive real-over-shuffled or real-over-fresh-baseline HOLD improvement.",
+      "664 FIT, 20 TUNE and 80 HOLD inputs have exactly zero activity output; a further 140 FIT, 6 TUNE and 25 HOLD are below the descriptive activity amplitude screen.",
+      "Current scalar process and shared per-target gains reweight fixed candidate routes; no learned process response program can create a missing terminal route.",
+      "Some longer candidate routes remain severely attenuated after channel calibration and full training.",
+      "Fresh predictor training reuses learned upstream teacher inputs and cached control-state shifts; complete upstream rebuild is outstanding.",
+      "Dedicated Complex Portal and typed Metabo imports and fuller K562 context filtering remain incomplete."
+    ]
+  },
+  "runtime_consumption_history": [
+    {
+      "code_revision": "8e7645160fb7e860b80f125d285e939832849e8f",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36705925964",
+      "status": "partial_integration_downstream_mechanism_plan_incomplete",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph",
+        "Reactome process seeds and product-to-process dependencies",
+        "CORUM membership seeds",
+        "MitoCarta membership seeds"
+      ],
+      "acquired_but_not_consumed_in_this_probe": [
+        "Expanded OmniPath signaling and complex activity graph",
+        "Explicit Reactome RNA-product target identities as expression constraints"
+      ],
+      "dedicated_imports_not_completed": [
+        "GO-CAM causal activity links",
+        "K562 eCLIP RNA targets",
+        "Curated machinery-to-stress bridges",
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo"
+      ],
+      "prediction_path": "Directed process states and full AG graph join shared student hidden state, then donor retrieval",
+      "missing_output_mechanism": "No explicit activity-to-expression map, process-to-TF bridge, or RNA-target constrained readout in this probe",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "PLAN_RECONCILIATION.md",
+      "integration_receipt": "ag_process_v1/github_receipt.json"
+    },
+    {
+      "code_revision": "27a90159fa32b42e85ad4c12ce10be16ed6df5cf",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36709201877",
+      "status": "full_16_epoch_matched_continuation_complete_negative_accuracy_result",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph with trained encoders and gates",
+        "Reactome typed process seeds and product dependencies",
+        "CORUM and MitoCarta intervention memberships",
+        "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+        "Mapped human GO-CAM enabling/causal activity predicates",
+        "K562 baseline replicated eCLIP target identities",
+        "Reactome identified RNA-product targets",
+        "Witnessed mitochondrial ISR and ribosome collision stress chains"
+      ],
+      "dedicated_imports_not_completed": [
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo",
+        "Additional stress mechanisms"
+      ],
+      "prediction_path": "Joint backbone and target-specific transcription/RNA activity channels enter a shared nonlinear gene readout",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "MECHANISTIC_HETEROGRAPH.md",
+      "integration_receipt": "mechanism_v1/integration.json",
+      "source_receipt": "mechanism_v1/source_receipt.json",
+      "graph_receipt": "mechanism_v1/graph_receipt.json",
+      "full_training_receipt": "mechanism_v1/full_training.json",
+      "checkpoint_diagnostics_receipt": "mechanism_v1/diagnostics.json",
+      "github_receipt": "mechanism_v1/github_receipt.json",
+      "accuracy": {
+        "real": {
+          "fit_PD": 0.43796688547115087,
+          "tune_PD": 0.6608872137987067,
+          "hold_PD": 0.6155111283313514
+        },
+        "continued_AG_control": {
+          "fit_PD": 0.4362442820087613,
+          "tune_PD": 0.6610105674777961,
+          "hold_PD": 0.6158457062931847
+        },
+        "target_shuffled": {
+          "fit_PD": 0.43780026917264825,
+          "tune_PD": 0.6608112624833753,
+          "hold_PD": 0.615560687903236
+        },
+        "interpretation": "No demonstrated benefit from correct biological target assignment; all continuations trail the previous heterogeneous baseline. Numerical execution succeeded."
+      },
+      "structural_coverage_at_equal_depth": {
+        "full": {
+          "fit": 1039,
+          "tune": 62,
+          "hold": 192
+        },
+        "inherited_signaling_TF_only": {
+          "fit": 476,
+          "tune": 27,
+          "hold": 63
+        },
+        "without_eclip_targets": {
+          "fit": 1013,
+          "tune": 62,
+          "hold": 188
+        },
+        "without_GO_CAM": {
+          "fit": 1030,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_stress_engagement": {
+          "fit": 1032,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_process_seeds": {
+          "fit": 537,
+          "tune": 29,
+          "hold": 77
+        },
+        "added_to_inherited_at_same_depth": {
+          "fit": 563,
+          "tune": 35,
+          "hold": 129
+        }
+      },
+      "unresolved_runtime_limitations": [
+        "Original AG evidence projection gains are unconstrained; combined spectral gain increased from 8.83256 to 14.58204 in the real arm.",
+        "Added shared readout changes base predictions without activity and accounts for most of its FIT gain.",
+        "Unknown terminal coefficients are learnable but none reversed their positive initialization in this run; GO-CAM effects on HOLD are negligible."
+      ]
+    },
+    {
+      "code_revision": "61d661d077a19b48f3b1f0895f6faf1894cce2e8",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36715056818",
+      "status": "gain_constrained_full_training_and_diagnostics_complete_negative_accuracy_result",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph with trained encoders and gates",
+        "Reactome typed process seeds and product dependencies",
+        "CORUM and MitoCarta intervention memberships",
+        "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+        "Mapped human GO-CAM enabling/causal activity predicates",
+        "K562 baseline replicated eCLIP target identities",
+        "Reactome identified RNA-product targets",
+        "Witnessed mitochondrial ISR and ribosome collision stress chains"
+      ],
+      "dedicated_imports_not_completed": [
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo",
+        "Additional stress mechanisms"
+      ],
+      "prediction_path": "Joint backbone and target-specific transcription/RNA activity channels enter a shared nonlinear gene readout",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "MECHANISTIC_GAIN_CORRECTION.md",
+      "integration_receipt": "mechanism_gain_v1/integration.json",
+      "source_receipt": "mechanism_v1/source_receipt.json",
+      "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
+      "full_training_receipt": "mechanism_gain_v1/full_training.json",
+      "checkpoint_diagnostics_receipt": "mechanism_gain_v1/diagnostics.json",
+      "github_receipt": "mechanism_gain_v1/github_receipt.json",
+      "accuracy": {
+        "real": {
+          "fit_PD": 0.43751887502961495,
+          "tune_PD": 0.660777397743464,
+          "hold_PD": 0.615823903869451
+        },
+        "continued_AG_control": {
+          "fit_PD": 0.43572011759591867,
+          "tune_PD": 0.6609559472202705,
+          "hold_PD": 0.6159668772923527
+        },
+        "target_shuffled": {
+          "fit_PD": 0.4373603576030731,
+          "tune_PD": 0.6607328014175406,
+          "hold_PD": 0.6158254467618358
+        },
+        "interpretation": "Unit gain constraints modestly improve HOLD relative to unconstrained training, but correct mechanism targets still tie the matched shuffle and trail the historical heterogeneous checkpoint."
+      },
+      "structural_coverage_at_equal_depth": {
+        "full": {
+          "fit": 1039,
+          "tune": 62,
+          "hold": 192
+        },
+        "inherited_signaling_TF_only": {
+          "fit": 476,
+          "tune": 27,
+          "hold": 63
+        },
+        "without_eclip_targets": {
+          "fit": 1013,
+          "tune": 62,
+          "hold": 188
+        },
+        "without_GO_CAM": {
+          "fit": 1030,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_stress_engagement": {
+          "fit": 1032,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_process_seeds": {
+          "fit": 537,
+          "tune": 29,
+          "hold": 77
+        },
+        "added_to_inherited_at_same_depth": {
+          "fit": 563,
+          "tune": 35,
+          "hold": 129
+        }
+      },
+      "unresolved_runtime_limitations": [
+        "Both original AG evidence maps are now bounded and remain feasible; continued training still degrades TUNE and HOLD.",
+        "The extra shared readout can fit the base prediction without mechanism input and dominates its FIT improvement.",
+        "Unsigned terminal gains retain their positive initialization; GO-CAM effects on HOLD remain negligible."
+      ]
+    },
+    {
+      "code_revision": "9f0c8166d0fbf3ffd18b6f41ad437f99bd80d233",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36732345022",
+      "status": "shared_decoder_full_training_and_checkpoint_diagnostics_complete_negative_accuracy_result",
+      "consumed": [
+        "Reviewed AG element/context regulatory graph with trained encoders and gates",
+        "Reactome typed process seeds and product dependencies",
+        "CORUM and MitoCarta intervention memberships",
+        "All 69,102 acquired OmniPath directed signed signaling edges and explicit complexes",
+        "Mapped human GO-CAM enabling/causal activity predicates",
+        "K562 baseline replicated eCLIP target identities",
+        "Reactome identified RNA-product targets",
+        "Witnessed mitochondrial ISR and ribosome collision stress chains"
+      ],
+      "dedicated_imports_not_completed": [
+        "Complex Portal recovery",
+        "Typed OmniPath Metabo",
+        "Additional stress mechanisms"
+      ],
+      "prediction_path": "All 210 response-factor/gene-basis products and 13 mechanism channels enter one 64-unit dense hidden layer; paired SiLU and one output map; no output skip",
+      "external_response_imports_in_this_probe": false,
+      "scope_receipt": "SHARED_MECHANISM_DECODER.md",
+      "integration_receipt": "shared_decoder_v1/integration.json",
+      "source_receipt": "mechanism_v1/source_receipt.json",
+      "graph_receipt": "mechanism_gain_v1/graph_receipt.json",
+      "full_training_receipt": "shared_decoder_full_v1/full_training.json",
+      "checkpoint_diagnostics_receipt": "shared_decoder_full_v1/diagnostics_from_action_log.json",
+      "github_receipt": "shared_decoder_full_v1/github_receipt.json",
+      "accuracy": {
+        "decoder_control": {
+          "fit_PD": 0.4497644222540965,
+          "tune_PD": 0.6511647007520645,
+          "hold_PD": 0.6060427818862255
+        },
+        "real": {
+          "fit_PD": 0.44761868407724087,
+          "tune_PD": 0.647337945645738,
+          "hold_PD": 0.6030018813459492
+        },
+        "target_shuffled": {
+          "fit_PD": 0.4482161642587551,
+          "tune_PD": 0.6486384997806898,
+          "hold_PD": 0.604136169204374
+        },
+        "interpretation": "Real evidence trails shuffled and disabled-input training controls. Learned attenuation of inherited response factors accounts for most measured decoder harm; post-hoc gain restoration is a diagnostic, not a validated trained model."
+      },
+      "structural_coverage_at_equal_depth": {
+        "full": {
+          "fit": 1039,
+          "tune": 62,
+          "hold": 192
+        },
+        "inherited_signaling_TF_only": {
+          "fit": 476,
+          "tune": 27,
+          "hold": 63
+        },
+        "without_eclip_targets": {
+          "fit": 1013,
+          "tune": 62,
+          "hold": 188
+        },
+        "without_GO_CAM": {
+          "fit": 1030,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_stress_engagement": {
+          "fit": 1032,
+          "tune": 62,
+          "hold": 191
+        },
+        "without_process_seeds": {
+          "fit": 537,
+          "tune": 29,
+          "hold": 77
+        },
+        "added_to_inherited_at_same_depth": {
+          "fit": 563,
+          "tune": 35,
+          "hold": 129
+        }
+      },
+      "unresolved_runtime_limitations": [
+        "Correct evidence does not outperform its coverage/scale-matched target shuffle.",
+        "Decoder learns to undo inherited response calibration: real-arm median factor gain 0.514554 from 1.",
+        "Mechanism influence falls from 50% to 1.4225% of fixed FIT calibration RMS despite joint training.",
+        "Existing structural and context-filtering gaps remain; dedicated Complex Portal and Metabo imports remain incomplete."
+      ]
+    }
+  ],
+  "latest_decoder_followup": {
+    "status": "fresh_predictor_matched_training_complete_no_substantive_activity_gain",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36764918167",
+    "analysis_run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36767169024",
+    "code_revision": "076b1a787855e45c82c6cb7dea982c9a412b6ca0",
+    "report": "fresh_unified_v1/RESULTS.md",
+    "receipt": "fresh_unified_v1/github_receipt.json",
+    "fresh_predictor_training": true,
+    "epochs_per_arm": 16,
+    "updates_per_arm": 224,
+    "prior_assets_changed": false,
+    "external_response_supervision_added": false,
+    "upstream_teacher_retrained": false,
+    "cached_control_state_predictions_reused": true,
+    "interpretation": "Historical HOLD is recovered by fresh training, but correct activity targets do not demonstrate a substantive gain over the null and the real model trails the fresh architecture baseline on HOLD. Missing output routes, long-path attenuation and changes in shared components remain distinct problems."
+  },
+  "decoder_followup_history": [
+    {
+      "status": "short_correction_passed_biological_gain_unestablished",
+      "diagnosis_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36747665270",
+      "correction_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36748089313",
+      "code_revision": "ec9337bbc41bac53db7e204f7d762839c3dd5e5c",
+      "report": "decoder_pressure_v1/RESULTS.md",
+      "receipt": "decoder_pressure_v1/github_receipt.json",
+      "interpretation": "Unequal inherited response-factor weights cause more measured HOLD harm than common amplitude. Fixing the inherited linear transfer prevents immediate decoder-only degradation; real mechanism remains active and harmful after three updates. No full constrained run yet.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "two_epoch_correction_stable_mechanism_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36749145427",
+      "code_revision": "f9601d9ec124d9add5ca7e5796e79df5de31e3ca",
+      "report": "calibrated_decoder_probe_v1/RESULTS.md",
+      "receipt": "calibrated_decoder_probe_v1/github_receipt.json",
+      "epochs_per_arm": 2,
+      "updates_per_arm": 28,
+      "interpretation": "Inherited linear calibration remains exact and nonlinear decoder harm is negligible. Real mechanism influence falls to 5.22% of FIT calibration RMS; real HOLD 0.617112 versus shuffled 0.617018 and real-checkpoint mechanism-off 0.618171. No demonstrated useful biological contribution.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "channel_audit_complete_translation_and_calibration_unresolved",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36751174004",
+      "code_revision": "eb28b1cff3c57053fb8d6eb2f86caf68db8420d9",
+      "report": "channel_audit_v1/RESULTS.md",
+      "receipt": "channel_audit_v1/github_receipt.json",
+      "training_updates": 0,
+      "seconds": 41.25727223299327,
+      "interpretation": "Removing distal AG terminal activity recovers 56% of the current HOLD mechanism penalty. It also hurts alone despite a small correct-target advantage over shuffling on TUNE/HOLD. No standalone channel improves both splits over all-off. RNA-process and eCLIP routes also hurt alone. Shared decoder sign translation and fixed channel normalization need FIT-only causal diagnosis; HOLD is exploratory development evidence.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "signed_pressure_measured_large_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36752355877",
+      "code_revision": "ec8f3630ef1c8748c11c568dc9a50e1469d0acb3",
+      "report": "activity_pressure_v1/RESULTS.md",
+      "receipt": "activity_pressure_v1/github_receipt.json",
+      "training_updates": 0,
+      "seconds": 57.81121968801017,
+      "interpretation": "Actual expression loss asks dominant harmful channels to shrink on clean FIT and under training augmentation. Distal AG reversal fails; weaker positive strength removes most of its penalty but retains no tested HOLD benefit. Weak reversed RNA-process input yields tiny FIT/TUNE/HOLD improvements; matched shuffling removes those gains. Raw normalization rule and actual optimizer updates remain untested causally.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "signed_activity_joint_check_complete_predictive_gain_unestablished",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36753890153",
+      "code_revision": "688ee20ed3ebe42d6cfa5eab2ec74ca8860610a0",
+      "report": "signed_activity_v1/RESULTS.md",
+      "receipt": "signed_activity_v1/github_receipt.json",
+      "updates_per_arm": 4,
+      "seconds": 70.96957871498307,
+      "interpretation": "Bounded signed calibration learns from FIT jointly with the AG backbone. Real activity influence grows 15.2x to 0.518% of FIT response RMS. Correct targets beat shuffled targets by 0.000052 TUNE / 0.000013 HOLD, but lose 0.000008 HOLD to activity-disabled control. Control continuation itself loses 0.000209 HOLD. No full training or established predictive gain.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "baseline_replayed_full_model_recovery_not_achieved",
+      "audit_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755547115",
+      "optimizer_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36755832631",
+      "prediction_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36756257731",
+      "code_revision": "9c928b3e2377c4d81827061ae36ce75914189ee4",
+      "report": "baseline_recovery_v1/RESULTS.md",
+      "receipt": "baseline_recovery_v1/github_receipt.json",
+      "interpretation": "Baseline replays at HOLD 0.618852720. Existing AG routes hurt before continuation. Resetting Adam worsens recovery; clean direct expression finishing improves FIT while reducing HOLD to 0.618119943. Neither harmful continuation nor initial AG-route harm is fixed. No full run.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "learned_mechanism_preserved_baseline_parity_pending",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36757657605",
+      "code_revision": "8cd9ebb67aedee79cd00bc9a7a26eb5f1f7d4d5d",
+      "report": "preserved_mechanism_v1/RESULTS.md",
+      "receipt": "preserved_mechanism_v1/github_receipt.json",
+      "training_updates": 0,
+      "interpretation": "Verified successful backbone restored while preserving learned mechanism, calibration and graph buffers exactly; fixed-input decoder predictions exact and measured mechanism effect retained at 99.99998%. Fresh old AG response-message initialization yields TUNE 0.662405587 / HOLD 0.618767230. Real targets retain an advantage over checkpoint shuffling; HOLD net benefit versus activity disabled remains unproven. Complete baseline parity remains pending.",
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    },
+    {
+      "status": "historical_baseline_recovered_activity_net_benefit_unproven",
+      "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36761178261",
+      "joint_context_run": "https://github.com/pvd232/rico-rebuild/actions/runs/36760155551",
+      "code_revision": "48e0d0f7ab7dc3f6dfa2cf8cd989a40e272ba846",
+      "report": "ag_context_v1/RESULTS.md",
+      "receipt": "ag_context_v1/github_receipt.json",
+      "interpretation": "Bounded AG context removes forced response-message dilution. Joint three-update continuation recovers historical HOLD, and one further full-FIT gain update reaches TUNE 0.662550694 / HOLD 0.618861495. Real still beats shuffled but trails activity-disabled HOLD 0.618870064. Population gain gradients give only a small improvement over inherited minibatch Adam. Fresh unified training, robust net mechanism benefit and long-training stability remain unestablished.",
+      "fresh_predictor_training": false,
+      "prior_assets_changed": false,
+      "external_response_supervision_added": false
+    }
+  ],
+  "unified_training_acceptance": {
+    "status": "partial_fresh_predictor_complete_full_pipeline_and_biological_gain_outstanding",
+    "contract": "UNIFIED_TRAINING_ACCEPTANCE.md",
+    "fresh_predictor_initialization_required": true,
+    "joint_FIT_training_required": true,
+    "documented_rebuildable_upstream_inputs_required": true,
+    "matched_trained_controls_required": true,
+    "warmstart_is_diagnostic_only": true,
+    "architecture_priors_and_calibration_rules_retained": true,
+    "fresh_predictor_training_completed": true,
+    "matched_full_FIT_training_completed": true,
+    "strict_endpoint_replay_completed": true,
+    "full_upstream_rebuild_completed": false,
+    "substantive_activity_gain_established": false,
+    "result_receipt": "fresh_unified_v1/github_receipt.json"
+  }
+}

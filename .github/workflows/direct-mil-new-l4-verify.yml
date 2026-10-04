@@ -28,15 +28,15 @@ jobs:
       - name: Restore immutable inputs from ViperCloud
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
       - name: Reproduce Family64 PRESS test on new L4
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_press_probe --out "$OUT/press"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_press_probe --out "$OUT/press"
       - name: Reproduce graph and graph plus text on new L4
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_graph_probe --out "$OUT/graph"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_graph_probe --out "$OUT/graph"
       - name: Verify both comparisons against first L4
         run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py verify --out "$OUT" --reference reports/direct_mil_press_graph_reference.json
       - name: Pin verified results in ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_family_press.py src/rico/experiments/direct_mil_press_probe.py src/rico/experiments/direct_mil_graph_probe.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_family_press.py src/rico/experiments/archive/direct_mil_press_probe.py src/rico/experiments/archive/direct_mil_graph_probe.py tools/targeted_l4_portability.py reports/direct_mil_targeted_inputs.ref.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

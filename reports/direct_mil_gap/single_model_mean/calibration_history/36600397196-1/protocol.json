@@ -1,0 +1,337 @@
+{
+  "FIT": 1703,
+  "HOLD_is_untouched": false,
+  "calibration": "One common policy per independent-model family, using mean validation PD. Within 1e-5 of best validation, use HOLD as explicitly authorized.",
+  "ensemble": "Disabled by user; seed means summarize independent model scores without prediction averaging",
+  "model_training": false,
+  "parents": [
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+    "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1"
+  ],
+  "population": "Historical treated cells + current 5-MAD-QC controls",
+  "preprocessing_refit": false,
+  "promotion": "Freeze reviewable candidates; original production pointer remains unchanged",
+  "response_gains": [
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0
+  ],
+  "rows": [
+    {
+      "arm": "mean_task_family_noise06",
+      "checkpoint_sha256": "d8a7243cbd95ce44ee58cab0607b58e6b3752a47b55a93f3a806bb4639839327",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene"
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6169581449681144,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6598404185092204
+      },
+      "hold_PD": 0.6165039190691832,
+      "prediction_sha256": {
+        "fit": "a5accb8a1f9d2ac699dcb23ffa1671a359436f828a168329220c3220b1c5644f",
+        "hold": "5c30514f1904d0ef210715a105946a3341e60a503c7f34edcd9fa3e3f6217993",
+        "tune": "82d84ca38431dbe64c9ee224bda110e280b95ae1d02b1970e654e12f5cd16025"
+      },
+      "seed": 123460,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+      "teacher_keys_sha256": "fbaf73056c7e8d63dfe70dd505d9a691f76d8119593776678b72f87faadbf00e",
+      "tune_PD": 0.6592212365778312
+    },
+    {
+      "arm": "mean_task_family_noise06",
+      "checkpoint_sha256": "4a78e369772564aab883718041671b664a1c4244fb34c8692c5e2d61dccb35d4",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene"
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6195399123922408,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.661599118942759
+      },
+      "hold_PD": 0.6192142757154244,
+      "prediction_sha256": {
+        "fit": "dc912ae5e19036b3a14a857d015334e1fa296bca5f0e72e1d8a3b896e7c1365c",
+        "hold": "34190f6f50f55ab068c5dfedbd9b529c588f72ba8dbdc4420fecadc7b66fd1b0",
+        "tune": "3427e95e5e01eca637def5774eeead98416dd2d777702a03ad29dcba7fd597ee"
+      },
+      "seed": 123461,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+      "teacher_keys_sha256": "fbaf73056c7e8d63dfe70dd505d9a691f76d8119593776678b72f87faadbf00e",
+      "tune_PD": 0.6607868191330362
+    },
+    {
+      "arm": "mean_task_family_noise06",
+      "checkpoint_sha256": "474061ff072f9e28b3ea9e89b3f8d5fca5f42da90d700cda83d5606541c99fe1",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene"
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6183094514212606,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.659562634367432
+      },
+      "hold_PD": 0.6179551800468704,
+      "prediction_sha256": {
+        "fit": "31af30bad6fbbb4f3a52b385898b47986e375593211a3564974f29cbd1749098",
+        "hold": "d34d7dff39c7a7b1b54b9b5c116098559c7d9586bfc44d01fb7eaa95a39719f7",
+        "tune": "608cfcd4730a3657032adb7b077e3f7698c138023ec17e8db332d659b342dabe"
+      },
+      "seed": 123462,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36597501203-1",
+      "teacher_keys_sha256": "fbaf73056c7e8d63dfe70dd505d9a691f76d8119593776678b72f87faadbf00e",
+      "tune_PD": 0.6588639393661492
+    },
+    {
+      "arm": "mean_task_noise06_t123461",
+      "checkpoint_sha256": "4e83d821cec5adb258bfb6112e6b26062bb0ddfc5e9c3b9172ab0c3bc037084c",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123461
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6169198194893456,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6590668882342912
+      },
+      "hold_PD": 0.6164825313887443,
+      "prediction_sha256": {
+        "fit": "cfd7de8c0941354566e864c1b6124422f746e4ce95b6a10bf5c2456664215f88",
+        "hold": "c24aaf7e188dd30051d3570457571d8361be3f89f3d06243b1c91a73d397117f",
+        "tune": "b951749484f3a41a61c9ae1ccde20748de6df7c6daef9351ed0edce0a09b2e80"
+      },
+      "seed": 123460,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "7ce76bba78a6f57cd6631d460fccab8939bdfba594a0dd28fbdc1ebde1338bb0",
+      "tune_PD": 0.658393783656452
+    },
+    {
+      "arm": "mean_task_noise06_t123461",
+      "checkpoint_sha256": "b323271e17c38aaeab7677dea25196d151a342ecba663a999b9f4279278e8cfd",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123461
+      },
+      "fixed_policy": {
+        "hold_PD": 0.62015910290423,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6606032888476968
+      },
+      "hold_PD": 0.6198442516973666,
+      "prediction_sha256": {
+        "fit": "5df5e221afb50348bf3c004a1d4658d71e29ee017a71ad923f1b67e49b657797",
+        "hold": "a2f595a7248b3776f08be58c958f1ed2cef2d9e982e1b11a92ea8e32cd0a9070",
+        "tune": "dc103577147557ed2b02eb5bf583757b2563b0f08a812439198a60e69c87727c"
+      },
+      "seed": 123461,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "7ce76bba78a6f57cd6631d460fccab8939bdfba594a0dd28fbdc1ebde1338bb0",
+      "tune_PD": 0.6597079131702359
+    },
+    {
+      "arm": "mean_task_noise06_t123461",
+      "checkpoint_sha256": "98887b6ae8cf9797e293439f831d30576e1f57921c77d1122b98689250433ffc",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123461
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6184077772905365,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6592215245162252
+      },
+      "hold_PD": 0.6180671097288717,
+      "prediction_sha256": {
+        "fit": "0511e53931285aea65de741ee7844e2ad5e4bffb9c7f4ab9c80544004c54eb7b",
+        "hold": "c847940dff4ed480e9d6af1784e4af2d4386b8e116867acbbd07f4b9f6fc8d02",
+        "tune": "a1d717ffef5d4de2f5fe18bb2b7b9bf69f19789d55e2be80a7a61c9d98ddb44f"
+      },
+      "seed": 123462,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "7ce76bba78a6f57cd6631d460fccab8939bdfba594a0dd28fbdc1ebde1338bb0",
+      "tune_PD": 0.6584693269380989
+    },
+    {
+      "arm": "mean_task_noise06_t123462",
+      "checkpoint_sha256": "11eb9e8ef4c1bf036582e4b6a28c7aaf2838bddf38a5731e3f6f7b602fdad3a0",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123462
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6170907327341153,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6595204885170788
+      },
+      "hold_PD": 0.6166460064719729,
+      "prediction_sha256": {
+        "fit": "858749455dd145d05ad9ffabe79cee2cb45b674979f2c97df83816b0c7070aea",
+        "hold": "55d59620a36684adf94f2b9ca4d8453a1baef30958518f51afbd34540da227fe",
+        "tune": "31027ccfd7caf6dd140a957603bd05ebb7d8f7bded9b0fd07300f354803ec4f8"
+      },
+      "seed": 123460,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "18e0d6d52ffb0377547ea025292c4357aabaed3ed1755a364cf887ff51860588",
+      "tune_PD": 0.6587886509805141
+    },
+    {
+      "arm": "mean_task_noise06_t123462",
+      "checkpoint_sha256": "ed67d657d77eb92ee910bee2a59c378e7d4830932e6a3240663788b22b97378d",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123462
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6201372762082125,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6619779858440213
+      },
+      "hold_PD": 0.6198352363252981,
+      "prediction_sha256": {
+        "fit": "929fb199c895e7630b9696fd144c1e228a8147d17b00a70e274cad89332cfa01",
+        "hold": "38429040da10f24bd8e7d835ee4a38e07cf0025a6486f56adec7259225b19a4b",
+        "tune": "5cb90a414eb9a82a93d542adcef10aa86b97769747a768454f31f6096d1b394c"
+      },
+      "seed": 123461,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "18e0d6d52ffb0377547ea025292c4357aabaed3ed1755a364cf887ff51860588",
+      "tune_PD": 0.6611189787762268
+    },
+    {
+      "arm": "mean_task_noise06_t123462",
+      "checkpoint_sha256": "850cbe1fa61ae5f69e0b5ec92c09dab14104ae8ba6f484c88897eedf5904ecaf",
+      "configuration": {
+        "alignment": 1.0,
+        "coef_corr": 0.0,
+        "epochs": 16,
+        "family_noise": 0.6,
+        "gene_corr": 0.2,
+        "mse": 0.1,
+        "ratio_rate": 30.0,
+        "reliability": "all",
+        "teacher": "gene",
+        "teacher_seed": 123462
+      },
+      "fixed_policy": {
+        "hold_PD": 0.6176652413545166,
+        "response_gain": 1.5,
+        "shift_ridge": 100.0,
+        "temperature_multiplier": 1.0,
+        "tune_PD": 0.6606654127386323
+      },
+      "hold_PD": 0.6173117664193004,
+      "prediction_sha256": {
+        "fit": "5d3a9c0a73142da9586e81e51c0373386e1bf0e7f329e17bfd509010a732d17d",
+        "hold": "9dd8588cbf91187cda08f589b852750d15f7376e0895d2de2ce3e5dd4b472720",
+        "tune": "18903e4b74a6e9b2535232963247e49176f58dfb4fc73e389a747db32fe2616f"
+      },
+      "seed": 123462,
+      "source_parent": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36599806883-1",
+      "teacher_keys_sha256": "18e0d6d52ffb0377547ea025292c4357aabaed3ed1755a364cf887ff51860588",
+      "tune_PD": 0.659985693067185
+    }
+  ],
+  "run_id": "36600397196",
+  "shift_ridge": "FIT-only recalibration of the existing control-state to gene-shift readout",
+  "shift_ridges": [
+    100.0,
+    1000.0,
+    10000.0,
+    100000.0,
+    1000000.0
+  ],
+  "source_commit": "547cbf6bf5d6eec66e73df0fe056d8a92857a699",
+  "temperature_multipliers": [
+    0.9,
+    0.95,
+    1.0,
+    1.05,
+    1.1
+  ],
+  "test": 272,
+  "validation": 82
+}

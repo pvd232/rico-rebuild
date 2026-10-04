@@ -1,0 +1,50 @@
+{
+  "schema": "rico.directed_activity.v1",
+  "steps": 2,
+  "source_receipt_sha256": "78b73b60524a92a135288cc6100ffcdc020f8ae98355ebffb5ba9f58d60c98d2",
+  "compiler_sha256": "5f4c3328b69c40b3d62f750909eebd8137790b49b039cb55a19be9b8c8f59045",
+  "graph_sha256": "012ae4f5db42ada22b569cf0c58e29ca62c8599dc5d6d154d5733798ca77b6ea",
+  "states": 14284,
+  "supported_states": 3789,
+  "readout_groups": 2980,
+  "seed_entries": 42786,
+  "edges": 27737,
+  "relations": {
+    "product_to_input_unknown": 22776,
+    "product_to_catalyst": 2874,
+    "product_to_inhibitor": 654,
+    "product_to_activator": 1433
+  },
+  "exclusions": {},
+  "physical_cycles": [],
+  "null": {
+    "swaps": 40849,
+    "eligible_edges": 15120,
+    "changed_edges": 7900,
+    "total_edges": 27737
+  },
+  "coverage": {
+    "fit": {
+      "total": 1703,
+      "directed": 1281,
+      "direct": 1269
+    },
+    "tune": {
+      "total": 82,
+      "directed": 73,
+      "direct": 73
+    },
+    "hold": {
+      "total": 272,
+      "directed": 230,
+      "direct": 229
+    }
+  },
+  "semantics": "Exact net-produced physical entity -> consuming input/catalyst/activator/inhibitor. Typed candidate dependency; no inferred expression sign or kinetic identification.",
+  "sharing": "Two-round typed incoming-graph refinement from exact FIT intervention-role signatures; >=3 FIT ancestors; named states retained.",
+  "null_semantics": "Preserve relation-specific in/out degree, entity class/location strata, incoming mass and intervention coverage; rewire only between supported readout states.",
+  "source_artifacts": {
+    "edge_witnesses.jsonl.gz": "08675f625928ccee0b0e7cc6babaa236d0e50613a995e35415878cf2c244994c",
+    "state_groups.jsonl.gz": "4af0a6f4de8197d2e82a79fb5c7eebfe0466ed09eddba28e03e84217d16943ea"
+  }
+}

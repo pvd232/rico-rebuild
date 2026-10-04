@@ -1,0 +1,228 @@
+{
+  "status": "complete",
+  "revision": "a3cd3cd74545846c73928227806ddfc0f4c98147",
+  "run_id": "36784230023",
+  "parent_sha256": "e459d8550b5bdd8cc486e0a07d3b236e56c74264a66820fce3847626be7c2b00",
+  "protocol": {
+    "steps": 6,
+    "batch_size": 128,
+    "loss": "Same complete objective, deployed gene readout, full FIT reconstruction each step; teacher alignment 1.",
+    "intervention": "Disable the original 13 terminal channels and their separate intervention-seeded propagation pass. Keep membership-seeded propagated programs, AG context, heterogeneous backbone, and all shared decoder parameters.",
+    "scope": "Diagnostic continuation from the successful program checkpoint with inherited Adam history; same data/RNG/update budget. The old channel slots remain for checkpoint compatibility; this is a route-disable experiment before structural pruning.",
+    "execution": "Separate activity passes retained: batching was numerically equivalent but slower in the measured branch benchmark.",
+    "selection": "Fixed endpoint; no gain/rank sweep or TUNE/HOLD-selected checkpoint. HOLD remains development evidence."
+  },
+  "arms": {
+    "reference": {
+      "initial": {
+        "fit_PD": 0.4297655075200445,
+        "tune_PD": 0.6635899194528271,
+        "hold_PD": 0.6200020921367555
+      },
+      "training_seconds": 13.507079218979925,
+      "training_peak_allocated_bytes": 12005100032,
+      "loss_curve": [
+        [
+          0.4717936241339568,
+          0.10130603611469269
+        ],
+        [
+          0.4510864709459652,
+          0.1011061817407608
+        ],
+        [
+          0.4239604423681231,
+          0.09966029971837997
+        ],
+        [
+          0.4511208194030047,
+          0.10481446981430054
+        ],
+        [
+          0.4239121941922947,
+          0.09735389798879623
+        ],
+        [
+          0.44557948964529887,
+          0.10062338411808014
+        ]
+      ],
+      "max_gradient_norm": 0.24134604632854462,
+      "clipped_steps": 0,
+      "stream_sha256": "1705c0bc73ea07108c8867f53a0860ce57689266a38cc348046946e36ef2d582",
+      "after": {
+        "fit_PD": 0.43351135092655235,
+        "tune_PD": 0.6638289063980592,
+        "hold_PD": 0.6200400263036059
+      },
+      "program_disabled": {
+        "fit_PD": 0.42282743041898213,
+        "tune_PD": 0.6626188348072496,
+        "hold_PD": 0.6191615787873284
+      },
+      "parameter_update_norms": {
+        "core.layers.0.context_weight": 0.048714108765125275,
+        "core.layers.1.context_weight": 0.051439929753541946,
+        "activity.U": 1.0264196395874023,
+        "activity.V": 2.946823835372925,
+        "activity.base.output_logits": 0.04446100816130638
+      },
+      "decoder_geometry": {
+        "input_spectral": 1.5000000859488303,
+        "output_spectral": 1.040826661177265,
+        "fixed_output_scale": 0.8052889704704285,
+        "max_factor_gain_error": 1.1231955487911449e-7,
+        "signed_activity_gains": [
+          -0.10333892703056335,
+          -0.010236184112727642,
+          0.1231500580906868,
+          0.03111254796385765,
+          0.09833793342113495,
+          0.11925413459539413,
+          -0.11139073222875595,
+          -0.11335010081529617,
+          0.04901807755231857,
+          0.014768587425351143,
+          0.03752157464623451,
+          -0.11676197499036789,
+          0.07175891101360321,
+          0.9032425284385681
+        ],
+        "activity_caps": [
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064
+        ],
+        "response_reference_RMS": 0.03991178423166275,
+        "mechanism_RMS_bound_in_reference_units": 0.47581058740615845
+      },
+      "checkpoint_sha256": "68f6153057df82610ca578ebcdc29426b0332e764199bdc7e7cc9f2a256c1bc0",
+      "checkpoint_replay": true
+    },
+    "terminals_disabled": {
+      "initial": {
+        "fit_PD": 0.4297236733140701,
+        "tune_PD": 0.6635950510280991,
+        "hold_PD": 0.6200042815671633
+      },
+      "training_seconds": 11.261854891024996,
+      "training_peak_allocated_bytes": 11792936448,
+      "loss_curve": [
+        [
+          0.47179792311896124,
+          0.10131033509969711
+        ],
+        [
+          0.4502758319323191,
+          0.10096162557601929
+        ],
+        [
+          0.4222516565159884,
+          0.0993892177939415
+        ],
+        [
+          0.4484396349808193,
+          0.10434427112340927
+        ],
+        [
+          0.41897075816809004,
+          0.09655836969614029
+        ],
+        [
+          0.43963286911531707,
+          0.09957864135503769
+        ]
+      ],
+      "max_gradient_norm": 0.2413540482521057,
+      "clipped_steps": 0,
+      "stream_sha256": "1705c0bc73ea07108c8867f53a0860ce57689266a38cc348046946e36ef2d582",
+      "after": {
+        "fit_PD": 0.4349467987023552,
+        "tune_PD": 0.663662612750917,
+        "hold_PD": 0.6202233732370516
+      },
+      "program_disabled": {
+        "fit_PD": 0.4229791885587419,
+        "tune_PD": 0.6624840991070388,
+        "hold_PD": 0.619147714962421
+      },
+      "parameter_update_norms": {
+        "core.layers.0.context_weight": 0.04640170931816101,
+        "core.layers.1.context_weight": 0.04773205146193504,
+        "activity.U": 1.032813549041748,
+        "activity.V": 2.6121528148651123,
+        "activity.base.output_logits": 0
+      },
+      "decoder_geometry": {
+        "input_spectral": 1.5000001187263474,
+        "output_spectral": 1.0405469801564153,
+        "fixed_output_scale": 0.8052889704704285,
+        "max_factor_gain_error": 1.0985637399762993e-7,
+        "signed_activity_gains": [
+          -0.10322517156600952,
+          -0.010150585323572159,
+          0.12313713878393173,
+          0.031129084527492523,
+          0.09845206886529922,
+          0.11921675503253937,
+          -0.11124375462532043,
+          -0.11342868208885193,
+          0.04904043301939964,
+          0.014838396571576595,
+          0.037526603788137436,
+          -0.1167079284787178,
+          0.0719030350446701,
+          0.9048065543174744
+        ],
+        "activity_caps": [
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064,
+          0.006084831431508064
+        ],
+        "response_reference_RMS": 0.03991178423166275,
+        "mechanism_RMS_bound_in_reference_units": 0.476201593875885
+      },
+      "checkpoint_sha256": "c6b3064a0e1e7ebb38c7f8637467d3be1abeb3029b90ae8a45671619fb11f97f",
+      "checkpoint_replay": true
+    }
+  },
+  "disabled_minus_reference": {
+    "tune": {
+      "mean": -0.00016629364714214386,
+      "conditional_CI95": [
+        -0.0005490896544282387,
+        0.00021161041204628524
+      ]
+    },
+    "hold": {
+      "mean": 0.0001833469334456369,
+      "conditional_CI95": [
+        0.00003912152310093205,
+        0.00034698625626007417
+      ]
+    }
+  },
+  "seconds": 58.90657012199517
+}

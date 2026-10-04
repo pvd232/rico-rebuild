@@ -3,7 +3,7 @@ os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 import json, hashlib, numpy as np, torch
 from torch import nn
 import torch.nn.functional as F
-from rico.domain.direct_mil import DirectMILStudent
+from rico.domain.archive.direct_mil import DirectMILStudent
 torch.use_deterministic_algorithms(True)
 torch.set_num_threads(1)
 def normalized_adjacency(edges, n, device):

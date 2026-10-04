@@ -1,0 +1,95 @@
+{
+  "status": "complete",
+  "rows": [
+    {
+      "seed": 123460,
+      "selected_epoch": 8,
+      "TUNE": 0.6620431669456256,
+      "HOLD": 0.6219074188586312,
+      "reused": true,
+      "checkpoint_sha256": "4f9adb988b4daa077bd0bd9e08990ae2a2902d6a118e8ce9f13441194b6be3db"
+    },
+    {
+      "seed": 123461,
+      "selected_epoch": 6,
+      "TUNE": 0.6633543032334047,
+      "HOLD": 0.6217643284223212,
+      "reused": false,
+      "checkpoint_sha256": "19479f95ed91c5a53508d6e8c37b62b2e5000acc8d71b2a167969544b644cc88"
+    },
+    {
+      "seed": 123462,
+      "selected_epoch": 5,
+      "TUNE": 0.6619829316881446,
+      "HOLD": 0.6189735599610846,
+      "reused": false,
+      "checkpoint_sha256": "c0089849a9c1e54ec8def9bc0ece86420badefa28b0b4bc473ffed6dd12f45ae"
+    },
+    {
+      "seed": 123463,
+      "selected_epoch": 7,
+      "TUNE": 0.6610746199167976,
+      "HOLD": 0.6216758283286739,
+      "reused": false,
+      "checkpoint_sha256": "9b02020bfad9cff120d2f654d1fabaaa171b3728b5c744ffeed935e4e4b0104a"
+    },
+    {
+      "seed": 123464,
+      "selected_epoch": 6,
+      "TUNE": 0.6630597964374708,
+      "HOLD": 0.6197644887416173,
+      "reused": false,
+      "checkpoint_sha256": "722f615496301bc5536469ce8c27ec06d29ff904875c7825c231e9cb5d94760c"
+    }
+  ],
+  "summary": {
+    "TUNE": {
+      "mean": 0.6623029636442886,
+      "sample_sd": 0.0009160859537912987,
+      "min": 0.6610746199167976,
+      "max": 0.6633543032334047,
+      "mean_t95_across_seeds": [
+        0.661165492696205,
+        0.6634404345923723
+      ]
+    },
+    "HOLD": {
+      "mean": 0.6208171248624657,
+      "sample_sd": 0.0013537061694912339,
+      "min": 0.6189735599610846,
+      "max": 0.6219074188586312,
+      "mean_t95_across_seeds": [
+        0.6191362766476607,
+        0.6224979730772706
+      ]
+    }
+  },
+  "method_hash": "16dfb67d2e38acf7c74a69be56cb3cec50c2e764ac417231f7a5fc3d851d7256",
+  "protocol": {
+    "K": 128,
+    "activity_rank": 32,
+    "basis": "fixed FIT-derived initial orthonormal response basis",
+    "seeds": [
+      123460,
+      123461,
+      123462,
+      123463,
+      123464
+    ],
+    "passes": 8,
+    "selection": "Highest TUNE mean Pearson within eight passes, separately for every seed",
+    "canonical_seed": 123460,
+    "canonical_probe_method": "7c7f737475d7896449d2a7debb3e1515966425e951132a66c4905b80770259d9",
+    "replication": "Fresh teacher initialization and 25 teacher epochs, then fresh predictor and eight alternating predictor/teacher passes for each new seed. Basis and deterministic FIT-derived preprocessing are shared. Original fixed dropout seed schedule is retained; model/teacher initialization, batches and hiding depend on seed.",
+    "HOLD": "Previously used development set; all new predictions sealed before scoring. Report every seed and arithmetic mean, sample SD, min/max; no ensemble or best-seed selection.",
+    "new_predictor_passes": 32,
+    "shutdown": "Power off the GPU VM after result and prediction artifact uploads."
+  },
+  "all_five_sealed_before_HOLD": true,
+  "distinct_new_teacher_and_predictor_initializations": true,
+  "identical_fixed_basis_all_seeds": true,
+  "additional_predictor_passes": 32,
+  "run_id": "37000113937",
+  "source_revision": "af6fe9b00fe00273eb4e01048f76aa5c3fc6919b",
+  "interpretation": "Five-seed robustness of a development-selected eight-pass recipe; shared deterministic preprocessing. No ensemble. HOLD has already been used for development."
+}

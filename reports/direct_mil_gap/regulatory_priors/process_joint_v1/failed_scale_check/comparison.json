@@ -1,0 +1,111 @@
+{
+  "status": "in_progress",
+  "graph_sha256": "b58945c6acaefcf95acb50878faa7884f4850746de2ed7ccd2c8bc597109a550",
+  "checkpoint_sha256": "764476081e97ac69e1509ca5bfaee28f5d277a6ddcf3c573959d026a9c0b2c12",
+  "script_sha256": "f94dc9356ea2f4f9072546b12492c6b4d1d32e268ab443b692a3f3953d99284a",
+  "module_sha256": "b872539bec3ececa7a7915d4e4712124c2b272084bbb485d598502c81e59462c",
+  "protocol": {
+    "steps": 3,
+    "batch_size": 128,
+    "learning_rate": 0.0003,
+    "seed": 123460,
+    "all_backbone_parameters_trainable": true,
+    "teacher_alignment": "inherited unchanged",
+    "prediction_objective": "deployed gain2 / shift100 / temperature0.975 gene-Pearson in every arm",
+    "other_losses": "inherited coefficient, alignment, VarPro reconstruction and metric penalty",
+    "selection": "fixed step count; no TUNE/HOLD selection; HOLD is development evidence",
+    "initial_contribution": "2% of FIT median backbone preactivation norm times known exposure strength (<=1)",
+    "maximum_contribution": "10% of same fixed FIT norm; unit-norm messages; projection Frobenius <=1",
+    "null": "Whole-profile row permutation within split and exact role-coverage mask; not process-label permutation."
+  },
+  "coverage": {
+    "fit": {
+      "total": 1703,
+      "covered": 1210,
+      "changed_null_profiles": 1157
+    },
+    "tune": {
+      "total": 82,
+      "covered": 70,
+      "changed_null_profiles": 63
+    },
+    "hold": {
+      "total": 272,
+      "covered": 221,
+      "changed_null_profiles": 207
+    }
+  },
+  "arms": {
+    "hetero_continuation": {
+      "initial": {
+        "fit_monitor_PD": 0.4222843101472586,
+        "tune_PD": 0.6625077605855608,
+        "hold_PD": 0.6188527209527142
+      },
+      "steps": [
+        {
+          "step": 1,
+          "total": 0.46893008117044044,
+          "losses": {
+            "coefficient": 0.0033933878876268864,
+            "gene_correlation": 0.10970800369977951,
+            "metric_regularization": 0.0006555147701874375,
+            "alignment": 0.2612915635108948,
+            "reconstruction": 0.09388162259423805
+          },
+          "gradient_norm": 0.18017081916332245,
+          "gradient_groups": {
+            "core.student.": 0.17461374402046204,
+            "core.layers.": 0.02111363783478737,
+            "matrix": 0.005069292616099119
+          }
+        },
+        {
+          "step": 2,
+          "total": 0.4298246108734181,
+          "losses": {
+            "coefficient": 0.002514714142307639,
+            "gene_correlation": 0.09675265848636627,
+            "metric_regularization": 0.0006555730360560119,
+            "alignment": 0.2360258251428604,
+            "reconstruction": 0.09387585304613616
+          },
+          "gradient_norm": 0.163657084107399,
+          "gradient_groups": {
+            "core.student.": 0.158352792263031,
+            "core.layers.": 0.01587706245481968,
+            "matrix": 0.005268613807857037
+          }
+        },
+        {
+          "step": 3,
+          "total": 0.43700541154890626,
+          "losses": {
+            "coefficient": 0.002190297469496727,
+            "gene_correlation": 0.09726300835609436,
+            "metric_regularization": 0.000655592477414757,
+            "alignment": 0.24302586913108826,
+            "reconstruction": 0.09387063579111665
+          },
+          "gradient_norm": 0.16511021554470062,
+          "gradient_groups": {
+            "core.student.": 0.15980221331119537,
+            "core.layers.": 0.017826946452260017,
+            "matrix": 0.0042917151004076
+          }
+        }
+      ],
+      "after": {
+        "fit_monitor_PD": 0.42279598168374977,
+        "tune_PD": 0.6625186811903736,
+        "hold_PD": 0.6187299312786269
+      },
+      "shared_parameter_update_norm": 0.14759021997451782,
+      "seconds": 8.941082612989703
+    }
+  },
+  "fit_calibration": {
+    "median_hidden_norm": 27.876113891601562,
+    "statistic_rows": 1703
+  }
+}

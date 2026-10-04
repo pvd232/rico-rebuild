@@ -1,0 +1,205 @@
+"""Repair curated identities and add directed, unambiguously signed signaling.
+
+Complex membership is retained explicitly, never projected into pairwise gene
+causation. The member-to-complex linearization is a candidate dependency model.
+No response values or holdout scores enter construction.
+"""
+import argparse
+from collections import Counter, defaultdict
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy import sparse
+
+from build_regulatory_activity_graph import ROOT, HGNC_SHA, sha
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--base', type=Path, required=True)
+    p.add_argument('--out', type=Path, required=True)
+    args = p.parse_args()
+    base = np.load(args.base / 'activity_graph.npz', allow_pickle=False)
+    base_receipt = json.loads((args.base / 'graph_receipt.json').read_text())
+    assert sha(args.base / 'activity_graph.npz') == base_receipt['graph_sha256']
+    hgnc = ROOT / f'graph_context_prior_recovery/36095850817/payloads/{HGNC_SHA}/hgnc_complete_set.json'
+    assert sha(hgnc) == HGNC_SHA
+    docs = json.loads(hgnc.read_text())['response']['docs']
+    exact = {d['symbol']: d['hgnc_id'] for d in docs}
+    canonical = {d['hgnc_id']: d['symbol'] for d in docs}
+    pinned = dict(zip(base['symbols'], base['hgnc_ids']))
+    aliases, folded = defaultdict(set), defaultdict(set)
+    for d in docs:
+        for name in [d['symbol']] + d.get('alias_symbol', []) + d.get('prev_symbol', []):
+            folded[name.casefold()].add(d['hgnc_id'])
+        for name in d.get('alias_symbol', []) + d.get('prev_symbol', []):
+            aliases[name].add(d['hgnc_id'])
+    repairs = {}
+
+    def resolve(name):
+        if name in exact:
+            return exact[name]
+        if name in pinned:
+            return str(pinned[name])
+        if len(aliases[name]) == 1:
+            return next(iter(aliases[name]))
+        if len(folded[name.casefold()]) == 1:
+            value = next(iter(folded[name.casefold()]))
+            repairs[name] = canonical[value]
+            return value
+        return None
+
+    evidence, signs, complexes = set(), defaultdict(set), {}
+    unresolved = Counter()
+    sources = {str(hgnc): HGNC_SHA}
+    for label in ('signed', 'unsigned'):
+        path = ROOT / f'direct_mil_identity/sources_v1/raw/grn/{label}_edges.json'
+        sources[str(path)] = sha(path)
+        assert sources[str(path)] == base_receipt['source_sha256'][str(path)]
+        for row in json.loads(path.read_text())['edges']:
+            name = row['source_gene']
+            a, b = resolve(name), resolve(row['target_gene'])
+            if a is None and '_' in name and row.get('providers') == ['collectri']:
+                members = [resolve(part) for part in name.split('_')]
+                if all(members) and len(set(members)) > 1:
+                    a = 'COMPLEX:' + name
+                    complexes[a] = sorted(set(members))
+            if a is None or b is None:
+                unresolved[name if a is None else row['target_gene']] += 1
+                continue
+            if a == b:
+                continue
+            evidence.add((a, b))
+            if label == 'signed':
+                signs[a, b].add(int(row['sign']))
+
+    signal_path = args.out / 'omnipath_core.tsv'
+    fetch = json.loads((args.out / 'source_receipt.json').read_text())
+    assert sha(signal_path) == fetch['sha256']
+    sources[str(signal_path)] = fetch['sha256']
+    transcription_complexes = set(complexes)
+    signal_signs, signal_providers = defaultdict(set), defaultdict(set)
+    rejected = Counter()
+    boolean = lambda x: str(x).lower() in ('true', '1')
+    with signal_path.open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    def signaling_identity(accession, name):
+        value = resolve(name)
+        if value is None and accession.startswith('COMPLEX:'):
+            members = [resolve(part) for part in name.split('_')]
+            if len(members) > 1 and all(members):
+                value = 'COMPLEX:' + '_'.join(sorted(set(canonical[m] for m in members)))
+                complexes[value] = sorted(set(members))
+        return value
+
+    for row in rows:
+        if not boolean(row['is_directed']) or not boolean(row['consensus_direction']):
+            rejected['undirected_or_direction_conflict'] += 1
+            continue
+        if not row['references']:
+            rejected['no_reference'] += 1
+            continue
+        positive, negative = boolean(row['is_stimulation']), boolean(row['is_inhibition'])
+        if positive == negative:
+            rejected['unknown_or_conflicting_sign'] += 1
+            continue
+        a = signaling_identity(row['source'], row['source_genesymbol'])
+        b = signaling_identity(row['target'], row['target_genesymbol'])
+        if a is None or b is None:
+            rejected['unmapped_identity'] += 1
+            continue
+        if a == b:
+            rejected['self_edge'] += 1
+            continue
+        signal_signs[a, b].add(1 if positive else -1)
+        signal_providers[a, b].update(row['sources'].split(';'))
+    signal = [(a, b, next(iter(s))) for (a, b), s in sorted(signal_signs.items()) if len(s) == 1]
+    rejected['sign_conflict_after_gene_mapping'] = sum(len(s) > 1 for s in signal_signs.values())
+    used = {h for pair in evidence for h in pair} | {h for a, b, _ in signal for h in (a, b)}
+    complexes = {c: members for c, members in complexes.items() if c in used}
+    ids = sorted(set(base['hgnc_ids']) | set(complexes) | {h for pair in evidence for h in pair} |
+                 {h for a, b, _ in signal for h in (a, b)} | {h for m in complexes.values() for h in m})
+    axis = {h: i for i, h in enumerate(ids)}
+    n = len(ids)
+    remap = np.asarray([axis[h] for h in base['hgnc_ids']])
+    arrays = {k: base[k].copy() for k in base.files if not k.endswith(('_edges', '_weights'))}
+    arrays.update(hgnc_ids=np.asarray(ids), symbols=np.asarray([canonical.get(h, h) for h in ids]),
+                  ag_context_covered=np.isin(ids, base['hgnc_ids'][base['ag_context_covered']]))
+    for key in ['output_nodes', 'nodes_fit', 'nodes_tune', 'nodes_hold']:
+        arrays[key] = remap[base[key]]
+    for name in ('ag_proximal', 'ag_distal'):
+        arrays[name + '_edges'] = remap[base[name + '_edges']]
+        arrays[name + '_weights'] = base[name + '_weights']
+    for name, signed in [('curated_signed', True), ('curated_unsigned', False)]:
+        records = [(a, b, next(iter(signs[a, b])) if signed else 1.) for a, b in sorted(evidence)
+                   if (len(signs[a, b]) == 1) == signed]
+        arrays[name + '_edges'] = np.asarray([(axis[a], axis[b]) for a, b, _ in records], dtype=np.int64).T
+        arrays[name + '_weights'] = np.asarray([w for _, _, w in records], dtype=np.float32)
+    records = {'signaling_signed': signal,
+               'complex_dependency': [(m, c, 1. / len(members)) for c, members in sorted(complexes.items()) for m in members]}
+    for name, rows_ in records.items():
+        arrays[name + '_edges'] = np.asarray([(axis[a], axis[b]) for a, b, _ in rows_], dtype=np.int64).T
+        arrays[name + '_weights'] = np.asarray([w for _, _, w in rows_], dtype=np.float32)
+    arrays['relation_names'] = np.asarray(['curated_signed', 'curated_unsigned', 'ag_proximal', 'ag_distal', 'signaling_signed', 'complex_dependency'])
+    adjs = {}
+    for name in arrays['relation_names']:
+        a, b = arrays[name + '_edges']
+        assert (a != b).all() and len(set(zip(a, b))) == len(a)
+        adjs[name] = sparse.csr_matrix((np.ones(len(a)), (a, b)), shape=(n, n))
+    regulation = sum(adjs[k] for k in ('curated_signed', 'curated_unsigned', 'ag_proximal', 'ag_distal'))
+    terminal = np.asarray(regulation[:, arrays['output_nodes']].sum(1)).ravel() > 0
+    dep = adjs['complex_dependency']
+    reachable = terminal | (np.asarray(dep @ terminal).ravel() > 0)
+    stages = {}
+    count = lambda mask: {s: int(mask[arrays['nodes_' + s]].sum()) for s in ('fit', 'tune', 'hold')}
+    stages['repaired_regulation_only'] = count(terminal)
+    stages['plus_named_complex_dependencies'] = count(reachable)
+    for hop in range(1, 4):
+        upstream = np.asarray(adjs['signaling_signed'] @ reachable).ravel() > 0
+        reachable |= upstream | (np.asarray(dep @ upstream).ravel() > 0)
+        stages[f'plus_signaling_up_to_{hop}_steps'] = count(reachable)
+    arrays['has_usable_path'] = reachable
+    missing = {}
+    corum_path = ROOT / 'direct_mil_identity/sources_v1/corum_memberships.json'
+    sources[str(corum_path)] = sha(corum_path)
+    corum = json.loads(corum_path.read_text())
+    corum_members = {h for row in corum for h in row['global_members']}
+    for s in ('fit', 'tune', 'hold'):
+        nodes = arrays['nodes_' + s]
+        no = nodes[~reachable[nodes]]
+        missing[s] = dict(count=len(no), ag_context=int(arrays['ag_context_covered'][no].sum()),
+                          corum_member=sum(ids[i] in corum_members for i in no),
+                          symbols=arrays['symbols'][no].tolist())
+    args.out.mkdir(exist_ok=True, parents=True)
+    groups = {d['hgnc_id']: d.get('gene_group', []) for d in docs}
+    fit_nodes = arrays['nodes_fit']
+    no = fit_nodes[~reachable[fit_nodes]]
+    counts = Counter(group for i in no for group in groups.get(ids[i], []))
+    totals = Counter(group for i in fit_nodes for group in groups.get(ids[i], []))
+    outgoing = np.unique(np.concatenate([arrays[k + '_edges'][0] for k in arrays['relation_names']]))
+    gaps = dict(missing_fit_no_outgoing=int((~np.isin(no, outgoing)).sum()),
+                missing_fit_outgoing_but_no_terminal_path=int(np.isin(no, outgoing).sum()),
+                hgnc_groups=[dict(group=k, missing=v, total_fit=totals[k]) for k, v in counts.most_common(16)])
+    (args.out / 'remaining_gaps.json').write_text(json.dumps(gaps, indent=2) + '\n')
+    np.savez_compressed(args.out / 'activity_graph.npz', **arrays)
+    receipt = dict(schema='rico.regulatory_activity_connectivity.v2', graph_sha256=sha(args.out / 'activity_graph.npz'),
+        script_sha256=sha(Path(__file__)), base_graph_sha256=base_receipt['graph_sha256'], source_sha256=sources,
+        signaling_fetch=fetch, nodes=n, casefold_repairs=repairs, remaining_unresolved_records=dict(unresolved),
+        complexes={c: [canonical[m] for m in members] for c, members in complexes.items()},
+        transcription_complexes=len(transcription_complexes), signaling_complexes=len(set(complexes) - transcription_complexes),
+        complex_target_edges=sum(a in complexes for a, b in evidence),
+        complex_target_caveat='CollecTRI AP1/NFkB family expansions share target evidence; these are not independent dimer-specific experiments.',
+        signaling_rows=len(rows), signaling_exclusions=dict(rejected),
+        edges={k: int(arrays[k + '_edges'].shape[1]) for k in arrays['relation_names']},
+        coverage_stages=stages, missing=missing, response_values_read=False,
+        path_semantics='Zero to three signed protein-activity signaling steps; explicit member-to-complex aggregation before each signaling or terminal step; then one terminal transcriptional/AG edge. No expression-to-protein feedback or generic PPI traversal.',
+        complex_semantics='Local mean-member activity linearization, weight 1/member_count; a modeling assumption, not experimentally established subunit essentiality. No CORUM co-membership converted to directed dependencies.',
+        uncertainty='Core signaling is pan-human, not K562-specific. AG binding lacks activation/repression signs. RNA abundance is not protein activity. Unit source decrease assumes effective intervention.')
+    (args.out / 'graph_receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+    print(json.dumps({k: v for k, v in receipt.items() if k not in ('missing', 'source_sha256', 'complexes')}), flush=True)
+
+
+if __name__ == '__main__':
+    main()

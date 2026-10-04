@@ -25,17 +25,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Replay root and restore complete source support
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_identity prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_identity prepare --out "$OUT"
       - name: Fit three coherent ridge teacher student configurations
         run: |
           set -o pipefail
-          /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_identity train --out "$OUT" | tee "$OUT/training.log"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_identity train --out "$OUT" | tee "$OUT/training.log"
       - name: Report HOLD for all frozen checkpoints
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_identity evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_identity evaluate --out "$OUT"
       - name: Replay common identity teacher and predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_coherent_identity verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_coherent_identity verify --out "$OUT"
       - name: Pin implementation and verified artifacts
         run: |
-          cp src/rico/experiments/direct_mil_coherent_identity.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_coherent_identity.py "$OUT/code/"
           cp .github/workflows/direct-mil-coherent-identity.yml "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

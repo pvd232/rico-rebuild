@@ -1,0 +1,64 @@
+{
+  "AG_scope": "Pinned complete K562 ALL_FOLDS cache; separate element/context profiles; FIT-only AG statistics",
+  "architecture": "Joint gene/region two-layer graph; 8 existing gene relations plus occupancy and cis in both traversal directions",
+  "architecture_variant": "typed",
+  "arms": [
+    "regulatory"
+  ],
+  "asset_receipt_sha256": "a03feb053398b3e9ae09005ddb407f8b3db2d5da784fb23dc92ab10e60ff7846",
+  "asset_source": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1/regulatory_assets",
+  "checkpoint_replay_run": true,
+  "chunk": 64,
+  "cis_gate": "unit",
+  "cis_intervention": "Both cis traversal directions use gate1; cis encoder frozen and bypassed; occupancy gate remains learned",
+  "comparison_reference": {
+    "arm": "regulatory",
+    "root": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36673106677-1"
+  },
+  "diagnostics": "Message, attention-logit, edge-message and parameter gradients; contribution gradients excluded from attribution",
+  "distillation_weight": 1.0,
+  "edge_encoders": "Joint occupancy binding99/ATAC32/histone320/auxiliary6; cis6 plus region evidence64; bounded2sigmoid gates start1",
+  "epochs": 16,
+  "execution": "resident",
+  "inference_readout": {
+    "response_gain": 2.0,
+    "shift_ridge": 100.0,
+    "temperature_multiplier": 0.975
+  },
+  "initial_regulatory_share": 0.05,
+  "initial_state": {},
+  "initialization": "Named RNG; orthogonal cross-type translations; separate region self map; learned regulatory share inside both joint layers",
+  "input_semantics": "Genes carry response64/KNN/GenePT; regions carry learned multimodal evidence64, never measured responses",
+  "interpretation": "See asset receipt for topology intervention; no standalone AG or distal performance attribution",
+  "new_occupancy_candidates": "Element-only regulator FIT-region95th percentile; context cannot create occupancy",
+  "no_ensemble": true,
+  "objective": "coefficient0.1 + genePearson0.2 + raw teacher cosine1 + varpro0.1 + metricGram0.1; inherited reliability weights",
+  "optimizer": "AdamW: student/graph/region/gates1x with weight_decay1e-4; metric0.3x, temperature0.1x, biological balance30x without decay",
+  "policy_mismatch": "Intentionally common to all arms; graph is the sole intervention; no calibration sweep",
+  "population": "historical treated, current5-MAD controls",
+  "production_pointer_changed": false,
+  "rE2G_used": false,
+  "reconstruction": "Full1703 FIT ordinary LOO; GPU-resident fixed packs, shared evidence encoder, vectorized relations; activations retained on GPU without recomputation",
+  "region_encoder": "Element+context: ATAC32->32, histone320->32, binding9792->32, measured4->32; fusion129->64",
+  "residency": "All graph/response/AG/identity input tensors resident; ragged CUDA shape discovery can synchronize; diagnostic metadata intentionally copied to host",
+  "run_id": "36681002022",
+  "schedule": "0.001 epochs1-8,0.0003 epochs9-16; clip5; fixed last epoch, no early checkpoint selection",
+  "seeds": [
+    123460
+  ],
+  "selection": "Fixed final epoch16; TUNE comparison; HOLD reported as exploratory development evidence",
+  "source_commit": "76c5df0df8e9c901fbf3f47defaa9a49eeb7f458",
+  "split": {
+    "fit": 1703,
+    "hold": 272,
+    "tune": 82
+  },
+  "teacher_retrained": false,
+  "tests_run": true,
+  "training_readout": {
+    "response_gain": 1.0,
+    "shift_ridge": 10000.0,
+    "temperature_multiplier": 1.0
+  },
+  "verification_receipt": "/home/machina/rico-controlstate-stopping-experiment/direct_mil_regulatory_graph/36681002022-1/verification.json"
+}

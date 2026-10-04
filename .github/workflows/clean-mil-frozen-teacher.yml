@@ -5,7 +5,7 @@ on:
     branches:
       - paper/direct-mil-unified-retrieval
     paths:
-      - "src/rico/experiments/clean_mil_frozen_teacher.py"
+      - "src/rico/experiments/archive/clean_mil_frozen_teacher.py"
       - ".github/workflows/clean-mil-frozen-teacher.yml"
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/clean_mil_frozen_teacher.py
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python -m py_compile             src/rico/experiments/archive/clean_mil_frozen_teacher.py
 
       - name: Run frozen-teacher MIL
         shell: bash
@@ -41,7 +41,7 @@ jobs:
           set -euxo pipefail
           OUT=/home/machina/rico-controlstate-stopping-experiment/clean_mil_frozen_teacher
           rm -rf "$OUT"
-          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.clean_mil_frozen_teacher             2>&1 | tee /home/machina/clean_mil_frozen_teacher.log
+          PYTHONPATH="$GITHUB_WORKSPACE/src" /home/machina/rico/.venv/bin/python             -m rico.experiments.archive.clean_mil_frozen_teacher             2>&1 | tee /home/machina/clean_mil_frozen_teacher.log
 
       - name: Print frozen-teacher evidence
         if: always()

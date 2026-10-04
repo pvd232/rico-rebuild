@@ -1,0 +1,49 @@
+name: CORUM removal matched second seed
+run-name: CORUM removal — seed 123461 replication
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/clean-architecture-suite-20261003]
+    paths: [.github/workflows/confirm-corum-removal.yml]
+permissions:
+  contents: read
+concurrency:
+  group: corum-student-isolation-training
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: [self-hosted, Linux, X64, mantra-rico-l4-regular-2]
+    timeout-minutes: 60
+    env:
+      PYTHONPATH: /home/machina/rico-pr6-runtime:/home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:/home/machina/rico-corum-isolation/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Verify source, unchanged numerical implementation, and idle GPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-corum-isolation
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code -- src tools
+          git diff --exit-code ddd1a88ac63a68cb31032181419a219b87c5947a -- src
+          test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+      - name: Fresh seed 123461 and diagnostic HOLD
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /home/machina/rico-corum-isolation
+          /home/machina/rico/.venv/bin/python -u tools/run_corum_isolation.py --seed 123461
+          cat reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004_s123461/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corum-removal-seed123461-${{ github.run_id }}
+          path: |
+            /home/machina/rico-corum-isolation/CORUM_ISOLATION_METHODS.md
+            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004_s123461/*.json
+            /home/machina/rico-corum-isolation/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004_s123461/*.md
+          retention-days: 30

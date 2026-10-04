@@ -25,19 +25,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin inputs and FIT-defined error strata
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balance_probes prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balance_probes prepare --out "$OUT"
       - name: Check matched predictions, masks, derivatives and normalization
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balance_probes preflight --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balance_probes preflight --out "$OUT"
       - name: Four frozen-core scorer probes and TUNE selection
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balance_probes screen --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balance_probes screen --out "$OUT"
       - name: One selected fresh student and post-selection error profiles
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balance_probes retrain --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balance_probes retrain --out "$OUT"
       - name: Replay checkpoints and verify immutable inputs
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_balance_probes verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_balance_probes verify --out "$OUT"
       - name: Publish verified artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/domain/balanced_identity_metric.py src/rico/domain/direct_identity_metric.py src/rico/experiments/direct_mil_balance_probes.py src/rico/experiments/direct_mil_error_profiles.py src/rico/experiments/direct_mil_direct304.py "$OUT/code/"
+          cp src/rico/domain/balanced_identity_metric.py src/rico/domain/direct_identity_metric.py src/rico/experiments/archive/direct_mil_balance_probes.py src/rico/experiments/archive/direct_mil_error_profiles.py src/rico/experiments/archive/direct_mil_direct304.py "$OUT/code/"
           cp .github/workflows/direct-mil-balance-probes.yml reports/direct_mil_integration_staged/BALANCE_PROBES_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4

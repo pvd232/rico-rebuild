@@ -1,0 +1,48 @@
+name: Calibrate and freeze expanded MIL recovery
+on:
+  workflow_dispatch:
+    inputs:
+      parent:
+        description: Verified finalist run output
+        required: true
+        default: /home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1
+      additional_parents:
+        description: Additional verified runs, space separated
+        required: false
+        default: ''
+      arms:
+        description: Optional exact arm names, space separated
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  freeze:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PARENT: ${{ inputs.parent || '/home/machina/rico-controlstate-stopping-experiment/direct_mil_expanded_recovery/36568073820-1' }}
+      ADDITIONAL_PARENTS: ${{ inputs.additional_parents }}
+      ARMS: ${{ inputs.arms }}
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_recovery_freeze/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Calibrate common policies and freeze canonical predictions
+        run: |
+          mkdir -p "$OUT/code"
+          cp src/rico/experiments/archive/direct_mil_expanded_recovery.py src/rico/experiments/archive/direct_mil_recovery_freeze.py src/rico/domain/archive/staged_graph_direct_mil.py .github/workflows/direct-mil-recovery-freeze.yml "$OUT/code/"
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_recovery_freeze run --parent "$PARENT" --out "$OUT" --additional-parents $ADDITIONAL_PARENTS --arms $ARMS 2>&1 | tee "$OUT/freeze.log"
+      - name: Replay all selected policies in a fresh process
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_recovery_freeze verify --parent "$PARENT" --out "$OUT" --additional-parents $ADDITIONAL_PARENTS --arms $ARMS
+      - name: Archive models, predictions, policies, and source hashes
+        run: /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

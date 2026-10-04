@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "status": "selected_baseline",
+  "selection_authority": "User explicitly promoted CORUM direct student removal on 2026-10-04 UTC",
+  "architecture": "affine AG; aggregate direct process programs; prepared identity with frozen CORUM contribution removed only from student query/retrieval",
+  "input_manifest": "inputs/corum_student_removed/manifest.json",
+  "input_manifest_sha256": "f15ce6ed05b46da1ea6f544147a050269b0064e48c2a0cccd0727161028c830c",
+  "input_files": {
+    "response_data": {
+      "filename": "response_data.pt",
+      "sha256": "0dca1d6578c3729bd108ed7cf4dbe25491ace13dc72cc28e927b3f984be7734d",
+      "bytes": 2023379575
+    },
+    "dependency": {
+      "filename": "dependency.pt",
+      "sha256": "50137204befaf24bb06c4c6ec054c19d29af83db1ff53e3096067784d81dc2d2",
+      "bytes": 53320549
+    },
+    "cell_pool": {
+      "filename": "cell_pool.pt",
+      "sha256": "c52947431a99f55c53dc4db7cc4082a7ba2a3d1806ccb28557105531037abfb4",
+      "bytes": 63461678
+    },
+    "tune_truth": {
+      "filename": "tune_truth.npz",
+      "sha256": "d130dc681c067c67db79cfdcb2438e0b9d512b27f79c4da92b9ee22433227c7b",
+      "bytes": 1691211
+    },
+    "biological_inputs": {
+      "sha256": "d4263b54c9139b2e794034ac8593c1ba7c4d3f05c51e6509af38af52576d24df",
+      "bytes": 59986713
+    }
+  },
+  "config": {
+    "seed": 123464,
+    "predictor_passes": 32,
+    "minimum_passes": 0,
+    "teacher_initial_epochs": 25,
+    "program_rank": 32,
+    "plateau_patience": 3,
+    "ag_context": "affine",
+    "identity_encoder": "prepared_family64",
+    "reference_curve": [
+      0.6362804605657552,
+      0.6519826630350835,
+      0.6602933063717402,
+      0.6623860000023485,
+      0.6636179139308686,
+      0.664080646796731,
+      0.6633774375732877,
+      0.6632349025089546,
+      0.6624280331256951
+    ]
+  },
+  "matched_seeds": [
+    {
+      "seed": 123464,
+      "result_path": "reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004/result.json",
+      "result_sha256": "54f28680f30d9100541524adc235ff49bbdce11d7ef98cf3003e02a597666b0f",
+      "source": "5e9ab7ea374d9822c88a6818a687b533c45b8b4a",
+      "tune": 0.6646036562841201,
+      "hold": 0.6210926288210394,
+      "selected_pass": 6,
+      "completed_passes": 9,
+      "terminal_ref": {
+        "sha256": "94bbef4d5547c9fd72e54b70b4652cdccb0bce42f661551bc19bde82334f246b",
+        "bytes": 1126,
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "0d3d76fdd331b3bd1541b2e4cb259978a3d22af87c6cf1c3392268a63ed99b4a",
+          "path": "experiments/corum_student_isolation_20261004_student_minus_corum/runs/corum_student_isolation_20261004_student_minus_corum/01M4255SDFM05SDTJQ3JYRHZNX/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      }
+    },
+    {
+      "seed": 123461,
+      "result_path": "reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004_s123461/result.json",
+      "result_sha256": "58beeb3f3279d9880ae2a1246e099416883014427982dbebb7e421ed72b4f638",
+      "source": "4e1f5aa14204e44381ab94a2a3e5529070482aef",
+      "tune": 0.6644765423078872,
+      "hold": 0.6226123957210788,
+      "selected_pass": 6,
+      "completed_passes": 9,
+      "terminal_ref": {
+        "sha256": "cddb393efcea85fde4f752558716dd11e894942ed452e454d65ac88115133cab",
+        "bytes": 1158,
+        "stored_at": {
+          "kind": "gcs",
+          "bucket": "mantra-mlfg-prod-uscentral1-8e7a",
+          "prefix": "viper",
+          "owner": "pvd232",
+          "workspace": "rico_rebuild",
+          "revision": "04f3137f676580dc363bf96ecaee0f89d6627d1fd6824e10c71615e57233976b",
+          "path": "experiments/corum_student_isolation_20261004_s123461_student_minus_corum/runs/corum_student_isolation_20261004_s123461_student_minus_corum/01M4292ZD23PHW64HDNEHC0AT3/resolved.yaml"
+        },
+        "kind": "resolved_run"
+      }
+    }
+  ],
+  "primary_seed": 123464,
+  "ensemble": false,
+  "HOLD_used_for_selection": false,
+  "selection_evidence": "Two positive TUNE directional effects; conditional intervals and seed results retained in original receipts",
+  "next_screen": "CORUM annotation-to-gene messages; one seed 123464"
+}

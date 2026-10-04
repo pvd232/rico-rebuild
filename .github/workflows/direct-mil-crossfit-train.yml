@@ -4,7 +4,7 @@ on:
     branches: [experiment/direct-mil-crossfit-20260927]
     paths:
       - .github/workflows/direct-mil-crossfit-train.yml
-      - src/rico/experiments/direct_mil_crossfit_train.py
+      - src/rico/experiments/archive/direct_mil_crossfit_train.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,8 +29,8 @@ jobs:
       - name: Refit supervised sources, teacher and student on each training fold
         run: |
           for fold in $FOLDS; do
-            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train descriptor --fold "$fold"
-            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train teacher --fold "$fold"
-            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train student --fold "$fold"
-            /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_crossfit_train verify --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train descriptor --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train teacher --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train student --fold "$fold"
+            /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_crossfit_train verify --fold "$fold"
           done

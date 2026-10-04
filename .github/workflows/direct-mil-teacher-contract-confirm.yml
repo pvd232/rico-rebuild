@@ -27,13 +27,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Confirm the preselected teacher with two fixed student seeds
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration confirm --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration confirm --out "$OUT" --confirm "$PARENT"
       - name: Report HOLD after the three-seed TUNE freeze
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration evaluate --out "$OUT"
       - name: Replay teacher and student predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_contract_restoration verify --out "$OUT" --confirm "$PARENT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_contract_restoration verify --out "$OUT" --confirm "$PARENT"
       - name: Pin verified teacher confirmation
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_contract_restoration.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_contract_restoration.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

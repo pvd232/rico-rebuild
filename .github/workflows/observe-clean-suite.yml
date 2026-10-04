@@ -1,0 +1,54 @@
+name: RICO clean suite — live L4 progress
+run-name: Steps 2–8 on mantra-rico-l4-regular-2
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/clean-architecture-suite-20261003]
+    paths:
+      - .github/workflows/observe-clean-suite.yml
+      - tools/observe_clean_suite.py
+permissions:
+  contents: read
+concurrency:
+  group: rico-clean-suite-live-observer
+  cancel-in-progress: false
+jobs:
+  live-progress:
+    runs-on: [self-hosted, Linux, X64, mantra-rico-l4-regular-2]
+    timeout-minutes: 720
+    steps:
+      - name: Check out observer into the runner workspace
+        uses: actions/checkout@v4
+        with:
+          path: observer
+          filter: blob:none
+          sparse-checkout: tools/observe_clean_suite.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Step 2 — decoder fields
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step2
+      - name: Step 3 — AG context and matched second seed
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step3
+      - name: Step 4 — loading conditioner controls
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step4
+      - name: Step 5 — evidence fallback
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step5
+      - name: Step 6 — propagation
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step6
+      - name: Step 7 — combined versus clean
+        run: python3 -u observer/tools/observe_clean_suite.py --phase step7
+      - name: Step 8 — graph/process factorial
+        run: python3 -u observer/tools/observe_clean_suite.py --phase factorial
+      - name: Independent architecture verification
+        run: python3 -u observer/tools/observe_clean_suite.py --phase architecture_verification
+      - name: Step 8 — Family64 replacement study
+        run: python3 -u observer/tools/observe_clean_suite.py --phase family
+      - name: Independent Family64 verification and publication
+        run: python3 -u observer/tools/observe_clean_suite.py --phase family_verification
+      - name: Preserve observed progress and decision evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rico-clean-suite-progress-${{ github.run_id }}
+          path: observer-output/
+          retention-days: 30

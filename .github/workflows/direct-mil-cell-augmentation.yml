@@ -1,0 +1,44 @@
+name: AG edge profile short sprint
+on:
+  workflow_dispatch:
+    inputs:
+      arms:
+        description: Matched AG gate inputs
+        default: 'ag_flat ag_profile ag_shuffled'
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+jobs:
+  sprint:
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+      CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OUT: /home/machina/rico-controlstate-stopping-experiment/direct_mil_ag_edge_profile/${{ github.run_id }}-${{ github.run_attempt }}
+      ARMS: ${{ inputs.arms }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.sha }}'}
+      - name: Train matched seed with gradient diagnostics
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/code"
+          cp src/rico/domain/joint_response_graph.py src/rico/experiments/archive/direct_mil_joint_hetero.py src/rico/experiments/archive/direct_mil_ag_edge_profile.py .github/workflows/direct-mil-cell-augmentation.yml "$OUT/code/"
+          [[ "$ARMS" =~ ^[a-z_\ ]+$ ]] || exit 2
+          /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ag_edge_profile run --out "$OUT" --seeds 123460 --arms $ARMS --chunk 512 2>&1 | tee "$OUT/training.log"
+      - name: Archive experiment outputs
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_ag_edge_profile publish --out "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ag-edge-profile-receipts
+          path: |
+            ${{ env.OUT }}/**/*.json
+            ${{ env.OUT }}/*.log
+          if-no-files-found: warn

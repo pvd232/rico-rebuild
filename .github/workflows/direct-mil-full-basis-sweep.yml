@@ -1,0 +1,73 @@
+name: Full basis dependency sweep
+on:
+  push:
+    branches: [perf/regulatory-gpu-resident-20260930]
+    paths: [tools/full_basis_dependencies.py, tools/run_full_basis_sweep.py, tools/resume_full_basis_sweep.py, configs/full_basis_dependency_sweep_20261001.json, .github/workflows/direct-mil-full-basis-sweep.yml]
+permissions:
+  contents: read
+concurrency:
+  group: direct-mil-crossfit-rico-l4
+  cancel-in-progress: false
+env:
+  PYTHONPATH: /home/machina/rico-controlstate-stopping-experiment/direct_mil_identity/runtime_pyg_270:${{ github.workspace }}/src
+  CUBLAS_WORKSPACE_CONFIG: ':4096:8'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+  OUT: /home/machina/rico-controlstate-stopping-experiment/full_basis_dependency_sweep/20261001-v1
+jobs:
+  integration:
+    if: startsWith(github.event.head_commit.message, 'Run full basis dependency sweep')
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-training-integration-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/training_integration.json
+            ${{ env.OUT }}/method_receipt.json
+            ${{ env.OUT }}/source_recipe.json
+  baseline:
+    needs: integration
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --K 210
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-210-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/B210*/*.json
+            ${{ env.OUT }}/B210*/sealed_predictions.npz
+  ranks:
+    needs: baseline
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        K: [32, 64, 128, 256]
+    runs-on: [self-hosted, linux, x64, rico-l4]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - run: /home/machina/rico/.venv/bin/python -u tools/resume_full_basis_sweep.py --out "$OUT" --K ${{ matrix.K }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-basis-${{ matrix.K }}-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/B${{ matrix.K }}_*/*.json
+            ${{ env.OUT }}/B${{ matrix.K }}_*/sealed_predictions.npz

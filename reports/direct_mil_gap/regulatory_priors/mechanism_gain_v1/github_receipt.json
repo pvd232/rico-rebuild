@@ -1,0 +1,101 @@
+{
+  "status": "full_training_and_diagnostics_complete_negative_accuracy_result",
+  "code_revision": "61d661d077a19b48f3b1f0895f6faf1894cce2e8",
+  "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36715056818",
+  "protocol": "Same three 16-epoch arms, initial state, Adam moments, loss, RNG and schedule as run 36709201877. Only add unit spectral projection of both original AG evidence maps before training and after every optimizer step.",
+  "previous_result": "../mechanism_v1/github_receipt.json",
+  "ag_projection_bound": 1.0,
+  "first_attempt": {
+    "status": "first_attempt_failed_in_GPU_projection_feasibility_gate_before_full_training",
+    "code_revision": "9bbe9c97e13c026b8ffa86db4dec9dfb9df47540",
+    "run_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36714313756",
+    "job_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36714313756/job/109884099509",
+    "failure": "Spectral-bound assertion after projected update; retry uses float64 SVD projection and norm measurement on CUDA, retaining float32 training states."
+  },
+  "job_url": "https://github.com/pvd232/rico-rebuild/actions/runs/36715056818/job/109885842385",
+  "conclusion": "success",
+  "graph_sha256": "bf5ea1c8aabe70df381d64f1ceb98a7dd94800a656db3b2ed3433e17d230abb5",
+  "parent_checkpoint_sha256": "141f2de7b6b47513c94353371aa5c4bd3ae1f8d497201673b3f3c4b1e212499b",
+  "integration_seconds": 42.628201086001354,
+  "training_seconds": 2185.0502673220035,
+  "diagnostic_seconds": 35.36706023199076,
+  "max_cuda_allocated_bytes": 11951079424,
+  "checkpoints": {
+    "AG_continuation": {
+      "file": "AG_continuation_full.pt",
+      "sha256": "530afbc96969e93feee387243a74661f116d9ead1f47927e7a7cf04653a382f6",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": false,
+      "activity_shuffled": false,
+      "ag_projection_bound": 1.0,
+      "scores": {
+        "fit_PD": 0.43572011759591867,
+        "tune_PD": 0.6609559472202705,
+        "hold_PD": 0.6159668772923527
+      }
+    },
+    "real": {
+      "file": "real_full.pt",
+      "sha256": "203b0b97a9b5ceaa050eb6b4a097c1693521c147050b80846990f7a9fa0aca15",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": true,
+      "activity_shuffled": false,
+      "ag_projection_bound": 1.0,
+      "scores": {
+        "fit_PD": 0.43751887502961495,
+        "tune_PD": 0.660777397743464,
+        "hold_PD": 0.615823903869451
+      }
+    },
+    "target_shuffled": {
+      "file": "target_shuffled_full.pt",
+      "sha256": "24dc1ad5b7cf27a562cf2b65a974a72f8f05003b51ba5cf543aee172b2be8eea",
+      "epoch": 16,
+      "updates": 224,
+      "activity_present": true,
+      "activity_shuffled": true,
+      "ag_projection_bound": 1.0,
+      "scores": {
+        "fit_PD": 0.4373603576030731,
+        "tune_PD": 0.6607328014175406,
+        "hold_PD": 0.6158254467618358
+      }
+    }
+  },
+  "artifact": {
+    "name": "mechanisms-36715056818-1",
+    "url": "https://github.com/pvd232/rico-rebuild/actions/runs/36715056818/artifacts/11097258230",
+    "digest": "sha256:aa3e6b4df6ea4af496b64b4be24a7b3d970fd6c38a97bd649cba4c86302f1cde",
+    "bytes": 100827046,
+    "expires_at": "2026-10-30T13:09:06Z"
+  },
+  "checkpoint_loading": "Use the strict reconstruction in tools/diagnose_mechanistic_heterograph.py with the pinned graph and AG assets. Set activity.shuffled from this sidecar; the Python mode flag is not in state_dict. Restore ag_projection_bound=1 for any training continuation. Full optimizer states are in the artifact.",
+  "acceptance": {
+    "canonical_graph_unchanged": true,
+    "CUDA_projection_regression_test": true,
+    "GPU_integration_gate": true,
+    "all_arms_16_epochs_224_updates": true,
+    "training_streams_match_unconstrained_experiment": true,
+    "bound_held_at_all_epoch_checks": true,
+    "saved_checkpoints_replayed": true,
+    "downloaded_checkpoint_hashes_verified": true,
+    "real_beats_shuffled_on_both_splits": false,
+    "improves_previous_successful_heterograph_on_both_splits": false
+  },
+  "report_file_sha256": {
+    "full_training.json": "44d9a4ac72ce92e5c390a5265d4bffc4781562655cb2a4cb8f733a527a1e3874",
+    "full_per_perturbation_scores.npz": "e2476fb03a7e91450ee24a84051001fd878c117764442984cccfe2edf7578c34",
+    "diagnostics.json": "12f5e63f0e0b75b63745a373822c24c09a14f932238ab3b2b35f86d4abd61a9c",
+    "diagnostic_scores.npz": "899567a57a90858090918d4bd472b67293b0722ac02fe3c89e43a5191e6dcd87",
+    "integration.json": "69da22f5d0708fee2f656a2fc9489eba4bc551cf1522109a68fe27a92fe295f1",
+    "training.log": "a2430390fbd49e089ec52ed26d03ded82063043f330c5a3d3bed8f27701c6d8f",
+    "diagnostics.log": "03c8f3a6649e1025e814544cce963917eeaf48f1f1a0cbec8fbf8464b53218a6",
+    "comparison_summary.json": "cb806080ada01127c8808968368ae1390972ade499ae049867cda25e6c4d9622",
+    "gain_comparison.json": "c61192dae040ec0751da1189efae69e4cb03b3865bc9f5e0e22230248bfa2972",
+    "training_curves.png": "064d112cb2197269f68367ad8d18d968d15179d674ecec6437e2b5bbfa74df48",
+    "training_curves.svg": "166f6e02abf26e3a5f8c417d1177e7f7e3cfcccae0f78de2fdd5c86ef2d4608e",
+    "graph_receipt.json": "d535c6e941d68942cb64bfa78b7f6be1cac3851c055dd901d128c8b142d59158"
+  }
+}

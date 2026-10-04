@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 import numpy as np
 import torch
-from rico.experiments import direct_mil_context_repair_panel as runner
-from rico.experiments import direct_mil_context_diagnostics_core as core
+from rico.experiments.archive import direct_mil_context_repair_panel as runner
+from rico.experiments.archive import direct_mil_context_diagnostics_core as core
 
 base, panel, frozen = runner.base, runner.panel, runner.frozen
 PINS = {runner: "ab56378205468792e40029bd6349c34edb0b61014679602b9ab3bdfef7468a97",

@@ -1,0 +1,840 @@
+{
+  "support_thresholds": {
+    "fit": {
+      "2": 850,
+      "5": 771,
+      "10": 667
+    },
+    "tune": {
+      "2": 49,
+      "5": 48,
+      "10": 47
+    },
+    "hold": {
+      "2": 174,
+      "5": 164,
+      "10": 149
+    }
+  },
+  "source_overlap_among_disconnected": {
+    "fit": {
+      "reactome97": 941,
+      "corum": 537,
+      "mitocarta3": 173
+    },
+    "tune": {
+      "reactome97": 51,
+      "corum": 41,
+      "mitocarta3": 10
+    },
+    "hold": {
+      "reactome97": 181,
+      "corum": 121,
+      "mitocarta3": 34
+    }
+  },
+  "fit_process_identifiability": {
+    "processes_ge3_fit": 2214,
+    "distinct_fit_member_sets_ge3": 1074
+  },
+  "examples": {
+    "EXOSC8": {
+      "split": "tune",
+      "perturbation": "EXOSC8",
+      "hgnc_id": "HGNC:17035",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [
+        "corum",
+        "reactome97"
+      ],
+      "process_ids": [
+        "CORUM:Complex_4d123391-c7f3-4bc6-b77e-c6762b4cd4fe___null__789_",
+        "CORUM:Complex_a12d2d39-246f-4fd6-977f-e50b40cb76b6___null__7443_",
+        "CORUM:Complex_cd5bd531-6e40-4845-85ec-bca24ba14b2a___null__788_",
+        "REACTOME:BiochemicalReaction15971",
+        "REACTOME:BiochemicalReaction598",
+        "REACTOME:BiochemicalReaction599",
+        "REACTOME:BiochemicalReaction8820",
+        "REACTOME:BiochemicalReaction8826",
+        "REACTOME:BiochemicalReaction8830",
+        "REACTOME:BiochemicalReaction8847",
+        "REACTOME:BiochemicalReaction8862",
+        "REACTOME:BiochemicalReaction8953",
+        "REACTOME:BiochemicalReaction8954",
+        "REACTOME:BiochemicalReaction8956",
+        "REACTOME:BiochemicalReaction8957",
+        "REACTOME:BiochemicalReaction8959",
+        "REACTOME:BiochemicalReaction8960",
+        "REACTOME:BiochemicalReaction8965",
+        "REACTOME:BiochemicalReaction8966"
+      ],
+      "fit_supported_process_ids": [
+        "CORUM:Complex_4d123391-c7f3-4bc6-b77e-c6762b4cd4fe___null__789_",
+        "CORUM:Complex_a12d2d39-246f-4fd6-977f-e50b40cb76b6___null__7443_",
+        "CORUM:Complex_cd5bd531-6e40-4845-85ec-bca24ba14b2a___null__788_",
+        "REACTOME:BiochemicalReaction15971",
+        "REACTOME:BiochemicalReaction598",
+        "REACTOME:BiochemicalReaction599",
+        "REACTOME:BiochemicalReaction8820",
+        "REACTOME:BiochemicalReaction8826",
+        "REACTOME:BiochemicalReaction8830",
+        "REACTOME:BiochemicalReaction8847",
+        "REACTOME:BiochemicalReaction8862",
+        "REACTOME:BiochemicalReaction8953",
+        "REACTOME:BiochemicalReaction8954",
+        "REACTOME:BiochemicalReaction8956",
+        "REACTOME:BiochemicalReaction8957",
+        "REACTOME:BiochemicalReaction8959",
+        "REACTOME:BiochemicalReaction8960",
+        "REACTOME:BiochemicalReaction8965",
+        "REACTOME:BiochemicalReaction8966"
+      ],
+      "candidate_rna_process_ids": [],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction8847",
+          "source_id": "R-HSA-430028",
+          "label": "Exosome Complex hydrolyzes mRNA by 3' to 5' exoribonuclease digestion",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10315",
+            "Catalysis4106",
+            "BiochemicalReaction8847"
+          ],
+          "other_fit_count": 10,
+          "other_fit_examples": [
+            "EXOSC1",
+            "EXOSC3",
+            "EXOSC4",
+            "EXOSC6",
+            "DIS3"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction15971",
+          "source_id": "R-HSA-517731",
+          "label": "Expression of IL-8",
+          "role": "regulator_component",
+          "source_entities": [
+            "Complex10296",
+            "Control3214",
+            "BiochemicalReaction15971"
+          ],
+          "other_fit_count": 9,
+          "other_fit_examples": [
+            "EXOSC1",
+            "EXOSC3",
+            "EXOSC4",
+            "EXOSC6",
+            "DIS3"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8965",
+          "source_id": "R-HSA-9935837",
+          "label": "The TRAMP:RNA exosome oligoadenylates pre-rRNA 5' external transcribed spacer (5'ETS) fragment",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10413",
+            "Catalysis4197",
+            "BiochemicalReaction8965"
+          ],
+          "other_fit_count": 9,
+          "other_fit_examples": [
+            "EXOSC1",
+            "EXOSC3",
+            "EXOSC4",
+            "EXOSC6",
+            "DIS3"
+          ]
+        }
+      ],
+      "missing_step": "downstream_effect_to_be_learned_from_FIT"
+    },
+    "TRMT10C": {
+      "split": "hold",
+      "perturbation": "TRMT10C",
+      "hgnc_id": "HGNC:26022",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": true,
+      "new_candidate_direct_rna_product_route": true,
+      "sources": [
+        "corum",
+        "mitocarta3",
+        "reactome97"
+      ],
+      "process_ids": [
+        "CORUM:Complex_d848e6d5-94da-42fe-af03-1e2f20eee0ee___null__7428_",
+        "CORUM:Complex_e2c0e6a6-3652-4589-b4b5-228a70520e4b___null__7429_",
+        "MITOPATH:Polycistronic_mtRNA_processing",
+        "MITOPATH:mt-tRNA_modifications",
+        "MITOPATH:mtRNA_granules",
+        "MITOPATH:mtRNA_metabolism",
+        "REACTOME:BiochemicalReaction8874",
+        "REACTOME:BiochemicalReaction8926",
+        "REACTOME:BiochemicalReaction8933",
+        "REACTOME:BiochemicalReaction8934"
+      ],
+      "fit_supported_process_ids": [
+        "CORUM:Complex_d848e6d5-94da-42fe-af03-1e2f20eee0ee___null__7428_",
+        "MITOPATH:Polycistronic_mtRNA_processing",
+        "MITOPATH:mt-tRNA_modifications",
+        "MITOPATH:mtRNA_granules",
+        "MITOPATH:mtRNA_metabolism",
+        "REACTOME:BiochemicalReaction8874",
+        "REACTOME:BiochemicalReaction8926",
+        "REACTOME:BiochemicalReaction8933",
+        "REACTOME:BiochemicalReaction8934"
+      ],
+      "candidate_rna_process_ids": [
+        "REACTOME:BiochemicalReaction8874",
+        "REACTOME:BiochemicalReaction8926"
+      ],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction8933",
+          "source_id": "R-HSA-6787594",
+          "label": "TRMT10C:HSD17B10 (TRMT10C:SDR5C1) methylates adenosine-9 in tRNA yielding 1-methyladenosine-9",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10355",
+            "Catalysis4181",
+            "BiochemicalReaction8933"
+          ],
+          "other_fit_count": 2,
+          "other_fit_examples": [
+            "PRORP",
+            "HSD17B10"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8934",
+          "source_id": "R-HSA-6787591",
+          "label": "TRMT10C:HSD17B10 (TRMT10C:SDR5C1) of mitochondrial RNase P methylates guanosine-9 in tRNA yielding 1-methylguanosine-9",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10355",
+            "Catalysis4182",
+            "BiochemicalReaction8934"
+          ],
+          "other_fit_count": 2,
+          "other_fit_examples": [
+            "PRORP",
+            "HSD17B10"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8874",
+          "source_id": "R-HSA-6785722",
+          "label": "Mitochondrial RNase P (mtRNase P) cleaves the 5' ends of pre-tRNAs and ELAC2 (RNase Z) cleaves the 3' ends of pre-tRNAs in the H strand transcript",
+          "role": "regulator_component",
+          "source_entities": [
+            "Complex10355",
+            "Control1749",
+            "BiochemicalReaction8874"
+          ],
+          "other_fit_count": 3,
+          "other_fit_examples": [
+            "ELAC2",
+            "PRORP",
+            "HSD17B10"
+          ]
+        }
+      ],
+      "missing_step": "validate_net_expression_effect"
+    },
+    "MRPS14": {
+      "split": "hold",
+      "perturbation": "MRPS14",
+      "hgnc_id": "HGNC:14049",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [
+        "corum",
+        "mitocarta3",
+        "reactome97"
+      ],
+      "process_ids": [
+        "CORUM:Complex_60b9ea99-ab14-4c8a-8d5a-0b9b1160682a___null__320_",
+        "CORUM:Complex_7a6ded0c-423d-4cf2-9795-c50ad153410d___null__315_",
+        "MITOPATH:Mitochondrial_ribosome",
+        "MITOPATH:Translation",
+        "REACTOME:BiochemicalReaction9252",
+        "REACTOME:BiochemicalReaction9253",
+        "REACTOME:BiochemicalReaction9254",
+        "REACTOME:BiochemicalReaction9256",
+        "REACTOME:BiochemicalReaction9257",
+        "REACTOME:BiochemicalReaction9258",
+        "REACTOME:BiochemicalReaction9259",
+        "REACTOME:BiochemicalReaction9260",
+        "REACTOME:BiochemicalReaction9263",
+        "REACTOME:BiochemicalReaction9264",
+        "REACTOME:BiochemicalReaction9265",
+        "REACTOME:BiochemicalReaction9266",
+        "REACTOME:BiochemicalReaction9267",
+        "REACTOME:BiochemicalReaction9268",
+        "REACTOME:BiochemicalReaction9269",
+        "REACTOME:BiochemicalReaction9270",
+        "REACTOME:BiochemicalReaction9273",
+        "REACTOME:BiochemicalReaction9274"
+      ],
+      "fit_supported_process_ids": [
+        "CORUM:Complex_60b9ea99-ab14-4c8a-8d5a-0b9b1160682a___null__320_",
+        "CORUM:Complex_7a6ded0c-423d-4cf2-9795-c50ad153410d___null__315_",
+        "MITOPATH:Mitochondrial_ribosome",
+        "MITOPATH:Translation",
+        "REACTOME:BiochemicalReaction9252",
+        "REACTOME:BiochemicalReaction9253",
+        "REACTOME:BiochemicalReaction9254",
+        "REACTOME:BiochemicalReaction9256",
+        "REACTOME:BiochemicalReaction9257",
+        "REACTOME:BiochemicalReaction9258",
+        "REACTOME:BiochemicalReaction9259",
+        "REACTOME:BiochemicalReaction9260",
+        "REACTOME:BiochemicalReaction9263",
+        "REACTOME:BiochemicalReaction9264",
+        "REACTOME:BiochemicalReaction9265",
+        "REACTOME:BiochemicalReaction9266",
+        "REACTOME:BiochemicalReaction9267",
+        "REACTOME:BiochemicalReaction9268",
+        "REACTOME:BiochemicalReaction9269",
+        "REACTOME:BiochemicalReaction9270",
+        "REACTOME:BiochemicalReaction9273",
+        "REACTOME:BiochemicalReaction9274"
+      ],
+      "candidate_rna_process_ids": [],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction9269",
+          "source_id": "R-HSA-5419273",
+          "label": "Hydrolysis of GTP and dissociation of 28S and 39S subunits",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10747",
+            "Catalysis4287",
+            "BiochemicalReaction9269"
+          ],
+          "other_fit_count": 48,
+          "other_fit_examples": [
+            "MRPS12",
+            "MRPL39",
+            "MRPL37",
+            "MRPL24",
+            "MRPS21"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction9257",
+          "source_id": "R-HSA-5389842",
+          "label": "TUFM hydrolyzes GTP and TUFM:GDP dissociates from 55S ribosome",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10729",
+            "Catalysis4285",
+            "BiochemicalReaction9257"
+          ],
+          "other_fit_count": 48,
+          "other_fit_examples": [
+            "MRPS12",
+            "MRPL39",
+            "MRPL37",
+            "MRPL24",
+            "MRPS21"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction9260",
+          "source_id": "R-HSA-5419279",
+          "label": "Translocation of peptidyl-tRNA from A-site to P-site (and translocation of 55S ribosome by 3 bases along mRNA)",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10734",
+            "Catalysis4286",
+            "BiochemicalReaction9260"
+          ],
+          "other_fit_count": 48,
+          "other_fit_examples": [
+            "MRPS12",
+            "MRPL39",
+            "MRPL37",
+            "MRPL24",
+            "MRPS21"
+          ]
+        }
+      ],
+      "missing_step": "downstream_effect_to_be_learned_from_FIT"
+    },
+    "ALYREF": {
+      "split": "tune",
+      "perturbation": "ALYREF",
+      "hgnc_id": "HGNC:19071",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [
+        "corum",
+        "reactome97"
+      ],
+      "process_ids": [
+        "CORUM:Complex_549277a1-6d00-4a9d-a763-be124ca8e95d___null__5449_",
+        "CORUM:Complex_84fe1ab9-2a78-4ed8-a937-9efdc01463c9___null__785_",
+        "CORUM:Complex_9a1d1342-1e97-4e5b-a2be-66b444bbc795___null__777_",
+        "CORUM:Complex_b36d3f1d-036f-4be3-973d-f81d72421a52___null__1181_",
+        "CORUM:Complex_d32e09d7-a2de-41e1-97c3-f8e114c75772___null__770_",
+        "CORUM:Complex_ec9ddc09-dde5-4483-a4f6-2ddaee3faa9b___null__351_",
+        "REACTOME:BiochemicalReaction8746",
+        "REACTOME:BiochemicalReaction8747",
+        "REACTOME:BiochemicalReaction8748",
+        "REACTOME:BiochemicalReaction8749",
+        "REACTOME:BiochemicalReaction8750",
+        "REACTOME:BiochemicalReaction8751",
+        "REACTOME:BiochemicalReaction8752",
+        "REACTOME:BiochemicalReaction8753",
+        "REACTOME:BiochemicalReaction8760",
+        "REACTOME:BiochemicalReaction8781",
+        "REACTOME:BiochemicalReaction8782",
+        "REACTOME:BiochemicalReaction8783",
+        "REACTOME:BiochemicalReaction8784",
+        "REACTOME:BiochemicalReaction8785",
+        "REACTOME:BiochemicalReaction8786",
+        "REACTOME:BiochemicalReaction8787",
+        "REACTOME:BiochemicalReaction8788",
+        "REACTOME:BiochemicalReaction8789",
+        "REACTOME:BiochemicalReaction8790",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8792",
+        "REACTOME:BiochemicalReaction8793"
+      ],
+      "fit_supported_process_ids": [
+        "CORUM:Complex_84fe1ab9-2a78-4ed8-a937-9efdc01463c9___null__785_",
+        "CORUM:Complex_9a1d1342-1e97-4e5b-a2be-66b444bbc795___null__777_",
+        "CORUM:Complex_b36d3f1d-036f-4be3-973d-f81d72421a52___null__1181_",
+        "CORUM:Complex_d32e09d7-a2de-41e1-97c3-f8e114c75772___null__770_",
+        "CORUM:Complex_ec9ddc09-dde5-4483-a4f6-2ddaee3faa9b___null__351_",
+        "REACTOME:BiochemicalReaction8746",
+        "REACTOME:BiochemicalReaction8747",
+        "REACTOME:BiochemicalReaction8748",
+        "REACTOME:BiochemicalReaction8749",
+        "REACTOME:BiochemicalReaction8750",
+        "REACTOME:BiochemicalReaction8751",
+        "REACTOME:BiochemicalReaction8752",
+        "REACTOME:BiochemicalReaction8753",
+        "REACTOME:BiochemicalReaction8760",
+        "REACTOME:BiochemicalReaction8781",
+        "REACTOME:BiochemicalReaction8782",
+        "REACTOME:BiochemicalReaction8783",
+        "REACTOME:BiochemicalReaction8784",
+        "REACTOME:BiochemicalReaction8785",
+        "REACTOME:BiochemicalReaction8786",
+        "REACTOME:BiochemicalReaction8787",
+        "REACTOME:BiochemicalReaction8788",
+        "REACTOME:BiochemicalReaction8789",
+        "REACTOME:BiochemicalReaction8790",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8792",
+        "REACTOME:BiochemicalReaction8793"
+      ],
+      "candidate_rna_process_ids": [],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction8781",
+          "source_id": "R-HSA-159101",
+          "label": "Recruitment of TAP to the EJC",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10233",
+            "Catalysis4091",
+            "BiochemicalReaction8781"
+          ],
+          "other_fit_count": 19,
+          "other_fit_examples": [
+            "RNPS1",
+            "SRSF1",
+            "SRSF11",
+            "SRSF2",
+            "SRSF3"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8750",
+          "source_id": "R-HSA-9794542",
+          "label": "First catalytic step of mRNA splicing",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10158",
+            "Catalysis4077",
+            "BiochemicalReaction8750"
+          ],
+          "other_fit_count": 68,
+          "other_fit_examples": [
+            "RNPS1",
+            "SRSF1",
+            "TRA2B",
+            "SRSF11",
+            "SRSF2"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8753",
+          "source_id": "R-HSA-9770847",
+          "label": "Spliceosomal P complex dissociates yielding the intron-containing complex (ILS) and the spliced mRNP (new)",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10165",
+            "Catalysis4080",
+            "BiochemicalReaction8753"
+          ],
+          "other_fit_count": 72,
+          "other_fit_examples": [
+            "RNPS1",
+            "SRSF1",
+            "TRA2B",
+            "SRSF11",
+            "SRSF2"
+          ]
+        }
+      ],
+      "missing_step": "downstream_effect_to_be_learned_from_FIT"
+    },
+    "CPSF3": {
+      "split": "hold",
+      "perturbation": "CPSF3",
+      "hgnc_id": "HGNC:2326",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [
+        "corum",
+        "reactome97"
+      ],
+      "process_ids": [
+        "CORUM:Complex_34b6e9dc-ee31-4637-8c05-249930cd580e___null__1144_",
+        "CORUM:Complex_39e3be6d-fe57-496c-a753-7c3849e6da44___null__1141_",
+        "CORUM:Complex_e7c3e4a9-9b86-4bf6-9391-284526d2262a___null__1147_",
+        "REACTOME:BiochemicalReaction8760",
+        "REACTOME:BiochemicalReaction8761",
+        "REACTOME:BiochemicalReaction8766",
+        "REACTOME:BiochemicalReaction8767",
+        "REACTOME:BiochemicalReaction8768",
+        "REACTOME:BiochemicalReaction8769",
+        "REACTOME:BiochemicalReaction8770",
+        "REACTOME:BiochemicalReaction8771",
+        "REACTOME:BiochemicalReaction8772",
+        "REACTOME:BiochemicalReaction8773",
+        "REACTOME:BiochemicalReaction8775",
+        "REACTOME:BiochemicalReaction8776",
+        "REACTOME:BiochemicalReaction8777",
+        "REACTOME:BiochemicalReaction8778",
+        "REACTOME:BiochemicalReaction8779",
+        "REACTOME:BiochemicalReaction8780",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8799",
+        "REACTOME:BiochemicalReaction8800",
+        "REACTOME:BiochemicalReaction8801",
+        "REACTOME:BiochemicalReaction8802",
+        "REACTOME:BiochemicalReaction8803"
+      ],
+      "fit_supported_process_ids": [
+        "CORUM:Complex_34b6e9dc-ee31-4637-8c05-249930cd580e___null__1144_",
+        "CORUM:Complex_39e3be6d-fe57-496c-a753-7c3849e6da44___null__1141_",
+        "CORUM:Complex_e7c3e4a9-9b86-4bf6-9391-284526d2262a___null__1147_",
+        "REACTOME:BiochemicalReaction8760",
+        "REACTOME:BiochemicalReaction8761",
+        "REACTOME:BiochemicalReaction8766",
+        "REACTOME:BiochemicalReaction8767",
+        "REACTOME:BiochemicalReaction8768",
+        "REACTOME:BiochemicalReaction8769",
+        "REACTOME:BiochemicalReaction8770",
+        "REACTOME:BiochemicalReaction8771",
+        "REACTOME:BiochemicalReaction8772",
+        "REACTOME:BiochemicalReaction8773",
+        "REACTOME:BiochemicalReaction8775",
+        "REACTOME:BiochemicalReaction8776",
+        "REACTOME:BiochemicalReaction8777",
+        "REACTOME:BiochemicalReaction8778",
+        "REACTOME:BiochemicalReaction8779",
+        "REACTOME:BiochemicalReaction8780",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8799",
+        "REACTOME:BiochemicalReaction8800",
+        "REACTOME:BiochemicalReaction8801",
+        "REACTOME:BiochemicalReaction8802",
+        "REACTOME:BiochemicalReaction8803"
+      ],
+      "candidate_rna_process_ids": [],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction8769",
+          "source_id": "R-HSA-9970190",
+          "label": "PP1 dephosphorylates RNA Pol II",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10193",
+            "Catalysis4082",
+            "BiochemicalReaction8769"
+          ],
+          "other_fit_count": 69,
+          "other_fit_examples": [
+            "SF3A3",
+            "SF3B1",
+            "SF3B4",
+            "SRSF1",
+            "TRA2B"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8771",
+          "source_id": "R-HSA-9970193",
+          "label": "CPSF3 cleaves pre-mRNA at distal 3'UTR PAS",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10203",
+            "Catalysis4084",
+            "BiochemicalReaction8771"
+          ],
+          "other_fit_count": 69,
+          "other_fit_examples": [
+            "SF3A3",
+            "SF3B1",
+            "SF3B4",
+            "SRSF1",
+            "TRA2B"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction8772",
+          "source_id": "R-HSA-9970294",
+          "label": "CPSF3 cleaves pre-mRNA at proximal 3'UTR PAS",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex10203",
+            "Catalysis4085",
+            "BiochemicalReaction8772"
+          ],
+          "other_fit_count": 69,
+          "other_fit_examples": [
+            "SF3A3",
+            "SF3B1",
+            "SF3B4",
+            "SRSF1",
+            "TRA2B"
+          ]
+        }
+      ],
+      "missing_step": "downstream_effect_to_be_learned_from_FIT"
+    },
+    "NUP54": {
+      "split": "hold",
+      "perturbation": "NUP54",
+      "hgnc_id": "HGNC:17359",
+      "existing_candidate_route": false,
+      "process_assignment": true,
+      "reactome_controller_assignment": true,
+      "shared_process_ge2_other_fit": true,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [
+        "reactome97"
+      ],
+      "process_ids": [
+        "REACTOME:BiochemicalReaction10504",
+        "REACTOME:BiochemicalReaction10505",
+        "REACTOME:BiochemicalReaction10561",
+        "REACTOME:BiochemicalReaction15612",
+        "REACTOME:BiochemicalReaction2207",
+        "REACTOME:BiochemicalReaction2406",
+        "REACTOME:BiochemicalReaction2407",
+        "REACTOME:BiochemicalReaction2408",
+        "REACTOME:BiochemicalReaction2419",
+        "REACTOME:BiochemicalReaction2420",
+        "REACTOME:BiochemicalReaction2421",
+        "REACTOME:BiochemicalReaction2422",
+        "REACTOME:BiochemicalReaction2438",
+        "REACTOME:BiochemicalReaction2439",
+        "REACTOME:BiochemicalReaction8782",
+        "REACTOME:BiochemicalReaction8783",
+        "REACTOME:BiochemicalReaction8784",
+        "REACTOME:BiochemicalReaction8785",
+        "REACTOME:BiochemicalReaction8786",
+        "REACTOME:BiochemicalReaction8787",
+        "REACTOME:BiochemicalReaction8788",
+        "REACTOME:BiochemicalReaction8789",
+        "REACTOME:BiochemicalReaction8790",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8792",
+        "REACTOME:BiochemicalReaction8793",
+        "REACTOME:BiochemicalReaction8887",
+        "REACTOME:BiochemicalReaction8937",
+        "REACTOME:BiochemicalReaction8941",
+        "REACTOME:BiochemicalReaction9587",
+        "REACTOME:BiochemicalReaction9588",
+        "REACTOME:BiochemicalReaction9593",
+        "REACTOME:BiochemicalReaction9594",
+        "REACTOME:BiochemicalReaction9605",
+        "REACTOME:BiochemicalReaction9606",
+        "REACTOME:BiochemicalReaction9615",
+        "REACTOME:BiochemicalReaction9620",
+        "REACTOME:BiochemicalReaction9625",
+        "REACTOME:BiochemicalReaction9652",
+        "REACTOME:BiochemicalReaction9655",
+        "REACTOME:BiochemicalReaction9656"
+      ],
+      "fit_supported_process_ids": [
+        "REACTOME:BiochemicalReaction10504",
+        "REACTOME:BiochemicalReaction10505",
+        "REACTOME:BiochemicalReaction10561",
+        "REACTOME:BiochemicalReaction15612",
+        "REACTOME:BiochemicalReaction2207",
+        "REACTOME:BiochemicalReaction2406",
+        "REACTOME:BiochemicalReaction2407",
+        "REACTOME:BiochemicalReaction2408",
+        "REACTOME:BiochemicalReaction2419",
+        "REACTOME:BiochemicalReaction2420",
+        "REACTOME:BiochemicalReaction2421",
+        "REACTOME:BiochemicalReaction2422",
+        "REACTOME:BiochemicalReaction2438",
+        "REACTOME:BiochemicalReaction2439",
+        "REACTOME:BiochemicalReaction8782",
+        "REACTOME:BiochemicalReaction8783",
+        "REACTOME:BiochemicalReaction8784",
+        "REACTOME:BiochemicalReaction8785",
+        "REACTOME:BiochemicalReaction8786",
+        "REACTOME:BiochemicalReaction8787",
+        "REACTOME:BiochemicalReaction8788",
+        "REACTOME:BiochemicalReaction8789",
+        "REACTOME:BiochemicalReaction8790",
+        "REACTOME:BiochemicalReaction8791",
+        "REACTOME:BiochemicalReaction8792",
+        "REACTOME:BiochemicalReaction8793",
+        "REACTOME:BiochemicalReaction8887",
+        "REACTOME:BiochemicalReaction8937",
+        "REACTOME:BiochemicalReaction8941",
+        "REACTOME:BiochemicalReaction9587",
+        "REACTOME:BiochemicalReaction9588",
+        "REACTOME:BiochemicalReaction9593",
+        "REACTOME:BiochemicalReaction9594",
+        "REACTOME:BiochemicalReaction9605",
+        "REACTOME:BiochemicalReaction9606",
+        "REACTOME:BiochemicalReaction9615",
+        "REACTOME:BiochemicalReaction9620",
+        "REACTOME:BiochemicalReaction9625",
+        "REACTOME:BiochemicalReaction9652",
+        "REACTOME:BiochemicalReaction9655",
+        "REACTOME:BiochemicalReaction9656"
+      ],
+      "candidate_rna_process_ids": [],
+      "witnesses": [
+        {
+          "process_id": "REACTOME:BiochemicalReaction2406",
+          "source_id": "R-HSA-1855190",
+          "label": "I(1,4,5)P3 transports from the cytosol to the nucleus",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex2474",
+            "Catalysis830",
+            "BiochemicalReaction2406"
+          ],
+          "other_fit_count": 18,
+          "other_fit_examples": [
+            "TPR",
+            "AAAS",
+            "NUP133",
+            "NUP160",
+            "NUP205"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction2407",
+          "source_id": "R-HSA-1855168",
+          "label": "I(1,3,4,5)P4 transports from the cytosol to the nucleus",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex2474",
+            "Catalysis831",
+            "BiochemicalReaction2407"
+          ],
+          "other_fit_count": 18,
+          "other_fit_examples": [
+            "TPR",
+            "AAAS",
+            "NUP133",
+            "NUP160",
+            "NUP205"
+          ]
+        },
+        {
+          "process_id": "REACTOME:BiochemicalReaction2408",
+          "source_id": "R-HSA-1855201",
+          "label": "I(1,3,4,6)P4 transports from the cytosol to the nucleus",
+          "role": "catalyst_component",
+          "source_entities": [
+            "Complex2474",
+            "Catalysis832",
+            "BiochemicalReaction2408"
+          ],
+          "other_fit_count": 18,
+          "other_fit_examples": [
+            "TPR",
+            "AAAS",
+            "NUP133",
+            "NUP160",
+            "NUP205"
+          ]
+        }
+      ],
+      "missing_step": "downstream_effect_to_be_learned_from_FIT"
+    },
+    "TSR2": {
+      "split": "hold",
+      "perturbation": "TSR2",
+      "hgnc_id": "HGNC:25455",
+      "existing_candidate_route": false,
+      "process_assignment": false,
+      "reactome_controller_assignment": false,
+      "shared_process_ge2_other_fit": false,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [],
+      "process_ids": [],
+      "fit_supported_process_ids": [],
+      "candidate_rna_process_ids": [],
+      "witnesses": [],
+      "missing_step": "process_assignment"
+    },
+    "PPP1R11": {
+      "split": "hold",
+      "perturbation": "PPP1R11",
+      "hgnc_id": "HGNC:9285",
+      "existing_candidate_route": false,
+      "process_assignment": false,
+      "reactome_controller_assignment": false,
+      "shared_process_ge2_other_fit": false,
+      "candidate_direct_rna_product_route": false,
+      "new_candidate_direct_rna_product_route": false,
+      "sources": [],
+      "process_ids": [],
+      "fit_supported_process_ids": [],
+      "candidate_rna_process_ids": [],
+      "witnesses": [],
+      "missing_step": "process_assignment"
+    }
+  }
+}

@@ -1,0 +1,144 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: preempted
+started_at: '2026-10-02T16:00:24.374656Z'
+completed_at: '2026-10-02T16:08:20.195099Z'
+resolved_stages:
+- stage_id: train_shared_program
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 960b59cf4c08ea383e981053ef90c245410adbeebd9db958f32519625d15b964
+  resolved_spec:
+    sha256: 52af63d15b5b3a072b6d8533ce37dc435600a97eba97e125d712767ce9ba7e03
+    bytes: 20162
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/stages/train_shared_program/resolved.yaml
+- stage_id: evaluate_response
+  snapshot:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 9be392e9833e26a380df976def00c46c2751183c64274eccc100c1713684d3f1
+  resolved_spec:
+    sha256: 2e5b120fcab5132f82afbb1d1c0c066248090d3af0a1a31e29624f9b1855799f
+    bytes: 18040
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/stages/evaluate_response/resolved.yaml
+invocations:
+- sha256: 90ce58079016e125ade72fcfdcdb588edfabc34581f2c9d23c575f9c3b630f9b
+  bytes: 6329
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: e5b5029fa9589bf31f6cf4c488b9d578e6188dd40dbc7b6811afe368003b54a4
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/invocations/train_shared_program.yaml
+  kind: stage_invocation
+- sha256: 03b67bc93200d6833ddd5b5c71d4fab22cd0d04f5c54bed38d55b21451647be9
+  bytes: 4646
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: ba8b8218cc506faba02edab129d15045ce57e34ea708bc42cae3515d6bf160be
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/invocations/evaluate_response.yaml
+  kind: stage_invocation
+journal:
+  sha256: b0bd15db28da35d3163d53e88629199f3c46188a089bb7f79348fbac1b46d751
+  bytes: 1470
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files:
+- sha256: c92b8d5e999ea0014555206cea3774f3b7d87ab401a3dc71e197ca2f726ba719
+  bytes: 209
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/measurements/evaluate_response.pearson_delta.jsonl
+- sha256: 72fe84dae02ed02825dccbef3acfb19e219f31d21bd9e2150f0dbf0e83d81006
+  bytes: 1743
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/measurements/train_shared_program.shared_program_objective.jsonl
+metric_verification_files:
+- sha256: fad6a4f83028ed5ffe3e4246bbd6817d62cb2a38379ab7ab0dbecf98a11b083e
+  bytes: 20315
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/metric_verification/evaluate_response.pearson_delta.yaml
+log_files:
+- sha256: 5137f0f4b2d3d245278b09e8d63aac1c2108a5914ac3af8325b61d8a0bf685db
+  bytes: 1135
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/logs/evaluate_response.stderr.log
+- sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  bytes: 0
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/logs/evaluate_response.stdout.log
+- sha256: 5137f0f4b2d3d245278b09e8d63aac1c2108a5914ac3af8325b61d8a0bf685db
+  bytes: 1135
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/logs/train_shared_program.stderr.log
+- sha256: 1db90ce6c5ade370ed14f8333004eb30bf3414aaca2cd06fc6791e58ac4a97f8
+  bytes: 3746
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 1cb4bee192665106e972e78a8436fb34e2504471eef31f222c3181a93c12f9da
+    path: experiments/rico_shared_program_external_v2/runs/response128_program32/01M3YNGPC35VEEQBCZ270PQKW5/attempts/1/logs/train_shared_program.stdout.log
+failure:
+  code: preempted
+  stage_id: null
+  message: stage process was preempted
+  occurred_at: '2026-10-02T16:08:18.240320Z'

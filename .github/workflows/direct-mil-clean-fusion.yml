@@ -26,15 +26,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Pin two unique-source fusion arms
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_clean_fusion prepare --out "$OUT"
       - name: Fit unique source fusion and matched MIL students
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion train --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_clean_fusion train --out "$OUT"
       - name: Report frozen HOLD predictions
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_clean_fusion evaluate --out "$OUT"
       - name: Replay fusion descriptor and student in a fresh process
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_clean_fusion verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_clean_fusion verify --out "$OUT"
       - name: Publish verified clean fusion experiment
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_clean_fusion.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_clean_fusion.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

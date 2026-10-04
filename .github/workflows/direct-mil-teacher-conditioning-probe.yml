@@ -26,17 +26,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
       - name: Construct FIT route, frozen-control and continuous-response conditioning
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe prepare --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe prepare --out "$OUT"
       - name: Fit predeclared conditioning arms with deterministic matched initial states
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe teachers --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe teachers --out "$OUT"
       - name: Train canonical students and freeze TUNE selection
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe students --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe students --out "$OUT"
       - name: Report HOLD for every frozen conditioning arm
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe evaluate --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe evaluate --out "$OUT"
       - name: Fresh-process teacher and student replay
-        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.direct_mil_teacher_conditioning_probe verify --out "$OUT"
+        run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_teacher_conditioning_probe verify --out "$OUT"
       - name: Pin verified conditioning probes
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/direct_mil_teacher_conditioning_probe.py src/rico/experiments/direct_mil_teacher_normalization_probe.py "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_conditioning_probe.py src/rico/experiments/archive/direct_mil_teacher_normalization_probe.py "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

@@ -1,0 +1,9 @@
+# Stronger ridge supervision: review and hypothesis
+
+Hypothesis: alpha=.01 allowed the supervised biological representation/readout to overfit; training with stronger ridge will emphasize transferable response directions. On saved states, alpha=1 raised direct-readout TUNE from .50786 to .56117; graph control peaked at .54986 and Family64 at .61059. That post-hoc TUNE diagnostic motivates this experiment, not a confirmed improvement in full student predictions.
+
+Two L4s run alpha=1 and alpha=.1, trainable annotations, fixed annotation proxies, identical seed123464 and initial models. Alpha=.1 brackets the change at an intermediate strength. Reference control and alpha=.01 results already exist; no redundant rerun. Each run retains the existing one-time gradient balancing, so the intervention changes ridge geometry while matching initial auxiliary gradient magnitude to the task gradient. The resulting multiplier is reported and frozen.
+
+Review scope: alpha is passed from CLI into TrainingRecipe and every training/probe solve; no loss or architecture code was rewritten. CUDA gate now checks envelope derivatives, finite differences, stationarity and real graph gradients using the requested alpha. Unique output paths prevent old result overwrites, and runner validates gate alpha/freeze/commit identity. Seed, teacher, query masks, stopping and student inference are unchanged. No residual, distillation or readout output enters the student.
+
+Interpretation: successful regularization should improve full student TUNE and held-out generalization, not just readout fit. Selection remains full student TUNE; HOLD is scored afterward. Existing HOLD results have informed sequential research; this is a development comparison, not independent confirmation. No Viper, cleanup or final snapshot upload.

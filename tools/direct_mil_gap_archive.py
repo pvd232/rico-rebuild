@@ -3,7 +3,7 @@ import io, json, hashlib, os, tarfile, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import zstandard
-from rico.experiments import direct_mil_gap as gap
+from rico.experiments.archive import direct_mil_gap as gap
 REV="a3c7405f375ba2f18f856fbfebe6480e98792df0"
 PREFIX="mantra_reinstantiation/mantra_reinstantiation_47928928e9de_20260728T164905Z"
 ARCHIVE="later_experiments"
