@@ -4,7 +4,8 @@ from rico.stages.shared_program.components import apply_components
 import numpy as np
 import torch
 from viper.stages import StageContext, train
-from viper.metrics import MetricContext, MetricConfig
+from viper.metrics import MetricContext
+from viper.config import MetricConfig
 from rico.metrics.pearson_delta import pearson_delta
 from viper.resume import (
     ResumeState,
