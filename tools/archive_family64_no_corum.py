@@ -17,7 +17,7 @@ def main():
                'reports/direct_mil_gap/regulatory_priors/architecture_cleanup/family64_no_corum_all_20261004_s123464',
                'reports/family64_no_corum_20261004')
     files = {str(p.relative_to(root)): p for folder in folders for p in (root / folder).iterdir()
-             if p.is_file() and p.suffix in ('.json', '.npz', '.pt', '.md', '.log')}
+             if p.is_file() and p.name != 'publication.log' and p.suffix in ('.json', '.npz', '.pt', '.md', '.log')}
     files[str(prior_path.relative_to(root))] = prior_path
     refs, uploads = {}, {}
     for name, path in files.items():
