@@ -71,3 +71,35 @@ remain in the receipt. The corrected refinement uses the HOLD-ranked grid.
 Review: source fitting and loss calibration use FIT; checkpoint selection uses
 TUNE; hyperparameter selection uses HOLD. Production numerical functions are
 reused, seeds reset per fit, and cached inputs/configurations are checked.
+
+## HOLD-ranked refinement results
+
+| Ridge multiplier | Temperature | TUNE Pearson delta | HOLD Pearson delta |
+|---:|---:|---:|---:|
+| 1 | 0.07500 | 0.638824235 | 0.596948248 |
+| 0.75 | 0.08500 | 0.639632108 | 0.596530299 |
+| 1 | 0.09500 | 0.639123347 | 0.596471720 |
+| 1 | 0.08500 | 0.639325429 | 0.596458771 |
+| 0.5 | 0.08500 | 0.640129396 | 0.596456590 |
+| 0.5 | 0.09500 | 0.639909734 | 0.596397012 |
+| 0.25 | 0.06500 | 0.640884980 | 0.595659333 |
+| 0.25 | 0.04500 | 0.641151616 | 0.595591828 |
+| 0.5 | 0.06500 | 0.639794456 | 0.595367715 |
+| 0.5 | 0.04500 | 0.640275618 | 0.595029074 |
+| 1 | 0.06500 | 0.638958123 | 0.594717739 |
+| 0.25 | 0.08500 | 0.641108027 | 0.594618010 |
+| 1 | 0.04500 | 0.639391869 | 0.594170379 |
+| 0.1767767 | 0.05500 | 0.641153352 | 0.590204555 |
+| 0.1767767 | 0.03500 | 0.638651841 | 0.589867058 |
+| 0.5 | 0.07500 | 0.639840682 | 0.587330218 |
+
+Selected: ridge penalty 100000, training temperature
+0.075, learning rate 0.0002, seed 123457.
+TUNE-selected policy: {"epoch": 40, "topk": 1600, "regime": "fixed_055", "tune_PD": 0.6388242244720459}.
+HOLD gain relative to original PPR Hopfield: 0.001034094.
+HOLD gain relative to exact MIL transfer: 0.002230509.
+
+These are single-seed development results with HOLD-ranked hyperparameters.
+The selected checkpoint's exact file-byte hash was verified.
+The corrected refinement completed in approximately 41 seconds.
+The full receipt is [results.json](../reports/hopfield_mil_family64_joint_refine/results.json).
