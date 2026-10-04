@@ -27,8 +27,8 @@ from rico.domain.control_state import (
 )
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutMetadata
 from rico.domain.gene_panels import ControlProgramPanel, ResponseProgramPanel
+from rico.domain.matched_control_residuals import MatchedControlResidualMetadata
 from rico.domain.response_programs import ResponseProgramBankMetadata
-from rico.domain.transport_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import (
     ordered_strings_sha256,

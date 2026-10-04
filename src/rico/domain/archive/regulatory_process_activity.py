@@ -5,13 +5,13 @@ not a claim that process-to-TF mechanistic bridges have been constructed.
 """
 import torch
 
-from rico.domain.resident_regulatory_graph import ResidentTypedRegulatoryCore
+from rico.domain.mil.graph_encoder import RegulatoryGraphEncoder
 
 
-class RegulatoryProcessCore(ResidentTypedRegulatoryCore):
+class RegulatoryProcessCore(RegulatoryGraphEncoder):
     @classmethod
     def attach(cls, core, activity, root_to_row):
-        if not isinstance(core, ResidentTypedRegulatoryCore):
+        if not isinstance(core, RegulatoryGraphEncoder):
             raise TypeError('AG/process integration requires the resident typed regulatory core')
         core.__class__ = cls
         core.process_activity = activity

@@ -7,27 +7,27 @@ from pathlib import Path
 
 import torch
 
-from rico.domain.shared_program.architecture import Architecture
-from rico.domain.shared_program.inputs import (
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.shared_program.model import (
+from rico.domain.mil.model import (
     constrain,
     construct_model,
     optimizers,
     predict_split,
     prepare,
 )
-from rico.domain.shared_program.objective import compute_objective
-from rico.domain.shared_program.serialization import seed_all, tensor_sha256
-from rico.domain.shared_program.teacher import (
+from rico.domain.mil.objective import compute_objective
+from rico.domain.mil.serialization import seed_all, tensor_sha256
+from rico.domain.mil.teacher import (
     CellResponseTeacher,
     ResidentCellPool,
     cell_bank,
 )
-from rico.domain.shared_program.training import objective_inputs
+from rico.domain.mil.training import objective_inputs
 
 
 def main():
@@ -83,7 +83,7 @@ def main():
     gc.collect()
     torch.cuda.empty_cache()
     model, _ = construct_model(
-        data, env, 123464, architecture=Architecture(ag_context="affine")
+        data, env, 123464, architecture=ModelConfig(ag_context="affine")
     )
     optimizer, gain = optimizers(model)
     origin = tensor_sha256(model.shared_decoder.basis)
@@ -113,7 +113,7 @@ def main():
     torch.cuda.empty_cache()
     prediction = predict_split(model, env, "tune")
     restored, _ = construct_model(
-        data, env, 123464, architecture=Architecture(ag_context="affine")
+        data, env, 123464, architecture=ModelConfig(ag_context="affine")
     )
     restored.load_state_dict(model.state_dict(), strict=True)
     assert torch.equal(

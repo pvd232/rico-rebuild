@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
-from rico.commands.publish_shared_program_benchmark import execute
+from rico.commands.publish_mil_benchmark import execute
 from rico.commands.run_architecture_suite import paired, pearson_rows
-from rico.domain.shared_program.architecture import Architecture
-from rico.domain.shared_program.serialization import file_sha256
-from rico.stages.shared_program import SharedProgramTrainConfig
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.serialization import file_sha256
+from rico.stages.mil import MILTrainConfig
 
 
 def main():
@@ -28,14 +28,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     reference = json.loads((a.reference / "result.json").read_text())
     recipe = reference["config"]
-    allowed = SharedProgramTrainConfig.model_fields
+    allowed = MILTrainConfig.model_fields
     config = {k: v for k, v in recipe.items() if k in allowed}
     config.update({k: v for k, v in recipe["architecture"].items() if k in allowed})
-    config = SharedProgramTrainConfig(**config)
-    arch = Architecture(
+    config = MILTrainConfig(**config)
+    arch = ModelConfig(
         **{k: getattr(config, k) for k in recipe["architecture"] if k in allowed}
     )
-    assert arch == Architecture(**recipe["architecture"]), (
+    assert arch == ModelConfig(**recipe["architecture"]), (
         "Native adapter changes the accepted architecture"
     )
     (out / "config.json").write_text(config.model_dump_json(indent=2) + "\n")

@@ -13,7 +13,7 @@ from viper._cloud import GcsRepository, ViperCloudDestination
 from viper.cloud import ViperCloud
 from viper.references import ResolvedFileRef
 
-from rico.domain.shared_program.serialization import file_sha256
+from rico.domain.mil.serialization import file_sha256
 
 SUFFIXES = {".pt", ".npz", ".json", ".md", ".yaml", ".yml", ".tsv", ".log"}
 

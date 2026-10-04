@@ -1,7 +1,7 @@
 """Consumer boundaries for frozen source removal."""
 from unittest.mock import patch
 import torch
-from rico.domain.shared_program.inputs import PreparedResponseData
+from rico.domain.mil.inputs import PreparedResponseData
 
 
 def test_student_removal_retains_teacher_graph_control_and_noise():

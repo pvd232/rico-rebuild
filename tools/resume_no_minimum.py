@@ -20,7 +20,7 @@ from viper.retention import evict_cloud_backed_run_files
 from viper.serialization import parse_yaml_bytes
 
 from rico.commands import run_architecture_suite as controller
-from rico.domain.shared_program.stopping import stop_reason
+from rico.domain.mil.stopping import stop_reason
 
 
 def audit(result):

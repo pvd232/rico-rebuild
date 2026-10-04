@@ -1,7 +1,7 @@
 # Model pipelines and Viper ownership
 
 The current recipes have explicit artifact graphs in
-[`rico.plans.shared_program`](../src/rico/plans/shared_program.py) and
+[`rico.plans.mil`](../src/rico/plans/mil.py) and
 [`rico.plans.asymmetric_hopfield`](../src/rico/plans/asymmetric_hopfield.py).
 Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
@@ -32,14 +32,14 @@ flowchart TD
 
 | Stage | Declared computation and output | Numerical owner |
 |---|---|---|
-| `response_coordinates` | Apply the frozen encoder and coordinate frames to FIT matched responses; emit donor coefficients, 64D annotation targets, response-graph observations, anchors, and normalization. Exact replay is required. | `stages/shared_program/response.py`; frozen tensor transforms |
+| `response_coordinates` | Apply the frozen encoder and coordinate frames to FIT matched responses; emit donor coefficients, 64D annotation targets, response-graph observations, anchors, and normalization. Exact replay is required. | `stages/mil/response.py`; frozen tensor transforms |
 | `predict_control_state` | Apply the retained control MLP, compute probabilities, and apply FIT probability moments. The existing gene shifts and predictor weights remain fixed. | `domain/ctrl19_holdout.py` |
-| `annotation_memberships` | Join complete binary HGNC/GO/keyword memberships to model rows through canonical HGNC IDs. Output: 2,057 × 6,757. | `identifiers.py`; `stages/shared_program/preparation.py` |
+| `annotation_memberships` | Join complete binary HGNC/GO/keyword memberships to model rows through canonical HGNC IDs. Output: 2,057 × 6,757. | `identifiers.py`; `stages/mil/preparation.py` |
 | `fit_family64` | FIT-centered/scaled float64 ridge against 1,703 × 64 response coordinates. Output: 2,057 × 64 shared by teacher, student, and canonical proxies. | `priors/supervised_family.py` |
-| `canonical_proxy_geometry` | FIT-standardize Family64, normalize rows, and compute gene-to-FIT cosine similarity for graph proxies. | `domain/shared_program/inputs.py` |
-| `initialize_cell_teacher` | Fit the initial teacher for 25 epochs. Preserve weights, AdamW state, donor keys, and cell visitation state. | `domain/shared_program/training.py`; `teacher.py` |
-| `train_shared_program` | Alternate predictor passes and teacher updates; select checkpoints by TUNE Pearson Δ. | `domain/shared_program/training.py` |
-| `evaluate_response` | Strictly reload the selected checkpoint, predict declared held-out rows, and persist predictions with aligned targets and axes. | `domain/shared_program/inference.py` |
+| `canonical_proxy_geometry` | FIT-standardize Family64, normalize rows, and compute gene-to-FIT cosine similarity for graph proxies. | `domain/mil/inputs.py` |
+| `initialize_cell_teacher` | Fit the initial teacher for 25 epochs. Preserve weights, AdamW state, donor keys, and cell visitation state. | `domain/mil/training.py`; `teacher.py` |
+| `train_shared_program` | Alternate predictor passes and teacher updates; select checkpoints by TUNE Pearson Δ. | `domain/mil/training.py` |
+| `evaluate_response` | Strictly reload the selected checkpoint, predict declared held-out rows, and persist predictions with aligned targets and axes. | `domain/mil/inference.py` |
 
 The optional annotation subgraph accepts `catalog` and `memberships` artifacts.
 Supplying an already fitted Family64 dependency makes reuse explicit at that
@@ -56,13 +56,13 @@ it does not claim to retrain their historical producers.
 
 | Component | Tensor/function owner | Fitting boundary |
 |---|---|---|
-| 176D student identity and query projection | `shared_program/query.py` | Coupled predictor training |
-| Heterogeneous graph encoder and cis evidence maps | `shared_program/graph.py`, `resident_regulatory_graph.py`, `typed_regulatory_response_graph.py` | Coupled predictor training |
+| 176D student identity and query projection | `mil/query.py` | Coupled predictor training |
+| Heterogeneous graph encoder and cis evidence maps | `mil/graph.py`, `resident_regulatory_graph.py`, `typed_regulatory_response_graph.py` | Coupled predictor training |
 | Learned identity metric | `balanced_identity_metric.py`, `direct_identity_metric.py` | Coupled predictor training |
-| Mechanistic program activity and rank-32 decoder | `shared_program/programs.py`, `decoder.py` | Coupled predictor training |
-| Canonical donor proxy refresh and withholding | `shared_program/proxies.py`, `inputs.py` | Within each training pass, with immutable proxy geometry |
-| Teacher attention and response heads | `shared_program/teacher.py` | Initial teacher stage, then alternating training |
-| Loss terms and optimizer groups | `shared_program/objective.py`, `optimization.py` | Coupled predictor training |
+| Mechanistic program activity and rank-32 decoder | `mil/programs.py`, `decoder.py` | Coupled predictor training |
+| Canonical donor proxy refresh and withholding | `mil/proxies.py`, `inputs.py` | Within each training pass, with immutable proxy geometry |
+| Teacher attention and response heads | `mil/teacher.py` | Initial teacher stage, then alternating training |
+| Loss terms and optimizer groups | `mil/objective.py`, `optimization.py` | Coupled predictor training |
 
 These layers share forward graphs, gradients, and optimizer updates. Their
 parameters are saved together in the model checkpoint. Teacher updates continue
@@ -110,7 +110,7 @@ Queries use [zero64, zero64, Family64]; donors use [zero64, response-key64,
 zero64]. The shared encoder is trained jointly through both views.
 The adopted benchmark training temperature is 0.075. The 180-update schedule and TUNE policy search
 match the selected September 27 implementation. Numerical components are under
-`domain/hopfield/selected/`; they have no experiment-runner or Viper dependency.
+`domain/hopfield/asymmetric/`; they have no experiment-runner or Viper dependency.
 
 The canonical input directory contains separate response-bank, query, validation,
 Family64, catalog and split files. Split membership is a declared input to
@@ -150,7 +150,7 @@ epoch information; automatic mid-run resumption is outside these entry points.
 Current MIL, including native main Family64 fitting:
 
 ```bash
-python -m rico.commands.publish_shared_program_benchmark \
+python -m rico.commands.publish_mil_benchmark \
   --input-dir inputs/family64_no_corum_all \
   --annotation-input-dir inputs/modern_annotation_sources \
   --config configs/shared_program_modern_baseline.json \

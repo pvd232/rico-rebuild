@@ -24,7 +24,7 @@ from rico.metrics.hopfield_objective import (
     hopfield_selection_pearson,
 )
 from rico.metrics.pearson_delta import pearson_delta
-from rico.plans.shared_program import artifact as shared_artifact
+from rico.plans.mil import artifact as shared_artifact
 from rico.stages.hopfield.config import (
     HopfieldCalibrationConfig,
     HopfieldEvalConfig,

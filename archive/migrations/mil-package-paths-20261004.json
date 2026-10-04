@@ -1,0 +1,51 @@
+{
+  "source_commit": "dd2b876394763c363465b42d46487a588222dce9",
+  "moves": {
+    "src/rico/domain/shared_program": "src/rico/domain/mil",
+    "src/rico/stages/shared_program": "src/rico/stages/mil",
+    "src/rico/plans/shared_program.py": "src/rico/plans/mil.py",
+    "src/rico/commands/publish_shared_program_benchmark.py": "src/rico/commands/publish_mil_benchmark.py",
+    "src/rico/metrics/shared_program_objective.py": "src/rico/metrics/mil_objective.py",
+    "tests/test_shared_program_cleanup.py": "tests/test_mil_cleanup.py",
+    "tests/test_shared_program_contract.py": "tests/test_mil_contract.py",
+    "tests/test_shared_program_objective.py": "tests/test_mil_objective.py",
+    "tests/test_shared_program_stopping_policy.py": "tests/test_mil_stopping_policy.py"
+  },
+  "scope": "Python package and entry-point naming; stored model tensors and Viper identities unchanged",
+  "component_moves": {
+    "src/rico/domain/direct_identity_metric.py": [
+      "src/rico/domain/mil/retrieval.py"
+    ],
+    "src/rico/domain/balanced_identity_metric.py": [
+      "src/rico/domain/mil/retrieval.py"
+    ],
+    "src/rico/domain/regulatory_gain_control.py": [
+      "src/rico/domain/mil/spectral_constraints.py"
+    ],
+    "src/rico/domain/resident_regulatory_graph.py": [
+      "src/rico/domain/mil/graph_neighborhoods.py",
+      "src/rico/domain/mil/graph_encoder.py"
+    ],
+    "src/rico/domain/transport_residuals.py": [
+      "src/rico/domain/matched_control_residuals.py"
+    ],
+    "src/rico/domain/shared_program/architecture.py": [
+      "src/rico/domain/mil/config.py"
+    ],
+    "src/rico/domain/hopfield/selected/": [
+      "src/rico/domain/hopfield/asymmetric/"
+    ]
+  },
+  "symbols": {
+    "BalancedIdentityMetricStudent": "PriorWeightedDonorRetrieval",
+    "DirectIdentityMetricStudent": "DonorRetrieval",
+    "ResidentRegulatoryEpisodes": "RegulatoryNeighborhoods",
+    "ResidentTypedRegulatoryCore": "RegulatoryGraphEncoder",
+    "one_resident": "encode_neighborhood",
+    "vectorized_layer": "apply_relation_attention",
+    "packed_edges": "pack_relation_edges",
+    "Architecture": "ModelConfig",
+    "RegulatoryNeighborhoods.from_episode": "RegulatoryNeighborhoods"
+  },
+  "construction_change": "RegulatoryNeighborhoods explicitly initializes the 15 fields of RegulatoryEpisodes before building tensor lookup tables."
+}

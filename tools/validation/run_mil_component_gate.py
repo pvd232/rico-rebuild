@@ -11,24 +11,24 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.shared_program.serialization import file_sha256, seed_all
+from rico.domain.mil.serialization import file_sha256, seed_all
+from rico.metrics.mil_objective import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
-from rico.metrics.shared_program_objective import shared_program_objective
-from rico.stages.shared_program import SharedProgramTrainConfig
-from rico.stages.shared_program.control import predict_control_state
-from rico.stages.shared_program.preparation import (
+from rico.stages.mil import MILTrainConfig
+from rico.stages.mil.control import predict_control_state
+from rico.stages.mil.preparation import (
     annotation_memberships,
     canonical_proxy_geometry,
     fit_annotation_family,
 )
-from rico.stages.shared_program.response import response_coordinates
-from rico.stages.shared_program.teacher import initialize_cell_teacher
-from rico.stages.shared_program.training import train_shared_program
+from rico.stages.mil.response import response_coordinates
+from rico.stages.mil.teacher import initialize_cell_teacher
+from rico.stages.mil.training import train_mil
 
 base = Path("/home/machina/rico-gene-supervision/inputs/family64_no_corum_all")
 out = Path("archive/reports/viper_components/mil_gate")
 out.mkdir(parents=True, exist_ok=True)
-config = SharedProgramTrainConfig(
+config = MILTrainConfig(
     **json.loads(Path("configs/shared_program_modern_baseline.json").read_text())
 )
 paths = {
@@ -115,7 +115,7 @@ ctx = context(
         "predictions": "teacher_predictions.npz",
     },
 )
-from rico.stages.shared_program.config import CellTeacherConfig
+from rico.stages.mil.config import CellTeacherConfig
 
 ctx.config = CellTeacherConfig(seed=config.seed)
 initialize_cell_teacher(ctx)
@@ -143,9 +143,9 @@ ctx = context(
 )
 ctx.metrics = {
     "pearson_delta": Metric(pearson_delta),
-    "shared_program_objective": Metric(shared_program_objective),
+    "shared_program_objective": Metric(mil_objective),
 }
-train_shared_program(ctx)
+train_mil(ctx)
 reference = Path(
     "/home/machina/rico-gene-supervision/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/family64_no_corum_all_20261004_s123464"
 )

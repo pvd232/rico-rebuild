@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rico.config import ResponseProgramBankConfig
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.gene_panels import ResponseProgramPanel
-from rico.domain.transport_residuals import MatchedControlResidualMetadata
+from rico.domain.matched_control_residuals import MatchedControlResidualMetadata
 from rico.files import write_bytes_atomic
 from rico.hashing import ordered_strings_sha256, typed_array_sha256
 from rico.serialization import model_json_bytes

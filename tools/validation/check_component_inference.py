@@ -9,12 +9,12 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.shared_program.serialization import seed_all
+from rico.domain.mil.serialization import seed_all
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.hopfield.config import HopfieldEvalConfig
 from rico.stages.hopfield.inference import evaluate_hopfield
-from rico.stages.shared_program import ResponseEvalConfig
-from rico.stages.shared_program.evaluation import evaluate_response
+from rico.stages.mil import ResponseEvalConfig
+from rico.stages.mil.evaluation import evaluate_response
 
 seed_all(123464)
 out = Path("archive/reports/viper_components")

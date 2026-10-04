@@ -98,7 +98,7 @@ def main():
         command = [
             sys.executable,
             "-m",
-            "rico.commands.publish_shared_program_benchmark",
+            "rico.commands.publish_mil_benchmark",
             "--root",
             str(root),
             "--input-dir",

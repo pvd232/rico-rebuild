@@ -8,28 +8,28 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.shared_program.architecture import Architecture
-from rico.domain.shared_program.inputs import (
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.shared_program.model import (
+from rico.domain.mil.model import (
     construct_model,
     optimizers,
     predict_split,
     prepare,
 )
-from rico.domain.shared_program.objective import compute_objective
-from rico.domain.shared_program.serialization import seed_all, tensor_sha256
-from rico.domain.shared_program.teacher import (
+from rico.domain.mil.objective import compute_objective
+from rico.domain.mil.serialization import seed_all, tensor_sha256
+from rico.domain.mil.teacher import (
     CellResponseTeacher,
     ResidentCellPool,
     cell_bank,
 )
-from rico.domain.shared_program.training import objective_inputs
+from rico.domain.mil.training import objective_inputs
+from rico.metrics.mil_objective import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
-from rico.metrics.shared_program_objective import shared_program_objective
 
 tick = time.monotonic()
 torch.set_num_threads(1)
@@ -52,16 +52,16 @@ env = data.environment(state)
 basis_hash = tensor_sha256(state["basis"])
 results = []
 arms = [
-    ("scalar", Architecture(), 0),
-    ("eight", Architecture(program_fields=8), 0),
-    ("full32", Architecture(program_fields=33), 0),
-    ("affine", Architecture(ag_context="affine"), 0),
-    ("off", Architecture(ag_context="off"), 0),
-    ("load_zero", Architecture(loading_conditioner="zero"), 0),
-    ("load_real", Architecture(loading_conditioner="real"), 0),
-    ("load_shuffle", Architecture(loading_conditioner="shuffled"), 0),
-    ("fallback", Architecture(process_fallback="evidence_shared"), 0),
-    ("propagation", Architecture(), 12),
+    ("scalar", ModelConfig(), 0),
+    ("eight", ModelConfig(program_fields=8), 0),
+    ("full32", ModelConfig(program_fields=33), 0),
+    ("affine", ModelConfig(ag_context="affine"), 0),
+    ("off", ModelConfig(ag_context="off"), 0),
+    ("load_zero", ModelConfig(loading_conditioner="zero"), 0),
+    ("load_real", ModelConfig(loading_conditioner="real"), 0),
+    ("load_shuffle", ModelConfig(loading_conditioner="shuffled"), 0),
+    ("fallback", ModelConfig(process_fallback="evidence_shared"), 0),
+    ("propagation", ModelConfig(), 12),
 ]
 for label, architecture, depth in arms:
     model, meta = construct_model(data, env, 123460, 32, depth, architecture)
@@ -106,7 +106,7 @@ for label, architecture, depth in arms:
             hidden,
         )
         result = compute_objective(batch)
-    reported = shared_program_objective(
+    reported = mil_objective(
         MetricContext(config=MetricConfig()), batch=batch.detached()
     )
     assert abs(float(result.total.detach()) - reported) < 1e-6

@@ -13,10 +13,10 @@ from viper._cloud import GcsRepository, ViperCloudDestination
 from viper.cloud import ViperCloud
 from viper.references import ResolvedFileRef
 
-from rico.commands.publish_shared_program_benchmark import execute
-from rico.domain.shared_program.serialization import file_sha256
+from rico.commands.publish_mil_benchmark import execute
+from rico.domain.mil.serialization import file_sha256
 from rico.eval.metrics import pearson_delta_torch
-from rico.stages.shared_program import SharedProgramTrainConfig
+from rico.stages.mil import MILTrainConfig
 
 
 def write(path, value):
@@ -87,7 +87,7 @@ def main():
     out = root / a.output_dir
     out.mkdir(parents=True, exist_ok=True)
     name = a.experiment_id
-    config = SharedProgramTrainConfig(
+    config = MILTrainConfig(
         **json.loads((root / "configs/shared_program_modern_baseline.json").read_text())
     )
     if a.candidate:

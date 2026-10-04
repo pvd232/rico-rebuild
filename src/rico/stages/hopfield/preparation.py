@@ -7,15 +7,15 @@ from torch.nn import functional as F
 from viper.config import EmbedConfig
 from viper.stages import StageContext, build, embed
 
-from rico.domain.hopfield.selected.key_geometry import build_key_geometry
-from rico.domain.hopfield.selected.objectives import donor_reference
-from rico.domain.hopfield.selected.teacher import (
+from rico.domain.hopfield.asymmetric.key_geometry import build_key_geometry
+from rico.domain.hopfield.asymmetric.objectives import donor_reference
+from rico.domain.hopfield.asymmetric.teacher import (
     entropy,
     matching_temperature,
     probabilities,
 )
-from rico.domain.hopfield.selected.training import calibrate_loss
-from rico.domain.shared_program.serialization import save_tensor_file
+from rico.domain.hopfield.asymmetric.training import calibrate_loss
+from rico.domain.mil.serialization import save_tensor_file
 from rico.stages.hopfield.config import HopfieldCalibrationConfig
 
 

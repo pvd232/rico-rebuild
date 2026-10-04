@@ -22,7 +22,7 @@ for proc in Path("/proc").glob("[0-9]*/cmdline"):
         cmd = proc.read_bytes()
     except (FileNotFoundError, PermissionError):
         continue
-    if b"publish_shared_program_benchmark" in cmd and b"python" in cmd:
+    if b"publish_mil_benchmark" in cmd and b"python" in cmd:
         raise RuntimeError("Training publisher is active")
 cloud = ViperCloud(
     root, GcsRepository(bucket="mantra-mlfg-prod-uscentral1-8e7a", prefix="viper")

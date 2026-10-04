@@ -7,7 +7,7 @@ from rico.identifiers import load_gene_catalog
 from rico.priors.modern_annotations import ModernGeneAnnotations
 from rico.priors.family64 import load_prior_build
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig,_fit_distribution_mlp
-from rico.domain.shared_program.serialization import file_sha256,save_tensor_file,tensor_sha256
+from rico.domain.mil.serialization import file_sha256,save_tensor_file,tensor_sha256
 from rico.priors.supervised_family import fit_grouped
 
 
