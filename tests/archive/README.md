@@ -1,1 +1,1 @@
-Historical experiments and their checks are retained here. Reproduction uses the original pinned Git revision. Current test discovery and GitHub Actions exclude this archive directory. See ARCHIVE_MAP.json for exact path mappings.
+Historical experiments and their checks are retained here. Reproduction uses the original pinned Git revision. Current test discovery and GitHub Actions exclude this archive directory. See [ARCHIVE_MAP.json](../../archive/migrations/ARCHIVE_MAP.json) for exact path mappings.

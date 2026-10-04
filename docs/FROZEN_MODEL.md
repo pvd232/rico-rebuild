@@ -18,10 +18,10 @@ Independent Viper benchmark confirmation passed. The complete candidate run
 artifact graph is published to Viper Cloud; the independent comparison receipt
 is retained in this repository.
 
-[Active pointer](models/asymmetric_hopfield.json) ·
-[Frozen configuration](configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
-[Publication receipt](archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
-[Benchmark verification](experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
+[Active pointer](../models/asymmetric_hopfield.json) ·
+[Frozen configuration](../configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
+[Publication receipt](../archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
+[Benchmark verification](../experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
 
 Prepare historical inputs once, then reproduce and publish:
 
@@ -33,5 +33,5 @@ The default command consumes canonical MIL Family64 and temperature 0.075. Local
 Viper storage retains intermediate execution artifacts; cloud publication occurs
 after independent verification and exact adopted-score/checkpoint checks.
 
-The [September 27 release](archive/FROZEN_MODEL_20260927.md) preserves the
+The [September 27 release](../archive/FROZEN_MODEL_20260927.md) preserves the
 historical expanded and original presets. The current release covers expanded.

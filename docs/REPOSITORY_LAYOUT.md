@@ -59,6 +59,12 @@ The retired root directories have no redirects or compatibility aliases.
 
 ## Documentation
 
+[MIL methods](FAMILY64_NO_CORUM_METHODS.md), [MIL code map](MIL_CODE_MAP.md), and
+[Hopfield release](FROZEN_MODEL.md) describe the current models.
+[Source archive map](../archive/migrations/ARCHIVE_MAP.json) and
+[prior and domain layout](../archive/migrations/PRIORS_DOMAIN_LAYOUT.json)
+retain the source cleanup records.
+
 [Research reports](results/) contain explanatory Markdown.
 [Presentation files](presentations/) contain the methods notes and PDF exports.
 Authored prior-source definitions live in [configs/priors/](../configs/priors/).

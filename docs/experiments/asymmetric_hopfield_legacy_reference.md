@@ -1,4 +1,4 @@
-> Historical reference only. The previous promotion was withdrawn because it retained defective GRN priors. See the root FROZEN_MODEL.md for the approved clean freeze. Original immutable tag preserves this historical card.
+> Historical reference only. The previous promotion was withdrawn because it retained defective GRN priors. See [the current model](../FROZEN_MODEL.md) for the approved clean freeze. Original immutable tag preserves this historical card.
 
 # Frozen asymmetric Hopfield: start here
 

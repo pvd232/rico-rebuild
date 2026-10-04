@@ -3,11 +3,11 @@
 MIL model source: [src/rico/domain/shared_program/](src/rico/domain/shared_program/README.md).
 [Viper stages](src/rico/stages/shared_program) and [plan](src/rico/plans/shared_program.py).
 
-Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
+Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](docs/MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
 The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
 (seed 123464; development HOLD). See [the experiment decision](archive/FAMILY_EXPERIMENT_DECISION.md)
-and [methods](FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local
-`archive/` directories; [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records the moves.
+and [methods](docs/FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local
+`archive/` directories; [ARCHIVE_MAP.json](archive/migrations/ARCHIVE_MAP.json) records the moves.
 
 Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
 [Verification receipt](archive/reports/family64_no_corum_publication/verification.json).
@@ -23,7 +23,7 @@ TUNE selects the checkpoint; HOLD ranked hyperparameters during development.
 Native Viper benchmark: **verified**, with exact checkpoint and prediction
 artifact parity. The candidate artifact graph is published to Viper Cloud.
 
-[Release and reproduction details](FROZEN_MODEL.md) ·
+[Release and reproduction details](docs/FROZEN_MODEL.md) ·
 [Active model pointer](models/asymmetric_hopfield.json) ·
 [Publication receipt](archive/reports/hopfield_mil_family64_benchmark/publication.json).
 
@@ -78,12 +78,12 @@ Production H5AD reads use the shared `rico.data.fast_h5ad.FastH5ADLoader`. It
 preserves requested row and gene order, reports missing genes explicitly, and
 uses the retained MANTRA column-first path for dense cell selections.
 
-Current prior preparation is described in [MIL_CODE_MAP.md](MIL_CODE_MAP.md)
-and [Family64 methods](FAMILY64_NO_CORUM_METHODS.md). Historical experiment
+Current prior preparation is described in [MIL_CODE_MAP.md](docs/MIL_CODE_MAP.md)
+and [Family64 methods](docs/FAMILY64_NO_CORUM_METHODS.md). Historical experiment
 methods, reviews, and release notes are preserved under [archive/](archive).
-[ARCHIVE_MAP.json](ARCHIVE_MAP.json) records their original and current paths.
+[ARCHIVE_MAP.json](archive/migrations/ARCHIVE_MAP.json) records their original and current paths.
 [STAGE_LAYOUT.json](STAGE_LAYOUT.json) and
-[PRIORS_DOMAIN_LAYOUT.json](PRIORS_DOMAIN_LAYOUT.json) record active code ownership.
+[PRIORS_DOMAIN_LAYOUT.json](archive/migrations/PRIORS_DOMAIN_LAYOUT.json) record active code ownership.
 
 Run the focused workspace tests:
 

@@ -110,4 +110,4 @@ The temperature-0.075, ridge-100000 winner was adopted and reproduced through
 native Viper stages. Independent benchmark confirmation verified checkpoint
 and prediction artifact parity. The candidate graph was promoted to Viper Cloud.
 See [publication.json](../archive/reports/hopfield_mil_family64_benchmark/publication.json)
-and [FROZEN_MODEL.md](../FROZEN_MODEL.md).
+and [FROZEN_MODEL.md](FROZEN_MODEL.md).

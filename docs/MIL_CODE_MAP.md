@@ -1,13 +1,13 @@
 # Current MIL model
 
-The selected recipe is [`configs/shared_program_modern_baseline.json`](configs/shared_program_modern_baseline.json).
+The selected recipe is [`configs/shared_program_modern_baseline.json`](../configs/shared_program_modern_baseline.json).
 Its selected result is HOLD Pearson Δ **0.6230215662**, seed 123464, with
 TUNE **0.6643030115**. Main Family64 is a FIT-only ridge representation of
 6,757 HGNC/GO/UniProt annotation columns. Teacher, student, and canonical
 proxies share its 64-dimensional output. The complete control-state branch
 retains its previous Family64, predictor weights, probabilities, and shifts.
-See [methods](FAMILY64_NO_CORUM_METHODS.md), [model pointer](models/direct_mil.json),
-and [publication evidence](archive/reports/family64_no_corum_publication/verification.json).
+See [methods](FAMILY64_NO_CORUM_METHODS.md), [model pointer](../models/direct_mil.json),
+and [publication evidence](../archive/reports/family64_no_corum_publication/verification.json).
 
 ## Read the model in this order
 
@@ -70,7 +70,7 @@ source, inputs, and checkpoints.
 
 ## Archives and compatibility
 
-[`ARCHIVE_MAP.json`](ARCHIVE_MAP.json) lists each old file and its new location.
+[`ARCHIVE_MAP.json`](../archive/migrations/ARCHIVE_MAP.json) lists each old file and its new location.
 Superseded MIL source lives in `archive/` next to its former directory. Imports
 and executable workflow references follow the moves. Hopfield and shared input
 infrastructure keep their existing public paths.
@@ -86,11 +86,11 @@ Legacy unrotated/cluster64 and graph-experiment source, tools, tests, and workfl
 are retained in adjacent `archive/` directories. Current test discovery excludes
 archived tests; GitHub Actions reads active workflows from its top-level directory.
 
-Top-level stage ownership is recorded in `STAGE_LAYOUT.json`: atlas, response-panel,
+Top-level stage ownership is recorded in [STAGE_LAYOUT.json](../STAGE_LAYOUT.json): atlas, response-panel,
 identifier, and current MIL stages remain active. Historical control/response
 reconstruction and Core83/Response40 Hopfield stages are in `stages/archive/`.
 
-Prior and domain ownership is recorded in `PRIORS_DOMAIN_LAYOUT.json`, including
+Prior and domain ownership is recorded in [PRIORS_DOMAIN_LAYOUT.json](../archive/migrations/PRIORS_DOMAIN_LAYOUT.json), including
 the retained modules' direct callers. The unused Family64 MLP, graph-diffusion
 and curated-GRN builders, cluster64 descriptor, and response-coordinate fitter
 live in adjacent archives with their historical execution chains. Modern
@@ -98,4 +98,4 @@ annotation fitting, the control predictor, shared source readers, and the
 Hopfield target-loading dependencies retain their existing paths.
 
 The complete MIL and selected Hopfield artifact graphs, stage ownership, data roles,
-and execution commands are documented in [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md).
+and execution commands are documented in [Viper model pipelines](VIPER_MODEL_PIPELINES.md).
