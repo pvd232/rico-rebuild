@@ -9,7 +9,7 @@ from rico.priors.family64 import build_gene_family,GeneFamilyConfig
 from rico.priors.uniprot import read_uniprot_feature_rows
 from rico.priors.modern_annotations import ModernGeneAnnotations
 from rico.domain.shared_program.serialization import file_sha256,save_tensor_file
-from prepare_modern_family import fit_grouped
+from rico.priors.supervised_family import fit_grouped
 
 ROOT=Path('/home/machina/rico-corum-isolation')
 RAW=Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw')
@@ -19,7 +19,10 @@ def source_blocks(root):
  assert file_sha256(base/'dependency.pt')==m['files']['dependency']['sha256']
  state=torch.load(base/'dependency.pt',map_location='cpu',weights_only=True)
  data=torch.load(base/'response_data.pt',map_location='cpu',weights_only=True)['data']
- unified=torch.load(root/'inputs/unified/dependency.pt',map_location='cpu',weights_only=True)['unified_inputs']
+ unified_path=root/'inputs/unified/dependency.pt'
+ unified_manifest=json.loads((unified_path.parent/'manifest.json').read_text())
+ assert file_sha256(unified_path)==unified_manifest['files']['dependency']['sha256']
+ unified=torch.load(unified_path,map_location='cpu',weights_only=True)['unified_inputs']
  catalog=load_gene_catalog(Path('/home/machina/rico/inputs/regenerated/gene_catalog.json'))
  ids=np.empty(len(catalog.genes),object);perts=np.empty(len(ids),object)
  for s,rows in data['split_rows'].items():

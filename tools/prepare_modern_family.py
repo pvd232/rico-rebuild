@@ -8,26 +8,7 @@ from rico.priors.modern_annotations import ModernGeneAnnotations
 from rico.priors.family64 import load_prior_build
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig,_fit_distribution_mlp
 from rico.domain.shared_program.serialization import file_sha256,save_tensor_file,tensor_sha256
-
-
-def fit_grouped(blocks,rows,target,penalties):
-    tensors=[];widths={}
-    for name,raw in blocks.items():
-        v=torch.as_tensor(raw,device='cuda',dtype=torch.float64);std=v[rows].std(0,unbiased=False)
-        floor=max(1e-6,.01*float(std.square().mean().sqrt())) if std.max()>0 else 1.
-        v=(v-v[rows].mean(0))/std.clamp_min(floor);tensors.append(v);widths[name]=v.shape[1]
-    x=torch.cat(tensors,1);mu=x[rows].mean(0);x=x-mu;support=x[rows]
-    penalty=torch.cat([torch.full((widths[n],),100000.*penalties[n],device='cuda',dtype=torch.float64) for n in blocks])
-    k=(support/penalty)@support.T;k=(k+k.T)*.5;k.diagonal().add_(1.)
-    y=target.double();ym=y.mean(0);dual=torch.cholesky_solve(y-ym,torch.linalg.cholesky(k))
-    beta=(support.T@dual)/penalty[:,None];pred=x@beta+ym
-    pm=pred[rows].mean(0);sd=pred[rows].std(0,unbiased=False).clamp_min(1e-6)
-    full=((pred-pm)/sd).float();parts={};at=0
-    for name,width in widths.items():
-        val=x[:,at:at+width]@beta[at:at+width];at+=width
-        parts[name]=((val-val[rows].mean(0))/sd).float()
-    torch.testing.assert_close(sum(parts.values()),full,rtol=1e-4,atol=5e-5)
-    return full,parts,dict(widths=widths,penalties=penalties,fit_only=True,standardization='FIT columns; 1% block RMS floor',precision='float64',operator_sha256=tensor_sha256(beta))
+from rico.priors.supervised_family import fit_grouped
 
 
 def main():
@@ -36,7 +17,10 @@ def main():
  assert file_sha256(base/'dependency.pt')==manifest['files']['dependency']['sha256']
  state=torch.load(base/'dependency.pt',map_location='cuda',weights_only=True)
  payload=torch.load(base/'response_data.pt',map_location='cpu',weights_only=True);data=payload['data'];ep=data['episodes']
- unified=torch.load(root/'inputs/unified/dependency.pt',map_location='cpu',weights_only=True)['unified_inputs']
+ unified_path=root/'inputs/unified/dependency.pt'
+ unified_manifest=json.loads((unified_path.parent/'manifest.json').read_text())
+ assert file_sha256(unified_path)==unified_manifest['files']['dependency']['sha256']
+ unified=torch.load(unified_path,map_location='cpu',weights_only=True)['unified_inputs']
  catalog_path=Path('/home/machina/rico/inputs/regenerated/gene_catalog.json');catalog=load_gene_catalog(catalog_path)
  annotations=ModernGeneAnnotations.from_unified(catalog,unified);n=len(annotations.catalog.genes)
  perts=np.empty(n,object);hgnc=np.empty(n,object)
