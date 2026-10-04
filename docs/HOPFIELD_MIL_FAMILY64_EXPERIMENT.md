@@ -69,10 +69,11 @@ Artifact SHA-256 fields identify the exact stored file bytes. Canonical JSON
 formatting, when used for a new artifact, precedes the write and file hash.
 The final portable representation names these fields catalog_file_sha256,
 dependency_file_sha256, and annotations_file_sha256. Tensor-content hashes are
-separately labeled. The old catalog semantic hash is explicitly named
-legacy_catalog_canonical_sha256; its original receipt remains legacy metadata.
+separately labeled. New artifacts carry no legacy fields or embedded historical
+receipts. The original receipt remains in its source artifact, authenticated by
+dependency_file_sha256. Historical hash validation is confined to the input adapter.
 
-This naming cleanup followed the frozen runs. The export and transfer adapters
+This schema cleanup followed the frozen runs. The export and transfer adapters
 were replayed against the actual input artifacts: all file hashes matched exact
 bytes, and all transferred family tensors remained exactly equal to those used
 in the experiment (hash_review.json).

@@ -41,6 +41,7 @@ def export_mil_family64(context: StageContext[BuildConfig]) -> None:
     ):
         raise ValueError("Expected the current FIT-only modern MIL Family64")
     catalog = load_gene_catalog(context.inputs["catalog"])
+    # Historical receipt compatibility is confined to this import boundary.
     legacy_canonical_digest = sha256_bytes(canonical_model_json_bytes(catalog))
     if receipt["catalog_sha256"] != legacy_canonical_digest:
         raise ValueError("MIL canonical catalog differs")
@@ -64,9 +65,7 @@ def export_mil_family64(context: StageContext[BuildConfig]) -> None:
             hgnc_ids=ids,
             fit_hgnc_ids=[ids[i] for i in rows],
             catalog_file_sha256=annotation["catalog_sha256"],
-            legacy_catalog_canonical_sha256=legacy_canonical_digest,
             family_tensor_sha256=tensor_sha256(family),
-            legacy_source_receipt=receipt,
             dependency_file_sha256=file_sha256(context.inputs["dependency"]),
             annotations_file_sha256=file_sha256(context.inputs["annotations"]),
         ),
