@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rico.domain.shared_program.serialization import file_sha256, state_sha256
+from rico.domain.mil.serialization import file_sha256, state_sha256
 from rico.eval.metrics import pearson_delta_torch
 
 

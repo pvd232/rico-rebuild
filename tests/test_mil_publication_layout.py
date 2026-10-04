@@ -14,8 +14,8 @@ def test_current_mil_import_does_not_load_archived_implementations():
             "-c",
             """
 import sys
-from rico.domain.shared_program import model, training, inference, optimization, inputs
-from rico.stages import shared_program
+from rico.domain.mil import model, training, inference, optimization, inputs
+from rico.stages import mil
 assert model.predict_split is inference.predict_split
 assert model.optimizers is optimization.optimizers
 assert not [n for n in sys.modules if n.startswith('rico.') and '.archive.' in n]

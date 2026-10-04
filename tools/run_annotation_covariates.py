@@ -2,11 +2,11 @@
 from pathlib import Path
 import argparse,gc,json,subprocess
 import torch
-from rico.domain.shared_program.serialization import file_sha256,tensor_sha256,seed_all
-from rico.domain.shared_program.inputs import read_manifest,load_response_data,load_tensor_input
-from rico.domain.shared_program.teacher import CellResponseTeacher,ResidentCellPool,cell_bank
-from rico.domain.shared_program.model import construct_model,predict_split
-from rico.domain.shared_program.architecture import Architecture
+from rico.domain.mil.serialization import file_sha256,tensor_sha256,seed_all
+from rico.domain.mil.inputs import read_manifest,load_response_data,load_tensor_input
+from rico.domain.mil.teacher import CellResponseTeacher,ResidentCellPool,cell_bank
+from rico.domain.mil.model import construct_model,predict_split
+from rico.domain.mil.config import ModelConfig
 from run_modern_family import run,paths
 
 def equal(a,b):
@@ -33,9 +33,9 @@ def gate(mode):
  torch.testing.assert_close(data.fit_view(state)['identity'],data.fit_view(original)['identity'],rtol=0,atol=0)
  e0=data.environment(original);hashes=[tensor_sha256(p['seed']) for s in e0.context['graph'].values() for p in s['packs']]
  e=data.environment(state);assert hashes==[tensor_sha256(p['seed']) for s in e.context['graph'].values() for p in s['packs']]
- model,_=construct_model(data,e,123464,architecture=Architecture(ag_context='affine'))
+ model,_=construct_model(data,e,123464,architecture=ModelConfig(ag_context='affine'))
  pred=predict_split(model,e,'tune');assert torch.isfinite(pred).all()
- restored,_=construct_model(data,e,123464,architecture=Architecture(ag_context='affine'));restored.load_state_dict(model.state_dict(),strict=True)
+ restored,_=construct_model(data,e,123464,architecture=ModelConfig(ag_context='affine'));restored.load_state_dict(model.state_dict(),strict=True)
  assert torch.equal(pred,predict_split(restored,e,'tune'))
  receipt=dict(passed=True,commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
   intervention='student_family only',unchanged_dependency_keys=sorted(set(state)-ignored-{'keys'}),

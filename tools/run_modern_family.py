@@ -15,20 +15,20 @@ import numpy as np
 import torch
 
 from rico.commands.run_architecture_suite import paired, pearson_rows, write
-from rico.domain.shared_program.architecture import Architecture
-from rico.domain.shared_program.inputs import (
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.shared_program.model import construct_model, predict_split
-from rico.domain.shared_program.serialization import (
+from rico.domain.mil.model import construct_model, predict_split
+from rico.domain.mil.serialization import (
     file_sha256,
     save_tensor_file,
     seed_all,
 )
-from rico.domain.shared_program.teacher import ResidentCellPool
-from rico.domain.shared_program.training import TrainingRecipe, train
+from rico.domain.mil.teacher import ResidentCellPool
+from rico.domain.mil.training import TrainingRecipe, train
 from rico.eval.metrics import pearson_delta_torch
 
 BIO_SHA = "d4263b54c9139b2e794034ac8593c1ba7c4d3f05c51e6509af38af52576d24df"
@@ -75,7 +75,7 @@ def run(mode, *, prefix="modern_family_proxy_", require_matched_teacher=False):
     baseline = json.loads(Path("archive/references/baseline/training.json").read_text())
     recipe = TrainingRecipe(
         seed=123464,
-        architecture=Architecture(**reference["architecture"]),
+        architecture=ModelConfig(**reference["architecture"]),
         reference_curve=tuple(
             r["metrics"]["pearson_delta"] for r in reference["history"]
         ),
@@ -182,7 +182,7 @@ def run(mode, *, prefix="modern_family_proxy_", require_matched_teacher=False):
         saved["seed"],
         saved["program_rank"],
         saved["propagation_depth"],
-        Architecture(**saved["architecture"]),
+        ModelConfig(**saved["architecture"]),
     )
     model.load_state_dict(saved["model"], strict=True)
     prediction = predict_split(model, env, "hold").cpu().numpy()

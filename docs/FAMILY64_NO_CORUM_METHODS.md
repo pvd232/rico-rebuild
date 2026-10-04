@@ -44,7 +44,7 @@ multi-seed robustness is outside this comparison.
 
 Implementation: [annotation preparation](../tools/prepare_family64_no_corum.py),
 [supervised Family64](../src/rico/priors/supervised_family.py), and
-[model inputs](../src/rico/domain/shared_program/inputs.py).
+[model inputs](../src/rico/domain/mil/inputs.py).
 [Review](results/family64_no_corum_20261004/REVIEW.md) ·
 [Release verification](../archive/reports/family64_no_corum_publication/verification.json).
 

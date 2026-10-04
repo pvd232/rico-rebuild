@@ -22,9 +22,9 @@ from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
-from rico.plans.shared_program import declare_evaluation_data, declare_shared_program
+from rico.plans.mil import declare_evaluation_data, declare_mil
 from rico.stages.hopfield.config import HopfieldTrainConfig
-from rico.stages.shared_program import SharedProgramTrainConfig
+from rico.stages.mil import MILTrainConfig
 
 root = Path.cwd()
 source = read_source(root)
@@ -103,7 +103,7 @@ for name, directory, seed in (
                 ("tune_truth", "tune_truth.npz", "validation"),
             )
         }
-        config = SharedProgramTrainConfig(
+        config = MILTrainConfig(
             **json.loads(
                 Path("configs/shared_program_modern_baseline.json").read_text()
             )
@@ -117,7 +117,7 @@ for name, directory, seed in (
                 ("memberships", "memberships.npz"),
             )
         }
-        study, benchmark = declare_shared_program(
+        study, benchmark = declare_mil(
             experiment_id,
             inputs,
             ref("split"),

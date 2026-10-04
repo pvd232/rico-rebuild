@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import torch
 
-from rico.domain.shared_program.inputs import load_tensor_input, read_manifest
-from rico.domain.shared_program.serialization import (
+from rico.domain.mil.inputs import load_tensor_input, read_manifest
+from rico.domain.mil.serialization import (
     file_sha256,
     save_tensor_file,
     tensor_sha256,

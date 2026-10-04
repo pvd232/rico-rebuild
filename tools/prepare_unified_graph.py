@@ -8,7 +8,7 @@ import scipy.sparse as sp
 import torch
 from rico.priors.family64 import build_gene_family,GeneFamilyConfig
 from rico.priors.uniprot import read_uniprot_feature_rows
-from rico.domain.shared_program.serialization import file_sha256,save_tensor_file
+from rico.domain.mil.serialization import file_sha256,save_tensor_file
 from rico.commands.run_architecture_suite import write
 
 ROOT=Path('/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap')

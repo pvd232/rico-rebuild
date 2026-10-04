@@ -1,7 +1,7 @@
 # Current MIL release
 
-MIL model source: [src/rico/domain/shared_program/](src/rico/domain/shared_program/README.md).
-[Viper stages](src/rico/stages/shared_program) and [plan](src/rico/plans/shared_program.py).
+MIL model source: [src/rico/domain/mil/](src/rico/domain/mil/README.md).
+[Viper stages](src/rico/stages/mil) and [plan](src/rico/plans/mil.py).
 
 Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](docs/MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
 The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**

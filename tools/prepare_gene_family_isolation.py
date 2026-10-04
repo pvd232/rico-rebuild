@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
 
 
 def main():

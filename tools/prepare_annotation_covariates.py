@@ -10,7 +10,7 @@ from types import SimpleNamespace as NS
 import numpy as np
 import torch
 
-from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.identifiers import GeneCatalog, load_gene_catalog
 from rico.priors.family64 import GeneFamilyConfig, build_gene_family
 from rico.priors.modern_annotations import ModernGeneAnnotations

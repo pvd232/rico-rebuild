@@ -61,7 +61,7 @@ def main():
                 (root / "inputs/corum_student_removed/manifest.json").read_text()
             )["student_family_intervention"]
         )
-        from rico.domain.shared_program.serialization import file_sha256
+        from rico.domain.mil.serialization import file_sha256
 
         for key in ("response_data", "dependency", "cell_pool", "tune_truth"):
             path = (
@@ -95,7 +95,7 @@ def main():
         command = [
             sys.executable,
             "-m",
-            "rico.commands.publish_shared_program_benchmark",
+            "rico.commands.publish_mil_benchmark",
             "--root",
             str(root),
             "--input-dir",

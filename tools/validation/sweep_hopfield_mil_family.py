@@ -12,14 +12,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from rico.domain.hopfield.model import HopfieldEncoder
-from rico.domain.hopfield.selected.retrieval import calibrated_weights
-from rico.domain.hopfield.selected.training import (
+from rico.domain.hopfield.asymmetric.retrieval import calibrated_weights
+from rico.domain.hopfield.asymmetric.training import (
     calibrate_loss,
     fit_encoder,
     similarity,
 )
-from rico.domain.shared_program.serialization import file_sha256, save_tensor_file
+from rico.domain.hopfield.model import HopfieldEncoder
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
 from rico.eval.metrics import pearson_delta_torch
 from rico.identifiers import load_gene_catalog
 from rico.priors.family64_alignment import FamilyCoordinates, align_family64

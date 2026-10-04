@@ -1,9 +1,10 @@
 from types import SimpleNamespace
 import torch
 
-from test_resident_regulatory_graph import fixture, make_base
+from test_mil_graph_encoder import fixture, make_base
 from rico.domain.ag_context_route import configure_ag_route
-from rico.domain.resident_regulatory_graph import ResidentTypedRegulatoryCore, packed_edges, vectorized_layer
+from rico.domain.mil.graph_neighborhoods import pack_relation_edges
+from rico.domain.mil.graph_encoder import RegulatoryGraphEncoder, apply_relation_attention
 from rico.domain.typed_regulatory_response_graph import TypedRegulatoryLayer
 
 
@@ -12,10 +13,10 @@ def test_neutral_context_preserves_established_gene_state_and_opens_gradients():
     layer=TypedRegulatoryLayer(22,0,.05)
     source=torch.randn(len(pack['nodes']),64,requires_grad=True);target=source[pack['first']]
     gates=torch.rand(12)*2;eta=torch.tensor(1.);gene=pack['nodes'][pack['first']]<reference.gene_count
-    edge=packed_edges(pack['edges'][0],len(source),len(target))
-    disabled=vectorized_layer(layer,source,target,edge,gates,eta,gene,[True]*8+[False]*4)
+    edge=pack_relation_edges(pack['edges'][0],len(source),len(target))
+    disabled=apply_relation_attention(layer,source,target,edge,gates,eta,gene,[True]*8+[False]*4)
     configure_ag_route(SimpleNamespace(layers=[layer]),'context_modulation')
-    actual=vectorized_layer(layer,source,target,edge,gates,eta,gene)
+    actual=apply_relation_attention(layer,source,target,edge,gates,eta,gene)
     torch.testing.assert_close(actual[gene],disabled[gene],atol=2e-6,rtol=2e-5)
     actual.square().sum().backward()
     assert layer.context_weight.grad.norm()>0 and source.grad.norm()>0
@@ -27,11 +28,11 @@ def test_bounded_context_reference_resident_gradients_and_nonzero_evidence_effec
     with torch.no_grad():layer.context_weight.normal_(0,3.)
     source=torch.randn(len(pack['nodes']),64,requires_grad=True);target=source[pack['first']]
     gates=torch.rand(12,requires_grad=True)*2;eta=torch.tensor(1.);gene=pack['nodes'][pack['first']]<reference.gene_count
-    edge=packed_edges(pack['edges'][0],len(source),len(target))
-    actual=vectorized_layer(layer,source,target,edge,gates,eta,gene)
+    edge=pack_relation_edges(pack['edges'][0],len(source),len(target))
+    actual=apply_relation_attention(layer,source,target,edge,gates,eta,gene)
     expected,_=layer(source,target,pack['edges'][0],[True]*12,gates,eta,gene)
     torch.testing.assert_close(actual,expected,atol=2e-6,rtol=2e-5)
-    base=vectorized_layer(layer,source,target,edge,gates,eta,gene,[True]*8+[False]*4)
+    base=apply_relation_attention(layer,source,target,edge,gates,eta,gene,[True]*8+[False]*4)
     delta=(actual-base)[gene];assert delta.abs().max()>0
     assert bool((delta.abs()<=.10001*base[gene].abs()+1e-6).all())
     params=[source,gates,*[p for p in layer.parameters() if p.requires_grad]]
@@ -43,7 +44,7 @@ def test_bounded_context_reference_resident_gradients_and_nonzero_evidence_effec
 
 
 def test_neutral_two_layer_model_matches_regulatory_disabled_query():
-    _,ep=fixture();model=ResidentTypedRegulatoryCore(make_base(),ep,22,'regulatory',4)
+    _,ep=fixture();model=RegulatoryGraphEncoder(make_base(),ep,22,'regulatory',4)
     roots=torch.tensor([0,2,25,1]);identity=torch.randn(4,128)
     model.active[8:]=[False]*4;expected=model(identity,ep.descriptor(roots))
     model.active[8:]=[True]*4;configure_ag_route(model,'context_modulation')

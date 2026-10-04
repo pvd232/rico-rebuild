@@ -8,10 +8,10 @@ Family64, catalog and split artifacts. The split is applied by `select_family64`
 Historical conversion is in `tools/migrations/hopfield_inputs.py`. The three-source
 ablation and superseded transfer runners are archived.
 
-MIL numerical implementation remains in `src/rico/domain/shared_program/`.
+MIL numerical implementation remains in `src/rico/domain/mil/`.
 Its source README maps teacher, query, graph, decoder, objectives and training.
-MIL stages and plan remain under `stages/shared_program/` and
-`plans/shared_program.py`.
+MIL stages and plan remain under `stages/mil/` and
+`plans/mil.py`.
 
 ## Review findings and resolution
 

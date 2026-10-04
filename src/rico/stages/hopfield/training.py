@@ -12,9 +12,9 @@ from viper.resume import (
 )
 from viper.randomness import capture_main_process_rng
 from rico.stages.hopfield.config import HopfieldTrainConfig
-from rico.domain.hopfield.selected.objectives import LossWeights
-from rico.domain.hopfield.selected.training import fit_encoder
-from rico.domain.shared_program.serialization import save_tensor_file
+from rico.domain.hopfield.asymmetric.objectives import LossWeights
+from rico.domain.hopfield.asymmetric.training import fit_encoder
+from rico.domain.mil.serialization import save_tensor_file
 
 
 @train(config=HopfieldTrainConfig)

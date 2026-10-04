@@ -6,7 +6,7 @@ import torch
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
-from rico.domain.shared_program.serialization import save_tensor_file
+from rico.domain.mil.serialization import save_tensor_file
 
 
 @build(config=BuildConfig)

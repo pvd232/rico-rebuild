@@ -4,7 +4,7 @@ Input blocks share canonical gene rows. Observed FIT targets define the output
 frame; no query outcomes enter centering, scaling or coefficient fitting.
 """
 import torch
-from rico.domain.shared_program.serialization import tensor_sha256
+from rico.domain.mil.serialization import tensor_sha256
 
 
 def fit_grouped(blocks,rows,target,penalties):

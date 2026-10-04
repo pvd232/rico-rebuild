@@ -11,16 +11,18 @@ and [publication evidence](../archive/reports/family64_no_corum_publication/veri
 
 ## Read the model in this order
 
-All paths below are under `src/rico/domain/shared_program/`, following the
+All paths below are under `src/rico/domain/mil/`, following the
 Hopfield package's separation of model, inference, loading, and training.
 
 | File | Responsibility |
 |---|---|
-| `architecture.py` | Serializable architecture choices; historical options remain explicit |
+| `config.py` | Serializable architecture choices; historical options remain explicit |
 | `inputs.py` | Validate prepared input hashes and axes; assemble training/inference environments |
 | `model.py` | Construct and calibrate the predictor |
 | `query.py` | Project the 176D student identity to retrieval queries |
-| `graph.py`, `context.py` | Resident heterogeneous response graph and gene-context interface |
+| `graph.py, graph_encoder.py, graph_neighborhoods.py, context.py` | Response graph encoding, query neighborhoods, and gene context |
+| `retrieval.py` | Donor similarity and biological-prior weighting |
+| `spectral_constraints.py` | Regulatory projection bounds and diagnostics |
 | `proxies.py` | Refresh canonical donor proxies without changing graph topology |
 | `programs.py`, `decoder.py` | Process activities and fixed-response-basis decoding |
 | `inference.py` | Query preparation, coefficient retrieval, split predictions |
@@ -32,21 +34,21 @@ Hopfield package's separation of model, inference, loading, and training.
 | `runtime.py` | Prepared environment; lazy dispatch only for explicitly selected archived encoders |
 | `archive/` | Rejected biological encoders, annotation branches, and process ablations |
 
-The active common graph implementations remain under `src/rico/domain/`:
-`resident_regulatory_graph.py`, `typed_regulatory_response_graph.py`,
-`regulatory_response_graph.py`, `joint_response_graph.py`, `ag_context_route.py`.
-The metric uses `balanced_identity_metric.py` and `direct_identity_metric.py`.
-They are still used, so they are not archived.
+The MIL package owns donor retrieval, graph neighborhoods, relation attention,
+and spectral constraints. The shared graph definitions remain under
+src/rico/domain in typed_regulatory_response_graph.py, regulatory_response_graph.py,
+joint_response_graph.py, and ag_context_route.py. Matched-control response targets
+are defined in src/rico/domain/matched_control_residuals.py.
 
 ## Viper boundaries
 
 | Layer | Code | Owns |
 |---|---|---|
 | Annotation preparation | `src/rico/priors/modern_annotations.py`, `supervised_family.py`; `tools/prepare_family64_no_corum.py` | Canonical identities, annotation incidence, FIT-only projections, prepared data |
-| Numerical domain | `src/rico/domain/shared_program/` | Tensor operations; training accepts score/save callbacks |
-| Component stages | `src/rico/stages/shared_program/` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
-| Metrics | `src/rico/metrics/pearson_delta.py`, `shared_program_objective.py` | Canonical scores and objective reporting |
-| Experiment declaration | `src/rico/plans/shared_program.py` | Viper plan, data roles, runtime, exact benchmark comparator |
+| Numerical domain | `src/rico/domain/mil/` | Tensor operations; training accepts score/save callbacks |
+| Component stages | `src/rico/stages/mil/` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
+| Metrics | `src/rico/metrics/pearson_delta.py`, `mil_objective.py` | Canonical scores and objective reporting |
+| Experiment declaration | `src/rico/plans/mil.py` | Viper plan, data roles, runtime, exact benchmark comparator |
 | Final verification/publication | `tools/verify_mil_publication.py`, `archive_family64_no_corum.py` | Confirmation, artifact publication, restore evidence |
 
 The numerical model does not import Viper or an experiment runner. Training sees
@@ -58,7 +60,7 @@ to orchestration, not model forward passes or optimizer steps.
 With the declared CUDA environment and authenticated prepared inputs available:
 
 ```bash
-python -m rico.commands.publish_shared_program_benchmark \
+python -m rico.commands.publish_mil_benchmark \
   --input-dir inputs/family64_no_corum_all \
   --config configs/shared_program_modern_baseline.json \
   --experiment-id family64_no_corum_publication
@@ -75,7 +77,7 @@ Superseded MIL source lives in `archive/` next to its former directory. Imports
 and executable workflow references follow the moves. Hopfield and shared input
 infrastructure keep their existing public paths.
 
-The established `shared_program.model` import surface still re-exports inference
+The established `mil.model` import surface still re-exports inference
 and optimization helpers. State-dict keys, tensor shapes, recipe fields, stage
 names, and numerical equations are unchanged. Historical branch constructors
 are loaded only when their architecture is selected. Frozen historical drivers

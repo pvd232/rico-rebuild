@@ -3,7 +3,7 @@
 import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric
-from rico.domain.hopfield.selected.objectives import (
+from rico.domain.hopfield.asymmetric.objectives import (
     loss_terms,
     weighted_loss,
     row_correlation,

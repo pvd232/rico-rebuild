@@ -3,13 +3,13 @@ from pathlib import Path
 import argparse,gc,json,time
 from run_annotation_transfer import paths
 import torch
-from rico.domain.shared_program.inputs import read_manifest,load_response_data,load_tensor_input
-from rico.domain.shared_program.teacher import CellResponseTeacher,ResidentCellPool,cell_bank
-from rico.domain.shared_program.model import construct_model,optimizers,prepare,predict_split,constrain
-from rico.domain.shared_program.training import objective_inputs
-from rico.domain.shared_program.architecture import Architecture
-from rico.domain.shared_program.objective import compute_objective
-from rico.domain.shared_program.serialization import seed_all,tensor_sha256
+from rico.domain.mil.inputs import read_manifest,load_response_data,load_tensor_input
+from rico.domain.mil.teacher import CellResponseTeacher,ResidentCellPool,cell_bank
+from rico.domain.mil.model import construct_model,optimizers,prepare,predict_split,constrain
+from rico.domain.mil.training import objective_inputs
+from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.objective import compute_objective
+from rico.domain.mil.serialization import seed_all,tensor_sha256
 
 
 def main():
@@ -23,9 +23,9 @@ def main():
     state['keys'],_=cell_bank(teacher,data.fit_view(state),pool,'all')
     env=data.environment(state)
     del teacher;gc.collect();torch.cuda.empty_cache()
-    baseline,_=construct_model(data,env,123464,architecture=Architecture(ag_context='affine'))
+    baseline,_=construct_model(data,env,123464,architecture=ModelConfig(ag_context='affine'))
     baseline_prediction=predict_split(baseline,env,'tune')
-    model,_=construct_model(data,env,123464,architecture=Architecture(ag_context='affine',graph_annotation=source))
+    model,_=construct_model(data,env,123464,architecture=ModelConfig(ag_context='affine',graph_annotation=source))
     for key,value in baseline.state_dict().items():
         assert torch.equal(value,model.state_dict()[key]),key
     assert torch.equal(baseline_prediction,predict_split(model,env,'tune'))
@@ -54,7 +54,7 @@ def main():
     assert annotation.embedding.abs().max()>0
     gc.collect();torch.cuda.empty_cache()
     prediction=predict_split(model,env,'tune')
-    restored,_=construct_model(data,env,123464,architecture=Architecture(ag_context='affine',graph_annotation=source))
+    restored,_=construct_model(data,env,123464,architecture=ModelConfig(ag_context='affine',graph_annotation=source))
     restored.load_state_dict(model.state_dict(),strict=True)
     assert torch.equal(prediction,predict_split(restored,data.environment(state),'tune'))
     import subprocess
