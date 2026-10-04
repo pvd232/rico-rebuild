@@ -1,20 +1,38 @@
 """Training equations and TUNE policy selection for the frozen asymmetric architecture."""
 
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
 import torch
-from .retrieval import views, calibrated_weights, REGIMES, TOPKS
-from .objectives import loss_terms, weighted_loss, LossWeights, row_correlation
+from torch import Tensor
+
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
 
+from .objectives import LossWeights, loss_terms, row_correlation, weighted_loss
+from .retrieval import REGIMES, TOPKS, calibrated_weights, views
 
-def similarity(model, family, key):
+if TYPE_CHECKING:
+    from rico.stages.hopfield.config import (
+        HopfieldCalibrationConfig,
+        HopfieldTrainConfig,
+    )
+
+
+def similarity(model: HopfieldEncoder, family: Tensor, key: Tensor) -> Tensor:
+    """Compare Family64 queries with response-only FIT donor embeddings."""
     query = model(views(family).detach().requires_grad_(True))
     donor = model(views(torch.zeros_like(key), key).detach().requires_grad_(True))
     return query @ donor.T
 
 
 @torch.no_grad()
-def select_policy(sim, values, shift, target, epoch):
-    best = {"tune_PD": -float("inf")}
+def select_policy(
+    sim: Tensor, values: Tensor, shift: Tensor, target: Tensor, epoch: int
+) -> tuple[dict[str, Any], Tensor]:
+    """Select retrieval settings by mean TUNE row correlation."""
+    best: dict[str, Any] = {"tune_PD": -float("inf")}
     prediction = None
     for k in TOPKS:
         for regime in REGIMES:
@@ -23,18 +41,31 @@ def select_policy(sim, values, shift, target, epoch):
             score = float(row_correlation(candidate, target).mean())
             if score > best["tune_PD"]:
                 best, prediction = dict(policy, tune_PD=score), candidate
+    if prediction is None:
+        raise ValueError("No finite TUNE policy selected")
     return best, prediction
 
 
-def calibrate_loss(data, key, reference, settings):
+def calibrate_loss(
+    data: dict[str, Any],
+    key: Tensor,
+    reference: Tensor,
+    settings: HopfieldCalibrationConfig | HopfieldTrainConfig,
+) -> tuple[LossWeights, dict[str, float]]:
+    """Scale the FIT response-MSE gradient norm to one tenth of the KL norm."""
     configure_reproducible_torch(123457, key.device, fast_cuda=False)
     model = HopfieldEncoder(192, settings.hidden_dim, settings.latent_dim).to(
         key.device
     )
-    local = dict(data, training_temperature=settings.training_temperature)
     sim = similarity(model, data["family_fit"], key)
-    terms, _, _ = loss_terms(sim, reference, local, "fit", data["policies"]["123457"])
-    norms = {}
+    terms = loss_terms(
+        sim,
+        reference,
+        data["values"],
+        data["matched_fit"],
+        settings.training_temperature,
+    )
+    norms: dict[str, float] = {}
     for name in ("donor_kl", "matched_gene_mse"):
         derivatives = torch.autograd.grad(
             terms[name], tuple(model.parameters()), retain_graph=True
@@ -50,17 +81,21 @@ def calibrate_loss(data, key, reference, settings):
 
 
 def fit_encoder(
-    data,
-    key,
-    reference,
-    weights,
-    queries,
-    tune_truth,
-    config,
+    data: dict[str, Any],
+    key: Tensor,
+    reference: Tensor,
+    weights: LossWeights,
+    queries: dict[str, Any],
+    tune_truth: Tensor,
+    config: HopfieldTrainConfig,
     *,
-    measure_loss=None,
-    measure_selection=None,
-):
+    measure_loss: Callable[
+        [Tensor, Tensor, Tensor, Tensor, float, LossWeights, int], None
+    ]
+    | None = None,
+    measure_selection: Callable[[Tensor, Tensor, int], None] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any], Tensor, list[dict[str, Any]]]:
+    """Optimize FIT losses and retain the checkpoint with the highest TUNE score."""
     configure_reproducible_torch(config.seed, key.device, fast_cuda=False)
     model = HopfieldEncoder(192, config.hidden_dim, config.latent_dim).to(key.device)
     optimizer = torch.optim.AdamW(
@@ -69,18 +104,32 @@ def fit_encoder(
         weight_decay=config.weight_decay,
         fused=key.is_cuda,
     )
-    data = dict(data, training_temperature=config.training_temperature)
-    policy = data["policies"][str(config.seed)]
-    best = {"tune_PD": -float("inf")}
-    best_state, selected_prediction, history = None, None, []
+    best: dict[str, Any] = {"tune_PD": -float("inf")}
+    best_state: dict[str, Tensor] | None = None
+    selected_prediction: Tensor | None = None
+    history: list[dict[str, Any]] = []
     # Epoch e observes the model after exactly e updates, preserving the original schedule.
     for epoch in range(config.epochs + 1):
         optimizer.zero_grad(set_to_none=True)
         sim = similarity(model, data["family_fit"], key)
-        terms, _, _ = loss_terms(sim, reference, data, "fit", policy)
+        terms = loss_terms(
+            sim,
+            reference,
+            data["values"],
+            data["matched_fit"],
+            config.training_temperature,
+        )
         loss = weighted_loss(terms, weights)
         if measure_loss is not None:
-            measure_loss(sim.detach(), reference, data, policy, weights, epoch)
+            measure_loss(
+                sim.detach(),
+                reference,
+                data["values"],
+                data["matched_fit"],
+                config.training_temperature,
+                weights,
+                epoch,
+            )
         if epoch == 1 or (epoch > 0 and epoch % 10 == 0):
             with torch.no_grad():
                 tune_sim = similarity(model, queries["family_tune"], key)
@@ -103,7 +152,7 @@ def fit_encoder(
             if not bool(torch.isfinite(norm)) or not bool(torch.isfinite(loss)):
                 raise ValueError("Nonfinite Hopfield update")
             optimizer.step()
-    if best_state is None:
+    if best_state is None or selected_prediction is None:
         raise ValueError("No TUNE checkpoint selected")
     checkpoint = dict(
         state_dict=best_state,
@@ -113,7 +162,7 @@ def fit_encoder(
         latent_dim=config.latent_dim,
         loss_weights=weights.model_dump(),
     )
-    terminal = dict(
+    terminal: dict[str, Any] = dict(
         model=model.state_dict(),
         optimizer=optimizer.state_dict(),
         completed_epoch=config.epochs,

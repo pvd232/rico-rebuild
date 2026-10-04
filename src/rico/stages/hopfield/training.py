@@ -1,24 +1,28 @@
 """Native Viper training for the selected asymmetric encoder."""
 
 import json
-import torch
+
 import numpy as np
-from viper.stages import StageContext, train
+import torch
+from torch import Tensor
+from viper.randomness import capture_main_process_rng
 from viper.resume import (
-    ResumeState,
-    DataLoaderResumeState,
     DataLoaderConfiguration,
+    DataLoaderResumeState,
+    ResumeState,
     save_resume_state,
 )
-from viper.randomness import capture_main_process_rng
-from rico.stages.hopfield.config import HopfieldTrainConfig
+from viper.stages import StageContext, train
+
 from rico.domain.hopfield.asymmetric.objectives import LossWeights
 from rico.domain.hopfield.asymmetric.training import fit_encoder
 from rico.domain.mil.serialization import save_tensor_file
+from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 @train(config=HopfieldTrainConfig)
 def train_encoder(context: StageContext[HopfieldTrainConfig]) -> None:
+    """Train on FIT and save the TUNE-selected encoder with its resume state."""
     data = torch.load(
         context.inputs["fit_data"], map_location="cuda", weights_only=True
     )
@@ -40,18 +44,29 @@ def train_encoder(context: StageContext[HopfieldTrainConfig]) -> None:
         **json.loads(context.inputs["calibration"].read_text())["weights"]
     )
 
-    def loss(sim, ref, data, policy, weights, epoch):
+    def loss(
+        sim: Tensor,
+        ref: Tensor,
+        values: Tensor,
+        target: Tensor,
+        temperature: float,
+        weights: LossWeights,
+        epoch: int,
+    ) -> None:
+        """Record the FIT scalar from the same tensors used for the update."""
         context.metrics["hopfield_objective"].record(
             similarity=sim,
             reference=ref,
-            data=data,
-            policy=policy,
+            values=values,
+            target=target,
+            temperature=temperature,
             weights=weights,
             epoch=epoch,
             step=epoch,
         )
 
-    def selection(prediction, target, epoch):
+    def selection(prediction: Tensor, target: Tensor, epoch: int) -> None:
+        """Record the checkpoint-selection correlation at its observed epoch."""
         context.metrics["hopfield_selection_pearson"].record(
             predictions=prediction, targets=target, epoch=epoch, step=epoch
         )

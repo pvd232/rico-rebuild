@@ -21,6 +21,7 @@ from rico.stages.hopfield.config import HopfieldCalibrationConfig
 
 @embed(config=EmbedConfig)
 def donor_key_geometry(context: StageContext[EmbedConfig]) -> None:
+    """Save response-derived FIT keys and their fitted geometry."""
     data = torch.load(context.inputs["fit_data"], map_location="cpu", weights_only=True)
     key, transform = build_key_geometry(
         data["coefficient_fit"].numpy(), data["decoder"].numpy(), "decoded_white"
@@ -32,10 +33,11 @@ def donor_key_geometry(context: StageContext[EmbedConfig]) -> None:
 
 @embed(config=EmbedConfig)
 def response_teacher(context: StageContext[EmbedConfig]) -> None:
+    """Save the decoded-response teacher with its FIT entropy calibration."""
     data = torch.load(
         context.inputs["fit_data"], map_location="cuda", weights_only=True
     )
-    legacy = donor_reference(data["coefficient_fit"], data["coefficient_fit"], True)
+    legacy = donor_reference(data["coefficient_fit"])
     target_entropy = entropy(legacy)
     profile = data["coefficient_fit"] @ data["decoder"].T
     profile = F.normalize(profile - profile.mean(1, keepdim=True), dim=1)
@@ -55,6 +57,7 @@ def response_teacher(context: StageContext[EmbedConfig]) -> None:
 
 @build(config=HopfieldCalibrationConfig)
 def loss_calibration(context: StageContext[HopfieldCalibrationConfig]) -> None:
+    """Save the two objective coefficients and their seed-123457 gradient norms."""
     data = torch.load(
         context.inputs["fit_data"], map_location="cuda", weights_only=True
     )
