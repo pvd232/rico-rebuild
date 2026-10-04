@@ -1,6 +1,6 @@
 # Current MIL release
 
-Start with [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
+Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
 The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
 (seed 123464; development HOLD). See [the experiment decision](archive/FAMILY_EXPERIMENT_DECISION.md)
 and [methods](FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local

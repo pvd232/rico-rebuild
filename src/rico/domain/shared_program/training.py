@@ -158,10 +158,6 @@ def initialize_teacher(data, state, pool, recipe, progress=None):
         raise ValueError('Initial teacher stage requires 25 epochs and the selected Family64 architecture')
     seed_all(recipe.seed)
     teacher = CellResponseTeacher(128,recipe.seed)
-    if recipe.architecture.identity_encoder != 'prepared_family64':
-        teacher.biological=MembershipEncoder(state['biological_inputs'],seed=recipe.seed+8802,
-            shuffled=recipe.architecture.identity_encoder=='biological_shuffled')
-        teacher.register_buffer('biological_fit_rows',data.episodes.roots['fit'].clone())
     teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
     initial_teacher = state_sha256(teacher.state_dict().items())
     teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed,progress=progress)

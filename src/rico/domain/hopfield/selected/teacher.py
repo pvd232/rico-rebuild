@@ -4,11 +4,11 @@ import torch
 
 from torch import Tensor
 
-from torch.nn import functional as F
 
 def entropy(probability: Tensor) -> float:
     """Return mean categorical entropy over the donor axis in natural-log units."""
     return float(-(probability * probability.clamp_min(1e-30).log()).sum(1).mean())
+
 
 def probabilities(similarity: Tensor, temperature: float, self_exclude: bool) -> Tensor:
     """Apply a fixed temperature, excluding FIT self donors before normalization."""
@@ -21,6 +21,7 @@ def probabilities(similarity: Tensor, temperature: float, self_exclude: bool) ->
             1, selected.indices, selected.values.softmax(1)
         )
     return logits.softmax(1)
+
 
 def matching_temperature(similarity: Tensor, target_entropy: float) -> float:
     """Calibrate mean FIT teacher entropy by a bounded deterministic scalar search."""

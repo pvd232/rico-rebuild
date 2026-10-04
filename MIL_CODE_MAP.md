@@ -44,9 +44,9 @@ They are still used, so they are not archived.
 |---|---|---|
 | Annotation preparation | `src/rico/priors/modern_annotations.py`, `supervised_family.py`; `tools/prepare_family64_no_corum.py` | Canonical identities, annotation incidence, FIT-only projections, prepared data |
 | Numerical domain | `src/rico/domain/shared_program/` | Tensor operations; training accepts score/save callbacks |
-| Stage adapters | `src/rico/stages/shared_program.py` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
+| Component stages | `src/rico/stages/shared_program/` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
 | Metrics | `src/rico/metrics/pearson_delta.py`, `shared_program_objective.py` | Canonical scores and objective reporting |
-| Experiment declaration | `src/rico/commands/publish_shared_program_benchmark.py` | Viper plan, data roles, runtime, exact benchmark comparator |
+| Experiment declaration | `src/rico/plans/shared_program.py` | Viper plan, data roles, runtime, exact benchmark comparator |
 | Final verification/publication | `tools/verify_mil_publication.py`, `archive_family64_no_corum.py` | Confirmation, artifact publication, restore evidence |
 
 The numerical model does not import Viper or an experiment runner. Training sees
@@ -96,3 +96,6 @@ and curated-GRN builders, cluster64 descriptor, and response-coordinate fitter
 live in adjacent archives with their historical execution chains. Modern
 annotation fitting, the control predictor, shared source readers, and the
 Hopfield target-loading dependencies retain their existing paths.
+
+The complete MIL and selected Hopfield artifact graphs, stage ownership, data roles,
+and execution commands are documented in [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md).
