@@ -2,7 +2,7 @@
 
 Start with [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
 The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
-(seed 123464; development HOLD). See [the experiment decision](FAMILY_EXPERIMENT_DECISION.md)
+(seed 123464; development HOLD). See [the experiment decision](archive/FAMILY_EXPERIMENT_DECISION.md)
 and [methods](FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live in local
 `archive/` directories; [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records the moves.
 
@@ -20,8 +20,8 @@ Original split: **0.5697837421 canonical / 0.5699130201 three-seed mean**.
 [Active model pointer](models/asymmetric_hopfield.json) ·
 [Verification receipt](provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json).
 
-Historical releases: [September 25 Hopfield](FROZEN_MODEL_20260925.md);
-[September 29 Direct-MIL](FROZEN_DIRECT_MIL.md).
+Historical releases: [September 25 Hopfield](archive/FROZEN_MODEL_20260925.md);
+[September 29 Direct-MIL](archive/FROZEN_DIRECT_MIL.md).
 
 # RICO
 
@@ -70,19 +70,18 @@ Production H5AD reads use the shared `rico.data.fast_h5ad.FastH5ADLoader`. It
 preserves requested row and gene order, reports missing genes explicitly, and
 uses the retained MANTRA column-first path for dense cell selections.
 
-The prior reconstruction begins with
-`rico.plans.prior_inventory.declare_prior_inventory_experiment()`. It
-consolidates the 24 retained prior source sets, every available parity report,
-the 11-array compressed-bundle manifest, and the selected `family64` build
-declarations. The resulting record traces raw sources to typed prior packages,
-compressed arrays, and the shared Hopfield/MIL input while keeping every
-unresolved connector explicit for the next reconstruction block.
+Current prior preparation is described in [MIL_CODE_MAP.md](MIL_CODE_MAP.md)
+and [Family64 methods](FAMILY64_NO_CORUM_METHODS.md). Historical experiment
+methods, reviews, and release notes are preserved under [archive/](archive/).
+[ARCHIVE_MAP.json](ARCHIVE_MAP.json) records their original and current paths.
+[STAGE_LAYOUT.json](STAGE_LAYOUT.json) and
+[PRIORS_DOMAIN_LAYOUT.json](PRIORS_DOMAIN_LAYOUT.json) record active code ownership.
 
 Run the focused workspace tests:
 
     python -m pytest -q
 
-After replacing the stage templates, commit the workspace and build a plan with
+Build a plan with
 `viper.authoring.plan()`. Pass that plan directly to `viper.execution.run()`.
 
 Benchmark specifications belong under `benchmarks/`.
