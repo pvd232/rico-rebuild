@@ -57,14 +57,8 @@ class FormPostConfig(ViperHttpConfig):
 
 
 class CellQcConfig(ViperBuildConfig):
-    """Configure the single cell-selection policy shared by all consumers."""
+    """Configure the three-metric atlas quality policy."""
 
-    mitochondrial_ceiling_percent: float = Field(
-        default=15.0,
-        ge=0.0,
-        le=100.0,
-        description="Inclusive upper bound for mitochondrial count percentage.",
-    )
     median_absolute_deviations: float = Field(
         default=5.0,
         gt=0.0,

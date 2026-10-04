@@ -221,7 +221,7 @@ def cells(args):
     mapping = (z['encoder']@basis).astype(np.float32); pt = tensor(mapping)
     with h5py.File(RAW/'historical_atlas.h5ad', 'r') as f:
         obs = read_elem(f['obs']); var = read_elem(f['var'])
-    selected = np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy() & obs['qc_pass_minimal'].to_numpy(bool))
+    selected = np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy())
     ids = np.asarray(obs.index[selected], dtype=str); labels = np.asarray(obs.iloc[selected]['gene'], dtype=str)
     known = {str(v):i for i,v in enumerate(state['cell_ids'])}
     shared = np.array([known.get(v,-1) for v in ids]); missing = np.flatnonzero(shared<0)

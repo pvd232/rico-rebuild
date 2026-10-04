@@ -83,7 +83,6 @@ def _write_panel_atlas(path: Path, *, treated_offset: int = 0) -> CellQcRecord:
         selected_cells=48,
         selected_indices=tuple(range(48)),
         selected_cell_ids=cell_ids,
-        mitochondrial_ceiling_percent=15.0,
         median_absolute_deviations=5.0,
         bounds={},
     )

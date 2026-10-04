@@ -18,6 +18,7 @@ from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.config import Aria2Config, SlimAtlasConfig
 from rico.domain.atlas import (
+    CellQcRecord,
     build_slim_atlas,
     calculate_cell_qc,
     read_slim_atlas_metadata,
@@ -114,14 +115,14 @@ def test_aria2_starts_transfer_without_preallocating_signed_source(
     assert command[-1] == "https://example.com/signed-source"
 
 
-def test_builds_one_fifteen_percent_five_mad_cell_set(tmp_path: Path) -> None:
-    """Reject a high-mitochondrial cell and preserve source order for the rest."""
+def test_builds_three_metric_five_mad_cell_set(tmp_path: Path) -> None:
+    """Reject count-distribution outliers and preserve source order."""
     raw = tmp_path / "raw.h5ad"
     _write_raw_atlas(raw)
 
     record = calculate_cell_qc(raw)
 
-    assert record.mitochondrial_ceiling_percent == 15.0
+    assert "mitochondrial_ceiling_percent" not in record.model_dump()
     assert record.median_absolute_deviations == 5.0
     assert record.selected_indices == tuple(range(9))
     assert record.selected_cell_ids == tuple(f"cell-{index}" for index in range(9))
@@ -129,7 +130,6 @@ def test_builds_one_fifteen_percent_five_mad_cell_set(tmp_path: Path) -> None:
         "log1p_total_counts",
         "log1p_detected_genes",
         "top20_count_percent",
-        "mitochondrial_percent",
     }
 
 
@@ -320,3 +320,39 @@ def test_slim_materialization_uses_the_accepted_qc_artifact(tmp_path: Path) -> N
     assert slim.spec.inputs == {"raw_atlas": raw_atlas, "cell_qc": cell_qc}
     assert slim.spec.input_roots == "download"
     assert selected.estimator.output_name == "slim_atlas"
+
+
+def test_qc_preserves_cells_with_matching_count_distributions(tmp_path: Path) -> None:
+    """Mitochondrial annotation does not affect the three-metric selection."""
+    raw = tmp_path / "mitochondrial.h5ad"
+    expression = np.ones((10, 100), dtype=np.float32)
+    expression[:9, 1] = 40
+    expression[9, 0] = 40
+    atlas = ad.AnnData(
+        X=expression,
+        obs=pd.DataFrame(index=[f"cell-{i}" for i in range(10)]),
+        var=pd.DataFrame(
+            {"gene_name": ["MT-TEST", *[f"GENE{i}" for i in range(99)]],
+             "chr": ["MT", *["1"] * 99]},
+            index=[f"gene-{i}" for i in range(100)],
+        ),
+    )
+    atlas.write_h5ad(raw)
+    record = calculate_cell_qc(raw)
+    assert record.selected_indices == tuple(range(10))
+
+
+def test_historical_qc_record_remains_readable(tmp_path: Path) -> None:
+    """Historical provenance fields preserve the saved selection on read."""
+    raw = tmp_path / "raw.h5ad"
+    _write_raw_atlas(raw)
+    record = calculate_cell_qc(raw)
+    payload = record.model_dump()
+    payload["mitochondrial_ceiling_percent"] = 15.0
+    payload["bounds"]["mitochondrial_percent"] = {
+        "median": 0.0, "mad": 0.0, "lower": 0.0, "upper": 0.0,
+    }
+    restored = CellQcRecord.model_validate(payload)
+    assert restored.selected_indices == record.selected_indices
+    assert restored.selected_cell_ids == record.selected_cell_ids
+    assert "mitochondrial_ceiling_percent" not in restored.model_dump()

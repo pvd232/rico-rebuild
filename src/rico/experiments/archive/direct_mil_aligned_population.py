@@ -157,7 +157,7 @@ def response_cells(args, current, arrays):
         obs=read_elem(h['obs']); var=read_elem(h['var'])
     assert obs.index.is_unique
     fitset=set(current['perts']['fit'].tolist())
-    selected=np.flatnonzero(obs['gene'].astype(str).isin(fitset).to_numpy() & obs['qc_pass_minimal'].to_numpy(bool))
+    selected=np.flatnonzero(obs['gene'].astype(str).isin(fitset).to_numpy())
     assert len(selected)==202537
     cellids=np.asarray(obs.index[selected],dtype=str); labels=np.asarray(obs.iloc[selected]['gene'],dtype=str)
     sl={str(c):i for i,c in enumerate(state['cell_ids'])}

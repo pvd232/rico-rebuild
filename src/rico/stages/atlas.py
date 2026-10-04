@@ -17,7 +17,6 @@ def select_cells(context: StageContext[CellQcConfig]) -> None:
     """Persist the only cell set accepted by the declared quality-control policy."""
     record = calculate_cell_qc(
         context.inputs["raw_atlas"],
-        mitochondrial_ceiling_percent=context.config.mitochondrial_ceiling_percent,
         median_absolute_deviations=context.config.median_absolute_deviations,
         chunk_size=context.config.chunk_size,
     )

@@ -55,10 +55,24 @@ Evidence: `reports/publication_cleanup/review.json`, `cpu_parity.json`, and
 `tests.xml`. Prior Viper receipts and historical source-hash guards are unchanged;
 exact historical replay uses the commit recorded in those receipts.
 
-## Remaining limit
+## GPU/Viper verification completed
 
-This is a reviewed source-layout change, not a newly Viper-verified GPU run.
-L4 access is blocked by expired Google IAP credentials. The previously verified
-HOLD score remains evidence for the preceding experiment; CPU exact replay and
-unchanged numerical definitions support this cleanup, without claiming a fresh
-GPU benchmark. No merge or release tag is created by this change.
+After Google authentication was restored, 49 relevant tests passed on the L4,
+including both CUDA tests skipped during the Mac review. No GPU tests skipped.
+
+Fresh native Viper candidate and independent confirmation used source
+`ef546b5bfb4846b49e5fd61449fbc1830387cfd2`. Candidate TUNE and HOLD predictions, targets, perturbation IDs,
+and response-gene IDs exactly match the preceding selected baseline. Canonical
+Pearson delta: TUNE **0.6642640413**,
+HOLD **0.6229034516**.
+
+The independent benchmark returned **verified**. Verification receipts and the
+GPU test report were uploaded through ViperCloud and their references verified.
+See `reports/publication_gpu/verification.json`, `publication.json`, and
+`gpu_tests.xml`. This is reproducibility evidence on the same development split.
+
+To stay within available disk space, only completed-candidate workspace input
+copies matching the frozen manifest and verified cloud references were evicted
+between candidate and confirmation. Canonical inputs and models were preserved.
+The eviction receipt is included. Final documentation/receipt commits do not
+change the verified numerical model, stage, metric, or recipe source.

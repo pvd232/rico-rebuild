@@ -1,0 +1,132 @@
+schema_version: 1
+benchmark:
+  sha256: 89640daad98c60fc31920272745681d762c2c22c9835e94ee4bd6e9055880adc
+  bytes: 1135
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 76cdd3dcdfa29a3b889048b65ba2d62d94e1f7bee8405bd8537e82894b5754f3
+    path: benchmarks/modern_family_publication_cleanup_20261004.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 3fff253d4454766351af0169b694e8a5b88a32b7eba2b1c89ffe44dfa2db9fb6
+  bytes: 1086
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 2e68f369848ba592cd0717375173ce3b7975630511b85272ba2d663cea4149e0
+    path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: b4f5c24461ac5b338f440ee03903227207a9a23f44a356b7c50e797abbde3600
+  bytes: 6370
+  stored_at:
+    kind: gcs
+    bucket: mantra-mlfg-prod-uscentral1-8e7a
+    prefix: viper
+    owner: pvd232
+    workspace: rico_rebuild
+    revision: 419373958e388a5fe4fbc2fb3b38d2b76803e664eccb8e5bf7f3c3d8836e5b11
+    path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/attempts/2/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_shared_program
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: c7394493c5d6ac404979dee36523d63cfe5f638d971be1c45cfd269ca3c09c5f
+    resolved_spec:
+      sha256: 9798388a3da24cad604cc40140178e3432448dc2ce68bf7a253422500f25e17f
+      bytes: 21673
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/stages/train_shared_program/resolved.yaml
+  confirmation_stage:
+    stage_id: train_shared_program
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 39a2faa9d1536bcde86bfe75e145b1c0672da2ab8e91ab271c0827adc2d49ffb
+    resolved_spec:
+      sha256: 3e6ffe6136175f3690d09491cea281ecdbce688486fd3b5b21d48f82f85d56a3
+      bytes: 21673
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/stages/train_shared_program/resolved.yaml
+  candidate_digest: b01019cefd9b8c9c60f6222c783ea0cc929c0170d51fe852a90f375df4c618d7
+  confirmation_digest: b01019cefd9b8c9c60f6222c783ea0cc929c0170d51fe852a90f375df4c618d7
+  passed: true
+- artifact:
+    stage_id: evaluate_response
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 861f03a96c69667f14ff65b0bdb4d06e5e6274807cb127ad84ec8778a6b83a96
+    resolved_spec:
+      sha256: b5afa09cddbed5311687c916a4d08ca679393520512633aa7716a47fe9800b87
+      bytes: 17905
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/stages/evaluate_response/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_response
+    snapshot:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: fbf3f4431364914481d07de95f29ad4ade327f498c0edce0434da0ce65471e59
+    resolved_spec:
+      sha256: 5c746709e6a6cd7dc2e0c44dfe9d202fb1c7bef2b76e3acf9414b9624a8e0fa8
+      bytes: 17905
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/stages/evaluate_response/resolved.yaml
+  candidate_digest: e765c30fe04b56802a8f79c9c30c08bf944f01117f33dda16a762ed0700d5cf5
+  confirmation_digest: e765c30fe04b56802a8f79c9c30c08bf944f01117f33dda16a762ed0700d5cf5
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: b2f854600031ddd4e4483132c1dee1edf83091e24026088e444820ea5e9510f4
+    bytes: 20382
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 8aae5751fdba0332e9db37bdcfc476b5ce72f9457d5e238d2d41ceacf8a730ab
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/attempts/1/metric_verification/evaluate_response.pearson_delta.yaml
+  confirmation_verification:
+    sha256: 4efcd0b8c94bff8620d3ced13c545bec16a8e4055bafae0bf49b1d182c2031c1
+    bytes: 20382
+    stored_at:
+      kind: gcs
+      bucket: mantra-mlfg-prod-uscentral1-8e7a
+      prefix: viper
+      owner: pvd232
+      workspace: rico_rebuild
+      revision: 714ba6c8aa6fbfa8b384771677ddc2c58c860fc6b91dc17a21f0f2162efdc6b8
+      path: experiments/modern_family_publication_cleanup_20261004/runs/modern_family_publication_cleanup_20261004/01M43H5CRBGWC6N2Y521EA35VY/attempts/2/metric_verification/evaluate_response.pearson_delta.yaml
+  candidate_value: 0.6229034516497636
+  confirmation_value: 0.6229034516497636
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-04T13:36:53.555987Z'
