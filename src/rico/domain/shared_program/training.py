@@ -27,7 +27,7 @@ class TrainingRecipe:
     reference_curve: tuple[float, ...] = ()
 
 
-def train_teacher(data, state, pool, model, optimizer, start, epochs, seed):
+def train_teacher(data, state, pool, model, optimizer, start, epochs, seed, progress=None):
     fit = data.fit_view(state)
     n = len(fit['memory'])
     history = []
@@ -51,6 +51,8 @@ def train_teacher(data, state, pool, model, optimizer, start, epochs, seed):
             torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
             optimizer.step()
         history.append(dict(epoch=epoch,losses={name:value/n for name,value in sums.items()}))
+        if progress is not None:
+            progress(history[-1])
     model.eval()
     state['keys'],_ = cell_bank(model,data.fit_view(state),pool,'all')
     return history
@@ -123,7 +125,7 @@ def predictor_pass(data, model, optimizer, gain_optimizer, env, epoch, seed, mea
     return dict(losses={name:value/n for name,value in losses.items()},stream_sha256=stream.hexdigest(),learning_rate_multiplier=lr_multiplier)
 
 
-def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None, biological_inputs=None):
+def train(data, state, pool, recipe, *, score, accept, progress=None, measure_objective=None, biological_inputs=None, teacher_progress=None):
     """Train from fresh weights; score receives arrays and returns the TUNE metric.
 
     No HOLD outcomes are accepted. Callbacks own reporting and persistence;
@@ -151,7 +153,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         teacher.register_buffer('biological_fit_rows',data.episodes.roots['fit'].clone())
     teacher_optimizer = torch.optim.AdamW(teacher.parameters(),lr=.001,weight_decay=.0001,fused=True)
     initial_teacher = state_sha256(teacher.state_dict().items())
-    teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed)
+    teacher_history = train_teacher(data,state,pool,teacher,teacher_optimizer,0,25,recipe.seed,progress=teacher_progress)
     env = data.environment(state)
     model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank,recipe.propagation_depth,recipe.architecture)
     optimizer,gain_optimizer = optimizers(model)

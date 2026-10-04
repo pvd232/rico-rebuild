@@ -13,8 +13,13 @@ class Architecture:
     heterograph_enabled: bool = True
     identity_encoder: str = 'prepared_family64'
     corum_annotation: str = 'off'
+    graph_annotation: str = 'off'
 
     def validate(self, rank=32):
+        if self.graph_annotation not in ('off','go','gene_family'):
+            raise ValueError('Unknown typed graph annotation route')
+        if self.graph_annotation != 'off' and (not self.heterograph_enabled or self.identity_encoder != 'prepared_family64'):
+            raise ValueError('Isolated annotation transfer requires the prepared-identity response graph')
         if self.corum_annotation not in ('off','real'):
             raise ValueError('Unknown CORUM annotation route')
         if self.corum_annotation != 'off' and not self.heterograph_enabled:

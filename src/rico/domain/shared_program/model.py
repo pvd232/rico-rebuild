@@ -13,6 +13,7 @@ from .decoder import FixedBasisDecoder
 from .programs import ProcessProgramEncoder, spectral
 from .architecture import Architecture
 from .corum_annotation import CorumAnnotation
+from .annotation_transfer import TypedAnnotationMessages
 from .biological import MembershipEncoder, biological_environment
 from .experimental.loadings import RegulatoryLoadings
 from rico.domain.regulatory_gain_control import evidence_maps, project_spectral_ball_
@@ -93,6 +94,9 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
     configure_context(model.core, architecture.ag_context)
     if architecture.corum_annotation != 'off':
         model.core.corum_annotation = CorumAnnotation(data, env).to(device)
+    if architecture.graph_annotation != 'off':
+        model.core.typed_annotation = TypedAnnotationMessages(
+            data, env.context['graph_annotation_inputs'], architecture.graph_annotation).to(device)
     if architecture.identity_encoder != 'prepared_family64':
         model.biological = MembershipEncoder(env.context['biological_inputs'],seed=seed+8801,
             shuffled=architecture.identity_encoder=='biological_shuffled')

@@ -8,6 +8,8 @@ class ResponseContextEncoder(ResidentTypedRegulatoryCore):
         parameters = super().graph_parameters()
         if hasattr(self, 'corum_annotation'):
             parameters += list(self.corum_annotation.parameters())
+        if hasattr(self, 'typed_annotation'):
+            parameters += list(self.typed_annotation.parameters())
         return parameters
 
     @contextmanager
@@ -15,13 +17,21 @@ class ResponseContextEncoder(ResidentTypedRegulatoryCore):
         with super().reuse_evidence():
             if hasattr(self, 'corum_annotation'):
                 self._corum_messages = self.corum_annotation()
+            if hasattr(self, 'typed_annotation'):
+                self._typed_messages = self.typed_annotation()
             try:
                 yield
             finally:
                 if hasattr(self, '_corum_messages'):
                     del self._corum_messages
+                if hasattr(self, '_typed_messages'):
+                    del self._typed_messages
 
     def one_resident(self, pack, encoded, gates):
+        if hasattr(self, 'typed_annotation'):
+            messages = (self._typed_messages if hasattr(self, '_typed_messages')
+                        else self.typed_annotation())
+            pack = dict(pack, seed=pack['seed'] + messages[pack['nodes'].clamp_max(self.episode.gene_count)])
         if hasattr(self, 'corum_annotation'):
             messages = (self._corum_messages if hasattr(self, '_corum_messages')
                         else self.corum_annotation())

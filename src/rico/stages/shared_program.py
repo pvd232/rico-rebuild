@@ -32,6 +32,7 @@ class SharedProgramTrainConfig(TrainConfig):
     heterograph_enabled: bool = True
     identity_encoder: Literal['prepared_family64','biological','biological_shuffled'] = 'prepared_family64'
     corum_annotation: Literal['off','real'] = 'off'
+    graph_annotation: Literal['off','go','gene_family'] = 'off'
     minimum_passes: int = 0
     plateau_patience: int = 3
     negative_margin: float = .003
@@ -70,7 +71,8 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
                                 process_fallback=context.config.process_fallback,ag_context=context.config.ag_context,
                                 loading_conditioner=context.config.loading_conditioner,
                                 program_enabled=context.config.program_enabled,heterograph_enabled=context.config.heterograph_enabled,
-                                identity_encoder=context.config.identity_encoder,corum_annotation=context.config.corum_annotation),
+                                identity_encoder=context.config.identity_encoder,corum_annotation=context.config.corum_annotation,
+                                graph_annotation=context.config.graph_annotation),
                             minimum_passes=context.config.minimum_passes,plateau_patience=context.config.plateau_patience,
                             negative_margin=context.config.negative_margin,reference_curve=context.config.reference_curve)
     manifest_hash = file_sha256(context.inputs['manifest'])

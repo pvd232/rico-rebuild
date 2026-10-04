@@ -157,6 +157,8 @@ class PreparedResponseData:
                                   for p in t['packs']]) for s,t in self.templates.items()}
         context = dict(memory=state['memory'], decoder=state['basis'], student_features=features,
                        graph=graph, perts=self.perturbations)
+        if 'graph_annotation_inputs' in state:
+            context['graph_annotation_inputs'] = state['graph_annotation_inputs']
         if 'student_family' in state:
             if biological is not None or family.shape != state['family'].shape or not torch.isfinite(family).all():
                 raise ValueError('Invalid isolated student Family64 intervention')
