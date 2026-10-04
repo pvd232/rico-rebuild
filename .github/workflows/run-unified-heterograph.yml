@@ -37,7 +37,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --exit-code -- src tools UNIFIED_GRAPH_METHODS.md
           test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
-      - name: Review gates: legacy-input isolation, hidden responses, gradients, replay
+      - name: "Review gates: legacy-input isolation, hidden responses, gradients, replay"
         shell: bash
         run: |
           set -euo pipefail
@@ -56,6 +56,7 @@ jobs:
           name: unified-heterograph-${{ matrix.width }}-${{ github.run_id }}
           path: |
             /home/machina/rico-unified-heterograph/UNIFIED_GRAPH_METHODS.md
+            /home/machina/rico-unified-heterograph/UNIFIED_GRAPH_CODE_REVIEW.md
             /home/machina/rico-unified-heterograph/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/*.json
             /home/machina/rico-unified-heterograph/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/run.log
           retention-days: 30
