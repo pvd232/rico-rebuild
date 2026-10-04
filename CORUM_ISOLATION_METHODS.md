@@ -57,3 +57,17 @@ an addition control and matched shuffled memberships if justified. Advance to
 graph-proxy and teacher removal separately. Control replacement stays outside
 this study. Prepared GO257 and raw GO memberships have different representations
 and require their own provenance/coverage comparison before migration.
+
+## Matched second seed
+
+Seed123464 completed nine passes, selected pass6, TUNE0.664603656 and diagnostic
+HOLD0.621092629. Changes versus the matched prepared reference are +0.000523009
+and +0.000344585. Paired perturbation bootstrap intervals cross zero:
+TUNE [-0.000479256,+0.002198353], HOLD [-0.000274395,+0.001225872]. Teacher
+initialization and all teacher epoch losses match exactly. The modest positive
+TUNE effect triggers one matched seed123461 removal fit before further migration.
+Reuse the completed S7_combined_s123461 reference (no minimum, patience3), verify
+all four prepared-input hashes and common teacher training history, and retain
+the same source decomposition and numerical implementation. This is a second
+training seed, distinct from native VIPER same-seed independent confirmation.
+Do not attribute preserved performance to any single remaining biological path.
