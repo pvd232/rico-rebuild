@@ -4,6 +4,8 @@ from rico.stages.shared_program.components import apply_components
 import numpy as np
 import torch
 from viper.stages import StageContext, train
+from viper.metrics import MetricContext, MetricConfig
+from rico.metrics.pearson_delta import pearson_delta
 from viper.resume import (
     ResumeState,
     DataLoaderResumeState,
@@ -99,10 +101,10 @@ def train_shared_program(context: StageContext[SharedProgramTrainConfig]) -> Non
 
     def score(predictions, targets, epoch):
         latest_predictions["value"] = predictions.cpu().numpy()
-        return (
-            context.metrics["pearson_delta"]
-            .record(predictions=predictions, targets=targets, epoch=epoch, step=epoch)
-            .value
+        return pearson_delta(
+            MetricContext(config=MetricConfig()),
+            predictions=predictions,
+            targets=targets,
         )
 
     def progress(row):

@@ -181,7 +181,7 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
             "teacher": teacher.outputs["model"],
             "proxy_geometry": geometry.outputs["geometry"],
         }
-    loss, selection = measure(shared_program_objective), measure(pearson_delta)
+    loss = measure(shared_program_objective)
     training = stage(
         train_shared_program,
         stage_id="train_shared_program",
@@ -198,8 +198,8 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
                 "training/tune_predictions.npz", "validation"
             ),
         ),
-        metrics=(loss, selection),
-        objective=max(selection),
+        metrics=(loss,),
+        objective=min(loss),
         file_access="declared",
         reuse="never",
     )
