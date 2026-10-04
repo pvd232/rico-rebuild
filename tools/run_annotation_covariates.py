@@ -18,7 +18,7 @@ def equal(a,b):
 def gate(mode):
  folder,out=paths(mode,'annotation_covariate_');out.mkdir(parents=True,exist_ok=True)
  m=read_manifest(folder/'manifest.json');state=load_tensor_input('dependency',folder/'dependency.pt',m)
- base=Path('inputs/baseline');bm=read_manifest(base/'manifest.json')
+ base=next(p for p in (Path('/home/machina/rico-corum-isolation/inputs/corum_student_removed'),Path('/home/machina/rico-go-isolation/inputs/corum_student_removed')) if (p/'manifest.json').exists());bm=read_manifest(base/'manifest.json')
  # baseline input bundle may precede student CORUM removal; all other state must be identical.
  original=load_tensor_input('dependency',base/'dependency.pt',bm)
  ignored={'student_family','student_family_intervention','annotation_covariate'}
