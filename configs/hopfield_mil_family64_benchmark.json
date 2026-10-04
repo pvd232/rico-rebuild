@@ -1,0 +1,34 @@
+{
+  "schema": "rico.hopfield-benchmark.v1",
+  "family": "modern_MIL_Family64",
+  "family_sources": [
+    "HGNC_groups",
+    "GO",
+    "UniProt_keywords"
+  ],
+  "annotation_columns": 6757,
+  "family_width": 64,
+  "corum_in_family": false,
+  "ppr_in_family": false,
+  "family_scale": 1.0,
+  "seed": 123457,
+  "epochs": 180,
+  "training_temperature": 0.075,
+  "learning_rate": 0.0002,
+  "weight_decay": 0.001,
+  "ridge_penalty": 100000.0,
+  "preset": "expanded",
+  "counts": [
+    1703,
+    82,
+    272
+  ],
+  "expected_scores": {
+    "tune": 0.6388242346972626,
+    "hold": 0.5969482481479693
+  },
+  "expected_checkpoint_file_sha256": "a843d4f129e733dff43dc020badc0e2f8c30bb0acdd6423553c1231022f66d8d",
+  "selection": "TUNE selects checkpoint/readout; HOLD ranks hyperparameters; user adopted 2026-10-04",
+  "control_branch": "preserved",
+  "training_reference_source_commit": "b68bf419665b04f60971448b3f41c921ad36d8e6"
+}

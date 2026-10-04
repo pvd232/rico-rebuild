@@ -1,0 +1,439 @@
+{
+  "source_commit": "e105af55090c224919cfcd79ad16c751c295ea30",
+  "source_run": "experiments/hopfield_mil_exact_fc45f0a7/runs/expanded/01M448TEJ37AYWB34ZSH122WA8/resolved.yaml",
+  "seed": 123457,
+  "epochs": 180,
+  "selection": "TUNE only",
+  "execution": "resident diagnostic using unmodified production numerical functions",
+  "candidates": [
+    [
+      "reference_replay",
+      0.065,
+      0.0002,
+      1.0
+    ],
+    [
+      "temperature_045",
+      0.045,
+      0.0002,
+      1.0
+    ],
+    [
+      "temperature_085",
+      0.085,
+      0.0002,
+      1.0
+    ],
+    [
+      "learning_rate_half",
+      0.065,
+      0.0001,
+      1.0
+    ],
+    [
+      "learning_rate_double",
+      0.065,
+      0.0004,
+      1.0
+    ],
+    [
+      "ridge_quarter",
+      0.065,
+      0.0002,
+      0.25
+    ],
+    [
+      "ridge_fourfold",
+      0.065,
+      0.0002,
+      4.0
+    ],
+    [
+      "ridge_quarter_temperature_045",
+      0.045,
+      0.0002,
+      0.25
+    ],
+    [
+      "ridge_quarter_temperature_085",
+      0.085,
+      0.0002,
+      0.25
+    ],
+    [
+      "ridge_quarter_learning_rate_half",
+      0.065,
+      0.0001,
+      0.25
+    ]
+  ],
+  "input_file_sha256": {
+    "fit": "fe386d1bb8efb6e0827371763d2e508c3ab78191fb4ddca2e22f28adfe94e85a",
+    "queries": "dc20d65d262fded415774972dec886f080ac7371de9cba92e3b3ddeeb86c73b5",
+    "validation": "038235143864478b092be4312e4af232a914b0e294605aa83ecbd9790debf751",
+    "keys": "b21b56ac39b3318713b6818faeb5130723ff083e88ca40338ba93c355980a1c3",
+    "teacher": "58d29f236aee357030f97ff8b51f5642acb2be76c35cef6ecad2f9694e64a33c"
+  },
+  "baseline": {
+    "tune_pearson_delta": 0.6389581232553215,
+    "hold_pearson_delta": 0.5947177394956596
+  },
+  "arms": {
+    "reference_replay": {
+      "tune_pearson_delta": 0.6389581232553215,
+      "hold_pearson_delta": 0.5947177394956596,
+      "temperature": 0.065,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6389580965042114
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 424.338404683099,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.3325371742248535,
+        "matched_gene_mse": 0.0014923318522050977
+      },
+      "seconds": 7.362541421003698,
+      "checkpoint_file_sha256": "f555401930f11680141fad06120da47806e336852897eca9ad153b7ed6489f79",
+      "source_commit": "c8dd2f9e2334d1640c662e6aeb34797b41fe471c",
+      "ridge_multiplier": 1.0,
+      "ridge_penalty": 100000.0
+    },
+    "temperature_045": {
+      "tune_pearson_delta": 0.6393918688540349,
+      "hold_pearson_delta": 0.594170379316733,
+      "temperature": 0.045,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 800,
+        "regime": "fixed_040",
+        "tune_PD": 0.6393918395042419
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 427.1762165479452,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 9.983268737792969,
+        "matched_gene_mse": 0.0023370375856757164
+      },
+      "seconds": 5.397993845996098,
+      "checkpoint_file_sha256": "2d9801951c425fb712f9cb9c4ad96fdb6df0f2f1de78777623b06c6674772986",
+      "source_commit": "c8dd2f9e2334d1640c662e6aeb34797b41fe471c",
+      "ridge_multiplier": 1.0,
+      "ridge_penalty": 100000.0
+    },
+    "temperature_085": {
+      "tune_pearson_delta": 0.6393254292511683,
+      "hold_pearson_delta": 0.5964587709441895,
+      "temperature": 0.085,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 40,
+        "topk": 1600,
+        "regime": "fixed_070",
+        "tune_PD": 0.6393254399299622
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 391.59819627839124,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 4.644833087921143,
+        "matched_gene_mse": 0.0011861221864819527
+      },
+      "seconds": 5.4249348509983975,
+      "checkpoint_file_sha256": "ec9ddfc9a2b65ab72dc29c8dbbb4f29e098862ef5a6fe562c7c8dfaabb5587f1",
+      "source_commit": "c8dd2f9e2334d1640c662e6aeb34797b41fe471c",
+      "ridge_multiplier": 1.0,
+      "ridge_penalty": 100000.0
+    },
+    "learning_rate_half": {
+      "tune_pearson_delta": 0.6395733149404544,
+      "hold_pearson_delta": 0.593909115633567,
+      "temperature": 0.065,
+      "learning_rate": 0.0001,
+      "policy": {
+        "epoch": 50,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6395732760429382
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 424.338404683099,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.3325371742248535,
+        "matched_gene_mse": 0.0014923318522050977
+      },
+      "seconds": 5.420719014997303,
+      "checkpoint_file_sha256": "85f82a30d96891725e48a0987f6fbb3f82d82b23796d40a9708cea5ca575003a",
+      "source_commit": "c8dd2f9e2334d1640c662e6aeb34797b41fe471c",
+      "ridge_multiplier": 1.0,
+      "ridge_penalty": 100000.0
+    },
+    "learning_rate_double": {
+      "tune_pearson_delta": 0.6381861096683102,
+      "hold_pearson_delta": 0.5964182583796761,
+      "temperature": 0.065,
+      "learning_rate": 0.0004,
+      "policy": {
+        "epoch": 30,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6381860971450806
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 424.338404683099,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.3325371742248535,
+        "matched_gene_mse": 0.0014923318522050977
+      },
+      "seconds": 5.434147230000235,
+      "checkpoint_file_sha256": "287e300e31506f04e711333285ec4a05c26f79e53ee02fabb4dc834a773bf778",
+      "source_commit": "c8dd2f9e2334d1640c662e6aeb34797b41fe471c",
+      "ridge_multiplier": 1.0,
+      "ridge_penalty": 100000.0
+    },
+    "ridge_quarter": {
+      "tune_pearson_delta": 0.6408849803161952,
+      "hold_pearson_delta": 0.5956593329027885,
+      "ridge_multiplier": 0.25,
+      "ridge_penalty": 25000.0,
+      "ridge_receipt": {
+        "widths": {
+          "modern_annotations": 6757
+        },
+        "penalties": {
+          "modern_annotations": 0.25
+        },
+        "fit_only": true,
+        "standardization": "FIT columns; 1% block RMS floor",
+        "precision": "float64",
+        "operator_sha256": "d4256b060d4841ea3d2aa19dae931f90fcb5a057368f2c6dcd5242265e449e76"
+      },
+      "temperature": 0.065,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6408849954605103
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 430.2947176972906,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.259830951690674,
+        "matched_gene_mse": 0.0014547775499522686
+      },
+      "seconds": 6.649542844999814,
+      "checkpoint_file_sha256": "9f796773fbc6b052c2a264f7e284d36a6211f25bdd1365c511892de9cd0dab76",
+      "source_commit": "166e7daa7afd7ec36bca39a4112c91ebd1deb283"
+    },
+    "ridge_fourfold": {
+      "tune_pearson_delta": 0.6381192919623594,
+      "hold_pearson_delta": 0.5936427420776826,
+      "ridge_multiplier": 4.0,
+      "ridge_penalty": 400000.0,
+      "ridge_receipt": {
+        "widths": {
+          "modern_annotations": 6757
+        },
+        "penalties": {
+          "modern_annotations": 4.0
+        },
+        "fit_only": true,
+        "standardization": "FIT columns; 1% block RMS floor",
+        "precision": "float64",
+        "operator_sha256": "c3e128741adee5d04533fdea17b01feb7dd5bff684bd685bb3a509ce488dc534"
+      },
+      "temperature": 0.065,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6381192803382874
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 422.67724197143474,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.393616199493408,
+        "matched_gene_mse": 0.0015126473736017942
+      },
+      "seconds": 5.436455898998247,
+      "checkpoint_file_sha256": "a03113000f0188db4949639d7443b10488bec451efa6ef6dee8bb4ad6c38a826",
+      "source_commit": "166e7daa7afd7ec36bca39a4112c91ebd1deb283"
+    },
+    "ridge_quarter_temperature_045": {
+      "tune_pearson_delta": 0.6411516156616777,
+      "hold_pearson_delta": 0.5955918278614035,
+      "ridge_multiplier": 0.25,
+      "ridge_penalty": 25000.0,
+      "ridge_receipt": {
+        "widths": {
+          "modern_annotations": 6757
+        },
+        "penalties": {
+          "modern_annotations": 0.25
+        },
+        "fit_only": true,
+        "standardization": "FIT columns; 1% block RMS floor",
+        "precision": "float64",
+        "operator_sha256": "d4256b060d4841ea3d2aa19dae931f90fcb5a057368f2c6dcd5242265e449e76"
+      },
+      "temperature": 0.045,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 600,
+        "regime": "fixed_040",
+        "tune_PD": 0.6411516070365906
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 408.88042744661266,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 9.850176811218262,
+        "matched_gene_mse": 0.00240906048566103
+      },
+      "seconds": 6.642985676000535,
+      "checkpoint_file_sha256": "1ccc97861e4416f3343437900c2e06dfc81ef7991266ffad37d758ac19604a30",
+      "source_commit": "e105af55090c224919cfcd79ad16c751c295ea30"
+    },
+    "ridge_quarter_temperature_085": {
+      "tune_pearson_delta": 0.6411080273522514,
+      "hold_pearson_delta": 0.5946180097501618,
+      "ridge_multiplier": 0.25,
+      "ridge_penalty": 25000.0,
+      "ridge_receipt": {
+        "widths": {
+          "modern_annotations": 6757
+        },
+        "penalties": {
+          "modern_annotations": 0.25
+        },
+        "fit_only": true,
+        "standardization": "FIT columns; 1% block RMS floor",
+        "precision": "float64",
+        "operator_sha256": "d4256b060d4841ea3d2aa19dae931f90fcb5a057368f2c6dcd5242265e449e76"
+      },
+      "temperature": 0.085,
+      "learning_rate": 0.0002,
+      "policy": {
+        "epoch": 30,
+        "topk": 1600,
+        "regime": "fixed_070",
+        "tune_PD": 0.641107976436615
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 397.9417740237838,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 4.603864669799805,
+        "matched_gene_mse": 0.0011569191701710224
+      },
+      "seconds": 5.432213838001189,
+      "checkpoint_file_sha256": "4bca1cadc6d0aad4e7be32d2585e7625821a7190ed286d1cc9be60bb59c8ccae",
+      "source_commit": "e105af55090c224919cfcd79ad16c751c295ea30"
+    },
+    "ridge_quarter_learning_rate_half": {
+      "tune_pearson_delta": 0.6417020865292232,
+      "hold_pearson_delta": 0.5908586977931227,
+      "ridge_multiplier": 0.25,
+      "ridge_penalty": 25000.0,
+      "ridge_receipt": {
+        "widths": {
+          "modern_annotations": 6757
+        },
+        "penalties": {
+          "modern_annotations": 0.25
+        },
+        "fit_only": true,
+        "standardization": "FIT columns; 1% block RMS floor",
+        "precision": "float64",
+        "operator_sha256": "d4256b060d4841ea3d2aa19dae931f90fcb5a057368f2c6dcd5242265e449e76"
+      },
+      "temperature": 0.065,
+      "learning_rate": 0.0001,
+      "policy": {
+        "epoch": 40,
+        "topk": 1600,
+        "regime": "fixed_055",
+        "tune_PD": 0.6417020559310913
+      },
+      "loss_weights": {
+        "donor_kl": 1.0,
+        "coefficient_mse": 0.0,
+        "matched_gene_mse": 430.2947176972906,
+        "global_correlation": 0.0,
+        "deployment_correlation": 0.0
+      },
+      "gradient_norms": {
+        "donor_kl": 6.259830951690674,
+        "matched_gene_mse": 0.0014547775499522686
+      },
+      "seconds": 5.442600800000946,
+      "checkpoint_file_sha256": "b41df6409f56ed41eede872a6dd1b063c1cd876c7d6b771d84c807a0a14234d1",
+      "source_commit": "e105af55090c224919cfcd79ad16c751c295ea30"
+    }
+  },
+  "previous_source_commit": "166e7daa7afd7ec36bca39a4112c91ebd1deb283",
+  "ridge_reference_exact": true,
+  "ridge_input_file_sha256": {
+    "reports/viper_components/mil_gate/annotations.pt": "b0aab478b4444c0dd64a811412e9ab740c4447288011b979cb66b9eed8c9c5e3",
+    "inputs/mil_current/dependency.pt": "df40eb50c0dcc7eebbc02ac294dc55ce845c50a5a56bc1695714a049f312df08",
+    "inputs/modern_annotation_sources/gene_catalog.json": "a8d7df88424e220976813f111f46bb5ba6ac401cb22c396dacd9b547c13fcc08"
+  },
+  "selected": "ridge_quarter_learning_rate_half",
+  "original_hopfield_with_ppr": {
+    "tune_pearson_delta": 0.6432411656111365,
+    "hold_pearson_delta": 0.5959141545978965
+  },
+  "highest_observed_hold": "temperature_085",
+  "selection_uses_hold": false,
+  "native_viper_sweep_execution": false,
+  "reference_replay_exact": true
+}

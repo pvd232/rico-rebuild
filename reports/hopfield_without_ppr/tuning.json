@@ -1,0 +1,65 @@
+{
+  "source_commit": "636020494f704694c44acadba8026eed3313c384",
+  "seed": 123457,
+  "selection": "maximum TUNE Pearson delta",
+  "candidates": [
+    [
+      "ridge_quarter",
+      25000.0,
+      1.4
+    ],
+    [
+      "ridge_fourfold",
+      400000.0,
+      1.4
+    ],
+    [
+      "scale_one",
+      100000.0,
+      1.0
+    ],
+    [
+      "scale_two",
+      100000.0,
+      2.0
+    ]
+  ],
+  "arms": {
+    "reference": {
+      "ridge_scale": 100000.0,
+      "output_multiplier": 1.4,
+      "tune_pearson_delta": 0.6399378045867016,
+      "run": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/resolved.yaml"
+    },
+    "ridge_quarter": {
+      "ridge_scale": 25000.0,
+      "output_multiplier": 1.4,
+      "tune_pearson_delta": 0.6410745570254989,
+      "run": "experiments/hopfield_no_ppr_tune_ridge_quarter_4b6af7c6/runs/expanded/01M44AXKX9NVNH1S49SW49K2Q4/resolved.yaml"
+    },
+    "ridge_fourfold": {
+      "ridge_scale": 400000.0,
+      "output_multiplier": 1.4,
+      "tune_pearson_delta": 0.6395232752895761,
+      "run": "experiments/hopfield_no_ppr_tune_ridge_fourfold_4b6af7c6/runs/expanded/01M44B3K10EDEW3VSC5PV12TST/resolved.yaml"
+    },
+    "scale_one": {
+      "ridge_scale": 100000.0,
+      "output_multiplier": 1.0,
+      "tune_pearson_delta": 0.6400920698523411,
+      "run": "experiments/hopfield_no_ppr_tune_scale_one_63602049/runs/expanded/01M44BQHH833CJNGX2VYGX2EK0/resolved.yaml"
+    },
+    "scale_two": {
+      "ridge_scale": 100000.0,
+      "output_multiplier": 2.0,
+      "tune_pearson_delta": 0.6399978642658113,
+      "run": "experiments/hopfield_no_ppr_tune_scale_two_63602049/runs/expanded/01M44BWHW95C5GF57J219268TE/resolved.yaml"
+    }
+  },
+  "previous_source_commit": "636020494f704694c44acadba8026eed3313c384",
+  "storage": "local",
+  "selected": "ridge_quarter",
+  "selected_hold_pearson_delta": 0.5896424599194591,
+  "native_selected_evaluation_status": "not completed: evaluation-only plan rejected external estimator",
+  "selected_hold_evaluation": "saved-embedding production retrieval"
+}

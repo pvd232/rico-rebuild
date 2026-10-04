@@ -9,7 +9,7 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec,LocalEnvSpec,observe_python_env
 from rico.plans.shared_program import declare_evaluation_data,declare_shared_program
-from rico.plans.asymmetric_hopfield import declare_hopfield
+from rico.plans.asymmetric_hopfield import declare_hopfield, family_prior_inputs
 from rico.stages.shared_program import SharedProgramTrainConfig
 from rico.stages.hopfield.config import HopfieldTrainConfig
 root=Path.cwd();source=read_source(root)
@@ -44,7 +44,7 @@ for name,directory,seed in (('mil','inputs/mil_current',123464),('hopfield','inp
  else:
   study,benchmark=declare_hopfield(experiment_id,input('source',path=directory+'/data.pt',data_role='validation'),
    input('release',path='configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json',data_role='training'),
-   ref('split'),ref('truth'),config=HopfieldTrainConfig())
+   ref('split'),ref('truth'),config=HopfieldTrainConfig(),family_sources=family_prior_inputs())
  frozen=freeze_run_plan(root,plan(experiment=study,source=source,env=environment,benchmark=benchmark))
  spec=next(p for p in frozen.files if p.name=='spec.yaml' and p.parent.name==str(frozen.run.run_id))
  report=preflight_plan(root,spec,plan=frozen.reference)

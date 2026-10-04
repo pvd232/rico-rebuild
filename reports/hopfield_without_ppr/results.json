@@ -1,0 +1,102 @@
+{
+  "scores": {
+    "tune": 0.6399378045867016,
+    "hold": 0.5939161744752557
+  },
+  "baseline_scores": {
+    "tune": 0.6432411656111365,
+    "hold": 0.5959141545978965
+  },
+  "policy": {
+    "epoch": 70,
+    "regime": "fixed_055",
+    "topk": 1600,
+    "tune_PD": 0.6399377584457397
+  },
+  "run": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/resolved.yaml",
+  "status": "succeeded",
+  "source_commit": "84d0408013378667030c3cedc6ae73eae6408704",
+  "family_fit": {
+    "source_names": [
+      "gene_family",
+      "ppi_spectral",
+      "corum"
+    ],
+    "source_widths": {
+      "gene_family": 8810,
+      "ppi_spectral": 128,
+      "corum": 128
+    },
+    "design_shape": [
+      2057,
+      9066
+    ],
+    "family_shape": [
+      2057,
+      64
+    ],
+    "supervised_fit_rows": 1703,
+    "fit_only": true,
+    "output_multiplier": 1.4,
+    "source_file_sha256": {
+      "gene_family": "f90ef187ef55b69e7ce08e9359e5c2c3d397401f0f25680fc304d62623d4bbc6",
+      "ppi_spectral": "abc154a3df4e9b66d7a97f4b8ad3504f35563f4e7b0914ed33dca216418c5c6f",
+      "corum": "498963bc8d35464bd2826996cc2cc45c3b85839d1adb6a37198fe9df422a17ab"
+    },
+    "family_tensor_sha256": "89354cb885a98c61fad8f1cc1887d5772ee34959badfaf0840790a537909f63b",
+    "control_shifts": "preserved",
+    "refitted": [
+      "source_scaling",
+      "ridge_coefficients",
+      "output_scaling"
+    ]
+  },
+  "ridge_shape": [
+    9066,
+    64
+  ],
+  "checkpoint_file_sha256": "206d50eff57b5ca5a77eb1895309f055546196ef96e4963911532bd13d8f43ac",
+  "native_viper_evaluation": true,
+  "independent_benchmark_confirmation": false,
+  "non_family_fields_unchanged": {
+    "fit_data": {
+      "coefficient_fit": true,
+      "decoder": true,
+      "matched_fit": true,
+      "policies": true,
+      "shift_fit": true,
+      "truth_fit": true,
+      "values": true
+    },
+    "queries": {
+      "gene_ids": true,
+      "ids_fit": true,
+      "ids_hold": true,
+      "ids_tune": true,
+      "shift_hold": true,
+      "shift_tune": true
+    }
+  },
+  "artifacts": {
+    "resolved.yaml": {
+      "path": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/resolved.yaml",
+      "file_sha256": "1d50eab3407300470a195fa860f2982d1f153fd5dd9dd4ba22c247c549340b73"
+    },
+    "artifacts/train_hopfield/model/model.pt": {
+      "path": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/artifacts/train_hopfield/model/model.pt",
+      "file_sha256": "206d50eff57b5ca5a77eb1895309f055546196ef96e4963911532bd13d8f43ac"
+    },
+    "artifacts/fit_hopfield_family/transform/transform.pt": {
+      "path": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/artifacts/fit_hopfield_family/transform/transform.pt",
+      "file_sha256": "9dd76519eaa79fd276f2dea61b0846cab98f8c36cf62af4e1f2953544b853c80"
+    },
+    "artifacts/fit_hopfield_family/family/family64.pt": {
+      "path": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/artifacts/fit_hopfield_family/family/family64.pt",
+      "file_sha256": "93c98e36bad5a959efd04ad963e48bc007f2f2bf4f8de48158e7ba7353d92c4e"
+    },
+    "artifacts/evaluate_hopfield/predictions/predictions.npz": {
+      "path": "experiments/hopfield_without_ppr_20261004_s123457/runs/expanded/01M44A7FYY3TTWAT5089A753YD/artifacts/evaluate_hopfield/predictions/predictions.npz",
+      "file_sha256": "bbf755321520372466afcd133f0fd5e6e8f7cfdba56edf6614125b12ba7765e4"
+    }
+  }
+}
