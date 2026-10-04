@@ -1,5 +1,6 @@
 """CUDA review gates: exact dense reference, masking, gradients, replay, memory."""
 from pathlib import Path
+from run_gene_supervision import paths
 from dataclasses import replace
 import argparse,gc,json,subprocess,time
 import torch
@@ -18,7 +19,8 @@ from rico.domain.shared_program.serialization import seed_all,tensor_sha256,stat
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--arm',choices=('control','direct'),required=True)
     parser.add_argument('--freeze-annotations',action='store_true')
-    args=parser.parse_args();arm=args.arm;freeze=args.freeze_annotations;tick=time.monotonic();folder=Path('inputs/unified')
+    parser.add_argument('--ridge-alpha',type=float,choices=(.01,.1,1.),default=.01)
+    args=parser.parse_args();alpha=args.ridge_alpha;arm=args.arm;freeze=args.freeze_annotations;tick=time.monotonic();folder=Path('inputs/unified')
     manifest=read_manifest(folder/'manifest.json')
     data=load_response_data(folder/'response_data.pt',manifest)
     state=load_tensor_input('dependency',folder/'dependency.pt',manifest)
@@ -54,16 +56,16 @@ def main():
     torch.manual_seed(918)
     x=torch.randn(31,9,device='cuda',dtype=torch.float64,requires_grad=True)
     y=torch.randn(31,5,device='cuda',dtype=torch.float64,requires_grad=True)
-    detached=profiled_ridge(x,y);exact=profiled_ridge(x,y,differentiate_solve=True)
+    detached=profiled_ridge(x,y,alpha);exact=profiled_ridge(x,y,alpha,differentiate_solve=True)
     gd=torch.autograd.grad(detached['total'],x)[0];ge=torch.autograd.grad(exact['total'],x)[0]
     torch.testing.assert_close(gd,ge,rtol=1e-9,atol=1e-11)
     direction=torch.randn_like(x);eps=1e-5
-    finite=(profiled_ridge(x+eps*direction,y)['total']-profiled_ridge(x-eps*direction,y)['total'])/(2*eps)
+    finite=(profiled_ridge(x+eps*direction,y,alpha)['total']-profiled_ridge(x-eps*direction,y,alpha)['total'])/(2*eps)
     torch.testing.assert_close((gd*direction).sum(),finite,rtol=1e-7,atol=1e-9)
     assert torch.autograd.grad(exact['total'],y,allow_unused=True)[0] is None
     envelope_error=float((gd-ge).abs().max());finite_error=float(((gd*direction).sum()-finite).abs())
     z=(x-detached['mean'])/detached['scale'];w=detached['weight']
-    stationarity=(z.T@(z@w-(y-y.mean(0))))/len(x)+.01*w
+    stationarity=(z.T@(z@w-(y-y.mean(0))))/len(x)+alpha*w
     assert stationarity.abs().max()<1e-12
     del x,y,detached,exact,gd,ge,direction,finite,z,w,stationarity
     optimizer,gain=optimizers(model);basis=tensor_sha256(model.shared_decoder.basis)
@@ -72,7 +74,7 @@ def main():
     with biological_environment(model,env,full_graph=True) as current,model.core.reuse_evidence():
         batch=objective_inputs(data,model,current,rows,prepare(current.episodes,current.episodes.roots['fit'][rows],hidden),hidden)
         result=compute_objective(batch);genes=model.core._unified_genes
-        direct=profiled_ridge(genes[current.episodes.roots['fit']],current.episodes.values)
+        direct=profiled_ridge(genes[current.episodes.roots['fit']],current.episodes.values,alpha)
         assert genes.shape==(2057,176) and current.episodes.values.shape==(1703,64)
         before=torch.autograd.grad(result.total,genes,retain_graph=True)[0]
         calibration=calibrate(result.total,direct['total'],genes)
@@ -97,13 +99,13 @@ def main():
     restored,_=construct_model(data,env,123464,architecture=arch);restored.load_state_dict(model.state_dict(),strict=True)
     assert torch.equal(prediction,predict_split(restored,env,'tune')),'Strict checkpoint replay differs'
     report=dict(passed=True,commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),arm=arm,
-        annotation_frozen=freeze,annotation_initial_sha256=annotation_sha,identical_arm_initialization=True,initial_model_sha256=initial_sha,legacy_descriptor_poison_invariant=True,
+        gene_ridge_alpha=alpha,annotation_frozen=freeze,annotation_initial_sha256=annotation_sha,identical_arm_initialization=True,initial_model_sha256=initial_sha,legacy_descriptor_poison_invariant=True,
         hidden_response_poison_invariant=True,envelope_gradient_max_error=envelope_error,finite_difference_error=finite_error,
         calibration=calibration,direct_connected_parameters=connected,control_gradient_unchanged=True,strict_reload=True,
         fixed_basis=True,full_graph_resident=True,full_fit_reconstruction_rows=1703,masked_query_rows=128,
         objective_seconds=objective_seconds,peak_gpu_bytes=peak,seconds=time.monotonic()-tick,
         trainable_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad))
-    out=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')/(('frozen_annotation_' if freeze else 'gene_supervision_')+f'{arm}_20261004_s123464')
+    _,out=paths(arm,freeze,alpha)
     out.mkdir(parents=True,exist_ok=True);write(out/'cuda_gate.json',report)
     print('CUDA_GATE',json.dumps({k:v for k,v in report.items() if k!='direct_connected_parameters'}),flush=True)
 

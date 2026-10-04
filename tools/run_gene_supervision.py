@@ -19,16 +19,19 @@ HOLD_SHA='45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8'
 BASE=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')
 
 
-def paths(source,freeze_annotations=False):
+def paths(source,freeze_annotations=False,ridge_alpha=.01):
+    if ridge_alpha!=.01:
+        return Path('inputs/unified'),BASE/('gene_ridge_'+format(ridge_alpha,'g').replace('.','p')+'_'+source+'_20261004_s123464')
     return Path('inputs/unified'),BASE/(('frozen_annotation_' if freeze_annotations else 'gene_supervision_')+source+'_20261004_s123464')
 
 
-def run(source,freeze_annotations=False):
-    folder,out=paths(source,freeze_annotations);started=time.monotonic()
+def run(source,freeze_annotations=False,ridge_alpha=.01):
+    folder,out=paths(source,freeze_annotations,ridge_alpha);started=time.monotonic()
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     if (out/'result.json').exists():raise RuntimeError('Completed scores exist')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     gate=json.loads((out/'cuda_gate.json').read_text());assert gate['passed'] and gate['commit']==commit
+    assert gate['annotation_frozen']==freeze_annotations and gate.get('gene_ridge_alpha',.01)==ridge_alpha
     manifest=read_manifest(folder/'manifest.json')
     data=load_response_data(folder/'response_data.pt',manifest)
     state=load_tensor_input('dependency',folder/'dependency.pt',manifest)
@@ -39,7 +42,7 @@ def run(source,freeze_annotations=False):
         data.tune_truth=torch.as_tensor(truth['historical'],device='cuda')
     reference=json.loads(Path('references/baseline/training.json').read_text())
     baseline=json.loads(Path('references/baseline/training.json').read_text())
-    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze_annotations),gene_supervision=source,
+    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze_annotations),gene_supervision=source,gene_ridge_alpha=ridge_alpha,
         reference_curve=tuple(r['metrics']['pearson_delta'] for r in reference['history']))
     write(out/'config.json',asdict(recipe))
     write(out/'runtime.json',dict(commit=commit,torch=str(torch.__version__),cuda=torch.version.cuda,gpu=torch.cuda.get_device_name(),
@@ -65,7 +68,7 @@ def run(source,freeze_annotations=False):
     def teacher_progress(row):
         if row['epoch']==1 or row['epoch']%5==0:
             print(f"{source} teacher {row['epoch']}/25: loss={sum(row['losses'].values()):.6f} elapsed={time.monotonic()-started:.0f}s",flush=True)
-    print(f"START {source}: seed=123464; matched reference TUNE={reference['selection']['value']:.9f}; baseline TUNE={baseline['selection']['value']:.9f}; Viper disabled for this sprint",flush=True)
+    print(f"START {source}: alpha={ridge_alpha}; seed=123464; matched reference TUNE={reference['selection']['value']:.9f}; baseline TUNE={baseline['selection']['value']:.9f}; Viper disabled for this sprint",flush=True)
     record,snapshot=train(data,state,pool,recipe,score=score,accept=accept,progress=progress,teacher_progress=teacher_progress)
     write(out/'training.json',record)
     del snapshot,state,pool;gc.collect();torch.cuda.empty_cache()
@@ -102,4 +105,5 @@ def run(source,freeze_annotations=False):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--arm',choices=('control','direct'),required=True)
     p.add_argument('--freeze-annotations',action='store_true')
-    args=p.parse_args();run(args.arm,args.freeze_annotations)
+    p.add_argument('--ridge-alpha',type=float,choices=(.01,.1,1.),default=.01)
+    args=p.parse_args();run(args.arm,args.freeze_annotations,args.ridge_alpha)
