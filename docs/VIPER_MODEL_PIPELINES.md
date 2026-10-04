@@ -43,7 +43,7 @@ flowchart TD
 
 The optional annotation subgraph accepts `catalog` and `memberships` artifacts.
 Supplying an already fitted Family64 dependency makes reuse explicit at that
-boundary. Main Family64 contains 6,757 annotation coordinates and has no CORUM
+boundary. The main Family64 source matrix contains 6,757 annotation columns and has no CORUM
 source columns. The separate control branch preserves its existing sources.
 
 The fixed response basis and its encoder, Interaction112, regulatory topology,
@@ -113,7 +113,8 @@ HOLD response fields are rejected at the import boundary.
 
 ## Metrics, roles, and reuse
 
-- `pearson_delta` is the canonical reporting/benchmark metric.
+- `pearson_delta` is the canonical reporting/benchmark metric. MIL TUNE selection
+  calls the same function and persists its score and selected prediction arrays.
 - `shared_program_objective` recomputes MIL loss terms from tensor inputs.
 - `hopfield_objective` recomputes the weighted Hopfield objective.
 - `hopfield_selection_pearson` preserves the original float32 selection statistic.
