@@ -17,18 +17,23 @@ from rico.domain.shared_program.serialization import seed_all,tensor_sha256,stat
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--arm',choices=('control','direct'),required=True)
-    arm=parser.parse_args().arm;tick=time.monotonic();folder=Path('inputs/unified')
+    parser.add_argument('--freeze-annotations',action='store_true')
+    args=parser.parse_args();arm=args.arm;freeze=args.freeze_annotations;tick=time.monotonic();folder=Path('inputs/unified')
     manifest=read_manifest(folder/'manifest.json')
     data=load_response_data(folder/'response_data.pt',manifest)
     state=load_tensor_input('dependency',folder/'dependency.pt',manifest)
     pool=ResidentCellPool(**load_tensor_input('cell_pool',folder/'cell_pool.pt',manifest));seed_all(123464)
     teacher=CellResponseTeacher(128,123464).eval();state['keys'],_=cell_bank(teacher,data.fit_view(state),pool,'all')
     del teacher,pool;gc.collect();torch.cuda.empty_cache()
-    env=data.environment(state);arch=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed')
+    env=data.environment(state);arch=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze)
     model,_=construct_model(data,env,123464,architecture=arch)
-    sibling,_=construct_model(data,env,123464,architecture=arch)
+    sibling,_=construct_model(data,env,123464,architecture=replace(arch,annotation_trainable=True))
     initial_sha=state_sha256(model.state_dict().items())
     assert initial_sha==state_sha256(sibling.state_dict().items()),'Initial states differ'
+    model.eval();sibling.eval()
+    assert torch.equal(predict_split(model,env,'tune'),predict_split(sibling,env,'tune'))
+    annotation_sha=tensor_sha256(model.core.unified.annotation)
+    assert model.core.unified.annotation.requires_grad == (not freeze)
     del sibling;gc.collect();torch.cuda.empty_cache()
     assert model.core.student.body[0].in_features==176 and model.matrix.shape==(304,304)
     model.eval();initial=predict_split(model,env,'tune')
@@ -76,29 +81,31 @@ def main():
         parameters=[(name,p) for name,p in model.core.unified.named_parameters() if p.requires_grad]
         grads=torch.autograd.grad(direct['total'],[p for _,p in parameters],retain_graph=True,allow_unused=True)
         connected={name:float(g.abs().sum()) for (name,p),g in zip(parameters,grads) if g is not None and g.abs().max()>0}
-        assert 'annotation' in connected and len(connected)>10,'Direct loss disconnected from graph'
+        assert ('annotation' in connected)==(not freeze) and len(connected)>10,'Direct loss disconnected from graph'
         total=result.total+(calibration['weight']*direct['total'] if arm=='direct' else 0.)
     total.backward();torch.cuda.synchronize();objective_seconds=time.monotonic()-start
     assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
-    assert model.core.unified.annotation.grad.abs().max()>0
+    if freeze:assert model.core.unified.annotation.grad is None
+    else:assert model.core.unified.annotation.grad.abs().max()>0
     torch.nn.utils.clip_grad_norm_(model.parameters(),5.,error_if_nonfinite=True)
     optimizer.step();gain.step();constrain(model)
     assert tensor_sha256(model.shared_decoder.basis)==basis
+    if freeze:assert tensor_sha256(model.core.unified.annotation)==annotation_sha
     peak=torch.cuda.max_memory_allocated()
     del batch,result,direct,total,current,genes,before,after,grads;gc.collect();torch.cuda.empty_cache()
     prediction=predict_split(model,env,'tune')
     restored,_=construct_model(data,env,123464,architecture=arch);restored.load_state_dict(model.state_dict(),strict=True)
     assert torch.equal(prediction,predict_split(restored,env,'tune')),'Strict checkpoint replay differs'
     report=dict(passed=True,commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),arm=arm,
-        identical_arm_initialization=True,initial_model_sha256=initial_sha,legacy_descriptor_poison_invariant=True,
+        annotation_frozen=freeze,annotation_initial_sha256=annotation_sha,identical_arm_initialization=True,initial_model_sha256=initial_sha,legacy_descriptor_poison_invariant=True,
         hidden_response_poison_invariant=True,envelope_gradient_max_error=envelope_error,finite_difference_error=finite_error,
         calibration=calibration,direct_connected_parameters=connected,control_gradient_unchanged=True,strict_reload=True,
         fixed_basis=True,full_graph_resident=True,full_fit_reconstruction_rows=1703,masked_query_rows=128,
         objective_seconds=objective_seconds,peak_gpu_bytes=peak,seconds=time.monotonic()-tick,
         trainable_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad))
-    out=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')/f'gene_supervision_{arm}_20261004_s123464'
+    out=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')/(('frozen_annotation_' if freeze else 'gene_supervision_')+f'{arm}_20261004_s123464')
     out.mkdir(parents=True,exist_ok=True);write(out/'cuda_gate.json',report)
-    print('CUDA_GATE',json.dumps(report),flush=True)
+    print('CUDA_GATE',json.dumps({k:v for k,v in report.items() if k!='direct_connected_parameters'}),flush=True)
 
 
 if __name__=='__main__':main()

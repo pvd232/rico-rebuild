@@ -185,6 +185,7 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
     env = data.environment(state)
     model,initialization = construct_model(data,env,recipe.seed,recipe.program_rank,recipe.propagation_depth,recipe.architecture)
     optimizer,gain_optimizer = optimizers(model)
+    annotation_origin=(None if recipe.architecture.annotation_trainable else tensor_sha256(model.core.unified.annotation))
     gene_supervision=(None if recipe.gene_supervision=='off' else dict(mode=recipe.gene_supervision,alpha=recipe.gene_ridge_alpha,weight=None))
     best,selected_epoch,history = -float('inf'),None,[]
     termination = None
@@ -192,6 +193,8 @@ def train(data, state, pool, recipe, *, score, accept, progress=None, measure_ob
         tick = time.monotonic()
         row = predictor_pass(data,model,optimizer,gain_optimizer,env,epoch,recipe.seed,measure_objective,
             learning_rate_multiplier(epoch,recipe.predictor_passes),recipe.proxy_loss_weight,gene_supervision)
+        if annotation_origin is not None and tensor_sha256(model.core.unified.annotation)!=annotation_origin:
+            raise RuntimeError('Frozen annotation vectors changed')
         if tensor_sha256(model.shared_decoder.basis) != origin:
             raise RuntimeError('The fixed response basis changed during training')
         teacher_history += train_teacher(data,state,pool,teacher,teacher_optimizer,25+epoch-1,1,recipe.seed)

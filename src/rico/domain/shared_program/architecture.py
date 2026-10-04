@@ -17,8 +17,11 @@ class Architecture:
     unified_width: int = 0
     interaction_bypass: str = 'off'
     proxy_mode: str = 'off'
+    annotation_trainable: bool = True
 
     def validate(self, rank=32):
+        if not self.annotation_trainable and not self.unified_width:
+            raise ValueError('Frozen annotations require the unified biological graph')
         if self.proxy_mode not in ('off','fixed','learned'):
             raise ValueError('Unknown graph proxy mode')
         if self.proxy_mode != 'off' and (self.unified_width != 176 or self.interaction_bypass != 'off'):

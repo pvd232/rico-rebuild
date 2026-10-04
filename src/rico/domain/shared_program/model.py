@@ -108,6 +108,7 @@ def construct_model(data, env, seed, program_rank=32, propagation_depth=0, archi
         # Both arms calibrate on zero bypass for exactly identical initial weights.
         model.core._initializing_bypass=architecture.interaction_bypass!='off'
         model.core.unified = UnifiedBiologicalGraph(env.context['unified_inputs'],env.episodes.text,architecture.unified_width)
+        model.core.unified.annotation.requires_grad_(architecture.annotation_trainable)
         model.core.prior_to_response = nn.Linear(architecture.unified_width,64,bias=False,device=device)
         model.core.proxy_mode=architecture.proxy_mode
         if architecture.proxy_mode!='off':

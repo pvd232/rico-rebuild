@@ -19,12 +19,12 @@ HOLD_SHA='45a35f2e375f70edfa5ad166598de58ff0d37c54e859f91cdc36174bf4e33fe8'
 BASE=Path('reports/direct_mil_gap/regulatory_priors/architecture_cleanup')
 
 
-def paths(source):
-    return Path('inputs/unified'),BASE/('gene_supervision_'+source+'_20261004_s123464')
+def paths(source,freeze_annotations=False):
+    return Path('inputs/unified'),BASE/(('frozen_annotation_' if freeze_annotations else 'gene_supervision_')+source+'_20261004_s123464')
 
 
-def run(source):
-    folder,out=paths(source);started=time.monotonic()
+def run(source,freeze_annotations=False):
+    folder,out=paths(source,freeze_annotations);started=time.monotonic()
     lock=(out/'controller.lock').open('w');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     if (out/'result.json').exists():raise RuntimeError('Completed scores exist')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
@@ -39,7 +39,7 @@ def run(source):
         data.tune_truth=torch.as_tensor(truth['historical'],device='cuda')
     reference=json.loads(Path('references/baseline/training.json').read_text())
     baseline=json.loads(Path('references/baseline/training.json').read_text())
-    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed'),gene_supervision=source,
+    recipe=TrainingRecipe(seed=123464,architecture=Architecture(ag_context='affine',unified_width=176,proxy_mode='fixed',annotation_trainable=not freeze_annotations),gene_supervision=source,
         reference_curve=tuple(r['metrics']['pearson_delta'] for r in reference['history']))
     write(out/'config.json',asdict(recipe))
     write(out/'runtime.json',dict(commit=commit,torch=str(torch.__version__),cuda=torch.version.cuda,gpu=torch.cuda.get_device_name(),
@@ -101,4 +101,5 @@ def run(source):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--arm',choices=('control','direct'),required=True)
-    args=p.parse_args();run(args.arm)
+    p.add_argument('--freeze-annotations',action='store_true')
+    args=p.parse_args();run(args.arm,args.freeze_annotations)
