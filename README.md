@@ -6,6 +6,9 @@ The selected modern-annotation baseline achieved **HOLD Pearson Δ 0.6229034516*
 and [methods](MODERN_FAMILY_METHODS.md). Superseded MIL implementations live in local
 `archive/` directories; [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records the moves.
 
+Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
+[Verification receipt](reports/publication_gpu/verification.json).
+
 ---
 
 ## Frozen clean asymmetric Hopfield — recovered 25 September 2026

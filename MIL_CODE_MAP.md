@@ -5,7 +5,9 @@ Its verified result is HOLD Pearson Δ **0.6229034516**, seed 123464. The model
 retains supervised Family64 built from modern HGNC/GO/UniProt annotations;
 CORUM is removed from the student and canonical proxy descriptors.
 See [methods](MODERN_FAMILY_METHODS.md) and [experiment decision](FAMILY_EXPERIMENT_DECISION.md).
-This layout cleanup does not constitute a new GPU experiment or score.
+This layout was GPU-tested and independently verified through Viper at source
+`ef546b5bfb4846b49e5fd61449fbc1830387cfd2`. Both TUNE and HOLD arrays exactly reproduce the saved baseline.
+See `reports/publication_gpu/verification.json`.
 
 ## Read the model in this order
 
