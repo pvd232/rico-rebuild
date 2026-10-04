@@ -4,6 +4,7 @@ import argparse,contextlib,json,os,shutil,subprocess,time
 from rico.domain.shared_program.serialization import file_sha256
 from viper.cloud import ViperCloud
 from viper._cloud import GcsRepository,ViperCloudDestination
+from viper.references import ResolvedFileRef
 
 SUFFIXES={'.pt','.npz','.json','.md','.yaml','.yml','.tsv','.log'}
 
@@ -37,7 +38,7 @@ def inventory(root):
  return files
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--label',required=True);p.add_argument('--dry-run',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--label',required=True);p.add_argument('--dry-run',action='store_true');p.add_argument('--reuse-index',type=Path);a=p.parse_args()
  root=Path.cwd();out=root/'reports/family_archive'/a.label;out.mkdir(parents=True,exist_ok=True)
  files=inventory(root);inodes={};unique={};aliases={};tick=time.monotonic()
  for logical,path in sorted(files.items()):
@@ -51,10 +52,16 @@ def main():
  (out/'inventory.json').write_text(json.dumps(dict(stats=stats,aliases=aliases),indent=2)+'\n')
  print('ARCHIVE_INVENTORY',json.dumps(stats),flush=True)
  if a.dry_run:return
+ reuse={}
+ if a.reuse_index:
+  prior=json.loads(a.reuse_index.read_text());assert prior['all_cloud_files_verified']
+  reuse={v['sha256']:ResolvedFileRef.model_validate(v) for v in prior['files'].values()}
  # Viper publication requires repository-local sources. Import authenticated
  # external bytes explicitly; hard links avoid redundant multi-GB copies.
- sources={}
+ sources={};refs={}
  for digest,(name,path,_) in unique.items():
+  if digest in reuse:
+   refs[name]=reuse[digest];continue
   if not path.resolve().is_relative_to(root.resolve()):
    target=root/'inputs/family_archive_sources'/digest/path.name;target.parent.mkdir(parents=True,exist_ok=True)
    if not target.exists():
@@ -66,7 +73,7 @@ def main():
  cloud=ViperCloud(root,GcsRepository(bucket='mantra-mlfg-prod-uscentral1-8e7a',prefix='viper'))
  destination=ViperCloudDestination(owner='pvd232',workspace='rico_rebuild')
  with (out/'upload.log').open('a') as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
-  refs=cloud.resolved_files(destination,sources)
+  if sources:refs.update(cloud.resolved_files(destination,sources))
   for ref in refs.values():cloud.verify_file(ref)
   index=dict(stats=stats,all_cloud_files_verified=True,seconds=time.monotonic()-tick,
    files={name:refs[canonical].model_dump(mode='json') for name,canonical in aliases.items()})
