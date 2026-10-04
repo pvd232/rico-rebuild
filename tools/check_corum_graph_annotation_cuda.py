@@ -34,16 +34,22 @@ def main():
     optimizer,gain=optimizers(model);origin=tensor_sha256(model.shared_decoder.basis)
     model.train();rows=torch.arange(128,device='cuda')
     hidden=env.episodes.hide(rows,torch.Generator(device='cuda').manual_seed(18))
-    with model.core.reuse_evidence():
-        batch=objective_inputs(data,model,env,rows,prepare(env.episodes,env.episodes.roots['fit'][rows],hidden),hidden)
-        loss=compute_objective(batch)
-    loss.total.backward()
-    assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
-    assert annotation.embedding.grad is not None and annotation.embedding.grad.abs().max()>0
-    optimizer.step();gain.step();constrain(model)
+    # The baseline graph-to-query projection starts at zero. One update opens
+    # that path; the second must deliver a live gradient to complex annotations.
+    for step in range(2):
+        optimizer.zero_grad(set_to_none=True);gain.zero_grad(set_to_none=True)
+        with model.core.reuse_evidence():
+            batch=objective_inputs(data,model,env,rows,prepare(env.episodes,env.episodes.roots['fit'][rows],hidden),hidden)
+            loss=compute_objective(batch)
+        loss.total.backward()
+        assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
+        if step==1:
+            assert annotation.embedding.grad is not None and annotation.embedding.grad.abs().max()>0
+        optimizer.step();gain.step();constrain(model)
+        assert tensor_sha256(model.shared_decoder.basis)==origin
+        del batch,loss
     assert annotation.embedding.abs().max()>0
-    assert tensor_sha256(model.shared_decoder.basis)==origin
-    del batch,loss;gc.collect();torch.cuda.empty_cache()
+    gc.collect();torch.cuda.empty_cache()
     prediction=predict_split(model,env,'tune')
     restored,_=construct_model(data,env,123464,architecture=Architecture(ag_context='affine',corum_annotation='real'))
     restored.load_state_dict(model.state_dict(),strict=True)
