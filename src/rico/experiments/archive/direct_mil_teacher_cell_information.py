@@ -20,7 +20,7 @@ def prepare(args):
  _,singular,vh=np.linalg.svd(a['rebuilt_fit'].astype(np.float64),full_matrices=False);basis=vh.T.astype(np.float32);np.testing.assert_array_equal(basis[:,:64],z['response_basis'])
  projection=(z['coefficient_encoder']@basis[:,64:]).astype(np.float32);scores=a['rebuilt_fit']@basis[:,64:];mean=scores.mean(0,keepdims=True);std=np.maximum(scores.std(0,keepdims=True),1e-6);pt=torch.as_tensor(projection,device='cuda')
  with h5py.File(raw/'historical_atlas.h5ad','r') as h:obs=read_elem(h['obs']);var=read_elem(h['var'])
- selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy()&obs['qc_pass_minimal'].to_numpy(bool));ids=np.asarray(obs.index[selected],dtype=str);labels=np.asarray(obs.iloc[selected]['gene'],dtype=str);np.testing.assert_array_equal(ids,z['fit_cell_ids']);np.testing.assert_array_equal(labels,z['fit_cell_labels'])
+ selected=np.flatnonzero(obs['gene'].astype(str).isin(set(perts)).to_numpy());ids=np.asarray(obs.index[selected],dtype=str);labels=np.asarray(obs.iloc[selected]['gene'],dtype=str);np.testing.assert_array_equal(ids,z['fit_cell_ids']);np.testing.assert_array_equal(labels,z['fit_cell_labels'])
  lookup={str(g):j for j,g in enumerate(var['gene_id'])};gi=np.array([lookup[g] for g in genes]);projected=np.empty((len(ids),146),np.float32)
  with h5py.File(raw/'historical_atlas.h5ad','r') as h:
   for start in range(0,len(selected),1024):

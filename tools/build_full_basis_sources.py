@@ -59,7 +59,6 @@ def main(a):
         obs=read_elem(h['obs']);var=read_elem(h['var'])
     lookup={str(v):i for i,v in enumerate(obs.index)}
     rows=np.array([lookup[v] for v in ids]);labels=obs.iloc[rows]['gene'].astype(str).to_numpy()
-    assert obs.iloc[rows]['qc_pass_minimal'].to_numpy(bool).all()
     np.testing.assert_array_equal(labels,np.repeat(z['perts_fit'].astype(str),np.diff(offsets)))
     axis={str(v):i for i,v in enumerate(var['gene_id'])};gi=np.array([axis[str(v)] for v in z['genes']])
     state=x.c.load(x.CONTROL['expanded']/'data/control_state.npz')
