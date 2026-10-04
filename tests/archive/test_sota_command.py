@@ -154,6 +154,6 @@ def test_sota_manifest_records_local_prior_evidence_inputs() -> None:
 
     assert manifest["local_input_inventory"] == collect_local_input_inventory(ROOT)
     assert {item["path"] for item in manifest["local_input_inventory"]} == {
-        "evidence/priors/source_catalog.json",
-        "evidence/priors/uniprot_feature_sources.json",
+        "configs/priors/source_catalog.json",
+        "configs/priors/uniprot_feature_sources.json",
     }

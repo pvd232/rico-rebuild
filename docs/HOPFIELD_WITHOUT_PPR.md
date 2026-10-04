@@ -40,7 +40,7 @@ this intervention removes the diffusion source from the query Family64 producer.
 Before removal, the extracted numerical implementation reproduced all frozen
 Hopfield Family64 values exactly: maximum and RMS error both 0.0. This establishes
 the unchanged fitting recipe before deleting the source block. The historical
-comparison appears in reports/hopfield_without_ppr/builder_review.json.
+comparison appears in archive/reports/hopfield_without_ppr/builder_review.json.
 
 ## Execution
 
@@ -63,7 +63,7 @@ TUNE selected epoch 70, top-k 1600, fixed_055. The initial run retained the
 historical ridge strength and output multiplier. Native Viper training and
 registered HOLD evaluation succeeded; independent benchmark confirmation was
 not requested. The file-byte hashes and exact run path are in
-[results.json](../reports/hopfield_without_ppr/results.json).
+[results.json](../archive/reports/hopfield_without_ppr/results.json).
 
 The artifact review compared every non-Family64 FIT/query field before and
 after the new fitting stage. All were exactly unchanged, including control

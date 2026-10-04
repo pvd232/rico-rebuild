@@ -52,4 +52,4 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-gene-supervision
-          /home/machina/rico/.venv/bin/python -u tools/archive/run_gene_supervision.py --arm '${{ matrix.arm }}' --ridge-alpha '${{ matrix.alpha }}' --annotation-mode flat | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/flat_annotation_${{ matrix.label }}_20261004_s123464/run.log
+          /home/machina/rico/.venv/bin/python -u tools/archive/run_gene_supervision.py --arm '${{ matrix.arm }}' --ridge-alpha '${{ matrix.alpha }}' --annotation-mode flat | tee archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/flat_annotation_${{ matrix.label }}_20261004_s123464/run.log

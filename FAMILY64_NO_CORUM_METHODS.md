@@ -44,8 +44,8 @@ multi-seed robustness is outside this comparison.
 
 Implementation: tools/prepare_family64_no_corum.py,
 src/rico/priors/supervised_family.py, src/rico/domain/shared_program/inputs.py.
-Review: reports/family64_no_corum_20261004/REVIEW.md.
-Release verification: reports/family64_no_corum_publication/verification.json.
+Review: archive/reports/family64_no_corum_20261004/REVIEW.md.
+Release verification: archive/reports/family64_no_corum_publication/verification.json.
 
 The supplied treated population includes all cells for the selected
 perturbations. The frozen control reference contains 10,576 cells under

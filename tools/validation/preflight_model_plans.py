@@ -154,7 +154,7 @@ for name, directory, seed in (
         stages=[s.stage_id for s in frozen.run.stages],
     )
     print("PLAN_CHECK", name, json.dumps(receipts[name]), flush=True)
-out = root / "reports/viper_components"
+out = root / "archive/reports/viper_components"
 out.mkdir(exist_ok=True, parents=True)
 (out / "plan_preflight.json").write_text(json.dumps(receipts, indent=2) + "\n")
 assert all(v["ready"] for v in receipts.values())

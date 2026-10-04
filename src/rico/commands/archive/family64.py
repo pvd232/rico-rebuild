@@ -218,7 +218,7 @@ def _execute(
 
 
 def _source_identity(root: Path, source_id: str) -> SourceIdentity:
-    catalog = load_prior_source_catalog(root / "evidence/priors/source_catalog.json")
+    catalog = load_prior_source_catalog(root / "configs/priors/source_catalog.json")
     matches = [source for source in catalog.sources if source.source_id == source_id]
     if len(matches) != 1 or len(matches[0].files) != 1:
         raise ValueError(f"source catalog must define one file for {source_id}")
@@ -294,7 +294,7 @@ def execute_family64_foundation(
         "inputs/uniprot/source_index.json",
     )
     pins = load_uniprot_response_pins(
-        root / "evidence/priors/uniprot_feature_sources.json"
+        root / "configs/priors/uniprot_feature_sources.json"
     )
     response_chunks = {
         pin.request_id: _artifact(
@@ -343,7 +343,7 @@ def execute_family64_foundation(
             "comppi_localizations",
         )
         catalog_model = load_prior_source_catalog(
-            root / "evidence/priors/source_catalog.json"
+            root / "configs/priors/source_catalog.json"
         )
         source_by_id = {item.source_id: item for item in catalog_model.sources}
         interaction_sources = {

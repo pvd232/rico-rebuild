@@ -21,7 +21,7 @@ jobs:
           import json
           from pathlib import Path
           from tools.direct_mil_loss_study_decision import first_seed, confirmation, require
-          root = Path('reports/loss_study')
+          root = Path('archive/reports/loss_study')
           frozen = json.loads((root / 'first_seed_decision.json').read_text())
           paths = [Path(run['directory']) for run in frozen['runs']]
           actual = first_seed(*paths)
@@ -43,7 +43,7 @@ jobs:
           print('Revalidated completed decisions and observations; no training performed')
           PY
       - name: Bind publication to the checked-out revision
-        run: git rev-parse HEAD > reports/loss_study/publication_source.txt
+        run: git rev-parse HEAD > archive/reports/loss_study/publication_source.txt
       - uses: actions/upload-artifact@v4
         with:
           name: loss-study-report-${{ github.run_id }}
@@ -51,9 +51,9 @@ jobs:
           compression-level: 9
           path: |
             .github/workflows/direct-mil-loss*.yml
-            reports/direct_mil_loss_*.md
-            reports/direct_mil_loss_*.json
-            reports/loss_study/**
+            archive/reports/direct_mil_loss_*.md
+            archive/reports/direct_mil_loss_*.json
+            archive/reports/loss_study/**
             tools/direct_mil_loss_study_*.py
             tests/test_direct_mil_loss_study_*.py
             configs/loss_study_reporting_*

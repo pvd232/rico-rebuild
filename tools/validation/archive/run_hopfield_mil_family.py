@@ -2,23 +2,25 @@
 
 import json
 from pathlib import Path
+
 import numpy as np
 import torch
 from viper import execution
-from viper.authoring import input, stage, experiment, variant, replicate, plan
+from viper.authoring import experiment, input, plan, replicate, stage, variant
 from viper.outputs import StageOutputs
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
-from rico.plans.asymmetric_hopfield import declare_hopfield_training, artifact
-from rico.stages.hopfield.family import export_mil_family64
+
 from rico.domain.hopfield.selected.retrieval import calibrated_weights
-from rico.eval.metrics import pearson_delta_torch
 from rico.domain.shared_program.serialization import file_sha256
+from rico.eval.metrics import pearson_delta_torch
+from rico.plans.asymmetric_hopfield import artifact, declare_hopfield_training
+from rico.stages.hopfield.family import export_mil_family64
 
 root = Path.cwd()
 source = read_source(root)
-out = root / "reports/hopfield_mil_family64"
+out = root / "archive/reports/hopfield_mil_family64"
 out.mkdir(parents=True, exist_ok=True)
 environment = LocalEnvSpec(
     compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
@@ -63,7 +65,7 @@ for scale in (1.0, 1.4):
             ),
             "annotations": input(
                 "annotations",
-                path="reports/viper_components/mil_gate/annotations.pt",
+                path="archive/reports/viper_components/mil_gate/annotations.pt",
                 data_role="training",
             ),
         },
@@ -106,17 +108,17 @@ for scale in (1.0, 1.4):
         raise RuntimeError("Native Family64 experiment failed")
     run = result.path.parent
     checkpoint = torch.load(
-        run / "artifacts/train_hopfield/model/model.pt",
+        run / "archive/exports/train_hopfield/model/model.pt",
         weights_only=True,
         map_location="cpu",
     )
     bank = torch.load(
-        run / "artifacts/donor_memory/memory/memory.pt",
+        run / "archive/exports/donor_memory/memory/memory.pt",
         weights_only=True,
         map_location="cuda",
     )
     queries = torch.load(
-        run / "artifacts/encode_queries/encoded_queries/queries.pt",
+        run / "archive/exports/encode_queries/encoded_queries/queries.pt",
         weights_only=True,
         map_location="cuda",
     )
@@ -138,7 +140,7 @@ for scale in (1.0, 1.4):
         np.testing.assert_array_equal(truth["genes"].astype(str), queries["gene_ids"])
         target = truth["historical"].copy()
     with np.load(
-        run / "artifacts/train_hopfield/predictions/tune_predictions.npz"
+        run / "archive/exports/train_hopfield/predictions/tune_predictions.npz"
     ) as tune:
         tune_pd = pearson_delta_torch(tune["prediction"], tune["target"], device="cpu")
         baseline_tune = pearson_delta_torch(
@@ -156,10 +158,12 @@ for scale in (1.0, 1.4):
         hold_delta=hold_pd - baseline_hold,
         policy=checkpoint["policy"],
         run=str(result.path.relative_to(root)),
-        checkpoint_sha256=file_sha256(run / "artifacts/train_hopfield/model/model.pt"),
+        checkpoint_sha256=file_sha256(
+            run / "archive/exports/train_hopfield/model/model.pt"
+        ),
         transfer=json.loads(
             (
-                run / "artifacts/replace_family64/transfer_record/transfer.json"
+                run / "archive/exports/replace_family64/transfer_record/transfer.json"
             ).read_text()
         ),
     )

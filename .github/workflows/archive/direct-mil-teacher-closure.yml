@@ -41,7 +41,7 @@ jobs:
       - name: Publish verified artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/archive/direct_mil_teacher_closure.py src/rico/experiments/archive/direct_mil_teacher_population.py src/rico/experiments/archive/direct_mil_teacher_checkpoint.py src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_1500_clean_recovery.py reports/direct_mil_gap/TEACHER_CLOSURE_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_teacher_closure.py src/rico/experiments/archive/direct_mil_teacher_population.py src/rico/experiments/archive/direct_mil_teacher_checkpoint.py src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_1500_clean_recovery.py docs/results/direct_mil_gap/TEACHER_CLOSURE_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

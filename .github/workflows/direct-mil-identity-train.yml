@@ -53,5 +53,5 @@ jobs:
         run: /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_identity_train verify --out "$OUT"
       - name: Publish verified identity experiment
         run: |
-          cp src/rico/experiments/direct_mil_identity_{assets,model,train}.py reports/direct_mil_gap/IDENTITY_IMPLEMENTATION_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/direct_mil_identity_{assets,model,train}.py docs/results/direct_mil_gap/IDENTITY_IMPLEMENTATION_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

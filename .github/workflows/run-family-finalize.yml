@@ -31,6 +31,6 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-gene-supervision
-          mkdir -p reports/final_modern_family
-          /home/machina/rico/.venv/bin/python -u tools/finalize_modern_family.py --reference references/modern_candidate > reports/final_modern_family/native.log 2>&1
-          cat reports/final_modern_family/verification.json >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p archive/reports/final_modern_family
+          /home/machina/rico/.venv/bin/python -u tools/finalize_modern_family.py --reference archive/references/modern_candidate > archive/reports/final_modern_family/native.log 2>&1
+          cat archive/reports/final_modern_family/verification.json >> "$GITHUB_STEP_SUMMARY"

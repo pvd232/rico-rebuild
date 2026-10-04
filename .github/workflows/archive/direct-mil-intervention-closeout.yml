@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/archive/direct_mil_intervention_model.py src/rico/experiments/archive/direct_mil_intervention_panel.py src/rico/experiments/archive/direct_mil_intervention_closeout.py "$OUT/code/"
-          cp .github/workflows/direct-mil-intervention-panel.yml .github/workflows/direct-mil-intervention-closeout.yml reports/direct_mil_intervention_model_review_2026-09-25.md reports/direct_mil_intervention_panel_review_2026-09-25.md reports/direct_mil_intervention_closeout_review_2026-09-25.md reports/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
+          cp .github/workflows/direct-mil-intervention-panel.yml .github/workflows/direct-mil-intervention-closeout.yml docs/results/direct_mil_intervention_model_review_2026-09-25.md docs/results/direct_mil_intervention_panel_review_2026-09-25.md docs/results/direct_mil_intervention_closeout_review_2026-09-25.md docs/results/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

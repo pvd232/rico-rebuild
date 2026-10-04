@@ -27,7 +27,7 @@ jobs:
         run: |
           /home/machina/rico/.venv/bin/python -m pytest -q tests/test_process_activity_graph.py tests/test_process_intervention_semantics.py tests/test_directed_process_activity.py
           mkdir -p "$OUT"
-          cp reports/direct_mil_gap/regulatory_priors/directed_activity_v1/{directed_process_graph.npz,graph_receipt.json,edge_witnesses.jsonl.gz,state_groups.jsonl.gz} "$OUT/"
+          cp archive/reports/direct_mil_gap/regulatory_priors/directed_activity_v1/{directed_process_graph.npz,graph_receipt.json,edge_witnesses.jsonl.gz,state_groups.jsonl.gz} "$OUT/"
           /home/machina/rico/.venv/bin/python - <<'PY'
           import json, os
           from pathlib import Path

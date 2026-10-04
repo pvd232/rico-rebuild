@@ -142,14 +142,14 @@ def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
     )
     scores: dict[str, float] = {}
     for split, relative in (
-        ("tune", "artifacts/train_hopfield/predictions/tune_predictions.npz"),
-        ("hold", "artifacts/evaluate_hopfield/predictions/predictions.npz"),
+        ("tune", "archive/exports/train_hopfield/predictions/tune_predictions.npz"),
+        ("hold", "archive/exports/evaluate_hopfield/predictions/predictions.npz"),
     ):
         with np.load(run / relative) as z:
             scores[split] = float(
                 pearson_delta_torch(z["prediction"], z["target"], device="cpu")
             )
-    digest = file_sha256(run / "artifacts/train_hopfield/model/model.pt")
+    digest = file_sha256(run / "archive/exports/train_hopfield/model/model.pt")
     if (
         scores != expected["expected_scores"]
         or digest != expected["expected_checkpoint_file_sha256"]

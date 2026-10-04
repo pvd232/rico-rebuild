@@ -29,7 +29,7 @@ from rico.paths import CanonicalWorkspacePaths as Paths
 from rico.stages.hopfield import evaluate_hopfield
 
 DEFAULT_PREDICTION_ARTIFACT = Path(
-    "artifacts/evaluate_hopfield/predictions/hopfield/evaluation/"
+    "archive/exports/evaluate_hopfield/predictions/hopfield/evaluation/"
     "candidate_hold_predictions.npz"
 )
 DEFAULT_REPLAY_OUTPUT = Path("replay/evaluate_hopfield")

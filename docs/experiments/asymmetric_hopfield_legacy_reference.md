@@ -45,10 +45,10 @@ shift coefficients were materialized from the original FIT inputs; the stored HO
 matched exactly. No encoder retraining, new penalty search, seed substitution, or upstream
 prior rebuild was performed.
 
-Read the [source lock](provenance/asymmetric_hopfield_winner/source_lock.yaml) for every source's
-original path, packaged path, size and SHA256; the [verification receipt](provenance/asymmetric_hopfield_winner/verified.json)
-for numerical checks; and the [capsule manifest](provenance/asymmetric_hopfield_winner/capsule_manifest.json)
-for every packaged file hash. The [cloud receipt](provenance/asymmetric_hopfield_winner/cloud_snapshot.ref.json)
+Read the [source lock](archive/provenance/asymmetric_hopfield_winner/source_lock.yaml) for every source's
+original path, packaged path, size and SHA256; the [verification receipt](archive/provenance/asymmetric_hopfield_winner/verified.json)
+for numerical checks; and the [capsule manifest](archive/provenance/asymmetric_hopfield_winner/capsule_manifest.json)
+for every packaged file hash. The [cloud receipt](archive/provenance/asymmetric_hopfield_winner/cloud_snapshot.ref.json)
 binds the full immutable output bundle.
 
 The provenance chain is original model commit `eb529e1f417c624309a1c8c820838e27fcec9244`,

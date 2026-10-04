@@ -20,8 +20,8 @@ is retained in this repository.
 
 [Active pointer](models/asymmetric_hopfield.json) ·
 [Frozen configuration](configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json) ·
-[Publication receipt](reports/hopfield_mil_family64_benchmark/publication.json) ·
-[Benchmark verification](reports/hopfield_mil_family64_benchmark/benchmark.result.yaml).
+[Publication receipt](archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
+[Benchmark verification](experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
 
 Prepare historical inputs once, then reproduce and publish:
 

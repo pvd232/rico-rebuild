@@ -51,7 +51,7 @@ no checkpoint keys, architecture fields, stage names, or equations are changed.
   repository-pinned Viper, the exact tracked catalog, and explicit test
   subprocess source path. No numerical or metric workaround was introduced.
 
-Evidence: `reports/publication_cleanup/review.json`, `cpu_parity.json`, and
+Evidence: `archive/reports/publication_cleanup/review.json`, `cpu_parity.json`, and
 `tests.xml`. Prior Viper receipts and historical source-hash guards are unchanged;
 exact historical replay uses the commit recorded in those receipts.
 
@@ -68,7 +68,7 @@ HOLD **0.6229034516**.
 
 The independent benchmark returned **verified**. Verification receipts and the
 GPU test report were uploaded through ViperCloud and their references verified.
-See `reports/publication_gpu/verification.json`, `publication.json`, and
+See `archive/reports/publication_gpu/verification.json`, `publication.json`, and
 `gpu_tests.xml`. This is reproducibility evidence on the same development split.
 
 To stay within available disk space, only completed-candidate workspace input

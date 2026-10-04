@@ -43,7 +43,7 @@ jobs:
           proto_path=Path(os.environ["PROTO"])
           runs=root/"experiments/k562_direct_mil_live_stack/runs/live_no_family_retrieval"
           run=sorted(p for p in runs.iterdir() if p.is_dir())[-1]
-          prepared=next(run.glob("artifacts/prepare_direct_mil/prepared_arrays/**/model_arrays.npz"))
+          prepared=next(run.glob("archive/exports/prepare_direct_mil/prepared_arrays/**/model_arrays.npz"))
           arrays=load_prepared_arrays(prepared)
 
           with np.load(proto_path,allow_pickle=True) as z:

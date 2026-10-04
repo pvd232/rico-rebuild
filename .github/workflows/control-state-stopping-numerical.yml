@@ -58,8 +58,8 @@ jobs:
 
           RUN = PROD / "experiments/k562_response_reconstruction_from_control_bank/runs/canonical/01M2VMC3EJJR13BQ5588WJY86C"
           INPUT_ROOT = PROD / ".viper/workspaces/01M2VMC3EJJR13BQ5588WJY86C/attempt-1/inputs/build_response_target_base"
-          state500 = next((RUN / "artifacts/build_control_state_projection").rglob("control_state.npz"))
-          state500_meta = next((RUN / "artifacts/build_control_state_projection").rglob("control_state.json"))
+          state500 = next((RUN / "archive/exports/build_control_state_projection").rglob("control_state.npz"))
+          state500_meta = next((RUN / "archive/exports/build_control_state_projection").rglob("control_state.json"))
           meta500 = json.loads(state500_meta.read_text())
 
           with np.load(state500, allow_pickle=False) as z:

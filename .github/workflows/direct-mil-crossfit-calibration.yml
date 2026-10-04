@@ -42,6 +42,6 @@ jobs:
               dest=out/'crossfit'/path.relative_to(work);dest.parent.mkdir(parents=True,exist_ok=True);os.link(path,dest)
           code=out/'code';code.mkdir()
           for path in Path('src/rico/experiments').glob('direct_mil_crossfit_*.py'):shutil.copyfile(path,code/path.name)
-          shutil.copyfile('reports/direct_mil_gap/DIRECT_MIL_CROSSFIT_PROTOCOL.md',code/'PROTOCOL.md')
+          shutil.copyfile('docs/results/direct_mil_gap/DIRECT_MIL_CROSSFIT_PROTOCOL.md',code/'PROTOCOL.md')
           PY
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

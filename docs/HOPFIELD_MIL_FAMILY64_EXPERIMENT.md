@@ -36,7 +36,7 @@ Reviewed the export, alignment, plan wiring, and experiment entry point:
 
 ## Reproduction
 
-Run tools/validation/run_hopfield_mil_family.py from the repository root with the prepared frozen input artifacts and deterministic CUDA environment. It writes native Viper run receipts and reports/hopfield_mil_family64/results.json. No frozen model pointer is promoted by this experiment.
+Run tools/validation/run_hopfield_mil_family.py from the repository root with the prepared frozen input artifacts and deterministic CUDA environment. It writes native Viper run receipts and archive/reports/hopfield_mil_family64/results.json. No frozen model pointer is promoted by this experiment.
 
 ## Results (seed 123457)
 
@@ -59,7 +59,7 @@ needed to estimate the reliability of that difference.
 
 Both arms executed through native Viper workers at source fc45f0a7.
 Their native run paths, model file hashes, aligned identities, and full scores
-are recorded in reports/hopfield_mil_family64/results.json. A recursive tensor
+are recorded in archive/reports/hopfield_mil_family64/results.json. A recursive tensor
 comparison confirmed that every non-family field in the FIT and query artifacts
 was exactly preserved (isolation_review.json).
 

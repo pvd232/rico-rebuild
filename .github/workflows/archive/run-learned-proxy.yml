@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-learned-proxy
-          /home/machina/rico/.venv/bin/python -u tools/archive/run_learned_proxy.py --arm '${{ matrix.arm }}' | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_${{ matrix.arm }}_20261004_s123464/run.log
+          /home/machina/rico/.venv/bin/python -u tools/archive/run_learned_proxy.py --arm '${{ matrix.arm }}' | tee archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_${{ matrix.arm }}_20261004_s123464/run.log
       - name: Preserve score receipts
         uses: actions/upload-artifact@v4
         if: always()

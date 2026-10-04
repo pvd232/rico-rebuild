@@ -22,9 +22,9 @@ jobs:
           /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"'
           mkdir -p "$OUT/archive_source"
           cp src/rico/experiments/archive/direct_mil_intervention_model.py src/rico/experiments/archive/direct_mil_intervention_panel.py src/rico/experiments/archive/direct_mil_intervention_closeout.py "$OUT/archive_source/"
-          cp reports/direct_mil_intervention_*2026-09-25.md "$OUT/archive_source/"
+          cp archive/reports/direct_mil_intervention_*2026-09-25.md "$OUT/archive_source/"
           cp tools/probe_intervention_replay.py tools/probe_intervention_localization.py "$OUT/archive_source/"
-          cp reports/direct_mil_intervention_results_2026-09-25/experiment_status.json "$OUT/experiment_status.json"
+          cp archive/reports/direct_mil_intervention_results_2026-09-25/experiment_status.json "$OUT/experiment_status.json"
           test -f "$OUT/runtime_localization.json"
       - uses: actions/upload-artifact@v4
         with:

@@ -53,7 +53,7 @@ jobs:
           PY
           mkdir -p "$OUT/code"
           cp tools/direct_mil_context_repair_followup.py tools/targeted_l4_portability.py src/rico/experiments/archive/direct_mil_context_repair_panel.py src/rico/experiments/archive/direct_mil_context_repair_model.py src/rico/experiments/archive/direct_mil_context_diagnostics_core.py "$OUT/code/"
-          cp .github/workflows/direct-mil-context-repair-followup.yml reports/direct_mil_context_repair_followup_review_2026-09-25.md "$OUT/code/"
+          cp .github/workflows/direct-mil-context-repair-followup.yml docs/results/direct_mil_context_repair_followup_review_2026-09-25.md "$OUT/code/"
           cp "$REPAIR_RUN/cloud_results.ref.json" "$OUT/repair_cloud_results.ref.json"
           cp "$AG_RUN/cloud_results.ref.json" "$OUT/ag_cloud_results.ref.json"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

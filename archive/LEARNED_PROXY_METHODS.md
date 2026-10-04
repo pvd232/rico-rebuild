@@ -96,7 +96,7 @@ $$M^{(l)}=\sum_r A_r H^{(l)} W_r^{(l)},\qquad H^{(l+1)}=\operatorname{LayerNorm}
 
 Here A_r is the fixed source-to-destination adjacency, W_r is176×176, and C is the number of active relation types at each destination (clamped to1). Adjacency rows use division by max(1,sum of weights), preserving weak-evidence attenuation. These inherited internal self-state updates are present in both arms. G is the gene slice after three rounds. Current-task response values never enter this computation as input features.
 
-Code: [UnifiedBiologicalGraph](src/rico/domain/shared_program/unified.py), [evidence/response graph](src/rico/domain/resident_regulatory_graph.py).
+Code: [UnifiedBiologicalGraph](src/rico/domain/shared_program/unified.py), [archive/evidence/response graph](src/rico/domain/resident_regulatory_graph.py).
 
 ### What the fixed comparator computes
 
@@ -200,4 +200,4 @@ The full 1,703-query pack contains 1,654,326 duplicated query-context node insta
 
 ## Frozen input receipts
 
-Input manifest SHA256: `95e5d26111d71fe061551acb47bbb532d3ab71eba7c7cef28916cce96e85f924`. The [input manifest](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_input_manifest.json) and [graph/source receipt](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_graph_receipt.json) record the exact prepared files, source hashes, annotation coverage, and typed relation edge counts reused in both arms. The existing frozen inputs already have prior preservation; this sprint performs no new Viper publication.
+Input manifest SHA256: `95e5d26111d71fe061551acb47bbb532d3ab71eba7c7cef28916cce96e85f924`. The [input manifest](archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_input_manifest.json) and [graph/source receipt](archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_graph_receipt.json) record the exact prepared files, source hashes, annotation coverage, and typed relation edge counts reused in both arms. The existing frozen inputs already have prior preservation; this sprint performs no new Viper publication.

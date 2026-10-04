@@ -19,7 +19,7 @@ Code review and CUDA gates verify the annotation-only ridge width, all three
 consumer paths, exact control/dependency preservation, canonical proxy
 similarity, finite gradients, and strict checkpoint reload.
 Methods: [main Family64](FAMILY64_NO_CORUM_METHODS.md).
-Release verification: [receipt](reports/family64_no_corum_publication/verification.json).
+Release verification: [receipt](archive/reports/family64_no_corum_publication/verification.json).
 
 ---
 
@@ -51,7 +51,7 @@ Teacher, controls, canonical proxies, Interaction112, noise scale, architecture 
 
 The accepted HOLD gain is 0.001810823; paired gene-bootstrap 95% interval [0.000270423, 0.003492324]. This interval is conditional on this seed and development set. HOLD was repeatedly inspected during development, so this is not independent final-test evidence.
 
-Methods and diagrams: `MODERN_FAMILY_METHODS.md`. Explicit implementation review: `FINAL_FAMILY_REVIEW.md`. Promoted recipe: `configs/shared_program_modern_baseline.json`, using `inputs/modern_family_proxy_removed`. Native Viper verification: `reports/final_modern_family/verification.json`. Verified preservation indices: `reports/family_archive/*/publication.json`.
+Methods and diagrams: `MODERN_FAMILY_METHODS.md`. Explicit implementation review: `FINAL_FAMILY_REVIEW.md`. Promoted recipe: `configs/shared_program_modern_baseline.json`, using `inputs/modern_family_proxy_removed`. Native Viper verification: `archive/reports/final_modern_family/verification.json`. Verified preservation indices: `archive/reports/family_archive/*/publication.json`.
 
 ## Completed replacement experiments
 

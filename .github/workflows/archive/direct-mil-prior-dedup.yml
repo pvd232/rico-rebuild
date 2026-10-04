@@ -38,5 +38,5 @@ jobs:
       - name: Publish hash-verified experiment
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/archive/direct_mil_prior_dedup.py reports/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_prior_dedup.py docs/results/direct_mil_gap/PRIOR_DEDUP_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"

@@ -17,7 +17,9 @@ from tools.direct_mil_loss_study_export import (
     paired_bootstrap,
 )
 
-BASELINE = Path(__file__).resolve().parents[1] / "reports/loss_study/123460_baseline"
+BASELINE = (
+    Path(__file__).resolve().parents[1] / "archive/reports/loss_study/123460_baseline"
+)
 
 
 def test_constant_paired_effect_has_constant_interval() -> None:
@@ -99,7 +101,11 @@ def test_changed_hold_bytes_are_rejected(tmp_path: Path) -> None:
 
 def test_resumed_observation_keeps_its_original_execution() -> None:
     """Finalizing a resumed fit must not relabel earlier measurements as newly observed."""
-    final = {"run_id": "recovery", "source_commit": "workflow-two", "variant": "projected_gene"}
+    final = {
+        "run_id": "recovery",
+        "source_commit": "workflow-two",
+        "variant": "projected_gene",
+    }
     before = {"run_id": "original", "github_sha": "workflow-one"}
     after = {"run_id": "recovery", "github_sha": "workflow-two"}
     original = observation_identity(final, before)
@@ -115,7 +121,9 @@ def test_resumed_observation_keeps_its_original_execution() -> None:
     }
 
 
-def test_figures_include_total_and_term_level_gradient_diagnostics(tmp_path: Path) -> None:
+def test_figures_include_total_and_term_level_gradient_diagnostics(
+    tmp_path: Path,
+) -> None:
     """A complete baseline renders scalar and gradient views as separate PDF/PNG figures."""
     figures([BASELINE], tmp_path)
     for suffix in ("weighted_terms", "weighted_gradient_norms", "term_PD_alignment"):

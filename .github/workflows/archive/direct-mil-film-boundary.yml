@@ -37,7 +37,7 @@ jobs:
       - name: Publish verified numerical artifacts
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/archive/direct_mil_film_boundary.py .github/workflows/direct-mil-film-boundary.yml reports/direct_mil_integration_staged/FILM_BOUNDARY_PROTOCOL.md "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_film_boundary.py .github/workflows/direct-mil-film-boundary.yml docs/results/direct_mil_integration_staged/FILM_BOUNDARY_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

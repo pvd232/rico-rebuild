@@ -181,9 +181,9 @@ jobs:
               roots=[p for p in roots if p.is_dir()]
               if not roots: raise RuntimeError(f"no run for {variant}")
               run=roots[-1]
-              prep=next(run.glob("artifacts/prepare_direct_mil/prepared_arrays/**/model_arrays.npz"))
-              modelp=next(run.glob("artifacts/train_direct_mil/model/**/accepted_student.pt"))
-              evalp=next(run.glob("artifacts/evaluate_direct_mil/evaluation_report/**/evaluation.json"))
+              prep=next(run.glob("archive/exports/prepare_direct_mil/prepared_arrays/**/model_arrays.npz"))
+              modelp=next(run.glob("archive/exports/train_direct_mil/model/**/accepted_student.pt"))
+              evalp=next(run.glob("archive/exports/evaluate_direct_mil/evaluation_report/**/evaluation.json"))
               variants[variant]=(run,prep,modelp,evalp)
 
           run,prep,modelp,evalp=variants["live_unified_retrieval"]

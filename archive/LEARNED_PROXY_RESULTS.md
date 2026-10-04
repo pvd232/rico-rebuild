@@ -48,4 +48,4 @@ Thus the new function is active and improves its FIT training objective. That im
 - Training peak allocated GPU memory: 12.95GB fixed and 13.59GB learned. The full 1,703-query autograd pack exceeded L4 memory; inference alone fit at 20.40GB. Inputs and the full biological graph stayed resident throughout.
 - No Viper upload or publication ran. Selected models, snapshots, and predictions remain on their respective VMs under `/home/machina/rico-learned-proxy/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/`. Compact receipts are in GitHub and Actions; no full cloud-preservation claim is made.
 
-[Machine-readable paired review](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_20261004_review.json).
+[Machine-readable paired review](archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_20261004_review.json).

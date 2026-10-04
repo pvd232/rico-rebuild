@@ -15,5 +15,5 @@ The Python package name `shared_program` is retained in checkpoint and source re
 | Alternating training and stopping | `training.py`, `stopping.py` |
 | Prediction and persistence | `inference.py`, `serialization.py` |
 
-[Viper stages](../../stages/shared_program/) own artifact boundaries.
+[Viper stages](../../stages/shared_program) own artifact boundaries.
 [The MIL plan](../../plans/shared_program.py) declares their dependencies.

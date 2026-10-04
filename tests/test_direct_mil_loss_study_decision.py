@@ -12,7 +12,9 @@ import pytest
 
 from tools import direct_mil_loss_study_decision as decision
 
-BASELINE = Path(__file__).resolve().parents[1] / "reports/loss_study/123460_baseline"
+BASELINE = (
+    Path(__file__).resolve().parents[1] / "archive/reports/loss_study/123460_baseline"
+)
 
 
 @pytest.fixture
@@ -23,7 +25,9 @@ def baseline_copy(tmp_path: Path) -> Path:
 
 def test_exact_threshold_and_candidate_tie() -> None:
     """The exact threshold triggers confirmation and an exact tie chooses A."""
-    result = decision.choose_candidate(0.0, {"teacher_0p2": 0.003, "projected_gene": 0.003})
+    result = decision.choose_candidate(
+        0.0, {"teacher_0p2": 0.003, "projected_gene": 0.003}
+    )
     assert result["confirmation_required"] is True
     assert result["selected_candidate"] == "teacher_0p2"
 
@@ -31,7 +35,9 @@ def test_exact_threshold_and_candidate_tie() -> None:
 def test_threshold_is_not_rounded_up() -> None:
     """An effect immediately below 0.003 cannot trigger the second seed."""
     value = math.nextafter(0.003, 0.0)
-    result = decision.choose_candidate(0.0, {"teacher_0p2": value, "projected_gene": -0.1})
+    result = decision.choose_candidate(
+        0.0, {"teacher_0p2": value, "projected_gene": -0.1}
+    )
     assert result["confirmation_required"] is False
 
 
@@ -50,7 +56,9 @@ def test_missing_candidate_rejected() -> None:
 
 def test_larger_candidate_is_selected() -> None:
     """A larger B improvement wins without changing the fixed practical threshold."""
-    result = decision.choose_candidate(0.2, {"teacher_0p2": 0.21, "projected_gene": 0.22})
+    result = decision.choose_candidate(
+        0.2, {"teacher_0p2": 0.21, "projected_gene": 0.22}
+    )
     assert result["selected_candidate"] == "projected_gene"
     assert result["confirmation_required"] is True
 
@@ -112,7 +120,9 @@ def test_hold_scores_are_not_read(baseline_copy: Path) -> None:
     assert result["selected_step"] == 8
 
 
-@pytest.mark.parametrize("field", ["initial_state_sha256", "source_and_input_hashes", "seed"])
+@pytest.mark.parametrize(
+    "field", ["initial_state_sha256", "source_and_input_hashes", "seed"]
+)
 def test_unmatched_runs_are_rejected(field: str) -> None:
     """A comparison must not mix initialization, frozen source/input identities, or seeds."""
     original = decision.load_selection(BASELINE)
@@ -124,7 +134,9 @@ def test_unmatched_runs_are_rejected(field: str) -> None:
 
 def test_normalizer_identity_collision_is_rejected() -> None:
     """Canonicalizing a run-local path cannot silently merge two input identities."""
-    manifest = {"files_sha256": {"/one/ag_normalizers.npz": "a", "/two/ag_normalizers.npz": "a"}}
+    manifest = {
+        "files_sha256": {"/one/ag_normalizers.npz": "a", "/two/ag_normalizers.npz": "a"}
+    }
     with pytest.raises(ValueError, match="collision"):
         decision.comparable_hashes(manifest)
 
@@ -158,7 +170,9 @@ def test_changed_parameter_identity_is_rejected(baseline_copy: Path) -> None:
         decision.load_selection(baseline_copy)
 
 
-@pytest.mark.parametrize("effect,expected", [(0.004, True), (0.002, False), (-0.001, False)])
+@pytest.mark.parametrize(
+    "effect,expected", [(0.004, True), (0.002, False), (-0.001, False)]
+)
 def test_confirmation_requires_material_effect_twice(
     monkeypatch: pytest.MonkeyPatch, effect: float, expected: bool
 ) -> None:
@@ -173,7 +187,9 @@ def test_confirmation_requires_material_effect_twice(
         run = copy.deepcopy(base)
         run.update(variant=variant, TUNE_PearsonDelta=score)
         first_runs.append(run)
-    first = decision.choose_candidate(0.2, {"teacher_0p2": 0.21, "projected_gene": 0.201})
+    first = decision.choose_candidate(
+        0.2, {"teacher_0p2": 0.21, "projected_gene": 0.201}
+    )
     first.update(runs=first_runs, threshold=0.003, HOLD_used_for_decision=False)
     second_runs = []
     for variant, score in [("baseline", 0.2), ("teacher_0p2", 0.2 + effect)]:

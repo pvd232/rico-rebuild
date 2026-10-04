@@ -57,8 +57,8 @@ The strongest present lead for the original baseline gap is weaker directly resp
 
 ## Receipts
 
-- [Learned checkpoint diagnostics](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_learned_20261004_s123464/representation_diagnostics.json)
-- [Fixed checkpoint diagnostics](reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_fixed_20261004_s123464/representation_diagnostics.json)
+- [Learned checkpoint diagnostics](archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_learned_20261004_s123464/representation_diagnostics.json)
+- [Fixed checkpoint diagnostics](archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/learned_proxy_fixed_20261004_s123464/representation_diagnostics.json)
 - [Original experiment methods](LEARNED_PROXY_METHODS.md)
 - [Selected full-model results](LEARNED_PROXY_RESULTS.md)
 

@@ -59,11 +59,11 @@ The selected capsule has **43 verified Viper Cloud files** in `pvd232/rico_rebui
 - Freeze manifest SHA256: `0d7e85304cee1bec96f263e081f37319e0588aefc65c0dee57aea4db18f1bac7`.
 - Actions mirror: `10870889668`, `asymmetric-clean-recovered-36151196787` (90-day retention).
 
-[Selected freeze](provenance/asymmetric_clean_recovery/frozen/frozen.json),
-[selection receipt](provenance/asymmetric_clean_recovery/frozen/selection.json),
-[replay receipt](provenance/asymmetric_clean_recovery/frozen/verified.json),
-[cloud reference](provenance/asymmetric_clean_recovery/frozen/cloud_snapshot.ref.json), and
-[full campaign provenance](provenance/asymmetric_clean_recovery/campaign/experiment_spec.json).
+[Selected freeze](archive/provenance/asymmetric_clean_recovery/frozen/frozen.json),
+[selection receipt](archive/provenance/asymmetric_clean_recovery/frozen/selection.json),
+[replay receipt](archive/provenance/asymmetric_clean_recovery/frozen/verified.json),
+[cloud reference](archive/provenance/asymmetric_clean_recovery/frozen/cloud_snapshot.ref.json), and
+[full campaign provenance](archive/provenance/asymmetric_clean_recovery/campaign/experiment_spec.json).
 The campaign is separately pinned and linked from the selected capsule. Execution is
 standalone GitHub Actions, pinned in Viper Cloud; it is not labeled native Viper-stage training.
 

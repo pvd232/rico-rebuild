@@ -6,10 +6,6 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-from viper.authoring import input as viper_input
-from viper.execution.results import RunResult
-from viper.references import GcsFileRef, ResolvedRunRef
-
 from rico.commands.run_cluster64_hopfield import (
     EVALUATION_REPORT_PATH,
     _family64_device,
@@ -23,6 +19,9 @@ from rico.experiments.response_targets import (
     declare_coefficient_targets_from_response_bundle_experiment,
     declare_response_target_base_from_bundle_experiment,
 )
+from viper.authoring import input as viper_input
+from viper.execution.results import RunResult
+from viper.references import GcsFileRef, ResolvedRunRef
 
 RUN_ROOT = (
     "experiments/k562_cluster64_hopfield_v5/runs/cluster64_canonical_sota_v5"
@@ -71,7 +70,7 @@ def test_find_pearson_delta_report_prefers_run_tree_report(tmp_path: Path) -> No
     result = cast(RunResult, _result(tmp_path, store_commit="revabc"))
     local_report = (
         result.path.parent
-        / "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation"
+        / "archive/exports/evaluate_hopfield/evaluation_report/hopfield/evaluation"
         / "pearson_delta.json"
     )
     local_report.parent.mkdir(parents=True)

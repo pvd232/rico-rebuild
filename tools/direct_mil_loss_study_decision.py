@@ -41,7 +41,9 @@ def digest(path: Path) -> str:
 
 def finite(value: Any) -> float:
     """Reject nonnumeric or nonfinite scores before comparison."""
-    require(isinstance(value, (int, float)) and not isinstance(value, bool), "Not a score")
+    require(
+        isinstance(value, (int, float)) and not isinstance(value, bool), "Not a score"
+    )
     result = float(value)
     require(math.isfinite(result), "Nonfinite score")
     return result
@@ -65,9 +67,13 @@ def comparable_hashes(manifest: dict[str, Any]) -> dict[str, str]:
     result: dict[str, str] = {}
     for original, sha in manifest["files_sha256"].items():
         name = str(original)
-        if name.startswith("reports/loss_study/decision_"):
+        if name.startswith("archive/reports/loss_study/decision_"):
             continue  # The authorization is run-specific, not a frozen model input.
-        key = "generated/ag_normalizers.npz" if name.endswith("/ag_normalizers.npz") else name
+        key = (
+            "generated/ag_normalizers.npz"
+            if name.endswith("/ag_normalizers.npz")
+            else name
+        )
         require(key not in result, "Canonical source/input identity collision: " + key)
         result[key] = str(sha)
     return result
@@ -99,9 +105,15 @@ def load_selection(directory: Path) -> dict[str, Any]:
     )
     require(policy["trace_steps"] == [0, 8, 32, 64], "Trace schedule changed")
     require(freeze["config"] == policy, "Frozen selection policy differs")
-    require(freeze["HOLD_truth_opened"] is False, "Selection was not frozen before HOLD")
-    require(policy["production_promotion"] is False, "Production replacement is excluded")
-    require([row["step"] for row in history] == list(range(65)), "Incomplete scalar history")
+    require(
+        freeze["HOLD_truth_opened"] is False, "Selection was not frozen before HOLD"
+    )
+    require(
+        policy["production_promotion"] is False, "Production replacement is excluded"
+    )
+    require(
+        [row["step"] for row in history] == list(range(65)), "Incomplete scalar history"
+    )
     for row in history:
         require(
             row["seed"] == policy["seed"] and row["variant"] == variant,
@@ -111,7 +123,9 @@ def load_selection(directory: Path) -> dict[str, Any]:
         numerical["passed"] is True and replay["verified"] is True,
         "Numerical gate failed",
     )
-    require(publication["all_cloud_files_verified"] is True, "Publication is unverified")
+    require(
+        publication["all_cloud_files_verified"] is True, "Publication is unverified"
+    )
     require(
         replay["tolerance"] == 1e-5 and replay["score_tolerance"] == 1e-6,
         "Replay gate changed",
@@ -125,14 +139,18 @@ def load_selection(directory: Path) -> dict[str, Any]:
         set(replay["max_absolute_errors"]) == expected_replay,
         "Incomplete replay fields",
     )
-    require(replay["github_sha"] == manifest["github_sha"], "Replay source identity differs")
+    require(
+        replay["github_sha"] == manifest["github_sha"], "Replay source identity differs"
+    )
     require(
         replay["host"] == manifest["host"] == "mantra-rico-l4-regular-2",
         "Run did not execute on the dedicated L4",
     )
     for error in replay["max_absolute_errors"].values():
         require(0 <= finite(error) <= 1e-5, "Replay error violates the declared gate")
-    require(0 <= finite(replay["TUNE_PearsonDelta_error"]) <= 1e-6, "TUNE replay failed")
+    require(
+        0 <= finite(replay["TUNE_PearsonDelta_error"]) <= 1e-6, "TUNE replay failed"
+    )
     scores = {
         step: finite(history[step]["evaluation"]["tune"]["gene_PearsonDelta"])
         for step in CHECKPOINTS
@@ -180,7 +198,9 @@ def load_selection(directory: Path) -> dict[str, Any]:
                 )
     for relative in checked_files:
         expected_hash = manifest["outputs_sha256"].get(str(original_root / relative))
-        require(expected_hash == digest(directory / relative), "Altered output: " + relative)
+        require(
+            expected_hash == digest(directory / relative), "Altered output: " + relative
+        )
     return {
         "directory": str(directory),
         "variant": variant,
@@ -205,14 +225,19 @@ def require_matched(runs: list[dict[str, Any]], seed: int) -> None:
     """Require identical initialization, frozen inputs, source, and non-loss policy."""
     reference = runs[0]
     excluded = {"variant", "loss_weights", "correlation_space"}
-    reference_policy = {k: v for k, v in reference["policy"].items() if k not in excluded}
+    reference_policy = {
+        k: v for k, v in reference["policy"].items() if k not in excluded
+    }
     for run in runs:
         require(
-            run["parameter_inventory_sha256"] == reference["parameter_inventory_sha256"],
+            run["parameter_inventory_sha256"]
+            == reference["parameter_inventory_sha256"],
             "Trainable inventories differ between runs",
         )
         policy = {k: v for k, v in run["policy"].items() if k not in excluded}
-        require(run["seed"] == seed and policy == reference_policy, "Unmatched run policy")
+        require(
+            run["seed"] == seed and policy == reference_policy, "Unmatched run policy"
+        )
         require(
             run["initial_state_sha256"] == reference["initial_state_sha256"],
             "Candidates did not start from identical parameters",
@@ -250,7 +275,9 @@ def first_seed(baseline: Path, candidate_a: Path, candidate_b: Path) -> dict[str
     return result
 
 
-def confirmation(first: dict[str, Any], baseline: Path, candidate: Path) -> dict[str, Any]:
+def confirmation(
+    first: dict[str, Any], baseline: Path, candidate: Path
+) -> dict[str, Any]:
     """Require the selected candidate to clear +0.003 against both seeded baselines."""
     scores = {run["variant"]: run["TUNE_PearsonDelta"] for run in first["runs"][1:]}
     recomputed = choose_candidate(first["runs"][0]["TUNE_PearsonDelta"], scores)
@@ -258,7 +285,9 @@ def confirmation(first: dict[str, Any], baseline: Path, candidate: Path) -> dict
         all(first[key] == value for key, value in recomputed.items()),
         "First-seed decision is inconsistent with its recorded TUNE scores",
     )
-    require(recomputed["confirmation_required"] is True, "Second seed was not authorized")
+    require(
+        recomputed["confirmation_required"] is True, "Second seed was not authorized"
+    )
     require(
         first["threshold"] == THRESHOLD and first["HOLD_used_for_decision"] is False,
         "First-seed decision rule changed",
@@ -271,11 +300,14 @@ def confirmation(first: dict[str, Any], baseline: Path, candidate: Path) -> dict
     )
     require_matched(runs, 123461)
     require(
-        runs[0]["source_and_input_hashes"] == first["runs"][0]["source_and_input_hashes"],
+        runs[0]["source_and_input_hashes"]
+        == first["runs"][0]["source_and_input_hashes"],
         "Confirmation changed frozen inputs or training code",
     )
     excluded = {"variant", "loss_weights", "correlation_space", "seed"}
-    previous_policy = {k: v for k, v in first["runs"][0]["policy"].items() if k not in excluded}
+    previous_policy = {
+        k: v for k, v in first["runs"][0]["policy"].items() if k not in excluded
+    }
     current_policy = {k: v for k, v in runs[0]["policy"].items() if k not in excluded}
     require(
         current_policy == previous_policy,
@@ -337,7 +369,9 @@ def main() -> None:
     if args.mode == "first-seed":
         result = first_seed(args.baseline, args.candidate_a, args.candidate_b)
     else:
-        result = confirmation(read_json(args.first_decision), args.baseline, args.candidate)
+        result = confirmation(
+            read_json(args.first_decision), args.baseline, args.candidate
+        )
     write_frozen(args.out, result)
     print(json.dumps({k: v for k, v in result.items() if k != "runs"}, indent=2))
 

@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/domain/archive/metric_distillation.py src/rico/experiments/archive/direct_mil_metric_distillation.py src/rico/experiments/archive/direct_mil_training_calibration.py src/rico/experiments/archive/direct_mil_full_transfer.py "$OUT/code/"
-          cp .github/workflows/direct-mil-metric-routing.yml reports/direct_mil_integration_staged/METRIC_ROUTING_FOLLOWUP_PROTOCOL.md "$OUT/code/"
+          cp .github/workflows/direct-mil-metric-routing.yml docs/results/direct_mil_integration_staged/METRIC_ROUTING_FOLLOWUP_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

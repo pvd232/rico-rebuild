@@ -34,8 +34,8 @@ from rico.commands.run_cluster64_hopfield import (
 DEFAULT_MANIFEST = Path("benchmarks/sota.yaml")
 SOURCE_ROOT = Path("src/rico")
 LOCAL_INPUT_PATHS: tuple[Path, ...] = (
-    Path("evidence/priors/source_catalog.json"),
-    Path("evidence/priors/uniprot_feature_sources.json"),
+    Path("configs/priors/source_catalog.json"),
+    Path("configs/priors/uniprot_feature_sources.json"),
 )
 
 

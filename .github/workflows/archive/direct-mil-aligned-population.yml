@@ -37,7 +37,7 @@ jobs:
       - name: Publish verified artifacts to ViperCloud
         run: |
           mkdir -p "$OUT/code"
-          cp src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_response_population.py src/rico/experiments/archive/direct_mil_gap_learning.py src/rico/experiments/archive/direct_mil_gap_frozen.py reports/direct_mil_gap/ALIGNED_POPULATION_PROTOCOL.md configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json "$OUT/code/"
+          cp src/rico/experiments/archive/direct_mil_aligned_population.py src/rico/experiments/archive/direct_mil_response_population.py src/rico/experiments/archive/direct_mil_gap_learning.py src/rico/experiments/archive/direct_mil_gap_frozen.py docs/results/direct_mil_gap/ALIGNED_POPULATION_PROTOCOL.md configs/frozen_direct_mil_current_readout_candidate_2026-09-26.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

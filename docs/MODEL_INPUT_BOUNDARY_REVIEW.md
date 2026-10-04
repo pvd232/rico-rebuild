@@ -41,7 +41,7 @@ Focused Ruff checks (`E4,E7,E9,F`) passed. Changed modules compiled successfully
 The new conversion and stage functions were also executed against real frozen
 inputs. Recursive exact comparisons passed for every tensor and value in the
 response bank, query inputs and validation truth against the published Viper run.
-See [verification receipt](../reports/model_input_boundaries/verification.json).
+See [verification receipt](../archive/reports/model_input_boundaries/verification.json).
 Training was not repeated; the numerical model implementation is unchanged.
 
 ## Full static analysis
@@ -60,5 +60,5 @@ errors**. Main at `d17ed866` had **667 active-source Pyrefly errors**. Comparing
 path, error kind and description found **zero new active-source type errors**.
 Archived experiments and historical tools contribute additional findings.
 
-See [machine-readable results](../reports/model_input_boundaries/static_checks.json).
+See [machine-readable results](../archive/reports/model_input_boundaries/static_checks.json).
 The optional test dependencies now include Pyrefly.

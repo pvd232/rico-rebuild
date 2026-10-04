@@ -25,7 +25,7 @@ jobs:
       - name: Verify dedicated L4 and restore pinned inputs
         run: |
           /home/machina/rico/.venv/bin/python -c 'import platform; assert platform.node() == "mantra-rico-l4-regular-2"; print(platform.node())'
-          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt reports/direct_mil_targeted_inputs.ref.json
+          /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py restore --receipt archive/reports/direct_mil_targeted_inputs.ref.json
       - name: Verify directed intervention and exact donor gradients on CPU and GPU
         run: |
           /home/machina/rico/.venv/bin/python -m rico.experiments.archive.direct_mil_intervention_model --self-test
@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/archive/direct_mil_intervention_model.py src/rico/experiments/archive/direct_mil_intervention_panel.py "$OUT/code/"
-          cp .github/workflows/direct-mil-intervention-panel.yml reports/direct_mil_intervention_model_review_2026-09-25.md reports/direct_mil_intervention_panel_review_2026-09-25.md reports/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
+          cp .github/workflows/direct-mil-intervention-panel.yml docs/results/direct_mil_intervention_model_review_2026-09-25.md docs/results/direct_mil_intervention_panel_review_2026-09-25.md docs/results/direct_mil_intervention_protocol_2026-09-25.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

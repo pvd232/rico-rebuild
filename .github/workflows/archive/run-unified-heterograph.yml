@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-unified-heterograph
-          /home/machina/rico/.venv/bin/python -u tools/archive/run_unified_graph.py --width '${{ matrix.width }}' --phase run | tee reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/run.log
+          /home/machina/rico/.venv/bin/python -u tools/archive/run_unified_graph.py --width '${{ matrix.width }}' --phase run | tee archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/unified_graph_w${{ matrix.width }}_20261004_s123464/run.log
       - name: Preserve score receipts
         uses: actions/upload-artifact@v4
         if: always()

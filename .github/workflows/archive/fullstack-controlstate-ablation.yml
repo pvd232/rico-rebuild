@@ -137,8 +137,8 @@ jobs:
           if bank_path is None:
               raise RuntimeError("accepted control-program bank not found")
 
-          state_candidates=list((RUN/"artifacts/build_control_state_projection").rglob("control_state.npz"))
-          meta_candidates=list((RUN/"artifacts/build_control_state_projection").rglob("control_state.json"))
+          state_candidates=list((RUN/"archive/exports/build_control_state_projection").rglob("control_state.npz"))
+          meta_candidates=list((RUN/"archive/exports/build_control_state_projection").rglob("control_state.json"))
           if len(state_candidates)!=1 or len(meta_candidates)!=1:
               raise RuntimeError("accepted control state artifact is ambiguous")
           state500=state_candidates[0]

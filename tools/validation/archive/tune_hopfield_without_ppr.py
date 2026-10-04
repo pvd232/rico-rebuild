@@ -2,36 +2,44 @@
 
 import json
 from pathlib import Path
+
 import numpy as np
 from viper import execution
-from viper.authoring import input, plan, experiment, variant, replicate
-from viper.references import GitFileRef
+from viper.artifacts import StageArtifactRef
+from viper.authoring import (
+    experiment,
+    input,
+    plan,
+    replicate,
+    run_artifact,
+    stage,
+    variant,
+)
+from viper.benchmark import benchmark
+from viper.metrics import FloatComparator, MetricDependency, measure
+from viper.metrics import max as maximize
+from viper.outputs import EvalOutputs
+from viper.references import GitFileRef, ResolvedRunRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+from viper.serialization import parse_yaml_bytes
+
+from rico.eval.metrics import pearson_delta_torch
+from rico.metrics.pearson_delta import pearson_delta
 from rico.plans.asymmetric_hopfield import (
+    artifact,
     declare_hopfield_training,
     family_prior_inputs,
 )
-from rico.stages.hopfield.config import HopfieldFamilyConfig
-from rico.eval.metrics import pearson_delta_torch
-from viper.authoring import stage, run_artifact
-from viper.artifacts import StageArtifactRef
-from viper.references import ResolvedRunRef
-from viper.serialization import parse_yaml_bytes
-from viper.outputs import EvalOutputs
-from viper.metrics import measure, max as maximize, FloatComparator, MetricDependency
-from viper.benchmark import benchmark
 from rico.plans.shared_program import declare_evaluation_data
-from rico.plans.asymmetric_hopfield import artifact
+from rico.stages.hopfield.config import HopfieldEvalConfig, HopfieldFamilyConfig
 from rico.stages.hopfield.inference import evaluate_hopfield
-from rico.stages.hopfield.config import HopfieldEvalConfig
-from rico.metrics.pearson_delta import pearson_delta
 
 
 def main():
     root = Path.cwd()
     source = read_source(root)
-    out = root / "reports/hopfield_without_ppr/tuning.json"
+    out = root / "archive/reports/hopfield_without_ppr/tuning.json"
     baseline = json.loads((out.parent / "results.json").read_text())
     env = LocalEnvSpec(
         compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
@@ -100,7 +108,7 @@ def main():
             raise RuntimeError("TUNE candidate failed: " + name)
         with np.load(
             result.path.parent
-            / "artifacts/train_hopfield/predictions/tune_predictions.npz"
+            / "archive/exports/train_hopfield/predictions/tune_predictions.npz"
         ) as z:
             score = float(
                 pearson_delta_torch(z["prediction"], z["target"], device="cpu")
@@ -198,7 +206,7 @@ def main():
             raise RuntimeError("Selected HOLD evaluation failed")
         run = result.path.parent
         with np.load(
-            run / "artifacts/evaluate_hopfield/predictions/predictions.npz"
+            run / "archive/exports/evaluate_hopfield/predictions/predictions.npz"
         ) as z:
             receipt["selected_hold_pearson_delta"] = float(
                 pearson_delta_torch(z["prediction"], z["target"], device="cpu")

@@ -73,7 +73,7 @@ DEFAULT_RESPONSE_TARGETS_METADATA = Path(
     "experiments/rotation_free_response_targets/response_target_bundle.json"
 )
 EVALUATION_REPORT_PATH = Path(
-    "artifacts/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
+    "archive/exports/evaluate_hopfield/evaluation_report/hopfield/evaluation/pearson_delta.json"
 )
 RunSelection = str | Path
 BenchmarkSpecSelection = str | Path

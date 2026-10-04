@@ -378,7 +378,7 @@ def test_plan_reuses_pinned_hgnc_source_and_exposes_all_outputs(
     study = declare_gene_catalog_experiment(
         slim_atlas=slim_atlas,
         source_catalog_path=repository_root
-        / "evidence"
+        / "configs"
         / "priors"
         / "source_catalog.json",
     )

@@ -30,21 +30,21 @@ from rico.stages.hopfield.config import HopfieldTrainConfig
 def main(*, hold_refine: bool = False) -> None:
     root = Path.cwd()
     out = root / (
-        "reports/hopfield_mil_family64_joint_refine"
+        "archive/reports/hopfield_mil_family64_joint_refine"
         if hold_refine
-        else "reports/hopfield_mil_family64_sweep"
+        else "archive/reports/hopfield_mil_family64_sweep"
     )
     out.mkdir(parents=True, exist_ok=True)
-    old = json.loads((root / "reports/hopfield_mil_family64/results.json").read_text())[
-        "arms"
-    ]["mil_exact"]
+    old = json.loads(
+        (root / "archive/reports/hopfield_mil_family64/results.json").read_text()
+    )["arms"]["mil_exact"]
     run = root / Path(old["run"]).parent
     paths = dict(
-        fit=run / "artifacts/replace_family64/fit_data/fit.pt",
-        queries=run / "artifacts/replace_family64/queries/queries.pt",
-        validation=run / "artifacts/hopfield_inputs/validation/tune.pt",
-        keys=run / "artifacts/donor_key_geometry/keys/keys.pt",
-        teacher=run / "artifacts/response_teacher/teacher/teacher.pt",
+        fit=run / "archive/exports/replace_family64/fit_data/fit.pt",
+        queries=run / "archive/exports/replace_family64/queries/queries.pt",
+        validation=run / "archive/exports/hopfield_inputs/validation/tune.pt",
+        keys=run / "archive/exports/donor_key_geometry/keys/keys.pt",
+        teacher=run / "archive/exports/response_teacher/teacher/teacher.pt",
     )
     for name, path in paths.items():
         if not path.is_file():
@@ -111,7 +111,9 @@ def main(*, hold_refine: bool = False) -> None:
     reusable = {}
     if hold_refine:
         prior = json.loads(
-            (root / "reports/hopfield_mil_family64_sweep/results.json").read_text()
+            (
+                root / "archive/reports/hopfield_mil_family64_sweep/results.json"
+            ).read_text()
         )
         if prior["input_file_sha256"] != receipt["input_file_sha256"]:
             raise ValueError("Prior sweep inputs differ")
@@ -121,11 +123,11 @@ def main(*, hold_refine: bool = False) -> None:
             ] = dict(
                 a,
                 reused=True,
-                checkpoint_path=f"reports/hopfield_mil_family64_sweep/{name}/model.pt",
+                checkpoint_path=f"archive/reports/hopfield_mil_family64_sweep/{name}/model.pt",
                 reused_from=name,
             )
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    annotations_path = root / "reports/viper_components/mil_gate/annotations.pt"
+    annotations_path = root / "archive/reports/viper_components/mil_gate/annotations.pt"
     dependency_path = root / "inputs/mil_current/dependency.pt"
     catalog_path = root / "inputs/modern_annotation_sources/gene_catalog.json"
     annotations = torch.load(annotations_path, map_location="cuda", weights_only=True)

@@ -16,6 +16,6 @@ All 34 teacher epochs matched each corresponding reference exactly. Full-data CU
 
 These are conditional single-seed results. Authenticated raw UniProt/HGNC memberships differ from the prepared direct-student feature representation, so this tests routing plus representation. See ANNOTATION_TRANSFER_METHODS.md. Numerical training used the same domain implementation and canonical metric directly, with ViperCloud publication afterward; native VIPER stage verification and independent confirmation were not run.
 
-Detailed scores, paired comparisons, progress, preparation, CUDA gates, runtime provenance, training histories and cloud receipts are in reports/direct_mil_gap/regulatory_priors/architecture_cleanup/{go,gene_family}_graph_transfer_20261004_s123464/. Model, final optimizer/teacher snapshots, all inputs and predictions are referenced by cloud_refs.json and publication.json. The workflow also retains score receipts and console logs as Actions artifacts.
+Detailed scores, paired comparisons, progress, preparation, CUDA gates, runtime provenance, training histories and cloud receipts are in archive/reports/direct_mil_gap/regulatory_priors/architecture_cleanup/{go,gene_family}_graph_transfer_20261004_s123464/. Model, final optimizer/teacher snapshots, all inputs and predictions are referenced by cloud_refs.json and publication.json. The workflow also retains score receipts and console logs as Actions artifacts.
 
 [Parallel Actions run](https://github.com/pvd232/rico-rebuild/actions/runs/37172273310)

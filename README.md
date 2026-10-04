@@ -1,7 +1,7 @@
 # Current MIL release
 
 MIL model source: [src/rico/domain/shared_program/](src/rico/domain/shared_program/README.md).
-[Viper stages](src/rico/stages/shared_program/) and [plan](src/rico/plans/shared_program.py).
+[Viper stages](src/rico/stages/shared_program) and [plan](src/rico/plans/shared_program.py).
 
 Start with [Viper model pipelines](docs/VIPER_MODEL_PIPELINES.md) and [MIL_CODE_MAP.md](MIL_CODE_MAP.md) for the current model, Viper boundaries, and run command.
 The selected annotation-only main Family64 model achieved **HOLD Pearson Δ 0.6230215662**
@@ -10,7 +10,7 @@ and [methods](FAMILY64_NO_CORUM_METHODS.md). Superseded MIL implementations live
 `archive/` directories; [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records the moves.
 
 Fresh GPU/Viper confirmation: **verified**, with exact TUNE/HOLD array replay.
-[Verification receipt](reports/family64_no_corum_publication/verification.json).
+[Verification receipt](archive/reports/family64_no_corum_publication/verification.json).
 
 ---
 
@@ -25,7 +25,7 @@ artifact parity. The candidate artifact graph is published to Viper Cloud.
 
 [Release and reproduction details](FROZEN_MODEL.md) ·
 [Active model pointer](models/asymmetric_hopfield.json) ·
-[Publication receipt](reports/hopfield_mil_family64_benchmark/publication.json).
+[Publication receipt](archive/reports/hopfield_mil_family64_benchmark/publication.json).
 
 Historical releases: [September 27 Hopfield split presets](archive/FROZEN_MODEL_20260927.md);
 [September 25 Hopfield](archive/FROZEN_MODEL_20260925.md);
@@ -80,7 +80,7 @@ uses the retained MANTRA column-first path for dense cell selections.
 
 Current prior preparation is described in [MIL_CODE_MAP.md](MIL_CODE_MAP.md)
 and [Family64 methods](FAMILY64_NO_CORUM_METHODS.md). Historical experiment
-methods, reviews, and release notes are preserved under [archive/](archive/).
+methods, reviews, and release notes are preserved under [archive/](archive).
 [ARCHIVE_MAP.json](ARCHIVE_MAP.json) records their original and current paths.
 [STAGE_LAYOUT.json](STAGE_LAYOUT.json) and
 [PRIORS_DOMAIN_LAYOUT.json](PRIORS_DOMAIN_LAYOUT.json) record active code ownership.
@@ -93,3 +93,6 @@ Build a plan with
 `viper.authoring.plan()`. Pass that plan directly to `viper.execution.run()`.
 
 Benchmark specifications belong under `benchmarks/`.
+
+[Repository layout](docs/REPOSITORY_LAYOUT.md) describes where configuration,
+inputs, Viper runs, historical records, and presentation files belong.

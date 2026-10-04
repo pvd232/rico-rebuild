@@ -61,7 +61,7 @@ jobs:
           /home/machina/rico/.venv/bin/python -m rico.experiments.archive.direct_mil_loss_model --self-test --device cuda
       - name: Resume from update 32 and finish replay and frozen HOLD scoring
         run: |
-          ARGS=(--out "$OUT" --arm early --steps 64 --variant projected_gene --teacher-weight 1.0 --correlation-space projected_gene --seed 123460 --decision reports/loss_study/decision_B_123460.json)
+          ARGS=(--out "$OUT" --arm early --steps 64 --variant projected_gene --teacher-weight 1.0 --correlation-space projected_gene --seed 123460 --decision archive/reports/loss_study/decision_B_123460.json)
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_loss_panel "${ARGS[@]}" --resume
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_loss_panel "${ARGS[@]}" --verify
           /home/machina/rico/.venv/bin/python -u -m rico.experiments.archive.direct_mil_loss_panel "${ARGS[@]}" --score-hold
@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/archive/direct_mil_loss_model.py src/rico/experiments/archive/direct_mil_loss_panel.py "$OUT/code/"
-          cp .github/workflows/direct-mil-loss-panel.yml reports/direct_mil_loss_contract_2026-09-25.md reports/direct_mil_loss_journal_2026-09-25.md reports/direct_mil_loss_review_2026-09-25.md reports/direct_mil_loss_report.schema.json "$OUT/code/"
+          cp .github/workflows/direct-mil-loss-panel.yml docs/results/direct_mil_loss_contract_2026-09-25.md docs/results/direct_mil_loss_journal_2026-09-25.md docs/results/direct_mil_loss_review_2026-09-25.md archive/reports/direct_mil_loss_report.schema.json "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

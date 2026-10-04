@@ -56,7 +56,7 @@ through response-graph annotation messages, keeping process inputs fixed; then
 an addition control and matched shuffled memberships if justified. Advance to
 graph-proxy and teacher removal separately. Control replacement stays outside
 this study. Prepared GO257 and raw GO memberships have different representations
-and require their own provenance/coverage comparison before migration.
+and require their own archive/provenance/coverage comparison before migration.
 
 ## Matched second seed
 

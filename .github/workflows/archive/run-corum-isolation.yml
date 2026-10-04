@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           cd /home/machina/rico-corum-isolation
           /home/machina/rico/.venv/bin/python -u tools/run_corum_isolation.py
-          cat reports/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+          cat docs/results/direct_mil_gap/regulatory_priors/architecture_cleanup/corum_student_isolation_20261004/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve methods and results
         uses: actions/upload-artifact@v4
         if: always()

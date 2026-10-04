@@ -32,7 +32,7 @@ def test_execute_prior_source_runs_catalog_experiment(
     """Use the reviewed catalog declaration as the only acquisition source."""
     calls: dict[str, object] = {}
     root = tmp_path
-    catalog = Path("evidence/priors/source_catalog.json")
+    catalog = Path("configs/priors/source_catalog.json")
 
     def fake_environment(selected_root: Path) -> tuple[object, object]:
         calls["environment_root"] = selected_root

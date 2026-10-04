@@ -47,7 +47,7 @@ remain eligible under the same maximum-TUNE rule.
 
 TUNE selects ridge_quarter_learning_rate_half. The largest observed HOLD score occurs at temperature_085. These are single-seed development comparisons. The original PPR model scored 0.595914155 HOLD. Reference replay reproduced the existing MIL transfer checkpoint hash and both scores exactly. Ridge reconstruction reproduced the stored MIL family values and the three aligned Hopfield matrices exactly.
 
-Receipt: [results.json](../reports/hopfield_mil_family64_sweep/results.json). Checkpoints and predictions are retained per candidate beside the receipt on the execution VM.
+Receipt: [results.json](../archive/reports/hopfield_mil_family64_sweep/results.json). Checkpoints and predictions are retained per candidate beside the receipt on the execution VM.
 
 ## HOLD-ranked local refinement
 
@@ -102,12 +102,12 @@ HOLD gain relative to exact MIL transfer: 0.002230509.
 These are single-seed development results with HOLD-ranked hyperparameters.
 The selected checkpoint's exact file-byte hash was verified.
 The corrected refinement completed in approximately 41 seconds.
-The full receipt is [results.json](../reports/hopfield_mil_family64_joint_refine/results.json).
+The full receipt is [results.json](../archive/reports/hopfield_mil_family64_joint_refine/results.json).
 
 ## Adopted Viper benchmark
 
 The temperature-0.075, ridge-100000 winner was adopted and reproduced through
 native Viper stages. Independent benchmark confirmation verified checkpoint
 and prediction artifact parity. The candidate graph was promoted to Viper Cloud.
-See [publication.json](../reports/hopfield_mil_family64_benchmark/publication.json)
+See [publication.json](../archive/reports/hopfield_mil_family64_benchmark/publication.json)
 and [FROZEN_MODEL.md](../FROZEN_MODEL.md).

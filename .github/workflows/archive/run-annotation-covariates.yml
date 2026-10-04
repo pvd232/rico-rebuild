@@ -42,5 +42,5 @@ jobs:
         run: |
           set -euo pipefail
           cd /home/machina/rico-gene-supervision
-          mkdir -p reports/annotation_covariates
-          /home/machina/rico/.venv/bin/python -u tools/run_annotation_covariates.py ${{ matrix.modes }} 2>&1 | tee reports/annotation_covariates/${{ matrix.runner }}.log
+          mkdir -p archive/reports/annotation_covariates
+          /home/machina/rico/.venv/bin/python -u tools/run_annotation_covariates.py ${{ matrix.modes }} 2>&1 | tee archive/reports/annotation_covariates/${{ matrix.runner }}.log

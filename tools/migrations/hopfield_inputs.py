@@ -135,7 +135,8 @@ def prepare(root: Path, destination: Path) -> dict[str, dict[str, str]]:
         "catalog": root / "inputs/modern_annotation_sources/gene_catalog.json",
         "manifest": root / "inputs/mil_current/manifest.json",
         "dependency": root / "inputs/mil_current/dependency.pt",
-        "annotations": root / "reports/viper_components/mil_gate/annotations.pt",
+        "annotations": root
+        / "archive/reports/viper_components/mil_gate/annotations.pt",
     }
     outputs = {
         k: destination / f

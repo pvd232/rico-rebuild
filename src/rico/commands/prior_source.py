@@ -1,6 +1,6 @@
 """Run one reviewed primitive prior-source acquisition from the source catalog.
 
-This command gives the source catalog in ``evidence/priors/source_catalog.json``
+This command gives the source catalog in ``configs/priors/source_catalog.json``
 a direct user-facing entrypoint. ``build_environment`` records the current Git
 source and Python runtime for VIPER. ``execute_prior_source`` declares and runs
 the catalog-backed acquisition experiment for one source ID. ``main`` parses
@@ -29,7 +29,7 @@ from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.priors.sources import declare_catalog_source_experiment
 
-DEFAULT_CATALOG = Path("evidence/priors/source_catalog.json")
+DEFAULT_CATALOG = Path("configs/priors/source_catalog.json")
 
 
 def build_environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:

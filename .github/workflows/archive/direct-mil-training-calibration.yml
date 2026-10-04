@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p "$OUT/code"
           cp src/rico/experiments/archive/direct_mil_training_calibration.py src/rico/experiments/archive/direct_mil_full_transfer.py src/rico/experiments/archive/direct_mil_staged_graph.py src/rico/domain/archive/staged_graph_direct_mil.py "$OUT/code/"
-          cp .github/workflows/direct-mil-training-calibration.yml reports/direct_mil_integration_staged/TRAINING_CALIBRATION_PROTOCOL.md "$OUT/code/"
+          cp .github/workflows/direct-mil-training-calibration.yml docs/results/direct_mil_integration_staged/TRAINING_CALIBRATION_PROTOCOL.md "$OUT/code/"
           /home/machina/rico/.venv/bin/python -u tools/targeted_l4_portability.py publish --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -93,7 +93,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     """Keep every reviewed baseline and variant source executable."""
     repository_root = Path(__file__).resolve().parents[1]
     catalog = load_prior_source_catalog(
-        repository_root / "evidence" / "priors" / "source_catalog.json"
+        repository_root / "configs" / "priors" / "source_catalog.json"
     )
 
     assert tuple(source.source_id for source in catalog.sources) == (
@@ -120,7 +120,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
                 declare_http_source_file(source, source_file)
 
     declaration = declare_catalog_source_experiment(
-        repository_root / "evidence" / "priors" / "source_catalog.json",
+        repository_root / "configs" / "priors" / "source_catalog.json",
         "string",
     )
     assert tuple(declaration.variants["canonical"].stages) == (
@@ -129,7 +129,7 @@ def test_retained_graph_source_catalog_is_valid() -> None:
     )
 
     joung = declare_joung_tfatlas_experiment(
-        repository_root / "evidence" / "priors" / "source_catalog.json"
+        repository_root / "configs" / "priors" / "source_catalog.json"
     )
     assert tuple(joung.variants["canonical"].stages) == (
         "download_joung_tfatlas_differentiated_h5ad_gzip",
@@ -148,12 +148,12 @@ def test_source_status_covers_every_pinned_source() -> None:
     """Keep the live acquisition ledger aligned with the executable catalog."""
     repository_root = Path(__file__).resolve().parents[1]
     catalog = load_prior_source_catalog(
-        repository_root / "evidence" / "priors" / "source_catalog.json"
+        repository_root / "configs" / "priors" / "source_catalog.json"
     )
     status = json.loads(
-        (repository_root / "evidence" / "priors" / "source_status.json").read_text(
-            encoding="utf-8"
-        )
+        (
+            repository_root / "archive/evidence" / "priors" / "source_status.json"
+        ).read_text(encoding="utf-8")
     )
     by_source = {item["source_id"]: item for item in status["sources"]}
 

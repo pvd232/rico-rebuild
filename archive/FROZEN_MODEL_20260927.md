@@ -10,8 +10,8 @@ with canonical seed 123457 and replications 123458 and 123459.
 
 [Active pointer](../models/archive/asymmetric_hopfield_20260927.json) ·
 [Frozen configuration](../configs/frozen_asymmetric_hopfield_split_presets_2026-09-27.json) ·
-[Replay verification](../provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json) ·
-[Viper Cloud publication](../provenance/response_objective/paired_finishing_pass/warmer_softmax/freeze_cloud.ref.json).
+[Replay verification](archive/provenance/response_objective/paired_finishing_pass/warmer_softmax/verification.json) ·
+[Viper Cloud publication](archive/provenance/response_objective/paired_finishing_pass/warmer_softmax/freeze_cloud.ref.json).
 
 Each preset has its own FIT-derived inputs, weights, and validation-selected
 checkpoint and retrieval settings. The configuration records all checkpoint,

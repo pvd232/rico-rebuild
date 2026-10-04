@@ -7,7 +7,7 @@ TUNE **0.6643030115**. Main Family64 is a FIT-only ridge representation of
 proxies share its 64-dimensional output. The complete control-state branch
 retains its previous Family64, predictor weights, probabilities, and shifts.
 See [methods](FAMILY64_NO_CORUM_METHODS.md), [model pointer](models/direct_mil.json),
-and [publication evidence](reports/family64_no_corum_publication/verification.json).
+and [publication evidence](archive/reports/family64_no_corum_publication/verification.json).
 
 ## Read the model in this order
 

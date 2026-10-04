@@ -58,9 +58,9 @@ jobs:
               run=roots[-1]
               print("DYNAMIC_RUN",run)
               for pat in (
-                  "artifacts/build_control_program_bank/**/control_program_bank.json",
-                  "artifacts/build_control_state_projection/**/control_state.json",
-                  "artifacts/build_response_coordinates/**/response_coordinates.json",
+                  "archive/exports/build_control_program_bank/**/control_program_bank.json",
+                  "archive/exports/build_control_state_projection/**/control_state.json",
+                  "archive/exports/build_response_coordinates/**/response_coordinates.json",
               ):
                   for p in run.glob(pat):
                       print("META",p)
