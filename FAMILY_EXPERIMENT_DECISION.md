@@ -1,4 +1,29 @@
-# Family64 replacement decision
+# Current release: annotation-only main Family64
+
+The selected main Family64 design contains 6,757 annotation columns. All 64
+coordinates and their normalization are fitted from those annotations and FIT
+response targets. Teacher, student, and canonical proxies receive this same
+descriptor. The complete control-state branch remains equal to the prior
+modern baseline.
+
+| Pearson Δ | Previous modern baseline | Selected main Family64 |
+|---|---:|---:|
+| TUNE | 0.6642640412896686 | 0.6643030114567650 |
+| HOLD | 0.6229034516497635 | 0.6230215662130288 |
+
+Seed 123464; identical recipe; pass 6 selected after 8 passes; 210.15 seconds to
+sprint scores. HOLD remains development evidence. The observed improvement is
+small and comes from one matched seed.
+
+Code review and CUDA gates verify the annotation-only ridge width, all three
+consumer paths, exact control/dependency preservation, canonical proxy
+similarity, finite gradients, and strict checkpoint reload.
+Methods: [main Family64](FAMILY64_NO_CORUM_METHODS.md).
+Release verification: [receipt](reports/family64_no_corum_publication/verification.json).
+
+---
+
+# Previous release: Family64 replacement decision
 
 **Accepted fallback:** modern canonical annotations in every Family64 consumer, with CORUM removed from student and proxy descriptors. TUNE **0.664264041**, development HOLD **0.622903452** versus historical HOLD **0.621092629**.
 

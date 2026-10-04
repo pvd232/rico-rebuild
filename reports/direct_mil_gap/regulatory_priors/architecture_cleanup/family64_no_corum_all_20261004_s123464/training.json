@@ -1,0 +1,603 @@
+{
+  "schema_version": 3,
+  "architecture": {
+    "initialization": "response_only",
+    "program_fields": 1,
+    "process_fallback": "pooled",
+    "ag_context": "affine",
+    "loading_conditioner": "off",
+    "program_enabled": true,
+    "heterograph_enabled": true,
+    "identity_encoder": "prepared_family64",
+    "corum_annotation": "off",
+    "graph_annotation": "off",
+    "unified_width": 0,
+    "interaction_bypass": "off",
+    "proxy_mode": "off",
+    "annotation_trainable": true,
+    "annotation_mode": "graph"
+  },
+  "termination": "tune_plateau",
+  "completed_passes": 8,
+  "seed": 123464,
+  "propagation_depth": 0,
+  "selected_epoch": 6,
+  "selection": {
+    "metric": "pearson_delta",
+    "split": "tune",
+    "value": 0.6643030114567651
+  },
+  "fresh_teacher": true,
+  "teacher_initial_sha256": "49ee062e5657dc2987583555bc76580d90092478dae20fc03b76cef51e0c6477",
+  "fresh_predictor": true,
+  "initialization": {
+    "initialization": {
+      "initialization": "response_only",
+      "terminal_channels": 0,
+      "response_reference_RMS": 0.04020043462514877,
+      "response_target_used": false
+    },
+    "calibration": {
+      "target": 0.05,
+      "achieved": 0.050000015646219254,
+      "gain": [
+        0.9360346794128418
+      ]
+    },
+    "propagation_depth": 0,
+    "terminal_channels_constructed": 0,
+    "common_core_sha256": "8f71b40decfd367f945d5d0bf572b4a8bb31bf4722f07df45dbabd160640cf3d"
+  },
+  "gene_supervision": null,
+  "history": [
+    {
+      "losses": {
+        "coefficient": 0.0037424071044981026,
+        "gene_correlation": 0.1197673906640522,
+        "metric_regularization": 0.0001338496142351662,
+        "alignment": 0.8408160296455245,
+        "reconstruction": 0.08857342732029656
+      },
+      "stream_sha256": "aa0a698b5d7025b173a98acfb87772d2494b9364a0e946fd029237e2588d21e4",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 1,
+      "metrics": {
+        "pearson_delta": 0.6335896231455411
+      },
+      "split": "tune",
+      "pass_seconds": 21.7134371630018
+    },
+    {
+      "losses": {
+        "coefficient": 0.0034640748636207545,
+        "gene_correlation": 0.1118711137502108,
+        "metric_regularization": 0.0004677434845762442,
+        "alignment": 0.605467510342388,
+        "reconstruction": 0.08617841333050877
+      },
+      "stream_sha256": "5b05fe743340b5d06f6d7505b0ed3ef422b544670f42db4bcaac430c68e8291d",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 2,
+      "metrics": {
+        "pearson_delta": 0.6519999636746
+      },
+      "split": "tune",
+      "pass_seconds": 21.636249003997364
+    },
+    {
+      "losses": {
+        "coefficient": 0.003310656189646176,
+        "gene_correlation": 0.108544979259783,
+        "metric_regularization": 0.0005959660506695706,
+        "alignment": 0.5154543282071493,
+        "reconstruction": 0.08416240862231524
+      },
+      "stream_sha256": "231ee8475a86816853099e4f4eef1cf1a0cdf9cc9a5521366432d305f4db3a3f",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 3,
+      "metrics": {
+        "pearson_delta": 0.6614505298931036
+      },
+      "split": "tune",
+      "pass_seconds": 21.805713703004585
+    },
+    {
+      "losses": {
+        "coefficient": 0.003215308591539693,
+        "gene_correlation": 0.1057632658466548,
+        "metric_regularization": 0.0005733251452163798,
+        "alignment": 0.45054984405960535,
+        "reconstruction": 0.08239618151225382
+      },
+      "stream_sha256": "700b1392401835941641c755ce74da6ef7c0abdb1686acc6d3f4d79f20668012",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 4,
+      "metrics": {
+        "pearson_delta": 0.6635849940332014
+      },
+      "split": "tune",
+      "pass_seconds": 21.742232438002247
+    },
+    {
+      "losses": {
+        "coefficient": 0.0031468377368501703,
+        "gene_correlation": 0.1042720071372045,
+        "metric_regularization": 0.0005440238725281355,
+        "alignment": 0.40463588814209017,
+        "reconstruction": 0.08106332988458216
+      },
+      "stream_sha256": "c58bcd0afd692f8a42b2fc8433639e2a04f2501cc4fa323694955429f40bd13e",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 5,
+      "metrics": {
+        "pearson_delta": 0.6642293190176606
+      },
+      "split": "tune",
+      "pass_seconds": 21.730993222001416
+    },
+    {
+      "losses": {
+        "coefficient": 0.0030965209258824187,
+        "gene_correlation": 0.10298428587348617,
+        "metric_regularization": 0.0005222705996902118,
+        "alignment": 0.372790056015559,
+        "reconstruction": 0.08004268223380996
+      },
+      "stream_sha256": "cf5efa3a290f5cb79ea672c0b99a2830858efac8aec967e0d78da528bf4feaff",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 6,
+      "metrics": {
+        "pearson_delta": 0.6643030114567651
+      },
+      "split": "tune",
+      "pass_seconds": 21.669729517001542
+    },
+    {
+      "losses": {
+        "coefficient": 0.0030633444064944826,
+        "gene_correlation": 0.10202861703271664,
+        "metric_regularization": 0.0005189964093302918,
+        "alignment": 0.3476868574400894,
+        "reconstruction": 0.07938311684505588
+      },
+      "stream_sha256": "a19b15af6151d5d81bfccfca39596674cb3ca36875217858c3f50e4cedad595e",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 7,
+      "metrics": {
+        "pearson_delta": 0.6639295608089677
+      },
+      "split": "tune",
+      "pass_seconds": 21.674983200005954
+    },
+    {
+      "losses": {
+        "coefficient": 0.003048236371514005,
+        "gene_correlation": 0.10159790026340076,
+        "metric_regularization": 0.0005335337019260782,
+        "alignment": 0.3260761378305629,
+        "reconstruction": 0.07888705573670193
+      },
+      "stream_sha256": "a0f2e5fbe6e75907dc73e6b97fb15d86c6dd079f93a57b914bb21c92ff684c6a",
+      "learning_rate_multiplier": 1.0,
+      "epoch": 8,
+      "metrics": {
+        "pearson_delta": 0.6631843272619563
+      },
+      "split": "tune",
+      "pass_seconds": 21.671134681004332
+    }
+  ],
+  "teacher_history": [
+    {
+      "epoch": 1,
+      "losses": {
+        "direct_coefficient": 0.9856235311091541,
+        "direct_gene": 0.002987720643750409,
+        "retrieval_coefficient": 0.8118707089303734,
+        "retrieval_correlation": 0.1157024942789089,
+        "anchor": 0.7873438602325431,
+        "direct_gene_correlation": 0.1329560338645841
+      }
+    },
+    {
+      "epoch": 2,
+      "losses": {
+        "direct_coefficient": 0.9067860309754269,
+        "direct_gene": 0.0026254507621965703,
+        "retrieval_coefficient": 0.7607583447337081,
+        "retrieval_correlation": 0.10590174419699315,
+        "anchor": 0.5308611618723508,
+        "direct_gene_correlation": 0.11202518201388825
+      }
+    },
+    {
+      "epoch": 3,
+      "losses": {
+        "direct_coefficient": 0.8572184308724619,
+        "direct_gene": 0.0024662452082177574,
+        "retrieval_coefficient": 0.7429205357713414,
+        "retrieval_correlation": 0.1032009515966028,
+        "anchor": 0.4207980190034621,
+        "direct_gene_correlation": 0.10298973520100992
+      }
+    },
+    {
+      "epoch": 4,
+      "losses": {
+        "direct_coefficient": 0.8114522553267229,
+        "direct_gene": 0.0022842316578333202,
+        "retrieval_coefficient": 0.7323350060427112,
+        "retrieval_correlation": 0.10222337806637821,
+        "anchor": 0.36451833216988616,
+        "direct_gene_correlation": 0.0976377542246039
+      }
+    },
+    {
+      "epoch": 5,
+      "losses": {
+        "direct_coefficient": 0.7683615487985449,
+        "direct_gene": 0.002130592406833467,
+        "retrieval_coefficient": 0.725334538950755,
+        "retrieval_correlation": 0.10166819297822867,
+        "anchor": 0.32984008581863733,
+        "direct_gene_correlation": 0.09449841016908989
+      }
+    },
+    {
+      "epoch": 6,
+      "losses": {
+        "direct_coefficient": 0.7299451156006934,
+        "direct_gene": 0.0020029001075750367,
+        "retrieval_coefficient": 0.7210029103233754,
+        "retrieval_correlation": 0.10148767785279106,
+        "anchor": 0.2782428569816101,
+        "direct_gene_correlation": 0.09248876719091895
+      }
+    },
+    {
+      "epoch": 7,
+      "losses": {
+        "direct_coefficient": 0.6951501876973294,
+        "direct_gene": 0.0019102735645605304,
+        "retrieval_coefficient": 0.717824324116732,
+        "retrieval_correlation": 0.10130388025441593,
+        "anchor": 0.23936886164068266,
+        "direct_gene_correlation": 0.09103558964139212
+      }
+    },
+    {
+      "epoch": 8,
+      "losses": {
+        "direct_coefficient": 0.6646471225333368,
+        "direct_gene": 0.0018430146406756313,
+        "retrieval_coefficient": 0.7168480140002279,
+        "retrieval_correlation": 0.10129861261955934,
+        "anchor": 0.2066319562621629,
+        "direct_gene_correlation": 0.09000823172536655
+      }
+    },
+    {
+      "epoch": 9,
+      "losses": {
+        "direct_coefficient": 0.636039159155144,
+        "direct_gene": 0.0017847275607237572,
+        "retrieval_coefficient": 0.7156199941688332,
+        "retrieval_correlation": 0.1011262384718541,
+        "anchor": 0.17646434655521312,
+        "direct_gene_correlation": 0.08927961928891352
+      }
+    },
+    {
+      "epoch": 10,
+      "losses": {
+        "direct_coefficient": 0.6120691466737479,
+        "direct_gene": 0.0017452372134954648,
+        "retrieval_coefficient": 0.714449680698527,
+        "retrieval_correlation": 0.10117947993142704,
+        "anchor": 0.14895165806578245,
+        "direct_gene_correlation": 0.08867498902419141
+      }
+    },
+    {
+      "epoch": 11,
+      "losses": {
+        "direct_coefficient": 0.5888786593641313,
+        "direct_gene": 0.0017038101172627015,
+        "retrieval_coefficient": 0.7137487731957114,
+        "retrieval_correlation": 0.1011135029752536,
+        "anchor": 0.12341336475458833,
+        "direct_gene_correlation": 0.08817167425253639
+      }
+    },
+    {
+      "epoch": 12,
+      "losses": {
+        "direct_coefficient": 0.5687851470775347,
+        "direct_gene": 0.0016773699208436708,
+        "retrieval_coefficient": 0.7131039262937926,
+        "retrieval_correlation": 0.10112203055193196,
+        "anchor": 0.09886696624076863,
+        "direct_gene_correlation": 0.08782572348679225
+      }
+    },
+    {
+      "epoch": 13,
+      "losses": {
+        "direct_coefficient": 0.5485192725956615,
+        "direct_gene": 0.0016451240865146184,
+        "retrieval_coefficient": 0.7121538688908307,
+        "retrieval_correlation": 0.10110847861519717,
+        "anchor": 0.07500593145490042,
+        "direct_gene_correlation": 0.08741961426144827
+      }
+    },
+    {
+      "epoch": 14,
+      "losses": {
+        "direct_coefficient": 0.5307570858276107,
+        "direct_gene": 0.0016246908237688414,
+        "retrieval_coefficient": 0.7113894704364009,
+        "retrieval_correlation": 0.10125552168136755,
+        "anchor": 0.05128103812267272,
+        "direct_gene_correlation": 0.0871576201903491
+      }
+    },
+    {
+      "epoch": 15,
+      "losses": {
+        "direct_coefficient": 0.513776303580139,
+        "direct_gene": 0.001600067948726188,
+        "retrieval_coefficient": 0.7111289773138565,
+        "retrieval_correlation": 0.10114283611668745,
+        "anchor": 0.027378180920115232,
+        "direct_gene_correlation": 0.08680261987853737
+      }
+    },
+    {
+      "epoch": 16,
+      "losses": {
+        "direct_coefficient": 0.4970213689491879,
+        "direct_gene": 0.0015869042633787122,
+        "retrieval_coefficient": 0.7108543649254584,
+        "retrieval_correlation": 0.1011467185997991,
+        "anchor": 0.028134556038767817,
+        "direct_gene_correlation": 0.08666737912702896
+      }
+    },
+    {
+      "epoch": 17,
+      "losses": {
+        "direct_coefficient": 0.48059844473706087,
+        "direct_gene": 0.0015653653686381636,
+        "retrieval_coefficient": 0.7108579675939877,
+        "retrieval_correlation": 0.10102786148689945,
+        "anchor": 0.02854519189104079,
+        "direct_gene_correlation": 0.08632416362998349
+      }
+    },
+    {
+      "epoch": 18,
+      "losses": {
+        "direct_coefficient": 0.4646531426497088,
+        "direct_gene": 0.0015503359826323229,
+        "retrieval_coefficient": 0.7103545542191703,
+        "retrieval_correlation": 0.10119000438182968,
+        "anchor": 0.028915185900213643,
+        "direct_gene_correlation": 0.0862087080680617
+      }
+    },
+    {
+      "epoch": 19,
+      "losses": {
+        "direct_coefficient": 0.448822868846825,
+        "direct_gene": 0.001528500466505246,
+        "retrieval_coefficient": 0.709741366483573,
+        "retrieval_correlation": 0.10113497458603966,
+        "anchor": 0.0292631134804266,
+        "direct_gene_correlation": 0.08594859820198326
+      }
+    },
+    {
+      "epoch": 20,
+      "losses": {
+        "direct_coefficient": 0.4357190875711682,
+        "direct_gene": 0.001515817094437835,
+        "retrieval_coefficient": 0.7100845999880111,
+        "retrieval_correlation": 0.10125085025920773,
+        "anchor": 0.029500615961862816,
+        "direct_gene_correlation": 0.08583648352327587
+      }
+    },
+    {
+      "epoch": 21,
+      "losses": {
+        "direct_coefficient": 0.4187773730183656,
+        "direct_gene": 0.0014987556946437087,
+        "retrieval_coefficient": 0.7092763586073711,
+        "retrieval_correlation": 0.10119722907814781,
+        "anchor": 0.02974009528401769,
+        "direct_gene_correlation": 0.08557890700772448
+      }
+    },
+    {
+      "epoch": 22,
+      "losses": {
+        "direct_coefficient": 0.4035833343749738,
+        "direct_gene": 0.001481809311820368,
+        "retrieval_coefficient": 0.7094199027793938,
+        "retrieval_correlation": 0.10118920341597819,
+        "anchor": 0.029914142872374757,
+        "direct_gene_correlation": 0.08547013067474662
+      }
+    },
+    {
+      "epoch": 23,
+      "losses": {
+        "direct_coefficient": 0.39136558473635197,
+        "direct_gene": 0.0014739473567317452,
+        "retrieval_coefficient": 0.7086391227075932,
+        "retrieval_correlation": 0.1012046532032774,
+        "anchor": 0.030216611011792686,
+        "direct_gene_correlation": 0.08527338834226797
+      }
+    },
+    {
+      "epoch": 24,
+      "losses": {
+        "direct_coefficient": 0.3781949689965072,
+        "direct_gene": 0.0014618236931938846,
+        "retrieval_coefficient": 0.7096493030672415,
+        "retrieval_correlation": 0.10114674348465079,
+        "anchor": 0.030316522678538623,
+        "direct_gene_correlation": 0.08526862280566903
+      }
+    },
+    {
+      "epoch": 25,
+      "losses": {
+        "direct_coefficient": 0.37026700984710675,
+        "direct_gene": 0.0014616707687829995,
+        "retrieval_coefficient": 0.7087281571019767,
+        "retrieval_correlation": 0.10116295583865535,
+        "anchor": 0.03057436400251184,
+        "direct_gene_correlation": 0.08520495100575759
+      }
+    },
+    {
+      "epoch": 26,
+      "losses": {
+        "direct_coefficient": 0.3557421369319514,
+        "direct_gene": 0.0014457795352670099,
+        "retrieval_coefficient": 0.7096241385147142,
+        "retrieval_correlation": 0.10113083608820378,
+        "anchor": 0.03072351502736946,
+        "direct_gene_correlation": 0.08500820134957258
+      }
+    },
+    {
+      "epoch": 27,
+      "losses": {
+        "direct_coefficient": 0.3426375463998675,
+        "direct_gene": 0.0014337738966312275,
+        "retrieval_coefficient": 0.7090797326666988,
+        "retrieval_correlation": 0.10110333773208519,
+        "anchor": 0.030928439509366374,
+        "direct_gene_correlation": 0.08486263898020273
+      }
+    },
+    {
+      "epoch": 28,
+      "losses": {
+        "direct_coefficient": 0.33342692369723137,
+        "direct_gene": 0.0014288176121261284,
+        "retrieval_coefficient": 0.7099130495603968,
+        "retrieval_correlation": 0.10116987460179673,
+        "anchor": 0.031018682191705116,
+        "direct_gene_correlation": 0.08480338342334688
+      }
+    },
+    {
+      "epoch": 29,
+      "losses": {
+        "direct_coefficient": 0.32465487932080883,
+        "direct_gene": 0.0014190900627456943,
+        "retrieval_coefficient": 0.7087433146016429,
+        "retrieval_correlation": 0.10110378646003591,
+        "anchor": 0.03125306114081908,
+        "direct_gene_correlation": 0.08465381657471743
+      }
+    },
+    {
+      "epoch": 30,
+      "losses": {
+        "direct_coefficient": 0.31235173859109056,
+        "direct_gene": 0.001409499083645095,
+        "retrieval_coefficient": 0.7092241772958551,
+        "retrieval_correlation": 0.10110290392717053,
+        "anchor": 0.031326650179751954,
+        "direct_gene_correlation": 0.08467625081101657
+      }
+    },
+    {
+      "epoch": 31,
+      "losses": {
+        "direct_coefficient": 0.3026561080114462,
+        "direct_gene": 0.001406600503048614,
+        "retrieval_coefficient": 0.7095590814099337,
+        "retrieval_correlation": 0.10101854653741357,
+        "anchor": 0.031481336949899554,
+        "direct_gene_correlation": 0.08460283706416401
+      }
+    },
+    {
+      "epoch": 32,
+      "losses": {
+        "direct_coefficient": 0.28917380351916666,
+        "direct_gene": 0.0013875078137978228,
+        "retrieval_coefficient": 0.7082875737252127,
+        "retrieval_correlation": 0.10108798509983195,
+        "anchor": 0.03159047165339789,
+        "direct_gene_correlation": 0.08427685927501231
+      }
+    },
+    {
+      "epoch": 33,
+      "losses": {
+        "direct_coefficient": 0.27921477889426655,
+        "direct_gene": 0.0013802387773240324,
+        "retrieval_coefficient": 0.7075168178911707,
+        "retrieval_correlation": 0.10106863515015146,
+        "anchor": 0.031670061321256444,
+        "direct_gene_correlation": 0.08412691821736304
+      }
+    }
+  ],
+  "basis_sha256": "c782d2d8cb15891456215da2a39f0aef5a051f23137a09a02188d943e11fee99",
+  "deterministic_algorithms": true,
+  "HOLD_outcome_access": false,
+  "student_family_intervention": {
+    "modern_annotations": true,
+    "output_scaling_refitted": true,
+    "projection_refitted": true,
+    "removal_scope": "main_family64_design",
+    "source_hashes": {
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/materialized/corrected/ppi_union.npz": "85094d32b03228ec3c39e141b420009343f0cd8e76c7ec80d87981c6197105cc",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/026a4cace94abf8e770c08884438a0a0d71d879d2bc3c7ebb3cd7018b15b41df/chunk_032.tsv": "026a4cace94abf8e770c08884438a0a0d71d879d2bc3c7ebb3cd7018b15b41df",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/0468a77e3fcd4daae616514791b49e48f4ca1abf2c669b65d1f0bf31398c4f98/chunk_008.tsv": "0468a77e3fcd4daae616514791b49e48f4ca1abf2c669b65d1f0bf31398c4f98",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/05167b209ce350b4833af80638e14eac6628bb46fa92beaf2cde56071da06daa/chunk_019.tsv": "05167b209ce350b4833af80638e14eac6628bb46fa92beaf2cde56071da06daa",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/058bbdad7a863f5f463825cd4e558de9928ea59a3a3cc689f67104fc7dc3e05b/chunk_006.tsv": "058bbdad7a863f5f463825cd4e558de9928ea59a3a3cc689f67104fc7dc3e05b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/083f2dc13ec715882ec612e0dcc5aa8f22842a7d4807905a15391ae4ac3a16a3/chunk_024.tsv": "083f2dc13ec715882ec612e0dcc5aa8f22842a7d4807905a15391ae4ac3a16a3",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/0d527656d0da38f706780c47189272787268cf3eb62febc52ae120a47e9e2884/chunk_012.tsv": "0d527656d0da38f706780c47189272787268cf3eb62febc52ae120a47e9e2884",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/156cb441a1493c567df2693f376bc375749f81850e1bbb4805b6ac3ce41db528/chunk_007.tsv": "156cb441a1493c567df2693f376bc375749f81850e1bbb4805b6ac3ce41db528",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/170f6d21981f5d8962cdcd914e63b18fd12008bd2f725eaf86b3fe9b7521890d/chunk_023.tsv": "170f6d21981f5d8962cdcd914e63b18fd12008bd2f725eaf86b3fe9b7521890d",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/1c836c73e09d7f04c4aca8819beb926bc301a2a304588d123ee2d88a74ce2eea/chunk_028.tsv": "1c836c73e09d7f04c4aca8819beb926bc301a2a304588d123ee2d88a74ce2eea",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/219fddb6fd8fc40c8d98554a173444a2eaa511099d1816436a8f6608250d667b/chunk_021.tsv": "219fddb6fd8fc40c8d98554a173444a2eaa511099d1816436a8f6608250d667b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/25769043e8aa1f93cfae164999c0a1192ebb7c208cd4fa825cf92d4e3b2dc4c7/chunk_011.tsv": "25769043e8aa1f93cfae164999c0a1192ebb7c208cd4fa825cf92d4e3b2dc4c7",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/27030c58cf15e0e2a90b29615e5f7089faf028d2eeee54234a57d6d99d8f9d86/chunk_005.tsv": "27030c58cf15e0e2a90b29615e5f7089faf028d2eeee54234a57d6d99d8f9d86",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/2fe906be8c7e3c78542f64a06ab99db87398ff2e70b32969475db2437f31c511/chunk_016.tsv": "2fe906be8c7e3c78542f64a06ab99db87398ff2e70b32969475db2437f31c511",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/3dd51f476392debf52cd218134daf0490fe16b48041ffcb649bfa0e379f11223/chunk_031.tsv": "3dd51f476392debf52cd218134daf0490fe16b48041ffcb649bfa0e379f11223",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa/hgnc_complete_set.json": "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/5bf07ce26df1ebb52bdefd864fe6ce67d0b834ed9b02533b3dd27385a0bd79a5/chunk_002.tsv": "5bf07ce26df1ebb52bdefd864fe6ce67d0b834ed9b02533b3dd27385a0bd79a5",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/5c7c5d147dd12b0282d2bf0f9d73423d968a193d0789a00ab496c2ffd40246dd/chunk_030.tsv": "5c7c5d147dd12b0282d2bf0f9d73423d968a193d0789a00ab496c2ffd40246dd",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/5e137a4a5561ed3a1b76fe054eabf90a759a26758e47dc124e81b2fa9cbbd7fa/chunk_003.tsv": "5e137a4a5561ed3a1b76fe054eabf90a759a26758e47dc124e81b2fa9cbbd7fa",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/6eecdee6cf2603596aa3dc4d9f3ea6a52ee058e75dc7eaa3970198f41f4c5ae6/chunk_009.tsv": "6eecdee6cf2603596aa3dc4d9f3ea6a52ee058e75dc7eaa3970198f41f4c5ae6",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/730e50f65bc26e94a77cde6232853358e9bee7d1a02040fb03e0a3e43d2a2da2/chunk_001.tsv": "730e50f65bc26e94a77cde6232853358e9bee7d1a02040fb03e0a3e43d2a2da2",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/74a60166e228be73a234a31335fcb7ca09b57d9cfff48dc954cfade08aeded4b/chunk_026.tsv": "74a60166e228be73a234a31335fcb7ca09b57d9cfff48dc954cfade08aeded4b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/77a9124fbaf1718924dd113a90cd0013a656958f68d9568906750e3ab6fe1a1b/chunk_025.tsv": "77a9124fbaf1718924dd113a90cd0013a656958f68d9568906750e3ab6fe1a1b",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/8561ffd3a396ed7614f9dca98407e5e305989e9aac4d06310f608a495e681404/chunk_020.tsv": "8561ffd3a396ed7614f9dca98407e5e305989e9aac4d06310f608a495e681404",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/8e6457dda06b4227419a13a40755ebbf276fe52ad5e45abd27fe4e8264d99018/chunk_014.tsv": "8e6457dda06b4227419a13a40755ebbf276fe52ad5e45abd27fe4e8264d99018",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/91f6b9490bfb69437230d9ec63d7e796986da29711632735dbc998eeca5c63e9/chunk_017.tsv": "91f6b9490bfb69437230d9ec63d7e796986da29711632735dbc998eeca5c63e9",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/9da782d498626fa5641f6cb395d3053263689194de424b62ccb3bbd94bd00000/chunk_004.tsv": "9da782d498626fa5641f6cb395d3053263689194de424b62ccb3bbd94bd00000",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/b9884393d1d1e91fe2581b15c79b15f4d9e2b258871f9052aec720b4bd20b485/chunk_018.tsv": "b9884393d1d1e91fe2581b15c79b15f4d9e2b258871f9052aec720b4bd20b485",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/d12f7646f0baca9078cb9a77bd57fc9d974b97baed59f0ee543431071041c6a9/uniprot_feature_requests.json": "d12f7646f0baca9078cb9a77bd57fc9d974b97baed59f0ee543431071041c6a9",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/d84e4195ee57a72e190082e92e3d3d8d84a135dce2179d9e05cf0e0cfdde1287/chunk_027.tsv": "d84e4195ee57a72e190082e92e3d3d8d84a135dce2179d9e05cf0e0cfdde1287",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/dbd6bf0640f513ae43d070ffa3203ade3dbcf75587e24c312f97540daa1b4354/chunk_013.tsv": "dbd6bf0640f513ae43d070ffa3203ade3dbcf75587e24c312f97540daa1b4354",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/e0a1438e5828e78b9274efc9c0adf4ef1523c3a09fc2f2b58b2a58e45a0fd32d/chunk_022.tsv": "e0a1438e5828e78b9274efc9c0adf4ef1523c3a09fc2f2b58b2a58e45a0fd32d",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/e797ab75b22e8ff4b9a9ea1e0aa91f5d10e41b4f207a01944ed726852135c631/chunk_029.tsv": "e797ab75b22e8ff4b9a9ea1e0aa91f5d10e41b4f207a01944ed726852135c631",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/ee4fca13872f283c598931a55d46b329e91acd1683f43f1f21325054172225ee/chunk_015.tsv": "ee4fca13872f283c598931a55d46b329e91acd1683f43f1f21325054172225ee",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/f1b4d2dc298ccd50006edc7d6893c31ac4c009e1e40e48166fed54ca7dc06d79/chunk_000.tsv": "f1b4d2dc298ccd50006edc7d6893c31ac4c009e1e40e48166fed54ca7dc06d79",
+      "/home/machina/rico-controlstate-stopping-experiment/direct_mil_gap/modern_descriptor_sources/modern_raw/f54bc0a1f1e6e9f28a6e9cd3aa66a2f385cd7346f51a0cdf9dd69d335d3ad945/chunk_010.tsv": "f54bc0a1f1e6e9f28a6e9cd3aa66a2f385cd7346f51a0cdf9dd69d335d3ad945"
+    },
+    "source_removed": "corum"
+  }
+}

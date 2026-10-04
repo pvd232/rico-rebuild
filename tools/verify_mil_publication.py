@@ -47,17 +47,21 @@ def main():
     p.add_argument('--reference', type=Path, required=True)
     p.add_argument('--index', type=Path, default=Path('reports/family_archive/primary/index.json'))
     p.add_argument('--candidate', type=Path, help='Resume confirmation of a completed candidate')
+    p.add_argument('--input-dir', default='inputs/modern_family_proxy_removed')
+    p.add_argument('--experiment-id', default='modern_family_publication_cleanup_20261004')
+    p.add_argument('--output-dir', type=Path, default=Path('reports/publication_gpu'))
+    p.add_argument('--minimum-free-gib', type=float, default=5.0)
     a = p.parse_args()
     root = Path.cwd().resolve()
-    out = root / 'reports/publication_gpu'
+    out = root / a.output_dir
     out.mkdir(parents=True, exist_ok=True)
-    name = 'modern_family_publication_cleanup_20261004'
+    name = a.experiment_id
     config = SharedProgramTrainConfig(**json.loads((root / 'configs/shared_program_modern_baseline.json').read_text()))
     if a.candidate:
         candidate = a.candidate
     else:
-        assert shutil.disk_usage(root).free >= 5 * 1024**3, 'Need 5 GiB before native candidate'
-        result = execute(root, 'inputs/modern_family_proxy_removed', name, confirm=False, train_config=config)
+        assert shutil.disk_usage(root).free >= a.minimum_free_gib * 1024**3, 'Insufficient free space before native candidate'
+        result = execute(root, a.input_dir, name, confirm=False, train_config=config)
         candidate = Path(result['candidate'])
         write(out / 'candidate.json', result)
     run = (root / candidate).parent
@@ -78,10 +82,10 @@ def main():
     # execute(confirm=False) has returned successfully: no stage is using these
     # disposable input copies. Canonical inputs, models, and unmatched files stay.
     cloud = ViperCloud(root, GcsRepository(bucket='mantra-mlfg-prod-uscentral1-8e7a', prefix='viper'))
-    manifest = json.loads((root / 'inputs/modern_family_proxy_removed/manifest.json').read_text())
+    manifest = json.loads((root / a.input_dir / 'manifest.json').read_text())
     eviction = evict_completed_input_copies(root, run.name, manifest, json.loads(a.index.read_text()), cloud)
     write(out / 'candidate_input_cache_eviction.json', eviction)
-    assert shutil.disk_usage(root).free >= 5 * 1024**3, 'Need 5 GiB before independent confirmation'
+    assert shutil.disk_usage(root).free >= a.minimum_free_gib * 1024**3, 'Insufficient free space before independent confirmation'
     confirmation = execution.benchmark(root, candidate, root / 'benchmarks' / f'{name}.spec.yaml')
     report.update(status=confirmation.status, independently_verified=confirmation.status == 'verified',
                   confirmation=str(confirmation.path.relative_to(root)))

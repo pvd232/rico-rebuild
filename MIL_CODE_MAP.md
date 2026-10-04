@@ -1,13 +1,13 @@
 # Current MIL model
 
 The selected recipe is [`configs/shared_program_modern_baseline.json`](configs/shared_program_modern_baseline.json).
-Its verified result is HOLD Pearson Δ **0.6229034516**, seed 123464. The model
-retains supervised Family64 built from modern HGNC/GO/UniProt annotations;
-CORUM is removed from the student and canonical proxy descriptors.
-See [methods](MODERN_FAMILY_METHODS.md) and [experiment decision](FAMILY_EXPERIMENT_DECISION.md).
-This layout was GPU-tested and independently verified through Viper at source
-`ef546b5bfb4846b49e5fd61449fbc1830387cfd2`. Both TUNE and HOLD arrays exactly reproduce the saved baseline.
-See `reports/publication_gpu/verification.json`.
+Its selected result is HOLD Pearson Δ **0.6230215662**, seed 123464, with
+TUNE **0.6643030115**. Main Family64 is a FIT-only ridge representation of
+6,757 HGNC/GO/UniProt annotation columns. Teacher, student, and canonical
+proxies share its 64-dimensional output. The complete control-state branch
+retains its previous Family64, predictor weights, probabilities, and shifts.
+See [methods](FAMILY64_NO_CORUM_METHODS.md), [model pointer](models/direct_mil.json),
+and [publication evidence](reports/family64_no_corum_publication/verification.json).
 
 ## Read the model in this order
 
@@ -42,12 +42,12 @@ They are still used, so they are not archived.
 
 | Layer | Code | Owns |
 |---|---|---|
-| Annotation preparation | `src/rico/priors/modern_annotations.py`, `supervised_family.py`; `tools/prepare_modern_family.py` | Canonical identities, annotation incidence, FIT-only projections, prepared data |
+| Annotation preparation | `src/rico/priors/modern_annotations.py`, `supervised_family.py`; `tools/prepare_family64_no_corum.py` | Canonical identities, annotation incidence, FIT-only projections, prepared data |
 | Numerical domain | `src/rico/domain/shared_program/` | Tensor operations; training accepts score/save callbacks |
 | Stage adapters | `src/rico/stages/shared_program.py` | Declared input/output files, configs, checkpoint/resume serialization, metric reporting |
 | Metrics | `src/rico/metrics/pearson_delta.py`, `shared_program_objective.py` | Canonical scores and objective reporting |
 | Experiment declaration | `src/rico/commands/publish_shared_program_benchmark.py` | Viper plan, data roles, runtime, exact benchmark comparator |
-| Final verification/publication | `tools/finalize_modern_family.py`, `archive_family_experiments.py`, `seal_family_finalization.py` | Confirmation, artifact publication, restore evidence |
+| Final verification/publication | `tools/verify_mil_publication.py`, `archive_family64_no_corum.py` | Confirmation, artifact publication, restore evidence |
 
 The numerical model does not import Viper or an experiment runner. Training sees
 FIT and TUNE; the evaluation stage owns HOLD. Cloud upload and retention belong
@@ -59,9 +59,9 @@ With the declared CUDA environment and authenticated prepared inputs available:
 
 ```bash
 python -m rico.commands.publish_shared_program_benchmark \
-  --input-dir inputs/modern_family_proxy_removed \
+  --input-dir inputs/family64_no_corum_all \
   --config configs/shared_program_modern_baseline.json \
-  --experiment-id modern_family_publication
+  --experiment-id family64_no_corum_publication
 ```
 
 This runs training and Viper confirmation. Use a new experiment ID for a new
