@@ -75,6 +75,10 @@ def main():
     )
     if (out / "results.json").exists():
         previous = json.loads((out / "results.json").read_text())
+        if previous["input_file_sha256"] != receipt["input_file_sha256"]:
+            raise ValueError("Sweep input files changed; use a new receipt directory")
+        if (previous["seed"], previous["epochs"]) != (receipt["seed"], receipt["epochs"]):
+            raise ValueError("Sweep training contract changed")
         receipt["arms"].update(previous["arms"])
         receipt["previous_source_commit"] = previous["source_commit"]
     (out / "results.json").write_text(json.dumps(receipt, indent=2) + "\n")
