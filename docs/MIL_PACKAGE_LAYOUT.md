@@ -39,5 +39,5 @@ remain associated with the source revisions that produced them.
 [domain/hopfield/asymmetric](../src/rico/domain/hopfield/asymmetric/README.md)
 owns query/key geometry, teacher probabilities, retrieval, and training.
 [loss/hopfield](../src/rico/loss/hopfield/objective.py) owns the differentiable
-KL and matched-response MSE objective; [metrics/hopfield](../src/rico/metrics/hopfield/objective.py)
+KL and matched-response MSE objective; [metrics/hopfield](../src/rico/metrics/hopfield/measurements.py)
 records that objective for Viper.

@@ -26,7 +26,7 @@ from rico.loss.hopfield.objective import (
     weighted_loss,
 )
 from rico.metrics.correlation import row_correlation
-from rico.metrics.hopfield.objective import hopfield_objective
+from rico.metrics.hopfield.measurements import hopfield_objective
 from rico.stages.hopfield.config import HopfieldCalibrationConfig, HopfieldTrainConfig
 
 

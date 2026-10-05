@@ -15,7 +15,7 @@ produces normalized embeddings whose similarities weight donor responses.
 
 [Stages](../../stages/hopfield/README.md) own artifacts and file access.
 [The plan](../../plans/asymmetric_hopfield.py) connects them.
-[Metrics](../../metrics/hopfield/objective.py) report training loss and selection.
+[Metrics](../../metrics/hopfield/measurements.py) report training loss and selection.
 [The model pointer](../../../../models/asymmetric_hopfield.json) identifies the
 adopted release. Earlier generic implementations are stored outside the installed
 package in [archive/source](../../../../archive/source/model_packages_20261004/).
