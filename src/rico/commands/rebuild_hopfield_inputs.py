@@ -29,7 +29,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         experiment_id="model_hopfield_source_rebuild",
         variants=(
             variant(
-                "canonical", stages=stages, estimator=stages[1].outputs["responses"]
+                "canonical", stages=stages, estimator=stages[0].outputs["responses"]
             ),
         ),
         replicates=(replicate(seed=0),),
