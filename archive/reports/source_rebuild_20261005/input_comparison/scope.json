@@ -1,6 +1,6 @@
 {
-  "comparison_sha256": "afd7ef78b85e0d667d68701f9d0fd4a356ae8197a1d51c7152c01ac83036d2a6",
-  "comparison_script_sha256": "dd6672662fc065335ff10ddd2c64ce3e8baa4690fb171f66e65e6b617efdfc22",
+  "comparison_sha256": "6f9580cd99447578e54a077edc06591a6bcf6cce4c3eafcc4e00512da1e554b6",
+  "comparison_script_sha256": "267995f547434527c8b64e44c4fef0036b2bfc69b3fbb6e7b13714c7d54e0341",
   "remote_workspace": "/home/machina/rico-source-rebuild-20261005",
   "producing_runs": {
     "genept": {
@@ -50,6 +50,11 @@
     }
   },
   "scope": "Full retained arrays and consumed direct graph exposures; no model training or inference repeated.",
-  "family64_reference": "Prepared dependency before benchmark fit_family64. Compare the benchmark stage output before classifying Family64 parity.",
-  "training_status": "Blocked on unresolved input differences; unsuccessful Hopfield training attempts failed preflight before measurements."
+  "family64_reference": "Published train_shared_program stage uses dependency SHA-256 df40eb50c0dcc7eebbc02ac294dc55ce845c50a5a56bc1695714a049f312df08 directly; no fit_family64 stage exists in that historical run.",
+  "training_status": "Blocked on unresolved input differences; unsuccessful Hopfield training attempts failed preflight before measurements.",
+  "comparison": "comparison-aligned.json",
+  "comparison_script": "../../../source/input_comparison_20261005/compare_retained_inputs.py",
+  "supersedes": "comparison.json incorrectly aligned dependency rows to the mechanism graph axis. The corrected comparison derives each identity row from split_rows and episode roots, and selects FIT rows explicitly for the PPI RMS scalar.",
+  "executed_script_sha256": "c27749be028ecc89f96e212d91e800d53e6e5c1fdcf79b20fc559162dc92459a",
+  "retained_script_change": "Explicit result dictionary annotation for Pyrefly; comparison operations unchanged."
 }

@@ -14,7 +14,7 @@ from rico.identifiers import load_gene_catalog
 from rico.priors.supervised_family import fit_grouped
 
 CONTROL_PRIOR_PENALTIES = {
-    "gene_family": 1.0,
+    "modern_annotations": 1.0,
     "ppi_spectral": 0.125,
     "grn_ppr_src": 1.0,
     "corum": 1.0,
@@ -27,14 +27,16 @@ def _prior_rows(
     """Join a canonical prior to perturbation rows without relying on file order."""
     with np.load(path, allow_pickle=False) as archive:
         ids = archive["hgnc_ids"].astype(str).tolist()
-        values = archive["E"]
+        values = archive["matrix" if name == "modern_annotations" else "E"]
         if len(ids) != len(set(ids)) or set(ids) != set(canonical):
             raise ValueError(f"Control {name} identities differ from the catalog")
         lookup = {identity: row for row, identity in enumerate(ids)}
         if values.ndim != 2 or len(values) != len(ids) or not np.isfinite(values).all():
             raise ValueError(f"Control {name} matrix axis differs")
-        if name == "gene_family" and values.shape[1] != 8810:
-            raise ValueError("Control gene-family prior requires 8,810 columns")
+        if name == "modern_annotations" and (
+            values.shape[1] != 6757 or not np.isin(values, (0, 1)).all()
+        ):
+            raise ValueError("Control annotations require 6,757 binary columns")
         return values[[lookup[identity] for identity in identities]]
 
 

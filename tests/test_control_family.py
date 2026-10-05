@@ -38,13 +38,16 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
     priors = {}
     for name in CONTROL_PRIOR_PENALTIES:
         path = tmp_path / (name + ".npz")
-        np.savez(
-            path,
-            hgnc_ids=ids[::-1],
-            E=random.normal(size=(4, 8810 if name == "gene_family" else 3)).astype(
-                np.float32
-            ),
+        annotation = name == "modern_annotations"
+        values = (
+            random.integers(0, 2, size=(4, 6757)).astype(np.float32)
+            if annotation
+            else random.normal(size=(4, 3)).astype(np.float32)
         )
+        if annotation:
+            np.savez(path, hgnc_ids=ids[::-1], matrix=values)
+        else:
+            np.savez(path, hgnc_ids=ids[::-1], E=values)
         priors[name] = path
     geometry = tmp_path / "geometry.pt"
     payload = {
@@ -70,7 +73,10 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
         )
 
     first, receipt = fit()
-    assert receipt["widths"] == {**dict.fromkeys(priors, 3), "gene_family": 8810}
+    assert receipt["widths"] == {
+        **dict.fromkeys(priors, 3),
+        "modern_annotations": 6757,
+    }
     assert receipt["fit_only"] is True
     payload["state"]["family_target"] *= 100
     torch.save(payload, geometry)
@@ -78,6 +84,11 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
     second, _ = fit()
     np.testing.assert_array_equal(first["family64_fit"], second["family64_fit"])
     np.testing.assert_array_equal(first["perts_hold"], ["T"])
+    obsolete = priors["modern_annotations"]
+    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 8810), np.float32))
+    with pytest.raises(ValueError, match="6,757 binary"):
+        fit()
+    np.savez(obsolete, hgnc_ids=ids, matrix=np.ones((4, 6757), np.float32))
     bad = priors["corum"]
     np.savez(bad, hgnc_ids=[ids[0]] * 4, E=np.ones((4, 3), np.float32))
     with pytest.raises(ValueError, match="corum identities"):

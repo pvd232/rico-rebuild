@@ -59,5 +59,14 @@ def test_corum_nested_membership_excludes_ambiguous_accessions(tmp_path: Path):
             "Q12345": {"HGNC:2"},
             "O12345": {"HGNC:3", "HGNC:4"},
         },
+        {"HGNC:1", "HGNC:2"},
     )
     assert memberships == {"C": {"HGNC:1", "HGNC:2"}}
+    assert (
+        corum_memberships(
+            source,
+            {"P12345": {"HGNC:1"}, "Q12345": {"HGNC:2"}},
+            {"HGNC:1"},
+        )
+        == {}
+    )

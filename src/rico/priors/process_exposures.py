@@ -42,9 +42,9 @@ from tools.compile_process_interventions import CHANNELS, PhysicalLoss
 
 
 def corum_memberships(
-    source: Path, uniprot: Mapping[str, set[str]]
+    source: Path, uniprot: Mapping[str, set[str]], catalog_genes: set[str]
 ) -> dict[str, set[str]]:
-    """Resolve complete complexes from original BioPAX records through unique HGNC IDs."""
+    """Keep complexes with at least two uniquely resolved genes in the model catalog."""
     with gzip.open(source, "rb") as stream:
         root = ElementTree.parse(stream).getroot()
     rdf = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
@@ -79,7 +79,7 @@ def corum_memberships(
         return result
 
     complexes = {
-        key: members(key)
+        key: members(key) & catalog_genes
         for key, element in elements.items()
         if element.tag.rsplit("}", 1)[-1] == "Complex"
     }
@@ -87,7 +87,7 @@ def corum_memberships(
 
 
 def _compile_processes(
-    inputs: Mapping[str, Path],
+    inputs: Mapping[str, Path], catalog_genes: set[str]
 ) -> tuple[
     dict[str, dict[str, Any]],
     dict[str, dict[str, Any]],
@@ -143,7 +143,9 @@ def _compile_processes(
         title,
         exact["TP53"],
     )
-    for key, members in corum_memberships(inputs["corum"], uniprot).items():
+    for key, members in corum_memberships(
+        inputs["corum"], uniprot, catalog_genes
+    ).items():
         pid = "CORUM:" + key
         processes[pid] = {"id": pid, "kind": "complex_activity_uncharacterized"}
         for gene in members:
@@ -188,7 +190,7 @@ def build_process_exposures(
         raise ValueError("Process query HGNC identities repeat")
     gene_axis = {identity: row for row, identity in enumerate(identifiers)}
     records, processes, references, assignments, compilation = _compile_processes(
-        inputs
+        inputs, {gene.hgnc_id for gene in catalog.genes}
     )
     process_ids = sorted(processes)
     axis = {pid: row for row, pid in enumerate(process_ids)}

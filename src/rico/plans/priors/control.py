@@ -9,13 +9,12 @@ from viper.outputs import StageOutputs
 
 from rico.domain.ctrl19_holdout import Ctrl19HoldoutConfig
 from rico.plans.mil import artifact
-from rico.priors.family64 import GeneFamilyConfig
 from rico.stages.priors.control import (
     control_distribution,
     control_family,
     control_shifts,
 )
-from rico.stages.priors.control_annotations import control_annotations
+from rico.stages.priors.modern_annotations import modern_annotations
 
 
 def declare_control_reconstruction(
@@ -41,13 +40,12 @@ def declare_control_reconstruction(
             "Control annotation sources require original HGNC and UniProt downloads"
         )
     annotations = stage(
-        control_annotations,
-        stage_id="build_control_gene_family",
-        config=GeneFamilyConfig(),
+        modern_annotations,
+        stage_id="build_control_annotations",
         inputs=annotation_sources,
         outputs=StageOutputs(
-            gene_family=artifact("control/gene_family.npz", "training"),
-            metadata=artifact("control/gene_family.json", "training"),
+            memberships=artifact("control/annotations.npz", "training"),
+            metadata=artifact("control/annotations.json", "training"),
         ),
         input_roots="download",
         reuse="verified",
@@ -57,7 +55,7 @@ def declare_control_reconstruction(
         stage_id="fit_control_family64",
         inputs={
             **{name: inputs[name] for name in names},
-            "gene_family": annotations.outputs["gene_family"],
+            "modern_annotations": annotations.outputs["memberships"],
         },
         outputs=StageOutputs(
             family=artifact("control/family64.npz", "validation"),
