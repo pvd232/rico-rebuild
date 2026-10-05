@@ -8,43 +8,22 @@ from pathlib import Path
 
 from viper import execution
 from viper.artifacts import StageArtifactRef
-from viper.authoring import download, experiment, plan, replicate, run_artifact, variant
+from viper.authoring import experiment, plan, replicate, run_artifact, variant
 from viper.benchmark import RunArtifactDraft
-from viper.http import HttpRequestSpec, HttpRetrievalPolicy
-from viper.outputs import StageOutputs
 from viper.runtime import CUDAComputeSpec
 
 from rico.commands.prior_source import build_environment
-from rico.plans.mil import artifact
 from rico.plans.priors.control import declare_control_reconstruction
 from rico.repository import git_source_environment
 
 
 def execute(root: Path, source_inputs: Path) -> Path:
-    """Keep the existing control regulatory prior pending its dedicated repair."""
+    """Fit the control predictor from annotation, physical PPI and CORUM inputs."""
     root = root.resolve()
     payload = json.loads((root / source_inputs).read_bytes())
     inputs = {
         name: RunArtifactDraft.model_validate(value) for name, value in payload.items()
     }
-    request = HttpRequestSpec.model_validate_json(
-        (root / "configs/inputs/control_regulatory_prior.json").read_bytes()
-    )
-    prior = download(
-        stage_id="download_control_regulatory_prior",
-        inputs={"source": request},
-        outputs=StageOutputs(
-            source=artifact("control/regulatory_prior.npz", "training")
-        ),
-        policy=HttpRetrievalPolicy(
-            allowed_schemes=frozenset({"https"}),
-            allowed_hosts=frozenset({"storage.googleapis.com"}),
-            allowed_ports=frozenset({443}),
-            max_redirects=0,
-            max_body_bytes=request.expected_body_bytes,
-            timeout_seconds=600,
-        ),
-    )
     stages = declare_control_reconstruction(
         {
             **{
@@ -52,7 +31,6 @@ def execute(root: Path, source_inputs: Path) -> Path:
                 for name, item in inputs.items()
                 if not name.startswith("annotation/")
             },
-            "grn_ppr_src": prior.outputs["source"],
         },
         {
             name.removeprefix("annotation/"): item
@@ -61,11 +39,11 @@ def execute(root: Path, source_inputs: Path) -> Path:
         },
     )
     study = experiment(
-        experiment_id="model_control_modern_annotation_source_rebuild",
+        experiment_id="model_control_no_joung_source_rebuild",
         variants=(
             variant(
                 "canonical",
-                stages=(prior, *stages),
+                stages=stages,
                 estimator=stages[-1].outputs["control_components"],
             ),
         ),

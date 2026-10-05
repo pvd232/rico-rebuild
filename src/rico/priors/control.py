@@ -16,7 +16,6 @@ from rico.priors.supervised_family import fit_grouped
 CONTROL_PRIOR_PENALTIES = {
     "modern_annotations": 1.0,
     "ppi_spectral": 0.125,
-    "grn_ppr_src": 1.0,
     "corum": 1.0,
 }
 
@@ -49,10 +48,10 @@ def fit_control_family(
     priors: Mapping[str, Path],
     device: str,
 ) -> tuple[dict[str, np.ndarray], dict[str, object]]:
-    """Fit annotation, PPI, regulatory and CORUM blocks against the control target."""
+    """Fit annotation, PPI and CORUM blocks against the FIT control target."""
     if set(priors) != set(CONTROL_PRIOR_PENALTIES):
         raise ValueError(
-            "Control Family64 requires its four separate biological priors"
+            "Control Family64 requires only annotation, PPI and CORUM priors"
         )
     catalog = load_gene_catalog(catalog_path)
     canonical = [gene.hgnc_id for gene in catalog.genes]

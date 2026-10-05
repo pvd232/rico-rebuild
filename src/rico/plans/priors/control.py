@@ -28,7 +28,6 @@ def declare_control_reconstruction(
         "response_geometry",
         "partitions",
         "ppi_spectral",
-        "grn_ppr_src",
         "corum",
     )
     if set(inputs) != set(names) | {"control_state", "population_responses"}:

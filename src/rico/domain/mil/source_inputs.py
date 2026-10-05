@@ -177,7 +177,7 @@ def assemble_mil_inputs(
     """Write complete MIL inputs while keeping HOLD outcomes in a separate stage.
 
     FIT defines response transforms and every prior normalization. The separate
-    control predictor retains its four priors. The saved signed dictionary
+    control predictor uses separate annotation, PPI and CORUM priors. The saved signed dictionary
     defines the adopted coefficient-to-gene MSE scaling without another fit.
     """
     partitions = PerturbationSplitOrder.model_validate_json(

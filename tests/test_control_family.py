@@ -73,11 +73,21 @@ def test_control_family_aligns_prior_rows_and_ignores_main_response_target(
         )
 
     first, receipt = fit()
+    assert set(priors) == {"modern_annotations", "ppi_spectral", "corum"}
     assert receipt["widths"] == {
         **dict.fromkeys(priors, 3),
         "modern_annotations": 6757,
     }
     assert receipt["fit_only"] is True
+    with pytest.raises(ValueError, match="only annotation, PPI and CORUM"):
+        fit_control_family(
+            catalog_path=catalog_path,
+            main_family=main,
+            geometry=geometry,
+            partitions=partitions,
+            priors={**priors, "grn_ppr_src": priors["ppi_spectral"]},
+            device="cpu",
+        )
     payload["state"]["family_target"] *= 100
     torch.save(payload, geometry)
     priors = dict(reversed(list(priors.items())))
