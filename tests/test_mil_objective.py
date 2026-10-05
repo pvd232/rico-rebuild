@@ -9,16 +9,38 @@ from torch.nn import functional as F
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.archive.shared_response_basis import fixed_target_varpro
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.metrics.correlation import mil_row_correlation
 from rico.metrics.mil.objective import mil_objective
 
 
-def inputs(dtype):
+def fixed_target_varpro(
+    query: torch.Tensor, target: torch.Tensor, differentiable: bool = False
+) -> torch.Tensor:
+    """Original ridge VarPro with regularization normalized by target dimension."""
+    q, t = query.double(), target.double()
+    qm, tm = q.mean(0), t.mean(0)
+    x, y = q - qm, t - tm
+    normal = x.T @ x / len(x) + 0.01 * torch.eye(
+        q.shape[1], device=q.device, dtype=q.dtype
+    )
+    if differentiable:
+        w = torch.linalg.solve(normal, x.T @ y / len(x))
+        b = tm - qm @ w
+    else:
+        with torch.no_grad():
+            w = torch.linalg.solve(normal, x.T @ y / len(x))
+            b = tm - qm @ w
+    return (
+        torch.nn.functional.mse_loss(q @ w + b, t)
+        + 0.01 * w.square().sum() / t.shape[1]
+    )
+
+
+def inputs(dtype: torch.dtype) -> ObjectiveInputs:
     g = torch.Generator().manual_seed(918)
 
-    def rand(*shape, grad=False):
+    def rand(*shape: int, grad: bool = False) -> torch.Tensor:
         return torch.randn(*shape, generator=g, dtype=dtype).requires_grad_(grad)
 
     return ObjectiveInputs(
@@ -37,7 +59,9 @@ def inputs(dtype):
     )
 
 
-def preceding_objective(x):
+def preceding_objective(
+    x: ObjectiveInputs,
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     # Frozen equations from training.py at 184f29d. Keep this independent of
     # compute_objective so changed weights, reductions, or terms fail the test.
     error = (x.coefficients @ x.response_basis.T - x.matched_response).square().mean(1)
@@ -75,7 +99,9 @@ def preceding_objective(x):
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
-def test_values_components_and_gradients_match_preceding_objective(dtype):
+def test_values_components_and_gradients_match_preceding_objective(
+    dtype: torch.dtype,
+) -> None:
     x = inputs(dtype)
     result = compute_objective(x)
     reference, parts = preceding_objective(x)
@@ -117,7 +143,7 @@ def test_metric_recomputes_without_changing_inputs_gradients_or_rng():
     "field",
     ["coefficients", "gene_prediction", "query", "retrieval_matrix", "full_queries"],
 )
-def test_metric_responds_to_each_loss_path(field):
+def test_metric_responds_to_each_loss_path(field: str) -> None:
     x = inputs(torch.float64)
     baseline = mil_objective(MetricContext(config=MetricConfig()), x)
     perturbation = torch.zeros_like(getattr(x, field))

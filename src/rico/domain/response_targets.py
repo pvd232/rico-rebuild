@@ -14,7 +14,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rico.config import ResponseTargetBundleConfig
 from rico.data.fast_h5ad import FastH5ADLoader
-from rico.domain.archive.response_blocks import ResponseBlockMetadata
 from rico.domain.atlas import read_slim_atlas_metadata
 from rico.domain.control_programs import (
     ControlProgramBankMetadata,
@@ -38,6 +37,149 @@ from rico.hashing import (
 )
 from rico.serialization import model_json_bytes
 from rico.types import RefitScope
+
+
+class ResponseBlockParameters(BaseModel):
+    """Record the historical transforms used to build one definition bundle."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rotation: Literal["varimax"] = Field(
+        default="varimax",
+        description="Orthogonal rotation applied to the ordered response programs.",
+    )
+    rotation_device: str = Field(
+        min_length=1,
+        description="Execution device used for the historical varimax updates.",
+    )
+    rotation_precision: Literal["float32"] = Field(
+        default="float32",
+        description="Floating-point precision used by the parity varimax path.",
+    )
+    varimax_gamma: float = Field(
+        ge=0.0,
+        description="Orthomax gamma supplied to the varimax objective.",
+    )
+    varimax_max_iterations: int = Field(
+        gt=0,
+        description="Maximum singular-value updates permitted during varimax fitting.",
+    )
+    varimax_tolerance: float = Field(
+        gt=0.0,
+        description="Relative objective improvement required for another varimax update.",
+    )
+    graph: Literal["signed_pole_usage_correlation"] = Field(
+        default="signed_pole_usage_correlation",
+        description="Similarity calculation applied to rotated signed-pole coefficients.",
+    )
+    standard_deviation_epsilon: float = Field(
+        gt=0.0,
+        description="Stabilizer added to every signed-pole coefficient deviation.",
+    )
+    normalization_epsilon: float = Field(
+        gt=0.0,
+        description="Smallest column norm accepted by graph normalization.",
+    )
+    clustering: Literal["spectral_precomputed_kmeans"] = Field(
+        default="spectral_precomputed_kmeans",
+        description="Clustering procedure applied to the precomputed similarity graph.",
+    )
+    clustering_random_seed: int = Field(
+        ge=0,
+        description="Random seed used by spectral-clustering label assignment.",
+    )
+    clustering_initializations: int = Field(
+        gt=0,
+        description="K-means initializations used by spectral-clustering label assignment.",
+    )
+    semantic_membership: Literal["phase0_one_hot"] = Field(
+        default="phase0_one_hot",
+        description="Phase 0 semantic-map profile reconstructed from the hard labels.",
+    )
+
+
+class ResponseBlockMetadata(BaseModel):
+    """Bind one response-block definition bundle to its ordered source bank."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = Field(
+        default=1,
+        description="Persisted response-block metadata schema version.",
+    )
+    parity_profile: Literal["phase0_usage_varimax"] = Field(
+        default="phase0_usage_varimax",
+        description="Historical definition profile reconstructed by this bundle.",
+    )
+    component_count: int = Field(
+        gt=0,
+        description="Ordered response-program dimensions entering the rotation.",
+    )
+    signed_pole_count: int = Field(
+        gt=0,
+        description="Positive and negative program poles represented by graph rows.",
+    )
+    block_count: int = Field(
+        gt=1,
+        description="Response blocks represented by labels and semantic-map columns.",
+    )
+    perturbation_count: int = Field(
+        gt=0,
+        description="Source perturbations represented by the response-program bank.",
+    )
+    refit_scope: RefitScope = "fit_and_tune"
+    refit_row_count: int | None = Field(default=None, gt=0)
+    program_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered 210-program axis.",
+    )
+    pole_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered positive-then-negative pole axis.",
+    )
+    perturbation_labels_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered fit-and-tune perturbation labels.",
+    )
+    response_gene_ids_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered response-gene loading axis.",
+    )
+    split_labels_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the ordered fit-and-tune split labels.",
+    )
+    source_programs_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the response-program matrix consumed by reconstruction.",
+    )
+    source_coefficients_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the response coefficients consumed by reconstruction.",
+    )
+    rotation_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the reconstructed 210-dimensional varimax rotation.",
+    )
+    similarity_graph_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the reconstructed signed-pole similarity graph.",
+    )
+    hard_block_labels_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the reconstructed signed-pole hard block labels.",
+    )
+    semantic_block_map_sha256: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="Digest of the reconstructed Phase 0 semantic block map.",
+    )
+    minimum_block_size: int = Field(
+        gt=0,
+        description="Smallest signed-pole membership count among fitted blocks.",
+    )
+    parameters: ResponseBlockParameters = Field(
+        description="Exact transform and clustering parameters used by reconstruction.",
+    )
 
 
 class ResponseCoordinateDiagnostics(BaseModel):

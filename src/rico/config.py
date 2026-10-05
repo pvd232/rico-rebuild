@@ -7,9 +7,6 @@ from viper.config import (
     BuildConfig as ViperBuildConfig,
 )
 from viper.config import (
-    DiagnosticConfig as ViperDiagnosticConfig,
-)
-from viper.config import (
     HttpConfig as ViperHttpConfig,
 )
 
@@ -170,16 +167,6 @@ class GenePanelConfig(ControlProgramPanelConfig):
     )
 
 
-class PriorInventoryConfig(ViperDiagnosticConfig):
-    """Bind the prior inventory to the retained legacy provenance revision."""
-
-    legacy_source_commit: str = Field(
-        default="6bedf04247d76738ff57ff51153166bde9757c10",
-        pattern=r"^[0-9a-f]{40}$",
-        description="Legacy MANTRA commit containing the inventoried provenance records.",
-    )
-
-
 class PriorSourceRestoreConfig(ViperBuildConfig):
     """Bind a restored primitive-source file to its reviewed byte identity."""
 
@@ -198,16 +185,6 @@ class PriorSourceRestoreConfig(ViperBuildConfig):
     expected_bytes: int = Field(
         gt=0,
         description="Required byte count of the complete restored file.",
-    )
-
-
-class ControlResidualsConfig(ViperBuildConfig):
-    """Configure the accepted K562 control-expression residualization."""
-
-    control_label: str = Field(
-        default="non-targeting",
-        min_length=1,
-        description="Perturbation label whose selected cells define the fitted population.",
     )
 
 
@@ -335,79 +312,6 @@ class ResponseProgramBankConfig(ViperBuildConfig):
     )
 
 
-class ResponseCoordinateConfig(ViperBuildConfig):
-    """Configure response-coordinate decoder fitting."""
-
-    component_count: int = Field(default=210, gt=0)
-    encoding_ridge: float = Field(default=1.0e-3, gt=0.0)
-
-
-class ResponseBlockConfig(ViperBuildConfig):
-    """Configure the Phase 0 response-block definition reconstruction."""
-
-    refit_scope: RefitScope = Field(
-        default="fit_and_tune",
-        description="Response-bearing splits allowed to fit usage-derived block geometry.",
-    )
-    component_count: int = Field(
-        default=210,
-        gt=0,
-        description="Ordered response-program dimensions rotated before pole splitting.",
-    )
-    block_count: int = Field(
-        default=16,
-        gt=1,
-        description="Hard and semantic response blocks fitted on signed program poles.",
-    )
-    varimax_gamma: float = Field(
-        default=1.0,
-        ge=0.0,
-        description="Orthomax gamma used by the historical varimax rotation.",
-    )
-    varimax_max_iterations: int = Field(
-        default=32,
-        gt=0,
-        description="Maximum singular-value updates used to fit the varimax rotation.",
-    )
-    varimax_tolerance: float = Field(
-        default=1.0e-5,
-        gt=0.0,
-        description="Relative objective improvement required for another varimax update.",
-    )
-    standard_deviation_epsilon: float = Field(
-        default=1.0e-6,
-        gt=0.0,
-        description="Stabilizer added while standardizing signed-pole coefficients.",
-    )
-    normalization_epsilon: float = Field(
-        default=1.0e-8,
-        gt=0.0,
-        description="Smallest accepted column norm in the graph calculation.",
-    )
-    clustering_random_seed: int = Field(
-        default=0,
-        ge=0,
-        description="Random seed supplied to spectral-clustering label assignment.",
-    )
-    clustering_initializations: int = Field(
-        default=64,
-        gt=0,
-        description="K-means initializations used to assign spectral labels.",
-    )
-
-
-class Response40Config(ViperBuildConfig):
-    """Configure the historical fit-only 40D response descriptor."""
-
-    spectral_block_count: int = Field(default=8, gt=1)
-    spectral_random_seed: int = Field(default=0, ge=0)
-    spectral_initializations: int = Field(default=64, gt=0)
-    retrieval_topk: int = Field(default=512, gt=0)
-    retrieval_temperature: float = Field(default=0.25, gt=0.0)
-    standard_deviation_epsilon: float = Field(default=1.0e-6, gt=0.0)
-    l2_norm_epsilon: float = Field(default=1.0e-8, gt=0.0)
-
-
 class ResponseTargetBundleConfig(ViperBuildConfig):
     """Configure the shared response targets and legal hold-shift projection."""
 
@@ -430,25 +334,6 @@ class ResponseTargetBundleConfig(ViperBuildConfig):
         ge=0.0,
         description="Largest accepted fit/tune target-identity error.",
     )
-
-
-class Core83Config(ViperBuildConfig):
-    """Configure the control-state plus coefficient-SVD descriptor."""
-
-    kernel: Literal["control_state_coeff_svd_float32_apply_v1"] = (
-        "control_state_coeff_svd_float32_apply_v1"
-    )
-    tail_dimensions: int = Field(default=64, gt=0)
-    ridge_penalties: tuple[float, ...] = Field(
-        default=(0.1, 1.0, 10.0, 100.0, 1_000.0, 10_000.0, 100_000.0),
-        min_length=1,
-    )
-    svd_backend: Literal["numpy_svd"] = "numpy_svd"
-    svd_seed: Literal[0] = 0
-    svd_sign_mode: Literal["none"] = "none"
-    standard_deviation_floor: float = Field(default=1.0e-6, gt=0.0)
-    activity_relative_threshold: float = Field(default=1.0e-6, gt=0.0)
-    activity_absolute_threshold: float = Field(default=1.0e-8, gt=0.0)
 
 
 class GzipDecompressionConfig(ViperBuildConfig):
@@ -489,109 +374,3 @@ class ProteinDomainConfig(ViperBuildConfig):
         le=1.0,
         description="Largest accepted duplicate rate among covered domain rows.",
     )
-
-
-class Cluster64DescriptorConfig(ViperBuildConfig):
-    """Configure cluster-prob + SVD tail + family64 query space construction."""
-
-    refit_scope: RefitScope = Field(
-        default="fit_and_tune",
-        description="Response-bearing splits allowed to fit SVD and descriptor scaling.",
-    )
-    dimensions: int = Field(
-        default=192,
-        ge=129,
-        description="Total descriptor width: cluster_dimensions + 64 SVD columns + 64 family64 columns.",
-    )
-    cluster_dimensions: int = Field(
-        default=64,
-        ge=1,
-        description="Expected width of the soft cluster probability block.",
-    )
-    method: Literal["linear_ridge", "knn_retrieval"] = Field(
-        default="knn_retrieval",
-        description="Method used to estimate holdout response coordinates.",
-    )
-    retrieval_pool: RefitScope = Field(
-        default="fit_only",
-        description="Candidate training pool used for KNN response retrieval.",
-    )
-    knn_k: int = Field(
-        default=16,
-        ge=1,
-        le=1024,
-        description="Number of nearest neighbors used in graph prior retrieval.",
-    )
-    knn_temperature: float = Field(
-        default=0.20,
-        gt=0.0,
-        description="Softmax temperature for nearest neighbor weighting.",
-    )
-    cluster64_scale: float = Field(
-        default=1.0,
-        ge=0.1,
-        le=5.0,
-        description="Relative feature scale applied to the cluster assignment probabilities.",
-    )
-    svd64_scale: float = Field(
-        default=1.0,
-        ge=0.0,
-        le=5.0,
-        description="Relative feature scale applied to the 64D SVD tail coordinates.",
-    )
-    family64_scale: float = Field(
-        default=1.3,
-        ge=0.1,
-        le=5.0,
-        description="Relative feature scale applied to the family64 prior.",
-    )
-    ridge_penalty: float = Field(
-        default=1.0,
-        gt=0.0,
-        description="L2 regularization penalty for linear ridge estimation.",
-    )
-
-
-class PpiSvdDescriptorRefinementConfig(ViperBuildConfig):
-    """Configure PPI-only smoothing of the hold response-SVD descriptor block."""
-
-    response_svd_start: int = Field(
-        default=64,
-        ge=0,
-        description="Inclusive start column for the response-SVD descriptor block.",
-    )
-    response_svd_end: int = Field(
-        default=128,
-        gt=0,
-        description="Exclusive end column for the response-SVD descriptor block.",
-    )
-    neighbor_count: int = Field(
-        default=8,
-        gt=0,
-        description="Number of PPI nearest neighbors used for each hold gene.",
-    )
-    alpha: float = Field(
-        default=0.28,
-        ge=0.0,
-        le=1.0,
-        description="Convex weight assigned to the PPI neighbor average.",
-    )
-    ppi_power: float = Field(
-        default=0.5,
-        gt=0.0,
-        description="Exponent applied to nonnegative PPI cosine weights.",
-    )
-    steps: int = Field(
-        default=1,
-        gt=0,
-        description="Number of smoothing updates applied to hold rows.",
-    )
-    expected_dimensions: int = Field(
-        default=192,
-        gt=0,
-        description="Expected descriptor width before and after refinement.",
-    )
-
-
-# Preserve the historical public configuration name after the cluster64 rename.
-UnrotatedDescriptorConfig = Cluster64DescriptorConfig

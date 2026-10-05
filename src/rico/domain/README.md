@@ -9,4 +9,4 @@ Shared modules provide canonical gene identifiers, atlas and gene panels,
 control states, response targets, and graph primitives.
 [matched_control_residuals.py](matched_control_residuals.py) defines expression
 differences relative to transport-matched controls.
-[Archived source](archive) retains superseded implementations.
+Superseded implementations are available in Git history.
