@@ -33,14 +33,16 @@ def git_source_environment(source: GitSource) -> Iterator[None]:
     """Expose the HTTP source URL to Viper's Git checks for this execution only.
 
     Viper compares ``git remote get-url origin`` with the HTTP GitSource URL.
-    Process-scoped Git configuration reconciles SSH transport with that source
+    A process-scoped Git URL rewrite reconciles SSH transport with that source
     identity; the repository configuration and existing process overrides survive.
     """
     count = int(os.environ.get("GIT_CONFIG_COUNT", "0"))
     updates = {
         "GIT_CONFIG_COUNT": str(count + 1),
-        f"GIT_CONFIG_KEY_{count}": "remote.origin.url",
-        f"GIT_CONFIG_VALUE_{count}": str(source.repository),
+        f"GIT_CONFIG_KEY_{count}": f"url.{source.repository}.insteadOf",
+        f"GIT_CONFIG_VALUE_{count}": (
+            f"git@{source.repository.host}:{(source.repository.path or '').lstrip('/')}"
+        ),
     }
     previous = {name: os.environ.get(name) for name in updates}
     os.environ.update(updates)

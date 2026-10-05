@@ -7,9 +7,13 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from viper.references import LocalFileRef, ResolvedRunRef
+from viper.references import GitSource, LocalFileRef, ResolvedRunRef
 
 from rico.commands.prior_source import execute_prior_source, summarize_result
+
+SOURCE = GitSource.model_validate(
+    {"repository": "https://github.com/pvd232/rico-rebuild.git", "commit": "d" * 40}
+)
 
 
 def _reference(tmp_path: Path) -> ResolvedRunRef:
@@ -34,9 +38,9 @@ def test_execute_prior_source_runs_catalog_experiment(
     root = tmp_path
     catalog = Path("configs/priors/source_catalog.json")
 
-    def fake_environment(selected_root: Path) -> tuple[object, object]:
+    def fake_environment(selected_root: Path) -> tuple[GitSource, object]:
         calls["environment_root"] = selected_root
-        return object(), object()
+        return SOURCE, object()
 
     def fake_declare(catalog_path: Path, source_id: str) -> object:
         calls["catalog_path"] = catalog_path
@@ -82,8 +86,8 @@ def test_execute_prior_source_rejects_failed_run(
 ) -> None:
     """Stop before printing a reference when VIPER reports a failed run."""
 
-    def fake_environment(selected_root: Path) -> tuple[object, object]:
-        return object(), object()
+    def fake_environment(selected_root: Path) -> tuple[GitSource, object]:
+        return SOURCE, object()
 
     def fake_declare(catalog_path: Path, source_id: str) -> object:
         return SimpleNamespace(experiment_id="prior_source_example")
