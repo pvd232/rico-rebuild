@@ -11,7 +11,6 @@ from viper import execution
 from viper.authoring import experiment, input, plan, replicate, stage, variant
 from viper.outputs import StageOutputs
 from viper.references import GitFileRef
-from viper.repository import read_source
 from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 from viper.serialization import parse_yaml_bytes
 from viper.stages import ResolvedBuildSpec
@@ -19,6 +18,7 @@ from viper.stages import ResolvedBuildSpec
 from rico.commands.acquire_model_inputs import load_model_inputs
 from rico.plans.mil import artifact
 from rico.plans.model_inputs import ModelName
+from rico.repository import read_git_source
 from rico.stages.mil.data import publish_evaluation_data
 
 
@@ -33,7 +33,7 @@ def main() -> None:
     root = Path.cwd()
     model: ModelName = args.model
     acquired = load_model_inputs(args.model_inputs, model)
-    source = read_source(root)
+    source = read_git_source(root)
     environment = LocalEnvSpec(
         compute=CPUComputeSpec(),
         lockfile=GitFileRef(

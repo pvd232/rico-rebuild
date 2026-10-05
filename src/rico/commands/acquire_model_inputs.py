@@ -13,7 +13,6 @@ from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, plan, replicate, run_artifact, variant
 from viper.benchmark import RunArtifactDraft
 from viper.references import GitFileRef
-from viper.repository import read_source
 from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.mil import declare_evaluation_data
@@ -23,6 +22,7 @@ from rico.plans.model_inputs import (
     declare_model_downloads,
     load_model_sources,
 )
+from rico.repository import read_git_source
 
 
 def acquire_model_inputs(
@@ -35,7 +35,7 @@ def acquire_model_inputs(
 ) -> dict[str, RunArtifactDraft]:
     """Return completed-run artifact inputs after authenticating every download."""
     root = root.resolve()
-    source = read_source(root)
+    source = read_git_source(root)
     env = LocalEnvSpec(
         compute=CPUComputeSpec(),
         lockfile=GitFileRef(

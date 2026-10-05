@@ -9,13 +9,13 @@ from pathlib import Path
 from viper.authoring import freeze_run_plan, plan
 from viper.preflight import preflight_plan
 from viper.references import GitFileRef
-from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands.acquire_model_inputs import load_model_inputs
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.mil import declare_mil
 from rico.plans.model_inputs import ModelName
+from rico.repository import read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.stages.mil import MILTrainConfig
 
@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     root = Path.cwd()
-    source = read_source(root)
+    source = read_git_source(root)
     environment = LocalEnvSpec(
         compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
         lockfile=GitFileRef(

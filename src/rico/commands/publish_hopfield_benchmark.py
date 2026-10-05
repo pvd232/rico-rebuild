@@ -11,13 +11,13 @@ from viper import execution
 from viper._cloud import ViperCloudDestination
 from viper.authoring import plan
 from viper.references import GitFileRef
-from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import declare_hopfield
+from rico.repository import read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
@@ -34,7 +34,7 @@ def execute(
     model_inputs: Path | None = None,
 ) -> dict[str, object]:
     root = Path(root).resolve()
-    source = read_source(root)
+    source = read_git_source(root)
     if preset != "expanded":
         raise ValueError(
             "The published modern Family64 recipe uses the expanded preset"

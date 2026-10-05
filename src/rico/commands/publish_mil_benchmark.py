@@ -9,11 +9,11 @@ from pathlib import Path
 from viper import execution
 from viper.authoring import plan
 from viper.references import GitFileRef
-from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.plans.mil import declare_mil
+from rico.repository import read_git_source
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -34,7 +34,7 @@ def execute(
     train_config = train_config or MILTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
-    source = read_source(root)
+    source = read_git_source(root)
     environment = LocalEnvSpec(
         compute=CUDAComputeSpec(model="NVIDIA L4", count=1),
         lockfile=GitFileRef(
