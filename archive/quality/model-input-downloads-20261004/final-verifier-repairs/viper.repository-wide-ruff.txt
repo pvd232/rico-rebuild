@@ -1,0 +1,46 @@
+D100 Missing docstring in public module
+--> test_script.py:1:1
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> test_script.py:1:1
+  |
+1 | import re
+  | ^^^^^^^^^
+2 | with open('src/viper/outputs.py', 'r') as f:
+3 |     content = f.read()
+  |
+help: Organize imports
+  |
+1 | import re
+2 +
+3 | with open('src/viper/outputs.py', 'r') as f:
+  |
+
+UP015 [*] Unnecessary mode argument
+ --> test_script.py:2:35
+  |
+1 | import re
+2 | with open('src/viper/outputs.py', 'r') as f:
+  |                                   ^^^
+3 |     content = f.read()
+  |
+help: Remove mode argument
+  |
+1 | import re
+  - with open('src/viper/outputs.py', 'r') as f:
+2 + with open('src/viper/outputs.py') as f:
+3 |     content = f.read()
+  |
+
+E501 Line too long (124 > 88)
+ --> test_script.py:6:89
+  |
+5 | content = re.sub(
+6 |     r'    __pydantic_extra__: dict\[str, OutputT\] = Field\(\n        init=False,\n        default_factory=dict,\n    \)\n',
+  |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+7 |     '',
+8 |     content
+  |
+
+Found 4 errors.
+[*] 2 fixable with the `--fix` option.

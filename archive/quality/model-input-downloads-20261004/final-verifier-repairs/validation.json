@@ -1,0 +1,41 @@
+{
+  "viper_commit": "6d8f67dddcdf87f491a4d161fe2834454bf26215",
+  "rico": {
+    "pyright_errors": 0,
+    "tests_passed": 10,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "viper": {
+    "pyright_errors": 0,
+    "final_focused_passed": 51,
+    "final_focused_subtests_passed": 12,
+    "ancestry_tests_passed": 11,
+    "public_api_tests_passed": 14,
+    "resume_execution_benchmark_boundary_passed": 56,
+    "boundary_note": "The boundary suite started before the ancestry memo change. The focused and ancestry suites ran after all repairs.",
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "initial_failed_checks": [
+    {
+      "scope": "Viper numeric resume tests",
+      "reason": "safe-global set compared in nonsemantic list order",
+      "failed_subtests": 3,
+      "repair": "Compare membership with assertCountEqual"
+    },
+    {
+      "scope": "RICO resume-loader test",
+      "failed": 1,
+      "reason": "pip retained the same-version installed Viper package",
+      "repair": "Force reinstall the exact dependency commit; verified direct_url.json and implementation"
+    }
+  ],
+  "archive_findings": "Existing 629 Ruff and 528 Pyrefly findings remain; archive scans failed.",
+  "additional_viper_repository_scans": {
+    "ruff_check_exit": 1,
+    "findings": 4,
+    "source": "pre-existing unchanged Markdown code snippets and ignored scratch script; src/tests format check passed",
+    "ruff_format_exit": 1
+  }
+}

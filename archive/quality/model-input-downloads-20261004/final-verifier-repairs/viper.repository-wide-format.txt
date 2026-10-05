@@ -1,0 +1,147 @@
+unformatted: File would be reformatted
+  --> docs/explanation/how-viper-works.md:82:1
+   |
+81 |     stage_id="train",
+   -
+82 |     inputs=(input("dataset", path="examples/data/tiny.csv", data_role="training"),),
+   |
+
+unformatted: File would be reformatted
+   --> docs/how-to/metrics-and-benchmarks.md:116:21
+    |
+115 | from viper.metrics import (
+    -     FloatComparator, MetricContext, MetricDependency, measure, metric,
+116 +     FloatComparator,
+117 +     MetricContext,
+118 +     MetricDependency,
+119 +     measure,
+120 +     metric,
+121 | )
+    |
+
+unformatted: File would be reformatted
+   --> docs/how-to/retry-restore-compare.md:88:24
+    |
+87  | graph = api.lineage(
+    -     api.LineageRequest(
+    -         root=root, path=run_path, trusted_source_repositories=trusted
+    -     )
+88  +     api.LineageRequest(root=root, path=run_path, trusted_source_repositories=trusted)
+89  | )
+--------------------------------------------------------------------------------
+105 | root = resolve_root()
+    - baseline_path = root / "experiments/cpu_quickstart/runs/baseline/<FIRST_RUN_ID>/resolved.yaml"
+    - candidate_path = root / "experiments/cpu_quickstart/runs/baseline/<SECOND_RUN_ID>/resolved.yaml"
+106 + baseline_path = (
+107 +     root / "experiments/cpu_quickstart/runs/baseline/<FIRST_RUN_ID>/resolved.yaml"
+108 + )
+109 + candidate_path = (
+110 +     root / "experiments/cpu_quickstart/runs/baseline/<SECOND_RUN_ID>/resolved.yaml"
+111 + )
+112 | trusted = frozenset({str(read_source(root).repository)})
+113 | comparison = api.compare_runs(
+114 |     api.CompareRunsRequest(
+    -         left_root=root, right_root=root,
+    -         left_path=baseline_path, right_path=candidate_path,
+115 +         left_root=root,
+116 +         right_root=root,
+117 +         left_path=baseline_path,
+118 +         right_path=candidate_path,
+119 |         trusted_source_repositories=trusted,
+--------------------------------------------------------------------------------
+162 | from viper.resume import (
+    -     capture_resume_state, load_resume_state, restore_resume_state, save_resume_state,
+163 +     capture_resume_state,
+164 +     load_resume_state,
+165 +     restore_resume_state,
+166 +     save_resume_state,
+167 | )
+--------------------------------------------------------------------------------
+204 |     restore_resume_state(
+    -         load_resume_state(state_path), resumed_optimizer, resumed_loader, {},
+205 +         load_resume_state(state_path),
+206 +         resumed_optimizer,
+207 +         resumed_loader,
+208 +         {},
+209 |     )
+    |
+
+unformatted: File would be reformatted
+   --> docs/how-to/stages.md:115:1
+    |
+114 |     stage_id="prepare",
+    -
+115 |     inputs=(input("source", path="examples/data/tiny.csv", data_role="training"),),
+--------------------------------------------------------------------------------
+228 | from viper.metrics import (
+    -     FloatComparator, MetricContext, MetricDependency, measure, metric, min,
+229 +     FloatComparator,
+230 +     MetricContext,
+231 +     MetricDependency,
+232 +     measure,
+233 +     metric,
+234 +     min,
+235 | )
+--------------------------------------------------------------------------------
+247 |     indices = json.loads(load_text(context.inputs["holdout"]))
+    -     pairs = [
+    -         [model["weight"] * rows[index][0], rows[index][1]]
+    -         for index in indices
+    -     ]
+248 +     pairs = [[model["weight"] * rows[index][0], rows[index][1]] for index in indices]
+249 |     destination = context.outputs["predictions"]
+--------------------------------------------------------------------------------
+266 |     dependencies=(
+    -         MetricDependency(
+    -             source="artifact", name="predictions", data_role="benchmark"
+    -         ),
+267 +         MetricDependency(source="artifact", name="predictions", data_role="benchmark"),
+268 |     ),
+269 |     comparator=FloatComparator(mode="absolute", tolerance=1e-12),
+270 | )
+271 |
+272 +
+273 | def evaluation_stage(
+--------------------------------------------------------------------------------
+279 |         stage_id="eval",
+    -
+280 |         eval_id="holdout",
+--------------------------------------------------------------------------------
+336 |     stage_id="report",
+    -
+337 |     inputs=(prepared.outputs["dataset"],),
+    |
+
+unformatted: File would be reformatted
+  --> docs/reference/configuration.md:49:35
+   |
+48 |     destination.write_text(
+   -         "\n".join([header, *rows[:context.config.rows]]) + "\n",
+49 +         "\n".join([header, *rows[: context.config.rows]]) + "\n",
+50 |         encoding="utf-8",
+   |
+
+unformatted: File would be reformatted
+  --> test_script.py:2:1
+   |
+1  | import re
+   - with open('src/viper/outputs.py', 'r') as f:
+2  +
+3  + with open("src/viper/outputs.py", "r") as f:
+4  |     content = f.read()
+5  |
+6  | content = re.sub(
+   -     r'    __pydantic_extra__: dict\[str, OutputT\] = Field\(\n        init=False,\n        default_factory=dict,\n    \)\n',
+   -     '',
+   -     content
+7  +     r"    __pydantic_extra__: dict\[str, OutputT\] = Field\(\n        init=False,\n        default_factory=dict,\n    \)\n",
+8  +     "",
+9  +     content,
+10 | )
+11 |
+   - with open('src/viper/outputs.py', 'w') as f:
+12 + with open("src/viper/outputs.py", "w") as f:
+13 |     f.write(content)
+   |
+
+6 files would be reformatted, 200 files already formatted
