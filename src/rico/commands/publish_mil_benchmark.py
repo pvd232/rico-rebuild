@@ -60,7 +60,11 @@ def execute(
             "tune_truth",
         )
     }
-    annotation_inputs = {name: acquired[name] for name in ("catalog", "memberships")}
+    annotation_inputs = (
+        {name: acquired[name] for name in ("catalog", "memberships")}
+        if model_inputs is None
+        else None
+    )
     study, specification = declare_mil(
         experiment_id,
         inputs,
