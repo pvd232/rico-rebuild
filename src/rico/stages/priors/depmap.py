@@ -11,11 +11,9 @@ from rico.priors.depmap import build_depmap_relation
 @build(config=BuildConfig)
 def depmap_relation(context: StageContext[BuildConfig]) -> None:
     """Join exact Entrez IDs and preserve the source-independent graph relation."""
-    relation = context.outputs["relation"]
-    if context.outputs["metadata"].parent != relation.parent:
-        raise ValueError(
-            "DepMap relation and metadata must share their output directory"
-        )
     build_depmap_relation(
-        context.inputs["source"], context.inputs["catalog"], relation.parent
+        context.inputs["source"],
+        context.inputs["catalog"],
+        context.outputs["relation"],
+        context.outputs["metadata"],
     )

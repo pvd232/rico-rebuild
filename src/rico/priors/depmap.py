@@ -43,7 +43,12 @@ def pairwise_complete_pearson(raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def build_depmap_relation(
-    source_path: Path, catalog_path: Path, destination: Path, *, top_k: int = 20
+    source_path: Path,
+    catalog_path: Path,
+    destination: Path,
+    metadata_destination: Path,
+    *,
+    top_k: int = 20,
 ) -> None:
     """Rebuild positive coessentiality edges using pairwise-complete Pearson values."""
     if (
@@ -109,8 +114,9 @@ def build_depmap_relation(
     covered = np.zeros(len(ids), bool)
     covered[mapped] = True
     degree = np.bincount(edges[0], minlength=len(ids))
-    destination.mkdir(parents=True, exist_ok=True)
-    dest = destination / "depmap_relation.npz"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    metadata_destination.parent.mkdir(parents=True, exist_ok=True)
+    dest = destination
     np.savez_compressed(
         dest, hgnc_ids=ids, relation_depmap=edges, observed_mask=covered
     )
@@ -168,6 +174,4 @@ def build_depmap_relation(
         "output_sha256": sha(dest),
         "output_bytes": dest.stat().st_size,
     }
-    (destination / "depmap_metadata.json").write_text(
-        json.dumps(metadata, indent=2) + "\n"
-    )
+    metadata_destination.write_text(json.dumps(metadata, indent=2) + "\n")

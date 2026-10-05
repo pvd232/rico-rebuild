@@ -16,7 +16,13 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--top-k", type=int, default=20)
     args = parser.parse_args()
-    build_depmap_relation(args.source, args.catalog, args.out, top_k=args.top_k)
+    build_depmap_relation(
+        args.source,
+        args.catalog,
+        args.out / "depmap_relation.npz",
+        args.out / "depmap_metadata.json",
+        top_k=args.top_k,
+    )
 
 
 if __name__ == "__main__":
