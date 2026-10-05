@@ -5,65 +5,49 @@ the complete curated GRN, and existing element-resolved AG/ABC evidence.
 No response values enter construction. Missing evidence remains missing.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import time
 from collections import defaultdict
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 import torch
 from scipy import sparse
 
+from tools.build_mil_regulatory_evidence import load_aligned_cache
+
 ROOT = Path("/home/machina/rico-controlstate-stopping-experiment")
 HGNC_SHA = "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa"
 
 
-def sha(path):
+def sha(path: str | Path) -> str:
     digest = hashlib.sha256()
-    with path.open("rb") as stream:
+    with Path(path).open("rb") as stream:
         for block in iter(lambda: stream.read(8 * 1024**2), b""):
             digest.update(block)
     return digest.hexdigest()
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    start = time.perf_counter()
-    torch.set_num_threads(1)
-    torch.backends.cuda.matmul.allow_tf32 = False
-    root = args.root
-    full = root / "ag_context_parallel_20260925/full/export"
-    old = root / "direct_mil_regulatory_graph/36673106677-1/regulatory_assets"
-    cache = root / "direct_mil_ag_acquisition/20260930"
-    prior = root / "direct_mil_identity/sources_v1"
-    source = root / "direct_mil_external_splits/36560927982-1/expanded"
-    hgnc = (
-        root
-        / f"graph_context_prior_recovery/36095850817/payloads/{HGNC_SHA}/hgnc_complete_set.json"
-    )
-    refs = {}
-
-    def authenticate(path, expected=None):
-        value = sha(path)
-        if expected is not None:
-            assert value == expected, str(path)
-        refs[str(path)] = value
-
-    authenticate(hgnc, HGNC_SHA)
-    verified = json.loads((full / "verified.json").read_text())
-    authenticate(full / "full_context_tracks.npz", verified["raw_profile_sha256"])
-    authenticate(full / "spec.json")
-    mapping = json.loads((cache / "K562_binding_mapping.json").read_text())
-    authenticate(
-        cache / "K562_binding_mapping.json",
-        "0bf5b55880dac7dbfde63c26c4b90b7ac82f552604ac416fc09bb2008e67d6fb",
-    )
+def _resolve_graph_identities(
+    hgnc: Path, old: Path, source: Path
+) -> tuple[
+    dict[str, Any],
+    dict[str, set[str]],
+    np.ndarray,
+    list[str],
+    dict[str, list[str | None]],
+    dict[str, np.ndarray],
+    Callable[[str], str | None],
+    Mapping[str, np.ndarray],
+]:
+    """Align perturbation and output identities with regulatory source records."""
     docs = json.loads(hgnc.read_text())["response"]["docs"]
     symbols = {d["symbol"]: d["hgnc_id"] for d in docs}
     canonical = {d["hgnc_id"]: d["symbol"] for d in docs}
@@ -76,7 +60,7 @@ def main():
     z = np.load(old / "regulatory_features.npz", allow_pickle=False)
     pinned = dict(zip(z["names"].astype(str), z["hgnc_ids"].astype(str)))
 
-    def resolve(name):
+    def resolve(name: str) -> str | None:
         if name in symbols:
             return symbols[name]
         if name in pinned:
@@ -95,35 +79,19 @@ def main():
             next(iter(matches)) if len(matches) == 1 else "UNMAPPED:" + gene
         )
     assert len(set(output_ids)) == len(output_ids)
-    full_data = np.load(full / "full_context_tracks.npz", allow_pickle=False)
-    context_ids = full_data["hgnc_ids"].astype(str)
-    covered = full_data["coverage"]
-    # Recover the archived order and join by exact normalized track name. A
-    # current metadata channel index must never be assumed to match an archive.
-    axes_path = (
-        root / "regulatory_upgrade_alphagenome/36133408575/features/source_axes.npz"
-    )
-    authenticate(axes_path)
-    axes = np.load(axes_path, allow_pickle=False)
-    legacy_tracks = list(
-        dict.fromkeys(
-            axes["track_names"][
-                axes["feature_groups"] == "alphagenome.CHIP_TF"
-            ].tolist()
-        )
-    )
-    normalize = (
-        lambda name: name.replace(":", "_")
-        .replace(" ", "_")
-        .replace("(", "")
-        .replace(")", "")
-    )
-    track_lookup = {normalize(t["name"]): t for t in mapping["tracks"]}
-    assert len(track_lookup) == len(mapping["tracks"]) == len(legacy_tracks) == 306
-    legacy = [track_lookup[name] for name in legacy_tracks]
-    regulators = sorted({t["hgnc_id"] for t in legacy if t["hgnc_id"] is not None})
-    unresolved_tracks = [t["name"] for t in legacy if t["hgnc_id"] is None]
-    reg_axis = {gene: i for i, gene in enumerate(regulators)}
+    return canonical, ensembl, output_genes, output_ids, pert_ids, perts, resolve, z
+
+
+def _read_curated_relations(
+    authenticate: Callable[..., None], prior: Path, resolve: Callable[[str], str | None]
+) -> tuple[
+    dict[tuple[str, str], set[str]],
+    int,
+    dict[tuple[str, str], set[int]],
+    dict[str, int],
+    dict[str, int],
+]:
+    """Resolve curated regulator targets, providers, and unambiguous signs."""
     signs, evidence = defaultdict(set), defaultdict(set)
     raw_unresolved = 0
     unresolved_sources, unresolved_targets = defaultdict(int), defaultdict(int)
@@ -150,34 +118,24 @@ def main():
             evidence[a, b].update(row.get("providers", []))
             if label == "signed":
                 signs[a, b].add(int(row["sign"]))
-    ids = sorted(
-        set(context_ids)
-        | set(output_ids)
-        | set(regulators)
-        | set(z["hgnc_ids"].astype(str))
-        | {h for values in pert_ids.values() for h in values}
-        | {h for pair in evidence for h in pair}
+    return evidence, raw_unresolved, signs, unresolved_sources, unresolved_targets
+
+
+def _compile_proximal_links(
+    axis: dict[str, int],
+    context_ids: np.ndarray,
+    covered: np.ndarray,
+    full_data: Mapping[str, np.ndarray],
+    legacy: list[dict[str, Any]],
+    pert_ids: dict[str, list[str | None]],
+    reg_axis: dict[str, int],
+    regulators: list[str],
+    relations: dict[str, np.ndarray],
+) -> tuple[torch.Tensor, np.ndarray, torch.Tensor]:
+    """Threshold promoter-proximal occupancy using FIT-covered genes."""
+    fit_context = np.flatnonzero(
+        covered & np.isin(context_ids, np.asarray(pert_ids["fit"], dtype=object))
     )
-    axis = {gene: i for i, gene in enumerate(ids)}
-    n = len(ids)
-    arrays = dict(
-        hgnc_ids=np.asarray(ids),
-        symbols=np.asarray([canonical.get(h, h) for h in ids]),
-        output_genes=output_genes,
-        output_nodes=np.asarray([axis[h] for h in output_ids]),
-    )
-    for split in perts:
-        arrays["perts_" + split] = perts[split]
-        arrays["nodes_" + split] = np.asarray([axis[h] for h in pert_ids[split]])
-    relations = {}
-    for relation, signed in [("curated_signed", True), ("curated_unsigned", False)]:
-        rows = [
-            (axis[a], axis[b], next(iter(signs[a, b])) if signed else 1.0)
-            for a, b in sorted(evidence)
-            if (len(signs[a, b]) == 1) == signed
-        ]
-        relations[relation] = np.asarray(rows, dtype=np.float64)
-    fit_context = np.flatnonzero(covered & np.isin(context_ids, pert_ids["fit"]))
     aggregation = torch.zeros((306, len(regulators)), device="cuda")
     for i, track in enumerate(legacy):
         if track["hgnc_id"] is not None:
@@ -202,11 +160,26 @@ def main():
     keep = src != dst
     relations["ag_proximal"] = np.column_stack((src[keep], dst[keep], w[keep]))
     del raw, proximal, active
+    return aggregation, fit_context, threshold
 
-    # Preserve the coordinate-resolved branch and restore every tracked source.
-    # Expand ABC destinations only where coordinates exactly match cached regions.
-    from build_mil_regulatory_evidence import load_aligned_cache
 
+def _compile_distal_links(
+    aggregation: torch.Tensor,
+    authenticate: Callable[..., None],
+    axis: dict[str, int],
+    cache: Path,
+    ensembl: dict[str, set[str]],
+    mapping: dict[str, Any],
+    n: int,
+    old: Path,
+    reg_axis: dict[str, int],
+    regulators: list[str],
+    relations: dict[str, np.ndarray],
+    resolve: Callable[[str], str | None],
+    root: Path,
+    z: Mapping[str, np.ndarray],
+) -> tuple[int, set[tuple[int, int]]]:
+    """Join measured element occupancy to exact-coordinate cis destinations."""
     regions = pd.read_csv(old / "regions.tsv.gz", sep="\t")
     _, element, _ = load_aligned_cache(cache, regions)
     current_aggregation = torch.zeros_like(aggregation)
@@ -240,15 +213,17 @@ def main():
         columns={"#chr": "chr"}
     )
     coords = {
-        (row.chr, int(row.start), int(row.end)): int(row.region)
-        for row in regions.itertuples()
+        (row["chr"], int(row["start"]), int(row["end"])): int(row["region"])
+        for row in regions.to_dict("records")
     }
     cis_before = len(cis_pairs)
-    for row in abc.itertuples():
-        region_id = coords.get((row.chr, int(row.start), int(row.end)))
-        matches = ensembl[str(row.TargetGeneEnsembl_ID).split(".")[0]]
+    for row in abc.to_dict("records"):
+        region_id = coords.get((row["chr"], int(row["start"]), int(row["end"])))
+        matches = ensembl[str(row["TargetGeneEnsembl_ID"]).split(".")[0]]
         target_id = (
-            next(iter(matches)) if len(matches) == 1 else resolve(str(row.TargetGene))
+            next(iter(matches))
+            if len(matches) == 1
+            else resolve(str(row["TargetGene"]))
         )
         if region_id is not None and target_id in axis:
             cis_pairs.add((region_id, axis[target_id]))
@@ -263,6 +238,16 @@ def main():
     relations["ag_distal"] = np.column_stack(
         (src[keep], distal.col[keep], distal.data[keep])
     )
+    return cis_before, cis_pairs
+
+
+def _audit_relation_coverage(
+    arrays: dict[str, np.ndarray],
+    n: int,
+    perts: dict[str, np.ndarray],
+    relations: dict[str, np.ndarray],
+) -> dict[str, Any]:
+    """Serialize relation arrays and measure directed output coverage."""
     coverage = {}
     combined = sparse.csr_matrix((n, n), dtype=np.float32)
     for name, rows in relations.items():
@@ -305,6 +290,138 @@ def main():
             s: int(twohop[arrays["nodes_" + s]].sum()) for s in perts
         },
     )
+    return coverage
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    start = time.perf_counter()
+    torch.set_num_threads(1)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    root = args.root
+    full = root / "ag_context_parallel_20260925/full/export"
+    old = root / "direct_mil_regulatory_graph/36673106677-1/regulatory_assets"
+    cache = root / "direct_mil_ag_acquisition/20260930"
+    prior = root / "direct_mil_identity/sources_v1"
+    source = root / "direct_mil_external_splits/36560927982-1/expanded"
+    hgnc = (
+        root
+        / f"graph_context_prior_recovery/36095850817/payloads/{HGNC_SHA}/hgnc_complete_set.json"
+    )
+    refs = {}
+
+    def authenticate(path: Path, expected: str | None = None) -> None:
+        value = sha(path)
+        if expected is not None:
+            assert value == expected, str(path)
+        refs[str(path)] = value
+
+    authenticate(hgnc, HGNC_SHA)
+    verified = json.loads((full / "verified.json").read_text())
+    authenticate(full / "full_context_tracks.npz", verified["raw_profile_sha256"])
+    authenticate(full / "spec.json")
+    mapping = json.loads((cache / "K562_binding_mapping.json").read_text())
+    authenticate(
+        cache / "K562_binding_mapping.json",
+        "0bf5b55880dac7dbfde63c26c4b90b7ac82f552604ac416fc09bb2008e67d6fb",
+    )
+    canonical, ensembl, output_genes, output_ids, pert_ids, perts, resolve, z = (
+        _resolve_graph_identities(hgnc, old, source)
+    )
+    full_data = np.load(full / "full_context_tracks.npz", allow_pickle=False)
+    context_ids = full_data["hgnc_ids"].astype(str)
+    covered = full_data["coverage"]
+    # Recover the archived order and join by exact normalized track name. A
+    # current metadata channel index must never be assumed to match an archive.
+    axes_path = (
+        root / "regulatory_upgrade_alphagenome/36133408575/features/source_axes.npz"
+    )
+    authenticate(axes_path)
+    axes = np.load(axes_path, allow_pickle=False)
+    legacy_tracks = list(
+        dict.fromkeys(
+            axes["track_names"][
+                axes["feature_groups"] == "alphagenome.CHIP_TF"
+            ].tolist()
+        )
+    )
+
+    def normalize(name: str) -> str:
+        return (
+            name.replace(":", "_").replace(" ", "_").replace("(", "").replace(")", "")
+        )
+
+    track_lookup = {normalize(t["name"]): t for t in mapping["tracks"]}
+    assert len(track_lookup) == len(mapping["tracks"]) == len(legacy_tracks) == 306
+    legacy = [track_lookup[name] for name in legacy_tracks]
+    regulators = sorted({t["hgnc_id"] for t in legacy if t["hgnc_id"] is not None})
+    unresolved_tracks = [t["name"] for t in legacy if t["hgnc_id"] is None]
+    reg_axis = {gene: i for i, gene in enumerate(regulators)}
+    evidence, raw_unresolved, signs, unresolved_sources, unresolved_targets = (
+        _read_curated_relations(authenticate, prior, resolve)
+    )
+    ids = sorted(
+        set(context_ids)
+        | set(output_ids)
+        | set(regulators)
+        | set(z["hgnc_ids"].astype(str))
+        | {h for values in pert_ids.values() for h in values if h is not None}
+        | {h for pair in evidence for h in pair}
+    )
+    axis = {gene: i for i, gene in enumerate(ids)}
+    n = len(ids)
+    arrays = dict(
+        hgnc_ids=np.asarray(ids),
+        symbols=np.asarray([canonical.get(h, h) for h in ids]),
+        output_genes=output_genes,
+        output_nodes=np.asarray([axis[h] for h in output_ids]),
+    )
+    for split in perts:
+        arrays["perts_" + split] = perts[split]
+        arrays["nodes_" + split] = np.asarray([axis[h] for h in pert_ids[split]])
+    relations = {}
+    for relation, signed in [("curated_signed", True), ("curated_unsigned", False)]:
+        rows = [
+            (axis[a], axis[b], next(iter(signs[a, b])) if signed else 1.0)
+            for a, b in sorted(evidence)
+            if (len(signs[a, b]) == 1) == signed
+        ]
+        relations[relation] = np.asarray(rows, dtype=np.float64)
+    aggregation, fit_context, threshold = _compile_proximal_links(
+        axis,
+        context_ids,
+        covered,
+        full_data,
+        legacy,
+        pert_ids,
+        reg_axis,
+        regulators,
+        relations,
+    )
+
+    # Preserve the coordinate-resolved branch and restore every tracked source.
+    # Expand ABC destinations only where coordinates exactly match cached regions.
+
+    cis_before, cis_pairs = _compile_distal_links(
+        aggregation,
+        authenticate,
+        axis,
+        cache,
+        ensembl,
+        mapping,
+        n,
+        old,
+        reg_axis,
+        regulators,
+        relations,
+        resolve,
+        root,
+        z,
+    )
+    coverage = _audit_relation_coverage(arrays, n, perts, relations)
     arrays["ag_context_covered"] = np.isin(np.asarray(ids), context_ids[covered])
     arrays["ag_proximal_thresholds"] = threshold.cpu().numpy()
     arrays["ag_regulator_ids"] = np.asarray(regulators)
@@ -321,7 +438,12 @@ def main():
             proteins=len(regulators),
             tracks=len(legacy),
             covered_perts={
-                s: int(np.isin(pert_ids[s], context_ids[covered]).sum()) for s in perts
+                s: int(
+                    np.isin(
+                        np.asarray(pert_ids[s], dtype=object), context_ids[covered]
+                    ).sum()
+                )
+                for s in perts
             },
             output_genes_covered=int(np.isin(output_ids, context_ids[covered]).sum()),
         ),

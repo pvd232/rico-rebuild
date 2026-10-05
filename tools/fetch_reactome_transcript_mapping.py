@@ -1,5 +1,7 @@
 """Archive Ensembl transcript-parent records; never infer parents from names."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import urllib.request
@@ -7,10 +9,10 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from build_process_activity_graph import REACTOME_SHA, parse_biopax, sha
+from tools.build_process_activity_graph import REACTOME_SHA, parse_biopax, sha
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()

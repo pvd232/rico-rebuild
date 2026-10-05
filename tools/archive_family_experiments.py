@@ -1,5 +1,7 @@
 """Deferred Viper publication with content deduplication and verified receipts."""
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import json
@@ -18,8 +20,8 @@ from rico.domain.mil.serialization import file_sha256
 SUFFIXES = {".pt", ".npz", ".json", ".md", ".yaml", ".yml", ".tsv", ".log"}
 
 
-def inventory(root):
-    files = {}
+def _collect_repository_files(files: dict[str, Path], root: Path) -> None:
+    """Collect the files that identify an experiment source revision."""
     for repository in (root, Path("/home/machina/rico-learned-proxy")):
         if not repository.exists():
             continue
@@ -42,6 +44,11 @@ def inventory(root):
                     files[
                         str(repository.name + "/" + str(path.relative_to(repository)))
                     ] = path
+
+
+def inventory(root: Path) -> dict[str, Path]:
+    files = {}
+    _collect_repository_files(files, root)
     # Preserve source bytes required to reproduce the modern input preparation.
     preparation = root / "inputs/modern_annotation_sources/preparation.json"
     if preparation.exists():
@@ -83,7 +90,33 @@ def inventory(root):
     return files
 
 
-def main():
+def _prepare_uploads(
+    reuse: dict[str, ResolvedFileRef],
+    root: Path,
+    unique: dict[str, tuple[str, Path, int]],
+) -> tuple[dict[str, ResolvedFileRef], dict[str, Path]]:
+    """Reuse identified artifacts or copy and verify local inputs."""
+    sources = {}
+    refs = {}
+    for digest, (name, path, _) in unique.items():
+        if digest in reuse:
+            refs[name] = reuse[digest]
+            continue
+        if not path.resolve().is_relative_to(root.resolve()):
+            target = root / "inputs/family_archive_sources" / digest / path.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.exists():
+                try:
+                    os.link(path.resolve(), target)
+                except OSError:
+                    shutil.copyfile(path, target)
+            assert file_sha256(target) == digest
+            path = target
+        sources[name] = path
+    return refs, sources
+
+
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--label", required=True)
     p.add_argument("--dry-run", action="store_true")
@@ -144,23 +177,7 @@ def main():
         }
     # Viper publication requires repository-local sources. Import authenticated
     # external bytes explicitly; hard links avoid redundant multi-GB copies.
-    sources = {}
-    refs = {}
-    for digest, (name, path, _) in unique.items():
-        if digest in reuse:
-            refs[name] = reuse[digest]
-            continue
-        if not path.resolve().is_relative_to(root.resolve()):
-            target = root / "inputs/family_archive_sources" / digest / path.name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
-                try:
-                    os.link(path.resolve(), target)
-                except OSError:
-                    shutil.copyfile(path, target)
-            assert file_sha256(target) == digest
-            path = target
-        sources[name] = path
+    refs, sources = _prepare_uploads(reuse, root, unique)
     cloud = ViperCloud(
         root, GcsRepository(bucket="mantra-mlfg-prod-uscentral1-8e7a", prefix="viper")
     )

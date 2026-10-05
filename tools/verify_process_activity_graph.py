@@ -1,5 +1,7 @@
 """Validate artifact integrity, split support and optional device residency."""
 
+from __future__ import annotations
+
 import argparse
 import gzip
 import json
@@ -7,10 +9,13 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from build_process_activity_graph import sha
+import torch
+
+from rico.identifiers import load_gene_catalog
+from tools.build_process_activity_graph import sha
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--cuda", action="store_true")
@@ -32,7 +37,6 @@ def main():
         assert row["process_assignment"] == bool(row["process_ids"])
     with np.load(args.out / "process_activity_graph.npz", allow_pickle=False) as z:
         graph = {k: z[k] for k in z.files}
-    from rico.identifiers import load_gene_catalog
 
     extended = load_gene_catalog(args.out / "gene_catalog_extended.json")
     extended_ids = {g.hgnc_id: g for g in extended.genes}
@@ -56,7 +60,7 @@ def main():
     known = graph["edge_local_sign_known"]
     assert set(graph["edge_local_sign"][known]) <= {-1, 1}
     assert not graph["edge_local_sign"][~known].any()
-    result = {
+    result: dict[str, object] = {
         "integrity_passed": True,
         "split_support_passed": True,
         "canonical_target_identities_passed": 2057,
@@ -66,8 +70,6 @@ def main():
         "receipt_sha256": sha(args.out / "graph_receipt.json"),
     }
     if args.cuda:
-        import torch
-
         assert torch.cuda.is_available()
         # One host-to-device upload. This smoke test exercises sparse incidence;
         # it does not define an averaging rule or fit any response parameters.

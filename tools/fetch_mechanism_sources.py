@@ -1,18 +1,21 @@
 """Acquire baseline binding and causal-activity records, never response assays."""
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 
-def digest(path):
+def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def fetch(url, path):
+def fetch(url: str, path: Path) -> dict[str, Any]:
     if path.exists():
         return dict(
             url=url, file=path.name, bytes=path.stat().st_size, sha256=digest(path)
@@ -25,55 +28,10 @@ def fetch(url, path):
     return dict(url=url, file=path.name, bytes=len(data), sha256=digest(path))
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--out", type=Path, required=True)
-    a = p.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
-    receipt = dict(
-        schema="rico.mechanism_sources.v1",
-        sources={},
-        errors=[],
-        external_response_data=False,
-    )
-
-    def save():
-        (a.out / "source_receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
-
-    def one(name, url):
-        try:
-            receipt["sources"][name] = fetch(url, a.out / name)
-            save()
-            print("FETCHED", name, flush=True)
-        except Exception as e:
-            receipt["errors"].append(dict(file=name, url=url, error=str(e)))
-            save()
-            print("FAILED", name, str(e), flush=True)
-
-    urls = {
-        "encode_files.json": "https://www.encodeproject.org/search/?type=File&assay_title=eCLIP&biosample_ontology.term_name=K562&file_format=bed&status=released&format=json&limit=all",
-        "encode_experiments.json": "https://www.encodeproject.org/search/?type=Experiment&assay_title=eCLIP&biosample_ontology.term_name=K562&format=json&limit=all",
-        "gencode.v29.annotation.gtf.gz": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_29/gencode.v29.annotation.gtf.gz",
-        "pathway_like_go_cams.ttl.tar.gz": "https://current.geneontology.org/products/ttl/pathway-like_go-cams.tar.gz",
-    }
-    # Receipts are serialized after each completed future, not concurrently.
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = {
-            name: pool.submit(fetch, url, a.out / name) for name, url in urls.items()
-        }
-        for name, f in futures.items():
-            try:
-                receipt["sources"][name] = f.result()
-                print("FETCHED", name, flush=True)
-            except Exception as e:
-                receipt["errors"].append(dict(file=name, url=urls[name], error=str(e)))
-                print("FAILED", name, str(e), flush=True)
-            save()
-    files = json.loads((a.out / "encode_files.json").read_text())["@graph"]
-    experiments = {
-        x["@id"]: x
-        for x in json.loads((a.out / "encode_experiments.json").read_text())["@graph"]
-    }
+def _select_eclip_files(
+    experiments: dict[str, dict[str, Any]], files: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Select released eCLIP files with the required assembly and controls."""
     chosen = {}
     rejected = []
     for f in files:
@@ -108,6 +66,59 @@ def main():
         ) > (bool(old.get("preferred_default")), old["date_created"], old["accession"]):
             chosen[f["dataset"]] = f
     selected = sorted(chosen.values(), key=lambda x: x["accession"])
+    return rejected, selected
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--out", type=Path, required=True)
+    a = p.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    receipt = dict(
+        schema="rico.mechanism_sources.v1",
+        sources={},
+        errors=[],
+        external_response_data=False,
+    )
+
+    def save() -> None:
+        (a.out / "source_receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+    def one(name: str, url: str) -> None:
+        try:
+            receipt["sources"][name] = fetch(url, a.out / name)
+            save()
+            print("FETCHED", name, flush=True)
+        except Exception as e:
+            receipt["errors"].append(dict(file=name, url=url, error=str(e)))
+            save()
+            print("FAILED", name, str(e), flush=True)
+
+    urls = {
+        "encode_files.json": "https://www.encodeproject.org/search/?type=File&assay_title=eCLIP&biosample_ontology.term_name=K562&file_format=bed&status=released&format=json&limit=all",
+        "encode_experiments.json": "https://www.encodeproject.org/search/?type=Experiment&assay_title=eCLIP&biosample_ontology.term_name=K562&format=json&limit=all",
+        "gencode.v29.annotation.gtf.gz": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_29/gencode.v29.annotation.gtf.gz",
+        "pathway_like_go_cams.ttl.tar.gz": "https://current.geneontology.org/products/ttl/pathway-like_go-cams.tar.gz",
+    }
+    # Receipts are serialized after each completed future, not concurrently.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {
+            name: pool.submit(fetch, url, a.out / name) for name, url in urls.items()
+        }
+        for name, f in futures.items():
+            try:
+                receipt["sources"][name] = f.result()
+                print("FETCHED", name, flush=True)
+            except Exception as e:
+                receipt["errors"].append(dict(file=name, url=urls[name], error=str(e)))
+                print("FAILED", name, str(e), flush=True)
+            save()
+    files = json.loads((a.out / "encode_files.json").read_text())["@graph"]
+    experiments = {
+        x["@id"]: x
+        for x in json.loads((a.out / "encode_experiments.json").read_text())["@graph"]
+    }
+    rejected, selected = _select_eclip_files(experiments, files)
     (a.out / "selected_eclip_files.json").write_text(
         json.dumps(selected, indent=2) + "\n"
     )

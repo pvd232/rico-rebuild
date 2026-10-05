@@ -12,11 +12,17 @@ import hashlib
 import json
 import urllib.request
 from collections import defaultdict
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
-from mil_regulatory_promoters import build_region_topology, build_with_frozen_features
+
+from tools.mil_regulatory_promoters import (
+    build_region_topology,
+    build_with_frozen_features,
+)
 
 ROOT = Path("/home/machina/rico-controlstate-stopping-experiment")
 PREVIOUS = ROOT / "direct_mil_ag_relations/36642732215-1/assets"
@@ -29,11 +35,11 @@ HGNC = (
 SOURCES = {"abc": "ENCFF431MXT", "re2g": "ENCFF269DKY", "ccre": "ENCFF286VQG"}
 
 
-def write(path, value):
+def write(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
-def digest(path, algorithm="sha256"):
+def digest(path: Path, algorithm: str = "sha256") -> str:
     h = hashlib.new(algorithm)
     with path.open("rb") as f:
         for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
@@ -41,7 +47,7 @@ def digest(path, algorithm="sha256"):
     return h.hexdigest()
 
 
-def source(folder, accession):
+def source(folder: Path, accession: str) -> tuple[Path, dict[str, Any]]:
     folder.mkdir(parents=True, exist_ok=True)
     meta = folder / (accession + ".json")
     if not meta.exists():
@@ -75,23 +81,20 @@ def source(folder, accession):
     )
 
 
-def main(args):
-    if args.frozen_feature_reference is not None:
-        build_with_frozen_features(
-            args.frozen_feature_reference,
-            args.out,
-            PREVIOUS / "ag_normalization.npz",
-            ROOT / "direct_mil_identity/sources_v1",
-        )
-        return
-    args.out.mkdir(parents=True, exist_ok=True)
-    folder = args.out / "sources"
-    files = {}
-    receipts = {}
-    for label, accession in SOURCES.items():
-        files[label], receipts[label] = source(folder, accession)
-        print("SOURCE", label, receipts[label]["bytes"], flush=True)
-    old = json.loads((PREVIOUS / "asset_receipt.json").read_text())
+def _load_regulatory_topology(
+    args: argparse.Namespace, files: dict[str, Path]
+) -> tuple[
+    pd.DataFrame,
+    dict[str, int],
+    dict[str, Any],
+    set[int],
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    pd.DataFrame,
+    Callable[[str, str | None], str | None],
+]:
+    """Resolve gene identities and align source links with cached intervals."""
     norm = np.load(PREVIOUS / "ag_normalization.npz", allow_pickle=True)
     ids = norm["hgnc_ids"].astype(str)
     names = norm["names"].astype(str)
@@ -110,7 +113,7 @@ def main(args):
         for name in d.get("alias_symbol", []) + d.get("prev_symbol", []):
             aliases[name].add(d["hgnc_id"])
 
-    def resolve(name, ens=None):
+    def resolve(name: str, ens: str | None = None) -> str | None:
         if ens and str(ens).split(".")[0] in ensembl:
             return ensembl[str(ens).split(".")[0]]
         if name in exact:
@@ -125,9 +128,15 @@ def main(args):
             columns={"#chr": "chr"}
         )
         ecol = "TargetGeneEnsembl_ID" if label == "abc" else "TargetGeneEnsemblID"
-        frame["hgnc_id"] = [
-            resolve(n, e) for n, e in zip(frame.TargetGene, frame[ecol])
-        ]
+        frame = frame.assign(
+            hgnc_id=np.asarray(
+                [
+                    resolve(str(n), str(e))
+                    for n, e in zip(frame.TargetGene, frame[ecol])
+                ],
+                dtype=object,
+            )
+        )
         frame = frame[frame.hgnc_id.isin(axis)].copy()
         frame["gene_index"] = frame.hgnc_id.map(axis)
         frame.to_csv(
@@ -154,27 +163,30 @@ def main(args):
         raise ValueError(
             "Cache/TSS coordinate discordance; do not join regulatory tracks"
         )
+    return abc, axis, coordinate, fit_set, ids, intervals, names, re2g, resolve
 
-    regions, edges, promoter_audit = build_region_topology(abc, intervals, ids, names)
-    promoter_audit.to_csv(args.out / "promoter_selection.tsv.gz", sep="\t", index=False)
-    rframe = pd.DataFrame(regions, columns=["chr", "start", "end"])
-    rframe.insert(0, "region", np.arange(len(regions)))
-    rframe["center"] = ((rframe.start + rframe.end) // 2).astype(int)
-    rframe["profile_start"] = rframe.center - 1024
-    rframe["profile_end"] = rframe.center + 1024
-    # Choose the most central enclosing cached interval; never choose by outcomes.
+
+def _align_regulatory_regions(
+    edges: pd.DataFrame,
+    files: dict[str, Path],
+    fit_set: set[int],
+    intervals: np.ndarray,
+    regions: list[tuple[str, int, int]],
+    rframe: pd.DataFrame,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Assign regions to enclosing measured intervals and FIT coverage."""
     cache_by_chr = defaultdict(list)
     for i, iv in enumerate(intervals):
         cache_by_chr[iv[0]].append((i, int(iv[1]), int(iv[2])))
-    assigned = np.full(len(regions), -1, np.int64)
-    for row in rframe.itertuples():
+    assigned: np.ndarray = np.full(len(regions), -1, np.int64)
+    for row in rframe.to_dict("records"):
         candidates = [
-            (abs((s + e) / 2 - row.center), i)
-            for i, s, e in cache_by_chr[row.chr]
-            if s <= row.profile_start and e >= row.profile_end
+            (abs((s + e) / 2 - row["center"]), i)
+            for i, s, e in cache_by_chr[row["chr"]]
+            if s <= row["profile_start"] and e >= row["profile_end"]
         ]
         if candidates:
-            assigned[row.region] = min(candidates)[1]
+            assigned[row["region"]] = min(candidates)[1]
     rframe["cache_gene_index"] = assigned
     rframe["AG_available"] = assigned >= 0
     fit_regions = np.array(
@@ -189,12 +201,12 @@ def main(args):
         str(chrom): x.iloc[:, 1:3].astype(np.int64).to_numpy()
         for chrom, x in ccre.groupby(0)
     }
-    overlap = np.zeros(len(regions), bool)
-    for row in rframe.itertuples():
-        v = ccre_by_chr.get(row.chr)
+    overlap: np.ndarray = np.zeros(len(regions), bool)
+    for row in rframe.to_dict("records"):
+        v = ccre_by_chr.get(row["chr"])
         if v is not None:
-            overlap[row.region] = bool(
-                ((v[:, 0] < row.end) & (v[:, 1] > row.start)).any()
+            overlap[row["region"]] = bool(
+                ((v[:, 0] < row["end"]) & (v[:, 1] > row["start"])).any()
             )
     rframe["ccre_overlap"] = overlap
     measured = (
@@ -204,63 +216,56 @@ def main(args):
         .fillna(0)
         .to_numpy(np.float32)
     )
-    # Raw 16-bin spatial profiles; pooling uses genomic overlap on the cached grid.
-    profile = np.zeros((len(regions), 317, 16), np.float32)
-    if digest(AG) != AG_SHA:
-        raise ValueError("Cached AG identity")
-    with np.load(AG, allow_pickle=True) as raw:
-        ag_lookup = {resolve(v): i for i, v in enumerate(raw["genes"].astype(str))}
-        cache_order = np.asarray([ag_lookup[v] for v in ids])
-        groups = raw["feature_groups"].astype(str)
-        all_values = raw["values"]
-        atac = np.flatnonzero(groups == "alphagenome.ATAC")
-        hist = np.flatnonzero(groups == "alphagenome.CHIP_HISTONE").reshape(10, 128)
-        binding = np.flatnonzero(groups == "alphagenome.CHIP_TF").reshape(306, 128)
-        pooled = np.concatenate(
-            [
-                all_values[:, atac].reshape(-1, 128, 128).mean(-1)[:, None, :],
-                all_values[:, hist.reshape(-1)].reshape(-1, 10, 128),
-                all_values[:, binding.reshape(-1)].reshape(-1, 306, 128),
-            ],
-            axis=1,
-        )[cache_order]
-        track_names = (
-            ["ATAC"]
-            + raw["track_names"].astype(str)[hist[:, 0]].tolist()
-            + raw["track_names"].astype(str)[binding[:, 0]].tolist()
+    return assigned, fit_covered, fit_regions, measured, overlap
+
+
+def _write_missing_region_requests(
+    args: argparse.Namespace, rframe: pd.DataFrame
+) -> list[dict[str, Any]]:
+    """Record uncovered regions for additional profile acquisition."""
+    pending = rframe[~rframe.AG_available][
+        ["region", "chr", "profile_start", "profile_end"]
+    ].copy()
+    pending.to_csv(args.out / "AG_missing_regions.tsv.gz", sep="\t", index=False)
+    requests = []
+    for chrom, block in pending.groupby("chr"):
+        centers_missing = np.sort(
+            ((block.profile_start + block.profile_end) // 2).unique()
         )
-        meta_value = raw["metadata_json"].item()
-        raw_metadata = (
-            meta_value if isinstance(meta_value, dict) else json.loads(meta_value)
-        )
-        del all_values
-    for row in rframe[rframe.AG_available].itertuples():
-        ci = assigned[row.region]
-        s = int(intervals[ci, 1])
-        p = row.profile_start + 128 * np.arange(17)
-        lo = s + 128 * np.arange(128)
-        hi = lo + 128
-        overlap_bins = (
-            np.maximum(0, np.minimum(p[1:, None], hi) - np.maximum(p[:-1, None], lo))
-            / 128.0
-        )
-        profile[row.region] = pooled[ci] @ overlap_bins.T
-    if not np.isfinite(profile).all() or profile.min() < 0:
-        raise ValueError("AG raw values invalid")
-    logged = np.log1p(profile)
-    mu = logged[fit_covered].mean(axis=(0, 2))
-    sd = logged[fit_covered].std(axis=(0, 2))
-    floor = max(1e-6, 0.01 * float(np.median(sd[sd > 1e-8])))
-    scale = np.maximum(sd, floor)
-    z = (logged - mu[None, :, None]) / scale[None, :, None]
-    z[assigned < 0] = 0
-    # Each modality has a separate encoder; no raw multiplication of assays.
-    mlog = np.log1p(measured[:, :2])
-    mfit = fit_regions[measured[fit_regions, 2] > 0]
-    mmu = mlog[mfit].mean(0)
-    msd = np.maximum(mlog[mfit].std(0), 1e-6)
-    mz = (mlog - mmu) / msd
-    mz[measured[:, 2] == 0] = 0
+        covered_until = -1
+        for center in centers_missing:
+            if center + 1024 <= covered_until:
+                continue
+            start = max(0, int(center) - 131072)
+            end = start + 1048576
+            requests.append(
+                dict(chromosome=chrom, start=start, end=end, sequence_length=1048576)
+            )
+            covered_until = end - 131072
+    write(
+        args.out / "AG_request_manifest.json",
+        dict(
+            assembly="GRCh38",
+            ontology="EFO:0002067",
+            requests=requests,
+            output_types=["ATAC", "CHIP_HISTONE", "CHIP_TF"],
+            model_version=None,
+            status="credentials_required",
+            instruction="Pin the actual API model and channel metadata; do not splice current channel ordering into the legacy cache. Regenerate a coherent comparison cache for all selected regions.",
+        ),
+    )
+    return requests
+
+
+def _compile_occupancy_profiles(
+    assigned: np.ndarray,
+    axis: dict[str, int],
+    fit_covered: np.ndarray,
+    ids: np.ndarray,
+    profile: np.ndarray,
+    z: np.ndarray,
+) -> tuple[dict[str, float], np.ndarray, pd.DataFrame, dict[int, list[int]]]:
+    """Threshold measured occupancy using FIT regions and pool spatial features."""
     channels = json.loads((PREVIOUS / "channels.json").read_text())
     protein_channels = defaultdict(list)
     for row in channels:
@@ -296,6 +301,102 @@ def main(args):
                     :, 11 + np.asarray(chs)
                 ].mean(1)
                 occupancy_profiles[rows, 48 + ci] = 1
+    return occ_threshold, occupancy_profiles, occupied, protein_channels
+
+
+def main(args: argparse.Namespace) -> None:
+    if args.frozen_feature_reference is not None:
+        build_with_frozen_features(
+            args.frozen_feature_reference,
+            args.out,
+            PREVIOUS / "ag_normalization.npz",
+            ROOT / "direct_mil_identity/sources_v1",
+        )
+        return
+    args.out.mkdir(parents=True, exist_ok=True)
+    folder = args.out / "sources"
+    files = {}
+    receipts = {}
+    for label, accession in SOURCES.items():
+        files[label], receipts[label] = source(folder, accession)
+        print("SOURCE", label, receipts[label]["bytes"], flush=True)
+    abc, axis, coordinate, fit_set, ids, intervals, names, re2g, resolve = (
+        _load_regulatory_topology(args, files)
+    )
+
+    regions, edges, promoter_audit = build_region_topology(abc, intervals, ids, names)
+    promoter_audit.to_csv(args.out / "promoter_selection.tsv.gz", sep="\t", index=False)
+    rframe = pd.DataFrame(regions, columns=["chr", "start", "end"])
+    rframe.insert(0, "region", np.arange(len(regions)))
+    rframe["center"] = ((rframe.start + rframe.end) // 2).astype(int)
+    rframe["profile_start"] = rframe.center - 1024
+    rframe["profile_end"] = rframe.center + 1024
+    # Choose the most central enclosing cached interval; never choose by outcomes.
+    assigned, fit_covered, fit_regions, measured, overlap = _align_regulatory_regions(
+        edges, files, fit_set, intervals, regions, rframe
+    )
+    # Raw 16-bin spatial profiles; pooling uses genomic overlap on the cached grid.
+    profile: np.ndarray = np.zeros((len(regions), 317, 16), np.float32)
+    if digest(AG) != AG_SHA:
+        raise ValueError("Cached AG identity")
+    with np.load(AG, allow_pickle=True) as raw:
+        ag_lookup = {
+            resolve(v, None): i for i, v in enumerate(raw["genes"].astype(str))
+        }
+        cache_order = np.asarray([ag_lookup[v] for v in ids])
+        groups = raw["feature_groups"].astype(str)
+        all_values = raw["values"]
+        atac = np.flatnonzero(groups == "alphagenome.ATAC")
+        hist = np.flatnonzero(groups == "alphagenome.CHIP_HISTONE").reshape(10, 128)
+        binding = np.flatnonzero(groups == "alphagenome.CHIP_TF").reshape(306, 128)
+        pooled = np.concatenate(
+            [
+                all_values[:, atac].reshape(-1, 128, 128).mean(-1)[:, None, :],
+                all_values[:, hist.reshape(-1)].reshape(-1, 10, 128),
+                all_values[:, binding.reshape(-1)].reshape(-1, 306, 128),
+            ],
+            axis=1,
+        )[cache_order]
+        track_names = (
+            ["ATAC"]
+            + raw["track_names"].astype(str)[hist[:, 0]].tolist()
+            + raw["track_names"].astype(str)[binding[:, 0]].tolist()
+        )
+        meta_value = raw["metadata_json"].item()
+        raw_metadata = (
+            meta_value if isinstance(meta_value, dict) else json.loads(meta_value)
+        )
+        del all_values
+    for row in rframe[rframe.AG_available].to_dict("records"):
+        ci = assigned[row["region"]]
+        s = int(intervals[ci, 1])
+        p = row["profile_start"] + 128 * np.arange(17)
+        lo = s + 128 * np.arange(128)
+        hi = lo + 128
+        overlap_bins = (
+            np.maximum(0, np.minimum(p[1:, None], hi) - np.maximum(p[:-1, None], lo))
+            / 128.0
+        )
+        profile[row["region"]] = pooled[ci] @ overlap_bins.T
+    if not np.isfinite(profile).all() or profile.min() < 0:
+        raise ValueError("AG raw values invalid")
+    logged = np.log1p(profile)
+    mu = logged[fit_covered].mean(axis=(0, 2))
+    sd = logged[fit_covered].std(axis=(0, 2))
+    floor = max(1e-6, 0.01 * float(np.median(sd[sd > 1e-8])))
+    scale = np.maximum(sd, floor)
+    z = (logged - mu[None, :, None]) / scale[None, :, None]
+    z[assigned < 0] = 0
+    # Each modality has a separate encoder; no raw multiplication of assays.
+    mlog = np.log1p(measured[:, :2])
+    mfit = fit_regions[measured[fit_regions, 2] > 0]
+    mmu = mlog[mfit].mean(0)
+    msd = np.maximum(mlog[mfit].std(0), 1e-6)
+    mz = (mlog - mmu) / msd
+    mz[measured[:, 2] == 0] = 0
+    occ_threshold, occupancy_profiles, occupied, protein_channels = (
+        _compile_occupancy_profiles(assigned, axis, fit_covered, ids, profile, z)
+    )
     eraw = np.stack(
         [
             np.log1p(edges.distance),
@@ -315,37 +416,7 @@ def main(args):
     occupied.to_csv(args.out / "regulator_region_edges.tsv.gz", sep="\t", index=False)
     # Missing features stay explicitly masked. This manifest makes broader AG
     # acquisition resumable without inventing tracks or a model revision.
-    pending = rframe[~rframe.AG_available][
-        ["region", "chr", "profile_start", "profile_end"]
-    ].copy()
-    pending.to_csv(args.out / "AG_missing_regions.tsv.gz", sep="\t", index=False)
-    requests = []
-    for chrom, block in pending.groupby("chr"):
-        centers_missing = np.sort(
-            ((block.profile_start + block.profile_end) // 2).unique()
-        )
-        covered_until = -1
-        for center in centers_missing:
-            if center + 1024 <= covered_until:
-                continue
-            start = max(0, int(center) - 131072)
-            end = start + 1048576
-            requests.append(
-                dict(chromosome=chrom, start=start, end=end, sequence_length=1048576)
-            )
-            covered_until = end - 131072
-    write(
-        args.out / "AG_request_manifest.json",
-        dict(
-            assembly="GRCh38",
-            ontology="EFO:0002067",
-            requests=requests,
-            output_types=["ATAC", "CHIP_HISTONE", "CHIP_TF"],
-            model_version=None,
-            status="credentials_required",
-            instruction="Pin the actual API model and channel metadata; do not splice current channel ordering into the legacy cache. Regenerate a coherent comparison cache for all selected regions.",
-        ),
-    )
+    requests = _write_missing_region_requests(args, rframe)
     np.savez_compressed(
         args.out / "regulatory_features.npz",
         profiles=z.astype(np.float32),
@@ -381,13 +452,13 @@ def main(args):
             for v in old_axis[f[k]].T
         }
     targets = defaultdict(set)
-    for row in edges.itertuples():
-        targets[row.region].add(row.gene)
+    for row in edges.to_dict("records"):
+        targets[row["region"]].add(row["gene"])
     implied = {
-        (int(row.gene), g)
-        for row in occupied.itertuples()
-        for g in targets[row.region]
-        if g != row.gene
+        (int(row["gene"]), g)
+        for row in occupied.to_dict("records")
+        for g in targets[row["region"]]
+        if g != row["gene"]
     }
     coverage = dict(
         genes=len(names),

@@ -1,5 +1,7 @@
 """Refit main Family64 without CORUM; preserve the complete control branch."""
 
+from __future__ import annotations
+
 import argparse
 import copy
 import json
@@ -16,7 +18,7 @@ from rico.priors.modern_annotations import ModernGeneAnnotations
 from rico.priors.supervised_family import fit_grouped
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--baseline", type=Path, required=True)
     args = p.parse_args()

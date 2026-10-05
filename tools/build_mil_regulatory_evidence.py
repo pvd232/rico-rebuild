@@ -12,10 +12,12 @@ import json
 import shutil
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
-from mil_regulatory_promoters import sha256, write_json
+
+from tools.mil_regulatory_promoters import sha256, write_json
 
 PINNED_CACHE = {
     "region_profiles.npz": "7c1b0d232fa92c8212f42785e5303c74a2ac849f13f1be69d6196fd307b4f8bf",
@@ -29,7 +31,9 @@ ASSAY_CONTEXTS = (
 )
 
 
-def standardize_profiles(raw, fit_regions):
+def standardize_profiles(
+    raw: np.ndarray, fit_regions: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if not np.isfinite(raw).all() or np.any(raw < 0):
         raise ValueError("AG profiles must be finite and nonnegative")
     logged = np.log1p(raw)
@@ -45,7 +49,9 @@ def standardize_profiles(raw, fit_regions):
     )
 
 
-def load_aligned_cache(cache, regions):
+def load_aligned_cache(
+    cache: Path, regions: pd.DataFrame
+) -> tuple[np.ndarray, np.ndarray, list[str]]:
     for filename, expected in PINNED_CACHE.items():
         if sha256(cache / filename) != expected:
             raise ValueError(f"Fresh AG cache checksum mismatch: {filename}")
@@ -60,8 +66,8 @@ def load_aligned_cache(cache, regions):
         if len(lookup) != len(archive["region_ids"]):
             raise ValueError("AG cache contains duplicate coordinate identities")
         rows = [
-            lookup[(row.chr, row.start, row.end)]
-            for row in regions.itertuples(index=False)
+            lookup[(str(row["chr"]), int(row["start"]), int(row["end"]))]
+            for row in regions.to_dict("records")
         ]
         expected_names = [
             track["name"]
@@ -83,7 +89,14 @@ def load_aligned_cache(cache, regions):
     return context, element, expected_names
 
 
-def occupancy_evidence(raw_element, element, context, fit_regions, mapping, gene_ids):
+def occupancy_evidence(
+    raw_element: np.ndarray,
+    element: np.ndarray,
+    context: np.ndarray,
+    fit_regions: np.ndarray,
+    mapping: dict[str, Any],
+    gene_ids: np.ndarray,
+) -> tuple[pd.DataFrame, np.ndarray, np.ndarray, dict[str, float], int]:
     axis = {value: index for index, value in enumerate(gene_ids.astype(str))}
     tracks_by_gene = defaultdict(list)
     for track in mapping["tracks"]:
@@ -129,7 +142,7 @@ def occupancy_evidence(raw_element, element, context, fit_regions, mapping, gene
     return occupied, element_binding, context_binding, thresholds, len(tracks_by_gene)
 
 
-def main(args):
+def main(args: argparse.Namespace) -> None:
     if args.out.resolve() in (args.topology.resolve(), args.ag_cache.resolve()):
         raise ValueError("Write evidence assets to a new directory")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -204,13 +217,13 @@ def main(args):
             shutil.copy2(args.ag_cache / filename, args.out / filename)
 
     targets = defaultdict(set)
-    for row in edges.itertuples(index=False):
-        targets[row.region].add(row.gene)
+    for row in edges.to_dict("records"):
+        targets[row["region"]].add(row["gene"])
     implied = {
-        (int(row.gene), target)
-        for row in occupancy.itertuples(index=False)
-        for target in targets[row.region]
-        if target != row.gene
+        (int(row["gene"]), target)
+        for row in occupancy.to_dict("records")
+        for target in targets[row["region"]]
+        if target != row["gene"]
     }
     axis = {
         value: index for index, value in enumerate(features["hgnc_ids"].astype(str))

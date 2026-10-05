@@ -12,6 +12,7 @@ import json
 import shutil
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -36,7 +37,9 @@ def self_promoter_mask(abc: pd.DataFrame) -> pd.Series:
     return labels.isin(("true", "1"))
 
 
-def select_fallback_promoters(abc, intervals, hgnc_ids, names):
+def select_fallback_promoters(
+    abc: pd.DataFrame, intervals: np.ndarray, hgnc_ids: np.ndarray, names: np.ndarray
+) -> pd.DataFrame:
     """Return one auditable fallback decision per gene, using no response data."""
     self_promoters = defaultdict(list)
     for row in abc.loc[self_promoter_mask(abc)].to_dict("records"):
@@ -79,23 +82,27 @@ def select_fallback_promoters(abc, intervals, hgnc_ids, names):
     return pd.DataFrame(decisions)
 
 
-def build_region_topology(abc, intervals, hgnc_ids, names):
+def build_region_topology(
+    abc: pd.DataFrame, intervals: np.ndarray, hgnc_ids: np.ndarray, names: np.ndarray
+) -> tuple[list[tuple[str, int, int]], pd.DataFrame, pd.DataFrame]:
     """Build unique coordinate nodes and gene links after fallback selection."""
     audit = select_fallback_promoters(abc, intervals, hgnc_ids, names)
     regions, lookup, links = [], {}, []
 
-    def region_id(chromosome, start, end):
+    def region_id(chromosome: str, start: int, end: int) -> int:
         coordinate = (str(chromosome), int(start), int(end))
         if coordinate not in lookup:
             lookup[coordinate] = len(regions)
             regions.append(coordinate)
         return lookup[coordinate]
 
-    for row in audit.loc[audit.use_fallback].itertuples(index=False):
+    for row in audit.loc[audit.use_fallback].to_dict("records"):
         links.append(
             dict(
-                region=region_id(row.chr, row.fallback_start, row.fallback_end),
-                gene=row.gene,
+                region=region_id(
+                    row["chr"], row["fallback_start"], row["fallback_end"]
+                ),
+                gene=row["gene"],
                 promoter=1.0,
                 abc_score=0.0,
                 distance=0.0,
@@ -129,7 +136,7 @@ def build_region_topology(abc, intervals, hgnc_ids, names):
     return regions, edges, audit
 
 
-def pending_requests(pending):
+def pending_requests(pending: pd.DataFrame) -> list[dict[str, Any]]:
     requests = []
     for chromosome, block in pending.groupby("chr"):
         centers = np.sort(((block.profile_start + block.profile_end) // 2).unique())
@@ -148,9 +155,44 @@ def pending_requests(pending):
     return requests
 
 
+def _validate_region_edge_axes(
+    edges: pd.DataFrame, features: dict[str, np.ndarray]
+) -> None:
+    """Require valid region and gene indices for every cis edge."""
+    for column, feature in (("region", "edge_regions"), ("gene", "edge_genes")):
+        if not np.array_equal(edges[column], features[feature]):
+            raise ValueError("Cis table and feature row order differ")
+
+
+def _validate_occupancy_axes(
+    features: dict[str, np.ndarray], occupancy: pd.DataFrame
+) -> None:
+    """Require occupancy measurements to align with regions and proteins."""
+    for column, feature in (("region", "occupancy_region"), ("gene", "occupancy_gene")):
+        if not np.array_equal(occupancy[column], features[feature]):
+            raise ValueError("Occupancy table and feature row order differ")
+
+
+def _validate_fallback_edges(
+    audit: pd.DataFrame,
+    edges: pd.DataFrame,
+    regions: pd.DataFrame,
+    remove_edge: np.ndarray,
+) -> None:
+    """Check fallback promoter links against the recorded source audit."""
+    for row in edges.loc[remove_edge].to_dict("records"):
+        region, gene = regions.iloc[row["region"]], audit.iloc[row["gene"]]
+        if (region.chr, region.start, region.end) != (
+            gene.chr,
+            gene.fallback_start,
+            gene.fallback_end,
+        ):
+            raise ValueError("Refusing to remove a non-fallback region link")
+
+
 def build_with_frozen_features(
     reference: Path, out: Path, normalization: Path, prior_root: Path
-):
+) -> None:
     """Prune fallback topology while retaining bit-identical surviving features.
 
     This matched experiment inherits FIT normalization, occupancy thresholds and
@@ -195,12 +237,8 @@ def build_with_frozen_features(
     occupancy = pd.read_csv(reference / "regulator_region_edges.tsv.gz", sep="\t")
     if not np.array_equal(regions.region, np.arange(len(regions))):
         raise ValueError("Reference region IDs must be dense and ordered")
-    for column, feature in (("region", "edge_regions"), ("gene", "edge_genes")):
-        if not np.array_equal(edges[column], features[feature]):
-            raise ValueError("Cis table and feature row order differ")
-    for column, feature in (("region", "occupancy_region"), ("gene", "occupancy_gene")):
-        if not np.array_equal(occupancy[column], features[feature]):
-            raise ValueError("Occupancy table and feature row order differ")
+    _validate_region_edge_axes(edges, features)
+    _validate_occupancy_axes(features, occupancy)
 
     # Only synthetic-only links may be removed. A shared coordinate remains if
     # any other gene or published ABC link still uses it.
@@ -208,14 +246,7 @@ def build_with_frozen_features(
     remove_edge = edges.gene.isin(covered_genes).to_numpy() & (
         edges.published_abc.to_numpy() == 0
     )
-    for row in edges.loc[remove_edge].itertuples(index=False):
-        region, gene = regions.iloc[row.region], audit.iloc[row.gene]
-        if (region.chr, region.start, region.end) != (
-            gene.chr,
-            gene.fallback_start,
-            gene.fallback_end,
-        ):
-            raise ValueError("Refusing to remove a non-fallback region link")
+    _validate_fallback_edges(audit, edges, regions, remove_edge)
     keep_edges = np.flatnonzero(~remove_edge)
     keep_regions = np.unique(edges.region.to_numpy()[keep_edges])
     remap = np.full(len(regions), -1, dtype=np.int64)
@@ -269,13 +300,13 @@ def build_with_frozen_features(
     write_json(out / "AG_request_manifest.json", request_manifest)
 
     targets = defaultdict(set)
-    for row in edges.itertuples(index=False):
-        targets[row.region].add(row.gene)
+    for row in edges.to_dict("records"):
+        targets[row["region"]].add(row["gene"])
     implied = {
-        (int(row.gene), target)
-        for row in occupancy.itertuples(index=False)
-        for target in targets[row.region]
-        if target != row.gene
+        (int(row["gene"]), target)
+        for row in occupancy.to_dict("records")
+        for target in targets[row["region"]]
+        if target != row["gene"]
     }
     gene_axis = {
         value: index for index, value in enumerate(features["hgnc_ids"].astype(str))

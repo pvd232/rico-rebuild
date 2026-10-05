@@ -4,12 +4,16 @@ No expression arrays are read. Physical composition is evaluated before any
 parameter sharing. These are intervention exposures, not measured fluxes.
 """
 
+from __future__ import annotations
+
 import argparse
 import gzip
 import hashlib
 import json
 from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -24,11 +28,11 @@ CHANNELS = (
 )
 
 
-def sha(path):
+def sha(path: str | Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def read_rows(path):
+def read_rows(path: Path) -> Iterator[dict[str, Any]]:
     with gzip.open(path, "rt") as handle:
         yield from map(json.loads, handle)
 
@@ -41,12 +45,19 @@ class PhysicalLoss:
     Stoichiometry is archived but does not alter binary subunit deletion.
     """
 
-    def __init__(self, records, reference_genes, query_ids):
+    def __init__(
+        self,
+        records: Mapping[str, dict[str, Any]],
+        reference_genes: Mapping[str, list[str]],
+        query_ids: Sequence[str],
+    ) -> None:
         self.records, self.reference_genes = records, reference_genes
         self.query_ids = set(query_ids)
         self.cache, self.cycles = {}, set()
 
-    def __call__(self, key, visiting=frozenset()):
+    def __call__(
+        self, key: str, visiting: frozenset[str] = frozenset()
+    ) -> dict[str, float]:
         if key in self.cache:
             return self.cache[key]
         if key in visiting:
@@ -73,7 +84,9 @@ class PhysicalLoss:
         return result
 
 
-def matched_permutation(values, channels, splits, seed=48013):
+def matched_permutation(
+    values: np.ndarray, channels: np.ndarray, splits: np.ndarray, seed: int = 48013
+) -> np.ndarray:
     """Reassign complete profiles within split and exact channel-coverage strata.
 
     This is not a global relabeling of process columns (which a learned decoder
@@ -96,7 +109,91 @@ def matched_permutation(values, channels, splits, seed=48013):
     return permutation
 
 
-def main():
+def _share_exposure_groups(
+    exposures: dict[tuple[str, int], dict[int, float]],
+    fit: np.ndarray,
+    ids: Sequence[str],
+) -> tuple[list[np.ndarray], np.ndarray, list[list[str]], int, np.ndarray]:
+    """Group identical intervention exposures using FIT support."""
+    groups, columns, group_channels, group_members = {}, [], [], []
+    unsupported = 0
+    for (pid, channel), entries in sorted(exposures.items()):
+        column = np.zeros(len(ids), dtype=np.float32)
+        for i, value in entries.items():
+            column[i] = value
+        if np.count_nonzero(column[fit]) < 3:
+            unsupported += 1
+            continue
+        signature = (channel, np.round(column[fit], 6).tobytes())
+        if signature not in groups:
+            groups[signature] = len(columns)
+            columns.append(column)
+            group_channels.append(channel)
+            group_members.append([])
+        group = groups[signature]
+        columns[group] = np.maximum(columns[group], column)
+        group_members[group].append(pid)
+    values = np.stack(columns, 1)
+    group_channels = np.array(group_channels, dtype=np.int64)
+    return columns, group_channels, group_members, unsupported, values
+
+
+def _compile_reaction_exposures(
+    add_entity: Callable[[str, str, str], None],
+    controls: dict[str, list[dict[str, Any]]],
+    processes: dict[str, dict[str, Any]],
+    records: dict[str, dict[str, Any]],
+) -> None:
+    """Assign reaction interventions from physical roles and controllers."""
+    for pid, process in processes.items():
+        if "biopax_id" not in process:
+            continue
+        key = process["biopax_id"]
+        for control in controls[key]:
+            sign = control["values"].get("controlType", [""])[0]
+            channel = (
+                "catalyst_loss"
+                if control["type"] == "Catalysis"
+                else {
+                    "ACTIVATION": "activator_loss",
+                    "INHIBITION": "inhibitor_loss",
+                }.get(sign, "unknown_regulator_loss")
+            )
+            for entity in control["refs"].get("controller", []):
+                add_entity(pid, channel, entity)
+        reaction = records[key]
+        direction = reaction["values"].get("conversionDirection", ["LEFT-TO-RIGHT"])[0]
+        left, right = (
+            reaction["refs"].get("left", []),
+            reaction["refs"].get("right", []),
+        )
+        inputs = right if direction == "RIGHT-TO-LEFT" else left
+        if direction == "REVERSIBLE":
+            inputs = left + right
+        for entity in inputs:
+            add_entity(pid, "reaction_input_participation", entity)
+
+
+def _compile_membership_exposures(
+    args: argparse.Namespace,
+    axis: dict[str, int],
+    exposures: dict[tuple[str, int], dict[int, float]],
+) -> None:
+    """Add declared complex and mitochondrial membership exposures."""
+    for row in read_rows(args.assets / "gene_process_assignments.jsonl.gz"):
+        gene, pid, role = row["gene"], row["process"], row["role"]
+        if gene not in axis or role not in (
+            "complex_membership",
+            "mitochondrial_process_membership",
+        ):
+            continue
+        channel, value = role, 1.0
+        if value:
+            key = (pid, CHANNELS.index(channel))
+            exposures[key][axis[gene]] = max(exposures[key].get(axis[gene], 0.0), value)
+
+
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -130,74 +227,21 @@ def main():
             for target in row["refs"].get("controlled", []):
                 controls[target].append(row)
 
-    def add_entity(pid, channel, entity):
+    def add_entity(pid: str, channel: str, entity: str) -> None:
         entries = exposures[pid, CHANNELS.index(channel)]
         for gene, value in loss(entity).items():
             entries[axis[gene]] = max(entries.get(axis[gene], 0.0), value)
 
     # Evaluate every physical witness, not just the archived first witness for
     # a deduplicated gene/process pair. Two routes can have different logic.
-    for pid, process in processes.items():
-        if "biopax_id" not in process:
-            continue
-        key = process["biopax_id"]
-        for control in controls[key]:
-            sign = control["values"].get("controlType", [""])[0]
-            channel = (
-                "catalyst_loss"
-                if control["type"] == "Catalysis"
-                else {
-                    "ACTIVATION": "activator_loss",
-                    "INHIBITION": "inhibitor_loss",
-                }.get(sign, "unknown_regulator_loss")
-            )
-            for entity in control["refs"].get("controller", []):
-                add_entity(pid, channel, entity)
-        reaction = records[key]
-        direction = reaction["values"].get("conversionDirection", ["LEFT-TO-RIGHT"])[0]
-        left, right = (
-            reaction["refs"].get("left", []),
-            reaction["refs"].get("right", []),
-        )
-        inputs = right if direction == "RIGHT-TO-LEFT" else left
-        if direction == "REVERSIBLE":
-            inputs = left + right
-        for entity in inputs:
-            add_entity(pid, "reaction_input_participation", entity)
-    for row in read_rows(args.assets / "gene_process_assignments.jsonl.gz"):
-        gene, pid, role = row["gene"], row["process"], row["role"]
-        if gene not in axis or role not in (
-            "complex_membership",
-            "mitochondrial_process_membership",
-        ):
-            continue
-        channel, value = role, 1.0
-        if value:
-            key = (pid, CHANNELS.index(channel))
-            exposures[key][axis[gene]] = max(exposures[key].get(axis[gene], 0.0), value)
+    _compile_reaction_exposures(add_entity, controls, processes, records)
+    _compile_membership_exposures(args, axis, exposures)
     # Share only identical FIT intervention signatures within the same role.
     # Held-out outcomes, identities' responses, and held-out signatures do not
     # determine sharing or support. At least 3 FIT sources avoids singleton IDs.
-    groups, columns, group_channels, group_members = {}, [], [], []
-    unsupported = 0
-    for (pid, channel), entries in sorted(exposures.items()):
-        column = np.zeros(len(ids), dtype=np.float32)
-        for i, value in entries.items():
-            column[i] = value
-        if np.count_nonzero(column[fit]) < 3:
-            unsupported += 1
-            continue
-        signature = (channel, np.round(column[fit], 6).tobytes())
-        if signature not in groups:
-            groups[signature] = len(columns)
-            columns.append(column)
-            group_channels.append(channel)
-            group_members.append([])
-        group = groups[signature]
-        columns[group] = np.maximum(columns[group], column)
-        group_members[group].append(pid)
-    values = np.stack(columns, 1)
-    group_channels = np.array(group_channels, dtype=np.int64)
+    columns, group_channels, group_members, unsupported, values = (
+        _share_exposure_groups(exposures, fit, ids)
+    )
     # Each semantic channel has bounded total mass; duplicate annotations do
     # not multiply a process signal. Keep raw exposures in the same artifact.
     raw = values.copy()

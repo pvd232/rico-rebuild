@@ -1,5 +1,7 @@
 """Fetch the pinned public inputs for build_process_activity_graph.py."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import urllib.request
@@ -7,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from build_process_activity_graph import MITO_SHA, REACTOME_SHA, sha
+from tools.build_process_activity_graph import MITO_SHA, REACTOME_SHA, sha
 
 SOURCES = {
     "reactome97_biopax.zip": (
@@ -21,13 +23,13 @@ SOURCES = {
 }
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    def fetch(item):
+    def fetch(item: tuple[str, tuple[str, str]]) -> str:
         name, (url, expected) = item
         path = args.out / name
         receipt = args.out / (name + ".receipt.json")

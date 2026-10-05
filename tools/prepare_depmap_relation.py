@@ -16,12 +16,12 @@ from pathlib import Path
 import numpy as np
 
 
-def sha(p):
+def sha(p: Path) -> str:
     with Path(p).open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--catalog", type=Path, required=True)

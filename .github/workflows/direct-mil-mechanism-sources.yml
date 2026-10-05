@@ -15,7 +15,7 @@ jobs:
           ref: ${{ github.sha }}
       - name: Acquire baseline RNA binding and causal activities
         run: |
-          timeout 180s /home/machina/rico/.venv/bin/python -u tools/fetch_mechanism_sources.py --out "$OUT"
+          timeout 180s /home/machina/rico/.venv/bin/python -u -m tools.fetch_mechanism_sources --out "$OUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,15 +4,20 @@ Requires the pinned process_v1 archive. Never opens response arrays. Reaction
 production/consumption is a candidate activity dependency, not a flux estimate.
 """
 
+from __future__ import annotations
+
 import argparse
 import gzip
 import json
 import math
 from collections import Counter, defaultdict
+from collections.abc import Callable, Hashable, Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
-from compile_process_interventions import CHANNELS, PhysicalLoss, read_rows, sha
+
+from tools.compile_process_interventions import CHANNELS, PhysicalLoss, read_rows, sha
 
 RELATIONS = (
     "product_to_input_unknown",
@@ -22,7 +27,7 @@ RELATIONS = (
 )
 
 
-def directed_sides(row):
+def directed_sides(row: dict[str, Any]) -> tuple[list[str], list[str]]:
     refs = row["refs"]
     direction = row["values"].get("conversionDirection", ["LEFT-TO-RIGHT"])[0]
     if direction == "REVERSIBLE":
@@ -33,7 +38,14 @@ def directed_sides(row):
     return left, right
 
 
-def refine_groups(seed_columns, source, target, relation, kinds, steps=2):
+def refine_groups(
+    seed_columns: Sequence[Sequence[tuple[int, int, float]]],
+    source: np.ndarray,
+    target: np.ndarray,
+    relation: np.ndarray,
+    kinds: Sequence[str],
+    steps: int = 2,
+) -> np.ndarray:
     """Tie states with identical FIT inputs and typed incoming computation trees.
 
     Shared role/edge parameters make these states equal on FIT through the
@@ -41,7 +53,7 @@ def refine_groups(seed_columns, source, target, relation, kinds, steps=2):
     """
     keys = [(kind, tuple(column)) for kind, column in zip(kinds, seed_columns)]
 
-    def colors(values):
+    def colors(values: Sequence[Hashable]) -> np.ndarray:
         seen = {}
         return np.array(
             [seen.setdefault(value, len(seen)) for value in values], np.int64
@@ -67,7 +79,14 @@ def refine_groups(seed_columns, source, target, relation, kinds, steps=2):
     return previous
 
 
-def rewire(source, target, relation, strata, supported, seed=58013):
+def rewire(
+    source: np.ndarray,
+    target: np.ndarray,
+    relation: np.ndarray,
+    strata: Sequence[Hashable],
+    supported: np.ndarray,
+    seed: int = 58013,
+) -> tuple[np.ndarray, dict[str, int]]:
     """Typed degree-preserving swaps among supported readout states only."""
     rng = np.random.default_rng(seed)
     shuffled = target.copy()
@@ -119,47 +138,16 @@ def rewire(source, target, relation, strata, supported, seed=58013):
     )
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--assets", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
-    args = p.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
-    receipt = json.loads((args.assets / "graph_receipt.json").read_text())
-    for name in (
-        "biopax_records.jsonl.gz",
-        "reference_gene_mapping.jsonl.gz",
-        "processes.jsonl.gz",
-        "gene_process_assignments.jsonl.gz",
-        "coverage_ledger.json",
-    ):
-        assert sha(args.assets / name) == receipt["artifact_sha256"][name], name
-    ledger = json.loads((args.assets / "coverage_ledger.json").read_text())
-    ids = [r["hgnc_id"] for r in ledger]
-    gene_axis = {g: i for i, g in enumerate(ids)}
-    fit_mask = np.array([r["split"] == "fit" for r in ledger])
-    records = {r["id"]: r for r in read_rows(args.assets / "biopax_records.jsonl.gz")}
-    processes = {r["id"]: r for r in read_rows(args.assets / "processes.jsonl.gz")}
-    process_ids = sorted(processes)
-    axis = {pid: i for i, pid in enumerate(process_ids)}
-    active = {r["biopax_id"]: pid for pid, r in processes.items() if "biopax_id" in r}
-    reference_genes = defaultdict(list)
-    for row in read_rows(args.assets / "reference_gene_mapping.jsonl.gz"):
-        reference_genes[row["reference"]].append(row["hgnc_id"])
-    loss = PhysicalLoss(records, reference_genes, ids)
-    controls = defaultdict(list)
-    for row in records.values():
-        if row["type"] in ("Catalysis", "Control", "Modulation"):
-            for controlled in row["refs"].get("controlled", []):
-                controls[controlled].append(row)
-    seeds, producers, consumers = {}, defaultdict(set), defaultdict(list)
-    counters = Counter()
-
-    def seed_entity(entity, pid, channel):
-        for gene, value in loss(entity).items():
-            key = gene_axis[gene], axis[pid], CHANNELS.index(channel)
-            seeds[key] = max(seeds.get(key, 0.0), value)
-
+def _compile_reaction_roles(
+    active: dict[str, str],
+    consumers: dict[str, list[tuple[str, int, str]]],
+    controls: dict[str, list[dict[str, Any]]],
+    counters: Counter[str],
+    producers: dict[str, set[str]],
+    records: dict[str, dict[str, Any]],
+    seed_entity: Callable[[str, str, str], None],
+) -> None:
+    """Index producing, consuming, and controlling reaction participants."""
     for key, pid in active.items():
         row = records[key]
         inputs, outputs = directed_sides(row)
@@ -198,16 +186,16 @@ def main():
                 "DnaRegion",
             ):
                 producers[entity].add(pid)
-    for row in read_rows(args.assets / "gene_process_assignments.jsonl.gz"):
-        if (
-            row["role"] in ("complex_membership", "mitochondrial_process_membership")
-            and row["gene"] in gene_axis
-        ):
-            seeds[
-                gene_axis[row["gene"]],
-                axis[row["process"]],
-                CHANNELS.index(row["role"]),
-            ] = 1.0
+
+
+def _compile_dependency_witnesses(
+    axis: dict[str, int],
+    consumers: dict[str, list[tuple[str, int, str]]],
+    producers: dict[str, set[str]],
+) -> tuple[
+    list[tuple[int, int, int]], dict[tuple[int, int, int], list[dict[str, Any]]]
+]:
+    """Build directed reaction dependencies with their physical witnesses."""
     edge_witnesses = defaultdict(list)
     for entity, sources in producers.items():
         for src in sources:
@@ -217,16 +205,25 @@ def main():
                         dict(entity=entity, consumer=control)
                     )
     edge_keys = sorted(edge_witnesses)
-    source, target, relation = [
-        np.array([key[k] for key in edge_keys], np.int64) for k in range(3)
-    ]
-    seed_keys = sorted(seeds)
-    query, node, role = [
-        np.array([key[k] for key in seed_keys], np.int64) for k in range(3)
-    ]
-    value = np.array([seeds[key] for key in seed_keys], np.float32)
-    n = len(process_ids)
-    columns = [[] for _ in process_ids]
+    return edge_keys, edge_witnesses
+
+
+def _share_supported_process_states(
+    fit_mask: np.ndarray,
+    ids: list[str],
+    n: int,
+    node: np.ndarray,
+    process_ids: list[str],
+    processes: dict[str, dict[str, Any]],
+    query: np.ndarray,
+    relation: np.ndarray,
+    role: np.ndarray,
+    source: np.ndarray,
+    target: np.ndarray,
+    value: np.ndarray,
+) -> tuple[np.ndarray, dict[int, int], np.ndarray, np.ndarray]:
+    """Group equivalent process states supported by FIT interventions."""
+    columns: list[list[tuple[int, int, float]]] = [[] for _ in process_ids]
     for q, v, r, x in zip(query, node, role, value):
         if fit_mask[q]:
             columns[v].append((int(q), int(r), round(float(x), 6)))
@@ -244,6 +241,107 @@ def main():
         [group_axis[int(c)] if okay else -1 for c, okay in zip(colors, supported)],
         np.int64,
     )
+    return group, group_axis, reach, supported
+
+
+def _index_reaction_controllers(
+    records: dict[str, dict[str, Any]],
+) -> dict[str, list[dict[str, Any]]]:
+    """Index controllers by the reactions they regulate."""
+    controls = defaultdict(list)
+    for row in records.values():
+        if row["type"] in ("Catalysis", "Control", "Modulation"):
+            for controlled in row["refs"].get("controlled", []):
+                controls[controlled].append(row)
+    return controls
+
+
+def _compile_membership_seeds(
+    args: argparse.Namespace,
+    axis: dict[str, int],
+    gene_axis: dict[str, int],
+    seeds: dict[tuple[int, int, int], float],
+) -> None:
+    """Seed declared complex and mitochondrial intervention memberships."""
+    for row in read_rows(args.assets / "gene_process_assignments.jsonl.gz"):
+        if (
+            row["role"] in ("complex_membership", "mitochondrial_process_membership")
+            and row["gene"] in gene_axis
+        ):
+            seeds[
+                gene_axis[row["gene"]],
+                axis[row["process"]],
+                CHANNELS.index(row["role"]),
+            ] = 1.0
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--assets", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    args = p.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    receipt = json.loads((args.assets / "graph_receipt.json").read_text())
+    for name in (
+        "biopax_records.jsonl.gz",
+        "reference_gene_mapping.jsonl.gz",
+        "processes.jsonl.gz",
+        "gene_process_assignments.jsonl.gz",
+        "coverage_ledger.json",
+    ):
+        assert sha(args.assets / name) == receipt["artifact_sha256"][name], name
+    ledger = json.loads((args.assets / "coverage_ledger.json").read_text())
+    ids = [r["hgnc_id"] for r in ledger]
+    gene_axis = {g: i for i, g in enumerate(ids)}
+    fit_mask = np.array([r["split"] == "fit" for r in ledger])
+    records = {r["id"]: r for r in read_rows(args.assets / "biopax_records.jsonl.gz")}
+    processes = {r["id"]: r for r in read_rows(args.assets / "processes.jsonl.gz")}
+    process_ids = sorted(processes)
+    axis = {pid: i for i, pid in enumerate(process_ids)}
+    active = {r["biopax_id"]: pid for pid, r in processes.items() if "biopax_id" in r}
+    reference_genes = defaultdict(list)
+    for row in read_rows(args.assets / "reference_gene_mapping.jsonl.gz"):
+        reference_genes[row["reference"]].append(row["hgnc_id"])
+    loss = PhysicalLoss(records, reference_genes, ids)
+    controls = _index_reaction_controllers(records)
+    seeds, producers, consumers = {}, defaultdict(set), defaultdict(list)
+    counters = Counter()
+
+    def seed_entity(entity: str, pid: str, channel: str) -> None:
+        for gene, value in loss(entity).items():
+            key = gene_axis[gene], axis[pid], CHANNELS.index(channel)
+            seeds[key] = max(seeds.get(key, 0.0), value)
+
+    _compile_reaction_roles(
+        active, consumers, controls, counters, producers, records, seed_entity
+    )
+    _compile_membership_seeds(args, axis, gene_axis, seeds)
+    edge_keys, edge_witnesses = _compile_dependency_witnesses(
+        axis, consumers, producers
+    )
+    source, target, relation = [
+        np.array([key[k] for key in edge_keys], np.int64) for k in range(3)
+    ]
+    seed_keys = sorted(seeds)
+    query, node, role = [
+        np.array([key[k] for key in seed_keys], np.int64) for k in range(3)
+    ]
+    value = np.array([seeds[key] for key in seed_keys], np.float32)
+    n = len(process_ids)
+    group, group_axis, reach, supported = _share_supported_process_states(
+        fit_mask,
+        ids,
+        n,
+        node,
+        process_ids,
+        processes,
+        query,
+        relation,
+        role,
+        source,
+        target,
+        value,
+    )
     strata = []
     for key in edge_keys:
         entity = records[edge_witnesses[key][0]["entity"]]
@@ -252,7 +350,7 @@ def main():
         )
     null_target, null_receipt = rewire(source, target, relation, strata, supported)
 
-    def coverage(dest):
+    def coverage(dest: np.ndarray) -> np.ndarray:
         r = np.zeros((n, len(ids)), bool)
         r[node, query] = True
         for _ in range(2):

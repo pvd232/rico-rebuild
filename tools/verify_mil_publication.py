@@ -1,10 +1,13 @@
 """Verify a publication refactor with native Viper training and exact array replay."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from viper import execution
@@ -14,15 +17,21 @@ from viper.references import ResolvedFileRef
 
 from rico.commands.publish_mil_benchmark import execute
 from rico.domain.mil.serialization import file_sha256
-from rico.eval.metrics import pearson_delta_torch
+from rico.metrics.pearson import pearson_delta_torch
 from rico.stages.mil import MILTrainConfig
 
 
-def write(path, value):
+def write(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2) + "\n")
 
 
-def evict_completed_input_copies(root, run_id, manifest, index, cloud):
+def evict_completed_input_copies(
+    root: Path,
+    run_id: str,
+    manifest: dict[str, Any],
+    index: dict[str, Any],
+    cloud: ViperCloud,
+) -> dict[str, Any]:
     """Only completed-run workspace inputs, with independently verified cloud bytes."""
     assert index["all_cloud_files_verified"]
     allowed = {
@@ -62,7 +71,7 @@ def evict_completed_input_copies(root, run_id, manifest, index, cloud):
     )
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--reference", type=Path, required=True)
     p.add_argument(
@@ -96,10 +105,10 @@ def main():
             "Insufficient free space before native candidate"
         )
         result = execute(root, a.input_dir, name, confirm=False, train_config=config)
-        candidate = Path(result["candidate"])
+        candidate = Path(str(result["candidate"]))
         write(out / "candidate.json", result)
     run = (root / candidate).parent
-    report = dict(
+    report: dict[str, Any] = dict(
         source_commit=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True
         ).strip(),

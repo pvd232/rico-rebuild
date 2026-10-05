@@ -1,5 +1,7 @@
 """Complete the component-to-source index of an existing audit; no model work."""
 
+from __future__ import annotations
+
 import argparse
 import gzip
 import hashlib
@@ -10,11 +12,11 @@ from collections import defaultdict
 from pathlib import Path
 
 
-def sha(path):
+def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--audit", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)

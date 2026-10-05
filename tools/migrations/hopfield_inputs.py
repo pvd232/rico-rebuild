@@ -31,7 +31,7 @@ def export_mil_family64(context: SimpleNamespace) -> None:
     annotation = torch.load(
         context.inputs["annotations"], map_location="cpu", weights_only=True
     )
-    receipt = state["modern_family_receipt"]
+    receipt = json.loads(context.inputs["manifest"].read_text())["modern_family"]
     if (
         receipt["corum_in_main_design"]
         or receipt["hash_features"]

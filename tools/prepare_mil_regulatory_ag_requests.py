@@ -7,11 +7,22 @@ import hashlib
 import json
 import urllib.request
 from pathlib import Path
+from typing import Any, TypedDict
 
+import numpy as np
 import pandas as pd
 
 
-def main(args):
+class RequestWindow(TypedDict):
+    request: int
+    chromosome: str
+    start: int
+    end: int
+    strand: str
+    sequence_length: int
+
+
+def main(args: argparse.Namespace) -> None:
     regions = pd.read_csv(args.assets / "regions.tsv.gz", sep="\t")
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "hg38.chrom.sizes"
@@ -24,20 +35,24 @@ def main(args):
     length = 1048576
     margin = 131072
 
-    def plan(frame):
-        requests = []
+    def plan(frame: pd.DataFrame) -> dict[str, Any]:
+        requests: list[RequestWindow] = []
         assignment = []
-        for chrom, group in frame.groupby("chr"):
+        for chromosome, group in frame.groupby("chr"):
+            chrom = str(chromosome)
             if sizes[chrom] < length:
                 raise ValueError("Reference chromosome shorter than request: " + chrom)
-            current = None
-            for row in group.sort_values("profile_start").itertuples():
+            current: RequestWindow | None = None
+            rows = group.sort_values("profile_start")[
+                ["region", "center", "profile_start", "profile_end"]
+            ].to_numpy(dtype=np.int64)
+            for region, center, profile_start, profile_end in rows:
                 if current is None or (
-                    row.profile_end > current["end"] - margin
+                    profile_end > current["end"] - margin
                     and current["end"] < sizes[chrom]
                 ):
-                    start = min(max(0, int(row.center) - margin), sizes[chrom] - length)
-                    current = dict(
+                    start = min(max(0, int(center) - margin), sizes[chrom] - length)
+                    current = RequestWindow(
                         request=len(requests),
                         chromosome=chrom,
                         start=start,
@@ -48,17 +63,17 @@ def main(args):
                     requests.append(current)
                 if (
                     not current["start"]
-                    <= row.profile_start
-                    < row.profile_end
+                    <= profile_start
+                    < profile_end
                     <= current["end"]
                 ):
                     raise ValueError("Region outside prediction interval")
                 assignment.append(
                     dict(
-                        region=int(row.region),
+                        region=int(region),
                         request=current["request"],
-                        profile_start=int(row.profile_start),
-                        profile_end=int(row.profile_end),
+                        profile_start=int(profile_start),
+                        profile_end=int(profile_end),
                     )
                 )
         return dict(

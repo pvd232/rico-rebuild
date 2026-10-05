@@ -4,26 +4,38 @@ No response values are loaded. Unknown stress engagement and state-to-activity
 translations remain explicitly uncertain, learnable relations.
 """
 
+from __future__ import annotations
+
 import argparse
 import gzip
 import json
 import re
 import tarfile
 from collections import Counter, defaultdict
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 import numpy as np
-from build_process_activity_graph import HGNC_SHA, ROOT, sha, write_jsonl
-from compile_directed_process_graph import directed_sides
-from compile_process_interventions import read_rows
+import rdflib
 from scipy import sparse
 
+from rico.domain.identifiers import _index_hgnc_records, _resolve_hgnc_record
+from rico.identifiers import GeneCatalog, GeneIdentity, load_gene_catalog
+from tools.build_process_activity_graph import HGNC_SHA, ROOT, sha, write_jsonl
+from tools.compile_directed_process_graph import directed_sides
+from tools.compile_process_interventions import read_rows
 
-def eclip_targets(folder, catalog, resolver):
-    """Stranded peak/gene-body intersection; preserve ambiguous overlap witnesses."""
-    ensembl = {r.ensembl_gene_id: r.hgnc_id for r in catalog.genes if r.ensembl_gene_id}
-    bins = defaultdict(list)
-    genes = {}
+GeneInterval = tuple[str, str, int, int, str]
+
+
+def _index_gene_intervals(
+    bins: dict[tuple[str, str, int], list[GeneInterval]],
+    ensembl: dict[str, str],
+    folder: Path,
+    genes: dict[GeneInterval, str],
+) -> None:
+    """Index gene coordinates for strand-aware eCLIP overlap queries."""
     with gzip.open(folder / "gencode.v29.annotation.gtf.gz", "rt") as stream:
         for line in stream:
             if line.startswith("#"):
@@ -32,6 +44,8 @@ def eclip_targets(folder, catalog, resolver):
             if fields[2] != "gene":
                 continue
             match = re.search(r'gene_id "([^"]+)"', fields[8])
+            if match is None:
+                raise ValueError("GTF gene row has no gene_id")
             ens = match[1].split(".")[0]
             if ens not in ensembl:
                 continue
@@ -45,6 +59,16 @@ def eclip_targets(folder, catalog, resolver):
             genes[key] = ens
             for b in range(start // 100000, end // 100000 + 1):
                 bins[chrom, strand, b].append(key)
+
+
+def eclip_targets(
+    folder: Path, catalog: GeneCatalog, resolver: Callable[[str], str | None]
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Stranded peak/gene-body intersection; preserve ambiguous overlap witnesses."""
+    ensembl = {r.ensembl_gene_id: r.hgnc_id for r in catalog.genes if r.ensembl_gene_id}
+    bins = defaultdict(list)
+    genes = {}
+    _index_gene_intervals(bins, ensembl, folder, genes)
     selected = json.loads((folder / "selected_eclip_files.json").read_text())
     source_receipt = json.loads((folder / "source_receipt.json").read_text())
     assert source_receipt["files_complete"]
@@ -107,11 +131,40 @@ def eclip_targets(folder, catalog, resolver):
     )
 
 
-def gocam_records(path, uniprot):
+def _map_enabled_activities(
+    RDF: type[rdflib.namespace.RDF],
+    enabled: rdflib.URIRef,
+    g: rdflib.Graph,
+    member: tarfile.TarInfo,
+    nodes: dict[str, dict[str, Any]],
+    uniprot: dict[str, set[str]],
+) -> dict[rdflib.term.Node, str]:
+    """Resolve GO-CAM enabling proteins to canonical gene identities."""
+    mapped = {}
+    for activity, _, entity in g.triples((None, enabled, None)):
+        ids = set()
+        for t in g.objects(entity, RDF.type):
+            text = str(t)
+            if "uniprot" in text.lower():
+                ids.update(uniprot.get(text.rsplit("/", 1)[-1], set()))
+        if len(ids) == 1:
+            key = "GOCAM:" + str(activity)
+            nodes[key] = dict(
+                id=key,
+                enabled_by=next(iter(ids)),
+                model=member.name,
+                activity_types=sorted(map(str, g.objects(activity, RDF.type))),
+            )
+            mapped[activity] = key
+    return mapped
+
+
+def gocam_records(
+    path: Path, uniprot: dict[str, set[str]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """Keep activity instances and only explicit causal predicates, human enabled entities."""
     if not path.exists():
         return [], [], dict(status="source_unavailable")
-    import rdflib
 
     RDF = rdflib.RDF
     URI = rdflib.URIRef
@@ -133,7 +186,10 @@ def gocam_records(path, uniprot):
             if not member.isfile() or not member.name.endswith(".ttl"):
                 continue
             g = rdflib.Graph()
-            g.parse(data=archive.extractfile(member).read(), format="turtle")
+            stream = archive.extractfile(member)
+            if stream is None:
+                raise ValueError("GO-CAM archive entry has no content")
+            g.parse(data=stream.read(), format="turtle")
             # Taxon belongs to the model, not inferred from a mammalian symbol.
             taxa = {
                 m for _, _, o in g for m in re.findall(r"NCBITaxon[_:/](\d+)", str(o))
@@ -141,22 +197,7 @@ def gocam_records(path, uniprot):
             if taxa != {"9606"}:
                 continue
             counts["human_models"] += 1
-            mapped = {}
-            for activity, _, entity in g.triples((None, enabled, None)):
-                ids = set()
-                for t in g.objects(entity, RDF.type):
-                    text = str(t)
-                    if "uniprot" in text.lower():
-                        ids.update(uniprot.get(text.rsplit("/", 1)[-1], set()))
-                if len(ids) == 1:
-                    key = "GOCAM:" + str(activity)
-                    nodes[key] = dict(
-                        id=key,
-                        enabled_by=next(iter(ids)),
-                        model=member.name,
-                        activity_types=sorted(map(str, g.objects(activity, RDF.type))),
-                    )
-                    mapped[activity] = key
+            mapped = _map_enabled_activities(RDF, enabled, g, member, nodes, uniprot)
             for predicate, (relation, sign) in relations.items():
                 for s, _, t in g.triples((None, URI(obo + predicate), None)):
                     if s in mapped and t in mapped:
@@ -177,19 +218,299 @@ def gocam_records(path, uniprot):
     )
 
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--sources", type=Path, required=True)
-    p.add_argument("--root", type=Path, default=ROOT)
-    a = p.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
-    repo = Path(__file__).resolve().parents[1]
-    assets = repo / "archive/reports/direct_mil_gap/regulatory_priors"
-    from rico.domain.identifiers import _index_hgnc_records, _resolve_hgnc_record
-    from rico.identifiers import load_gene_catalog
+def _physical_memberships(
+    records: dict[str, dict[str, Any]], refgenes: dict[str, set[str]]
+) -> Callable[[str], set[str]]:
+    """Resolve nested physical entities to their gene members."""
+    cache = {}
 
-    catalog = load_gene_catalog(assets / "process_v1/gene_catalog_extended.json")
+    def physical_genes(key: str, trail: frozenset[str] = frozenset()) -> set[str]:
+        if key in cache:
+            return cache[key]
+        if key in trail:
+            return set()
+        r = records.get(key, {})
+        out = set(refgenes[key])
+        for rel in (
+            "entityReference",
+            "component",
+            "memberPhysicalEntity",
+            "memberEntityReference",
+        ):
+            for child in r.get("refs", {}).get(rel, []):
+                out.update(physical_genes(child, trail | {key}))
+        cache[key] = out
+        return out
+
+    return physical_genes
+
+
+def _copy_prior_edges(
+    add: Callable[..., None],
+    ids: list[str],
+    outaxis: dict[str, int],
+    proc: Mapping[str, np.ndarray],
+    z: dict[str, np.ndarray],
+) -> None:
+    """Transfer recorded directed prior relations into the mechanism graph."""
+    for k, (s, t) in enumerate(z["signaling_signed_edges"].T):
+        w = float(z["signaling_signed_weights"][k])
+        add(
+            ids[s],
+            ids[t],
+            "omnipath_signaling_positive" if w > 0 else "omnipath_signaling_negative",
+            abs(w),
+        )
+    for k, (s, t) in enumerate(z["complex_dependency_edges"].T):
+        add(ids[s], ids[t], "complex_required_component", 1.0)
+    for s, t, r in zip(proc["edge_source"], proc["edge_target"], proc["edge_role"]):
+        add(
+            str(proc["process_ids"][s]),
+            str(proc["process_ids"][t]),
+            str(proc["relations"][r]),
+        )
+    for name in ("curated_signed", "curated_unsigned", "ag_proximal", "ag_distal"):
+        for k, (s, t) in enumerate(z[name + "_edges"].T):
+            h = str(z["hgnc_ids"][t])
+            if h not in outaxis:
+                continue
+            w = float(z[name + "_weights"][k])
+            rel = (
+                (name + ("_positive" if w > 0 else "_negative"))
+                if name == "curated_signed"
+                else name
+            )
+            add(str(z["hgnc_ids"][s]), h, rel, abs(w), output=True)
+
+
+def _compile_reaction_capacity_edges(
+    add: Callable[..., None],
+    axis: dict[str, int],
+    outaxis: dict[str, int],
+    physical_genes: Callable[[str], set[str]],
+    processes: dict[str, dict[str, Any]],
+    records: dict[str, dict[str, Any]],
+) -> None:
+    """Connect physical reaction products to candidate downstream capacities."""
+    for pid, row in processes.items():
+        if "biopax_id" not in row:
+            continue
+        left, right = directed_sides(records[row["biopax_id"]])
+        for entity in set(right) - set(left):
+            physical = records[entity]
+            members = physical_genes(entity)
+            if physical["type"] == "Protein" and len(members) == 1:
+                h = next(iter(members))
+                if h in axis:
+                    add(
+                        pid,
+                        h,
+                        "product_state_to_activity_unknown",
+                        witness=dict(entity=entity, reaction=row["biopax_id"]),
+                    )
+            if physical["type"] in ("Rna", "RnaRegion"):
+                for h in members & outaxis.keys():
+                    add(
+                        pid,
+                        h,
+                        "reactome_RNA_product_unknown",
+                        witness=dict(entity=entity, reaction=row["biopax_id"]),
+                        output=True,
+                    )
+
+
+def _compile_expression_routes(
+    add: Callable[..., None],
+    assignments: list[dict[str, Any]],
+    axis: dict[str, int],
+    eclip: list[dict[str, Any]],
+    outaxis: dict[str, int],
+    processes: dict[str, dict[str, Any]],
+    rbp_targets: dict[str, list[dict[str, Any]]],
+) -> None:
+    """Build witnessed RNA-binding and RNA-processing output routes."""
+    for row in eclip:
+        if row["source"] in axis and row["target"] in outaxis:
+            rbp_targets[row["source"]].append(row)
+            add(
+                row["source"],
+                row["target"],
+                "eclip_RNA_binding_unknown",
+                witness=row["witness"],
+                output=True,
+            )
+    # Binding by a catalytic RNA-processing component supplies candidate process
+    # targets, not established response signs or a universal co-membership edge.
+    linked = set()
+    for row in assignments:
+        pid = row["process"]
+        label = processes[pid]["label"].lower()
+        if row["role"] != "catalyst_component" or not any(
+            w in label
+            for w in ("splic", "mrna", "rna degrad", "rna exosome", "polyadenyl")
+        ):
+            continue
+        for binding in rbp_targets[row["gene"]]:
+            pair = pid, binding["target"]
+            if pair in linked:
+                continue
+            linked.add(pair)
+            add(
+                pid,
+                binding["target"],
+                "RNA_process_target_unknown",
+                witness=dict(
+                    component=row["gene"],
+                    process_witness=row["witness"],
+                    binding=binding["witness"],
+                ),
+                output=True,
+            )
+
+
+def _compile_activity_modules(
+    add: Callable[..., None],
+    axis: dict[str, int],
+    camedges: list[dict[str, Any]],
+    camnodes: list[dict[str, Any]],
+) -> str:
+    """Add GO-CAM activities and candidate mitochondrial stress engagement."""
+    for row in camnodes:
+        add(
+            row["enabled_by"],
+            row["id"],
+            "gocam_enabled_by",
+            witness=dict(model=row["model"]),
+        )
+    for row in camedges:
+        add(row["source"], row["target"], row["relation"], witness=row)
+    # Project a GO-CAM activity to its enabling protein's activity only as an
+    # explicit unknown state translation; preserve the activity instance itself.
+    for row in camnodes:
+        add(
+            row["id"],
+            row["enabled_by"],
+            "gocam_activity_translation_unknown",
+            witness=dict(model=row["model"]),
+        )
+    mito = "STRESS:mitochondrial_dysfunction"
+    collision = "STRESS:ribosome_collision"
+    for pid in (
+        "MITOPATH:Mitochondrial_ribosome",
+        "MITOPATH:Mitochondrial_ribosome_assembly",
+        "MITOPATH:Translation_factors",
+    ):
+        if pid in axis:
+            add(
+                pid,
+                mito,
+                "mitochondrial_stress_engagement_unknown",
+                witness=dict(
+                    process_assignment=pid,
+                    claim="Candidate engagement learned from FIT; not every loss activates ISR",
+                ),
+            )
+    return collision
+
+
+def _compile_stress_seeds(
+    add: Callable[..., None], collision: str, processes: dict[str, dict[str, Any]]
+) -> None:
+    """Connect declared process losses to candidate ribosome-collision stress."""
+    for pid, row in processes.items():
+        label = row["label"].lower()
+        if "mitoch" not in label and any(
+            w in label
+            for w in (
+                "80s ribosome",
+                "peptide chain elongation",
+                "translation termination",
+            )
+        ):
+            add(
+                pid,
+                collision,
+                "collision_engagement_unknown",
+                witness=dict(
+                    process=pid,
+                    claim="Candidate engagement with unconstrained sign; impaired translation does not imply collision",
+                ),
+            )
+
+
+def _compile_stress_routes(
+    add: Callable[..., None],
+    axis: dict[str, int],
+    chains: list[tuple[str, str, str, str]],
+    output_hgnc: np.ndarray,
+    resolve: Callable[[str], str | None],
+    terminal: dict[str, dict[tuple[int, int], float]],
+) -> None:
+    """Add curated stress event chains and separate expression-output routes."""
+    for s, t, rel, pmc in chains:
+        add(
+            "STRESS:" + s,
+            "STRESS:" + t,
+            rel,
+            witness=dict(pmc=pmc, claim="Curated event chain; K562 engagement learned"),
+        )
+    add(
+        "STRESS:ATF4_translation",
+        resolve("ATF4"),
+        "stress_translation_to_TF_capacity",
+        witness=dict(pmc="PMC7147832"),
+    )
+    atf4 = axis[_require_identity(resolve, "ATF4")]
+    # Retain the state-specific ATF4 route as its own calibrated output channel;
+    # do not bury its contribution among all generic inputs to the protein node.
+    for relation, rows in list(terminal.items()):
+        if not relation.startswith(("curated_", "ag_")):
+            continue
+        for (source, target), weight in list(rows.items()):
+            if source == atf4:
+                add(
+                    "STRESS:ATF4_translation",
+                    str(output_hgnc[target]),
+                    "stress_" + relation,
+                    weight,
+                    witness=dict(
+                        pmc="PMC7147832",
+                        terminal_source=resolve("ATF4"),
+                        terminal_prior=relation,
+                    ),
+                    output=True,
+                )
+    for symbol in ("MAPK14", "MAPK8"):
+        add(
+            "STRESS:ZAKalpha_active",
+            resolve(symbol),
+            "stress_SAPK_activation",
+            witness=dict(
+                pmc="PMC7384957",
+                claim="Pathway-level activation; intermediate kinases not claimed direct",
+            ),
+        )
+
+
+def _serialize_edge_tables(
+    arrays: dict[str, np.ndarray],
+    edges: dict[str, dict[tuple[int, int], float]],
+    terminal: dict[str, dict[tuple[int, int], float]],
+) -> None:
+    """Store sorted relation indices and weights on the declared graph axes."""
+    for prefix, collection in [("edge", edges), ("output", terminal)]:
+        for i, name in enumerate(sorted(collection)):
+            pairs = sorted(collection[name])
+            arrays[f"{prefix}_{i}_index"] = np.asarray(pairs, np.int64).T
+            arrays[f"{prefix}_{i}_weight"] = np.array(
+                [collection[name][p] for p in pairs], np.float32
+            )
+
+
+def _resolve_mechanism_identities(
+    a: argparse.Namespace, catalog: GeneCatalog
+) -> tuple[dict[str, GeneIdentity], Callable[[str], str | None], dict[str, set[str]]]:
+    """Resolve mechanism participants within the canonical gene catalog."""
     canonical = {r.hgnc_id: r for r in catalog.genes}
     hgnc = (
         a.root
@@ -199,7 +520,7 @@ def main():
     docs = json.loads(hgnc.read_text())["response"]["docs"]
     approved, previous, aliases, _ = _index_hgnc_records(docs)
 
-    def resolve(label):
+    def resolve(label: str) -> str | None:
         try:
             r, _ = _resolve_hgnc_record(
                 label, "", approved=approved, previous=previous, aliases=aliases
@@ -213,6 +534,29 @@ def main():
         if r["hgnc_id"] in canonical:
             for u in r.get("uniprot_ids", []):
                 uniprot[u].add(r["hgnc_id"])
+    return canonical, resolve, uniprot
+
+
+def _require_identity(resolve: Callable[[str], str | None], symbol: str) -> str:
+    """Require an unambiguous gene identity for a declared stress participant."""
+    identity = resolve(symbol)
+    if identity is None:
+        raise ValueError(f"Unresolved stress participant: {symbol}")
+    return identity
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--sources", type=Path, required=True)
+    p.add_argument("--root", type=Path, default=ROOT)
+    a = p.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    repo = Path(__file__).resolve().parents[1]
+    assets = repo / "archive/reports/direct_mil_gap/regulatory_priors"
+
+    catalog = load_gene_catalog(assets / "process_v1/gene_catalog_extended.json")
+    canonical, resolve, uniprot = _resolve_mechanism_identities(a, catalog)
     activity_path = (
         repo
         / "archive/reports/direct_mil_gap/regulatory_gpu_resident/connectivity/activity_graph.npz"
@@ -251,25 +595,7 @@ def main():
     refgenes = defaultdict(set)
     for r in read_rows(assets / "process_v1/reference_gene_mapping.jsonl.gz"):
         refgenes[r["reference"]].add(r["hgnc_id"])
-    cache = {}
-
-    def physical_genes(key, trail=frozenset()):
-        if key in cache:
-            return cache[key]
-        if key in trail:
-            return set()
-        r = records.get(key, {})
-        out = set(refgenes[key])
-        for rel in (
-            "entityReference",
-            "component",
-            "memberPhysicalEntity",
-            "memberEntityReference",
-        ):
-            for child in r.get("refs", {}).get(rel, []):
-                out.update(physical_genes(child, trail | {key}))
-        cache[key] = out
-        return out
+    physical_genes = _physical_memberships(records, refgenes)
 
     eclip, eclip_receipt = eclip_targets(a.sources, catalog, resolve)
     write_jsonl(a.out / "eclip_target_witnesses.jsonl.gz", eclip)
@@ -306,14 +632,22 @@ def main():
             str(h).startswith(("COMPLEX:", "UNMAPPED:ENSG")) or str(h) in canonical
         ), h
     pindex = np.array([axis[s] for s in proc["process_ids"]])
-    gindex = np.array([axis[s] for s in z["hgnc_ids"]])
     output_hgnc = z["hgnc_ids"][z["output_nodes"]]
     outaxis = {h: i for i, h in enumerate(output_hgnc)}
     edges = defaultdict(dict)
     terminal = defaultdict(dict)
     witnesses = []
 
-    def add(s, t, rel, weight=1.0, witness=None, output=False):
+    def add(
+        s: str,
+        t: str | None,
+        rel: str,
+        weight: float = 1.0,
+        witness: dict[str, Any] | None = None,
+        output: bool = False,
+    ) -> None:
+        if t is None:
+            raise ValueError(f"Unresolved target for {rel}: {s}")
         table = terminal if output else edges
         si = axis[s]
         ti = outaxis[t] if output else axis[t]
@@ -324,152 +658,17 @@ def main():
             )
 
     # Existing signed protein signaling and explicit complex membership retained.
-    for k, (s, t) in enumerate(z["signaling_signed_edges"].T):
-        w = float(z["signaling_signed_weights"][k])
-        add(
-            ids[s],
-            ids[t],
-            "omnipath_signaling_positive" if w > 0 else "omnipath_signaling_negative",
-            abs(w),
-        )
-    for k, (s, t) in enumerate(z["complex_dependency_edges"].T):
-        add(ids[s], ids[t], "complex_required_component", 1.0)
-    for s, t, r in zip(proc["edge_source"], proc["edge_target"], proc["edge_role"]):
-        add(
-            str(proc["process_ids"][s]),
-            str(proc["process_ids"][t]),
-            str(proc["relations"][r]),
-        )
-    for name in ("curated_signed", "curated_unsigned", "ag_proximal", "ag_distal"):
-        for k, (s, t) in enumerate(z[name + "_edges"].T):
-            h = str(z["hgnc_ids"][t])
-            if h not in outaxis:
-                continue
-            w = float(z[name + "_weights"][k])
-            rel = (
-                (name + ("_positive" if w > 0 else "_negative"))
-                if name == "curated_signed"
-                else name
-            )
-            add(str(z["hgnc_ids"][s]), h, rel, abs(w), output=True)
+    _copy_prior_edges(add, ids, outaxis, proc, z)
     # Exact physical state products provide candidate bridges; signs remain unknown.
-    for pid, row in processes.items():
-        if "biopax_id" not in row:
-            continue
-        left, right = directed_sides(records[row["biopax_id"]])
-        for entity in set(right) - set(left):
-            physical = records[entity]
-            members = physical_genes(entity)
-            if physical["type"] == "Protein" and len(members) == 1:
-                h = next(iter(members))
-                if h in axis:
-                    add(
-                        pid,
-                        h,
-                        "product_state_to_activity_unknown",
-                        witness=dict(entity=entity, reaction=row["biopax_id"]),
-                    )
-            if physical["type"] in ("Rna", "RnaRegion"):
-                for h in members & outaxis.keys():
-                    add(
-                        pid,
-                        h,
-                        "reactome_RNA_product_unknown",
-                        witness=dict(entity=entity, reaction=row["biopax_id"]),
-                        output=True,
-                    )
+    _compile_reaction_capacity_edges(
+        add, axis, outaxis, physical_genes, processes, records
+    )
     rbp_targets = defaultdict(list)
-    for row in eclip:
-        if row["source"] in axis and row["target"] in outaxis:
-            rbp_targets[row["source"]].append(row)
-            add(
-                row["source"],
-                row["target"],
-                "eclip_RNA_binding_unknown",
-                witness=row["witness"],
-                output=True,
-            )
-    # Binding by a catalytic RNA-processing component supplies candidate process
-    # targets, not established response signs or a universal co-membership edge.
-    linked = set()
-    for row in assignments:
-        pid = row["process"]
-        label = processes[pid]["label"].lower()
-        if row["role"] != "catalyst_component" or not any(
-            w in label
-            for w in ("splic", "mrna", "rna degrad", "rna exosome", "polyadenyl")
-        ):
-            continue
-        for binding in rbp_targets[row["gene"]]:
-            pair = pid, binding["target"]
-            if pair in linked:
-                continue
-            linked.add(pair)
-            add(
-                pid,
-                binding["target"],
-                "RNA_process_target_unknown",
-                witness=dict(
-                    component=row["gene"],
-                    process_witness=row["witness"],
-                    binding=binding["witness"],
-                ),
-                output=True,
-            )
-    for row in camnodes:
-        add(
-            row["enabled_by"],
-            row["id"],
-            "gocam_enabled_by",
-            witness=dict(model=row["model"]),
-        )
-    for row in camedges:
-        add(row["source"], row["target"], row["relation"], witness=row)
-    # Project a GO-CAM activity to its enabling protein's activity only as an
-    # explicit unknown state translation; preserve the activity instance itself.
-    for row in camnodes:
-        add(
-            row["id"],
-            row["enabled_by"],
-            "gocam_activity_translation_unknown",
-            witness=dict(model=row["model"]),
-        )
-    mito = "STRESS:mitochondrial_dysfunction"
-    collision = "STRESS:ribosome_collision"
-    for pid in (
-        "MITOPATH:Mitochondrial_ribosome",
-        "MITOPATH:Mitochondrial_ribosome_assembly",
-        "MITOPATH:Translation_factors",
-    ):
-        if pid in axis:
-            add(
-                pid,
-                mito,
-                "mitochondrial_stress_engagement_unknown",
-                witness=dict(
-                    process_assignment=pid,
-                    claim="Candidate engagement learned from FIT; not every loss activates ISR",
-                ),
-            )
-    for pid, row in processes.items():
-        label = row["label"].lower()
-        if "mitoch" not in label and any(
-            w in label
-            for w in (
-                "80s ribosome",
-                "peptide chain elongation",
-                "translation termination",
-            )
-        ):
-            add(
-                pid,
-                collision,
-                "collision_engagement_unknown",
-                witness=dict(
-                    process=pid,
-                    claim="Candidate engagement with unconstrained sign; impaired translation does not imply collision",
-                ),
-            )
+    _compile_expression_routes(
+        add, assignments, axis, eclip, outaxis, processes, rbp_targets
+    )
+    collision = _compile_activity_modules(add, axis, camedges, camnodes)
+    _compile_stress_seeds(add, collision, processes)
     chains = [
         (
             "mitochondrial_dysfunction",
@@ -515,49 +714,7 @@ def main():
             "PMC7384957",
         ),
     ]
-    for s, t, rel, pmc in chains:
-        add(
-            "STRESS:" + s,
-            "STRESS:" + t,
-            rel,
-            witness=dict(pmc=pmc, claim="Curated event chain; K562 engagement learned"),
-        )
-    add(
-        "STRESS:ATF4_translation",
-        resolve("ATF4"),
-        "stress_translation_to_TF_capacity",
-        witness=dict(pmc="PMC7147832"),
-    )
-    atf4 = axis[resolve("ATF4")]
-    # Retain the state-specific ATF4 route as its own calibrated output channel;
-    # do not bury its contribution among all generic inputs to the protein node.
-    for relation, rows in list(terminal.items()):
-        if not relation.startswith(("curated_", "ag_")):
-            continue
-        for (source, target), weight in list(rows.items()):
-            if source == atf4:
-                add(
-                    "STRESS:ATF4_translation",
-                    str(output_hgnc[target]),
-                    "stress_" + relation,
-                    weight,
-                    witness=dict(
-                        pmc="PMC7147832",
-                        terminal_source=resolve("ATF4"),
-                        terminal_prior=relation,
-                    ),
-                    output=True,
-                )
-    for symbol in ("MAPK14", "MAPK8"):
-        add(
-            "STRESS:ZAKalpha_active",
-            resolve(symbol),
-            "stress_SAPK_activation",
-            witness=dict(
-                pmc="PMC7384957",
-                claim="Pathway-level activation; intermediate kinases not claimed direct",
-            ),
-        )
+    _compile_stress_routes(add, axis, chains, output_hgnc, resolve, terminal)
     arrays = dict(
         state_ids=np.asarray(ids),
         gene_ids=np.asarray(z["hgnc_ids"]),
@@ -574,20 +731,14 @@ def main():
         query_gene_nodes=np.array([axis[h] for h in proc["hgnc_ids"]]),
         stress_nodes=np.array([axis["STRESS:" + s] for s, _ in stress]),
         stress_required_gene=np.array(
-            [axis[resolve(g)] if g else -1 for _, g in stress]
+            [axis[_require_identity(resolve, g)] if g else -1 for _, g in stress]
         ),
         relation_names=np.array(sorted(edges)),
         output_relations=np.array(sorted(terminal)),
     )
     arrays["process_group"] = np.full(n, -1, np.int64)
     arrays["process_group"][pindex] = proc["output_group"]
-    for prefix, collection in [("edge", edges), ("output", terminal)]:
-        for i, name in enumerate(sorted(collection)):
-            pairs = sorted(collection[name])
-            arrays[f"{prefix}_{i}_index"] = np.asarray(pairs, np.int64).T
-            arrays[f"{prefix}_{i}_weight"] = np.array(
-                [collection[name][p] for p in pairs], np.float32
-            )
+    _serialize_edge_tables(arrays, edges, terminal)
     # Reachability is audited on actual bounded-depth runtime topology. Unknown
     # bridges stay visible in the ledger; these are candidate, not proven routes.
     depth = 12
