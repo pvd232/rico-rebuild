@@ -1,0 +1,256 @@
+{
+  "schema": "rico.model-cleanup-parity.v1",
+  "candidate_commit": "6d92bfc6f80c5b6edac41e3731f9f6c2fe1fc9ac",
+  "baseline_commit": "7b55175cdf75f59f1305ac4fd4a673c7231047d4",
+  "execution": "Native stage functions with Viper StageContext and metric sinks",
+  "all_measurements_succeeded": true,
+  "published_checkpoint_replay_exact": true,
+  "training_numerics_exact": true,
+  "retired_metadata_changes": [
+    {
+      "field": "gene_supervision",
+      "baseline_value": null,
+      "current_field_present": false
+    }
+  ],
+  "published_training_states_exact": true,
+  "hopfield_updates": 180,
+  "mil_initial_teacher_epochs": 25,
+  "mil_predictor_passes": 8,
+  "mil_selected_pass": 6,
+  "hopfield_selected_epoch": 40,
+  "split_shapes": {
+    "tune": [
+      82,
+      5000
+    ],
+    "hold": [
+      272,
+      5000
+    ]
+  },
+  "scores": {
+    "hopfield": {
+      "tune": 0.6388242346972626,
+      "hold": 0.5969482481479693
+    },
+    "mil": {
+      "tune": 0.6643030114567651,
+      "hold": 0.6230215662130288
+    }
+  },
+  "runs": {
+    "hopfield_replay_current": "experiments/model_cleanup_parity_20261004/runs/hopfield_replay_current/01M44P00000000000000000001",
+    "mil_replay_current": "experiments/model_cleanup_parity_20261004/runs/mil_replay_current/01M44P00000000000000000004",
+    "hopfield_train_baseline": "experiments/model_cleanup_parity_20261004/runs/hopfield_train_baseline/01M44P00000000000000000002",
+    "hopfield_train_current": "experiments/model_cleanup_parity_20261004/runs/hopfield_train_current/01M44P00000000000000000003",
+    "mil_train_baseline": "experiments/model_cleanup_parity_20261004/runs/mil_train_baseline/01M44P00000000000000000005",
+    "mil_train_current": "experiments/model_cleanup_parity_20261004/runs/mil_train_current/01M44P00000000000000000006"
+  },
+  "runtime": {
+    "python": "3.13.15 (main, Sep  1 2026, 14:18:08) [Clang 22.1.3 ]",
+    "executable": "/home/machina/rico/.venv/bin/python",
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "gpu": "NVIDIA L4",
+    "cublas_workspace_config": ":4096:8"
+  },
+  "source_artifact_catalogs": [
+    "archive/reports/family64_no_corum_archive/index.json",
+    "archive/reports/hopfield_mil_family64_benchmark/publication.json"
+  ],
+  "checks": {
+    "pyright": 0,
+    "ruff": 0,
+    "pyrefly": 0,
+    "active_python_files": 196,
+    "tests_passed": 208,
+    "tests_skipped": 1,
+    "archive_ruff": {
+      "exit_code": 1,
+      "findings": 629,
+      "files": 45
+    },
+    "archive_pyrefly": {
+      "exit_code": 1,
+      "findings": 527,
+      "files": 45
+    }
+  },
+  "replay": {
+    "hopfield": {
+      "tune": {
+        "shape": [
+          82,
+          5000
+        ],
+        "exact": true,
+        "max_absolute_error": 0.0,
+        "rmse": 0.0,
+        "reference_pearson": 0.6388242346972626,
+        "candidate_pearson": 0.6388242346972626,
+        "reference_sha256": "14dfb4cd2003670d3b0dd77503dd138a8bc9f3346f7c4018e271bff0cc4f931f",
+        "candidate_sha256": "c017645d49b84682281247341ce3069668d7fdfb58cb77ba8cc11e49dffa1104"
+      },
+      "hold": {
+        "shape": [
+          272,
+          5000
+        ],
+        "exact": true,
+        "max_absolute_error": 0.0,
+        "rmse": 0.0,
+        "reference_pearson": 0.5969482481479693,
+        "candidate_pearson": 0.5969482481479693,
+        "reference_sha256": "947cf69adbd61c6a706fbd0929f3f54efeffdd035a9c5b13f5d2dfb54a62eeb8",
+        "candidate_sha256": "947cf69adbd61c6a706fbd0929f3f54efeffdd035a9c5b13f5d2dfb54a62eeb8"
+      }
+    },
+    "mil": {
+      "tune": {
+        "shape": [
+          82,
+          5000
+        ],
+        "exact": true,
+        "max_absolute_error": 0.0,
+        "rmse": 0.0,
+        "reference_pearson": 0.6643030114567651,
+        "candidate_pearson": 0.6643030114567651,
+        "reference_sha256": "89a0a66823ccd250df05416d6f61ff50b14a27716dbafa8cd9e4579323e73f9b",
+        "candidate_sha256": "89a0a66823ccd250df05416d6f61ff50b14a27716dbafa8cd9e4579323e73f9b"
+      },
+      "hold": {
+        "shape": [
+          272,
+          5000
+        ],
+        "exact": true,
+        "max_absolute_error": 0.0,
+        "rmse": 0.0,
+        "reference_pearson": 0.6230215662130288,
+        "candidate_pearson": 0.6230215662130288,
+        "reference_sha256": "02f1a405ee07422e3c1ae2e96d79e0fc08a1aaee7f57cf9daac17eb5322106fb",
+        "candidate_sha256": "02f1a405ee07422e3c1ae2e96d79e0fc08a1aaee7f57cf9daac17eb5322106fb"
+      }
+    }
+  },
+  "training": {
+    "hopfield": {
+      "selected_weights": {
+        "tensors": 8,
+        "exact": true,
+        "differences": []
+      },
+      "terminal": {
+        "tensors": 32,
+        "exact": true,
+        "differences": []
+      },
+      "tune_selection": {
+        "tensors": 0,
+        "exact": true,
+        "differences": []
+      },
+      "hopfield_objective": {
+        "tensors": 0,
+        "exact": true,
+        "differences": []
+      },
+      "hopfield_selection_pearson": {
+        "tensors": 0,
+        "exact": true,
+        "differences": []
+      },
+      "predictions": {
+        "tune": {
+          "shape": [
+            82,
+            5000
+          ],
+          "exact": true,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "reference_pearson": 0.6388242346972626,
+          "candidate_pearson": 0.6388242346972626,
+          "reference_sha256": "c017645d49b84682281247341ce3069668d7fdfb58cb77ba8cc11e49dffa1104",
+          "candidate_sha256": "c017645d49b84682281247341ce3069668d7fdfb58cb77ba8cc11e49dffa1104"
+        },
+        "hold": {
+          "shape": [
+            272,
+            5000
+          ],
+          "exact": true,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "reference_pearson": 0.5969482481479693,
+          "candidate_pearson": 0.5969482481479693,
+          "reference_sha256": "947cf69adbd61c6a706fbd0929f3f54efeffdd035a9c5b13f5d2dfb54a62eeb8",
+          "candidate_sha256": "947cf69adbd61c6a706fbd0929f3f54efeffdd035a9c5b13f5d2dfb54a62eeb8"
+        }
+      }
+    },
+    "mil": {
+      "selected_weights": {
+        "tensors": 194,
+        "exact": true,
+        "differences": []
+      },
+      "selected_dependency": {
+        "tensors": 44,
+        "exact": true,
+        "differences": []
+      },
+      "terminal": {
+        "tensors": 869,
+        "exact": true,
+        "differences": []
+      },
+      "training_history": {
+        "tensors": 0,
+        "exact": true,
+        "differences": []
+      },
+      "shared_program_objective": {
+        "tensors": 0,
+        "exact": true,
+        "differences": []
+      },
+      "objective_measurements": 112,
+      "predictions": {
+        "tune": {
+          "shape": [
+            82,
+            5000
+          ],
+          "exact": true,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "reference_pearson": 0.6643030114567651,
+          "candidate_pearson": 0.6643030114567651,
+          "reference_sha256": "89a0a66823ccd250df05416d6f61ff50b14a27716dbafa8cd9e4579323e73f9b",
+          "candidate_sha256": "89a0a66823ccd250df05416d6f61ff50b14a27716dbafa8cd9e4579323e73f9b"
+        },
+        "hold": {
+          "shape": [
+            272,
+            5000
+          ],
+          "exact": true,
+          "max_absolute_error": 0.0,
+          "rmse": 0.0,
+          "reference_pearson": 0.6230215662130288,
+          "candidate_pearson": 0.6230215662130288,
+          "reference_sha256": "02f1a405ee07422e3c1ae2e96d79e0fc08a1aaee7f57cf9daac17eb5322106fb",
+          "candidate_sha256": "02f1a405ee07422e3c1ae2e96d79e0fc08a1aaee7f57cf9daac17eb5322106fb"
+        }
+      },
+      "retired_metadata_change": {
+        "field": "gene_supervision",
+        "baseline_value": null,
+        "current_field_present": false
+      }
+    }
+  }
+}
