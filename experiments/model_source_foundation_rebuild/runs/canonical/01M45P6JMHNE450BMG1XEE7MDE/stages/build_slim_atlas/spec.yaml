@@ -1,0 +1,70 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  slim_atlas:
+    kind: file
+    path: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/build_slim_atlas/slim_atlas/K562_essential_slim_log1p.h5ad
+    relative_path: K562_essential_slim_log1p.h5ad
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+implementation:
+  path: src/rico/stages/atlas.py
+  symbol: slim_atlas
+  sha256: 66b20dba17b4fc377dcedfc882bd8f62c790c17f3263233fa2743e16a74d4c36
+  bytes: 1245
+  dependencies:
+  - path: src/rico/domain/atlas.py
+    sha256: 2c0a5ba2813f28142500b649134512d1532e17c181237d3d72e71570dfa44add
+    bytes: 10097
+  - path: src/rico/hashing.py
+    sha256: a963a8cc09fb89ca03142cd893b6ec68074806f94d58775e74fca659efb7ba46
+    bytes: 2050
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: SlimAtlasConfig
+  sha256: c993f8cee53cc5bdbca3b5ee365a2f549b38753762981372804c201f8762d95a
+  bytes: 12429
+  definition_sha256: 7cdd1f23073a6f937deba48e53efc9d94a086beab55e7bf972c2242917771897
+  schema_sha256: 9a04ddb5c5d51c964ed234f6fe61cd8140723516e9d3adeff49b2a552835d69c
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 31cccd6d02a2f3f9bcbe80720813b20da8c02efff12a8d02159442da60fdf692
+      bytes: 570
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/rico-rebuild
+        store: .viper/store
+        store_id: 699cdb5d499b28b6cc99b960842a51a4
+        commit: 5e2ed236716a7cdb27728bb3fc069924731773d98499334765f65af6f51ff7c1
+        path: .viper/pointers/7f11525be3f8684cbef5c6e6ea679b90ae83377dbe1a7fab411507a6fa0919f6/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/original_sources/K562_essential_raw_singlecell_01.h5ad
+    data_role: training
+    materialization: attempt_workspace
+  cell_qc:
+    kind: future
+    producer_stage_id: select_cells
+    name: cell_qc
+input_roots: download
+config:
+  schema_version: 2
+  target_sum: 10000.0
+  obs_fields:
+  - gene
+  - gene_id
+  - gene_transcript
+  - sgID_AB
+  - mitopercent
+  var_fields:
+  - gene_name

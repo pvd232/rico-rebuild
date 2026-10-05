@@ -1,0 +1,432 @@
+schema_version: 2
+run_id: 01M45P6JMHNE450BMG1XEE7MDE
+experiment_id: model_source_foundation_rebuild
+variant_id: canonical
+replicate_id: seed_0
+benchmark_id: null
+seed: 0
+source:
+  kind: git
+  repository: https://github.com/pvd232/rico-rebuild.git
+  commit: 9fe1f1e169a7c06afb30198c0ae3d266bb394b0e
+env:
+  kind: local
+  compute:
+    kind: cpu
+  lockfile:
+    kind: git
+    repository: https://github.com/pvd232/rico-rebuild.git
+    commit: 9fe1f1e169a7c06afb30198c0ae3d266bb394b0e
+    path: pyproject.toml
+  python_env:
+    python_version: 3.13.9
+    distributions:
+    - name: anndata
+      version: 0.12.19
+    - name: annotated-types
+      version: 0.6.0
+    - name: anyio
+      version: 4.15.1
+    - name: array-api-compat
+      version: 1.15.0
+    - name: attrs
+      version: 26.1.0
+    - name: cachetools
+      version: 6.2.4
+    - name: certifi
+      version: 2026.7.22
+    - name: charset-normalizer
+      version: 3.4.4
+    - name: click
+      version: 8.5.0
+    - name: cloudpickle
+      version: 3.1.2
+    - name: contourpy
+      version: 1.4.0
+    - name: cycler
+      version: 0.12.1
+    - name: donfig
+      version: 0.8.1.post1
+    - name: fast-array-utils
+      version: 1.5.1
+    - name: filelock
+      version: 3.32.7
+    - name: fonttools
+      version: 4.65.0
+    - name: formulaic
+      version: 1.2.2
+    - name: fsspec
+      version: 2026.7.0
+    - name: google-api-core
+      version: 2.28.1
+    - name: google-auth
+      version: 2.45.0
+    - name: google-cloud-core
+      version: 2.5.0
+    - name: google-cloud-storage
+      version: 3.7.0
+    - name: google-crc32c
+      version: 1.8.0
+    - name: google-resumable-media
+      version: 2.8.0
+    - name: googleapis-common-protos
+      version: 1.72.0
+    - name: h11
+      version: 0.16.0
+    - name: h5py
+      version: 3.16.0
+    - name: hf-xet
+      version: 1.6.0
+    - name: httpcore
+      version: 1.0.9
+    - name: httpx
+      version: 0.28.1
+    - name: huggingface-hub
+      version: 1.31.0
+    - name: idna
+      version: '3.11'
+    - name: iniconfig
+      version: 2.3.0
+    - name: interface-meta
+      version: 2.0.1
+    - name: jinja2
+      version: 3.1.6
+    - name: joblib
+      version: 1.6.0
+    - name: jsonschema
+      version: 4.26.0
+    - name: jsonschema-specifications
+      version: 2025.9.1
+    - name: kiwisolver
+      version: 1.5.1
+    - name: legacy-api-wrap
+      version: '1.5'
+    - name: llvmlite
+      version: 0.49.0
+    - name: markupsafe
+      version: 3.0.3
+    - name: matplotlib
+      version: 3.11.2
+    - name: mpmath
+      version: 1.3.0
+    - name: msgspec
+      version: 0.21.1
+    - name: narwhals
+      version: 2.26.0
+    - name: natsort
+      version: 8.4.0
+    - name: networkx
+      version: 3.6.1
+    - name: nodeenv
+      version: 1.10.0
+    - name: numba
+      version: 0.67.0
+    - name: numcodecs
+      version: 0.17.0
+    - name: numpy
+      version: 2.5.3
+    - name: packaging
+      version: '25.0'
+    - name: pandas
+      version: 2.3.3
+    - name: patsy
+      version: 1.0.3
+    - name: pillow
+      version: 12.3.0
+    - name: pip
+      version: '25.2'
+    - name: pluggy
+      version: 1.5.0
+    - name: proto-plus
+      version: 1.27.0
+    - name: protobuf
+      version: 6.33.2
+    - name: pyasn1
+      version: 0.6.1
+    - name: pyasn1-modules
+      version: 0.4.2
+    - name: pydantic
+      version: 2.12.3
+    - name: pydantic-core
+      version: 2.41.4
+    - name: pygments
+      version: 2.19.2
+    - name: pynndescent
+      version: 0.6.0
+    - name: pyparsing
+      version: 3.3.2
+    - name: pyrefly
+      version: 1.3.2
+    - name: pyright
+      version: 1.1.414
+    - name: pytest
+      version: 9.1.1
+    - name: python-dateutil
+      version: 2.9.0.post0
+    - name: pytz
+      version: 2026.3.post1
+    - name: pyyaml
+      version: 6.0.3
+    - name: rdflib
+      version: 7.6.0
+    - name: referencing
+      version: 0.37.0
+    - name: requests
+      version: 2.32.5
+    - name: rico
+      version: 0.1.0
+    - name: rpds-py
+      version: 2026.9.1
+    - name: rsa
+      version: 4.9.1
+    - name: ruff
+      version: 0.13.3
+    - name: scanpy
+      version: 1.12.4
+    - name: scikit-learn
+      version: 1.9.1
+    - name: scikit-misc
+      version: 0.5.2
+    - name: scipy
+      version: 1.18.1
+    - name: scverse-misc
+      version: 0.1.6
+    - name: seaborn
+      version: 0.13.2
+    - name: session-info2
+      version: 0.4.2
+    - name: setuptools
+      version: 80.9.0
+    - name: six
+      version: 1.17.0
+    - name: statsmodels
+      version: 0.15.0
+    - name: sympy
+      version: 1.14.0
+    - name: threadpoolctl
+      version: 3.7.0
+    - name: torch
+      version: 2.14.0
+    - name: torchdata
+      version: 0.11.0
+    - name: tqdm
+      version: 4.67.1
+    - name: typing-extensions
+      version: 4.16.0
+    - name: typing-inspection
+      version: 0.4.2
+    - name: tzdata
+      version: '2026.4'
+    - name: umap-learn
+      version: 0.5.12
+    - name: urllib3
+      version: 2.5.0
+    - name: viper-provenance
+      version: 0.1.0a5
+    - name: wrapt
+      version: 2.4.1
+    - name: zarr
+      version: 3.4.0
+reproducibility:
+  determinism:
+    deterministic_algorithms: true
+    deterministic_warn_only: false
+    cudnn_deterministic: true
+    cudnn_benchmark: false
+    cublas_workspace_config: :4096:8
+  precision:
+    float32_matmul_precision: highest
+    cudnn_allow_tf32: false
+    autocast_enabled: false
+    autocast_dtype: null
+  parallelism:
+    process_count: 1
+    torch_intraop_threads: 1
+    torch_interop_threads: 1
+    dataloader:
+      workers: 0
+      prefetch_factor: null
+      persistent_workers: false
+      in_order: true
+  numpy_randomness:
+    generators: {}
+    capture_legacy_global: true
+execution_policy:
+  mode: reproducible
+  version: 1
+stages:
+- stage_id: select_cells
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/select_cells/spec.yaml
+  sha256: 2d681546ee43dade876fb5a66fcd85ea1b149ac36e9d3a230ee02c6b21aeb438
+  bytes: 2343
+- stage_id: build_slim_atlas
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/build_slim_atlas/spec.yaml
+  sha256: 30099a4d71ac81b262d960a1eaa7d97fa9eeabe80739297d9629e2892b1916cd
+  bytes: 2294
+- stage_id: download_gears_k562
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_gears_k562/spec.yaml
+  sha256: 5dd56f5316383bba3d75791e3eafe18d5abe1b69f98ee9a57ec36943381d7c31
+  bytes: 1816
+- stage_id: download_immediate_early_gene_source
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_immediate_early_gene_source/spec.yaml
+  sha256: bfce7311124edb471502913c554e43a6dbd6a59b356b5bea3869e7e6c91b24b9
+  bytes: 1551
+- stage_id: build_immediate_early_gene_set
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/build_immediate_early_gene_set/spec.yaml
+  sha256: ac6a9541fb69aefaf9919bdd44f5d99e1591bb125afe47c518f281bebe7b7fcf
+  bytes: 2101
+- stage_id: build_gene_panels
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/build_gene_panels/spec.yaml
+  sha256: d69f297a75e7441b81b3d0d9cf24478bfb31ee8af7ab073260f96489919944ee
+  bytes: 3752
+- stage_id: download_hgnc_complete_set
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_hgnc_complete_set/spec.yaml
+  sha256: f4aa6fe83ad8a1308331f74349d2756c6d28342a468bdaba189e539b3a5257b5
+  bytes: 1496
+- stage_id: build_k562_gene_catalog
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/build_k562_gene_catalog/spec.yaml
+  sha256: 398d4a8f7cf7c7dcc9089b5ab8d4bfb5a4f6f9a18c169ac0a6ad3544258b790d
+  bytes: 3025
+- stage_id: download_uniprot_chunk_000
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_000/spec.yaml
+  sha256: 48b6253fadb9f97902e9d81368065f067bf8eb1126c399c918f1d8121875bad3
+  bytes: 2473
+- stage_id: download_uniprot_chunk_001
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_001/spec.yaml
+  sha256: 00e9d49b3a777ec2594f2195736844d1da057eea93aa0e378060bd766e2ca9f9
+  bytes: 2473
+- stage_id: download_uniprot_chunk_002
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_002/spec.yaml
+  sha256: 70063cda1f3ae982ecf14493389087d04992b9b8c27da136eb293327f64b6234
+  bytes: 2473
+- stage_id: download_uniprot_chunk_003
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_003/spec.yaml
+  sha256: 49717a73bd74a19f82b5d6f676e021185e45b6990dd54859312c5f34a1a0c649
+  bytes: 2473
+- stage_id: download_uniprot_chunk_004
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_004/spec.yaml
+  sha256: fa5335827586ce209f5275676a4587713f7b8d1c39be4d4444154bd84a72da72
+  bytes: 2473
+- stage_id: download_uniprot_chunk_005
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_005/spec.yaml
+  sha256: 233646de0d01c80c530d9c36a91df653c4e418648a8e828b363d4c4125125d9f
+  bytes: 2473
+- stage_id: download_uniprot_chunk_006
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_006/spec.yaml
+  sha256: 3767caf6091915794f8205bc31b00329803aac2f2f56b3ae3e48299d47f58ee7
+  bytes: 2473
+- stage_id: download_uniprot_chunk_007
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_007/spec.yaml
+  sha256: 44a077108e9fa8fa421555b354f0f87fbe2d516d0bead0e3f0870a8472108ba3
+  bytes: 2473
+- stage_id: download_uniprot_chunk_008
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_008/spec.yaml
+  sha256: 9ceef5ffb49906703c8b7fccd5d89c5ac9e55c5686611b596e86dd7328ad9f88
+  bytes: 2473
+- stage_id: download_uniprot_chunk_009
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_009/spec.yaml
+  sha256: 28d35dd7b01a2185a59e282e3da955358fb0eaf7991a7c7797c0d8c8b54e22ec
+  bytes: 2473
+- stage_id: download_uniprot_chunk_010
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_010/spec.yaml
+  sha256: d7980b3cc1d1ddc18b59fe2632c9c1b2c6a53bdb73b1dddb752232d07979f56a
+  bytes: 2473
+- stage_id: download_uniprot_chunk_011
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_011/spec.yaml
+  sha256: 664c7bd23114d94e45d7132847a82737c87bbd75e69a91ba36f20a6088b8a75a
+  bytes: 2473
+- stage_id: download_uniprot_chunk_012
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_012/spec.yaml
+  sha256: f26127f249d2116dd333076db2035088bf45c7ba32a987e7b3376f2682e595dc
+  bytes: 2473
+- stage_id: download_uniprot_chunk_013
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_013/spec.yaml
+  sha256: 945345dee53d9437f6c9de53213cfafe69bae1c67890403563df8730a2be07f7
+  bytes: 2473
+- stage_id: download_uniprot_chunk_014
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_014/spec.yaml
+  sha256: 668d90c4bb323b1ee4e048ad121648ad7c9761c595d64cd8bcc981e62e78e240
+  bytes: 2473
+- stage_id: download_uniprot_chunk_015
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_015/spec.yaml
+  sha256: a3d5b7abaf150143feb2a0e24257d768a5ee288b2d651545da23a6f2748636d5
+  bytes: 2473
+- stage_id: download_uniprot_chunk_016
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_016/spec.yaml
+  sha256: 29c38ea8519018c1fa06dfca4488fe8cafeb5c4a7906582377847691cd3dc534
+  bytes: 2473
+- stage_id: download_uniprot_chunk_017
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_017/spec.yaml
+  sha256: 6b2282a9b784de0ce275b4522ec91fcbceee6e8b707f031b8dc2b3626e078a3a
+  bytes: 2473
+- stage_id: download_uniprot_chunk_018
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_018/spec.yaml
+  sha256: 44e544a8e4c0bd9c8413742b01629fff80336bb316e7fb5bc317bf87baf5baae
+  bytes: 2473
+- stage_id: download_uniprot_chunk_019
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_019/spec.yaml
+  sha256: ac858923bcea2d85e52a83fedbe33e34ae2b2d239b3afdf0a3f7082a5bdd3424
+  bytes: 2473
+- stage_id: download_uniprot_chunk_020
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_020/spec.yaml
+  sha256: 341cba00e192d80755bdb35605f90c0f6e5b56407a7a6e971a1604d1bfd40ec7
+  bytes: 2473
+- stage_id: download_uniprot_chunk_021
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_021/spec.yaml
+  sha256: 0acd8583bc2e6eaf9dbf998f159d92a39bbb815c96bd4afa5a110d3ec339bd79
+  bytes: 2473
+- stage_id: download_uniprot_chunk_022
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_022/spec.yaml
+  sha256: 29525ca25b3ddca2952306effd5691d6ff502169bfd7429a29277c31211c62ca
+  bytes: 2473
+- stage_id: download_uniprot_chunk_023
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_023/spec.yaml
+  sha256: 6c730a4099d2e826b344e069be333cb2f628f8d0c1c3fc371d280895e3aa5b1e
+  bytes: 2473
+- stage_id: download_uniprot_chunk_024
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_024/spec.yaml
+  sha256: 142851a06be576df7c5c86f25aecdaebab03fa12344dcd61ba3ca4ad7289a1db
+  bytes: 2473
+- stage_id: download_uniprot_chunk_025
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_025/spec.yaml
+  sha256: dbfc1c15db86570890c2a380d2edc99fcfe32f798a45676be53df285862f7993
+  bytes: 2473
+- stage_id: download_uniprot_chunk_026
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_026/spec.yaml
+  sha256: 1d92f9dc0878fedbc6488a961a22538df9a4249ef3e7baf671123f475a609d0a
+  bytes: 2473
+- stage_id: download_uniprot_chunk_027
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_027/spec.yaml
+  sha256: 88209954a9cf57fadef26151750ec303b762e80b6be90696c69cf805831f98b2
+  bytes: 2473
+- stage_id: download_uniprot_chunk_028
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_028/spec.yaml
+  sha256: 7733e510556ef638220291fe8b114531940d0404e6e1919b0bc6ea398b971ba6
+  bytes: 2473
+- stage_id: download_uniprot_chunk_029
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_029/spec.yaml
+  sha256: 3160fa71dc77b20c4008a933164d5aa85c333aaac76a0135e7ef14bbe9453772
+  bytes: 2473
+- stage_id: download_uniprot_chunk_030
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_030/spec.yaml
+  sha256: bcd5a020da8307c0ad7e0bbad237441fbbf28b464d0b4e28eb99595ff89242ea
+  bytes: 2473
+- stage_id: download_uniprot_chunk_031
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_031/spec.yaml
+  sha256: 460354a312fa030fa2661a669ff5b8beb2a26cb92c1b92e248637fd48ad24c4a
+  bytes: 2473
+- stage_id: download_uniprot_chunk_032
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/download_uniprot_chunk_032/spec.yaml
+  sha256: bd70982fc34e1617c4cfebc8a6c6fbb1170ea2264b9624c8649fab8ca862cc33
+  bytes: 1880
+- stage_id: index_uniprot_sources
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/index_uniprot_sources/spec.yaml
+  sha256: 4c3c8715492cc3334c6f6766f59153323578e67d3e328dbbcb5a6752de5e5343
+  bytes: 36114
+- stage_id: build_modern_annotations
+  spec: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/stages/build_modern_annotations/spec.yaml
+  sha256: c227fbca9ac03486a943de9c56c3b1d6f88cf7a312783068857e436c178c4ecb
+  bytes: 6342
+estimator:
+  stage_id: build_modern_annotations
+  artifact_name: memberships

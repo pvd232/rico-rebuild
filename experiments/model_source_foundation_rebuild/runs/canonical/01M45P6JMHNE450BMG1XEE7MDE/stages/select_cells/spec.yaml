@@ -1,0 +1,65 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  cell_qc:
+    kind: file
+    path: experiments/model_source_foundation_rebuild/runs/canonical/01M45P6JMHNE450BMG1XEE7MDE/artifacts/select_cells/cell_qc/cell_qc.json
+    relative_path: cell_qc.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+implementation:
+  path: src/rico/stages/atlas.py
+  symbol: select_cells
+  sha256: 66b20dba17b4fc377dcedfc882bd8f62c790c17f3263233fa2743e16a74d4c36
+  bytes: 1245
+  dependencies:
+  - path: src/rico/data/fast_h5ad.py
+    sha256: c197cce5bd915c6cd2517f73403aa037ea9848a037d78c1f492df34cdb70a4b8
+    bytes: 18607
+  - path: src/rico/domain/atlas.py
+    sha256: 2c0a5ba2813f28142500b649134512d1532e17c181237d3d72e71570dfa44add
+    bytes: 10097
+  - path: src/rico/files.py
+    sha256: 6d3beaa18624f129214341b9dc4bba54a728de0382a5362995d353bcedc51154
+    bytes: 1723
+  - path: src/rico/serialization.py
+    sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: CellQcConfig
+  sha256: c993f8cee53cc5bdbca3b5ee365a2f549b38753762981372804c201f8762d95a
+  bytes: 12429
+  definition_sha256: 5e6bac50bc2fb5f6ea6fa226ec19310cc3c3b29369dabbbe1957e955682c17c1
+  schema_sha256: ed2a9ec44473e38a5071e43e4e0fe33665fbf56ddce9eebebd0d6d786253b984
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: stored
+    pointer:
+      sha256: 31cccd6d02a2f3f9bcbe80720813b20da8c02efff12a8d02159442da60fdf692
+      bytes: 570
+      stored_at:
+        kind: local
+        workspace: /Users/machina/Developer/ChatGPT/rico-rebuild
+        store: .viper/store
+        store_id: 699cdb5d499b28b6cc99b960842a51a4
+        commit: 5e2ed236716a7cdb27728bb3fc069924731773d98499334765f65af6f51ff7c1
+        path: .viper/pointers/7f11525be3f8684cbef5c6e6ea679b90ae83377dbe1a7fab411507a6fa0919f6/download_k562_gwps/raw_atlas.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/original_sources/K562_essential_raw_singlecell_01.h5ad
+    data_role: training
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
+  median_absolute_deviations: 5.0
+  chunk_size: 1024

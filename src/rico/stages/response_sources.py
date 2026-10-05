@@ -1,0 +1,84 @@
+"""Reconstruct model responses from the atlas and its control-program measurement."""
+
+from __future__ import annotations
+
+from pydantic import Field
+from viper.config import BuildConfig
+from viper.stages import StageContext, build
+
+from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
+from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.control_state import (
+    PerturbationSplitOrder,
+    build_control_state_projection,
+    write_control_state_projection,
+)
+from rico.domain.matched_control_residuals import (
+    build_matched_control_residuals,
+    write_matched_control_residuals,
+)
+from rico.files import write_bytes_atomic
+from rico.serialization import model_json_bytes
+
+
+class ResponseSplitConfig(BuildConfig):
+    """Define the ordered perturbation partition used by both models."""
+
+    partitions: PerturbationSplitOrder = Field(
+        description="Disjoint FIT, TUNE and HOLD perturbations in model row order."
+    )
+
+
+@build(config=ResponseSplitConfig)
+def perturbation_splits(context: StageContext[ResponseSplitConfig]) -> None:
+    """Bind the authored partition to perturbations present in the rebuilt atlas."""
+    partitions = context.config.partitions
+    with FastH5ADLoader(context.inputs["slim_atlas"]) as atlas:
+        available = set(atlas.read_obs_column("gene").astype(str).tolist())
+    required = set(partitions.fit + partitions.tune + partitions.hold)
+    missing = required - available
+    if missing:
+        raise ValueError(
+            f"Partition perturbations absent from atlas: {sorted(missing)}"
+        )
+    write_bytes_atomic(
+        context.outputs["perturbation_splits"], model_json_bytes(partitions)
+    )
+
+
+@build(config=ControlStateProjectionConfig)
+def control_state(context: StageContext[ControlStateProjectionConfig]) -> None:
+    """Project control, FIT and TUNE cells onto the measured control-program bank."""
+    result = build_control_state_projection(
+        context.inputs["slim_atlas"],
+        context.inputs["control_program_bank"],
+        context.inputs["control_program_bank_metadata"],
+        context.inputs["perturbation_splits"],
+        context.config,
+        device="cuda",
+    )
+    write_control_state_projection(
+        context.outputs["control_state"],
+        context.outputs["control_state_metadata"],
+        result,
+    )
+
+
+@build(config=MatchedControlTransportConfig)
+def matched_responses(context: StageContext[MatchedControlTransportConfig]) -> None:
+    """Persist matched-control means and cell residuals without reading HOLD cells."""
+    result = build_matched_control_residuals(
+        context.inputs["slim_atlas"],
+        context.inputs["control_state"],
+        context.inputs["control_state_metadata"],
+        context.inputs["response_program_panel"],
+        context.inputs["perturbation_splits"],
+        context.config,
+        device="cuda",
+    )
+    write_matched_control_residuals(
+        context.outputs["matched_control_residuals"],
+        context.outputs["matched_control_residual_cells"],
+        context.outputs["matched_control_residuals_metadata"],
+        result,
+    )
