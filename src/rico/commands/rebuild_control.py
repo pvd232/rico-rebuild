@@ -61,7 +61,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
         },
     )
     study = experiment(
-        experiment_id="model_control_source_rebuild",
+        experiment_id="model_control_modern_annotation_source_rebuild",
         variants=(
             variant(
                 "canonical",
