@@ -13,7 +13,7 @@ import json
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from scipy import sparse
@@ -261,7 +261,8 @@ def _audit_reachable_outputs(
         + adjs["ag_proximal"]
         + adjs["ag_distal"]
     )
-    terminal = np.asarray(regulation[:, arrays["output_nodes"]].sum(1)).ravel() > 0
+    output_edges = cast(sparse.csr_matrix, regulation[:, arrays["output_nodes"]])
+    terminal = np.asarray(output_edges.sum(1)).ravel() > 0
     dep = adjs["complex_dependency"]
     reachable = terminal | (np.asarray(dep @ terminal).ravel() > 0)
     stages = {}

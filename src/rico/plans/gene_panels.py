@@ -6,6 +6,7 @@ from viper.authoring import (
     ExperimentDraft,
     StageDraft,
     StageDraftOutputRef,
+    StageInputDraft,
     download,
     experiment,
     replicate,
@@ -156,8 +157,8 @@ def declare_immediate_early_gene_build() -> tuple[StageDraft, StageDraft]:
 
 def declare_gene_panel_build_pipeline(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
     gears_archive: RunArtifactDraft | StageDraftOutputRef,
     immediate_early_genes: RunArtifactDraft | StageDraftOutputRef,
 ) -> dict[str, StageDraft]:
@@ -193,8 +194,8 @@ def declare_gene_panel_build_pipeline(
 
 def declare_gene_panel_pipeline(
     *,
-    raw_atlas: RunArtifactDraft,
-    cell_qc: RunArtifactDraft,
+    raw_atlas: StageInputDraft,
+    cell_qc: StageInputDraft,
 ) -> dict[str, StageDraft]:
     """Declare official GEARS acquisition followed by both K562 panel builds."""
     acquisition = declare_gears_download()

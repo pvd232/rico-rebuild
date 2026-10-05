@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import HttpUrl, TypeAdapter
 from viper.artifacts import StageArtifactRef
-from viper.authoring import run_artifact
+from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import LocalFileRef, ResolvedRunRef
 
 from rico.domain.identifiers import (
@@ -23,8 +23,10 @@ from rico.priors.uniprot import (
     UniProtResponseChunkPin,
     UniProtResponsePinManifest,
     build_uniprot_source_index,
+    load_uniprot_response_pins,
 )
 from rico.serialization import canonical_model_json_bytes
+from rico.stages.priors.uniprot import UniProtSourceConfig
 
 HEADER = (
     "Entry\tGene Ontology (molecular function)\t"
@@ -154,7 +156,9 @@ def test_source_index_records_complete_and_missing_accessions(tmp_path: Path) ->
     """Accept requested rows and retain an explicit missing-accession ledger."""
     _, request_path, pin_path, responses = _write_fixture(tmp_path)
 
-    index = build_uniprot_source_index(request_path, pin_path, responses)
+    index = build_uniprot_source_index(
+        request_path, load_uniprot_response_pins(pin_path), responses
+    )
 
     assert index.requested_accession_count == 3
     assert index.returned_accession_count == 2
@@ -185,7 +189,9 @@ def test_source_index_rejects_unrequested_accession(tmp_path: Path) -> None:
     pin_path.write_bytes(canonical_model_json_bytes(changed))
 
     with pytest.raises(ValueError, match="unrequested accessions"):
-        build_uniprot_source_index(request_path, pin_path, responses)
+        build_uniprot_source_index(
+            request_path, load_uniprot_response_pins(pin_path), responses
+        )
 
 
 def test_plan_declares_one_download_per_response_pin(
@@ -207,3 +213,9 @@ def test_plan_declares_one_download_per_response_pin(
         "download_uniprot_chunk_001",
         "index_uniprot_sources",
     }
+    index = stages["index_uniprot_sources"].spec
+    assert isinstance(index, BuildSpecDraft)
+    assert isinstance(index.config, UniProtSourceConfig)
+    assert index.input_roots == "download"
+    assert "response_pins" not in index.inputs
+    assert index.config.response_pins == load_uniprot_response_pins(pin_path)

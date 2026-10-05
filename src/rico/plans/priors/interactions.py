@@ -60,6 +60,7 @@ def declare_interaction_family_experiment(
             **dict(sources.interaction_sources),
         },
         outputs=_outputs("interactions/ppi_union", ("ppi_union", "edges", "metadata")),
+        input_roots="download",
     )
     spectral = stage(
         ppi_spectral,
@@ -70,6 +71,7 @@ def declare_interaction_family_experiment(
             "ppi_union_metadata": union.outputs["metadata"],
         },
         outputs=_outputs("interactions/ppi_spectral", ("ppi_spectral", "metadata")),
+        input_roots="download",
     )
     complexes = stage(
         corum,
@@ -82,6 +84,7 @@ def declare_interaction_family_experiment(
             "ppi_union_metadata": union.outputs["metadata"],
         },
         outputs=_outputs("interactions/corum", ("corum", "metadata")),
+        input_roots="download",
     )
     return experiment(
         experiment_id="interaction_family",

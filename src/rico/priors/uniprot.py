@@ -220,13 +220,12 @@ def load_uniprot_response_pins(path: Path) -> UniProtResponsePinManifest:
 
 def build_uniprot_source_index(
     request_manifest_path: Path,
-    response_pin_path: Path,
+    pins: UniProtResponsePinManifest,
     response_paths: Mapping[str, Path],
 ) -> UniProtFeatureSourceIndex:
     """Validate all response bodies against one identity-produced request set."""
     request_bytes = request_manifest_path.read_bytes()
     request_manifest = UniProtFeatureRequestManifest.model_validate_json(request_bytes)
-    pins = load_uniprot_response_pins(response_pin_path)
     request_digest = sha256_bytes(request_bytes)
     _validate_response_pins(request_manifest, pins, request_digest, response_paths)
     indexed_chunks = tuple(

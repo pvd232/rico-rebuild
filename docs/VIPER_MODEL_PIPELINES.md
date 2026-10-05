@@ -147,7 +147,29 @@ teacher continuation actively restores its optimizer and cell-visitation state.
 The terminal model-stage resume artifacts retain optimizer, model, RNG, and
 epoch information; automatic mid-run resumption is outside these entry points.
 
-## Dataset downloads and execution
+## Original-source preparation
+
+The shared [source foundation](../src/rico/plans/source_foundation.py) connects
+the original Figshare K562 atlas, Harvard GEARS archive, MANTRA immediate-early
+gene definitions, HGNC complete set, and UniProt responses. It builds the cell
+selection, slim atlas, control and response gene panels, canonical identities,
+UniProt coverage index, and the 6,757-column annotation membership matrix.
+The annotation stage joins all HGNC group and GO memberships and retains the
+selected model's keyword vocabulary. Every build requires native download ancestry.
+Expected UniProt response hashes are configuration; they are not local data
+inputs.
+
+```bash
+python -m rico.commands.rebuild_source_foundation \
+  --experiment-id model_source_foundation
+```
+
+The completed run writes `source_inputs.json`, containing native references to
+its outputs. This command prepares the shared source foundation. Response,
+control, graph, and final model-tensor preparation must also precede training
+to establish original-source ancestry for both models.
+
+## Released dataset downloads and execution
 
 [`configs/inputs/mil.json`](../configs/inputs/mil.json) and
 [`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json) identify the

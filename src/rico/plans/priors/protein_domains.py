@@ -48,6 +48,7 @@ def declare_protein_domain_experiment(
                 ),
             }
         ),
+        input_roots="download",
     )
     return experiment(
         experiment_id="protein_domains",

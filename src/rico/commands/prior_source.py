@@ -24,17 +24,17 @@ from viper import execution
 from viper.authoring import plan
 from viper.execution.results import RunResult
 from viper.references import GitFileRef, GitSource
-from viper.repository import read_source
 from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.priors.sources import declare_catalog_source_experiment
+from rico.repository import read_git_source
 
 DEFAULT_CATALOG = Path("configs/priors/source_catalog.json")
 
 
 def build_environment(root: Path) -> tuple[GitSource, LocalEnvSpec]:
     """Return the current Git source and local Python environment for VIPER."""
-    source = read_source(root)
+    source = read_git_source(root)
     return source, LocalEnvSpec(
         compute=CPUComputeSpec(),
         lockfile=GitFileRef(

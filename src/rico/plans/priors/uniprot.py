@@ -6,32 +6,31 @@ from pathlib import Path
 
 from viper.authoring import (
     ExperimentDraft,
+    StageDraft,
+    StageInputDraft,
     download,
     experiment,
-    input,
     replicate,
     stage,
     variant,
 )
 from viper.benchmark import RunArtifactDraft
-from viper.config import BuildConfig
 from viper.http import CustomHttpDraft, HttpRequestSpec, HttpRetrievalPolicy
 from viper.outputs import StageOutputs, output
 
 from rico.artifact_loaders.path_file import load as load_path
 from rico.config import Aria2Config
 from rico.http import ARIA2_EXECUTABLE, transfer_with_aria2
-from rico.priors.uniprot import load_uniprot_response_pins
-from rico.stages.priors.uniprot import index_uniprot_sources
+from rico.priors.uniprot import UniProtResponsePinManifest, load_uniprot_response_pins
+from rico.stages.priors.uniprot import UniProtSourceConfig, index_uniprot_sources
 
 
-def declare_uniprot_source_experiment(
+def declare_uniprot_source_pipeline(
     *,
-    request_manifest: RunArtifactDraft,
-    response_pin_path: Path,
-) -> ExperimentDraft:
+    request_manifest: StageInputDraft,
+    pins: UniProtResponsePinManifest,
+) -> dict[str, StageDraft]:
     """Declare one download per request chunk and one complete coverage check."""
-    pins = load_uniprot_response_pins(response_pin_path)
     downloads = {}
     for pin in pins.chunks:
         response = output(
@@ -68,11 +67,6 @@ def declare_uniprot_source_experiment(
 
     inputs = {
         "request_manifest": request_manifest,
-        "response_pins": input(
-            "response_pins",
-            path=response_pin_path.as_posix(),
-            data_role="training",
-        ),
         **{
             f"response_{request_id}": source_download.outputs["source"]
             for request_id, source_download in downloads.items()
@@ -81,7 +75,7 @@ def declare_uniprot_source_experiment(
     source_index = stage(
         index_uniprot_sources,
         stage_id="index_uniprot_sources",
-        config=BuildConfig(),
+        config=UniProtSourceConfig(response_pins=pins),
         inputs=inputs,
         outputs=StageOutputs.model_validate(
             {
@@ -92,12 +86,27 @@ def declare_uniprot_source_experiment(
                 )
             }
         ),
+        input_roots="download",
     )
     stages = {
         f"download_uniprot_{request_id}": source_download
         for request_id, source_download in downloads.items()
     }
     stages["index_uniprot_sources"] = source_index
+    return stages
+
+
+def declare_uniprot_source_experiment(
+    *,
+    request_manifest: RunArtifactDraft,
+    response_pin_path: Path,
+) -> ExperimentDraft:
+    """Retrieve each provider chunk and validate complete catalog coverage."""
+    stages = declare_uniprot_source_pipeline(
+        request_manifest=request_manifest,
+        pins=load_uniprot_response_pins(response_pin_path),
+    )
+    source_index = stages["index_uniprot_sources"]
     return experiment(
         experiment_id="prior_source_uniprot_features",
         variants=(

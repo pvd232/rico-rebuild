@@ -8,6 +8,7 @@ from viper.authoring import (
     ExperimentDraft,
     StageDraft,
     StageDraftOutputRef,
+    StageInputDraft,
     experiment,
     replicate,
     stage,
@@ -25,7 +26,7 @@ from rico.stages.identifiers import gene_catalog
 
 def declare_gene_catalog_build_pipeline(
     *,
-    slim_atlas: RunArtifactDraft,
+    slim_atlas: StageInputDraft,
     hgnc_complete_set: RunArtifactDraft | StageDraftOutputRef,
 ) -> dict[str, StageDraft]:
     """Declare one build from the accepted atlas and verified HGNC bytes."""
@@ -56,13 +57,14 @@ def declare_gene_catalog_build_pipeline(
                 ),
             }
         ),
+        input_roots="download",
     )
     return {"build_k562_gene_catalog": catalog}
 
 
 def declare_gene_catalog_pipeline(
     *,
-    slim_atlas: RunArtifactDraft,
+    slim_atlas: StageInputDraft,
     source_catalog_path: Path,
 ) -> dict[str, StageDraft]:
     """Declare pinned HGNC acquisition followed by K562 identity construction."""

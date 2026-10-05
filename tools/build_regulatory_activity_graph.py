@@ -14,7 +14,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -269,17 +269,21 @@ def _audit_relation_coverage(
             },
         )
     combined.data[:] = 1
-    relevant = np.asarray(combined[:, arrays["output_nodes"]].sum(1)).ravel() > 0
+    output_edges = cast(sparse.csr_matrix, combined[:, arrays["output_nodes"]])
+    relevant = np.asarray(output_edges.sum(1)).ravel() > 0
     twohop = relevant | (np.asarray(combined @ relevant.astype(np.float32)).ravel() > 0)
     coverage["union"] = dict(
         nodes=n,
         edges=int(combined.nnz),
-        measured_targets=int(
-            (np.asarray(combined[:, arrays["output_nodes"]].sum(0)).ravel() > 0).sum()
-        ),
+        measured_targets=int((np.asarray(output_edges.sum(0)).ravel() > 0).sum()),
         direct_perturbations={
             s: int(
-                (np.asarray(combined[arrays["nodes_" + s]].sum(1)).ravel() > 0).sum()
+                (
+                    np.asarray(
+                        cast(sparse.csr_matrix, combined[arrays["nodes_" + s]]).sum(1)
+                    ).ravel()
+                    > 0
+                ).sum()
             )
             for s in perts
         },
@@ -426,7 +430,7 @@ def main() -> None:
     arrays["ag_proximal_thresholds"] = threshold.cpu().numpy()
     arrays["ag_regulator_ids"] = np.asarray(regulators)
     args.out.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(args.out / "activity_graph.npz", **arrays)
+    np.savez_compressed(args.out / "activity_graph.npz", allow_pickle=False, **arrays)
     authenticate(old / "asset_receipt.json")
     receipt = dict(
         schema="rico.regulatory_activity_graph.v1",

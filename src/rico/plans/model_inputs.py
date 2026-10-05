@@ -70,7 +70,9 @@ def declare_model_downloads(
             download(
                 stage_id=f"download_{model}_{name}",
                 inputs={"source": request},
-                outputs=StageOutputs(source=artifact(filename, role)),
+                outputs=StageOutputs(
+                    source=artifact(f"inputs/{model}/{filename}", role)
+                ),
                 policy=HttpRetrievalPolicy(
                     allowed_schemes=frozenset({scheme}),
                     allowed_hosts=frozenset({host}),

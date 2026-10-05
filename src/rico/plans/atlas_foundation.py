@@ -87,6 +87,7 @@ def declare_atlas_build_pipeline(
                 )
             }
         ),
+        input_roots="download",
     )
     slim = _declare_slim_atlas_stage(
         raw_atlas=raw_atlas,

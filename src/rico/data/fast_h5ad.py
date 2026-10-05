@@ -416,7 +416,8 @@ class FastH5ADLoader:
                 shape=(stop - start, n_cols),
                 dtype=np.float32,
             )
-            blocks.append(block[:, col_unique].toarray())
+            selected = cast(sp.csr_matrix, block[:, col_unique])
+            blocks.append(selected.toarray())
         data = (
             np.vstack(blocks)
             if blocks

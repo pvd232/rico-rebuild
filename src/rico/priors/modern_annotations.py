@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import json
+import re
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from typing import TypedDict
 
 import numpy as np
 import torch
 
 from rico.identifiers import GeneCatalog
+from rico.priors.uniprot import UniProtFeatureRow
 
 
 class AnnotationInputs(TypedDict):
@@ -29,6 +34,59 @@ class ModernGeneAnnotations:
     columns: tuple[str, ...]
     matrix: np.ndarray
     source_hashes: dict[str, str]
+
+    @classmethod
+    def from_sources(
+        cls,
+        catalog: GeneCatalog,
+        hgnc_complete_set: bytes,
+        accessions: Mapping[str, Sequence[str]],
+        rows: Sequence[UniProtFeatureRow],
+        source_hashes: dict[str, str],
+    ) -> ModernGeneAnnotations:
+        """Join HGNC groups and complete GO memberships in the selected keyword vocabulary."""
+        documents = json.loads(hgnc_complete_set)["response"]["docs"]
+        by_id = {document["hgnc_id"]: document for document in documents}
+        if len(by_id) != len(documents):
+            raise ValueError("HGNC source repeats a gene identity")
+        by_accession = {row.accession: row for row in rows}
+        if len(by_accession) != len(rows):
+            raise ValueError("UniProt source repeats an accession")
+        memberships: list[set[str]] = []
+        keywords: list[set[str]] = []
+        for gene in catalog.genes:
+            document = by_id[gene.hgnc_id]
+            groups = document.get("gene_group_id", [])
+            if len(groups) != len(document.get("gene_group", [])):
+                raise ValueError("HGNC group identifiers and names differ")
+            terms = {f"HGNC_GROUP:{group}" for group in groups}
+            gene_keywords: set[str] = set()
+            for accession in accessions.get(gene.hgnc_id, ()):
+                row = by_accession.get(accession)
+                if row is None:
+                    continue
+                for value in chain(
+                    row.molecular_functions,
+                    row.biological_processes,
+                    row.cellular_components,
+                ):
+                    terms.update(re.findall(r"GO:\d+", value))
+                gene_keywords.update(row.keywords)
+            memberships.append(terms)
+            keywords.append(gene_keywords)
+        frequency = Counter(keyword for values in keywords for keyword in values)
+        # The selected model vocabulary omits keywords shared by over 30% of genes.
+        # Every membership in the retained vocabulary survives this join.
+        limit = int(0.30 * len(catalog.genes))
+        vocabulary = {keyword for keyword, count in frequency.items() if count <= limit}
+        for terms, values in zip(memberships, keywords, strict=True):
+            terms.update(f"KW:{keyword}" for keyword in values & vocabulary)
+        columns = tuple(sorted(set().union(*memberships)))
+        column_index = {term: index for index, term in enumerate(columns)}
+        matrix = np.zeros((len(catalog.genes), len(columns)), dtype=np.float32)
+        for index, terms in enumerate(memberships):
+            matrix[index, [column_index[term] for term in terms]] = 1.0
+        return cls(catalog, columns, matrix, dict(source_hashes))
 
     @classmethod
     def from_unified(
