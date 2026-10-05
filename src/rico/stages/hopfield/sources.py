@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 
 import numpy as np
 import torch
@@ -110,3 +111,5 @@ def source_dataset(context: StageContext[BuildConfig]) -> None:
         )
         + "\n"
     )
+    for name in ("family", "catalog"):
+        shutil.copyfile(context.inputs[name], context.outputs[name])

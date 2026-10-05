@@ -38,6 +38,8 @@ def declare_hopfield_source_pipeline(
                 "partitions",
                 "control_components",
                 "dictionary",
+                "family",
+                "catalog",
             )
         },
         outputs=StageOutputs(
@@ -48,6 +50,8 @@ def declare_hopfield_source_pipeline(
                     ("queries", "pt"),
                     ("validation", "pt"),
                     ("split", "json"),
+                    ("family", "pt"),
+                    ("catalog", "json"),
                 )
             }
         ),

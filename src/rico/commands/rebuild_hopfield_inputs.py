@@ -26,7 +26,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
     }
     stages = declare_hopfield_source_pipeline(inputs)
     study = experiment(
-        experiment_id="model_hopfield_source_rebuild",
+        experiment_id="model_hopfield_1703_source_rebuild",
         variants=(
             variant(
                 "canonical", stages=stages, estimator=stages[0].outputs["responses"]
@@ -60,14 +60,10 @@ def execute(root: Path, source_inputs: Path) -> Path:
             ("queries", "pt"),
             ("validation", "pt"),
             ("split", "json"),
+            ("family", "pt"),
+            ("catalog", "json"),
         )
     }
-    model_inputs.update(
-        {
-            name: inputs[name].model_copy(update={"data_role": "validation"})
-            for name in ("family", "catalog")
-        }
-    )
     for name in ("split", "truth"):
         model_inputs[f"benchmark_{name}"] = run_artifact(
             result.reference,

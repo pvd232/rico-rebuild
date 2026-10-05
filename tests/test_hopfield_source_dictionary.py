@@ -1,14 +1,20 @@
 """Verify FIT-only dictionary fitting and centered-decoder response encoding."""
 
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
 import torch
+from viper.config import BuildConfig
+from viper.stages import StageContext
 
 from rico.config import ResponseProgramBankConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.domain.hopfield.dataset import fit_hopfield_dictionary
+from rico.domain.mil.serialization import file_sha256, save_tensor_file
+from rico.stages.hopfield.sources import source_dataset
 
 
 def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) -> None:
@@ -59,3 +65,69 @@ def test_hopfield_dictionary_ignores_tune_and_encodes_fit_means(tmp_path: Path) 
             config.model_copy(update={"refit_scope": "fit_and_tune"}),
             device="cpu",
         )
+
+
+def test_hopfield_assembly_publishes_priors_and_excludes_hold_responses(
+    tmp_path: Path,
+) -> None:
+    """Copy prior bytes into declared outputs and keep response observations FIT-only."""
+    partitions = PerturbationSplitOrder(fit=("A",), tune=("B",), hold=("C",))
+    inputs = {
+        name: tmp_path / name
+        for name in (
+            "partitions",
+            "population_responses",
+            "dictionary",
+            "control_components",
+            "family",
+            "catalog",
+        )
+    }
+    inputs["partitions"].write_text(partitions.model_dump_json())
+    with inputs["population_responses"].open("wb") as stream:
+        np.savez(
+            stream,
+            residuals=np.ones((2, 3), np.float32),
+            global_control_truth=np.ones((2, 3), np.float32),
+            response_gene_ids=np.array(["X", "Y", "Z"]),
+        )
+    save_tensor_file(
+        inputs["dictionary"],
+        {
+            "perturbations": ["A"],
+            "gene_ids": ["X", "Y", "Z"],
+            "population_sha256": file_sha256(inputs["population_responses"]),
+            "coefficient_fit": torch.ones(1, 2),
+            "decoder": torch.ones(3, 2),
+        },
+    )
+    save_tensor_file(
+        inputs["control_components"],
+        {
+            "perturbations": {
+                s: list(getattr(partitions, s)) for s in ("fit", "tune", "hold")
+            },
+            "hopfield_shift": {s: torch.zeros(1, 3) for s in ("fit", "tune", "hold")},
+        },
+    )
+    inputs["family"].write_bytes(b"family-source")
+    inputs["catalog"].write_bytes(b"catalog-source")
+    outputs = {
+        name: tmp_path / (name + ".out")
+        for name in (
+            "responses",
+            "queries",
+            "validation",
+            "split",
+            "family",
+            "catalog",
+        )
+    }
+    source_dataset(
+        cast(StageContext[BuildConfig], SimpleNamespace(inputs=inputs, outputs=outputs))
+    )
+    for name in ("family", "catalog"):
+        assert outputs[name].read_bytes() == inputs[name].read_bytes()
+    responses = torch.load(outputs["responses"], weights_only=True)
+    assert responses["values"].shape == (1, 3)
+    assert not any("hold" in name or "tune" in name for name in responses)
