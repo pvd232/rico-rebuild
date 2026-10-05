@@ -27,7 +27,7 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     np.savez(family, **family_rows)
     distribution = tmp_path / "distribution.npz"
     probabilities = np.eye(64, dtype=np.float32)[:2]
-    observed = np.eye(2, dtype=np.float32)
+    observed = 2 * np.eye(2, dtype=np.float32)
     np.savez(
         distribution,
         perts_fit=np.array(partitions.fit),
@@ -69,6 +69,17 @@ def test_control_shift_ignores_tune_truth_and_checks_family_order(
     beta = first["shift_beta"]
     assert isinstance(beta, torch.Tensor)
     np.testing.assert_allclose(beta.numpy(), expected, rtol=1e-12, atol=1e-12)
+    hopfield_beta = first["hopfield_shift_beta"]
+    hopfield_shift = first["hopfield_shift"]
+    assert isinstance(hopfield_beta, torch.Tensor)
+    assert isinstance(hopfield_shift, dict)
+    torch.testing.assert_close(
+        hopfield_shift["fit"],
+        (torch.from_numpy(design) @ hopfield_beta).float(),
+        rtol=0,
+        atol=0,
+    )
+    assert first["perturbations"] == {"fit": ["A", "B"], "tune": ["T"], "hold": ["H"]}
     truth[2] += 10000
     second = fit()
     second_beta = second["shift_beta"]

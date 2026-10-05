@@ -114,7 +114,7 @@ class _LoadedResidualArchive:
 
 
 @dataclass(frozen=True)
-class _ProgramFit:
+class ResponseDictionaryFit:
     """Hold fitted program arrays and aggregate solver diagnostics."""
 
     programs: np.ndarray
@@ -280,12 +280,12 @@ def _load_residual_surface(
     )
 
 
-def _fit_response_programs(
+def fit_response_dictionary(
     residuals: np.ndarray,
     config: ResponseProgramBankConfig,
     *,
     device: str,
-) -> _ProgramFit:
+) -> ResponseDictionaryFit:
     """Fit historical signed codes and their ridge decoder on one resident tensor."""
 
     execution_device = torch.device(device)
@@ -328,7 +328,7 @@ def _fit_response_programs(
         torch.cuda.synchronize(execution_device)
         peak_memory = torch.cuda.max_memory_allocated(execution_device)
 
-    return _ProgramFit(
+    return ResponseDictionaryFit(
         programs=programs.detach().cpu().numpy().astype(np.float32, copy=False),
         coefficients=(
             coefficients.detach().cpu().numpy().astype(np.float32, copy=False)
@@ -423,7 +423,7 @@ def build_response_program_bank(
     )
     if not np.any(refit_mask):
         raise ValueError("response-program refit scope selected no rows")
-    fit = _fit_response_programs(
+    fit = fit_response_dictionary(
         surface.residuals[refit_mask],
         config,
         device=device,

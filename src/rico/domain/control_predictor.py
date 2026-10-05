@@ -8,6 +8,69 @@ import numpy as np
 import torch
 
 from rico.domain.control_state import PerturbationSplitOrder
+from rico.metrics.pearson import pearson_delta_torch
+
+
+def _shift_weights(
+    design: torch.Tensor, target: torch.Tensor, penalty: float
+) -> torch.Tensor:
+    """Fit control-to-gene ridge weights with an unpenalized intercept."""
+    regularizer = (
+        torch.eye(design.shape[1], dtype=design.dtype, device=design.device) * penalty
+    )
+    regularizer[-1, -1] = 0.0
+    return torch.linalg.solve(design.T @ design + regularizer, design.T @ target)
+
+
+def _fit_shifts(
+    observed: torch.Tensor,
+    decoder: np.ndarray,
+    probabilities: dict[str, np.ndarray],
+    target: torch.Tensor,
+    tune_target: torch.Tensor,
+) -> dict[str, object]:
+    """Keep MIL's fixed penalty and select Hopfield's FIT-fitted map on TUNE."""
+    design = torch.cat((observed, observed.new_ones(len(observed), 1)), 1)
+    predicted = {
+        name: (
+            torch.as_tensor(value, device=observed.device)
+            @ torch.as_tensor(decoder, device=observed.device).float()
+        ).double()
+        for name, value in probabilities.items()
+    }
+    query = {
+        name: torch.cat((value, value.new_ones(len(value), 1)), 1)
+        for name, value in predicted.items()
+    }
+    mil_beta = _shift_weights(design, target, 100.0)
+    candidates = []
+    best_score = -float("inf")
+    hopfield_beta = mil_beta
+    selected_penalty = 100.0
+    for penalty in (0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0):
+        beta = _shift_weights(design, target, penalty)
+        score = pearson_delta_torch(
+            (query["tune"] @ beta).float(), tune_target, device=str(observed.device)
+        )
+        candidates.append({"penalty": penalty, "tune_correlation": score})
+        if score > best_score:
+            best_score, selected_penalty, hopfield_beta = score, penalty, beta
+    if not all(torch.isfinite(beta).all() for beta in (mil_beta, hopfield_beta)):
+        raise ValueError("Control shift weights must be finite")
+    return {
+        "shift": {name: (value @ mil_beta).float() for name, value in query.items()},
+        "shift_beta": mil_beta,
+        "hopfield_shift": {
+            name: (value @ hopfield_beta).float()
+            for name, value in {**query, "fit": design}.items()
+        },
+        "hopfield_shift_beta": hopfield_beta,
+        "hopfield_shift_selection": {
+            "penalty": selected_penalty,
+            "candidates": candidates,
+            "refit_on_tune": False,
+        },
+    }
 
 
 def _probabilities(
@@ -77,32 +140,29 @@ def build_control_components(
             (truth[: len(partitions.fit)] - residuals[: len(partitions.fit)]).copy(),
             device=device,
         ).double()
+        tune_target = torch.as_tensor(
+            (truth[len(partitions.fit) :] - residuals[len(partitions.fit) :]).copy(),
+            device=device,
+        )
     observed_tensor = torch.as_tensor(observed, device=device).double()
     if observed_tensor.ndim != 2 or len(observed_tensor) != len(partitions.fit):
         raise ValueError("Observed FIT control dimensions differ")
+    if not all(
+        torch.isfinite(value).all() for value in (observed_tensor, target, tune_target)
+    ):
+        raise ValueError("Observed controls and response shift targets must be finite")
     if (
         decoder.shape != (64, observed_tensor.shape[1])
         or not np.isfinite(decoder).all()
     ):
         raise ValueError("Control cluster decoder dimensions differ")
-    design = torch.cat(
-        (observed_tensor, observed_tensor.new_ones(len(observed_tensor), 1)), 1
-    )
-    penalty = torch.eye(design.shape[1], dtype=torch.float64, device=device) * 100.0
-    penalty[-1, -1] = 0.0
-    beta = torch.linalg.solve(design.T @ design + penalty, design.T @ target)
+    shifts = _fit_shifts(observed_tensor, decoder, probabilities, target, tune_target)
     mean = probabilities["fit"].mean(0)
     scale = np.maximum(probabilities["fit"].std(0), 1e-6)
-    control, shifts = {}, {}
-    for split, values in probabilities.items():
-        control[split] = torch.as_tensor((values - mean) / scale, device=device)
-        predicted = (
-            torch.as_tensor(values, device=device)
-            @ torch.as_tensor(decoder, device=device).float()
-        ).double()
-        shifts[split] = (
-            torch.cat((predicted, predicted.new_ones(len(predicted), 1)), 1) @ beta
-        ).float()
+    control = {
+        split: torch.as_tensor((values - mean) / scale, device=device)
+        for split, values in probabilities.items()
+    }
     with np.load(family, allow_pickle=False) as archive:
         for split, names in (
             ("fit", partitions.fit),
@@ -122,15 +182,17 @@ def build_control_components(
         64,
     ):
         raise ValueError("Control Family64 dimensions differ")
-    if not torch.isfinite(beta).all() or not np.isfinite(full_family).all():
-        raise ValueError("Control coordinates and shift weights must be finite")
+    if not np.isfinite(full_family).all():
+        raise ValueError("Control coordinates must be finite")
     return {
         "control": control,
-        "shift": shifts,
+        **shifts,
+        "perturbations": {
+            split: list(getattr(partitions, split)) for split in probabilities
+        },
         "control_family": torch.as_tensor(full_family, device=device),
         "control_model": {
             name: torch.as_tensor(value, device=device)
             for name, value in weights.items()
         },
-        "shift_beta": beta,
     }

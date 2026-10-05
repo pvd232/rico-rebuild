@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import numpy as np
 from pydantic import Field
 from viper.config import BuildConfig
 from viper.stages import StageContext, build
 
 from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.data.response_truth import build_hold_truth
 from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import (
     PerturbationSplitOrder,
@@ -30,6 +32,29 @@ class ResponseSplitConfig(BuildConfig):
 
     partitions: PerturbationSplitOrder = Field(
         description="Disjoint FIT, TUNE and HOLD perturbations in model row order."
+    )
+
+
+@build(config=BuildConfig)
+def benchmark_truth(context: StageContext[BuildConfig]) -> None:
+    """Publish HOLD truth separately from every learned model input."""
+    partitions = PerturbationSplitOrder.model_validate_json(
+        context.inputs["partitions"].read_bytes()
+    )
+    values = build_hold_truth(
+        raw_atlas=context.inputs["raw_atlas"],
+        slim_atlas=context.inputs["slim_atlas"],
+        control_state=context.inputs["control_state"],
+        populations=context.inputs["population_responses"],
+        partitions=partitions,
+    )
+    write_deterministic_npz(context.outputs["truth"], **values)
+    write_deterministic_npz(
+        context.outputs["split"],
+        **{
+            "perts": values["perts"],
+            "rows": np.arange(len(partitions.hold), dtype=np.int64),
+        },
     )
 
 
