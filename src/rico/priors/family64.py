@@ -19,6 +19,7 @@ from rico.data.fast_h5ad import FastH5ADLoader
 from rico.domain.identifiers import UniProtFeatureRequestManifest
 from rico.hashing import array_bytes_sha256, sha256_bytes
 from rico.identifiers import GeneCatalog
+from rico.metrics.correlation import family_row_correlation_mean
 from rico.priors.uniprot import UniProtFeatureRow
 from rico.types import RefitScope, refit_splits
 
@@ -757,13 +758,13 @@ def assemble_family64(
         )
         predicted = _grouped_ridge_predictions(augmented, ridge_targets, widths, config)
         features = predicted
-        tune_correlation = _mean_row_correlation(
+        tune_correlation = family_row_correlation_mean(
             predicted["tune"], ridge_targets["tune"]
         )
     else:
         predicted = _grouped_ridge_predictions(augmented, coefficients, widths, config)
         features = _project_family64_features(predicted, config.dimensions)
-        tune_correlation = _mean_row_correlation(
+        tune_correlation = family_row_correlation_mean(
             predicted["tune"], coefficients["tune"]
         )
     metadata = Family64Metadata(
@@ -1348,24 +1349,6 @@ def _normalize_tf_label(value: str) -> str:
         .upper()
         .replace(" ", "")
     )
-
-
-def _mean_row_correlation(left: np.ndarray, right: np.ndarray) -> float:
-    """Return mean Pearson correlation across paired finite matrix rows."""
-    if left.shape != right.shape:
-        raise ValueError("predicted and observed tune coefficients differ in shape")
-    left_centered = left - left.mean(axis=1, keepdims=True)
-    right_centered = right - right.mean(axis=1, keepdims=True)
-    denominator = np.linalg.norm(left_centered, axis=1) * np.linalg.norm(
-        right_centered, axis=1
-    )
-    correlations = np.divide(
-        np.sum(left_centered * right_centered, axis=1),
-        denominator,
-        out=np.zeros(left.shape[0], dtype=np.float32),
-        where=denominator > 0.0,
-    )
-    return float(np.mean(correlations))
 
 
 def _builds_equal(left: PriorBuild, right: PriorBuild) -> bool:

@@ -1,5 +1,6 @@
 """Business cases for the user-requested no-minimum, max-32 TUNE policy."""
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 
 from rico.domain.mil.stopping import stop_reason
@@ -11,7 +12,7 @@ def recipe():
     )
 
 
-def first_stop(curve):
+def first_stop(curve: Sequence[float]) -> int | None:
     return next(
         (n for n in range(1, len(curve) + 1) if stop_reason(curve[:n], recipe())), None
     )

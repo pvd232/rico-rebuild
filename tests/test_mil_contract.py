@@ -14,13 +14,15 @@ from viper.metrics import MetricContext
 
 from rico.domain.mil.inputs import PreparedResponseData, load_tensor_input
 from rico.domain.mil.serialization import save_tensor_file, tensor_tree
-from rico.eval.metrics import pearson_delta_torch
+from rico.domain.mil.tensors import InputManifest
 from rico.loss.mil.objective import ObjectiveInputs
 from rico.metrics.mil.objective import mil_objective
+from rico.metrics.pearson import pearson_delta_torch
 from rico.metrics.pearson_delta import pearson_delta
+from tests.mil_fixtures import dependency_state, prepared_episodes
 
 
-def test_export_is_byte_stable_and_safe_to_load(tmp_path):
+def test_export_is_byte_stable_and_safe_to_load(tmp_path: Path) -> None:
     payload = {
         "epoch": 8,
         "model": {"weight": torch.arange(12).reshape(3, 4).float()},
@@ -37,20 +39,27 @@ def test_export_is_byte_stable_and_safe_to_load(tmp_path):
         tensor_tree(SimpleNamespace(weight=torch.ones(2)))
 
 
-def test_tampering_rejected_before_loading(tmp_path):
+def test_tampering_rejected_before_loading(tmp_path: Path) -> None:
     p = tmp_path / "data.pt"
     p.write_bytes(b"original")
-    manifest = {
+    manifest: InputManifest = {
+        "schema_version": 2,
+        "scope": {},
         "files": {
-            "response_data": {"sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-        }
+            "response_data": {
+                "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+                "bytes": p.stat().st_size,
+            }
+        },
     }
     p.write_bytes(b"changed")
     with pytest.raises(ValueError, match="hash mismatch"):
         load_tensor_input("response_data", p, manifest, device="cpu")
 
 
-def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(tmp_path):
+def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(
+    tmp_path: Path,
+) -> None:
     # Constant, near-zero and nonfinite rows distinguish the canonical behavior
     # from the removed +epsilon, native-dtype implementation.
     p = np.array(
@@ -60,7 +69,7 @@ def test_metric_matches_canonical_torch_for_live_and_artifact_inputs(tmp_path):
     expected = pearson_delta_torch(p, y, device="cpu")
     path = tmp_path / "predictions.npz"
     np.savez(path, prediction=p, target=y)
-    context = SimpleNamespace(artifacts={"predictions": path})
+    context = MetricContext(config=MetricConfig(), artifacts={"predictions": path})
     assert pearson_delta(context, predictions=p, targets=y) == expected
     assert pearson_delta(context) == expected
     with pytest.raises(ValueError):
@@ -131,7 +140,7 @@ def test_fit_loss_targets_are_not_replaced_by_reference_targets():
         split_rows={"fit": torch.tensor([0])},
         perturbations={"fit": ["A"]},
         gene_ids=["G1", "G2"],
-        episodes=None,
+        episodes=prepared_episodes(),
         templates={},
         mechanism_graph={},
         normalized_responses=loss,
@@ -139,7 +148,8 @@ def test_fit_loss_targets_are_not_replaced_by_reference_targets():
         interaction_scalar=4.0,
         offsets={"fit": 0},
     )
-    state = dict(
+    state = dependency_state(1, 2, 2)
+    state.update(
         memory=loss,
         basis=torch.eye(2),
         memory_mean=loss,

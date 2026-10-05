@@ -12,15 +12,21 @@ from rico.domain.mil.context import configure_context, gene_context
 from rico.domain.mil.decoder import FixedBasisDecoder
 from rico.domain.mil.graph_neighborhoods import pack_relation_edges
 from rico.domain.mil.inference import predict_split
+from rico.domain.mil.inputs import (
+    PreparedRegulatoryEpisodes,
+    PreparedResponseData,
+    ResponseEnvironment,
+)
 from rico.domain.mil.model import construct_model
 from rico.domain.mil.optimization import optimizers
 from rico.domain.mil.programs import ProcessProgramEncoder
 from rico.domain.mil.query import RetrievalQuery
 from rico.domain.mil.stopping import stop_reason
+from rico.domain.mil.tensors import GraphPack, RegulatoryAssets
 from rico.stages.mil import MILTrainConfig
 
 
-def graph_fixture():
+def graph_fixture() -> dict[str, np.ndarray]:
     return dict(
         state_ids=np.array(["g", "p1", "p2", "p3"]),
         process_ids=np.array(["p1", "p2", "p3"]),
@@ -57,6 +63,7 @@ def test_decoder_initializes_from_response_inputs_and_has_fixed_basis():
     c.requires_grad_()
     p = torch.randn_like(p, requires_grad=True)
     head(c, p).square().mean().backward()
+    assert c.grad is not None and p.grad is not None
     assert c.grad.abs().sum() > 0 and p.grad.abs().sum() > 0
     assert head.basis.grad is None
     head.constrain()
@@ -64,7 +71,7 @@ def test_decoder_initializes_from_response_inputs_and_has_fixed_basis():
 
 
 @pytest.mark.parametrize("fields", [1])
-def test_programs_use_process_memberships_without_terminal_routes(fields):
+def test_programs_use_process_memberships_without_terminal_routes(fields: int) -> None:
     g = graph_fixture()
     d = basis()
     p = ProcessProgramEncoder(g, d, 8, fields=fields)
@@ -76,6 +83,8 @@ def test_programs_use_process_memberships_without_terminal_routes(fields):
     assert output.shape == (2, 50, fields)
     assert output.square().mean(1).sqrt().max() <= 1.000001
     output.square().sum().backward()
+    assert p.activities_encoder.seed_logits.grad is not None
+    assert p.U.grad is not None and p.A.grad is not None
     assert p.activities_encoder.seed_logits.grad.abs().sum() > 0
     assert p.U.grad.abs().sum() > 0 and p.A.grad.abs().sum() > 0
     assert not any("terminal" in k or "output_logits" in k for k in p.state_dict())
@@ -123,7 +132,8 @@ def test_early_termination_requires_matched_persistent_negative_evidence():
         reference_curve=(0.62,) * 32,
     )
     assert stop_reason([0.60] * 15, recipe) is None
-    assert stop_reason([0.60] * 16, recipe).startswith("negative_branch")
+    reason = stop_reason([0.60] * 16, recipe)
+    assert reason is not None and reason.startswith("negative_branch")
     assert stop_reason([0.60 + 0.001 * i for i in range(16)], recipe) is None
     assert stop_reason([0.62] * 16, recipe) == "tune_plateau"
 
@@ -152,11 +162,14 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
     d = torch.linalg.qr(torch.randn(160, 128)).Q
     empty = torch.empty(0, dtype=torch.long)
 
-    class Episodes:
+    class Episodes(PreparedRegulatoryEpisodes):
+        def __init__(self) -> None:
+            pass
+
         gene_count = 2
         values = torch.randn(2, 64)
         roots = {"fit": torch.tensor([0, 1])}
-        regulatory = dict(
+        regulatory: RegulatoryAssets = dict(
             profiles=torch.randn(1, 317, 16),
             element_profiles=torch.randn(1, 317, 16),
             occupancy_profiles=torch.randn(1, 51),
@@ -165,17 +178,24 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
             availability=torch.ones(1),
             region_log_length=torch.zeros(1),
             edge_features=torch.zeros(1, 6),
-            occupancy_region=np.array([0]),
-            edge_regions=np.array([0]),
-            edge_genes=np.array([0]),
-            hgnc_ids=np.array(["g", "q"]),
+            occupancy_region=torch.tensor([0]),
+            edge_regions=torch.tensor([0]),
+            edge_genes=torch.tensor([0]),
+            occupancy_gene=torch.tensor([0]),
+            hgnc_ids=["g", "q"],
         )
 
-        def prepare(self, q, hidden=None):
+        def prepare(
+            self,
+            roots: torch.Tensor,
+            hidden: torch.Tensor | None = None,
+            values: torch.Tensor | None = None,
+        ) -> GraphPack:
+            q = roots
             n = len(q)
             edges = [(empty, empty, torch.empty(0), empty) for _ in range(12)]
             packed = pack_relation_edges(edges, n, n)
-            return dict(
+            return GraphPack(
                 seed=self.values[1 - q],
                 text=torch.zeros(n, 64),
                 nodes=q,
@@ -190,9 +210,14 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
     features = torch.randn(2, 176)
     g = graph_fixture()
     g["output_genes"] = np.array([str(i) for i in range(160)])
-    env = SimpleNamespace(
+    env = ResponseEnvironment(
+        fit={},
         context=dict(
-            decoder=d, student_features={"fit": features}, memory=torch.randn(2, 128)
+            graph={},
+            perts={"fit": ["g", "q"]},
+            decoder=d,
+            student_features={"fit": features},
+            memory=torch.randn(2, 128),
         ),
         episodes=ep,
         keys=torch.nn.functional.normalize(torch.randn(2, 128), dim=1),
@@ -216,7 +241,22 @@ def test_full_clean_constructor_optimizer_and_reload_cpu():
     for k in range(3):
         g[f"output_{k}_index"] = np.array([[1], [0]])
         g[f"output_{k}_weight"] = np.ones(1, np.float32)
-    data = SimpleNamespace(interaction_scalar=4.0)
+    data = PreparedResponseData(
+        response_deltas=torch.zeros(2, 160),
+        fit_truth=env.targets["fit"],
+        fit_loss_targets=env.targets["fit"],
+        identity=features,
+        split_rows={"fit": torch.arange(2)},
+        perturbations={"fit": ["g", "q"]},
+        gene_ids=[str(i) for i in range(160)],
+        episodes=ep,
+        templates={},
+        mechanism_graph=g,
+        normalized_responses=torch.zeros(2, 160),
+        gene_mse_scale=torch.tensor(1.0),
+        interaction_scalar=4.0,
+        offsets={"fit": 0},
+    )
     model, receipt = construct_model(data, env, 123460)
     assert receipt["terminal_channels_constructed"] == 0
     optimizers(model)  # verifies exact trainable-parameter coverage
@@ -237,4 +277,4 @@ def test_legacy_initialization_is_rejected():
     with pytest.raises(ValueError, match="Only the current"):
         ModelConfig(initialization="terminal_reference").validate()
     with pytest.raises(ValueError):
-        MILTrainConfig(initialization="terminal_reference")
+        MILTrainConfig.model_validate({"initialization": "terminal_reference"})

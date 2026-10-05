@@ -1,11 +1,8 @@
-import sys
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from compile_process_interventions import PhysicalLoss, matched_permutation
+from tools.compile_process_interventions import PhysicalLoss, matched_permutation
 
 
 class ProcessInterventionSemantics(unittest.TestCase):

@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 from viper import execution
 from viper._cloud import ViperCloudDestination
 from viper.artifacts import StageArtifactRef
@@ -15,6 +16,8 @@ from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
+from rico.domain.mil.serialization import file_sha256
+from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
 from rico.plans.mil import declare_evaluation_data
 from rico.stages.hopfield.config import HopfieldTrainConfig
@@ -134,11 +137,6 @@ def execute(
 
 
 def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
-    import numpy as np
-
-    from rico.domain.mil.serialization import file_sha256
-    from rico.eval.metrics import pearson_delta_torch
-
     expected = json.loads(
         (root / "configs/hopfield_mil_family64_benchmark.json").read_text()
     )

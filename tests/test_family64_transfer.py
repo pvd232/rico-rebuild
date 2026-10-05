@@ -2,9 +2,12 @@ from pathlib import Path
 
 import pytest
 import torch
+from viper.config import BuildConfig
+from viper.stages import StageContext
 
 from rico.identifiers import GeneCatalog, GeneIdentity
 from rico.priors.family64_alignment import FamilyCoordinates, align_family64
+from rico.stages.hopfield.inputs import assemble_inputs
 
 
 def fixture() -> tuple[GeneCatalog, FamilyCoordinates, dict[str, list[str]]]:
@@ -60,11 +63,6 @@ def test_split_names_are_supplied_separately():
 
 
 def test_assembly_preserves_control_and_response_values(tmp_path: Path) -> None:
-    from viper.config import BuildConfig
-    from viper.stages import StageContext
-
-    from rico.stages.hopfield.inputs import assemble_inputs
-
     responses = {"coefficient_fit": torch.ones(1, 64), "shift_fit": torch.randn(1, 3)}
     queries = {
         "ids_fit": ["G1"],

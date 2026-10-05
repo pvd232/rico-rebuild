@@ -1,16 +1,9 @@
 """Scientific semantics that must survive source compilation."""
 
-import importlib.util
 import io
 import unittest
-from pathlib import Path
 
-SPEC = importlib.util.spec_from_file_location(
-    "process_builder",
-    Path(__file__).parents[1] / "tools/build_process_activity_graph.py",
-)
-builder = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(builder)
+from tools import build_process_activity_graph as builder
 
 
 class ProcessActivitySemantics(unittest.TestCase):

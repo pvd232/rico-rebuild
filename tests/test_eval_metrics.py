@@ -4,7 +4,8 @@ import numpy as np
 import pytest
 import torch
 
-from rico.eval.metrics import (
+from rico.metrics.correlation import response_row_correlation_mean
+from rico.metrics.pearson import (
     NUMPY_PEARSON_DELTA_EVALUATOR,
     TORCH_PEARSON_DELTA_EVALUATOR,
     pearson_delta,
@@ -58,3 +59,13 @@ def test_explicit_torch_pearson_delta_uses_torch_evaluator(
     assert np.isfinite(score)
     assert evaluator == TORCH_PEARSON_DELTA_EVALUATOR
     assert device == "cpu"
+
+
+def test_response_correlation_keeps_float64_inputs_unchanged() -> None:
+    from_values = np.array([[1.0, 2.0, 4.0], [5.0, 5.0, 5.0]])
+    to_values = np.array([[4.0, 1.0, 3.0], [6.0, 6.0, 6.0]])
+    before = (from_values.copy(), to_values.copy())
+    score = response_row_correlation_mean(from_values, to_values)
+    assert np.isfinite(score)
+    np.testing.assert_array_equal(from_values, before[0])
+    np.testing.assert_array_equal(to_values, before[1])

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import cast
+from typing import TypedDict, cast
 
 import torch
 from torch import nn
@@ -66,10 +66,18 @@ def map_geometry(weights: Sequence[torch.Tensor]) -> dict[str, float]:
     )
 
 
+class SignedGainPressure(TypedDict):
+    first: dict[str, float]
+    second: dict[str, float]
+    combined_log_gain_descent: float
+    combined_top_gap: float
+    dominant_direction_unique: bool
+
+
 @torch.no_grad()
 def signed_gain_pressure(
     weights: Sequence[torch.Tensor], gradients: Sequence[torch.Tensor | None]
-) -> dict[str, object]:
+) -> SignedGainPressure:
     """Positive means ordinary gradient descent locally increases the gain.
 
     This is an objective derivative. Adam momentum/preconditioning is measured
@@ -95,7 +103,7 @@ def signed_gain_pressure(
                 top_gap=float(sw[0] - sw[1]),
             )
         )
-    return dict(
+    return SignedGainPressure(
         first=per_map[0],
         second=per_map[1],
         combined_log_gain_descent=float(

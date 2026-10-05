@@ -16,6 +16,7 @@ from rico.domain.joint_response_graph import (
 )
 from rico.domain.mil.tensors import (
     ArrayEdge,
+    Edge,
     GraphDescriptor,
     GraphPack,
     GraphPlan,
@@ -189,30 +190,29 @@ class RegulatoryEpisodes:
         root_first = torch.tensor(
             [p["root"] + first_off[i] for i, p in enumerate(plans)], device=device
         )
-        layers = []
+        layers: list[list[Edge]] = []
         for layer in (0, 1):
-            rels = []
+            rels: list[Edge] = []
             source_off = node_off if layer == 0 else first_off
             dest_off = first_off if layer == 0 else np.arange(len(plans))
             for relation in range(len(RELATIONS)):
-                rels.append(
-                    tuple(
-                        tensor(
-                            [
-                                p["edges"][layer][relation][k]
-                                + (
-                                    source_off[i]
-                                    if k == 0
-                                    else dest_off[i]
-                                    if k == 1
-                                    else 0
-                                )
-                                for i, p in enumerate(plans)
-                            ]
-                        )
-                        for k in range(4)
+                fields = [
+                    tensor(
+                        [
+                            p["edges"][layer][relation][k]
+                            + (
+                                source_off[i]
+                                if k == 0
+                                else dest_off[i]
+                                if k == 1
+                                else 0
+                            )
+                            for i, p in enumerate(plans)
+                        ]
                     )
-                )
+                    for k in range(4)
+                ]
+                rels.append((fields[0], fields[1], fields[2], fields[3]))
             layers.append(rels)
         values = self.values if values is None else values
         top = (

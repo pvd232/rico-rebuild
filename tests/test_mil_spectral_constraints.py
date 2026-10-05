@@ -53,7 +53,7 @@ def test_uniform_pressure_and_unused_gradient():
 
 
 @pytest.mark.parametrize("device", ["cpu", "cuda"])
-def test_float32_repeated_boundary_projection_remains_feasible(device):
+def test_float32_repeated_boundary_projection_remains_feasible(device: str) -> None:
     if device == "cuda" and not torch.cuda.is_available():
         pytest.skip("CUDA unavailable")
     generator = torch.Generator(device=device).manual_seed(4017)

@@ -94,8 +94,8 @@ def declare_uniprot_source_experiment(
         ),
     )
     stages = {
-        source_download.stage_id: source_download
-        for source_download in downloads.values()
+        f"download_uniprot_{request_id}": source_download
+        for request_id, source_download in downloads.items()
     }
     stages["index_uniprot_sources"] = source_index
     return experiment(

@@ -5,6 +5,7 @@ from unittest.mock import patch
 import torch
 
 from rico.domain.mil.inputs import PreparedResponseData
+from tests.mil_fixtures import dependency_state, prepared_episodes
 
 
 def test_student_removal_retains_teacher_graph_control_and_noise():
@@ -19,7 +20,7 @@ def test_student_removal_retains_teacher_graph_control_and_noise():
         split_rows={"fit": rows},
         perturbations={"fit": ["a", "b", "c", "d"]},
         gene_ids=["x", "y", "z"],
-        episodes=None,
+        episodes=prepared_episodes(),
         templates={},
         mechanism_graph={},
         normalized_responses=torch.zeros(n, 3),
@@ -27,7 +28,8 @@ def test_student_removal_retains_teacher_graph_control_and_noise():
         interaction_scalar=1.0,
         offsets={"fit": 0},
     )
-    state = dict(
+    state = dependency_state(n, 3, 2)
+    state.update(
         family=family,
         control={"fit": torch.ones(n, 64)},
         memory=torch.zeros(n, 2),

@@ -13,6 +13,7 @@ from viper.stages import StageContext, build, embed
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
+    proxy_geometry,
     read_manifest,
 )
 from rico.domain.mil.serialization import (
@@ -122,7 +123,6 @@ def fit_annotation_family(context: StageContext[EmbedConfig]) -> None:
 @build(config=BuildConfig)
 def canonical_proxy_geometry(context: StageContext[BuildConfig]) -> None:
     """Compute FIT-standardized Family64 cosine geometry for response-graph donor proxies."""
-    from rico.domain.mil.inputs import proxy_geometry
 
     manifest = read_manifest(context.inputs["manifest"])
     data = load_response_data(context.inputs["response_data"], manifest)

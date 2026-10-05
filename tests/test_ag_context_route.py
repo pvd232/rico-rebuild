@@ -1,7 +1,6 @@
 from types import SimpleNamespace
 
 import torch
-from test_mil_graph_encoder import fixture, make_base
 
 from rico.domain.mil.context import configure_context
 from rico.domain.mil.graph_encoder import (
@@ -10,6 +9,7 @@ from rico.domain.mil.graph_encoder import (
 )
 from rico.domain.mil.graph_neighborhoods import pack_relation_edges
 from rico.domain.typed_regulatory_response_graph import TypedRegulatoryLayer
+from tests.test_mil_graph_encoder import fixture, make_base
 
 
 def test_neutral_context_preserves_established_gene_state_and_opens_gradients():
@@ -30,6 +30,7 @@ def test_neutral_context_preserves_established_gene_state_and_opens_gradients():
     actual = apply_relation_attention(layer, source, target, edge, gates, eta, gene)
     torch.testing.assert_close(actual[gene], disabled[gene], atol=2e-6, rtol=2e-5)
     actual.square().sum().backward()
+    assert layer.context_weight.grad is not None and source.grad is not None
     assert layer.context_weight.grad.norm() > 0 and source.grad.norm() > 0
 
 

@@ -7,7 +7,7 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric
 
-from rico.eval.metrics import pearson_delta_torch
+from rico.metrics.pearson import pearson_delta_torch
 
 
 @metric(metric_id="pearson_delta", mode="stateless")

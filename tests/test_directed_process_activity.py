@@ -1,11 +1,8 @@
-import sys
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from compile_directed_process_graph import directed_sides, refine_groups, rewire
+from tools.compile_directed_process_graph import directed_sides, refine_groups, rewire
 
 
 class DirectedCompilerTests(unittest.TestCase):

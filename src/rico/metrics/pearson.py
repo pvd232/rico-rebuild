@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-NUMPY_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta"
-TORCH_PEARSON_DELTA_EVALUATOR = "src/rico/eval/metrics.py::pearson_delta_torch"
+NUMPY_PEARSON_DELTA_EVALUATOR = "src/rico/metrics/pearson.py::pearson_delta"
+TORCH_PEARSON_DELTA_EVALUATOR = "src/rico/metrics/pearson.py::pearson_delta_torch"
 AUTO_PEARSON_DELTA_EVALUATOR = "auto"
 
 
@@ -68,10 +68,7 @@ def resolve_pearson_delta_evaluator(
         return NUMPY_PEARSON_DELTA_EVALUATOR, "cpu"
     if evaluator == TORCH_PEARSON_DELTA_EVALUATOR:
         return evaluator, "cuda" if torch.cuda.is_available() else "cpu"
-    if evaluator in {
-        NUMPY_PEARSON_DELTA_EVALUATOR,
-        "src/mantra/eval/eval.py::pearson_delta",
-    }:
+    if evaluator == NUMPY_PEARSON_DELTA_EVALUATOR:
         return NUMPY_PEARSON_DELTA_EVALUATOR, "cpu"
     raise ValueError(f"unsupported PearsonDelta evaluator: {evaluator}")
 

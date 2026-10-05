@@ -35,6 +35,7 @@ from rico.hashing import (
     sha256_file,
     typed_array_sha256,
 )
+from rico.metrics.correlation import response_row_correlation_mean
 from rico.serialization import model_json_bytes
 from rico.types import RefitScope
 
@@ -1008,21 +1009,6 @@ def _load_descriptors(
     return values
 
 
-def _row_correlation_mean(left: np.ndarray, right: np.ndarray) -> float:
-    """Return the mean rowwise Pearson correlation for two response matrices."""
-    x = np.asarray(left, dtype=np.float64)
-    y = np.asarray(right, dtype=np.float64)
-    if x.shape != y.shape:
-        raise ValueError(f"row-correlation shapes differ: {x.shape} != {y.shape}")
-    x -= x.mean(axis=1, keepdims=True)
-    y -= y.mean(axis=1, keepdims=True)
-    denominator = np.maximum(
-        np.linalg.norm(x, axis=1) * np.linalg.norm(y, axis=1),
-        1.0e-12,
-    )
-    return float(np.mean(np.sum(x * y, axis=1) / denominator))
-
-
 def _ridge_predict(
     train_x: np.ndarray,
     train_y: np.ndarray,
@@ -1067,7 +1053,7 @@ def _predict_hold_shift(
             descriptors.tune,
             penalty,
         )
-        score = _row_correlation_mean(tune_prediction, tune_shift)
+        score = response_row_correlation_mean(tune_prediction, tune_shift)
         candidates.append(RidgeCandidate(penalty=penalty, tune_row_correlation=score))
         if score > best_score:
             best_score = score

@@ -234,7 +234,7 @@ def test_form_post_source_keeps_provider_fields_in_stage_config() -> None:
     assert isinstance(declared.spec, DownloadSpecDraft)
     assert isinstance(declared.spec.http, CustomHttpDraft)
     assert declared.spec.http.config == FormPostConfig(form={"taxon": "9606"})
-    assert transfer_form_post.__viper_http__.id == "form_post"  # type: ignore[attr-defined]
+    assert getattr(transfer_form_post, "__viper_http__").id == "form_post"
 
 
 def test_form_post_receipt_discards_transport_headers() -> None:

@@ -1,8 +1,7 @@
 """Assert a CUDA worker initialized without cuBLAS policy is rejected."""
 
-from _initialize_cuda import CUDA_INITIALIZED
-
 from rico.domain.control_programs import configure_cuda_determinism
+from tests._initialize_cuda import CUDA_INITIALIZED
 
 
 def main() -> None:

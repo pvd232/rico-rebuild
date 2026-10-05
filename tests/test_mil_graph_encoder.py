@@ -1,6 +1,7 @@
 """Execution parity and leakage tests against the reviewed independent path."""
 
 from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from rico.domain.mil.graph_neighborhoods import (
     pack_relation_edges,
 )
 from rico.domain.mil.query import QueryBackbone
+from rico.domain.mil.tensors import RegulatoryAssets
 from rico.domain.regulatory_response_graph import RegulatoryEpisodes
 from rico.domain.typed_regulatory_response_graph import (
     TypedRegulatoryLayer,
@@ -23,7 +25,7 @@ from rico.domain.typed_regulatory_response_graph import (
 )
 
 
-def fixture():
+def fixture() -> tuple[RegulatoryEpisodes, RegulatoryNeighborhoods]:
     torch.manual_seed(18)
     n, genes, regions = 24, 27, 5
     adjacency = []
@@ -58,15 +60,16 @@ def fixture():
         ordinary_top=similarity.topk(17, dim=-1),
         adjacency=adjacency,
     )
-    assets = dict(
+    assets: RegulatoryAssets = dict(
+        hgnc_ids=[str(i) for i in range(genes)],
         profiles=torch.randn(regions, 317, 16),
         element_profiles=torch.randn(regions, 317, 16),
         measured=torch.randn(regions, 4),
         availability=torch.tensor([1, 0, 1, 1, 0], dtype=torch.bool),
-        occupancy_gene=np.array([0, 1, 2, 25, 4, 3]),
-        occupancy_region=np.array([0, 1, 2, 3, 4, 0]),
-        edge_genes=np.array([1, 2, 3, 26, 0, 4]),
-        edge_regions=np.array([0, 1, 2, 3, 4, 0]),
+        occupancy_gene=torch.tensor([0, 1, 2, 25, 4, 3]),
+        occupancy_region=torch.tensor([0, 1, 2, 3, 4, 0]),
+        edge_genes=torch.tensor([1, 2, 3, 26, 0, 4]),
+        edge_regions=torch.tensor([0, 1, 2, 3, 4, 0]),
         occupancy_profiles=torch.randn(6, 51),
         context_occupancy_profiles=torch.randn(6, 48),
         edge_features=torch.randn(6, 6),
@@ -142,7 +145,7 @@ def test_vectorized_relation_outputs_and_gradients():
         torch.testing.assert_close(e, a, rtol=3e-4, atol=4e-6)
 
 
-def make_base():
+def make_base() -> QueryBackbone:
     backbone = QueryBackbone(input_dim=128)
     with torch.no_grad():
         backbone.graph_input.weight.normal_(0, 0.1)
@@ -152,7 +155,7 @@ def make_base():
 
 @pytest.mark.parametrize("arm", ["regulatory", "regulatory_flat"])
 @pytest.mark.parametrize("cis_gate", ["learned", "unit"])
-def test_shared_evidence_full_model_gradients(arm, cis_gate):
+def test_shared_evidence_full_model_gradients(arm: str, cis_gate: str) -> None:
     reference, resident = fixture()
     a = TypedRegulatoryResponseCore(
         make_base(), reference, 22, arm, 4, cis_gate=cis_gate
@@ -162,8 +165,8 @@ def test_shared_evidence_full_model_gradients(arm, cis_gate):
     configure_context(b, "affine")
     # Nonzero heads expose gate/encoder gradients that neutral initialization hides.
     with torch.no_grad():
-        a.occupancy_encoder.head[-1].weight.normal_(0, 0.02)
-        a.cis_encoder.head[-1].weight.normal_(0, 0.02)
+        cast(torch.nn.Linear, a.occupancy_encoder.head[-1]).weight.normal_(0, 0.02)
+        cast(torch.nn.Linear, a.cis_encoder.head[-1]).weight.normal_(0, 0.02)
     b.load_state_dict(a.state_dict(), strict=True)
     if cis_gate == "unit":
         _, gates = b.all_evidence()
@@ -195,7 +198,9 @@ def test_shared_evidence_full_model_gradients(arm, cis_gate):
 
 
 @pytest.mark.parametrize("disabled", [(8,), (8, 9, 10, 11)])
-def test_resident_relation_ablation_matches_reference(disabled):
+def test_resident_relation_ablation_matches_reference(
+    disabled: tuple[int, ...],
+) -> None:
     reference, resident = fixture()
     a = TypedRegulatoryResponseCore(make_base(), reference, 22, "regulatory", 4)
     b = RegulatoryGraphEncoder(make_base(), resident, 22, "regulatory", 4)
