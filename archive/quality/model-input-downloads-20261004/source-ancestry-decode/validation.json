@@ -1,0 +1,35 @@
+{
+  "viper_commit": "1150d53c9e06652b2a795f385fba314498555eea",
+  "viper": {
+    "pyright_errors": 0,
+    "tests_passed": 106,
+    "subtests_passed": 4,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "rico": {
+    "pyright_errors": 0,
+    "tests_passed": 10,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "prior_full_rico_scan": "../original-source-publication/summary.json; 267 active Python files: Ruff/Pyrefly both exit 0. Separate archive scans fail with unchanged 629 Ruff and 528 Pyrefly findings.",
+  "initial_failed_checks": [
+    {
+      "gate": "Pyright",
+      "findings": 1,
+      "repair": "Narrow the cached stage spec to InternalSpec before reading future inputs."
+    },
+    {
+      "gate": "Existing cycle fixture",
+      "failures": 1,
+      "repair": "Keep the existing read_snapshot_file boundary when decoding cached resolved stage results."
+    }
+  ],
+  "profiler": {
+    "tool": "py-spy",
+    "version": "0.4.2",
+    "install_scope": "Temporary /tmp/rico-profiler-tools on the L4 host; frozen training dependencies unchanged.",
+    "observed_delay": "Repeated YAML construction of shared producer stage records during source-closure verification."
+  }
+}

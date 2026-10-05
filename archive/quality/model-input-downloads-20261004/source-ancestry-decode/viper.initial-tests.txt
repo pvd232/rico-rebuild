@@ -1,0 +1,258 @@
+..........F........................................................... [ 66%]
+....................................                                   [100%]
+=================================== FAILURES ===================================
+_________ test_download_source_closure_rejects_cross_run_stored_cycle __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10ff83b60>
+
+    def test_download_source_closure_rejects_cross_run_stored_cycle(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Reject a selected cross-run receipt cycle without fetching payloads."""
+        store = DocumentStore()
+        _, records = publish_producer_run(store)
+        verified = verify_run_result(records["run"], policy=POLICY, fetcher=store.fetch)
+        template_run = verified.plan.run
+        template_train = verified.resolved_stages["train"]
+        assert isinstance(template_train, ResolvedTrainSpec)
+        template_stage = next(
+            stage
+            for stage in verified.attempts[0].resolved_stages
+            if stage.stage_id == "train"
+        )
+    
+        run_ids = {
+            "a": "01ARZ3NDEKTSV4RRFFQ69G5FAD",
+            "b": "01ARZ3NDEKTSV4RRFFQ69G5FAE",
+        }
+        run_refs = {
+            suffix: ResolvedRunRef(
+                sha256=("a" if suffix == "a" else "b") * 64,
+                bytes=1,
+                stored_at=hf_file(
+                    PRODUCER_RESULT_COMMIT,
+                    (f"experiments/cycle_{suffix}/runs/baseline/{run_id}/resolved.yaml"),
+                ),
+            )
+            for suffix, run_id in run_ids.items()
+        }
+        pointers = {
+            suffix: resolved_pointer(
+                store,
+                MAIN_SOURCE_COMMIT,
+                f".viper/pointers/{run_refs[suffix].sha256}/build/out.pointer.yaml",
+                ArtifactPointer(
+                    run=run_refs[suffix],
+                    artifact=StageArtifactRef(stage_id="build", artifact_name="out"),
+                ),
+            )
+            for suffix in ("a", "b")
+        }
+    
+        runs: dict[str, RunSpec] = {}
+        results: dict[str, ResolvedRun] = {}
+        attempts: dict[str, RunAttempt] = {}
+        stage_specs: dict[str, BuildSpec] = {}
+        stage_results: dict[str, ResolvedBuildSpec] = {}
+        stage_refs: dict[str, ResolvedStageRef] = {}
+        stage_raw: dict[str, bytes] = {}
+        resolved_raw: dict[str, bytes] = {}
+        for suffix, next_suffix in (("a", "b"), ("b", "a")):
+            run_root_path = f"experiments/cycle_{suffix}/runs/baseline/{run_ids[suffix]}"
+            output = template_train.spec.outputs[TrainKeys.MODEL].model_copy(
+                update={
+                    "path": f"{run_root_path}/artifacts/build/out/model.pt",
+                    "relative_path": "model.pt",
+                }
+            )
+            template_artifact = template_train.artifacts[TrainKeys.MODEL]
+            assert isinstance(template_artifact, ResolvedSingleFileArtifact)
+            artifact = template_artifact.model_copy(
+                update={
+                    "relative_path": "model.pt",
+                    "file": template_artifact.file.model_copy(update={"path": output.path}),
+                }
+            )
+            stage_spec = BuildSpec(
+                implementation=template_train.spec.implementation,
+                config_type=config_type_ref("build"),
+                inputs={
+                    "source": StoredInputRef(
+                        pointer=pointers[next_suffix],
+                        path=f"inputs/cycle_{suffix}.bin",
+                        data_role="training",
+                    )
+                },
+                config=config.BuildConfig(),
+                outputs={"out": output},  # pyright: ignore[reportArgumentType]
+            )
+            stage_spec_raw = yaml_bytes(stage_spec)
+            planned_stage = RunStageRef(
+                stage_id="build",
+                spec=f"{run_root_path}/stages/build/spec.yaml",
+                sha256=sha256(stage_spec_raw),
+                bytes=len(stage_spec_raw),
+            )
+            selected_run = template_run.model_copy(
+                update={
+                    "run_id": run_ids[suffix],
+                    "experiment_id": f"cycle_{suffix}",
+                    "stages": (planned_stage,),
+                    "estimator": StageArtifactRef(stage_id="build", artifact_name="out"),
+                }
+            )
+            stage_result = ResolvedBuildSpec.model_construct(
+                spec=stage_spec,
+                completion=template_train.completion,
+                inputs={"source": ResolvedStoredInputRef(pointer=pointers[next_suffix])},
+                artifacts={"out": artifact},
+                completed_at=template_train.completed_at,
+            )
+            stage_result_raw = yaml_bytes(stage_result)
+            stage_reference = ResolvedStageRef(
+                stage_id="build",
+                snapshot=template_stage.snapshot.model_copy(
+                    update={"commit": ("c" if suffix == "a" else "d") * 40}
+                ),
+                resolved_spec=SnapshotFileRef(
+                    path=f"{run_root_path}/stages/build/resolved.yaml",
+                    sha256=sha256(stage_result_raw),
+                    bytes=len(stage_result_raw),
+                ),
+            )
+            attempt_reference = ResolvedAttemptRef(
+                sha256=("e" if suffix == "a" else "f") * 64,
+                bytes=1,
+                stored_at=hf_file(
+                    PRODUCER_RESULT_COMMIT,
+                    f"{run_root_path}/attempts/1/resolved.yaml",
+                ),
+            )
+            run_spec_reference = ResolvedRunSpecRef(
+                sha256="1" * 64,
+                bytes=1,
+                stored_at=hf_file(
+                    PRODUCER_RESULT_COMMIT,
+                    f"{run_root_path}/spec.yaml",
+                ),
+            )
+            runs[suffix] = selected_run
+            stage_specs[suffix] = stage_spec
+            stage_results[suffix] = stage_result
+            stage_refs[suffix] = stage_reference
+            stage_raw[suffix] = stage_spec_raw
+            resolved_raw[suffix] = stage_result_raw
+            attempts[suffix] = RunAttempt.model_construct(
+                attempt_id=1,
+                status="succeeded",
+                resolved_stages=(stage_reference,),
+            )
+            results[suffix] = ResolvedRun.model_construct(
+                spec=run_spec_reference,
+                status="succeeded",
+                attempts=(attempt_reference,),
+                successful_attempt_id=1,
+                completed_at=records["run"].completed_at,
+            )
+    
+        original_read = verification.read_resolved_file
+    
+        def read_selected(reference, *, fetcher=None):
+            if isinstance(reference, ResolvedRunRef):
+                suffix = "a" if reference == run_refs["a"] else "b"
+                return yaml_bytes(results[suffix])
+            if isinstance(reference, ResolvedArtifactPointerRef):
+                return original_read(reference, fetcher=fetcher)
+            path = str(reference.stored_at.path)
+            suffix = "a" if "/cycle_a/" in path else "b"
+            if path.endswith("/stages/build/spec.yaml"):
+                return stage_raw[suffix]
+            raise AssertionError(f"unexpected receipt read: {path}")
+    
+        monkeypatch.setattr(verification, "read_resolved_file", read_selected)
+        monkeypatch.setattr(
+            verification,
+            "verify_run_spec",
+            lambda result, **_kwargs: (
+                runs["a"] if "/cycle_a/" in str(result.spec.stored_at.path) else runs["b"]
+            ),
+        )
+        monkeypatch.setattr(
+            verification,
+            "read_attempt_reference",
+            lambda reference, _run, **_kwargs: (
+                attempts["a"]
+                if "/cycle_a/" in str(reference.stored_at.path)
+                else attempts["b"]
+            ),
+        )
+        monkeypatch.setattr(
+            verification,
+            "read_snapshot_file",
+            lambda snapshot, _file, **_kwargs: (
+                resolved_raw["a"]
+                if snapshot == stage_refs["a"].snapshot
+                else resolved_raw["b"]
+            ),
+        )
+        consumer = BuildSpec.model_construct(
+            inputs={
+                "source": StoredInputRef(
+                    pointer=pointers["a"],
+                    path="inputs/cycle.bin",
+                    data_role="training",
+                )
+            }
+        )
+        fetched_paths: list[str] = []
+    
+        def observe_fetch(location: StorageModel) -> bytes:
+            fetched_paths.append(str(location.path))
+            return store.fetch(location)
+    
+        with pytest.raises(VerificationError, match="contains a cycle"):
+>           verification.verify_download_source_closure(
+                "consumer",
+                consumer,
+                run=template_run,
+                attempt_id=1,
+                resolved_inputs={"source": ResolvedStoredInputRef(pointer=pointers["a"])},
+                stage_specs={},
+                completed_stages={},
+                completed_results={},
+                policy=POLICY,
+                fetcher=observe_fetch,
+            )
+
+tests/test_verification_acceptance.py:2893: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/viper/verification.py:677: in verify_download_source_closure
+    roots = walk_input(
+src/viper/verification.py:641: in walk_input
+    ) = selected_context(
+src/viper/verification.py:358: in selected_context
+    load_stage(selected_stage_id)
+src/viper/verification.py:336: in load_stage
+    read_resolved_file(result_reference, fetcher=fetcher)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reference = ResolvedFileRef(sha256='05d4c4cc179acc8256838fa73a58632e3cd54ce1182457af1de12f069d474f35', bytes=10668, stored_at=Hugg..., path='experiments/cycle_a/runs/baseline/01ARZ3NDEKTSV4RRFFQ69G5FAD/stages/build/resolved.yaml', repo_type='dataset'))
+fetcher = <function test_download_source_closure_rejects_cross_run_stored_cycle.<locals>.observe_fetch at 0x1100c6840>
+
+    def read_selected(reference, *, fetcher=None):
+        if isinstance(reference, ResolvedRunRef):
+            suffix = "a" if reference == run_refs["a"] else "b"
+            return yaml_bytes(results[suffix])
+        if isinstance(reference, ResolvedArtifactPointerRef):
+            return original_read(reference, fetcher=fetcher)
+        path = str(reference.stored_at.path)
+        suffix = "a" if "/cycle_a/" in path else "b"
+        if path.endswith("/stages/build/spec.yaml"):
+            return stage_raw[suffix]
+>       raise AssertionError(f"unexpected receipt read: {path}")
+E       AssertionError: unexpected receipt read: experiments/cycle_a/runs/baseline/01ARZ3NDEKTSV4RRFFQ69G5FAD/stages/build/resolved.yaml
+
+tests/test_verification_acceptance.py:2849: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_verification_acceptance.py::test_download_source_closure_rejects_cross_run_stored_cycle
+1 failed, 105 passed, 4 subtests passed in 47.96s
