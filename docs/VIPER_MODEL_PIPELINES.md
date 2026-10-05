@@ -7,62 +7,74 @@ Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
 
-The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/cdf3711fdd272812a36e58cd6aa2872deb198509/docs/how-to/stages.md)
-and [metric guide](https://github.com/pvd232/viper/blob/cdf3711fdd272812a36e58cd6aa2872deb198509/docs/how-to/metrics-and-benchmarks.md).
+The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/92c9f4e8f873829d691e7209f5a1e0a64c584cb9/docs/how-to/stages.md)
+and [metric guide](https://github.com/pvd232/viper/blob/92c9f4e8f873829d691e7209f5a1e0a64c584cb9/docs/how-to/metrics-and-benchmarks.md).
 The repository dependency remains pinned to that Viper revision.
 
 ## MIL artifact graph
 
 ```mermaid
 flowchart TD
-    A["Frozen response and control artifacts"] --> R["Response coordinates"]
-    A --> C["Control predictor inference"]
-    A --> F["FIT annotation ridge"]
-    N["Canonical annotation memberships"] --> F
-    F --> G["Canonical graph proxy geometry"]
-    R --> T["Initial cell teacher"]
-    C --> T
-    F --> T
-    T --> J["Alternating teacher and predictor training"]
-    G --> J
-    R --> J
-    C --> J
-    J --> E["Held-out prediction and Pearson Δ"]
+    D["Original-source response, cell and prior tensors"]
+    F["Shared Family64<br/>6,757 annotations → 64 coordinates"]
+    C["Dedicated control predictor<br/>separate Family64 + CORUM"]
+    R["Response coordinates"]
+    T["Cell teacher"]
+    G["Canonical donor proxies"]
+    M["MIL response predictor"]
+    E["Predictions<br/>5,000 response genes"]
+    D -->|"matched responses"| R
+    D -->|"control inputs"| C
+    D -->|"cells"| T
+    F -->|"gene identities"| T
+    F -->|"gene identities"| M
+    F -->|"gene similarities"| G
+    C -->|"control context"| T
+    C -->|"control context"| M
+    R -->|"response targets"| T
+    T -->|"response neighborhoods"| M
+    G -->|"eligible donors"| M
+    M -->|"selected checkpoint"| E
+    class D,F data
+    class C,R,T,G,M model
+    class E output
+    classDef data fill:#115e59,stroke:#5eead4,color:#ffffff,stroke-width:2px
+    classDef model fill:#312e81,stroke:#a5b4fc,color:#ffffff,stroke-width:2px
+    classDef output fill:#1e3a8a,stroke:#60a5fa,color:#ffffff,stroke-width:2px
+    linkStyle default stroke:#64748b,stroke-width:2px
 ```
 
 | Stage | Declared computation and output | Numerical owner |
 |---|---|---|
 | `response_coordinates` | Apply the frozen encoder and coordinate frames to FIT matched responses; emit donor coefficients, 64D annotation targets, response-graph observations, anchors, and normalization. Exact replay is required. | `stages/mil/response.py`; frozen tensor transforms |
 | `predict_control_state` | Apply the retained control MLP, compute probabilities, and apply FIT probability moments. The existing gene shifts and predictor weights remain fixed. | `domain/ctrl19_holdout.py` |
-| `annotation_memberships` | Join complete binary HGNC/GO/keyword memberships to model rows through canonical HGNC IDs. Output: 2,057 × 6,757. | `identifiers.py`; `stages/mil/preparation.py` |
-| `fit_family64` | FIT-centered/scaled float64 ridge against 1,703 × 64 response coordinates. Output: 2,057 × 64 shared by teacher, student, and canonical proxies. | `priors/supervised_family.py` |
 | `canonical_proxy_geometry` | FIT-standardize Family64, normalize rows, and compute gene-to-FIT cosine similarity for graph proxies. | `domain/mil/inputs.py` |
 | `initialize_cell_teacher` | Fit the initial teacher for 25 epochs. Preserve weights, AdamW state, donor keys, and cell visitation state. | `domain/mil/training.py`; `teacher.py` |
 | `train_shared_program` | Alternate predictor passes and teacher updates; select checkpoints by TUNE Pearson Δ. | `domain/mil/training.py` |
 | `evaluate_response` | Strictly reload the selected checkpoint, predict declared held-out rows, and persist predictions with aligned targets and axes. | `domain/mil/inference.py` |
 
-The optional annotation subgraph accepts `catalog` and `memberships` artifacts.
-Supplying an already fitted Family64 dependency makes reuse explicit at that
-boundary. The main Family64 source matrix contains 6,757 annotation columns and excludes CORUM
-source columns. The separate control branch preserves its existing sources.
+The annotation fit belongs to original-source reconstruction, before final
+model-input assembly. MIL receives the completed shared Family64 through its
+dependency artifact. It applies canonical proxy geometry without fitting a
+second Family64. Main Family64 excludes CORUM; the dedicated control predictor
+retains its separate Family64 and CORUM inputs.
 
-The fixed response basis and its encoder, Interaction112, regulatory topology,
-mechanism evidence, gene axes, cell pool, and control checkpoint are authenticated
-prepared dataset files acquired by native Viper downloads. Their original producers remain identified by the frozen
-input manifest. The current component graph applies those fitted transforms;
-their historical fitting remains outside the current component graph.
+The response basis, Interaction112, regulatory topology, mechanism evidence,
+gene axes, cell pool and control checkpoint come from the original-source plans.
+The model commands consume those completed run artifacts through
+`configs/inputs/mil.json` and `configs/inputs/hopfield.json`.
 
 ### Coupled architectural components
 
 | Component | Tensor/function owner | Fitting boundary |
 |---|---|---|
 | 176D student identity and query projection | `mil/query.py` | Coupled predictor training |
-| Heterogeneous graph encoder and cis evidence maps | `mil/graph.py`, `resident_regulatory_graph.py`, `typed_regulatory_response_graph.py` | Coupled predictor training |
-| Learned identity metric | `balanced_identity_metric.py`, `direct_identity_metric.py` | Coupled predictor training |
+| Heterogeneous graph encoder and cis evidence maps | `mil/graph_encoder.py`, `regulatory_response_graph.py`, `typed_regulatory_response_graph.py` | Coupled predictor training |
+| Learned identity metric | `mil/query.py`, `mil/context.py` | Coupled predictor training |
 | Mechanistic program activity and rank-32 decoder | `mil/programs.py`, `decoder.py` | Coupled predictor training |
-| Canonical donor proxy refresh and withholding | `mil/proxies.py`, `inputs.py` | Within each training pass, with immutable proxy geometry |
+| Canonical donor proxy refresh and withholding | `mil/retrieval.py`, `inputs.py` | Within each training pass, with immutable proxy geometry |
 | Teacher attention and response heads | `mil/teacher.py` | Initial teacher stage, then alternating training |
-| Loss terms and optimizer groups | `mil/objective.py`, `optimization.py` | Coupled predictor training |
+| Loss terms and optimizer groups | `loss/mil/objective.py`, `mil/optimization.py` | Coupled predictor training |
 
 These layers share forward graphs, gradients, and optimizer updates. Their
 parameters are saved together in the model checkpoint. Teacher updates continue
@@ -73,25 +85,30 @@ artifact; subsequent teacher and predictor updates belong to the same stage.
 
 ```mermaid
 flowchart TD
-    D["Declared response and query artifacts"] --> F["FIT response bank"]
-    D --> Q["Query identities and validation truth"]
-    A["Modern MIL Family64 artifact"] --> R["Canonical Family64 alignment"]
-    S["Declared split membership"] --> R
-    F --> R
-    Q --> R
-    R --> M
-    F --> K["Decoded-white donor keys"]
-    F --> T["Response-neighborhood teacher"]
-    K --> L["FIT loss calibration"]
-    T --> L
-    L --> M["Encoder training and TUNE policy selection"]
-    K --> M
-    T --> M
-    Q --> M
-    M --> B["Encoded donor memory"]
-    M --> X["Encoded queries"]
-    B --> E["Held-out retrieval and Pearson Δ"]
-    X --> E
+    D["Original-source responses and priors"]
+    F["Shared Family64<br/>6,757 annotations → 64 coordinates"]
+    K["Response donor keys"]
+    T["Response-neighborhood teacher"]
+    H["Shared asymmetric encoder"]
+    B["Encoded donor memory"]
+    Q["Encoded gene queries"]
+    E["Response retrieval<br/>5,000 response genes"]
+    D -->|"FIT responses"| K
+    D -->|"FIT responses"| T
+    F -->|"query identities"| H
+    K -->|"donor view"| H
+    T -->|"response neighborhood targets"| H
+    H -->|"donor embeddings"| B
+    H -->|"query embeddings"| Q
+    B -->|"donor responses"| E
+    Q -->|"retrieval weights"| E
+    class D,F data
+    class K,T,H model
+    class B,Q,E output
+    classDef data fill:#115e59,stroke:#5eead4,color:#ffffff,stroke-width:2px
+    classDef model fill:#312e81,stroke:#a5b4fc,color:#ffffff,stroke-width:2px
+    classDef output fill:#1e3a8a,stroke:#60a5fa,color:#ffffff,stroke-width:2px
+    linkStyle default stroke:#64748b,stroke-width:2px
 ```
 
 | Stage | Artifact |
@@ -106,22 +123,17 @@ flowchart TD
 | `encode_queries` | Selected-checkpoint TUNE/HOLD query embeddings and frozen control shifts |
 | `evaluate_hopfield` | Predictions, aligned scoring targets, perturbation/gene axes, and registered Pearson Δ |
 
-Queries use [zero64, zero64, Family64]; donors use [zero64, response-key64,
-zero64]. The shared encoder is trained jointly through both views.
+Queries supply Family64 gene identities; donors supply decoded-white response
+keys. The shared encoder learns jointly from these two views.
 The adopted benchmark training temperature is 0.075. The 180-update schedule and TUNE policy search
 match the selected September 27 implementation. Numerical components are under
 `domain/hopfield/asymmetric/`; their operations belong to the numerical model package.
 
-The Hopfield source declaration names separate response-bank, query, validation,
-Family64, catalog and split downloads. Split membership is a declared input to
-`select_family64`. The recipe checks that the supervised partition is FIT.
-Viper conservatively retains the source bundle's `validation` lineage.
-The key, teacher and calibration stages receive the separated response bank.
-
-Historical conversion is an explicit one-time command:
-`python -m tools.migrations.hopfield_inputs`. It authenticates source bytes and
-writes a migration receipt. Its implementation is outside the model package.
-The current plan consumes downloaded releases of those canonical files.
+Canonical responses, queries, validation truth, Family64, catalog and split
+membership come from the completed original-source Hopfield assembly. Main
+Family64 is the same supervised fit consumed by MIL. `select_family64` checks
+the ordered gene identities and FIT membership. Viper retains the assembled
+bundle's `validation` role; benchmark truth is separate.
 
 ## Metrics, roles, and reuse
 
@@ -193,8 +205,8 @@ python -m rico.commands.rebuild_family --source-inputs family_sources.json
 
 `family_sources.json` maps `memberships`, `annotation_metadata`, `catalog`,
 `response_geometry` and `partitions` to native Viper run-artifact references.
-Unit tests check numerical fitting and consumer alignment. A completed native
-run is still required to establish the rebuilt model coordinates.
+Unit tests check numerical fitting and consumer alignment. The completed native
+Family64 fit is included in both current model-input assemblies.
 
 The completed run writes `source_inputs.json`, containing native references to
 its outputs. This command prepares the shared source foundation. Response,
@@ -207,8 +219,8 @@ catalog's original download ancestry and required download ancestry for both
 build stages. A separate comparison joined rows by HGNC ID and matched every
 membership across 2,057 genes and 6,757 columns (13,899,149 values).
 The [comparison record](../archive/quality/model-input-downloads-20261004/raw-annotation-parity.json)
-covers annotations only. Complete model-input reconstruction also requires the
-response, control, graph and model-tensor stages.
+covers annotations only. The response, control, graph and final model-tensor stages have also completed;
+the references below identify their assembled outputs.
 
 ## Reconstructed model inputs and execution
 

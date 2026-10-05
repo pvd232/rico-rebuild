@@ -1,0 +1,62 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  calibration:
+    kind: file
+    path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/artifacts/loss_calibration/calibration/calibration.json
+    relative_path: calibration.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: loss_calibration
+  sha256: 532f7e5a1b77bd81d979e49d965bf92c492268234e55f4e692e51245f3565baa
+  bytes: 2981
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/retrieval.py
+    sha256: 4ab8ea14d73d4609ff4219413a41d212b2baa52663580933fe6f3fda47e97ef5
+    bytes: 1727
+  - path: src/rico/domain/hopfield/asymmetric/training.py
+    sha256: b84aa83016ee0cb953c2a9e2320dd8a6b3e613f4a304917d454bb3dc45f5af93
+    bytes: 6595
+  - path: src/rico/domain/hopfield/model.py
+    sha256: 2dbd21b32eb23c0fa82eef54fa62534aa8dfa921238d420124630d382abbdf61
+    bytes: 1970
+  - path: src/rico/loss/hopfield/objective.py
+    sha256: 5874ea4aca5f6c41b0c41e55875ee2ad3854ce3e3a21cb7ae0f3e95b6547e672
+    bytes: 4146
+config_type:
+  owner: workspace
+  path: src/rico/stages/hopfield/config.py
+  symbol: HopfieldCalibrationConfig
+  sha256: d96bf870dbd0e58f6f25b7e14bf12d3b2e237e9ba2dbed20d90a6eb7ae5cf892
+  bytes: 706
+  definition_sha256: 816d657767d1711a40d76e8640f269931a9267215605c3e1dc398d4be2fbcf55
+  schema_sha256: 572a59349405d2f4afd6b1057e4e692cd7c71e90b35194a2860b53eb6cc15a28
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    kind: future
+    producer_stage_id: hopfield_inputs
+    name: fit_data
+  keys:
+    kind: future
+    producer_stage_id: donor_key_geometry
+    name: keys
+  teacher:
+    kind: future
+    producer_stage_id: response_teacher
+    name: teacher
+input_roots: download
+config:
+  schema_version: 2
+  hidden_dim: 384
+  latent_dim: 128
+  training_temperature: 0.075

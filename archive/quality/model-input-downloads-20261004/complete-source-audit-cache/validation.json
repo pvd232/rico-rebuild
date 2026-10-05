@@ -1,0 +1,41 @@
+{
+  "viper_commit": "92c9f4e8f873829d691e7209f5a1e0a64c584cb9",
+  "viper": {
+    "pyright_errors": 0,
+    "tests_passed": 107,
+    "subtests_passed": 4,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "rico": {
+    "pyright_errors": 0,
+    "tests_passed": 10,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "scope": "Typed producer records are cached within one fixed-policy audit. Every consumer source closure and every incoming reuse reference is still checked; cycle checks precede cache lookup.",
+  "prior_full_rico_scan": "../original-source-publication/summary.json: active Ruff/Pyrefly exit 0; separate archived-script scans retain existing findings.",
+  "initial_failed_checks": [
+    {
+      "gate": "New cache test",
+      "failures": 1,
+      "reason": "Fixture lookup used nonexistent spec/attempt keys. The test now reads the actual published run and attempt."
+    },
+    {
+      "gate": "Pyright and Ruff",
+      "findings": 1,
+      "reason": "The new test lacked the storage_file import. Fixed before the final ordered gate sequence."
+    }
+  ],
+  "diagram_validation": {
+    "renderer": "Mermaid CLI 11.16.0",
+    "documents": [
+      "docs/VIPER_MODEL_PIPELINES.md"
+    ],
+    "themes": [
+      "default",
+      "dark"
+    ],
+    "rendered_and_visually_inspected": true
+  }
+}

@@ -1,0 +1,46 @@
+kind: embed
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  teacher:
+    kind: file
+    path: experiments/hopfield_original_sources_1703_20261005_s123459/runs/expanded/01M46TDWT5GHCQ23XD1QNRQAGT/artifacts/response_teacher/teacher/teacher.pt
+    relative_path: teacher.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/hopfield/preparation.py
+  symbol: response_teacher
+  sha256: 532f7e5a1b77bd81d979e49d965bf92c492268234e55f4e692e51245f3565baa
+  bytes: 2981
+  dependencies:
+  - path: src/rico/domain/hopfield/asymmetric/teacher.py
+    sha256: 1aed033cd8935f825601993094bc8648b5ace5b05d6c1b66a882688077be230c
+    bytes: 2832
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+config_type:
+  owner: viper
+  path: config.py
+  symbol: EmbedConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: 5468b5c0691f3ebc5efb58a771653d58429efd2361ce2aef5a8fe47bffb43db2
+  schema_sha256: e0a574c7780810f9031460284613cb8095dc22d596c2f552222cd5083d4146a9
+reuse: verified
+file_access: declared
+inputs:
+  fit_data:
+    kind: future
+    producer_stage_id: hopfield_inputs
+    name: fit_data
+input_roots: download
+objective: null
+config:
+  schema_version: 2

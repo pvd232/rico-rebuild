@@ -1,0 +1,123 @@
+schema_version: 1
+benchmark:
+  sha256: d87db9e7adfb451a495218fdde28b129614e6678ae05b22e212f114506dcb994
+  bytes: 1174
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-source-rebuild-20261005
+    store: .viper/store
+    store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+    commit: aa744fe0774bfdbab68c68ad6dcab01309e83a20423216568e81ce7a0d3020c3
+    path: benchmarks/hopfield_original_sources_1703_20261005_s123457.spec.yaml
+  kind: benchmark_spec
+run:
+  sha256: 969c606df0f7e516e62ba3adfa0c954c0ba3f7ab822fbce457e9850bfe5abf67
+  bytes: 2524
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-source-rebuild-20261005
+    store: .viper/store
+    store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+    commit: 9a98a9d5eb8c1d5069f359f1696f47607cc589a0467c9462c060ebea8bae23f4
+    path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/resolved.yaml
+  kind: resolved_run
+confirmation:
+  sha256: cb69f6ae83d9d5469480166c42b3b3fb204360ecb44e4f1b3cd4681e96594263
+  bytes: 20565
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-source-rebuild-20261005
+    store: .viper/store
+    store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+    commit: 426a58ecb755127b8855c72d1a8e1e775cee84ddabbb3e237326d174353e6689
+    path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/5/resolved.yaml
+  kind: resolved_attempt
+artifacts:
+- artifact:
+    stage_id: train_hopfield
+    artifact_name: model
+  candidate_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: e8852e81b7f92add9ef1f3d0247cbe43c31051a0536631f63c524cfb5b082787
+    resolved_spec:
+      sha256: 45dbae2d1cd1e50566219d8ec0e602b4281b4dbec89e3cf32a57db62c52a493a
+      bytes: 838239
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/train_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: train_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: 1be6f56ae5ffe7b1987e8c2934fb93b7eff51f243f6a7997e0911589e67dcaf5
+    resolved_spec:
+      sha256: d1272378aa4ab29c96c5b8c239a093feea507930a23f76c0bc1d5f0ce503805c
+      bytes: 835449
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/train_hopfield/resolved.yaml
+  candidate_digest: 7fd09d85b97e4e4ab8bc76096ad2f33cd8d03c755bf3de3653f087a700be906c
+  confirmation_digest: 7fd09d85b97e4e4ab8bc76096ad2f33cd8d03c755bf3de3653f087a700be906c
+  passed: true
+- artifact:
+    stage_id: evaluate_hopfield
+    artifact_name: predictions
+  candidate_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: 8f0972197476f2cd0cb9fa8fb52357d495af90cf0897fd4792e17d796332816f
+    resolved_spec:
+      sha256: 1825c88a1c47f90522525898b91bb2725f76811c6c430d1237bb4cd4c5cbef47
+      bytes: 591289
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/evaluate_hopfield/resolved.yaml
+  confirmation_stage:
+    stage_id: evaluate_hopfield
+    snapshot:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: adfc3b5be4b5911fbff3890a8ab47d83193f30a965f1cbba5f9cfea0bd4d44fc
+    resolved_spec:
+      sha256: 272f990de24d0c950ba540a845af3aeea262ec89e99a8460488a6066e7464bad
+      bytes: 592474
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/stages/evaluate_hopfield/resolved.yaml
+  candidate_digest: 82507be45a8397a7aa31e026a26fda83222fcc582f777d4b4f6c396197066f15
+  confirmation_digest: 82507be45a8397a7aa31e026a26fda83222fcc582f777d4b4f6c396197066f15
+  passed: true
+metrics:
+- metric_id: pearson_delta
+  candidate_verification:
+    sha256: 5171d7360fe5fbc3ce3d0b1756469cee41c15a2aea5b6d37ad478bb973991f4c
+    bytes: 20076
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: 8c38a70be0b4ce3d587a15a55dfbbc198561f2a43f27dd5a2957dcae09633852
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/3/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  confirmation_verification:
+    sha256: 77a5e52c0ce4687dc036dafa2d71871ac82f2570198320c0544c406cbee8b12c
+    bytes: 20076
+    stored_at:
+      kind: local
+      workspace: /home/machina/rico-source-rebuild-20261005
+      store: .viper/store
+      store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+      commit: 8999b67932ca078c42a8c9884e8ebc4062734eaca63efd7c04dce349e7b1aad0
+      path: experiments/hopfield_original_sources_1703_20261005_s123457/runs/expanded/01M46TDWWND5HKB08NTKQPRD4D/attempts/5/metric_verification/evaluate_hopfield.pearson_delta.yaml
+  candidate_value: 0.6060199348300446
+  confirmation_value: 0.6060199348300446
+  matched: true
+  criterion: null
+status: verified
+completed_at: '2026-10-05T22:09:28.031015Z'

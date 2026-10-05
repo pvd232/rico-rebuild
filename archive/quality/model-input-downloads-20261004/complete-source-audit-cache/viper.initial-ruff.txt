@@ -1,0 +1,12 @@
+F821 Undefined name `storage_file`
+    --> tests/test_verification_acceptance.py:4438:27
+     |
+4436 |     assert decoded
+4437 |     for stage in producer_run.stages:
+4438 |         raw = store.fetch(storage_file(records["run"].spec.stored_at, stage.spec))
+     |                           ^^^^^^^^^^^^
+4439 |         assert decoded[raw] == 1
+4440 |     for stage in producer_attempt.resolved_stages:
+     |
+
+Found 1 error.
