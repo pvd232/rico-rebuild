@@ -13,6 +13,7 @@ from viper.authoring import BuildSpecDraft, run_artifact
 from viper.references import GcsFileRef, ResolvedRunRef
 from viper.stages import StageContext
 
+from rico.config import ControlStateProjectionConfig
 from rico.domain.control_state import PerturbationSplitOrder
 from rico.plans.response_sources import declare_response_source_pipeline
 from rico.stages.response_sources import ResponseSplitConfig, perturbation_splits
@@ -61,6 +62,9 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         assert producer.spec.input_roots == "download"
         assert producer.spec.reuse == "verified"
     projection = stages["build_control_state_projection"]
+    assert isinstance(projection.spec, BuildSpecDraft)
+    assert isinstance(projection.spec.config, ControlStateProjectionConfig)
+    assert projection.spec.config.max_iterations == 1500
     assert (
         projection.spec.inputs["control_program_bank"]
         == sources["control_program_bank"]

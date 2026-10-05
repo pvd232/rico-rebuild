@@ -40,7 +40,7 @@ def declare_response_source_pipeline(
     projection = stage(
         control_state,
         stage_id="build_control_state_projection",
-        config=ControlStateProjectionConfig(),
+        config=ControlStateProjectionConfig(max_iterations=1500),
         inputs={
             "slim_atlas": slim_atlas,
             "control_program_bank": control_program_bank,
