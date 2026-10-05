@@ -17,7 +17,7 @@ from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import declare_hopfield
-from rico.repository import read_git_source
+from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
@@ -76,19 +76,21 @@ def execute(
         preset=preset,
         config=training_config,
     )
-    candidate = execution.run(
-        plan(experiment=study, source=source, env=env, benchmark=specification),
-        repository_root=root,
-    )
+    with git_source_environment(source):
+        candidate = execution.run(
+            plan(experiment=study, source=source, env=env, benchmark=specification),
+            repository_root=root,
+        )
     if candidate.status != "succeeded":
         raise RuntimeError("Hopfield candidate failed")
-    confirmation = (
-        execution.benchmark(
-            root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
+    with git_source_environment(source):
+        confirmation = (
+            execution.benchmark(
+                root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
+            )
+            if confirm
+            else None
         )
-        if confirm
-        else None
-    )
     result: dict[str, object] = dict(
         candidate=str(candidate.path),
         confirmation=str(confirmation.path) if confirmation else None,

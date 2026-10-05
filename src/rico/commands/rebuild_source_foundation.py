@@ -12,6 +12,7 @@ from viper.authoring import plan, run_artifact
 
 from rico.commands.prior_source import build_environment
 from rico.plans.source_foundation import declare_source_foundation_experiment
+from rico.repository import git_source_environment
 
 
 def execute(
@@ -29,10 +30,11 @@ def execute(
         source_catalog=root / source_catalog,
         uniprot_pins=root / uniprot_pins,
     )
-    result = execution.run(
-        plan(experiment=study, source=source, env=environment),
-        repository_root=root,
-    )
+    with git_source_environment(source):
+        result = execution.run(
+            plan(experiment=study, source=source, env=environment),
+            repository_root=root,
+        )
     if result.status != "succeeded":
         failure = result.latest_attempt.failure
         detail = failure.message if failure is not None else result.status

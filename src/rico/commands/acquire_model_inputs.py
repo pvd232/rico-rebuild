@@ -22,7 +22,7 @@ from rico.plans.model_inputs import (
     declare_model_downloads,
     load_model_sources,
 )
-from rico.repository import read_git_source
+from rico.repository import git_source_environment, read_git_source
 
 
 def acquire_model_inputs(
@@ -48,24 +48,25 @@ def acquire_model_inputs(
     )
     by_name = dict(zip(DATASET_FILES[model], downloads, strict=True))
     truth = declare_evaluation_data(by_name["hold_truth"].outputs["source"])
-    result = execution.run(
-        plan(
-            experiment=experiment(
-                experiment_id=experiment_id,
-                variants=(
-                    variant(
-                        "canonical",
-                        stages=(*downloads, truth),
-                        estimator=truth.outputs["truth"],
+    with git_source_environment(source):
+        result = execution.run(
+            plan(
+                experiment=experiment(
+                    experiment_id=experiment_id,
+                    variants=(
+                        variant(
+                            "canonical",
+                            stages=(*downloads, truth),
+                            estimator=truth.outputs["truth"],
+                        ),
                     ),
+                    replicates=(replicate(seed=seed),),
                 ),
-                replicates=(replicate(seed=seed),),
+                source=source,
+                env=env,
             ),
-            source=source,
-            env=env,
-        ),
-        repository_root=root,
-    )
+            repository_root=root,
+        )
     if result.status != "succeeded":
         raise RuntimeError(f"{model} dataset acquisition failed: {result.path}")
     inputs = {

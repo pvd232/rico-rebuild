@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from viper.references import GitSource
@@ -23,3 +26,29 @@ def read_git_source(root: Path) -> GitSource:
     if scp_url is not None:
         repository = f"https://{scp_url[1]}/{scp_url[2]}"
     return GitSource.model_validate({"repository": repository, "commit": commit})
+
+
+@contextmanager
+def git_source_environment(source: GitSource) -> Iterator[None]:
+    """Expose the HTTP source URL to Viper's Git checks for this execution only.
+
+    Viper compares ``git remote get-url origin`` with the HTTP GitSource URL.
+    Process-scoped Git configuration reconciles SSH transport with that source
+    identity; the repository configuration and existing process overrides survive.
+    """
+    count = int(os.environ.get("GIT_CONFIG_COUNT", "0"))
+    updates = {
+        "GIT_CONFIG_COUNT": str(count + 1),
+        f"GIT_CONFIG_KEY_{count}": "remote.origin.url",
+        f"GIT_CONFIG_VALUE_{count}": str(source.repository),
+    }
+    previous = {name: os.environ.get(name) for name in updates}
+    os.environ.update(updates)
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value

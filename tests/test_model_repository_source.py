@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from rico.repository import read_git_source
+from rico.repository import git_source_environment, read_git_source
 
 
 @pytest.mark.parametrize(
@@ -16,7 +16,7 @@ from rico.repository import read_git_source
     ),
 )
 def test_git_source_preserves_transport_and_records_actual_commit(
-    tmp_path: Path, remote: str
+    tmp_path: Path, remote: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Normalize source identity while leaving the selected remote unchanged."""
 
@@ -42,3 +42,16 @@ def test_git_source_preserves_transport_and_records_actual_commit(
     assert str(source.repository) == "https://github.com/pvd232/rico-rebuild.git"
     assert source.commit == git("rev-parse", "HEAD")
     assert git("remote", "get-url", "origin") == remote
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "core.quotepath")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "false")
+    with git_source_environment(source):
+        assert git("remote", "get-url", "origin") == str(source.repository)
+        assert git("config", "core.quotepath") == "false"
+        with pytest.raises(RuntimeError, match="execution stopped"):
+            with git_source_environment(source):
+                assert git("remote", "get-url", "origin") == str(source.repository)
+                raise RuntimeError("execution stopped")
+        assert git("remote", "get-url", "origin") == str(source.repository)
+    assert git("remote", "get-url", "origin") == remote
+    assert git("config", "core.quotepath") == "false"

@@ -1,0 +1,48 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/prior_source_hgnc/runs/canonical/01M450KX7FJE5HJ4TYD8X0NZN0/artifacts/download_hgnc_complete_set/source/hgnc/hgnc_complete_set.json
+    relative_path: hgnc/hgnc_complete_set.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/viper/machina/rico/3491908d4c3fb6c48fd7951ec585062fce3dbb6eb2dd00508a4e10cdc8e8827e/experiments/prior_source_hgnc/runs/canonical/01M2QJC3072HRE6DD5SJ114D1G/artifacts/download_hgnc_complete_set/source/hgnc/hgnc_complete_set.json
+    headers: {}
+    version: retrieved_2026_09_17
+    expected_body_sha256: 54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa
+    expected_body_bytes: 33129110
+    credentials:
+      kind: env
+      variable: RICO_DATA_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: storage.googleapis.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - storage.googleapis.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 5
+  max_body_bytes: 33129110
+  timeout_seconds: 21600.0

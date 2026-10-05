@@ -13,7 +13,7 @@ from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.plans.mil import declare_mil
-from rico.repository import read_git_source
+from rico.repository import git_source_environment, read_git_source
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -69,18 +69,25 @@ def execute(
         train_config,
         annotation_inputs=annotation_inputs,
     )
-    candidate = execution.run(
-        plan(experiment=study, source=source, env=environment, benchmark=specification),
-        repository_root=root,
-    )
-    assert candidate.status == "succeeded", candidate.status
-    confirmation = (
-        execution.benchmark(
-            root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
+    with git_source_environment(source):
+        candidate = execution.run(
+            plan(
+                experiment=study,
+                source=source,
+                env=environment,
+                benchmark=specification,
+            ),
+            repository_root=root,
         )
-        if confirm
-        else None
-    )
+    assert candidate.status == "succeeded", candidate.status
+    with git_source_environment(source):
+        confirmation = (
+            execution.benchmark(
+                root, candidate.path, root / "benchmarks" / f"{experiment_id}.spec.yaml"
+            )
+            if confirm
+            else None
+        )
     result: dict[str, object] = dict(
         candidate=str(candidate.path.relative_to(root)),
         confirmation=str(confirmation.path.relative_to(root))

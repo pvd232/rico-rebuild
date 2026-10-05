@@ -27,7 +27,7 @@ from viper.references import GitFileRef, GitSource
 from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 
 from rico.plans.priors.sources import declare_catalog_source_experiment
-from rico.repository import read_git_source
+from rico.repository import git_source_environment, read_git_source
 
 DEFAULT_CATALOG = Path("configs/priors/source_catalog.json")
 
@@ -56,10 +56,11 @@ def execute_prior_source(
     catalog_path = catalog if catalog.is_absolute() else root / catalog
     source, environment = build_environment(root)
     experiment = declare_catalog_source_experiment(catalog_path, source_id)
-    result = execution.run(
-        plan(experiment=experiment, source=source, env=environment),
-        repository_root=root,
-    )
+    with git_source_environment(source):
+        result = execution.run(
+            plan(experiment=experiment, source=source, env=environment),
+            repository_root=root,
+        )
     if result.status != "succeeded":
         raise RuntimeError(f"prior source acquisition failed: {result.status}")
     return result
