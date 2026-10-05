@@ -1,0 +1,140 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_benchmark_accepts_reused_evaluation_without_new_measurement _______
+
+    def test_benchmark_accepts_reused_evaluation_without_new_measurement() -> None:
+        """Bind a reused candidate score to its source receipt and compare fresh confirmation."""
+        result, source, store = build_benchmark_fixture()
+        original = verify_run_result(source, policy=POLICY, fetcher=store.fetch)
+        target = _policy_reused_evaluation(store, source, original)
+        target_attempt = fetch_attempt(store, target.attempts[0]).model_copy(
+            update={"measurement_files": ()}
+        )
+        target = replace_run_attempts(store, target, (target_attempt,))
+        verified = verify_run_result(target, policy=POLICY, fetcher=store.fetch)
+        selected = verified.attempts[0]
+        assert not selected.measurement_files
+        assert not selected.metric_verification_files
+        assert "evaluate" in verified.reuse
+        raw = yaml_bytes(target)
+        store.put(result.run.stored_at, raw)
+        target_reference = result.run.model_copy(
+            update={"sha256": sha256(raw), "bytes": len(raw)}
+        )
+        selected_refs = {stage.stage_id: stage for stage in selected.resolved_stages}
+        updated = result.model_copy(
+            update={
+                "run": target_reference,
+                "artifacts": tuple(
+                    receipt.model_copy(
+                        update={"candidate_stage": selected_refs[receipt.artifact.stage_id]}
+                    )
+                    for receipt in result.artifacts
+                ),
+            }
+        )
+>       benchmark = verify_benchmark_result(updated, policy=POLICY, fetcher=store.fetch)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_verification_acceptance.py:4304: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = BenchmarkResult(schema_version=1, benchmark=ResolvedBenchmarkSpecRef(sha256='a4cd866a9ba780f7557dca943791f840534ddb217...e, passed=True)),), status='passed', completed_at=datetime.datetime(2026, 8, 20, 21, 50, tzinfo=datetime.timezone.utc))
+policy = VerificationPolicy(trusted_source_repositories=frozenset({'https://github.com/example/viper-project'}))
+fetcher = <bound method DocumentStore.fetch of <tests.test_verification_acceptance.DocumentStore object at 0x10e341700>>
+
+    def verify_benchmark_result(
+        result: BenchmarkResult,
+        *,
+        policy: VerificationPolicy,
+        fetcher: StorageFetcher | None = None,
+    ) -> VerifiedBenchmarkResult:
+        """Verify benchmark parity and metric criteria across two executions."""
+        benchmark_raw = read_resolved_file(result.benchmark, fetcher=fetcher)
+        try:
+            benchmark = BenchmarkSpec.model_validate(parse_yaml_bytes(benchmark_raw))
+        except (yaml.YAMLError, ValueError) as exc:
+            raise VerificationError(
+                "benchmark result does not reference a valid BenchmarkSpec"
+            ) from exc
+    
+        run_raw = read_resolved_file(result.run, fetcher=fetcher)
+        try:
+            resolved_run = ResolvedRun.model_validate(parse_yaml_bytes(run_raw))
+        except (yaml.YAMLError, ValueError) as exc:
+            raise VerificationError(
+                "benchmark result does not reference a valid ResolvedRun"
+            ) from exc
+    
+        verified_run = verify_run_result(resolved_run, policy=policy, fetcher=fetcher)
+    
+        if result.completed_at < resolved_run.completed_at:
+            raise VerificationError(
+                "benchmark result cannot precede the selected run completion"
+            )
+    
+        expected_run_location = f"{run_root(verified_run.plan.run)}/resolved.yaml"
+        if result.run.stored_at.path != expected_run_location:
+            raise VerificationError(
+                "benchmark result run reference is outside the canonical run path"
+            )
+    
+        expected_benchmark_location = storage_file(
+            resolved_run.spec.stored_at,
+            f"benchmarks/{benchmark.benchmark_id}.spec.yaml",
+        )
+        if result.benchmark.stored_at != expected_benchmark_location:
+            raise VerificationError(
+                "benchmark result reference does not match the immutable run plan"
+            )
+    
+        if verified_run.plan.benchmark != benchmark:
+            raise VerificationError(
+                "benchmark result and run plan select different benchmark specs"
+            )
+    
+        confirmation = read_attempt_reference(
+            result.confirmation,
+            verified_run.plan.run,
+            fetcher=fetcher,
+        )
+        if confirmation.status != "succeeded":
+            raise VerificationError("benchmark confirmation attempt must succeed")
+        if confirmation.purpose != "benchmark_confirmation":
+            raise VerificationError("benchmark confirmation has the wrong purpose")
+        if result.completed_at < confirmation.completed_at:
+            raise VerificationError(
+                "benchmark result cannot precede confirmation completion"
+            )
+    
+        selected_attempt = next(
+            attempt
+            for attempt in verified_run.attempts
+            if attempt.attempt_id == resolved_run.successful_attempt_id
+        )
+        original_attempt_ids = {attempt.attempt_id for attempt in verified_run.attempts}
+        if confirmation.attempt_id in original_attempt_ids:
+            raise VerificationError("benchmark confirmation must use a new attempt ID")
+        if confirmation.attempt_id <= max(original_attempt_ids):
+            raise VerificationError(
+                "benchmark confirmation attempt ID must follow the candidate history"
+            )
+    
+        original_snapshots = {
+            snapshot_identity(stage.snapshot)
+            for attempt in verified_run.attempts
+            for stage in attempt.resolved_stages
+        }
+        confirmation_snapshots = {
+            snapshot_identity(stage.snapshot) for stage in confirmation.resolved_stages
+        }
+        if original_snapshots & confirmation_snapshots:
+>           raise VerificationError(
+                "benchmark confirmation must use new stage-result snapshots"
+            )
+E           viper.evidence.VerificationError: benchmark confirmation must use new stage-result snapshots
+
+src/viper/verification.py:1694: VerificationError
+=========================== short test summary info ============================
+FAILED tests/test_verification_acceptance.py::test_benchmark_accepts_reused_evaluation_without_new_measurement
+1 failed in 7.55s

@@ -1,0 +1,29 @@
+{
+  "viper_commit": "9ce949f8777969565c6ffafa06ece393d2912ca0",
+  "viper": {
+    "pyright_errors": 0,
+    "tests_passed": 91,
+    "subtests_passed": 4,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "rico": {
+    "pyright_errors": 0,
+    "tests_passed": 10,
+    "ruff_format_exit": 0,
+    "ruff_check_exit": 0
+  },
+  "source_quality_scope": "RICO numerical source unchanged; previous complete active/archive Ruff and Pyrefly scans are retained in ../final-verifier-repairs/summary.json.",
+  "initial_failed_checks": [
+    {
+      "scope": "Viper reused evaluation regression",
+      "failures": 2,
+      "reason": "An unnecessary rejection of locally retained metric rows conflicted with a valid reused fixture. The rejection was removed."
+    },
+    {
+      "scope": "New benchmark fixture",
+      "failures": 1,
+      "reason": "Reused and confirmation snapshots shared test storage revisions. The fixture now uses separate immutable revisions."
+    }
+  ]
+}

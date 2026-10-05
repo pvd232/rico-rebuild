@@ -1,0 +1,328 @@
+...........................................FF......................... [ 76%]
+.....................                                                  [100%]
+=================================== FAILURES ===================================
+_________________ test_policy_rejects_reused_producer_reading __________________
+
+    def test_policy_rejects_reused_producer_reading() -> None:
+        """Follow reuse to its producer and reject the producer's changed controls."""
+        result, store, _ = build_complete_fixture()
+        verified = verify_run_result(result, policy=POLICY, fetcher=store.fetch)
+        target = _policy_reused_evaluation(store, result, verified)
+>       verify_run_result(target, policy=POLICY, fetcher=store.fetch)
+
+tests/test_verification_acceptance.py:4260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/viper/verification.py:1045: in verify_run_result
+    return _verify_run_result(
+src/viper/verification.py:2132: in _verify_run_result
+    attempt_measurements = verify_attempt_files(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+attempt = RunAttempt(schema_version=2, attempt_id=1, purpose='run', status='succeeded', started_at=datetime.datetime(2026, 8, 20...evaluate.pearson_correlation.jsonl', repo_type='dataset')),), metric_verification_files=(), log_files=(), failure=None)
+run = RunSpec(schema_version=2, run_id='01ARZ3NDEKTSV4RRFFQ69G5FAB', experiment_id='model_eval', variant_id='baseline', repl...3cc3540f633fd08bdd311a241d428834bb', bytes=2331)), estimator=StageArtifactRef(stage_id='train', artifact_name='model'))
+experiment = ExperimentSpec(schema_version=2, experiment_id='model_eval', factors=(), variant_ids=('baseline',), replicates=(Replic...(source='artifact', name='predictions', data_role='eval'),), comparator=FloatComparator(mode='exact', tolerance=0.0))))
+stage_specs = {'build': BuildSpec(kind='build', schema_version=2, env=None, metric_ids=(), outputs=StageOutputs[OutputSpec](prior=Ou...(metric_id='pearson_correlation', direction='max'), split_inputs=('test_split',), config=EvalConfig(schema_version=2))}
+resolved_stages = {'build': ResolvedBuildSpec(schema_version=2, kind='build', spec=BuildSpec(kind='build', schema_version=2, env=None, m...d830aae8703274ac658d7ff3349e4/download/split.pointer.yaml'), kind='artifact_pointer'))}, download_source_closure=None)}
+fetcher = <bound method DocumentStore.fetch of <tests.test_verification_acceptance.DocumentStore object at 0x1075cfd10>>
+measurement_references = [ResolvedFileRef(sha256='d8393541b8527e12107235147ef61fe763a1de6ee7a378a98209ac4fb78c2aea', bytes=161, stored_at=Huggi...baseline/01ARZ3NDEKTSV4RRFFQ69G5FAB/attempts/1/measurements/evaluate.pearson_correlation.jsonl', repo_type='dataset'))]
+
+    def verify_attempt_files(
+        attempt: RunAttempt,
+        run: RunSpec,
+        experiment: ExperimentSpec,
+        stage_specs: Mapping[StageId, BaseSpec],
+        *,
+        resolved_stages: Mapping[StageId, ResolvedBaseSpec],
+        fetcher: StorageFetcher | None = None,
+        measurement_references: list[ResolvedFileRef] | None = None,
+    ) -> tuple[Measurement, ...]:
+        """Verify an attempt's measurements and logs against their file identities."""
+        attempt_file_snapshots = {
+            identity
+            for reference in (
+                *attempt.measurement_files,
+                *attempt.metric_verification_files,
+                *attempt.log_files,
+            )
+            if (identity := storage.artifact_revision_identity(reference.stored_at))
+            is not None
+        }
+        if len(attempt_file_snapshots) > 1:
+            raise VerificationError(
+                "attempt measurement and log files must use one immutable snapshot"
+            )
+    
+        completed_stage_ids = {stage.stage_id for stage in attempt.resolved_stages}
+        planned_stage_ids = tuple(stage.stage_id for stage in run.stages)
+        permitted_log_stage_ids = set(completed_stage_ids)
+        if attempt.status != "succeeded" and len(completed_stage_ids) < len(
+            planned_stage_ids
+        ):
+            permitted_log_stage_ids.add(planned_stage_ids[len(completed_stage_ids)])
+        permitted_metrics = {metric.metric_id for metric in experiment.metrics}
+        measurements: list[Measurement] = []
+        root = run_root(run)
+        for reference in attempt.measurement_files:
+            if not isinstance(
+                reference.stored_at,
+                (HuggingFaceFileRef, LocalFileRef, GcsFileRef, ViperCloudFileRef),
+            ):
+                raise VerificationError(
+                    "measurement files must use immutable artifact storage"
+                )
+            measurement_root = f"{root}/attempts/{attempt.attempt_id}/measurements"
+            if not str(reference.stored_at.path).startswith(f"{measurement_root}/"):
+                raise VerificationError(
+                    "measurement file is outside the canonical run path"
+                )
+    
+            raw = storage.read_resolved_file(reference, fetcher=fetcher)
+            try:
+                lines = raw.decode("utf-8").splitlines()
+            except UnicodeDecodeError as exc:
+                raise VerificationError("measurement file is not valid UTF-8") from exc
+    
+            for line in lines:
+                if not line.strip():
+                    continue
+                try:
+                    measurement = Measurement.model_validate(
+                        json.loads(line, object_pairs_hook=unique_json_object)
+                    )
+                except ValueError as exc:
+                    raise VerificationError(
+                        "measurement file contains an invalid Measurement row"
+                    ) from exc
+    
+                if measurement.run_id != run.run_id:
+                    raise VerificationError("measurement run ID does not match the run")
+                if measurement.attempt_id != attempt.attempt_id:
+                    raise VerificationError(
+                        "measurement attempt ID does not match its containing attempt"
+                    )
+                if measurement.stage_id not in completed_stage_ids:
+                    raise VerificationError(
+                        "measurement stage is absent from its containing attempt"
+                    )
+                if measurement.metric_id not in permitted_metrics:
+                    raise VerificationError(
+                        "measurement metric is absent from the experiment"
+                    )
+                stage_spec = stage_specs.get(measurement.stage_id)
+                if stage_spec is None:
+                    raise VerificationError(
+                        "measurement stage has no loaded stage specification"
+                    )
+                if measurement.metric_id not in stage_spec.metric_ids:
+                    raise VerificationError(
+                        "measurement metric is absent from its stage spec"
+                    )
+                expected_path = (
+                    f"{measurement_root}/{measurement.stage_id}."
+                    f"{measurement.metric_id}.jsonl"
+                )
+                if reference.stored_at.path != expected_path:
+                    raise VerificationError(
+                        "measurement file path does not match its stage and metric"
+                    )
+                if not (
+                    attempt.started_at <= measurement.measured_at <= attempt.completed_at
+                ):
+                    raise VerificationError(
+                        "measurement timestamp falls outside its containing attempt"
+                    )
+                measurements.append(measurement)
+                # A JSONL file may contain many rows. Retain each row's source
+                # while reading it, so cataloging never guesses file ownership.
+                if measurement_references is not None:
+                    measurement_references.append(reference)
+    
+        if attempt.status == "succeeded":
+            for stage_id in completed_stage_ids:
+                stage_spec = stage_specs[stage_id]
+                if not isinstance(stage_spec, EvalSpec):
+                    continue
+                reused = isinstance(
+                    getattr(resolved_stages[stage_id], "completion", None),
+                    ReusedStageCompletion,
+                )
+                for metric_id in stage_spec.metric_ids:
+                    matches = [
+                        measurement
+                        for measurement in measurements
+                        if measurement.stage_id == stage_id
+                        and measurement.metric_id == metric_id
+                    ]
+                    if reused:
+                        if matches:
+>                           raise VerificationError(
+                                "reused evaluation stage must use its source measurements"
+                            )
+E                           viper.evidence.VerificationError: reused evaluation stage must use its source measurements
+
+src/viper/_verification/attempt.py:1043: VerificationError
+_______ test_benchmark_accepts_reused_evaluation_without_new_measurement _______
+
+    def test_benchmark_accepts_reused_evaluation_without_new_measurement() -> None:
+        """Bind a reused candidate score to its source receipt and compare fresh confirmation."""
+        result, source, store = build_benchmark_fixture()
+        original = verify_run_result(source, policy=POLICY, fetcher=store.fetch)
+        target = _policy_reused_evaluation(store, source, original)
+>       verified = verify_run_result(target, policy=POLICY, fetcher=store.fetch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_verification_acceptance.py:4278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/viper/verification.py:1045: in verify_run_result
+    return _verify_run_result(
+src/viper/verification.py:2132: in _verify_run_result
+    attempt_measurements = verify_attempt_files(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+attempt = RunAttempt(schema_version=2, attempt_id=1, purpose='run', status='succeeded', started_at=datetime.datetime(2026, 8, 20...evaluate.pearson_correlation.jsonl', repo_type='dataset')),), metric_verification_files=(), log_files=(), failure=None)
+run = RunSpec(schema_version=2, run_id='01ARZ3NDEKTSV4RRFFQ69G5FAB', experiment_id='model_eval', variant_id='baseline', repl...9904a64ce9d7a482ebd52095b9df2bae5b', bytes=2346)), estimator=StageArtifactRef(stage_id='train', artifact_name='model'))
+experiment = ExperimentSpec(schema_version=2, experiment_id='model_eval', factors=(), variant_ids=('baseline',), replicates=(Replic...ce='artifact', name='predictions', data_role='benchmark'),), comparator=FloatComparator(mode='exact', tolerance=0.0))))
+stage_specs = {'build': BuildSpec(kind='build', schema_version=2, env=None, metric_ids=(), outputs=StageOutputs[OutputSpec](prior=Ou...(metric_id='pearson_correlation', direction='max'), split_inputs=('test_split',), config=EvalConfig(schema_version=2))}
+resolved_stages = {'build': ResolvedBuildSpec(schema_version=2, kind='build', spec=BuildSpec(kind='build', schema_version=2, env=None, m...8c0608b3c44a7213ce72f40a2aeaa/download/split.pointer.yaml'), kind='artifact_pointer'))}, download_source_closure=None)}
+fetcher = <bound method DocumentStore.fetch of <tests.test_verification_acceptance.DocumentStore object at 0x1075fd430>>
+measurement_references = [ResolvedFileRef(sha256='d8393541b8527e12107235147ef61fe763a1de6ee7a378a98209ac4fb78c2aea', bytes=161, stored_at=Huggi...baseline/01ARZ3NDEKTSV4RRFFQ69G5FAB/attempts/1/measurements/evaluate.pearson_correlation.jsonl', repo_type='dataset'))]
+
+    def verify_attempt_files(
+        attempt: RunAttempt,
+        run: RunSpec,
+        experiment: ExperimentSpec,
+        stage_specs: Mapping[StageId, BaseSpec],
+        *,
+        resolved_stages: Mapping[StageId, ResolvedBaseSpec],
+        fetcher: StorageFetcher | None = None,
+        measurement_references: list[ResolvedFileRef] | None = None,
+    ) -> tuple[Measurement, ...]:
+        """Verify an attempt's measurements and logs against their file identities."""
+        attempt_file_snapshots = {
+            identity
+            for reference in (
+                *attempt.measurement_files,
+                *attempt.metric_verification_files,
+                *attempt.log_files,
+            )
+            if (identity := storage.artifact_revision_identity(reference.stored_at))
+            is not None
+        }
+        if len(attempt_file_snapshots) > 1:
+            raise VerificationError(
+                "attempt measurement and log files must use one immutable snapshot"
+            )
+    
+        completed_stage_ids = {stage.stage_id for stage in attempt.resolved_stages}
+        planned_stage_ids = tuple(stage.stage_id for stage in run.stages)
+        permitted_log_stage_ids = set(completed_stage_ids)
+        if attempt.status != "succeeded" and len(completed_stage_ids) < len(
+            planned_stage_ids
+        ):
+            permitted_log_stage_ids.add(planned_stage_ids[len(completed_stage_ids)])
+        permitted_metrics = {metric.metric_id for metric in experiment.metrics}
+        measurements: list[Measurement] = []
+        root = run_root(run)
+        for reference in attempt.measurement_files:
+            if not isinstance(
+                reference.stored_at,
+                (HuggingFaceFileRef, LocalFileRef, GcsFileRef, ViperCloudFileRef),
+            ):
+                raise VerificationError(
+                    "measurement files must use immutable artifact storage"
+                )
+            measurement_root = f"{root}/attempts/{attempt.attempt_id}/measurements"
+            if not str(reference.stored_at.path).startswith(f"{measurement_root}/"):
+                raise VerificationError(
+                    "measurement file is outside the canonical run path"
+                )
+    
+            raw = storage.read_resolved_file(reference, fetcher=fetcher)
+            try:
+                lines = raw.decode("utf-8").splitlines()
+            except UnicodeDecodeError as exc:
+                raise VerificationError("measurement file is not valid UTF-8") from exc
+    
+            for line in lines:
+                if not line.strip():
+                    continue
+                try:
+                    measurement = Measurement.model_validate(
+                        json.loads(line, object_pairs_hook=unique_json_object)
+                    )
+                except ValueError as exc:
+                    raise VerificationError(
+                        "measurement file contains an invalid Measurement row"
+                    ) from exc
+    
+                if measurement.run_id != run.run_id:
+                    raise VerificationError("measurement run ID does not match the run")
+                if measurement.attempt_id != attempt.attempt_id:
+                    raise VerificationError(
+                        "measurement attempt ID does not match its containing attempt"
+                    )
+                if measurement.stage_id not in completed_stage_ids:
+                    raise VerificationError(
+                        "measurement stage is absent from its containing attempt"
+                    )
+                if measurement.metric_id not in permitted_metrics:
+                    raise VerificationError(
+                        "measurement metric is absent from the experiment"
+                    )
+                stage_spec = stage_specs.get(measurement.stage_id)
+                if stage_spec is None:
+                    raise VerificationError(
+                        "measurement stage has no loaded stage specification"
+                    )
+                if measurement.metric_id not in stage_spec.metric_ids:
+                    raise VerificationError(
+                        "measurement metric is absent from its stage spec"
+                    )
+                expected_path = (
+                    f"{measurement_root}/{measurement.stage_id}."
+                    f"{measurement.metric_id}.jsonl"
+                )
+                if reference.stored_at.path != expected_path:
+                    raise VerificationError(
+                        "measurement file path does not match its stage and metric"
+                    )
+                if not (
+                    attempt.started_at <= measurement.measured_at <= attempt.completed_at
+                ):
+                    raise VerificationError(
+                        "measurement timestamp falls outside its containing attempt"
+                    )
+                measurements.append(measurement)
+                # A JSONL file may contain many rows. Retain each row's source
+                # while reading it, so cataloging never guesses file ownership.
+                if measurement_references is not None:
+                    measurement_references.append(reference)
+    
+        if attempt.status == "succeeded":
+            for stage_id in completed_stage_ids:
+                stage_spec = stage_specs[stage_id]
+                if not isinstance(stage_spec, EvalSpec):
+                    continue
+                reused = isinstance(
+                    getattr(resolved_stages[stage_id], "completion", None),
+                    ReusedStageCompletion,
+                )
+                for metric_id in stage_spec.metric_ids:
+                    matches = [
+                        measurement
+                        for measurement in measurements
+                        if measurement.stage_id == stage_id
+                        and measurement.metric_id == metric_id
+                    ]
+                    if reused:
+                        if matches:
+>                           raise VerificationError(
+                                "reused evaluation stage must use its source measurements"
+                            )
+E                           viper.evidence.VerificationError: reused evaluation stage must use its source measurements
+
+src/viper/_verification/attempt.py:1043: VerificationError
+=========================== short test summary info ============================
+FAILED tests/test_verification_acceptance.py::test_policy_rejects_reused_producer_reading
+FAILED tests/test_verification_acceptance.py::test_benchmark_accepts_reused_evaluation_without_new_measurement
+2 failed, 89 passed, 4 subtests passed in 43.52s
