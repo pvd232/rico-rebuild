@@ -8,14 +8,16 @@ from dataclasses import asdict, dataclass, field, replace
 
 import torch
 
+from rico.loss.mil.objective import ObjectiveInputs, compute_objective
+from rico.loss.mil.teacher import teacher_terms
+
 from .config import ModelConfig
 from .inference import TEMPERATURE_MULTIPLIER, predict_split, prepare, program_predict
 from .model import construct_model
-from .objective import ObjectiveInputs, compute_objective
 from .optimization import constrain, optimizers
 from .serialization import seed_all, state_sha256, tensor_sha256, tensor_tree
 from .stopping import learning_rate_multiplier, stop_reason
-from .teacher import CellResponseTeacher, cell_bank, teacher_terms
+from .teacher import CellResponseTeacher, cell_bank
 
 
 @dataclass(frozen=True)
@@ -73,13 +75,14 @@ def train_teacher(
             optimizer.zero_grad(set_to_none=True)
             for ids in pool.chunks(batch, "farthest192", epoch):
                 bag, mask = pool.view(ids, "farthest192", epoch)
+                rows = torch.as_tensor(ids, device="cuda")
+                key, coefficients = model(fit["identity"][rows], bag, mask)
                 parts = teacher_terms(
-                    model,
+                    key,
+                    coefficients,
                     fit,
                     bank,
-                    torch.as_tensor(ids, device="cuda"),
-                    bag,
-                    mask,
+                    rows,
                     state["anchors"],
                     epoch,
                 )

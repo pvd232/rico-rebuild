@@ -7,7 +7,7 @@ import torch
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric
 
-from rico.domain.mil.objective import ObjectiveInputs, compute_objective
+from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 
 
 @metric(metric_id="shared_program_objective", mode="stateless")

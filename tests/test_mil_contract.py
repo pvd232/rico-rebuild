@@ -13,9 +13,9 @@ from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
 from rico.domain.mil.inputs import PreparedResponseData, load_tensor_input
-from rico.domain.mil.objective import ObjectiveInputs
 from rico.domain.mil.serialization import save_tensor_file, tensor_tree
 from rico.eval.metrics import pearson_delta_torch
+from rico.loss.mil.objective import ObjectiveInputs
 from rico.metrics.mil.objective import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
 

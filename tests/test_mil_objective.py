@@ -10,8 +10,8 @@ from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
 from rico.domain.archive.shared_response_basis import fixed_target_varpro
-from rico.domain.mil.objective import ObjectiveInputs, compute_objective
-from rico.domain.mil.teacher import row_correlation_loss_input
+from rico.loss.mil.objective import ObjectiveInputs, compute_objective
+from rico.metrics.correlation import mil_row_correlation
 from rico.metrics.mil.objective import mil_objective
 
 
@@ -66,8 +66,7 @@ def preceding_objective(x):
     loss = (
         0.2
         * (
-            x.reliability
-            * (1 - row_correlation_loss_input(x.gene_prediction, x.gene_target))
+            x.reliability * (1 - mil_row_correlation(x.gene_prediction, x.gene_target))
         ).mean()
     )
     total = total - parts["gene_correlation"] + loss

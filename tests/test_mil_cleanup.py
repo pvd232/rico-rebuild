@@ -134,7 +134,6 @@ def test_no_old_basis_or_terminal_imports_in_active_model():
         "model.py",
         "programs.py",
         "decoder.py",
-        "objective.py",
         "training.py",
     ):
         text = (root / name).read_text()

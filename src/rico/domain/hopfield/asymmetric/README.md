@@ -8,7 +8,7 @@ The package name identifies that architecture.
 | [key_geometry.py](key_geometry.py) | Construct response-derived donor-key coordinates from FIT observations. |
 | [teacher.py](teacher.py) | Form response-neighborhood teacher probabilities and calibrate entropy. |
 | [retrieval.py](retrieval.py) | Construct query/key views and calibrated donor weights. |
-| [objectives.py](objectives.py) | Define LossWeights, objective terms, and their weighted sum. |
+| [objective.py](../../../loss/hopfield/objective.py) | Define LossWeights, objective terms, and their weighted sum. |
 | [training.py](training.py) | Fit the encoder and select retrieval settings using TUNE. |
 
 [HopfieldEncoder](../model.py) owns the trainable projection.

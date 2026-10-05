@@ -186,55 +186,10 @@ def cell_bank(model, fit, pool, mode):
     for block in pool.chunks(np.arange(len(fit["memory"])), mode):
         bag, mask = pool.view(block, mode)
         key, z = model(
-            teacher_identity(
-                model, fit, torch.as_tensor(block, device=fit["memory"].device)
-            ),
+            fit["identity"][torch.as_tensor(block, device=fit["memory"].device)],
             bag,
             mask,
         )
         keys.append(key)
         coeff.append(z)
     return torch.cat(keys), torch.cat(coeff)
-
-
-def teacher_terms(model, fit, bank, idx, bag, mask, coordinates, epoch):
-    key, z = model(teacher_identity(model, fit, idx), bag, mask)
-    mem, mean, std = fit["memory"], fit["mean"], fit["std"]
-    logits = (key @ bank.T / 0.1).scatter(1, idx[:, None], -torch.inf)
-    pred = logits.softmax(1) @ mem
-    fade = 1.0 if epoch <= 5 else 1.0 - 0.9 * (min(epoch, 15) - 5) / 10
-    parts = dict(
-        direct_coefficient=(z - (mem[idx] - mean) / std).square().mean(),
-        direct_gene=((z * std + mean) @ fit["decoder"].T - fit["matched"][idx])
-        .square()
-        .mean(),
-        retrieval_coefficient=((pred - mem[idx]) / std).square().mean(),
-        retrieval_correlation=0.2
-        * (
-            1
-            - row_correlation_loss_input(
-                pred @ fit["decoder"].T + fit["shift"][idx], fit["global_truth"][idx]
-            )
-        ).mean(),
-        anchor=fade * (1 - F.cosine_similarity(key, coordinates[idx], dim=1)).mean(),
-        direct_gene_correlation=0.2
-        * (
-            1
-            - row_correlation_loss_input(
-                (z * std + mean) @ fit["decoder"].T + fit["shift"][idx],
-                fit["global_truth"][idx],
-            )
-        ).mean(),
-    )
-    return parts
-
-
-def row_correlation_loss_input(p, y):
-    p = p - p.mean(1, keepdim=True)
-    y = y - y.mean(1, keepdim=True)
-    return (p * y).sum(1) / (p.norm(dim=1) * y.norm(dim=1) + 1e-8)
-
-
-def teacher_identity(model, fit, rows):
-    identity = fit["identity"][rows]
-    return identity

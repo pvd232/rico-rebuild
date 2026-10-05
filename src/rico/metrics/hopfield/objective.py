@@ -5,12 +5,12 @@ from torch import Tensor
 from viper.config import MetricConfig
 from viper.metrics import MetricContext, metric
 
-from rico.domain.hopfield.asymmetric.objectives import (
+from rico.loss.hopfield.objective import (
     LossWeights,
     loss_terms,
-    row_correlation,
     weighted_loss,
 )
+from rico.metrics.correlation import row_correlation
 
 
 @metric(metric_id="hopfield_objective", mode="stateless")

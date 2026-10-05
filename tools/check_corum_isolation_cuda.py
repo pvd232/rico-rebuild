@@ -15,7 +15,6 @@ from rico.domain.mil.inputs import (
     read_manifest,
 )
 from rico.domain.mil.model import construct_model
-from rico.domain.mil.objective import compute_objective
 from rico.domain.mil.optimization import constrain, optimizers
 from rico.domain.mil.serialization import seed_all, tensor_sha256
 from rico.domain.mil.teacher import (
@@ -24,6 +23,7 @@ from rico.domain.mil.teacher import (
     cell_bank,
 )
 from rico.domain.mil.training import objective_inputs
+from rico.loss.mil.objective import compute_objective
 
 
 def main():

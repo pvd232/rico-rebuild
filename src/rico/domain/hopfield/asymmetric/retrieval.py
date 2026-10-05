@@ -1,7 +1,6 @@
 """Asymmetric query/key views and the frozen retrieval grid."""
 
 import torch
-
 from torch.nn import functional as F
 
 REGIMES = (

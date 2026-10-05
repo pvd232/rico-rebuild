@@ -9,7 +9,7 @@ produces normalized embeddings whose similarities weight donor responses.
 | [model.py](model.py) | Encoder and deterministic initialization. |
 | [asymmetric/key_geometry.py](asymmetric/key_geometry.py) | FIT response-key geometry. |
 | [asymmetric/teacher.py](asymmetric/teacher.py) | Response teacher and entropy calibration. |
-| [asymmetric/objectives.py](asymmetric/objectives.py) | FIT donor KL and matched-response MSE. |
+| [objective.py](../../loss/hopfield/objective.py) | FIT donor KL and matched-response MSE. |
 | [asymmetric/retrieval.py](asymmetric/retrieval.py) | Query/donor views and prediction weights. |
 | [asymmetric/training.py](asymmetric/training.py) | FIT optimization and TUNE checkpoint/policy selection. |
 

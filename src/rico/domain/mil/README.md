@@ -9,7 +9,7 @@ Start with [model.py](model.py), which constructs the predictor, and
 
 | Component | Source | Role |
 |---|---|---|
-| Prepared inputs | [inputs.py](inputs.py), [runtime.py](runtime.py) | Validate input hashes and axes; assemble split-specific tensors and graph neighborhoods. |
+| Prepared inputs | [inputs.py](inputs.py) | Validate input hashes and axes; assemble split-specific tensors and graph neighborhoods. |
 | Cell teacher | [teacher.py](teacher.py) | Learn response coordinates from cell bags. |
 | Query | [query.py](query.py) | Project the 176-coordinate Family64/Interaction112 input into a 128-coordinate retrieval query. |
 | Donor retrieval | [retrieval.py](retrieval.py) | Learn query/donor similarity and relative prior weighting; retrieve donor response values. |
@@ -18,7 +18,7 @@ Start with [model.py](model.py), which constructs the predictor, and
 | Projection constraints | [spectral_constraints.py](spectral_constraints.py) | Bound singular values of regulatory evidence projections. |
 | Donor proxies | [inputs.py](inputs.py) | Build and validate Family64-derived graph donor proxies. |
 | Gene programs | [programs.py](programs.py), [decoder.py](decoder.py) | Predict program activities and decode responses through the fixed response basis. |
-| Objective | [objective.py](objective.py), [reconstruction.py](reconstruction.py) | Compute predictor and reconstruction losses. |
+| Objective | [objective.py](../../loss/mil/objective.py), [reconstruction.py](../../loss/mil/reconstruction.py) | Compute predictor and reconstruction losses. |
 | Optimization | [optimization.py](optimization.py) | Define optimizer groups and apply parameter constraints. |
 | Training | [training.py](training.py), [stopping.py](stopping.py) | Alternate teacher/student updates and select checkpoints using TUNE. |
 | Prediction | [inference.py](inference.py) | Assemble queries, retrieve coefficients, and predict each split. |

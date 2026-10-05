@@ -13,19 +13,19 @@ from torch.nn import functional as F
 from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
-from rico.domain.hopfield.asymmetric.objectives import (
-    LossWeights,
-    donor_reference,
-    loss_terms,
-    row_correlation,
-    weighted_loss,
-)
+from rico.domain.hopfield.asymmetric.teacher import donor_reference
 from rico.domain.hopfield.asymmetric.training import (
     calibrate_loss,
     fit_encoder,
     similarity,
 )
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
+from rico.loss.hopfield.objective import (
+    LossWeights,
+    loss_terms,
+    weighted_loss,
+)
+from rico.metrics.correlation import row_correlation
 from rico.metrics.hopfield.objective import hopfield_objective
 from rico.stages.hopfield.config import HopfieldCalibrationConfig, HopfieldTrainConfig
 

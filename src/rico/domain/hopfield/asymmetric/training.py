@@ -9,8 +9,9 @@ import torch
 from torch import Tensor
 
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
+from rico.loss.hopfield.objective import LossWeights, loss_terms, weighted_loss
+from rico.metrics.correlation import row_correlation
 
-from .objectives import LossWeights, loss_terms, row_correlation, weighted_loss
 from .retrieval import REGIMES, TOPKS, calibrated_weights, views
 
 if TYPE_CHECKING:

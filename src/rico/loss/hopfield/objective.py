@@ -30,39 +30,6 @@ class LossWeights(BaseModel):
     )
 
 
-def row_correlation(left: Tensor, right: Tensor) -> Tensor:
-    """Return Pearson correlation per row; constant rows contribute zero.
-
-    The denominator floor preserves the float32 statistic used for selection.
-    Inputs must have identical, nonempty row and feature axes.
-    """
-    if left.ndim != 2 or left.shape != right.shape or min(left.shape) == 0:
-        raise ValueError("Correlation requires aligned nonempty matrices")
-    a = left - left.mean(1, keepdim=True)
-    b = right - right.mean(1, keepdim=True)
-    return (a * b).sum(1) / (a.norm(dim=1) * b.norm(dim=1)).clamp_min(1e-8)
-
-
-@torch.no_grad()
-def donor_reference(coordinates: Tensor) -> Tensor:
-    """Return the self-excluding FIT coordinate teacher at temperature 0.043.
-
-    Its entropy sets the response teacher's temperature. Sorting the other
-    donors before softmax preserves the original coordinate-teacher reduction.
-    """
-    if coordinates.ndim != 2 or coordinates.shape[0] < 2 or coordinates.shape[1] == 0:
-        raise ValueError("The coordinate teacher requires at least two FIT rows")
-    if coordinates.dtype not in (torch.float32, torch.float64):
-        raise ValueError("FIT coordinates must use float32 or float64")
-    if not bool(torch.isfinite(coordinates).all()):
-        raise ValueError("FIT coordinates must be finite")
-    centered = F.normalize(coordinates - coordinates.mean(1, keepdim=True), dim=1)
-    logits = centered @ centered.T / 0.043
-    logits.fill_diagonal_(-1e9)
-    top = torch.topk(logits, k=len(coordinates) - 1, dim=1)
-    return torch.zeros_like(logits).scatter(1, top.indices, top.values.softmax(1))
-
-
 def loss_terms(
     similarity: Tensor,
     reference: Tensor,

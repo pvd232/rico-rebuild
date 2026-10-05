@@ -8,8 +8,8 @@ from viper.config import EmbedConfig
 from viper.stages import StageContext, build, embed
 
 from rico.domain.hopfield.asymmetric.key_geometry import build_key_geometry
-from rico.domain.hopfield.asymmetric.objectives import donor_reference
 from rico.domain.hopfield.asymmetric.teacher import (
+    donor_reference,
     entropy,
     matching_temperature,
     probabilities,

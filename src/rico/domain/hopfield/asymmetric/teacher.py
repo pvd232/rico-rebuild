@@ -1,8 +1,8 @@
 """FIT-only response-neighborhood teacher and entropy calibration."""
 
 import torch
-
 from torch import Tensor
+from torch.nn import functional as F
 
 
 def entropy(probability: Tensor) -> float:
@@ -45,3 +45,23 @@ def matching_temperature(similarity: Tensor, target_entropy: float) -> float:
     ):
         raise ValueError("FIT entropy calibration did not reach tolerance")
     return temperature
+
+
+@torch.no_grad()
+def donor_reference(coordinates: Tensor) -> Tensor:
+    """Return the self-excluding FIT coordinate teacher at temperature 0.043.
+
+    Its entropy sets the response teacher's temperature. Sorting the other
+    donors before softmax preserves the original coordinate-teacher reduction.
+    """
+    if coordinates.ndim != 2 or coordinates.shape[0] < 2 or coordinates.shape[1] == 0:
+        raise ValueError("The coordinate teacher requires at least two FIT rows")
+    if coordinates.dtype not in (torch.float32, torch.float64):
+        raise ValueError("FIT coordinates must use float32 or float64")
+    if not bool(torch.isfinite(coordinates).all()):
+        raise ValueError("FIT coordinates must be finite")
+    centered = F.normalize(coordinates - coordinates.mean(1, keepdim=True), dim=1)
+    logits = centered @ centered.T / 0.043
+    logits.fill_diagonal_(-1e9)
+    top = torch.topk(logits, k=len(coordinates) - 1, dim=1)
+    return torch.zeros_like(logits).scatter(1, top.indices, top.values.softmax(1))

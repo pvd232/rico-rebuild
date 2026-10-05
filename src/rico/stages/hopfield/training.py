@@ -14,9 +14,9 @@ from viper.resume import (
 )
 from viper.stages import StageContext, train
 
-from rico.domain.hopfield.asymmetric.objectives import LossWeights
 from rico.domain.hopfield.asymmetric.training import fit_encoder
 from rico.domain.mil.serialization import save_tensor_file
+from rico.loss.hopfield.objective import LossWeights
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
