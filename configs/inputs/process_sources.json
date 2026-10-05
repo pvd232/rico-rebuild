@@ -1,0 +1,38 @@
+{
+  "reactome": {
+    "kind": "http",
+    "method": "GET",
+    "url": "https://download.reactome.org/97/biopax.zip",
+    "version": "reactome97_biopax.zip",
+    "expected_body_sha256": "efedb0f6bd9fb788056d9f8ac1d5916b5efc25fbcd03606c618a051c46e7a4d7",
+    "expected_body_bytes": 173989993
+  },
+  "mitocarta": {
+    "kind": "http",
+    "method": "GET",
+    "url": "https://personal.broadinstitute.org/scalvo/MitoCarta3.0/Human.MitoPathways3.0.gmx",
+    "version": "Human.MitoPathways3.0.gmx",
+    "expected_body_sha256": "fef0f6e4bc9231ec4a33fa02f6f1ae998e438735e5ece94e3efbdc7728b92dff",
+    "expected_body_bytes": 100153
+  },
+  "transcripts": {
+    "kind": "http",
+    "method": "GET",
+    "url": "https://storage.googleapis.com/mantra-mlfg-prod-uscentral1-8e7a/rico-original-sources/105df5d7371e7613895c2ae79abb1f222fc35811ae7f438e114ed8e2734d2950/ensembl_transcript_parents.json",
+    "version": "Original Ensembl release 116 lookup responses; 2026-09-30",
+    "expected_body_sha256": "105df5d7371e7613895c2ae79abb1f222fc35811ae7f438e114ed8e2734d2950",
+    "expected_body_bytes": 102513,
+    "credentials": {
+      "variable": "RICO_DATA_TOKEN",
+      "header": "authorization",
+      "prefix": "Bearer ",
+      "authorized_origins": [
+        {
+          "scheme": "https",
+          "host": "storage.googleapis.com",
+          "port": 443
+        }
+      ]
+    }
+  }
+}
