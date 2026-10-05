@@ -176,6 +176,14 @@ its outputs. This command prepares the shared source foundation. Response,
 control, graph, and final model-tensor preparation must also precede training
 to establish original-source ancestry for both models.
 
+The [annotation rebuild](../experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/resolved.yaml)
+completed on CPU from HGNC and all 33 UniProt responses. Viper verified the
+catalog's original download ancestry and required download ancestry for both
+build stages. A separate comparison joined rows by HGNC ID and matched every
+membership across 2,057 genes and 6,757 columns (13,899,149 values).
+The [comparison record](../archive/quality/model-input-downloads-20261004/raw-annotation-parity.json)
+covers annotations only; it does not establish complete model-input reconstruction.
+
 ## Released dataset downloads and execution
 
 [`configs/inputs/mil.json`](../configs/inputs/mil.json) and

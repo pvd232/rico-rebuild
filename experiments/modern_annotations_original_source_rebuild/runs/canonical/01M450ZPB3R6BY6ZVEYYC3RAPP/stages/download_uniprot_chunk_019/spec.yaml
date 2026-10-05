@@ -1,0 +1,64 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/modern_annotations_original_source_rebuild/runs/canonical/01M450ZPB3R6BY6ZVEYYC3RAPP/artifacts/download_uniprot_chunk_019/source/uniprot/chunk_019.tsv
+    relative_path: uniprot/chunk_019.tsv
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://rest.uniprot.org/uniprotkb/search?query=accession%3A%28Q8IWL3+OR+Q8IWX8+OR+Q8IWY9+OR+Q8IWZ8+OR+Q8IX12+OR+Q8IX90+OR+Q8IXH7+OR+Q8IXM3+OR+Q8IXW5+OR+Q8IY18+OR+Q8IY37+OR+Q8IY81+OR+Q8IYB3+OR+Q8IYB8+OR+Q8IYI6+OR+Q8IYN0+OR+Q8IYW5+OR+Q8IZH2+OR+Q8IZJ3+OR+Q8IZL8+OR+Q8IZP1+OR+Q8N122+OR+Q8N1F7+OR+Q8N1G0+OR+Q8N1G2+OR+Q8N1T3+OR+Q8N201+OR+Q8N2E6+OR+Q8N2H4+OR+Q8N2M8+OR+Q8N2W9+OR+Q8N371+OR+Q8N3X1+OR+Q8N4Q1+OR+Q8N4V1+OR+Q8N511+OR+Q8N543+OR+Q8N567+OR+Q8N5C6+OR+Q8N5D0+OR+Q8N5F7+OR+Q8N5I9+OR+Q8N5N7+OR+Q8N5P1+OR+Q8N660+OR+Q8N766+OR+Q8N7H5+OR+Q8N7Q3+OR+Q8N7Z2+OR+Q8N8A6+OR+Q8N8D1+OR+Q8N983+OR+Q8N9N5+OR+Q8N9N8+OR+Q8N9T8+OR+Q8NAV1+OR+Q8NB90+OR+Q8NBF2+OR+Q8NBT2+OR+Q8NBZ7+OR+Q8NC51+OR+Q8NCD3+OR+Q8NCE0+OR+Q8NCF5%29&format=tsv&fields=accession%2Cgo_f%2Cgo_p%2Cgo_c%2Ckeyword%2Cxref_pfam%2Cxref_interpro&size=64
+    headers: {}
+    version: uniprot-rest-chunk_019
+    expected_body_sha256: 05167b209ce350b4833af80638e14eac6628bb46fa92beaf2cde56071da06daa
+    expected_body_bytes: 43900
+    credentials: null
+http:
+  kind: workspace
+  id: aria2
+  implementation:
+    path: src/rico/http.py
+    symbol: transfer_with_aria2
+    sha256: 845453722915464a0e6424ffc6dd212660acf6dec6d58ebedbbefc11771f39b6
+    bytes: 6042
+  config_type:
+    owner: workspace
+    path: src/rico/config.py
+    symbol: Aria2Config
+    sha256: c993f8cee53cc5bdbca3b5ee365a2f549b38753762981372804c201f8762d95a
+    bytes: 12429
+    definition_sha256: null
+    schema_sha256: null
+  config:
+    schema_version: 2
+    connections: 2
+    retries: 20
+    retry_wait_seconds: 5
+    connection_timeout_seconds: 60
+  executables:
+  - executable_id: aria2c
+    command: aria2c
+    sha256: 8be1f2a54c97024e9ee289a5684ed03b7854fbd8fd7992e23b1bdbb23687b778
+    bytes: 3348688
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - rest.uniprot.org
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 1
+  max_body_bytes: 43900
+  timeout_seconds: 3600.0
