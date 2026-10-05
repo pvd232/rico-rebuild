@@ -12,8 +12,8 @@ from rico.domain import response_populations as populations
 from rico.domain.control_state import PerturbationSplitOrder
 
 
-def test_population_targets_preserve_distinct_treated_means() -> None:
-    """Use one current control mean while retaining each model's treated population."""
+def test_shared_model_targets_use_original_treated_means() -> None:
+    """Both models share original responses; QC responses serve only control fitting."""
     historical = np.asarray([[4.0, 7.0]])
     current = np.asarray([[3.0, 5.0]])
     matched = np.asarray([[1.0, 2.0]])
@@ -21,9 +21,10 @@ def test_population_targets_preserve_distinct_treated_means() -> None:
         historical, current, matched, np.asarray([0.5, 1.0])
     )
     np.testing.assert_array_equal(result["residuals"], [[3.0, 5.0]])
-    np.testing.assert_array_equal(result["current_residuals"], [[2.0, 3.0]])
-    np.testing.assert_array_equal(result["historical_truth"], [[3.5, 6.0]])
-    np.testing.assert_array_equal(result["current_truth"], [[2.5, 4.0]])
+    np.testing.assert_array_equal(result["control_residuals"], [[2.0, 3.0]])
+    np.testing.assert_array_equal(result["global_control_truth"], [[3.5, 6.0]])
+    assert "current_truth" not in result
+    assert set(result) == {"residuals", "global_control_truth", "control_residuals"}
     with pytest.raises(ValueError, match="population axes"):
         populations.population_responses(
             historical, current[:, :1], matched, np.zeros(2)
@@ -96,5 +97,5 @@ def test_original_cell_rebuild_restores_qc_excluded_fit_cells(
     np.testing.assert_allclose(
         np.load(cells_path).mean(0), result["residuals"][0], rtol=1e-6, atol=1e-6
     )
-    assert not np.array_equal(result["residuals"][0], result["current_residuals"][0])
+    assert not np.array_equal(result["residuals"][0], result["control_residuals"][0])
     assert np.isfinite(np.load(cells_path)).all()

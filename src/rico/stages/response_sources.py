@@ -35,7 +35,7 @@ class ResponseSplitConfig(BuildConfig):
 
 @build(config=ResponseSplitConfig)
 def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
-    """Retain MIL's original treated cells and Hopfield's QC-selected means."""
+    """Rebuild shared model responses from all original treated cells."""
     result = build_response_populations(
         raw_atlas_path=context.inputs["raw_atlas"],
         slim_atlas_path=context.inputs["slim_atlas"],
@@ -117,7 +117,7 @@ def control_state(context: StageContext[ControlStateProjectionConfig]) -> None:
 
 @build(config=MatchedControlTransportConfig)
 def matched_responses(context: StageContext[MatchedControlTransportConfig]) -> None:
-    """Persist matched-control means and cell residuals without reading HOLD cells."""
+    """Persist matched-control means and cell residuals for FIT and TUNE cells."""
     result = build_matched_control_residuals(
         context.inputs["slim_atlas"],
         context.inputs["control_state"],

@@ -80,8 +80,8 @@ def build_response_geometry(
         response = torch.as_tensor(
             archive["residuals"][rows], dtype=torch.float32, device=device
         )
-        current_response = torch.as_tensor(
-            archive["current_residuals"][rows], dtype=torch.float32, device=device
+        control_response = torch.as_tensor(
+            archive["control_residuals"][rows], dtype=torch.float32, device=device
         )
     if not torch.isfinite(response).all():
         raise ValueError("FIT responses must be finite")
@@ -89,7 +89,7 @@ def build_response_geometry(
     memory = response @ basis
     family, family_frame = fit_projection(memory, 64, center=True, whiten=True)
     control, control_frame = fit_projection(
-        current_response @ basis, 64, center=True, whiten=True
+        control_response @ basis, 64, center=True, whiten=True
     )
     target, response_frame = fit_projection(memory, 64, center=False, whiten=False)
     standardized = (memory - memory.mean(0)) / memory.std(0, unbiased=False).clamp_min(

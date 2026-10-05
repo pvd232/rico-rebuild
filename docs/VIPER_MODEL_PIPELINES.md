@@ -156,8 +156,8 @@ selection, slim atlas, control and response gene panels, canonical identities,
 UniProt coverage index, and the 6,757-column annotation membership matrix.
 The annotation stage joins all HGNC group and GO memberships and retains the
 selected model's keyword vocabulary. Every build requires native download ancestry.
-Expected UniProt response hashes are configuration; they are not local data
-inputs.
+Expected UniProt response hashes identify the provider bytes in authored
+configuration.
 
 HGNC uses the exact September 17 provider response retained in its sealed
 Download snapshot. The live complete-set endpoint changed on October 2.
@@ -171,6 +171,14 @@ python -m rico.commands.rebuild_source_foundation \
   --experiment-id model_source_foundation
 ```
 
+Both models use all original treated cells, including cells excluded by the
+atlas QC filter. They share matched-control response means and global-control
+scoring truth. QC-selected controls define the reference population. The
+control predictor retains its separate QC response targets and its existing
+Family64, PPI, regulatory and CORUM inputs; repairing that regulatory prior is
+separate work. Main Family64 uses only the complete 6,757-column HGNC and UniProt annotation
+design. Joung remains confined to the existing control regulatory prior.
+
 The completed run writes `source_inputs.json`, containing native references to
 its outputs. This command prepares the shared source foundation. Response,
 control, graph, and final model-tensor preparation must also precede training
@@ -182,7 +190,8 @@ catalog's original download ancestry and required download ancestry for both
 build stages. A separate comparison joined rows by HGNC ID and matched every
 membership across 2,057 genes and 6,757 columns (13,899,149 values).
 The [comparison record](../archive/quality/model-input-downloads-20261004/raw-annotation-parity.json)
-covers annotations only; it does not establish complete model-input reconstruction.
+covers annotations only. Complete model-input reconstruction also requires the
+response, control, graph and model-tensor stages.
 
 ## Released dataset downloads and execution
 

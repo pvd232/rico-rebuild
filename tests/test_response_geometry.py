@@ -52,7 +52,7 @@ def test_geometry_ignores_tune_cells_and_outcomes(tmp_path: Path) -> None:
             split_labels=np.asarray(["fit"] * 260 + ["tune"]),
             response_gene_ids=np.asarray([f"gene{i}" for i in range(280)]),
             residuals=means,
-            current_residuals=means,
+            control_residuals=means,
             residual_cell_perturbation_labels=np.asarray(
                 [name for name in fit for _ in range(2)] + ["T"]
             ),

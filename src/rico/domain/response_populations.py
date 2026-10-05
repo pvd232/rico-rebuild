@@ -1,4 +1,4 @@
-"""Reconstruct the distinct MIL and Hopfield populations from original counts."""
+"""Reconstruct shared MIL and Hopfield responses from original treated cells."""
 
 from __future__ import annotations
 
@@ -32,22 +32,25 @@ def normalize_original_counts(values: np.ndarray) -> np.ndarray:
 
 
 def population_responses(
-    historical_means: np.ndarray,
-    current_means: np.ndarray,
+    original_means: np.ndarray,
+    control_training_means: np.ndarray,
     matched_control_means: np.ndarray,
     global_control_mean: np.ndarray,
 ) -> dict[str, np.ndarray]:
-    """Keep population means distinct while sharing the current control population."""
+    """Share original treated-cell targets; retain QC means for the control predictor."""
     if (
-        historical_means.shape != current_means.shape
-        or current_means.shape != matched_control_means.shape
+        original_means.shape != control_training_means.shape
+        or control_training_means.shape != matched_control_means.shape
     ):
         raise ValueError("Treated and matched-control population axes differ")
     return {
-        "residuals": (historical_means - matched_control_means).astype(np.float32),
-        "historical_truth": (historical_means - global_control_mean).astype(np.float32),
-        "current_truth": (current_means - global_control_mean).astype(np.float32),
-        "current_residuals": (current_means - matched_control_means).astype(np.float32),
+        "residuals": (original_means - matched_control_means).astype(np.float32),
+        "global_control_truth": (original_means - global_control_mean).astype(
+            np.float32
+        ),
+        "control_residuals": (control_training_means - matched_control_means).astype(
+            np.float32
+        ),
     }
 
 
