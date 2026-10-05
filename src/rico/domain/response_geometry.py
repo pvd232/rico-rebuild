@@ -1,0 +1,171 @@
+"""Fit the 128-dimensional response frame and cell geometry on FIT observations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.serialization import tensor_sha256
+
+
+@dataclass(frozen=True)
+class ResponseGeometry:
+    """Carry FIT coefficients, projection frames and the untrained teacher cell pool."""
+
+    state: dict[str, torch.Tensor | dict[str, torch.Tensor] | str]
+    cell_values: torch.Tensor
+    cell_offsets: np.ndarray
+    farthest: dict[int, np.ndarray]
+    gene_ids: np.ndarray
+    perturbations: tuple[str, ...]
+
+
+@torch.no_grad()
+def fit_projection(
+    values: torch.Tensor, width: int, *, center: bool, whiten: bool
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+    """Fit one signed SVD frame using only the supplied FIT matrix."""
+    mean = (
+        values.mean(0, keepdim=True) if center else values.new_zeros(1, values.shape[1])
+    )
+    _, singular, right = torch.linalg.svd((values - mean).double(), full_matrices=False)
+    projection = right[:width].T.float()
+    if whiten:
+        projection = projection / singular[:width].float().clamp_min(1e-6)[None]
+    pivot = projection.abs().argmax(0)
+    sign = projection[pivot, torch.arange(width, device=values.device)].sign()
+    projection *= torch.where(sign == 0, torch.ones_like(sign), sign)[None]
+    return (values - mean) @ projection, {"projection": projection, "mean": mean}
+
+
+@torch.no_grad()
+def fit_response_basis(responses: torch.Tensor) -> torch.Tensor:
+    """Take the leading 128 columns of the adopted 256-column orthogonal frame."""
+    if responses.ndim != 2 or min(responses.shape) < 256:
+        raise ValueError("Response basis requires at least 256 FIT rows and genes")
+    responses = responses.float()
+    values, left = torch.linalg.eigh(responses @ responses.T)
+    initial = (responses.T @ left[:, -256:]) / values[-256:].clamp_min(1e-10).sqrt()[
+        None
+    ]
+    basis, triangular = torch.linalg.qr(initial.flip(1).contiguous(), mode="reduced")
+    basis *= torch.where(triangular.diag() < 0, -1.0, 1.0)[None]
+    return basis[:, :128].contiguous()
+
+
+@torch.no_grad()
+def build_response_geometry(
+    residuals_path: Path,
+    cell_residuals_path: Path,
+    partitions: PerturbationSplitOrder,
+    *,
+    device: str,
+) -> ResponseGeometry:
+    """Derive response coordinates, reliability and sampling from FIT cells only."""
+    with np.load(residuals_path, allow_pickle=False) as archive:
+        names = archive["perturbation_labels"].astype(str)
+        splits = archive["split_labels"].astype(str)
+        cell_names = archive["residual_cell_perturbation_labels"].astype(str)
+        cell_splits = archive["residual_cell_split_labels"].astype(str)
+        genes = archive["response_gene_ids"].astype(str)
+        index = {str(name): row for row, name in enumerate(names)}
+        rows = np.asarray([index[name] for name in partitions.fit], dtype=np.int64)
+        if len(index) != len(names) or not np.all(splits[rows] == "fit"):
+            raise ValueError("Response rows do not match the adopted FIT partition")
+        response = torch.as_tensor(
+            archive["residuals"][rows], dtype=torch.float32, device=device
+        )
+        current_response = torch.as_tensor(
+            archive["current_residuals"][rows], dtype=torch.float32, device=device
+        )
+    if not torch.isfinite(response).all():
+        raise ValueError("FIT responses must be finite")
+    basis = fit_response_basis(response)
+    memory = response @ basis
+    family, family_frame = fit_projection(memory, 64, center=True, whiten=True)
+    control, control_frame = fit_projection(
+        current_response @ basis, 64, center=True, whiten=True
+    )
+    target, response_frame = fit_projection(memory, 64, center=False, whiten=False)
+    standardized = (memory - memory.mean(0)) / memory.std(0, unbiased=False).clamp_min(
+        1e-6
+    )
+    anchor, anchor_frame = fit_projection(standardized, 128, center=False, whiten=False)
+    source = np.load(cell_residuals_path, mmap_mode="r", allow_pickle=False)
+    if source.shape != (len(cell_names), len(genes)) or len(cell_splits) != len(
+        cell_names
+    ):
+        raise ValueError("Cell residual dimensions differ from the declared axes")
+    cells = [
+        np.flatnonzero((cell_names == name) & (cell_splits == "fit"))
+        for name in partitions.fit
+    ]
+    counts = np.asarray([len(rows) for rows in cells], dtype=np.int64)
+    if np.any(counts == 0):
+        raise ValueError("Every FIT perturbation requires observed residual cells")
+    offsets = np.concatenate((np.zeros(1, dtype=np.int64), counts.cumsum()))
+    selected = np.concatenate(cells)
+    projection = basis @ response_frame["projection"]
+    projected = memory.new_empty(len(selected), 64)
+    for start in range(0, len(selected), 4096):
+        indices = selected[start : start + 4096]
+        block = torch.as_tensor(np.asarray(source[indices]), device=device)
+        projected[start : start + len(indices)] = block @ projection
+    if not torch.isfinite(projected).all():
+        raise ValueError("FIT cell projections must be finite")
+    mean = projected.mean(0)
+    std = projected.std(0, unbiased=False).clamp_min(1e-6)
+    values = (projected - mean) / std
+    owner = torch.repeat_interleave(
+        torch.arange(len(counts), device=device), torch.as_tensor(counts, device=device)
+    )
+    sums = projected.new_zeros(len(counts), 64).index_add_(0, owner, projected)
+    squares = torch.zeros_like(sums).index_add_(0, owner, projected.square())
+    count = torch.as_tensor(counts, device=device).float()[:, None]
+    means = sums / count
+    variance = (
+        (squares - count * means.square()) / (count - 1).clamp_min(1)
+    ).clamp_min(0)
+    signal = means.square().sum(1)
+    noise = (variance / count).sum(1)
+    reliability = ((signal - noise).clamp_min(0) / signal.clamp_min(1e-12)).float()
+    geometry = (projected / std).cpu().numpy()
+    farthest = {}
+    for index, (lo, hi) in enumerate(zip(offsets[:-1], offsets[1:], strict=True)):
+        group = geometry[lo:hi]
+        radius = np.square(group - group.mean(0)).sum(1)
+        farthest[index] = np.sort(
+            np.argsort(-radius, kind="stable")[: min(192, len(group))] + lo
+        )
+    state: dict[str, torch.Tensor | dict[str, torch.Tensor] | str] = {
+        "basis": basis,
+        "encoder": basis.clone(),
+        "basis_sha256": tensor_sha256(basis),
+        "memory": memory,
+        "family_target": family,
+        "family_frame": family_frame,
+        "control_target": control,
+        "control_frame": control_frame,
+        "response_target": target,
+        "response_frame": response_frame,
+        "anchor_target": anchor,
+        "anchor_frame": anchor_frame,
+        "anchors": F.normalize(anchor, dim=1),
+        "graph_values": (target - target.mean(0))
+        / target.std(0, unbiased=False).clamp_min(1e-6),
+        "memory_mean": memory.mean(0),
+        "memory_std": memory.std(0, unbiased=False).clamp_min(1e-6),
+        "cell_mean": mean,
+        "cell_std": std,
+        "reliability_raw": reliability,
+        "reliability": reliability / reliability.mean().clamp_min(1e-8),
+        "farthest_sha256": tensor_sha256(
+            torch.as_tensor(np.concatenate(list(farthest.values())))
+        ),
+    }
+    return ResponseGeometry(state, values, offsets, farthest, genes, partitions.fit)

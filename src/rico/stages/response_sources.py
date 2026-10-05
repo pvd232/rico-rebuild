@@ -8,6 +8,7 @@ from viper.stages import StageContext, build
 
 from rico.config import ControlStateProjectionConfig, MatchedControlTransportConfig
 from rico.data.fast_h5ad import FastH5ADLoader
+from rico.domain.control_programs import write_deterministic_npz
 from rico.domain.control_state import (
     PerturbationSplitOrder,
     build_control_state_projection,
@@ -17,6 +18,9 @@ from rico.domain.matched_control_residuals import (
     build_matched_control_residuals,
     write_matched_control_residuals,
 )
+from rico.domain.mil.serialization import save_tensor_file
+from rico.domain.response_geometry import build_response_geometry
+from rico.domain.response_populations import build_response_populations
 from rico.files import write_bytes_atomic
 from rico.serialization import model_json_bytes
 
@@ -26,6 +30,53 @@ class ResponseSplitConfig(BuildConfig):
 
     partitions: PerturbationSplitOrder = Field(
         description="Disjoint FIT, TUNE and HOLD perturbations in model row order."
+    )
+
+
+@build(config=ResponseSplitConfig)
+def response_populations(context: StageContext[ResponseSplitConfig]) -> None:
+    """Retain MIL's original treated cells and Hopfield's QC-selected means."""
+    result = build_response_populations(
+        raw_atlas_path=context.inputs["raw_atlas"],
+        slim_atlas_path=context.inputs["slim_atlas"],
+        control_state_path=context.inputs["control_state"],
+        control_state_metadata_path=context.inputs["control_state_metadata"],
+        control_program_bank_path=context.inputs["control_program_bank"],
+        control_program_bank_metadata_path=context.inputs[
+            "control_program_bank_metadata"
+        ],
+        matched_residuals_path=context.inputs["matched_control_residuals"],
+        partitions=context.config.partitions,
+        cell_residuals_destination=context.outputs["mil_cell_residuals"],
+        device="cuda",
+    )
+    write_deterministic_npz(context.outputs["population_responses"], **result)
+
+
+@build(config=ResponseSplitConfig)
+def response_geometry(context: StageContext[ResponseSplitConfig]) -> None:
+    """Persist the FIT response basis and teacher cell pool before downstream fitting."""
+    result = build_response_geometry(
+        context.inputs["matched_control_residuals"],
+        context.inputs["matched_control_residual_cells"],
+        context.config.partitions,
+        device="cuda",
+    )
+    save_tensor_file(
+        context.outputs["response_geometry"],
+        {
+            "state": result.state,
+            "gene_ids": result.gene_ids,
+            "perturbations": result.perturbations,
+        },
+    )
+    save_tensor_file(
+        context.outputs["cell_pool"],
+        {
+            "values": result.cell_values,
+            "offsets": result.cell_offsets,
+            "farthest": result.farthest,
+        },
     )
 
 

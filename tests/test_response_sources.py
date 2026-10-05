@@ -40,6 +40,7 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
             data_role="training",
         )
         for name in (
+            "raw_atlas",
             "slim_atlas",
             "control_program_bank",
             "control_program_bank_metadata",
@@ -52,6 +53,8 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         "build_perturbation_splits",
         "build_control_state_projection",
         "build_matched_control_residuals",
+        "build_response_populations",
+        "fit_response_geometry",
     )
     for producer in stages.values():
         assert isinstance(producer.spec, BuildSpecDraft)

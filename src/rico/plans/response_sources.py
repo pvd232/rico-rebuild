@@ -13,11 +13,14 @@ from rico.stages.response_sources import (
     control_state,
     matched_responses,
     perturbation_splits,
+    response_geometry,
+    response_populations,
 )
 
 
 def declare_response_source_pipeline(
     *,
+    raw_atlas: StageInputDraft,
     slim_atlas: StageInputDraft,
     control_program_bank: StageInputDraft,
     control_program_bank_metadata: StageInputDraft,
@@ -76,8 +79,47 @@ def declare_response_source_pipeline(
         input_roots="download",
         reuse="verified",
     )
+    populations = stage(
+        response_populations,
+        stage_id="build_response_populations",
+        config=ResponseSplitConfig(partitions=partitions),
+        inputs={
+            "raw_atlas": raw_atlas,
+            "slim_atlas": slim_atlas,
+            "control_state": projection.outputs["control_state"],
+            "control_state_metadata": projection.outputs["control_state_metadata"],
+            "control_program_bank": control_program_bank,
+            "control_program_bank_metadata": control_program_bank_metadata,
+            "matched_control_residuals": responses.outputs["matched_control_residuals"],
+        },
+        outputs=StageOutputs(
+            population_responses=artifact(
+                "responses/population_responses.npz", "validation"
+            ),
+            mil_cell_residuals=artifact("responses/mil_cells.npy"),
+        ),
+        input_roots="download",
+        reuse="verified",
+    )
+    geometry = stage(
+        response_geometry,
+        stage_id="fit_response_geometry",
+        config=ResponseSplitConfig(partitions=partitions),
+        inputs={
+            "matched_control_residuals": populations.outputs["population_responses"],
+            "matched_control_residual_cells": populations.outputs["mil_cell_residuals"],
+        },
+        outputs=StageOutputs(
+            response_geometry=artifact("responses/response_geometry.pt"),
+            cell_pool=artifact("responses/cell_pool.pt"),
+        ),
+        input_roots="download",
+        reuse="verified",
+    )
     return {
         "build_perturbation_splits": splits,
         "build_control_state_projection": projection,
         "build_matched_control_residuals": responses,
+        "build_response_populations": populations,
+        "fit_response_geometry": geometry,
     }
