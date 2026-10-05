@@ -15,9 +15,8 @@ from viper.runtime import CPUComputeSpec, LocalEnvSpec, observe_python_env
 from viper.serialization import parse_yaml_bytes
 from viper.stages import ResolvedBuildSpec
 
-from rico.commands.acquire_model_inputs import load_model_inputs
 from rico.plans.mil import artifact
-from rico.plans.model_inputs import ModelName
+from rico.plans.model_inputs import ModelName, load_model_inputs
 from rico.repository import read_git_source
 from rico.stages.mil.data import publish_evaluation_data
 

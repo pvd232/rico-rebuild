@@ -1,4 +1,4 @@
-"""Freeze both benchmark graphs using completed download-acquisition artifacts."""
+"""Freeze both benchmark graphs using completed original-source reconstruction artifacts."""
 
 from __future__ import annotations
 
@@ -11,10 +11,9 @@ from viper.preflight import preflight_plan
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.acquire_model_inputs import load_model_inputs
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.mil import declare_mil
-from rico.plans.model_inputs import ModelName
+from rico.plans.model_inputs import ModelName, load_model_inputs
 from rico.repository import read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
 from rico.stages.mil import MILTrainConfig
@@ -48,7 +47,8 @@ def main() -> None:
         }
         experiment_id = model + "_download_plan_" + source.commit[:8]
         if model == "mil":
-            annotations = {k: inputs.pop(k) for k in ("catalog", "memberships")}
+            for name in ("catalog", "memberships"):
+                inputs.pop(name)
             config = MILTrainConfig(
                 **json.loads(
                     Path("configs/shared_program_modern_baseline.json").read_text()
@@ -60,7 +60,6 @@ def main() -> None:
                 benchmark_inputs["benchmark_split"],
                 benchmark_inputs["benchmark_truth"],
                 config,
-                annotation_inputs=annotations,
             )
         else:
             study, benchmark = declare_hopfield(

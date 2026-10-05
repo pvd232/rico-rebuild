@@ -82,7 +82,6 @@ def main() -> None:
     p.add_argument(
         "--candidate", type=Path, help="Resume confirmation of a completed candidate"
     )
-    p.add_argument("--sources", type=Path, default=Path("configs/inputs/mil.json"))
     p.add_argument("--model-inputs", type=Path, required=True)
     p.add_argument("--manifest", type=Path, required=True)
     p.add_argument(
@@ -108,7 +107,6 @@ def main() -> None:
         )
         result = execute(
             root,
-            a.sources,
             name,
             confirm=False,
             train_config=config,

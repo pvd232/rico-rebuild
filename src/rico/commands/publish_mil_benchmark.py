@@ -11,8 +11,8 @@ from viper.authoring import plan
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.plans.mil import declare_mil
+from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
 from rico.stages.mil import (
     MILTrainConfig,
@@ -21,13 +21,12 @@ from rico.stages.mil import (
 
 def execute(
     root: Path,
-    sources: Path,
     experiment_id: str,
     *,
     propagation_depth: int = 0,
     confirm: bool = True,
     train_config: MILTrainConfig | None = None,
-    model_inputs: Path | None = None,
+    model_inputs: Path = Path("configs/inputs/mil.json"),
 ) -> dict[str, object]:
     if propagation_depth != 0:
         raise ValueError("MIL uses direct process activities with propagation depth 0")
@@ -43,13 +42,7 @@ def execute(
         python_env=observe_python_env(),
     )
 
-    acquired = (
-        load_model_inputs(root / model_inputs, "mil")
-        if model_inputs is not None
-        else acquire_model_inputs(
-            root, "mil", experiment_id + "_inputs", sources, seed=train_config.seed
-        )
-    )
+    acquired = load_model_inputs(root / model_inputs, "mil")
     inputs = {
         name: acquired[name]
         for name in (
@@ -60,18 +53,12 @@ def execute(
             "tune_truth",
         )
     }
-    annotation_inputs = (
-        {name: acquired[name] for name in ("catalog", "memberships")}
-        if model_inputs is None
-        else None
-    )
     study, specification = declare_mil(
         experiment_id,
         inputs,
         acquired["benchmark_split"],
         acquired["benchmark_truth"],
         train_config,
-        annotation_inputs=annotation_inputs,
     )
     with git_source_environment(source):
         candidate = execution.run(
@@ -119,11 +106,11 @@ def execute(
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path.cwd())
-    p.add_argument("--sources", type=Path, default=Path("configs/inputs/mil.json"))
     p.add_argument(
         "--model-inputs",
         type=Path,
-        help="Reuse model_inputs.json from completed acquisition",
+        default=Path("configs/inputs/mil.json"),
+        help="Artifact references from completed original-source reconstruction",
     )
     p.add_argument("--experiment-id", default="mil_components")
     p.add_argument("--propagation-depth", type=int, choices=(0,), default=0)
@@ -141,7 +128,6 @@ def main() -> None:
     a = p.parse_args()
     execute(
         a.root,
-        a.sources,
         a.experiment_id,
         propagation_depth=a.propagation_depth,
         confirm=not a.candidate_only,

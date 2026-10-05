@@ -23,15 +23,11 @@ is retained in this repository.
 [Publication receipt](../archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
 [Benchmark verification](../experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
 
-Acquire the released dataset through the native source declarations, then reproduce and publish:
-
-    export RICO_DATA_TOKEN="$(gcloud auth print-access-token)"
-
-    python -m rico.commands.publish_hopfield_benchmark --sources configs/inputs/hopfield.json --experiment-id hopfield_mil_family64_benchmark_20261004 --publish-cloud
-
-The default command consumes canonical MIL Family64 and temperature 0.075. Local
-Viper storage retains intermediate execution artifacts; cloud publication occurs
-after independent verification and exact adopted-score/checkpoint checks.
+This release used the historical prepared dataset. The current model commands
+consume the original-source reconstruction through
+[`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json). The current
+1,703-gene prior fits have separate measurements; this release's checkpoint and
+scores remain bound to its saved configuration, inputs and execution records.
 
 The [September 27 release](../archive/FROZEN_MODEL_20260927.md) preserves the
 historical expanded and original presets. The current release covers expanded.

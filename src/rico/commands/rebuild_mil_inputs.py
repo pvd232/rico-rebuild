@@ -60,8 +60,7 @@ def execute(root: Path, source_inputs: Path) -> Path:
             path=f"inputs/mil/{filename}",
             data_role="validation",
         )
-        for name, (filename, _) in DATASET_FILES["mil"].items()
-        if name != "hold_truth"
+        for name, filename in DATASET_FILES["mil"].items()
     }
     model_inputs.update(
         {name: inputs[name] for name in ("benchmark_split", "benchmark_truth")}

@@ -6,26 +6,14 @@ import pytest
 from viper.authoring import InternalSpecDraft
 
 from rico.plans.asymmetric_hopfield import declare_hopfield_training
-from rico.plans.model_inputs import (
-    DATASET_FILES,
-    declare_model_downloads,
-    load_model_sources,
-)
+from rico.plans.model_inputs import DATASET_FILES, load_model_inputs
 
 
 def _inputs():
-    """Use actual published requests without fetching their bodies."""
+    """Bind the current original-source reconstruction without fetching its artifacts."""
     root = Path(__file__).resolve().parents[1]
-    requests = load_model_sources(root / "configs/inputs/hopfield.json", "hopfield")
-    return {
-        name: source.outputs["source"]
-        for name, source in zip(
-            DATASET_FILES["hopfield"],
-            declare_model_downloads("hopfield", requests),
-            strict=True,
-        )
-        if name != "hold_truth"
-    }
+    inputs = load_model_inputs(root / "configs/inputs/hopfield.json", "hopfield")
+    return {name: inputs[name] for name in DATASET_FILES["hopfield"]}
 
 
 def test_split_is_required_input():

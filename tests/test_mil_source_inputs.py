@@ -36,11 +36,7 @@ def sources(tmp_path: Path) -> SourceFixture:
     inputs = {name: tmp_path / name for name in SOURCE_FILES}
     inputs["catalog"].write_text(catalog.model_dump_json())
     inputs["partitions"].write_text(partitions.model_dump_json())
-    outputs = {
-        name: tmp_path / (name + ".output")
-        for name in DATASET_FILES["mil"]
-        if name != "hold_truth"
-    }
+    outputs = {name: tmp_path / (name + ".output") for name in DATASET_FILES["mil"]}
     genes = [f"G{i}" for i in range(6)]
     response = torch.randn(22, 6, generator=random)
     with inputs["population_responses"].open("wb") as stream:

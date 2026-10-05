@@ -13,17 +13,16 @@ from viper.authoring import plan
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import declare_hopfield
+from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def execute(
     root: Path,
-    sources: Path,
     experiment_id: str,
     *,
     preset: str = "expanded",
@@ -31,7 +30,7 @@ def execute(
     confirm: bool = True,
     training_config: HopfieldTrainConfig | None = None,
     publish_cloud: bool = False,
-    model_inputs: Path | None = None,
+    model_inputs: Path = Path("configs/inputs/hopfield.json"),
 ) -> dict[str, object]:
     root = Path(root).resolve()
     source = read_git_source(root)
@@ -51,13 +50,7 @@ def execute(
         ),
         python_env=observe_python_env(),
     )
-    acquired = (
-        load_model_inputs(root / model_inputs, "hopfield")
-        if model_inputs is not None
-        else acquire_model_inputs(
-            root, "hopfield", experiment_id + "_inputs", sources, seed=seed
-        )
-    )
+    acquired = load_model_inputs(root / model_inputs, "hopfield")
     study, specification = declare_hopfield(
         experiment_id,
         {
@@ -150,12 +143,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument(
-        "--sources", type=Path, default=Path("configs/inputs/hopfield.json")
-    )
-    parser.add_argument(
         "--model-inputs",
         type=Path,
-        help="Reuse model_inputs.json from completed acquisition",
+        default=Path("configs/inputs/hopfield.json"),
+        help="Artifact references from completed original-source reconstruction",
     )
     parser.add_argument("--experiment-id", required=True)
     parser.add_argument("--preset", choices=("expanded",), default="expanded")
@@ -165,7 +156,6 @@ def main() -> None:
     args = parser.parse_args()
     execute(
         args.root,
-        args.sources,
         args.experiment_id,
         preset=args.preset,
         seed=args.seed,

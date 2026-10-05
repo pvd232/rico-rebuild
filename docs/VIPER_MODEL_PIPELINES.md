@@ -210,54 +210,48 @@ The [comparison record](../archive/quality/model-input-downloads-20261004/raw-an
 covers annotations only. Complete model-input reconstruction also requires the
 response, control, graph and model-tensor stages.
 
-## Released dataset downloads and execution
+## Reconstructed model inputs and execution
 
 [`configs/inputs/mil.json`](../configs/inputs/mil.json) and
-[`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json) identify the
-released prepared datasets by HTTP URL, immutable storage revision, SHA-256 and
-byte count. Each file has its own native Download stage. HOLD truth has the
-`benchmark` role and enters a separate truth-publication stage. Training receives
-FIT and validation files through completed-run artifact references.
+[`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json) reference the
+completed original-source assemblies in Viper Cloud. Their download ancestry
+runs through Atlas, GEARS and the biological priors. Both assemblies use all
+original treated cells, QC-selected controls and the same 1,703-gene FIT
+population. Joung is excluded from both main models.
 
-These downloads establish the identity of the released prepared datasets.
-Original Atlas, GEARS and prior preparation remains outside this boundary;
-the original ancestry belongs to those preparation stages.
-MIL's complete control-state predictor and its separate Family64 and CORUM
-inputs remain inside the byte-identical dependency file.
+Both models consume the shared 6,757-column annotation fit as 64 Family64
+coordinates. MIL training uses those assembled coordinates directly. Its complete
+control predictor retains separate Family64, CORUM and regulatory inputs.
+HOLD truth has the `benchmark` role and enters only the evaluation graph.
 
 Private storage credentials enter through `RICO_DATA_TOKEN`, authorized only for
-`https://storage.googleapis.com:443`. Credentials are excluded from the saved
+`https://storage.googleapis.com:443`. Credentials are excluded from saved
 requests and receipts. In the declared project environment:
 
 ```bash
 export RICO_DATA_TOKEN="$(gcloud auth print-access-token)"
 python -m rico.commands.publish_mil_benchmark \
-  --sources configs/inputs/mil.json \
+  --model-inputs configs/inputs/mil.json \
   --config configs/shared_program_modern_baseline.json \
   --experiment-id mil_components
 
 python -m rico.commands.publish_hopfield_benchmark \
-  --sources configs/inputs/hopfield.json \
+  --model-inputs configs/inputs/hopfield.json \
   --seed 123457 --experiment-id hopfield_components
 ```
 
-The commands acquire sources on CPU and execute the model graph on the declared
-L4 runtime. Acquisition can also run independently:
-
-```bash
-python -m rico.commands.acquire_model_inputs \
-  --model mil --experiment-id mil_dataset
-```
-
-The completed acquisition run retains `model_inputs.json`. Pass its path with
-`--model-inputs` to reuse those completed download artifacts. Viper still
-checks their download ancestry when downstream stages execute. The model commands require
-artifact inputs.
+The model commands require completed reconstruction references. The input paths
+above are also their defaults. To assemble a new dataset, use
+`rico.commands.rebuild_mil_inputs` or `rico.commands.rebuild_hopfield_inputs`
+with references to the completed response, annotation, control and prior builds.
+Each assembly retains `model_inputs.json`; cloud promotion makes those references
+portable. Downstream stages verify the original download ancestry.
 
 Each model command writes `publication.json` inside its candidate run. The default
 requests independent Viper benchmark confirmation; `--candidate-only` runs the
-candidate alone. Hopfield `--publish-cloud` promotes the complete graph after
-confirmation and exact adopted-checkpoint/score checks.
+candidate alone. Hopfield `--publish-cloud` additionally checks the adopted
+historical checkpoint and score before promotion; a new reconstruction requires
+its own comparison and release decision.
 
-For direct CUDA parity checks use `CUBLAS_WORKSPACE_CONFIG=:4096:8`. Native workers
+For direct CUDA replay checks use `CUBLAS_WORKSPACE_CONFIG=:4096:8`. Native workers
 enforce their declared runtime policy. Historical measurements remain unchanged.
