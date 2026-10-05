@@ -24,8 +24,8 @@ Hopfield selects among its existing seven penalties using TUNE. Neither fit
 reads HOLD outcomes.
 
 The direct and zero arms test the correction while preserving control
-conditioning. They do not establish that MIL can discard its entire control
-conditioning branch. Direct ridge also retains the supervised control Family64
+conditioning. Removing MIL's entire control-conditioning branch requires a
+separate ablation. Direct ridge also retains the supervised control Family64
 fit; it tests bypassing clustering and the MLP for correction prediction.
 
 Each new arm uses the retained MIL configuration with seed 123464 and Hopfield
