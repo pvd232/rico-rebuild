@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from viper.authoring import DownloadSpecDraft
-from viper.http import CustomHttpDraft
+from viper.http import BuiltinHttpImplementationSpec, CustomHttpDraft, EnvSecretRef
 from viper.stages import StageContext
 
 from rico.config import (
@@ -87,6 +87,53 @@ def test_catalog_round_trip_preserves_shared_source_authority(tmp_path: Path) ->
     payload = json.loads(destination.read_text(encoding="utf-8"))
     assert payload["sources"][0]["consumers"] == ["prior_a", "prior_b"]
     assert not destination.with_suffix(".json.tmp").exists()
+
+
+def test_authenticated_raw_replay_uses_native_http_with_origin_scoped_credentials() -> (
+    None
+):
+    """Keep private raw-response authentication outside the aria2 command line."""
+    credential = EnvSecretRef.model_validate(
+        {
+            "variable": "RICO_DATA_TOKEN",
+            "header": "authorization",
+            "prefix": "Bearer ",
+            "authorized_origins": [
+                {"scheme": "https", "host": "example.org", "port": 443}
+            ],
+        }
+    )
+    file = _file(
+        request={
+            "method": "GET",
+            "url": "https://example.org/releases/v1/records.tsv",
+            "credentials": credential.model_dump(mode="json"),
+        }
+    )
+    acquisition = declare_http_source_file(_source(file), file)
+    assert isinstance(acquisition.spec, DownloadSpecDraft)
+    assert isinstance(acquisition.spec.http, BuiltinHttpImplementationSpec)
+    assert acquisition.spec.inputs["source"].credentials == credential
+    assert acquisition.spec.inputs["source"].expected_body_sha256 == file.sha256
+
+
+def test_hgnc_replay_preserves_original_response_and_provider_identity() -> None:
+    """Use the sealed response without changing its biological release or content."""
+    catalog = load_prior_source_catalog(Path("configs/priors/source_catalog.json"))
+    hgnc = next(source for source in catalog.sources if source.source_id == "hgnc")
+    file = hgnc.files[0]
+    assert hgnc.version == "retrieved_2026_09_17"
+    assert (
+        file.sha256
+        == "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa"
+    )
+    assert file.bytes == 33_129_110
+    assert file.origin_url is not None
+    assert "public-download-files/hgnc" in str(file.origin_url)
+    assert "3491908d4c3fb6c48fd7951ec585062fce3dbb6eb2dd00508a4e10cdc8e8827e" in str(
+        file.request.url
+    )
+    assert file.request.credentials is not None
 
 
 def test_retained_graph_source_catalog_is_valid() -> None:

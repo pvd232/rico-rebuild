@@ -50,6 +50,7 @@ def declare_http_source_file(
         version=source.version,
         expected_body_sha256=source_file.sha256,
         expected_body_bytes=source_file.bytes,
+        credentials=source_file.request.credentials,
     )
     source_output = output(
         path=f"{source.source_id}/{source_file.filename}",
@@ -72,10 +73,14 @@ def declare_http_source_file(
             max_body_bytes=source_file.bytes,
             timeout_seconds=21_600,
         ),
-        http=CustomHttpDraft(
-            implementation=transfer_with_aria2,
-            config=Aria2Config(),
-            executables=(ARIA2_EXECUTABLE,),
+        http=(
+            CustomHttpDraft(
+                implementation=transfer_with_aria2,
+                config=Aria2Config(),
+                executables=(ARIA2_EXECUTABLE,),
+            )
+            if source_file.request.credentials is None
+            else None
         ),
     )
 

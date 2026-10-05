@@ -159,6 +159,13 @@ selected model's keyword vocabulary. Every build requires native download ancest
 Expected UniProt response hashes are configuration; they are not local data
 inputs.
 
+HGNC uses the exact September 17 provider response retained in its sealed
+Download snapshot. The live complete-set endpoint changed on October 2.
+The [source catalog](../configs/priors/source_catalog.json) preserves the
+original provider URL, response hash, byte count, and release identity while
+selecting the immutable replay URL. Its `RICO_DATA_TOKEN` credential is scoped
+to that storage origin and enters the native HTTP client.
+
 ```bash
 python -m rico.commands.rebuild_source_foundation \
   --experiment-id model_source_foundation

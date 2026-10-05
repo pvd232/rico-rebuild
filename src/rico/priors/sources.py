@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from viper.http import EnvSecretRef
 
 from rico.files import write_bytes_atomic
 from rico.serialization import canonical_model_json_bytes
@@ -55,6 +56,10 @@ class SourceRequest(SourceModel):
         default_factory=dict,
         description="Non-secret request headers required by the provider.",
     )
+    credentials: EnvSecretRef | None = Field(
+        default=None,
+        description="Environment credential authorized for the raw source's HTTP origin.",
+    )
     redirect_hosts: tuple[str, ...] = Field(
         default=(),
         description="Additional reviewed hosts allowed to serve redirected bytes.",
@@ -84,6 +89,8 @@ class SourceRequest(SourceModel):
             raise ValueError("only POST requests may contain form fields")
         if self.method != "collection" and self.parameters:
             raise ValueError("only collection requests may contain parameters")
+        if self.credentials is not None and self.method != "GET":
+            raise ValueError("source credentials require a native GET download")
         return self
 
 
