@@ -26,7 +26,7 @@ from rico.domain.hopfield.asymmetric.training import (
     similarity,
 )
 from rico.domain.hopfield.model import HopfieldEncoder, configure_reproducible_torch
-from rico.metrics.hopfield_objective import hopfield_objective
+from rico.metrics.hopfield.objective import hopfield_objective
 from rico.stages.hopfield.config import HopfieldCalibrationConfig, HopfieldTrainConfig
 
 

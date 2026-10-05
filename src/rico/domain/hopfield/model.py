@@ -1,23 +1,14 @@
-"""Hopfield encoder neural network architecture and checkpoint serialization."""
+"""Encoder and deterministic initialization for asymmetric donor retrieval."""
 
 from __future__ import annotations
 
 import os
 import random
-from pathlib import Path
-from typing import Any
 
 import numpy as np
 import torch
-import torch.nn.functional as functional
 from torch import nn
-
-from rico.domain.hopfield.types import (
-    HopfieldArrays,
-    HopfieldConstructionConfig,
-    HopfieldInputError,
-)
-from rico.hashing import typed_array_sha256
+from torch.nn import functional
 
 
 class HopfieldEncoder(nn.Module):
@@ -69,66 +60,3 @@ def configure_reproducible_torch(
     ):
         os.environ[variable] = "1"
     torch.set_num_threads(1)
-
-
-def initialized_parameter_digests(model: HopfieldEncoder) -> dict[str, str]:
-    """Return typed array digests for initialized encoder parameters."""
-    return {
-        name: typed_array_sha256(parameter.detach().cpu().numpy())
-        for name, parameter in model.state_dict().items()
-    }
-
-
-def checkpoint_payload(
-    model: HopfieldEncoder,
-    *,
-    arrays: HopfieldArrays,
-    config: HopfieldConstructionConfig,
-    epoch: int,
-) -> dict[str, Any]:
-    """Build weights-only-loadable checkpoint payload."""
-    return {
-        "schema_version": 1,
-        "variant_id": config.variant_id,
-        "bundle_digest": arrays.bundle_digest,
-        "feature_dim": arrays.feature_dim,
-        "hidden_dim": config.hidden_dim,
-        "latent_dim": config.latent_dim,
-        "seed": config.seed,
-        "epoch": epoch,
-        "state_dict": {
-            name: value.detach().cpu() for name, value in model.state_dict().items()
-        },
-    }
-
-
-def load_checkpoint(
-    path: Path, *, device: torch.device
-) -> tuple[dict[str, Any], HopfieldEncoder]:
-    """Load governed checkpoint and reconstruct its declared encoder."""
-    loaded = torch.load(path, map_location=device, weights_only=True)
-    if not isinstance(loaded, dict):
-        raise HopfieldInputError("Hopfield checkpoint must contain a mapping")
-    required = {
-        "bundle_digest",
-        "feature_dim",
-        "hidden_dim",
-        "latent_dim",
-        "schema_version",
-        "seed",
-        "state_dict",
-        "variant_id",
-    }
-    missing = required - set(loaded.keys())
-    if missing:
-        raise HopfieldInputError(
-            f"checkpoint is missing required fields: {sorted(missing)}"
-        )
-    model = HopfieldEncoder(
-        in_dim=int(loaded["feature_dim"]),
-        hidden_dim=int(loaded["hidden_dim"]),
-        latent_dim=int(loaded["latent_dim"]),
-    ).to(device)
-    model.load_state_dict(loaded["state_dict"])
-    model.eval()
-    return loaded, model

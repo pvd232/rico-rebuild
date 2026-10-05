@@ -16,12 +16,13 @@ import torch
 
 from rico.commands.run_architecture_suite import paired, pearson_rows, write
 from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inference import predict_split
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.mil.model import construct_model, predict_split
+from rico.domain.mil.model import construct_model
 from rico.domain.mil.serialization import (
     file_sha256,
     save_tensor_file,

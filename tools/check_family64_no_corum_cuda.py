@@ -11,19 +11,15 @@ import torch
 from torch.nn import functional as F
 
 from rico.domain.mil.config import ModelConfig
+from rico.domain.mil.inference import predict_split, prepare
 from rico.domain.mil.inputs import (
     load_response_data,
     load_tensor_input,
     read_manifest,
 )
-from rico.domain.mil.model import (
-    constrain,
-    construct_model,
-    optimizers,
-    predict_split,
-    prepare,
-)
+from rico.domain.mil.model import construct_model
 from rico.domain.mil.objective import compute_objective
+from rico.domain.mil.optimization import constrain, optimizers
 from rico.domain.mil.serialization import seed_all, tensor_sha256
 from rico.domain.mil.teacher import (
     CellResponseTeacher,

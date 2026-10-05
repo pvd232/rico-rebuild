@@ -37,8 +37,8 @@ def response_teacher(context: StageContext[EmbedConfig]) -> None:
     data = torch.load(
         context.inputs["fit_data"], map_location="cuda", weights_only=True
     )
-    legacy = donor_reference(data["coefficient_fit"])
-    target_entropy = entropy(legacy)
+    coordinate_teacher = donor_reference(data["coefficient_fit"])
+    target_entropy = entropy(coordinate_teacher)
     profile = data["coefficient_fit"] @ data["decoder"].T
     profile = F.normalize(profile - profile.mean(1, keepdim=True), dim=1)
     sim = profile @ profile.T
@@ -49,7 +49,7 @@ def response_teacher(context: StageContext[EmbedConfig]) -> None:
         dict(
             reference=reference,
             temperature=temperature,
-            legacy_entropy=target_entropy,
+            coordinate_entropy=target_entropy,
             fit_only=True,
         ),
     )

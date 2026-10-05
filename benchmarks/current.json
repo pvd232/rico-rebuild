@@ -1,0 +1,20 @@
+{
+  "schema": "rico.current-benchmarks.v1",
+  "metric": "pearson_delta",
+  "models": {
+    "mil": {
+      "model_pointer": "models/direct_mil.json",
+      "model_id": "direct_mil_family64_no_corum_20261004",
+      "configuration": "configs/shared_program_modern_baseline.json",
+      "verification": "experiments/family64_no_corum_publication_20261004/runs/family64_no_corum_publication_20261004/01M43MR6C918ZCZJQF4KG12YCR/benchmark.result.yaml",
+      "HOLD_pearson_delta": 0.6230215662130288
+    },
+    "hopfield": {
+      "model_pointer": "models/asymmetric_hopfield.json",
+      "model_id": "asymmetric_hopfield_mil_family64_20261004",
+      "configuration": "configs/frozen_asymmetric_hopfield_mil_family64_2026-10-04.json",
+      "verification": "experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml",
+      "HOLD_pearson_delta": 0.5969482481479693
+    }
+  }
+}

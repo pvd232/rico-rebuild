@@ -27,7 +27,8 @@ fields. Historical records and checkpoints were not edited.
 Full scans include all Git-owned Python files, including untracked task tests.
 Files with an `archive` path component form the separate historical scope.
 Each directory contains complete file manifests, JSON diagnostics, stderr, and
-commands with exit codes. Active scans ran before archived scans.
+commands with exit codes. Active scans ran before archived scans. Large JSON
+diagnostics are gzip-compressed; decompression restores the complete original report.
 
 | Scope / checker | Before | After | Exit after |
 |---|---:|---:|---:|

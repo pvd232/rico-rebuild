@@ -4,8 +4,10 @@ import argparse
 import json
 import shutil
 from pathlib import Path
+from typing import Any
 
 import numpy as np
+from viper import execution
 
 from rico.commands.publish_mil_benchmark import execute
 from rico.commands.run_architecture_suite import paired, pearson_rows
@@ -41,8 +43,6 @@ def main():
     (out / "config.json").write_text(config.model_dump_json(indent=2) + "\n")
     name = "modern_family_no_hash_corum_proxy_removed_final_20261004"
     if a.candidate:
-        from viper import execution
-
         if shutil.disk_usage(root).free < 5 * 1024**3:
             raise RuntimeError(
                 "Free verified transient copies before confirmation; need at least 5 GiB"
@@ -78,7 +78,7 @@ def main():
         "hold": run
         / "archive/exports/evaluate_response/predictions/evaluation/predictions.npz",
     }
-    report = dict(
+    report: dict[str, Any] = dict(
         viper=result,
         source_result_sha256=file_sha256(a.reference / "result.json"),
         verification_driver_sha256=file_sha256(Path(__file__)),

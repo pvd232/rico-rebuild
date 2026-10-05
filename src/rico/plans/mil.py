@@ -1,29 +1,30 @@
 """Composable Viper artifact graph for the selected alternating MIL architecture."""
 
-from viper.authoring import stage, experiment, variant, replicate
-from viper.outputs import StageOutputs, TrainOutputs, EvalOutputs, output
-from viper.metrics import measure, min, max, FloatComparator, MetricDependency
+from viper.authoring import experiment, replicate, stage, variant
 from viper.benchmark import benchmark
+from viper.metrics import FloatComparator, MetricDependency, max, measure, min
+from viper.outputs import EvalOutputs, StageOutputs, TrainOutputs, output
+
 from rico.artifact_loaders.path_file import load as load_file
 from rico.artifact_loaders.resume_state import load as load_resume
+from rico.metrics.mil.objective import mil_objective
+from rico.metrics.pearson_delta import pearson_delta
+from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (
     ResponseEvalConfig,
+    evaluate_response,
     publish_evaluation_data,
     train_mil,
-    evaluate_response,
 )
+from rico.stages.mil.config import CellTeacherConfig
+from rico.stages.mil.control import predict_control_state
 from rico.stages.mil.preparation import (
     annotation_memberships,
-    fit_annotation_family,
     canonical_proxy_geometry,
+    fit_annotation_family,
 )
-from rico.stages.mil.teacher import initialize_cell_teacher
-from rico.stages.mil.config import CellTeacherConfig
-from rico.metrics.pearson_delta import pearson_delta
-from rico.metrics.mil_objective import mil_objective
-from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil.response import response_coordinates
-from rico.stages.mil.control import predict_control_state
+from rico.stages.mil.teacher import initialize_cell_teacher
 
 
 def artifact(path, role="training"):
@@ -121,66 +122,65 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
     if annotation_inputs is not None:
         fitted, inputs = declare_family_preparation(inputs, annotation_inputs)
         stages.extend(fitted)
-    if config.identity_encoder == "prepared_family64":
-        geometry = stage(
-            canonical_proxy_geometry,
-            stage_id="canonical_proxy_geometry",
-            inputs={
-                k: inputs[k]
-                for k in (
-                    "response_data",
-                    "dependency",
-                    "manifest",
-                    "response_components",
-                )
-                if k in inputs
-            },
-            outputs=StageOutputs(geometry=artifact("proxy_geometry.pt", "validation")),
-            file_access="declared",
-            reuse="verified",
-        )
-        teacher_metric = measure(
-            reconstruction_mse,
-            dependencies=(
-                MetricDependency(
-                    source="artifact", name="predictions", data_role="validation"
-                ),
+    geometry = stage(
+        canonical_proxy_geometry,
+        stage_id="canonical_proxy_geometry",
+        inputs={
+            k: inputs[k]
+            for k in (
+                "response_data",
+                "dependency",
+                "manifest",
+                "response_components",
+            )
+            if k in inputs
+        },
+        outputs=StageOutputs(geometry=artifact("proxy_geometry.pt", "validation")),
+        file_access="declared",
+        reuse="verified",
+    )
+    teacher_metric = measure(
+        reconstruction_mse,
+        dependencies=(
+            MetricDependency(
+                source="artifact", name="predictions", data_role="validation"
             ),
-            comparator=FloatComparator(mode="exact"),
-        )
-        teacher = stage(
-            initialize_cell_teacher,
-            stage_id="initialize_cell_teacher",
-            config=CellTeacherConfig(seed=config.seed),
-            inputs={
-                k: inputs[k]
-                for k in (
-                    "response_data",
-                    "dependency",
-                    "cell_pool",
-                    "manifest",
-                    "response_components",
-                    "control_components",
-                )
-            },
-            outputs=TrainOutputs(
-                model=artifact("teacher.pt", "validation"),
-                resume_state=output(
-                    path="teacher_resume.pt", loader=load_resume, data_role="validation"
-                ),
-                predictions=artifact("teacher_reconstruction.npz", "validation"),
+        ),
+        comparator=FloatComparator(mode="exact"),
+    )
+    teacher = stage(
+        initialize_cell_teacher,
+        stage_id="initialize_cell_teacher",
+        config=CellTeacherConfig(seed=config.seed),
+        inputs={
+            k: inputs[k]
+            for k in (
+                "response_data",
+                "dependency",
+                "cell_pool",
+                "manifest",
+                "response_components",
+                "control_components",
+            )
+        },
+        outputs=TrainOutputs(
+            model=artifact("teacher.pt", "validation"),
+            resume_state=output(
+                path="teacher_resume.pt", loader=load_resume, data_role="validation"
             ),
-            metrics=(teacher_metric,),
-            objective=min(teacher_metric),
-            file_access="declared",
-            reuse="verified",
-        )
-        stages.extend((geometry, teacher))
-        inputs = {
-            **inputs,
-            "teacher": teacher.outputs["model"],
-            "proxy_geometry": geometry.outputs["geometry"],
-        }
+            predictions=artifact("teacher_reconstruction.npz", "validation"),
+        ),
+        metrics=(teacher_metric,),
+        objective=min(teacher_metric),
+        file_access="declared",
+        reuse="verified",
+    )
+    stages.extend((geometry, teacher))
+    inputs = {
+        **inputs,
+        "teacher": teacher.outputs["model"],
+        "proxy_geometry": geometry.outputs["geometry"],
+    }
     loss = measure(mil_objective)
     training = stage(
         train_mil,
@@ -207,9 +207,7 @@ def declare_training_pipeline(inputs, config, *, annotation_inputs=None):
     return tuple(stages), training, inputs
 
 
-def declare_mil(
-    experiment_id, inputs, test, truth, config, *, annotation_inputs=None
-):
+def declare_mil(experiment_id, inputs, test, truth, config, *, annotation_inputs=None):
     stages, training, prepared = declare_training_pipeline(
         inputs, config, annotation_inputs=annotation_inputs
     )

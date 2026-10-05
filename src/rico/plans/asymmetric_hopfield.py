@@ -19,7 +19,7 @@ from viper.metrics import FloatComparator, MetricDependency, max, measure
 from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, output
 
 from rico.artifact_loaders.resume_state import load as load_resume
-from rico.metrics.hopfield_objective import (
+from rico.metrics.hopfield.objective import (
     hopfield_objective,
     hopfield_selection_pearson,
 )

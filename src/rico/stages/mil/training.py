@@ -1,32 +1,34 @@
 """Declared MIL training boundary."""
 
-from rico.stages.mil.components import apply_components
 import numpy as np
 import torch
-from viper.stages import StageContext, train
-from viper.metrics import MetricContext
 from viper.config import MetricConfig
-from rico.metrics.pearson_delta import pearson_delta
+from viper.metrics import MetricContext
+from viper.randomness import capture_main_process_rng
 from viper.resume import (
-    ResumeState,
-    DataLoaderResumeState,
     DataLoaderConfiguration,
+    DataLoaderResumeState,
+    ResumeState,
     save_resume_state,
 )
-from viper.randomness import capture_main_process_rng
+from viper.stages import StageContext, train
+
+from rico.domain.mil.config import ModelConfig
 from rico.domain.mil.inputs import (
-    read_manifest,
     load_response_data,
     load_tensor_input,
+    read_manifest,
 )
-from rico.domain.mil.teacher import ResidentCellPool
-from rico.domain.mil.config import ModelConfig
-from rico.domain.mil.training import TrainingRecipe, train as fit_model
 from rico.domain.mil.serialization import (
     file_sha256,
-    save_tensor_file,
     json_dumps,
+    save_tensor_file,
 )
+from rico.domain.mil.teacher import ResidentCellPool
+from rico.domain.mil.training import TrainingRecipe
+from rico.domain.mil.training import train as fit_model
+from rico.metrics.pearson_delta import pearson_delta
+from rico.stages.mil.components import apply_components
 from rico.stages.mil.config import MILTrainConfig
 
 
@@ -111,13 +113,6 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
     def progress(row):
         print("SHARED_PROGRAM_EPOCH", json_dumps(row), flush=True)
 
-    biological = (
-        load_tensor_input(
-            "biological_inputs", context.inputs["biological_inputs"], manifest
-        )
-        if context.config.identity_encoder != "prepared_family64"
-        else None
-    )
     report, snapshot = fit_model(
         data,
         state,
@@ -126,7 +121,6 @@ def train_mil(context: StageContext[MILTrainConfig]) -> None:
         score=score,
         accept=accept,
         progress=progress,
-        biological_inputs=biological,
         teacher_checkpoint=teacher_checkpoint,
         measure_objective=lambda batch, epoch, step: context.metrics[
             "shared_program_objective"

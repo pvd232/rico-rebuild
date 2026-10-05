@@ -1,18 +1,21 @@
 # Hopfield model
 
-The current benchmark uses the [asymmetric package](asymmetric/README.md).
-Its queries and donor keys have separate feature views.
+This package implements asymmetric response retrieval. Family64 describes each
+query; response-derived keys describe the FIT donors. Their shared encoder
+produces normalized embeddings whose similarities weight donor responses.
 
 | Source | Role |
 |---|---|
-| [asymmetric/](asymmetric/README.md) | Response-key geometry, teacher distributions, retrieval, objectives, and training for the asymmetric benchmark. |
-| [model.py](model.py) | HopfieldEncoder, reproducible initialization, and checkpoint serialization. |
-| [loading.py](loading.py) | Validate response contracts and load perturbation-aligned arrays. |
-| [types.py](types.py) | Typed arrays, configuration models, and score callback contracts. |
-| [training.py](training.py) | General Hopfield training and device-capacity calculations. |
-| [inference.py](inference.py) | General gene-response readout and configured correction rules. |
+| [model.py](model.py) | Encoder and deterministic initialization. |
+| [asymmetric/key_geometry.py](asymmetric/key_geometry.py) | FIT response-key geometry. |
+| [asymmetric/teacher.py](asymmetric/teacher.py) | Response teacher and entropy calibration. |
+| [asymmetric/objectives.py](asymmetric/objectives.py) | FIT donor KL and matched-response MSE. |
+| [asymmetric/retrieval.py](asymmetric/retrieval.py) | Query/donor views and prediction weights. |
+| [asymmetric/training.py](asymmetric/training.py) | FIT optimization and TUNE checkpoint/policy selection. |
 
-[Component stages](../../stages/hopfield/README.md) own artifact production.
-[The asymmetric plan](../../plans/asymmetric_hopfield.py) declares the benchmark.
-The [model pointer](../../../../models/asymmetric_hopfield.json) identifies the
-published checkpoint and its evidence.
+[Stages](../../stages/hopfield/README.md) own artifacts and file access.
+[The plan](../../plans/asymmetric_hopfield.py) connects them.
+[Metrics](../../metrics/hopfield/objective.py) report training loss and selection.
+[The model pointer](../../../../models/asymmetric_hopfield.json) identifies the
+adopted release. Earlier generic implementations are stored outside the installed
+package in [archive/source](../../../../archive/source/model_packages_20261004/).

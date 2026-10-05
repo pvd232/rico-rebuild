@@ -16,7 +16,7 @@ Start with [model.py](model.py), which constructs the predictor, and
 | Graph neighborhoods | [graph_neighborhoods.py](graph_neighborhoods.py) | Assemble gene-centered relation edges and response seeds with query and hidden-donor exclusion. |
 | Graph encoding | [graph_encoder.py](graph_encoder.py), [graph.py](graph.py), [context.py](context.py) | Encode regulatory evidence, apply relation attention, and project graph context into the query network. |
 | Projection constraints | [spectral_constraints.py](spectral_constraints.py) | Bound singular values of regulatory evidence projections. |
-| Donor proxies | [proxies.py](proxies.py) | Refresh graph donor proxies. |
+| Donor proxies | [inputs.py](inputs.py) | Build and validate Family64-derived graph donor proxies. |
 | Gene programs | [programs.py](programs.py), [decoder.py](decoder.py) | Predict program activities and decode responses through the fixed response basis. |
 | Objective | [objective.py](objective.py), [reconstruction.py](reconstruction.py) | Compute predictor and reconstruction losses. |
 | Optimization | [optimization.py](optimization.py) | Define optimizer groups and apply parameter constraints. |
@@ -25,10 +25,11 @@ Start with [model.py](model.py), which constructs the predictor, and
 | Checkpoints | [serialization.py](serialization.py) | Save tensor/data payloads and compute hashes. |
 
 ModelConfig holds model choices; [MILTrainConfig](../../stages/mil/config.py)
-holds training and stage settings. Persisted architecture dictionaries use the
-existing field names. Optional historical model choices load their corresponding
-[archived implementations](archive/README.md).
+holds training and stage settings. Persisted architecture dictionaries describe the current response graph and
+direct pooled program readout. Alternative historical architectures are rejected;
+the installed package imports no archived implementations.
 
 [Viper stages](../../stages/mil/README.md) declare artifacts and metrics.
 [The MIL plan](../../plans/mil.py) connects those artifacts.
 The numerical package receives tensors and score/save callbacks.
+[The objective metric](../../metrics/mil/objective.py) measures its tensor-level loss.

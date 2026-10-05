@@ -7,12 +7,14 @@ stages use only declared data paths; no historical predictor is a training input
 import argparse
 import json
 from pathlib import Path
+
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import experiment, input, plan, replicate, run_artifact, variant
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
+
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -28,11 +30,9 @@ def execute(
     train_config=None,
     annotation_input_dir=None,
 ):
-    if propagation_depth not in (0, 12):
+    if propagation_depth != 0:
         raise ValueError("Supported process propagation depths are 0 and 12")
-    train_config = train_config or MILTrainConfig(
-        propagation_depth=propagation_depth
-    )
+    train_config = train_config or MILTrainConfig(propagation_depth=propagation_depth)
     propagation_depth = train_config.propagation_depth
     root = root.resolve()
     source = read_source(root)
@@ -95,12 +95,6 @@ def execute(
             ("tune_truth", "tune_truth.npz", "validation"),
         )
     }
-    if train_config.identity_encoder != "prepared_family64":
-        inputs["biological_inputs"] = input(
-            "biological_inputs",
-            path=f"{input_dir}/biological_inputs.pt",
-            data_role="training",
-        )
     annotation_inputs = None
     if annotation_input_dir is not None:
         annotation_inputs = {
@@ -161,7 +155,7 @@ def main():
     p.add_argument("--root", type=Path, default=Path.cwd())
     p.add_argument("--input-dir", default="inputs/shared_program_external")
     p.add_argument("--experiment-id", default="rico_shared_program_external_v1")
-    p.add_argument("--propagation-depth", type=int, choices=(0, 12), default=0)
+    p.add_argument("--propagation-depth", type=int, choices=(0,), default=0)
     p.add_argument(
         "--config",
         type=Path,

@@ -12,7 +12,7 @@ from viper.config import MetricConfig
 from viper.metrics import MetricContext
 
 from rico.domain.mil.serialization import file_sha256, seed_all
-from rico.metrics.mil_objective import mil_objective
+from rico.metrics.mil.objective import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
 from rico.stages.mil import MILTrainConfig
 from rico.stages.mil.control import predict_control_state
