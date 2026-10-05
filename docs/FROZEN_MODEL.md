@@ -23,11 +23,11 @@ is retained in this repository.
 [Publication receipt](../archive/reports/hopfield_mil_family64_benchmark/publication.json) ·
 [Benchmark verification](../experiments/hopfield_mil_family64_benchmark_20261004/runs/expanded/01M44DAQMTAS8DT2Z7ZWF0B54K/benchmark.result.yaml).
 
-Prepare historical inputs once, then reproduce and publish:
+Acquire the released dataset through the native source declarations, then reproduce and publish:
 
-    python -m tools.migrations.hopfield_inputs
+    export RICO_DATA_TOKEN="$(gcloud auth print-access-token)"
 
-    python -m rico.commands.publish_hopfield_benchmark --input-dir inputs/hopfield/modern_family64 --experiment-id hopfield_mil_family64_benchmark_20261004 --publish-cloud
+    python -m rico.commands.publish_hopfield_benchmark --sources configs/inputs/hopfield.json --experiment-id hopfield_mil_family64_benchmark_20261004 --publish-cloud
 
 The default command consumes canonical MIL Family64 and temperature 0.075. Local
 Viper storage retains intermediate execution artifacts; cloud publication occurs

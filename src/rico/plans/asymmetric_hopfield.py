@@ -7,11 +7,9 @@ from typing import Literal
 
 from viper.authoring import (
     ExperimentDraft,
-    ExternalInputDraft,
     StageDraft,
     StageInputDraft,
     experiment,
-    input,
     replicate,
     stage,
     variant,
@@ -59,25 +57,6 @@ def artifact(
     return shared_artifact(path, role)
 
 
-def hopfield_inputs(
-    directory: str = "inputs/hopfield/modern_family64",
-) -> dict[str, ExternalInputDraft]:
-    """Declare current data, annotation coordinates, and split independently."""
-    files = {
-        "responses": "responses.pt",
-        "queries": "queries.pt",
-        "validation": "validation.pt",
-        "family": "family64.pt",
-        "split": "splits.json",
-        "catalog": "gene_catalog.json",
-    }
-    # Retain conservative validation lineage from the authenticated source bundle.
-    return {
-        name: input(name, path=f"{directory}/{path}", data_role="validation")
-        for name, path in files.items()
-    }
-
-
 def declare_hopfield_training(
     inputs: Mapping[str, StageInputDraft],
     *,
@@ -97,6 +76,7 @@ def declare_hopfield_training(
         inputs={k: inputs[k] for k in ("family", "split", "catalog")},
         outputs=StageOutputs(family=artifact("family64.pt")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     assembled = stage(
@@ -110,6 +90,7 @@ def declare_hopfield_training(
             fit_data=artifact("fit.pt"), queries=artifact("queries.pt")
         ),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     fit, queries = assembled.outputs["fit_data"], assembled.outputs["queries"]
@@ -121,6 +102,7 @@ def declare_hopfield_training(
         inputs={"fit_data": fit},
         outputs=StageOutputs(keys=artifact("keys.pt")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     teacher = stage(
@@ -129,6 +111,7 @@ def declare_hopfield_training(
         inputs={"fit_data": fit},
         outputs=StageOutputs(teacher=artifact("teacher.pt")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     calibration = stage(
@@ -146,6 +129,7 @@ def declare_hopfield_training(
         },
         outputs=StageOutputs(calibration=artifact("calibration.json")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     objective, selection = (
@@ -175,6 +159,7 @@ def declare_hopfield_training(
         metrics=(objective, selection),
         objective=max(selection),
         file_access="declared",
+        input_roots="download",
         reuse="never",
     )
     memory = stage(
@@ -187,6 +172,7 @@ def declare_hopfield_training(
         },
         outputs=StageOutputs(memory=artifact("memory.pt", "validation")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     encoded = stage(
@@ -195,6 +181,7 @@ def declare_hopfield_training(
         inputs={"model": training.outputs["model"], "queries": queries},
         outputs=StageOutputs(encoded_queries=artifact("queries.pt", "validation")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     return (
@@ -244,6 +231,7 @@ def declare_hopfield(
         metrics=(metric,),
         objective=max(metric),
         file_access="declared",
+        input_roots="download",
         reuse="never",
     )
     study = experiment(

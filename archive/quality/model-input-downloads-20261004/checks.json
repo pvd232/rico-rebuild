@@ -1,0 +1,28 @@
+{
+  "source_gates": {
+    "pyright": {
+      "exit_code": 0,
+      "command": "pyright src tools/validation/preflight_model_plans.py tools/validation/verify_model_input_roots.py tools/verify_mil_publication.py"
+    },
+    "pytest": {
+      "exit_code": 0,
+      "passed": 212,
+      "skipped": 1,
+      "command": "pytest -q"
+    },
+    "ruff_format": {
+      "exit_code": 0,
+      "command": "ruff format --check src tests tools"
+    },
+    "ruff_check": {
+      "exit_code": 0,
+      "command": "ruff check src tests tools"
+    },
+    "direct_prose": {
+      "exit_code": 0,
+      "command": "check_prose.py src/rico/plans/model_inputs.py src/rico/commands/acquire_model_inputs.py tools/validation/verify_model_input_roots.py docs/VIPER_MODEL_PIPELINES.md"
+    }
+  },
+  "static_scans": "release/summary.json",
+  "scope": "Implementation and source validation; native acquisition and ancestry execution recorded separately."
+}

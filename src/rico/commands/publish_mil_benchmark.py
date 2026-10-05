@@ -1,24 +1,19 @@
-"""Publish fresh 128/32 training and VIPER's independent same-seed confirmation.
-
-Prepared inputs are external in this first pass. The training and evaluation
-stages use only declared data paths; no historical predictor is a training input.
-"""
+"""Train and independently benchmark MIL from download-rooted dataset artifacts."""
 
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
-from typing import Literal
 
 from viper import execution
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, input, plan, replicate, run_artifact, variant
+from viper.authoring import plan
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.plans.mil import declare_evaluation_data, declare_mil
+from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
+from rico.plans.mil import declare_mil
 from rico.stages.mil import (
     MILTrainConfig,
 )
@@ -26,13 +21,13 @@ from rico.stages.mil import (
 
 def execute(
     root: Path,
-    input_dir: str,
+    sources: Path,
     experiment_id: str,
     *,
     propagation_depth: int = 0,
     confirm: bool = True,
     train_config: MILTrainConfig | None = None,
-    annotation_input_dir: str | None = None,
+    model_inputs: Path | None = None,
 ) -> dict[str, object]:
     if propagation_depth != 0:
         raise ValueError("MIL uses direct process activities with propagation depth 0")
@@ -48,70 +43,29 @@ def execute(
         python_env=observe_python_env(),
     )
 
-    publish = declare_evaluation_data(
-        input("source", path=f"{input_dir}/hold_truth.npz", data_role="benchmark")
-    )
-    published = execution.run(
-        plan(
-            experiment=experiment(
-                experiment_id=experiment_id + "_truth",
-                variants=(
-                    variant(
-                        "canonical",
-                        stages=(publish,),
-                        estimator=publish.outputs["truth"],
-                    ),
-                ),
-                replicates=(replicate(seed=train_config.seed),),
-            ),
-            source=source,
-            env=environment,
-        ),
-        repository_root=root,
-    )
-    assert published.status == "succeeded", published.status
-    truth_ref = StageArtifactRef(
-        stage_id="publish_evaluation_data", artifact_name="truth"
-    )
-    test = run_artifact(
-        published.reference,
-        StageArtifactRef(stage_id="publish_evaluation_data", artifact_name="split"),
-        path=f"{input_dir}/benchmark_test.npz",
-        data_role="benchmark",
-    )
-    truth = run_artifact(
-        published.reference,
-        truth_ref,
-        path=f"{input_dir}/benchmark_truth.npz",
-        data_role="benchmark",
-    )
-    input_files: tuple[tuple[str, str, Literal["training", "validation"]], ...] = (
-        ("response_data", "response_data.pt", "training"),
-        ("dependency", "dependency.pt", "validation"),
-        ("cell_pool", "cell_pool.pt", "training"),
-        ("manifest", "manifest.json", "training"),
-        ("tune_truth", "tune_truth.npz", "validation"),
+    acquired = (
+        load_model_inputs(root / model_inputs, "mil")
+        if model_inputs is not None
+        else acquire_model_inputs(
+            root, "mil", experiment_id + "_inputs", sources, seed=train_config.seed
+        )
     )
     inputs = {
-        name: input(name, path=f"{input_dir}/{filename}", data_role=role)
-        for name, filename, role in input_files
+        name: acquired[name]
+        for name in (
+            "response_data",
+            "dependency",
+            "cell_pool",
+            "manifest",
+            "tune_truth",
+        )
     }
-    annotation_inputs = None
-    if annotation_input_dir is not None:
-        annotation_inputs = {
-            name: input(
-                name, path=f"{annotation_input_dir}/{filename}", data_role="training"
-            )
-            for name, filename in (
-                ("catalog", "gene_catalog.json"),
-                ("memberships", "memberships.npz"),
-            )
-        }
+    annotation_inputs = {name: acquired[name] for name in ("catalog", "memberships")}
     study, specification = declare_mil(
         experiment_id,
         inputs,
-        test,
-        truth,
+        acquired["benchmark_split"],
+        acquired["benchmark_truth"],
         train_config,
         annotation_inputs=annotation_inputs,
     )
@@ -140,7 +94,7 @@ def execute(
         seed=train_config.seed,
         historical_five_seed_HOLD_mean=0.6208171248624657,
     )
-    (root / f"{experiment_id}_result.json").write_text(
+    (candidate.path.parent / "publication.json").write_text(
         json.dumps(result, indent=2) + "\n"
     )
     print(json.dumps(result, indent=2), flush=True)
@@ -154,17 +108,19 @@ def execute(
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path.cwd())
-    p.add_argument("--input-dir", default="inputs/shared_program_external")
-    p.add_argument("--experiment-id", default="rico_shared_program_external_v1")
+    p.add_argument("--sources", type=Path, default=Path("configs/inputs/mil.json"))
+    p.add_argument(
+        "--model-inputs",
+        type=Path,
+        help="Reuse model_inputs.json from completed acquisition",
+    )
+    p.add_argument("--experiment-id", default="mil_components")
     p.add_argument("--propagation-depth", type=int, choices=(0,), default=0)
     p.add_argument(
         "--config",
         type=Path,
-        help="JSON SharedProgramTrainConfig for one declared ablation",
-    )
-    p.add_argument(
-        "--annotation-input-dir",
-        help="Frozen gene_catalog.json and complete memberships.npz for native Family64 refitting",
+        default=Path("configs/shared_program_modern_baseline.json"),
+        help="JSON MILTrainConfig for one declared ablation",
     )
     p.add_argument(
         "--candidate-only",
@@ -174,11 +130,11 @@ def main() -> None:
     a = p.parse_args()
     execute(
         a.root,
-        a.input_dir,
+        a.sources,
         a.experiment_id,
         propagation_depth=a.propagation_depth,
         confirm=not a.candidate_only,
-        annotation_input_dir=a.annotation_input_dir,
+        model_inputs=a.model_inputs,
         train_config=MILTrainConfig(**json.loads(a.config.read_text()))
         if a.config
         else None,

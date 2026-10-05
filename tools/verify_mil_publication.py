@@ -82,7 +82,9 @@ def main() -> None:
     p.add_argument(
         "--candidate", type=Path, help="Resume confirmation of a completed candidate"
     )
-    p.add_argument("--input-dir", default="inputs/modern_family_proxy_removed")
+    p.add_argument("--sources", type=Path, default=Path("configs/inputs/mil.json"))
+    p.add_argument("--model-inputs", type=Path, required=True)
+    p.add_argument("--manifest", type=Path, required=True)
     p.add_argument(
         "--experiment-id", default="modern_family_publication_cleanup_20261004"
     )
@@ -104,7 +106,14 @@ def main() -> None:
         assert shutil.disk_usage(root).free >= a.minimum_free_gib * 1024**3, (
             "Insufficient free space before native candidate"
         )
-        result = execute(root, a.input_dir, name, confirm=False, train_config=config)
+        result = execute(
+            root,
+            a.sources,
+            name,
+            confirm=False,
+            train_config=config,
+            model_inputs=a.model_inputs,
+        )
         candidate = Path(str(result["candidate"]))
         write(out / "candidate.json", result)
     run = (root / candidate).parent
@@ -119,9 +128,9 @@ def main() -> None:
     )
     paths = {
         "tune": run
-        / "archive/exports/train_shared_program/selection_predictions/training/tune_predictions.npz",
+        / "artifacts/train_shared_program/selection_predictions/training/tune_predictions.npz",
         "hold": run
-        / "archive/exports/evaluate_response/predictions/evaluation/predictions.npz",
+        / "artifacts/evaluate_response/predictions/evaluation/predictions.npz",
     }
     for split, path in paths.items():
         with (
@@ -147,7 +156,7 @@ def main() -> None:
     cloud = ViperCloud(
         root, GcsRepository(bucket="mantra-mlfg-prod-uscentral1-8e7a", prefix="viper")
     )
-    manifest = json.loads((root / a.input_dir / "manifest.json").read_text())
+    manifest = json.loads((root / a.manifest).read_text())
     eviction = evict_completed_input_copies(
         root, run.name, manifest, json.loads(a.index.read_text()), cloud
     )

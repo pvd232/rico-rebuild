@@ -61,7 +61,7 @@ With the declared CUDA environment and authenticated prepared inputs available:
 
 ```bash
 python -m rico.commands.publish_mil_benchmark \
-  --input-dir inputs/family64_no_corum_all \
+  --sources configs/inputs/mil.json \
   --config configs/shared_program_modern_baseline.json \
   --experiment-id family64_no_corum_publication
 ```

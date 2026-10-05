@@ -43,14 +43,14 @@ flowchart TD
 
 The optional annotation subgraph accepts `catalog` and `memberships` artifacts.
 Supplying an already fitted Family64 dependency makes reuse explicit at that
-boundary. The main Family64 source matrix contains 6,757 annotation columns and has no CORUM
+boundary. The main Family64 source matrix contains 6,757 annotation columns and excludes CORUM
 source columns. The separate control branch preserves its existing sources.
 
 The fixed response basis and its encoder, Interaction112, regulatory topology,
 mechanism evidence, gene axes, cell pool, and control checkpoint are authenticated
-external artifacts. Their original producers remain identified by the frozen
+prepared dataset files acquired by native Viper downloads. Their original producers remain identified by the frozen
 input manifest. The current component graph applies those fitted transforms;
-it does not claim to retrain their historical producers.
+their historical fitting remains outside the current component graph.
 
 ### Coupled architectural components
 
@@ -110,10 +110,10 @@ Queries use [zero64, zero64, Family64]; donors use [zero64, response-key64,
 zero64]. The shared encoder is trained jointly through both views.
 The adopted benchmark training temperature is 0.075. The 180-update schedule and TUNE policy search
 match the selected September 27 implementation. Numerical components are under
-`domain/hopfield/asymmetric/`; they have no experiment-runner or Viper dependency.
+`domain/hopfield/asymmetric/`; their operations belong to the numerical model package.
 
-The canonical input directory contains separate response-bank, query, validation,
-Family64, catalog and split files. Split membership is a declared input to
+The Hopfield source declaration names separate response-bank, query, validation,
+Family64, catalog and split downloads. Split membership is a declared input to
 `select_family64`. The recipe checks that the supervised partition is FIT.
 Viper conservatively retains the source bundle's `validation` lineage.
 The key, teacher and calibration stages receive the separated response bank.
@@ -121,7 +121,7 @@ The key, teacher and calibration stages receive the separated response bank.
 Historical conversion is an explicit one-time command:
 `python -m tools.migrations.hopfield_inputs`. It authenticates source bytes and
 writes a migration receipt. Its implementation is outside the model package.
-The current plan consumes the resulting canonical artifacts directly.
+The current plan consumes downloaded releases of those canonical files.
 
 ## Metrics, roles, and reuse
 
@@ -136,7 +136,9 @@ The current plan consumes the resulting canonical artifacts directly.
 Training stages receive FIT and validation artifacts. Benchmark truth is
 published in a separate run and enters evaluation through stored artifact
 references. Evaluation checks perturbation order and available gene axes.
-Every component stage uses `file_access="declared"`.
+Every component stage uses `file_access="declared"` and `input_roots="download"`.
+Viper verifies the complete ancestry of each input, including artifacts from
+prior runs, before invoking the stage.
 Reusable preparation, teacher initialization, and embedding stages request
 `reuse="verified"`. Matching and artifact verification belong to Viper.
 
@@ -145,39 +147,54 @@ teacher continuation actively restores its optimizer and cell-visitation state.
 The terminal model-stage resume artifacts retain optimizer, model, RNG, and
 epoch information; automatic mid-run resumption is outside these entry points.
 
-## Execution
+## Dataset downloads and execution
 
-Current MIL, including native main Family64 fitting:
+[`configs/inputs/mil.json`](../configs/inputs/mil.json) and
+[`configs/inputs/hopfield.json`](../configs/inputs/hopfield.json) identify the
+released prepared datasets by HTTP URL, immutable storage revision, SHA-256 and
+byte count. Each file has its own native Download stage. HOLD truth has the
+`benchmark` role and enters a separate truth-publication stage. Training receives
+FIT and validation files through completed-run artifact references.
+
+These downloads establish the identity of the released prepared datasets.
+Original Atlas, GEARS and prior preparation remains outside this boundary;
+the original ancestry belongs to those preparation stages.
+MIL's complete control-state predictor and its separate Family64 and CORUM
+inputs remain inside the byte-identical dependency file.
+
+Private storage credentials enter through `RICO_DATA_TOKEN`, authorized only for
+`https://storage.googleapis.com:443`. Credentials are excluded from the saved
+requests and receipts. In the declared project environment:
 
 ```bash
+export RICO_DATA_TOKEN="$(gcloud auth print-access-token)"
 python -m rico.commands.publish_mil_benchmark \
-  --input-dir inputs/family64_no_corum_all \
-  --annotation-input-dir inputs/modern_annotation_sources \
+  --sources configs/inputs/mil.json \
   --config configs/shared_program_modern_baseline.json \
   --experiment-id mil_components
+
+python -m rico.commands.publish_hopfield_benchmark \
+  --sources configs/inputs/hopfield.json \
+  --seed 123457 --experiment-id hopfield_components
 ```
 
-Selected Hopfield:
+The commands acquire sources on CPU and execute the model graph on the declared
+L4 runtime. Acquisition can also run independently:
 
 ```bash
-python -m rico.commands.publish_hopfield_benchmark \
-  --input-dir inputs/hopfield/modern_family64 \
-  --preset expanded --seed 123457 \
-  --experiment-id hopfield_components
+python -m rico.commands.acquire_model_inputs \
+  --model mil --experiment-id mil_dataset
 ```
 
-The default Hopfield benchmark consumes `inputs/hopfield/modern_family64/`
-and uses temperature 0.075. Its Family64 artifact contains coordinates derived
-from 6,757 HGNC-group, GO and UniProt-keyword columns. The three-source ablation
-and its old plan are archived with their source-pinned run receipts.
+The completed acquisition run retains `model_inputs.json`. Pass its path with
+`--model-inputs` to reuse those completed download artifacts. Viper still
+checks their download ancestry when downstream stages execute. The model commands require
+artifact inputs.
 
-The input directory also contains aligned `hold_truth.npz` with `perts` and
-`historical` arrays for separate benchmark publication.
-The Hopfield --publish-cloud option promotes the complete candidate graph after
-independent verification and exact adopted-checkpoint/score checks.
-The two commands support `--candidate-only`; the default also requests independent
-Viper benchmark confirmation.
+Each model command writes `publication.json` inside its candidate run. The default
+requests independent Viper benchmark confirmation; `--candidate-only` runs the
+candidate alone. Hopfield `--publish-cloud` promotes the complete graph after
+confirmation and exact adopted-checkpoint/score checks.
 
-For direct CUDA parity checks use the published deterministic startup setting
-`CUBLAS_WORKSPACE_CONFIG=:4096:8`. Native workers enforce their declared runtime
-policy. Historical scores and source-pinned receipts remain unchanged.
+For direct CUDA parity checks use `CUBLAS_WORKSPACE_CONFIG=:4096:8`. Native workers
+enforce their declared runtime policy. Historical measurements remain unchanged.

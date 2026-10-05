@@ -66,6 +66,7 @@ def declare_evaluation_data(source: StageInputDraft) -> StageDraft:
             split=artifact("truth/hold_split.npz", "benchmark"),
         ),
         file_access="declared",
+        input_roots="download",
     )
 
 
@@ -82,6 +83,7 @@ def declare_family_preparation(
         },
         outputs=StageOutputs(annotations=artifact("annotations.pt")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     family = stage(
@@ -106,6 +108,7 @@ def declare_family_preparation(
             fit_record=artifact("family_fit.json", "validation"),
         ),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     return (memberships, family), {
@@ -132,6 +135,7 @@ def declare_training_pipeline(
             response_components=artifact("response_components.pt", "validation")
         ),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     controls = stage(
@@ -142,6 +146,7 @@ def declare_training_pipeline(
             control_components=artifact("control_components.pt", "validation")
         ),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     if config.teacher_initial_epochs != 25:
@@ -170,6 +175,7 @@ def declare_training_pipeline(
         },
         outputs=StageOutputs(geometry=artifact("proxy_geometry.pt", "validation")),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     teacher_metric = measure(
@@ -206,6 +212,7 @@ def declare_training_pipeline(
         metrics=(teacher_metric,),
         objective=min(teacher_metric),
         file_access="declared",
+        input_roots="download",
         reuse="verified",
     )
     stages.extend((geometry, teacher))
@@ -234,6 +241,7 @@ def declare_training_pipeline(
         metrics=(loss,),
         objective=min(loss),
         file_access="declared",
+        input_roots="download",
         reuse="never",
     )
     stages.append(training)
@@ -279,6 +287,7 @@ def declare_mil(
         metrics=(metric,),
         objective=max(metric),
         file_access="declared",
+        input_roots="download",
         reuse="never",
     )
     study = experiment(

@@ -9,23 +9,21 @@ from pathlib import Path
 import numpy as np
 from viper import execution
 from viper._cloud import ViperCloudDestination
-from viper.artifacts import StageArtifactRef
-from viper.authoring import experiment, input, plan, replicate, run_artifact, variant
-from viper.benchmark import RunArtifactDraft
+from viper.authoring import plan
 from viper.references import GitFileRef
 from viper.repository import read_source
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
+from rico.commands.acquire_model_inputs import acquire_model_inputs, load_model_inputs
 from rico.domain.mil.serialization import file_sha256
 from rico.metrics.pearson import pearson_delta_torch
-from rico.plans.asymmetric_hopfield import declare_hopfield, hopfield_inputs
-from rico.plans.mil import declare_evaluation_data
+from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.stages.hopfield.config import HopfieldTrainConfig
 
 
 def execute(
     root: Path,
-    input_dir: str,
+    sources: Path,
     experiment_id: str,
     *,
     preset: str = "expanded",
@@ -33,6 +31,7 @@ def execute(
     confirm: bool = True,
     training_config: HopfieldTrainConfig | None = None,
     publish_cloud: bool = False,
+    model_inputs: Path | None = None,
 ) -> dict[str, object]:
     root = Path(root).resolve()
     source = read_source(root)
@@ -52,43 +51,28 @@ def execute(
         ),
         python_env=observe_python_env(),
     )
-    truth_stage = declare_evaluation_data(
-        input("source", path=f"{input_dir}/hold_truth.npz", data_role="benchmark")
-    )
-    publication = execution.run(
-        plan(
-            experiment=experiment(
-                experiment_id=experiment_id + "_truth",
-                variants=(
-                    variant(
-                        "canonical",
-                        stages=(truth_stage,),
-                        estimator=truth_stage.outputs["truth"],
-                    ),
-                ),
-                replicates=(replicate(seed=seed),),
-            ),
-            source=source,
-            env=env,
-        ),
-        repository_root=root,
-    )
-    if publication.status != "succeeded":
-        raise RuntimeError("Benchmark data publication failed")
-
-    def published(name: str) -> RunArtifactDraft:
-        return run_artifact(
-            publication.reference,
-            StageArtifactRef(stage_id="publish_evaluation_data", artifact_name=name),
-            path=f"{input_dir}/benchmark_{name}.npz",
-            data_role="benchmark",
+    acquired = (
+        load_model_inputs(root / model_inputs, "hopfield")
+        if model_inputs is not None
+        else acquire_model_inputs(
+            root, "hopfield", experiment_id + "_inputs", sources, seed=seed
         )
-
+    )
     study, specification = declare_hopfield(
         experiment_id,
-        hopfield_inputs(input_dir),
-        published("split"),
-        published("truth"),
+        {
+            name: acquired[name]
+            for name in (
+                "responses",
+                "queries",
+                "validation",
+                "family",
+                "split",
+                "catalog",
+            )
+        },
+        acquired["benchmark_split"],
+        acquired["benchmark_truth"],
         preset=preset,
         config=training_config,
     )
@@ -127,7 +111,7 @@ def execute(
             ViperCloudDestination(owner="pvd232", workspace="rico_rebuild"),
         )
         result["cloud_run"] = promoted.model_dump(mode="json")
-    (root / f"{experiment_id}_result.json").write_text(
+    (candidate.path.parent / "publication.json").write_text(
         json.dumps(result, indent=2) + "\n"
     )
     print(json.dumps(result), flush=True)
@@ -142,14 +126,14 @@ def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
     )
     scores: dict[str, float] = {}
     for split, relative in (
-        ("tune", "archive/exports/train_hopfield/predictions/tune_predictions.npz"),
-        ("hold", "archive/exports/evaluate_hopfield/predictions/predictions.npz"),
+        ("tune", "artifacts/train_hopfield/predictions/tune_predictions.npz"),
+        ("hold", "artifacts/evaluate_hopfield/predictions/predictions.npz"),
     ):
         with np.load(run / relative) as z:
             scores[split] = float(
                 pearson_delta_torch(z["prediction"], z["target"], device="cpu")
             )
-    digest = file_sha256(run / "archive/exports/train_hopfield/model/model.pt")
+    digest = file_sha256(run / "artifacts/train_hopfield/model/model.pt")
     if (
         scores != expected["expected_scores"]
         or digest != expected["expected_checkpoint_file_sha256"]
@@ -163,7 +147,14 @@ def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--input-dir", default="inputs/hopfield/modern_family64")
+    parser.add_argument(
+        "--sources", type=Path, default=Path("configs/inputs/hopfield.json")
+    )
+    parser.add_argument(
+        "--model-inputs",
+        type=Path,
+        help="Reuse model_inputs.json from completed acquisition",
+    )
     parser.add_argument("--experiment-id", required=True)
     parser.add_argument("--preset", choices=("expanded",), default="expanded")
     parser.add_argument("--seed", type=int, default=123457)
@@ -172,12 +163,13 @@ def main() -> None:
     args = parser.parse_args()
     execute(
         args.root,
-        args.input_dir,
+        args.sources,
         args.experiment_id,
         preset=args.preset,
         seed=args.seed,
         confirm=not args.candidate_only,
         publish_cloud=args.publish_cloud,
+        model_inputs=args.model_inputs,
     )
 
 
