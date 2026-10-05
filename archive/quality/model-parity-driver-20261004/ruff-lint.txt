@@ -1,0 +1,10 @@
+C901 `measure` is too complex (11 > 10)
+   --> tools/check_model_parity.py:170:5
+    |
+170 | def measure(request_path: Path) -> None:
+    |     ^^^^^^^
+171 |     """Verify identities before compute and save an output inventory afterward."""
+172 |     request = Request.model_validate_json(request_path.read_text())
+    |
+
+Found 1 error.
