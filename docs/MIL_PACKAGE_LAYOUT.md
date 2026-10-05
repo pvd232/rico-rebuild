@@ -11,7 +11,7 @@ command is `python -m rico.commands.publish_mil_benchmark`.
 |---|---|
 | [domain/mil](../src/rico/domain/mil/README.md) | Teacher, query, donor retrieval, regulatory graph, gene programs, decoding, training, and prediction. |
 | [loss/mil](../src/rico/loss/mil/objective.py) | Differentiable student, teacher, and reconstruction losses. |
-| [metrics/mil](../src/rico/metrics/mil/objective.py) | Viper's recorded training-objective metric. |
+| [metrics/mil](../src/rico/metrics/mil/measurements.py) | Viper's recorded training-objective metric. |
 | [metrics/pearson.py](../src/rico/metrics/pearson.py) | Split-level Pearson delta evaluation. |
 | [metrics/correlation.py](../src/rico/metrics/correlation.py) | Row-correlation reductions with their model-specific numerical conventions. |
 

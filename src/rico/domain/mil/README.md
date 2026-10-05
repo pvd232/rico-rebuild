@@ -32,4 +32,4 @@ the installed package imports no archived implementations.
 [Viper stages](../../stages/mil/README.md) declare artifacts and metrics.
 [The MIL plan](../../plans/mil.py) connects those artifacts.
 The numerical package receives tensors and score/save callbacks.
-[The objective metric](../../metrics/mil/objective.py) measures its tensor-level loss.
+[The objective metric](../../metrics/mil/measurements.py) measures its tensor-level loss.

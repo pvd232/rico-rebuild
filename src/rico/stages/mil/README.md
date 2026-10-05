@@ -16,5 +16,5 @@ operations to [the MIL model](../../domain/mil/README.md).
 | [evaluation.py](evaluation.py) | Strict checkpoint restoration and split-aligned predictions. |
 
 [The MIL plan](../../plans/mil.py) declares dependencies and split roles.
-[Objective metrics](../../metrics/mil/objective.py) and
+[Objective metrics](../../metrics/mil/measurements.py) and
 [Pearson delta](../../metrics/pearson_delta.py) own metric computation.

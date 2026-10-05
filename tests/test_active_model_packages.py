@@ -30,11 +30,12 @@ def test_model_packages_have_no_archive_imports_or_generic_hopfield_exports() ->
                     ), path
     hopfield = ROOT / "src/rico/domain/hopfield"
     assert {p.name for p in hopfield.glob("*.py")} == {"__init__.py", "model.py"}
-    for family, module in (("hopfield", "measurements"), ("mil", "objective")):
+    for family, module in (("hopfield", "measurements"), ("mil", "measurements")):
         assert (ROOT / f"src/rico/metrics/{family}/{module}.py").is_file()
         assert not (ROOT / f"src/rico/metrics/{family}_objective.py").exists()
 
-    assert not (ROOT / "src/rico/metrics/hopfield/objective.py").exists()
+    for family in ("hopfield", "mil"):
+        assert not (ROOT / f"src/rico/metrics/{family}/objective.py").exists()
 
 
 @pytest.mark.parametrize(

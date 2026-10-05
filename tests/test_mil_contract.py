@@ -16,7 +16,7 @@ from rico.domain.mil.inputs import PreparedResponseData, load_tensor_input
 from rico.domain.mil.serialization import save_tensor_file, tensor_tree
 from rico.domain.mil.tensors import InputManifest
 from rico.loss.mil.objective import ObjectiveInputs
-from rico.metrics.mil.objective import mil_objective
+from rico.metrics.mil.measurements import mil_objective
 from rico.metrics.pearson import pearson_delta_torch
 from rico.metrics.pearson_delta import pearson_delta
 from tests.mil_fixtures import dependency_state, prepared_episodes

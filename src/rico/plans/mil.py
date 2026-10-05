@@ -20,7 +20,7 @@ from viper.outputs import EvalOutputs, OutputDraft, StageOutputs, TrainOutputs, 
 
 from rico.artifact_loaders.path_file import load as load_file
 from rico.artifact_loaders.resume_state import load as load_resume
-from rico.metrics.mil.objective import mil_objective
+from rico.metrics.mil.measurements import mil_objective
 from rico.metrics.pearson_delta import pearson_delta
 from rico.metrics.reconstruction_mse import reconstruction_mse
 from rico.stages.mil import (

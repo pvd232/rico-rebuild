@@ -11,7 +11,7 @@ from viper.metrics import MetricContext
 
 from rico.loss.mil.objective import ObjectiveInputs, compute_objective
 from rico.metrics.correlation import mil_row_correlation
-from rico.metrics.mil.objective import mil_objective
+from rico.metrics.mil.measurements import mil_objective
 
 
 def fixed_target_varpro(
