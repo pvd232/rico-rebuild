@@ -1,177 +1,22 @@
-"""Build an external DepMap coessentiality relation for the fixed HGNC catalog.
-
-Pinned source: DepMap 24Q4 Public, article 27993248 version 1, file 51064667.
-This script does not open benchmark response arrays or use split membership.
-"""
+"""Rebuild the external DepMap 24Q4 relation from its original gene-effect CSV."""
 
 from __future__ import annotations
 
 import argparse
-import csv
-import hashlib
-import json
-import re
 from pathlib import Path
 
-import numpy as np
-
-
-def sha(p: Path) -> str:
-    with Path(p).open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+from rico.priors.depmap import build_depmap_relation
 
 
 def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--source", type=Path, required=True)
-    p.add_argument("--catalog", type=Path, required=True)
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--top-k", type=int, default=20)
-    args = p.parse_args()
-    if (
-        args.source.stat().st_size != 428678699
-        or sha(args.source)
-        != "3d8f3ec6dbf2db7ff834b79b508622ec0b226f3518003fe96ecf5a4fcf167e3b"
-    ):
-        raise ValueError("Source differs from the pinned DepMap 24Q4 file")
-    genes = json.loads(args.catalog.read_text())["genes"]
-    ids = np.asarray([g["hgnc_id"] for g in genes])
-    assert len(ids) == len(set(ids)) == 2057
-    with args.source.open() as f:
-        reader = csv.reader(f)
-        header = next(reader)
-        entrez_to_col = {}
-        for i, label in enumerate(header[1:], 1):
-            match = re.fullmatch(r"(.+) \((\d+)\)", label)
-            if not match:
-                raise ValueError("Unrecognized DepMap header: " + label)
-            entrez = match.group(2)
-            if entrez in entrez_to_col:
-                raise ValueError("Ambiguous DepMap Entrez identifier: " + entrez)
-            entrez_to_col[entrez] = i
-        selected = [
-            (i, entrez_to_col[str(g["entrez_gene_id"])])
-            for i, g in enumerate(genes)
-            if str(g["entrez_gene_id"]) in entrez_to_col
-        ]
-        raw, models = [], []
-        for row in reader:
-            models.append(row[0])
-            raw.append([float(row[j]) if row[j] else np.nan for _, j in selected])
-    raw = np.asarray(raw, np.float64)
-    observed = np.isfinite(raw)
-    counts = observed.sum(0)
-    # Require broad source coverage before constructing a coessentiality prior.
-    valid = counts >= 0.90 * len(models)
-    mapped = np.asarray([i for i, _ in selected], np.int64)[valid]
-    values = np.where(observed[:, valid], raw[:, valid], 0.0)
-    mask = observed[:, valid].astype(np.float64)
-    pair_counts = mask.T @ mask
-    sums = values.T @ mask
-    square_sums = (values * values).T @ mask
-    covariance = values.T @ values - sums * sums.T / pair_counts
-    pair_variance = square_sums - sums * sums / pair_counts
-    denominator = np.sqrt(np.maximum(pair_variance * pair_variance.T, 0.0))
-    corr = np.divide(
-        covariance,
-        denominator,
-        out=np.zeros_like(covariance),
-        where=denominator > 1e-12,
-    )
-    corr = np.clip(corr, -1, 1)
-    assert np.isfinite(corr).all()
-    assert np.allclose(corr, corr.T, atol=1e-12)
-    # Verify a deterministic subset against direct pairwise-complete Pearson.
-    for i, j in zip(
-        np.arange(min(10, len(mapped))),
-        np.arange(len(mapped) - 1, max(-1, len(mapped) - 11), -1),
-    ):
-        both = observed[:, valid][:, i] & observed[:, valid][:, j]
-        a, b = raw[:, valid][both, i], raw[:, valid][both, j]
-        expected = np.corrcoef(a, b)[0, 1]
-        if np.isfinite(expected):
-            assert abs(corr[i, j] - expected) < 1e-10
-    np.fill_diagonal(corr, -np.inf)
-    # Stable sorting provides deterministic catalog-order tie-breaking.
-    neighbors = np.argsort(-corr, axis=1, kind="stable")[:, : args.top_k]
-    scores = np.take_along_axis(corr, neighbors, axis=1)
-    source = np.broadcast_to(np.arange(len(mapped))[:, None], neighbors.shape)
-    keep = scores > 0
-    pairs = np.column_stack((mapped[source[keep]], mapped[neighbors[keep]]))
-    pairs = np.unique(np.concatenate((pairs, pairs[:, ::-1]), axis=0), axis=0)
-    edges = pairs.T.astype(np.int64)
-    assert not np.any(edges[0] == edges[1])
-    assert set(map(tuple, pairs)) == set(map(tuple, pairs[:, ::-1]))
-    covered = np.zeros(len(ids), bool)
-    covered[mapped] = True
-    degree = np.bincount(edges[0], minlength=len(ids))
-    args.out.mkdir(parents=True, exist_ok=True)
-    dest = args.out / "depmap_relation.npz"
-    np.savez_compressed(
-        dest, hgnc_ids=ids, relation_depmap=edges, observed_mask=covered
-    )
-    metadata = {
-        "relation": "depmap",
-        "semantics": "external Chronos gene-effect Pearson coessentiality across public cell lines",
-        "source_release": "DepMap 24Q4 Public",
-        "source_article_id": 27993248,
-        "source_version": 1,
-        "source_file_id": 51064667,
-        "doi": "10.25452/figshare.plus.27993248.v1",
-        "source_url": "https://ndownloader.figshare.com/files/51064667",
-        "source_sha256": sha(args.source),
-        "source_bytes": args.source.stat().st_size,
-        "source_expected_md5": "6edf7ade09b9b34199210b559d4745d3",
-        "catalog_sha256": sha(args.catalog),
-        "script_sha256": sha(Path(__file__)),
-        "gene_mapping": "Exact Entrez ID from source column labels to fixed catalog, emit canonical HGNC IDs; no fuzzy aliases",
-        "gene_count": len(ids),
-        "source_gene_count": len(header) - 1,
-        "cell_line_count": len(models),
-        "mapped_gene_count": len(selected),
-        "covered_gene_count": int(covered.sum()),
-        "source_nonfinite_entries_mapped_genes": int((~observed).sum()),
-        "source_observed_counts_min_median_max": [
-            int(counts.min()),
-            float(np.median(counts)),
-            int(counts.max()),
-        ],
-        "included_pair_cell_line_count_min": int(pair_counts.min()),
-        "missing_hgnc_ids": ids[~covered].tolist(),
-        "cell_line_ids": models,
-        "edge_policy": {
-            "top_k": args.top_k,
-            "similarity": "Pearson correlation across all source cell lines",
-            "positive_only": True,
-            "symmetrized_union": True,
-            "self_edges": False,
-            "tie_breaking": "stable catalog order",
-            "training_edge_weight": "binary",
-            "missing_values": "pairwise-complete Pearson; no imputation; gene requires >=90% observed cell lines",
-            "constant_profiles": "zero correlation, hence no coessentiality edges",
-        },
-        "directed_edge_count": edges.shape[1],
-        "undirected_edge_count": edges.shape[1] // 2,
-        "degree_min_median_max": [
-            int(degree.min()),
-            float(np.median(degree)),
-            int(degree.max()),
-        ],
-        "isolated_gene_count": int((degree == 0).sum()),
-        "benchmark_response_arrays_opened": False,
-        "tune_hold_response_usage": False,
-        "split_membership_usage": False,
-        "output_sha256": sha(dest),
-        "output_bytes": dest.stat().st_size,
-    }
-    (args.out / "depmap_metadata.json").write_text(
-        json.dumps(metadata, indent=2) + "\n"
-    )
-    print(
-        json.dumps(
-            {k: v for k, v in metadata.items() if k != "cell_line_ids"}, indent=2
-        )
-    )
+    """Read original source paths and retain the relation and its source record."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--catalog", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--top-k", type=int, default=20)
+    args = parser.parse_args()
+    build_depmap_relation(args.source, args.catalog, args.out, top_k=args.top_k)
 
 
 if __name__ == "__main__":
