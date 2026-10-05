@@ -46,7 +46,19 @@ def execute(root: Path, source_inputs: Path) -> Path:
         ),
     )
     stages = declare_control_reconstruction(
-        {**inputs, "grn_ppr_src": prior.outputs["source"]}
+        {
+            **{
+                name: item
+                for name, item in inputs.items()
+                if not name.startswith("annotation/")
+            },
+            "grn_ppr_src": prior.outputs["source"],
+        },
+        {
+            name.removeprefix("annotation/"): item
+            for name, item in inputs.items()
+            if name.startswith("annotation/")
+        },
     )
     study = experiment(
         experiment_id="model_control_source_rebuild",

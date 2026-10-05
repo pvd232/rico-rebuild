@@ -23,7 +23,6 @@ from rico.priors.control import CONTROL_PRIOR_PENALTIES, fit_control_family
 def control_family(context: StageContext[BuildConfig]) -> None:
     """Persist control coordinates before downstream clustering or MLP fitting."""
     arrays, receipt = fit_control_family(
-        memberships=context.inputs["memberships"],
         catalog_path=context.inputs["catalog"],
         main_family=context.inputs["main_family"],
         geometry=context.inputs["response_geometry"],
