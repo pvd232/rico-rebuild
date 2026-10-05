@@ -21,7 +21,7 @@ import pandas as pd
 import torch
 from scipy import sparse
 
-from tools.build_mil_regulatory_evidence import load_aligned_cache
+from rico.priors.regulatory_profiles import PINNED_CACHE, load_aligned_cache
 
 ROOT = Path("/home/machina/rico-controlstate-stopping-experiment")
 HGNC_SHA = "54b5b60ab82d1640a66e98fb4eec2f30ba5807c2d5c684150f17f72554cd39aa"
@@ -181,7 +181,9 @@ def _compile_distal_links(
 ) -> tuple[int, set[tuple[int, int]]]:
     """Join measured element occupancy to exact-coordinate cis destinations."""
     regions = pd.read_csv(old / "regions.tsv.gz", sep="\t")
-    _, element, _ = load_aligned_cache(cache, regions)
+    _, element, _ = load_aligned_cache(
+        {name: cache / name for name in PINNED_CACHE}, regions
+    )
     current_aggregation = torch.zeros_like(aggregation)
     for track in mapping["tracks"]:
         if track["hgnc_id"] is not None:
