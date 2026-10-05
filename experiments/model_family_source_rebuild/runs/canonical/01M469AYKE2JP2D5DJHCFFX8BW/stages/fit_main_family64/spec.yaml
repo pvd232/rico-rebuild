@@ -1,0 +1,130 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  family:
+    kind: file
+    path: experiments/model_family_source_rebuild/runs/canonical/01M469AYKE2JP2D5DJHCFFX8BW/artifacts/fit_main_family64/family/family/main_family64.pt
+    relative_path: family/main_family64.pt
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: validation
+implementation:
+  path: src/rico/stages/priors/family.py
+  symbol: annotation_family
+  sha256: add55c3cbf6a7f9138534a5825fad28842879b0c6de5d79c29899f176c95f792
+  bytes: 4183
+  dependencies:
+  - path: src/rico/domain/control_state.py
+    sha256: 1bb05323b4a2ec01c48b3bd29510a5026dc12e7606de767daf9a0df0fe820581
+    bytes: 22172
+  - path: src/rico/domain/mil/serialization.py
+    sha256: df00c4134989caf8254d13f504ab885eac52280949848c0cb93a46af42322be6
+    bytes: 3156
+  - path: src/rico/identifiers.py
+    sha256: 8a9a570adecffaec3cd4e1076536455b6aa4aa940040f9dd8c5207f0979a9ef2
+    bytes: 4526
+  - path: src/rico/priors/modern_annotations.py
+    sha256: 02adf14a1c1fd5cd4f607742d017e04313340d1ab85dcab621d94986f4581c99
+    bytes: 5240
+  - path: src/rico/priors/supervised_family.py
+    sha256: 006a24ee1da2ce122ebf6970d214c7b78e43e5fc26d1eb22f987feb2d20d59f8
+    bytes: 3949
+config_type:
+  owner: viper
+  path: config.py
+  symbol: BuildConfig
+  sha256: 1898dae62d52f56e86e11b5cd3c69fa9106d5b3fadc9a7fead8829bbced0a765
+  bytes: 3614
+  definition_sha256: a8aef10be7be6c20db7491b0ce5a9eb7970e43406b4f07d119d4670939762f26
+  schema_sha256: 990865898ef06ad22c6a887cd09582e39e886b005688a83b7a424372a9750c30
+reuse: verified
+file_access: unrestricted
+inputs:
+  memberships:
+    kind: stored
+    pointer:
+      sha256: de625a91dc74d129078608f4e5ba712c6ab19bd84f66b9d94c10e8ffd43c1f9d
+      bytes: 561
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-source-rebuild-20261005
+        store: .viper/store
+        store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+        commit: 8fd7e876ded5d498352a87c8adbffc57f7002bd9bf9659917dcb2ec2ac2d76b0
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/build_modern_annotations/memberships.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family_sources/memberships
+    data_role: training
+    materialization: attempt_workspace
+  annotation_metadata:
+    kind: stored
+    pointer:
+      sha256: e6bb29324ff2279b4decc8559cc7ca769ce4139f78adb56df6f2b2f0dafd6221
+      bytes: 558
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-source-rebuild-20261005
+        store: .viper/store
+        store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+        commit: aa6307bb14dfba07fd5ca16c54497ad2adcd032004d8db080642ead228fddbc7
+        path: .viper/pointers/ebb3f0b56d46891b565daab63586bf7c56098f6e36663ff4dcb209d0079300a1/build_modern_annotations/metadata.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family_sources/annotation_metadata
+    data_role: training
+    materialization: attempt_workspace
+  catalog:
+    kind: stored
+    pointer:
+      sha256: e0eaaa8704969d08de66143b415970d407059e03f52752b93eee970b86d865da
+      bytes: 541
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-source-rebuild-20261005
+        store: .viper/store
+        store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+        commit: 69fe95f8eea95e69315761c531a992ec15a2d723398af74a51993b25ad908188
+        path: .viper/pointers/4cd0688f94e316cfedc0d805f294876f559509f79eb0aedef6a625ecbdf86c9c/build_k562_gene_catalog/gene_catalog.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family_sources/catalog.json
+    data_role: training
+    materialization: attempt_workspace
+  response_geometry:
+    kind: stored
+    pointer:
+      sha256: 321d8ab9bffd190d030ae44597021943cd1fe207c0658b16484179cab5031e84
+      bytes: 578
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-source-rebuild-20261005
+        store: .viper/store
+        store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+        commit: f0006fdb4411c3144ef5f2661affc9c112a9ecbfa3b4bfbb1ea76a4da3739dba
+        path: .viper/pointers/9b68f8edd37783e242965bc0f0b39bf66766dafa23aa24ce510a8c4afd7eb92f/fit_response_geometry/response_geometry.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family_sources/response_geometry
+    data_role: validation
+    materialization: attempt_workspace
+  partitions:
+    kind: stored
+    pointer:
+      sha256: 69b34ef49ae2ecdeadef76d2a00fb4b74b513ef35452d89d13be8c93fd73cc80
+      bytes: 584
+      stored_at:
+        kind: local
+        workspace: /home/machina/rico-source-rebuild-20261005
+        store: .viper/store
+        store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+        commit: fc813f990c72fe6ea8711156658d8f28dc55ebfd357a81d207b11b8376b5d8e9
+        path: .viper/pointers/9b68f8edd37783e242965bc0f0b39bf66766dafa23aa24ce510a8c4afd7eb92f/build_perturbation_splits/perturbation_splits.pointer.yaml
+      kind: artifact_pointer
+    path: inputs/family_sources/partitions
+    data_role: training
+    materialization: attempt_workspace
+input_roots: download
+config:
+  schema_version: 2
