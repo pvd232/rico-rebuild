@@ -4,8 +4,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
-from tools.check_model_parity import compare_arrays
+from tools.check_model_parity import compare_arrays, compare_values
 
 
 def arrays(
@@ -45,3 +46,22 @@ def test_identity_mismatch_and_nonfinite_prediction_fail(tmp_path: Path) -> None
     arrays(right, prediction)
     with pytest.raises(ValueError, match="finite"):
         compare_arrays(left, right)
+
+
+def test_state_comparison_ignores_mapping_order_and_detects_optimizer_drift() -> None:
+    reference = {
+        "model": torch.ones(3),
+        "optimizer": {"step": 1, "moment": torch.zeros(3)},
+    }
+    moment = torch.zeros(3)
+    candidate = {
+        "optimizer": {"moment": moment, "step": 1},
+        "model": torch.ones(3),
+    }
+    result = compare_values(reference, candidate)
+    assert result["exact"] and result["tensors"] == 2
+    moment[1] = 0.5
+    result = compare_values(reference, candidate)
+    assert not result["exact"]
+    assert result["differences"][0]["path"] == "root.optimizer.moment"
+    assert result["differences"][0]["max_absolute_error"] == 0.5
