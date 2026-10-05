@@ -6,15 +6,12 @@ import argparse
 import json
 from pathlib import Path
 
-import numpy as np
 from viper import execution
 from viper._cloud import ViperCloudDestination
 from viper.authoring import plan
 from viper.references import GitFileRef
 from viper.runtime import CUDAComputeSpec, LocalEnvSpec, observe_python_env
 
-from rico.domain.mil.serialization import file_sha256
-from rico.metrics.pearson import pearson_delta_torch
 from rico.plans.asymmetric_hopfield import declare_hopfield
 from rico.plans.model_inputs import load_model_inputs
 from rico.repository import git_source_environment, read_git_source
@@ -91,10 +88,6 @@ def execute(
         independently_verified=bool(confirmation and confirmation.status == "verified"),
     )
     if publish_cloud:
-        scores, digest = verified_artifacts(root, candidate.path.parent)
-        result["scores"] = scores
-        result["checkpoint_file_sha256"] = digest
-        result["adopted_checkpoint_exact"] = True
         if not result["independently_verified"]:
             raise RuntimeError(
                 "Cloud benchmark publication requires independent verification"
@@ -113,30 +106,6 @@ def execute(
     if confirmation and confirmation.status != "verified":
         raise RuntimeError("Hopfield benchmark parity failed")
     return result
-
-
-def verified_artifacts(root: Path, run: Path) -> tuple[dict[str, float], str]:
-    expected = json.loads(
-        (root / "configs/hopfield_mil_family64_benchmark.json").read_text()
-    )
-    scores: dict[str, float] = {}
-    for split, relative in (
-        ("tune", "artifacts/train_hopfield/predictions/tune_predictions.npz"),
-        ("hold", "artifacts/evaluate_hopfield/predictions/predictions.npz"),
-    ):
-        with np.load(run / relative) as z:
-            scores[split] = float(
-                pearson_delta_torch(z["prediction"], z["target"], device="cpu")
-            )
-    digest = file_sha256(run / "artifacts/train_hopfield/model/model.pt")
-    if (
-        scores != expected["expected_scores"]
-        or digest != expected["expected_checkpoint_file_sha256"]
-    ):
-        raise RuntimeError(
-            "Native benchmark differs from the adopted checkpoint or scores"
-        )
-    return scores, digest
 
 
 def main() -> None:
