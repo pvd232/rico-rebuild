@@ -7,8 +7,8 @@ Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
 
-The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/25a3e0d55add0c6901e9c3f2822195dc1f7fa94e/docs/how-to/stages.md)
-and [metric guide](https://github.com/pvd232/viper/blob/25a3e0d55add0c6901e9c3f2822195dc1f7fa94e/docs/how-to/metrics-and-benchmarks.md).
+The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/0a4198b6f3b415de2381d20628875c16d3b8183c/docs/how-to/stages.md)
+and [metric guide](https://github.com/pvd232/viper/blob/0a4198b6f3b415de2381d20628875c16d3b8183c/docs/how-to/metrics-and-benchmarks.md).
 The repository dependency remains pinned to that Viper revision.
 
 ## MIL artifact graph

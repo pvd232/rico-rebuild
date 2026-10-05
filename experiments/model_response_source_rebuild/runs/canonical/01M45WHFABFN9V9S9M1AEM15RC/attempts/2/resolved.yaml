@@ -1,0 +1,38 @@
+schema_version: 2
+attempt_id: 2
+purpose: run
+status: failed
+started_at: '2026-10-05T12:01:36.995668Z'
+completed_at: '2026-10-05T12:04:03.565200Z'
+resolved_stages:
+- stage_id: build_perturbation_splits
+  snapshot:
+    kind: local
+    workspace: /home/machina/rico-source-rebuild-20261005
+    store: .viper/store
+    store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+    commit: f9ddd0c781bdb10a07ac750a08d68ff0615587f7cd94e97ea647b3658e81b4d9
+  resolved_spec:
+    sha256: 6221cf289f1a255e5bab566ce749014612ff9b4aeff5c95e219834fd759e086d
+    bytes: 39866
+    path: experiments/model_response_source_rebuild/runs/canonical/01M45WHFABFN9V9S9M1AEM15RC/stages/build_perturbation_splits/resolved.yaml
+invocations: []
+journal:
+  sha256: 984032175beb6d2726bd49f3b95743863a1e964fb40d8f971c6ad0db448a2bf2
+  bytes: 1091
+  stored_at:
+    kind: local
+    workspace: /home/machina/rico-source-rebuild-20261005
+    store: .viper/store
+    store_id: 0a93bb2967485e2b8b6fa5c6029aac61
+    commit: 4b86c379e63580d964647a325ac976c00302adcb287cc5d531f004c60e5b0e3f
+    path: experiments/model_response_source_rebuild/runs/canonical/01M45WHFABFN9V9S9M1AEM15RC/attempts/2/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files: []
+failure:
+  code: internal_error
+  stage_id: build_control_state_projection
+  message: 'Reuse required: refusing to repeat completed numerical stages'
+  occurred_at: '2026-10-05T12:04:03.559428Z'
