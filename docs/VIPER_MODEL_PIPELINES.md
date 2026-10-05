@@ -7,8 +7,8 @@ Stage functions own declared file access and persistence. Numerical modules own
 tensor computation. Registered metrics compute measurements from tensors or
 prediction artifacts. Commands create execution environments and submit plans.
 
-The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/f1559e581514c414aa0d73e6efc992996e04f47f/docs/how-to/stages.md)
-and [metric guide](https://github.com/pvd232/viper/blob/f1559e581514c414aa0d73e6efc992996e04f47f/docs/how-to/metrics-and-benchmarks.md).
+The design follows Viper's [stage guide](https://github.com/pvd232/viper/blob/25a3e0d55add0c6901e9c3f2822195dc1f7fa94e/docs/how-to/stages.md)
+and [metric guide](https://github.com/pvd232/viper/blob/25a3e0d55add0c6901e9c3f2822195dc1f7fa94e/docs/how-to/metrics-and-benchmarks.md).
 The repository dependency remains pinned to that Viper revision.
 
 ## MIL artifact graph
@@ -178,6 +178,23 @@ control predictor retains its separate QC response targets and its existing
 Family64, PPI, regulatory and CORUM inputs; repairing that regulatory prior is
 separate work. Main Family64 uses only the complete 6,757-column HGNC and UniProt annotation
 design. Joung remains confined to the existing control regulatory prior.
+
+The [shared Family64 stage](../src/rico/stages/priors/family.py) fits those
+annotations against the rebuilt FIT response coordinates. Its output contains
+the same 64 coordinates for teacher, student, proxy and Hopfield consumers.
+The stage accepts the annotation matrix, its source metadata, the gene catalog,
+the response geometry and the ordered partition. It requires download ancestry
+for each input. The separate control Family64 and its regulatory prior remain
+outside this stage.
+
+```bash
+python -m rico.commands.rebuild_family --source-inputs family_sources.json
+```
+
+`family_sources.json` maps `memberships`, `annotation_metadata`, `catalog`,
+`response_geometry` and `partitions` to native Viper run-artifact references.
+Unit tests check numerical fitting and consumer alignment. A completed native
+run is still required to establish the rebuilt model coordinates.
 
 The completed run writes `source_inputs.json`, containing native references to
 its outputs. This command prepares the shared source foundation. Response,

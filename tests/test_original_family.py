@@ -1,0 +1,101 @@
+"""Verify biological Family64 fitting and split alignment from rebuilt responses."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from rico.domain.control_state import PerturbationSplitOrder
+from rico.domain.mil.serialization import file_sha256
+from rico.identifiers import GeneCatalog, GeneIdentity
+from rico.priors.family64_alignment import align_family64
+from rico.stages.priors.family import fit_annotation_coordinates
+
+
+def test_original_family_joins_catalog_and_shares_all_model_coordinates(
+    tmp_path: Path,
+) -> None:
+    """Fit biological columns in perturbation order and align the Hopfield consumer."""
+    catalog = GeneCatalog(
+        genes=tuple(
+            GeneIdentity(hgnc_id=f"HGNC:{index + 1}", symbol=name, biotype="protein")
+            for index, name in enumerate(("H", "B", "T", "A", "C"))
+        )
+    )
+    catalog_path = tmp_path / "catalog.json"
+    catalog_path.write_text(catalog.model_dump_json())
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text(
+        json.dumps({"source_hashes": {"catalog": file_sha256(catalog_path)}})
+    )
+    members = tmp_path / "members.npz"
+    random = np.random.default_rng(9)
+    matrix = random.integers(0, 2, (5, 6757)).astype(np.float32)
+    np.savez(
+        members,
+        hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
+        columns=[f"GO:{index:07d}" for index in range(6757)],
+        matrix=matrix,
+    )
+    geometry = tmp_path / "geometry.pt"
+    target = torch.from_numpy(random.normal(size=(3, 64)).astype(np.float32))
+    torch.save(
+        {"perturbations": ("A", "B", "C"), "state": {"family_target": target}},
+        geometry,
+    )
+    partitions = PerturbationSplitOrder(fit=("A", "B", "C"), tune=("T",), hold=("H",))
+    result = fit_annotation_coordinates(
+        memberships=members,
+        annotation_metadata=metadata,
+        catalog_path=catalog_path,
+        geometry=geometry,
+        partitions=partitions,
+        device="cpu",
+    )
+    assert result["hgnc_ids"] == ["HGNC:4", "HGNC:2", "HGNC:5", "HGNC:3", "HGNC:1"]
+    assert result["fit_hgnc_ids"] == ["HGNC:4", "HGNC:2", "HGNC:5"]
+    assert isinstance(result["family"], torch.Tensor)
+    assert isinstance(result["student_family"], torch.Tensor)
+    assert isinstance(result["proxy_family"], torch.Tensor)
+    torch.testing.assert_close(result["student_family"], result["family"])
+    torch.testing.assert_close(result["proxy_family"], result["family"])
+    family_path = tmp_path / "family.pt"
+    torch.save(result, family_path)
+    aligned, identities = align_family64(
+        torch.load(family_path, weights_only=True),
+        {"fit": partitions.fit, "tune": partitions.tune, "hold": partitions.hold},
+        catalog,
+        supervised_partition="fit",
+    )
+    assert identities["hold"] == ["HGNC:1"]
+    torch.testing.assert_close(aligned["fit"], result["family"][:3])
+    with pytest.raises(ValueError, match="FIT order"):
+        fit_annotation_coordinates(
+            memberships=members,
+            annotation_metadata=metadata,
+            catalog_path=catalog_path,
+            geometry=geometry,
+            partitions=PerturbationSplitOrder(
+                fit=("B", "A", "C"), tune=("T",), hold=("H",)
+            ),
+            device="cpu",
+        )
+    columns = [f"GO:{index:07d}" for index in range(6757)]
+    columns[0] = "JOUNG:feature"
+    np.savez(
+        members,
+        hgnc_ids=[gene.hgnc_id for gene in catalog.genes],
+        columns=columns,
+        matrix=matrix,
+    )
+    with pytest.raises(ValueError, match="only HGNC and UniProt"):
+        fit_annotation_coordinates(
+            memberships=members,
+            annotation_metadata=metadata,
+            catalog_path=catalog_path,
+            geometry=geometry,
+            partitions=partitions,
+            device="cpu",
+        )
