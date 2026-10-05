@@ -80,6 +80,15 @@ def test_response_sources_keep_bank_and_raw_atlas_ancestry() -> None:
         == "validation"
     )
     assert "hold_truth" not in responses.spec.inputs
+    for stage_id in (
+        "build_matched_control_residuals",
+        "build_response_populations",
+        "fit_response_geometry",
+    ):
+        assert all(
+            output.data_role == "validation"
+            for output in stages[stage_id].spec.outputs.values()
+        )
 
 
 @pytest.mark.parametrize("missing", (False, True))

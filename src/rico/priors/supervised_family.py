@@ -14,16 +14,44 @@ import torch
 from rico.domain.mil.serialization import tensor_sha256
 
 
+def _validate_fit_inputs(
+    blocks: Mapping[str, torch.Tensor | np.ndarray],
+    rows: torch.Tensor,
+    target: torch.Tensor,
+    penalties: Mapping[str, float],
+) -> None:
+    """Require unique integer FIT rows, finite targets and positive block penalties."""
+    if not blocks or set(blocks) != set(penalties):
+        raise ValueError("Each prior block requires one ridge penalty")
+    if target.ndim != 2 or rows.ndim != 1 or len(rows) != len(target):
+        raise ValueError("FIT row and target dimensions differ")
+    if rows.dtype not in (torch.int32, torch.int64):
+        raise ValueError("FIT rows must be integer indices")
+    if len(rows.unique()) != len(rows) or not torch.isfinite(target).all():
+        raise ValueError("FIT rows must be unique and targets finite")
+    if any(value <= 0 or not np.isfinite(value) for value in penalties.values()):
+        raise ValueError("Ridge penalties must be finite and positive")
+
+
 def fit_grouped(
     blocks: Mapping[str, torch.Tensor | np.ndarray],
     rows: torch.Tensor,
     target: torch.Tensor,
     penalties: Mapping[str, float],
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor], dict[str, object]]:
+    """Fit source contributions on FIT rows and apply the same transform to queries."""
+    _validate_fit_inputs(blocks, rows, target, penalties)
+    rows = rows.to(device=target.device, dtype=torch.long)
     tensors = []
     widths = {}
     for name, raw in blocks.items():
-        v = torch.as_tensor(raw, device="cuda", dtype=torch.float64)
+        v = torch.as_tensor(raw, device=target.device, dtype=torch.float64)
+        if v.ndim != 2 or not torch.isfinite(v).all():
+            raise ValueError("Prior blocks must be finite matrices")
+        if rows.numel() == 0 or rows.min() < 0 or rows.max() >= len(v):
+            raise ValueError("FIT rows fall outside the prior axis")
+        if tensors and len(v) != len(tensors[0]):
+            raise ValueError("Prior blocks have different row axes")
         std = v[rows].std(0, unbiased=False)
         floor = (
             max(1e-6, 0.01 * float(std.square().mean().sqrt()))
@@ -42,7 +70,7 @@ def fit_grouped(
             torch.full(
                 (widths[n],),
                 100000.0 * penalties[n],
-                device="cuda",
+                device=target.device,
                 dtype=torch.float64,
             )
             for n in blocks

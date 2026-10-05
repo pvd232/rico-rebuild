@@ -96,7 +96,7 @@ def declare_response_source_pipeline(
             population_responses=artifact(
                 "responses/population_responses.npz", "validation"
             ),
-            mil_cell_residuals=artifact("responses/mil_cells.npy"),
+            mil_cell_residuals=artifact("responses/mil_cells.npy", "validation"),
         ),
         input_roots="download",
         reuse="verified",
@@ -110,8 +110,8 @@ def declare_response_source_pipeline(
             "matched_control_residual_cells": populations.outputs["mil_cell_residuals"],
         },
         outputs=StageOutputs(
-            response_geometry=artifact("responses/response_geometry.pt"),
-            cell_pool=artifact("responses/cell_pool.pt"),
+            response_geometry=artifact("responses/response_geometry.pt", "validation"),
+            cell_pool=artifact("responses/cell_pool.pt", "validation"),
         ),
         input_roots="download",
         reuse="verified",
