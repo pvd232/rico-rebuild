@@ -1,0 +1,318 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_explicit_cloud_promotion_preserves_local_run_mode[True] _________
+
+repository_root = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-85/test_explicit_cloud_promotion_0/project')
+source = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-85/test_explicit_cloud_promotion_0/project/experiments/retry/runs/baseline/01M465R25FPQ2JBWQ6S8BXF811/resolved.yaml')
+destination = ViperCloudDestination(kind='viper_cloud', owner='machina', workspace='models')
+
+    def promote_run_to_cloud(
+        repository_root: Path,
+        source: Path | ResolvedRunRef,
+        destination: ViperCloudDestination,
+    ) -> ResolvedRunRef:
+        """Verify and promote one local run graph to the required destination."""
+        root = repository_root.resolve(strict=True)
+        reference = resolve_run_reference(root, source)
+        if not isinstance(reference.stored_at, LocalFileRef):
+            raise RunPromotionError("source run graph is unavailable")
+        try:
+            raw = local_artifact_store(reference.stored_at).fetch(reference.stored_at)
+            record = ResolvedRun.model_validate(parse_yaml_bytes(raw))
+            source_repository = _source_repository(root, record)
+            fetcher = RunFetcher(root, LocalArtifactStore(root), source_repository)
+            verify_run_result(
+                record,
+                policy=VerificationPolicy(
+                    trusted_source_repositories=frozenset({source_repository})
+                ),
+                fetcher=fetcher,
+            )
+        except Exception as error:
+            raise RunPromotionError("source run graph is unavailable") from error
+        settings = load_storage_settings(root)
+        if settings.repository is None:
+            raise RunPromotionError("cloud destination is not configured")
+        promoter = _RunGraphPromoter(
+            root,
+            ViperCloud(root, settings.repository),
+            destination,
+        )
+        promoter.discover_reference(reference, ResolvedRun.model_validate)
+        promoted = promoter.promote_reference(reference)
+        result = ResolvedRunRef.model_validate(promoted.model_dump(mode="python"))
+        if not isinstance(result.stored_at, (GcsFileRef, HuggingFaceFileRef)):
+            raise RunPromotionError("promoted run graph is not cloud-backed")
+        try:
+            promoted_raw = promoter.cloud.fetch(result.stored_at)
+            if (
+                len(promoted_raw) != result.bytes
+                or hashlib.sha256(promoted_raw).hexdigest() != result.sha256
+            ):
+                raise RunPromotionError("promoted run reference identity changed")
+            promoted_record = ResolvedRun.model_validate(parse_yaml_bytes(promoted_raw))
+>           verify_run_result(
+                promoted_record,
+                policy=VerificationPolicy(
+                    trusted_source_repositories=frozenset({source_repository})
+                ),
+                fetcher=RunFetcher(
+                    root,
+                    LocalArtifactStore(root),
+                    source_repository,
+                ),
+            )
+
+/tmp/viper-closure-baseline/src/viper/execution/_promotion.py:540: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/viper-closure-baseline/src/viper/verification.py:1026: in verify_run_result
+    return _verify_run_result(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+resolved_run = ResolvedRun(schema_version=2, spec=ResolvedRunSpecRef(sha256='84e4ec455b920691fe062b5dfa123d4a87dfb9b7f8dfe2ddfc68a477...attempt')), successful_attempt_id=2, completed_at=datetime.datetime(2026, 10, 5, 13, 58, 59, 444093, tzinfo=TzInfo(0)))
+policy = VerificationPolicy(trusted_source_repositories=frozenset({'https://github.com/example/viper-local-project'}))
+fetcher = <viper._source.RunFetcher object at 0x10e76af00>
+ancestors = frozenset()
+
+    def _verify_run_result(
+        resolved_run: ResolvedRun,
+        *,
+        policy: VerificationPolicy,
+        fetcher: StorageFetcher | None,
+        ancestors: frozenset[str],
+    ) -> VerifiedRunResult:
+        """Verify one run while retaining the reuse chain already visited."""
+        _verify_cloud_graph(resolved_run)
+        plan = verify_run_plan(resolved_run, fetcher=fetcher)
+        _verify_benchmark_plan_pointers(plan, policy=policy, fetcher=fetcher)
+        attempts = verify_run_attempt_references(
+            resolved_run,
+            plan.run,
+            fetcher=fetcher,
+        )
+        all_measurements: list[Measurement] = []
+        measurement_references: list[ResolvedFileRef] = []
+        successful_stages: dict[StageId, ResolvedBaseSpec] = {}
+        successful_inputs: dict[StageId, dict[InputName, VerifiedInput]] = {}
+        attempt_stages: dict[int, dict[StageId, ResolvedBaseSpec]] = {}
+        all_attempt_inputs: dict[int, dict[StageId, dict[InputName, VerifiedInput]]] = {}
+        stage_result_snapshots: set[tuple[str, ...]] = set()
+        attempt_file_snapshots: set[tuple[str, ...]] = set()
+    
+        for attempt in attempts:
+            current_stage_result_snapshots = {
+                snapshot_identity(stage.snapshot) for stage in attempt.resolved_stages
+            }
+            if stage_result_snapshots & current_stage_result_snapshots:
+                raise VerificationError(
+                    "run attempts must use distinct stage-result snapshots"
+                )
+            stage_result_snapshots.update(current_stage_result_snapshots)
+    
+            current_attempt_file_snapshots = {
+                identity
+                for reference in (
+                    attempt.journal,
+                    *attempt.measurement_files,
+                    *attempt.metric_verification_files,
+                    *attempt.log_files,
+                )
+                if (identity := artifact_revision_identity(reference.stored_at)) is not None
+            }
+            if attempt_file_snapshots & current_attempt_file_snapshots:
+                raise VerificationError(
+                    "run attempts must use distinct measurement and log snapshots"
+                )
+            attempt_file_snapshots.update(current_attempt_file_snapshots)
+    
+        if stage_result_snapshots & attempt_file_snapshots:
+            raise VerificationError(
+                "stage-result and attempt-file snapshots must be distinct"
+            )
+    
+        for attempt in attempts:
+            complete = attempt.status == "succeeded"
+            verify_attempt_journal(attempt, plan.run, fetcher=fetcher)
+            verified_stages = verify_attempt_stages(
+                attempt,
+                plan.run,
+                plan.stages,
+                require_complete=complete,
+                policy=policy,
+                fetcher=fetcher,
+            )
+            stored_inputs = verify_stored_inputs(
+                verified_stages,
+                policy=policy,
+                fetcher=fetcher,
+            )
+            future_inputs = verify_attempt_future_inputs(
+                attempt,
+                plan.run,
+                verified_stages,
+                fetcher=fetcher,
+            )
+            external_inputs: dict[StageId, dict[InputName, VerifiedInput]] = {}
+            stage_references = {item.stage_id: item for item in attempt.resolved_stages}
+            for stage_id, resolved_stage in verified_stages.items():
+                if not isinstance(resolved_stage, ResolvedInternalSpec):
+                    continue
+                verified_external = verify_external_inputs(
+                    attempt,
+                    plan.run,
+                    stage_id,
+                    resolved_stage,
+                    stage_references[stage_id].snapshot,
+                    fetcher=fetcher,
+                )
+                if verified_external:
+                    external_inputs[stage_id] = verified_external
+            current_inputs = _merge_stage_inputs(
+                stored_inputs,
+                future_inputs,
+                external_inputs,
+            )
+            for stage_id, resolved_stage in verified_stages.items():
+                if (
+                    not isinstance(resolved_stage, ResolvedInternalSpec)
+                    or resolved_stage.spec.input_roots != "download"
+                ):
+                    continue
+                rebuilt_closure = verify_download_source_closure(
+                    stage_id,
+                    resolved_stage.spec,
+                    run=plan.run,
+                    attempt_id=attempt.attempt_id,
+                    resolved_inputs=resolved_stage.inputs,
+                    stage_specs=plan.stages,
+                    completed_stages=stage_references,
+                    completed_results=verified_stages,
+                    policy=policy,
+                    fetcher=fetcher,
+                )
+                if rebuilt_closure != resolved_stage.download_source_closure:
+>                   raise VerificationError(
+                        f"stage {stage_id!r} download source closure receipt differs"
+                    )
+E                   viper.evidence.VerificationError: stage 'embed' download source closure receipt differs
+
+/tmp/viper-closure-baseline/src/viper/verification.py:2117: VerificationError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-85/test_explicit_cloud_promotion_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10d8ecaa0>
+http_source = ('127.0.0.1', 55174), download_rooted = True
+
+    @pytest.mark.parametrize("download_rooted", (False, True))
+    def test_explicit_cloud_promotion_preserves_local_run_mode(
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        http_source: tuple[str, int],
+        download_rooted: bool,
+    ) -> None:
+        """Promote one completed local graph without rerunning either stage."""
+        root = tmp_path / "project"
+        frozen = _freeze_retry_plan(
+            root, download_source=http_source if download_rooted else None
+        )
+        with pytest.raises(RunError, match="attempt 1 failed"):
+            execute_run(frozen.files[-1], repository_root=root)
+        result = execute_retry(root, frozen.files[-1])
+        calls_before = (
+            (root / "build_calls.txt").read_text(encoding="utf-8"),
+            (root / "embed_calls.txt").read_text(encoding="utf-8"),
+        )
+        (root / "viper.toml").write_text(
+            "[workspace]\nschema_version = 2\n"
+            '[viper_cloud]\nprovider = "gcs"\nbucket = "test-bucket"\n',
+            encoding="utf-8",
+        )
+        settings = load_storage_settings(root)
+        assert settings.destination == LocalStorageDestination()
+    
+        provider = InMemoryViperCloudProvider(root)
+        cloud = install_in_memory_cloud(monkeypatch, root, provider)
+        monkeypatch.setattr(
+            "viper.execution._promotion.ViperCloud",
+            lambda selected_root, repository: cloud,
+        )
+        destination = ViperCloudDestination(owner="machina", workspace="models")
+    
+>       promoted = execution_module.promote_run_to_cloud(
+            root,
+            result.path,
+            destination,
+        )
+
+tests/test_run_execution.py:2207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+repository_root = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-85/test_explicit_cloud_promotion_0/project')
+source = PosixPath('/private/var/folders/9l/fkn8y6_51_q96tgtwj39ps880000gn/T/pytest-of-machina/pytest-85/test_explicit_cloud_promotion_0/project/experiments/retry/runs/baseline/01M465R25FPQ2JBWQ6S8BXF811/resolved.yaml')
+destination = ViperCloudDestination(kind='viper_cloud', owner='machina', workspace='models')
+
+    def promote_run_to_cloud(
+        repository_root: Path,
+        source: Path | ResolvedRunRef,
+        destination: ViperCloudDestination,
+    ) -> ResolvedRunRef:
+        """Verify and promote one local run graph to the required destination."""
+        root = repository_root.resolve(strict=True)
+        reference = resolve_run_reference(root, source)
+        if not isinstance(reference.stored_at, LocalFileRef):
+            raise RunPromotionError("source run graph is unavailable")
+        try:
+            raw = local_artifact_store(reference.stored_at).fetch(reference.stored_at)
+            record = ResolvedRun.model_validate(parse_yaml_bytes(raw))
+            source_repository = _source_repository(root, record)
+            fetcher = RunFetcher(root, LocalArtifactStore(root), source_repository)
+            verify_run_result(
+                record,
+                policy=VerificationPolicy(
+                    trusted_source_repositories=frozenset({source_repository})
+                ),
+                fetcher=fetcher,
+            )
+        except Exception as error:
+            raise RunPromotionError("source run graph is unavailable") from error
+        settings = load_storage_settings(root)
+        if settings.repository is None:
+            raise RunPromotionError("cloud destination is not configured")
+        promoter = _RunGraphPromoter(
+            root,
+            ViperCloud(root, settings.repository),
+            destination,
+        )
+        promoter.discover_reference(reference, ResolvedRun.model_validate)
+        promoted = promoter.promote_reference(reference)
+        result = ResolvedRunRef.model_validate(promoted.model_dump(mode="python"))
+        if not isinstance(result.stored_at, (GcsFileRef, HuggingFaceFileRef)):
+            raise RunPromotionError("promoted run graph is not cloud-backed")
+        try:
+            promoted_raw = promoter.cloud.fetch(result.stored_at)
+            if (
+                len(promoted_raw) != result.bytes
+                or hashlib.sha256(promoted_raw).hexdigest() != result.sha256
+            ):
+                raise RunPromotionError("promoted run reference identity changed")
+            promoted_record = ResolvedRun.model_validate(parse_yaml_bytes(promoted_raw))
+            verify_run_result(
+                promoted_record,
+                policy=VerificationPolicy(
+                    trusted_source_repositories=frozenset({source_repository})
+                ),
+                fetcher=RunFetcher(
+                    root,
+                    LocalArtifactStore(root),
+                    source_repository,
+                ),
+            )
+        except Exception as error:
+>           raise RunPromotionError("promoted run graph failed verification") from error
+E           viper.execution.errors.RunPromotionError: promoted run graph failed verification
+
+/tmp/viper-closure-baseline/src/viper/execution/_promotion.py:552: RunPromotionError
+=========================== short test summary info ============================
+FAILED tests/test_run_execution.py::test_explicit_cloud_promotion_preserves_local_run_mode[True]
+1 failed in 27.06s
