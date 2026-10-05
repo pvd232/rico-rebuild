@@ -46,8 +46,12 @@ def _write_npz(
 @build(config=PpiUnionConfig)
 def ppi_union(context: StageContext[PpiUnionConfig]) -> None:
     """Build the union directly from the pinned primitive source artifacts."""
+    requests = UniProtFeatureRequestManifest.model_validate_json(
+        context.inputs["request_manifest"].read_bytes()
+    )
     result = build_ppi_union(
         load_gene_catalog(context.inputs["gene_catalog"]),
+        {record.hgnc_id: record.accessions for record in requests.gene_accessions},
         context.inputs,
         context.config,
     )

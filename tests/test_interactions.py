@@ -57,6 +57,10 @@ def _identity(name: str, path: Path) -> SourceIdentity:
     )
 
 
+def _accessions() -> dict[str, tuple[str, ...]]:
+    return {"HGNC:1": ("P00001",), "HGNC:2": ("P00002",), "HGNC:3": ("P00003",)}
+
+
 def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
     paths: dict[str, Path] = {}
     biogrid = tmp_path / "biogrid.zip"
@@ -101,8 +105,8 @@ def _sources(tmp_path: Path) -> tuple[dict[str, Path], PpiUnionConfig]:
 
 def test_rebuilds_interactions_from_complete_sources_repeatably(tmp_path: Path) -> None:
     paths, config = _sources(tmp_path)
-    first = build_ppi_union(_catalog(), paths, config)
-    second = build_ppi_union(_catalog(), paths, config)
+    first = build_ppi_union(_catalog(), _accessions(), paths, config)
+    second = build_ppi_union(_catalog(), _accessions(), paths, config)
 
     assert np.array_equal(first.matrix, second.matrix)
     assert first.metadata["matrix_sha256"] == second.metadata["matrix_sha256"]
@@ -128,7 +132,7 @@ def test_rejects_historical_intact_prefix(tmp_path: Path) -> None:
 
 def test_ppi_spectral_preserves_axis_and_is_repeatable(tmp_path: Path) -> None:
     paths, config = _sources(tmp_path)
-    union = build_ppi_union(_catalog(), paths, config)
+    union = build_ppi_union(_catalog(), _accessions(), paths, config)
     compression = CompressionConfig(output_dim=2)
 
     first = compress_ppi_spectral(union, compression)
@@ -155,7 +159,7 @@ def test_corum_binds_source_and_union_axis(tmp_path: Path) -> None:
     identity = _identity("corum", source)
     catalog = _catalog()
     paths, union_config = _sources(tmp_path)
-    union = build_ppi_union(catalog, paths, union_config)
+    union = build_ppi_union(catalog, _accessions(), paths, union_config)
 
     result = build_corum(
         catalog,
@@ -172,3 +176,30 @@ def test_corum_binds_source_and_union_axis(tmp_path: Path) -> None:
     source_metadata = config["source"]
     assert isinstance(source_metadata, dict)
     assert source_metadata["sha256"] == identity.sha256
+
+
+def test_apid_resolves_accession_only_endpoints_without_losing_row_zero(
+    tmp_path: Path,
+) -> None:
+    paths, config = _sources(tmp_path)
+    apid = paths["apid"]
+    apid.write_text(
+        "#ID Interactor A\tID Interactor B\n"
+        "uniprotkb:P00001\tuniprotkb:P00003\t-\t-\t-\t-\t-\t-\t-\t"
+        "taxid:9606\ttaxid:9606\n"
+        "uniprotkb:P00003\tuniprotkb:P00002\t-\t-\tA\tB\t-\t-\t-\t"
+        "taxid:9606\ttaxid:9606\n"
+        "uniprotkb:P00001\tuniprotkb:P00003\t-\t-\t-\t-\t-\t-\t-\t"
+        "taxid:10090\ttaxid:10090\n"
+    )
+    config = config.model_copy(
+        update={
+            "sources": tuple(
+                _identity(name, path) for name, path in sorted(paths.items())
+            )
+        }
+    )
+    union = build_ppi_union(_catalog(), _accessions(), paths, config)
+    apid_edges = [edge for edge in union.edges if edge.source_index == 3]
+    assert [(edge.row_a, edge.row_b) for edge in apid_edges] == [(0, 2), (0, 1)]
+    assert union.matrix[0, 9 + 2] == 1.0

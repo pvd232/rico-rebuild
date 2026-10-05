@@ -99,6 +99,7 @@ class _ParserContext:
     source_index: int
     symbols: Mapping[str, int]
     ensembl: Mapping[str, int]
+    accessions: Mapping[str, int]
 
 
 @dataclass(frozen=True)
@@ -326,10 +327,24 @@ def _append_apid_row(
         edges,
         context.source_index,
         record,
-        _resolve((row[4], row[2], row[0]), context.symbols),
-        _resolve((row[5], row[3], row[1]), context.symbols),
+        _resolve_apid_endpoint(row[4], row[2], row[0], context),
+        _resolve_apid_endpoint(row[5], row[3], row[1], context),
         1.0,
     )
+
+
+def _resolve_apid_endpoint(
+    aliases: str, alternative_ids: str, protein_ids: str, context: _ParserContext
+) -> int | None:
+    """Resolve gene names first, then the typed UniProt protein identifiers."""
+    gene = _resolve((aliases, alternative_ids), context.symbols)
+    if gene is not None:
+        return gene
+    for token in _tokens(protein_ids):
+        gene = context.accessions.get(token.upper())
+        if gene is not None:
+            return gene
+    return None
 
 
 def _append_comppi_interaction_row(
@@ -385,9 +400,20 @@ def _append_complex_portal_edges(
 
 
 def build_ppi_union(
-    catalog: GeneCatalog, paths: Mapping[str, Path], config: PpiUnionConfig
+    catalog: GeneCatalog,
+    accession_by_hgnc: Mapping[str, tuple[str, ...]],
+    paths: Mapping[str, Path],
+    config: PpiUnionConfig,
 ) -> UnionResult:
+    """Build provider blocks using gene symbols and HGNC-assigned UniProt IDs."""
     symbols, ensembl = _lookups(catalog)
+    row_by_hgnc = {gene.hgnc_id: row for row, gene in enumerate(catalog.genes)}
+    accessions = {
+        accession: row_by_hgnc[identity]
+        for identity, assigned in accession_by_hgnc.items()
+        if identity in row_by_hgnc
+        for accession in assigned
+    }
     n = len(catalog.genes)
     matrices: list[np.ndarray] = []
     presences: list[np.ndarray] = []
@@ -400,7 +426,7 @@ def build_ppi_union(
         result = _build_interaction_source(
             paths[identity.input_name],
             identity,
-            _ParserContext(source_id, source_index, symbols, ensembl),
+            _ParserContext(source_id, source_index, symbols, ensembl, accessions),
             n,
         )
         matrices.append(result.adjacency)
