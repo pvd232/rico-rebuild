@@ -113,7 +113,8 @@ def load_model_inputs(path: Path, model: ModelName) -> dict[str, RunArtifactDraf
             if name.startswith("benchmark_")
             else DATASET_FILES[model][name][1]
         )
-        if value.data_role != role:
+        allowed_roles = {"training", "validation"} if role == "training" else {role}
+        if value.data_role not in allowed_roles:
             raise ValueError(f"{model} artifact role differs: {name}")
     return inputs
 

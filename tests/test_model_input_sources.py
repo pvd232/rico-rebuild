@@ -1,10 +1,14 @@
 """Check immutable model sources, role separation, and consumer ancestry rules."""
 
+import json
 from pathlib import Path
 
 import pytest
-from viper.authoring import DownloadSpecDraft, InternalSpecDraft
+from viper.artifacts import StageArtifactRef
+from viper.authoring import DownloadSpecDraft, InternalSpecDraft, run_artifact
+from viper.references import GcsFileRef, ResolvedRunRef
 
+from rico.commands.acquire_model_inputs import load_model_inputs
 from rico.plans.mil import declare_evaluation_data, declare_training_pipeline
 from rico.plans.model_inputs import (
     DATASET_FILES,
@@ -67,3 +71,43 @@ def test_mil_preparation_and_training_require_download_ancestry():
     assert "hold_truth" not in training.spec.inputs
     assert "memberships" not in training.spec.inputs
     assert "fit_family64" in {stage.stage_id for stage in stages}
+
+
+def test_reconstructed_mil_inputs_keep_validation_roles(tmp_path: Path) -> None:
+    """Accept conservative validation ancestry and reject evaluation inputs during training."""
+    producer = ResolvedRunRef(
+        sha256="a" * 64,
+        bytes=1000,
+        stored_at=GcsFileRef(
+            bucket="source-test",
+            prefix="viper",
+            owner="owner",
+            workspace="rico",
+            revision="b" * 64,
+            path="experiments/source/runs/canonical/run/resolved.yaml",
+        ),
+    )
+    names = set(DATASET_FILES["mil"]) - {"hold_truth"} | {
+        "benchmark_split",
+        "benchmark_truth",
+    }
+    inputs = {
+        name: run_artifact(
+            producer,
+            StageArtifactRef(stage_id="source", artifact_name=name),
+            path=f"inputs/mil/{name}",
+            data_role="benchmark" if name.startswith("benchmark_") else "validation",
+        ).model_dump(mode="json")
+        for name in names
+    }
+    path = tmp_path / "model_inputs.json"
+    path.write_text(json.dumps(inputs))
+    assert all(
+        value.data_role == "validation"
+        for name, value in load_model_inputs(path, "mil").items()
+        if not name.startswith("benchmark_")
+    )
+    inputs["response_data"]["data_role"] = "eval"
+    path.write_text(json.dumps(inputs))
+    with pytest.raises(ValueError, match="artifact role differs"):
+        load_model_inputs(path, "mil")

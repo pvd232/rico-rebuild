@@ -58,9 +58,9 @@ def execute(root: Path, source_inputs: Path) -> Path:
             result.reference,
             StageArtifactRef(stage_id="build_mil_dataset", artifact_name=name),
             path=f"inputs/mil/{filename}",
-            data_role=role,
+            data_role="validation",
         )
-        for name, (filename, role) in DATASET_FILES["mil"].items()
+        for name, (filename, _) in DATASET_FILES["mil"].items()
         if name != "hold_truth"
     }
     model_inputs.update(

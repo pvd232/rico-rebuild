@@ -18,14 +18,17 @@ RUNS = {
     "genept": ("model_mil_genept_source_rebuild", "01M46F8NPC1QZTVYZE1WVP5SNC"),
     "ppi112": ("model_mil_interaction_source_rebuild", "01M46N1WB9R8JTNFXKKQ7N4APV"),
     "family": ("model_family_source_rebuild", "01M46DJBB2WKH7BY8VT9C75253"),
-    "control": ("model_control_source_rebuild", "01M46N1WAZZA5MTVKR9Y30117Q"),
+    "control": (
+        "model_control_modern_annotation_source_rebuild",
+        "01M46S92AHH9H11GW3DY24P4C5",
+    ),
     "geometry": ("model_response_source_rebuild_1500", "01M46BEF65VCJXB5P0W8XJR39Q"),
     "regulatory": (
         "model_mil_regulatory_evidence_source_rebuild",
         "01M46P3SHXS6W23HQK2KYQQ2PT",
     ),
     "depmap": ("model_mil_depmap_source_rebuild", "01M46NXR43MMTYANDRNRFHA2ES"),
-    "process": ("model_mil_process_source_rebuild", "01M46N29XPDF39HR36FWRHHZGJ"),
+    "process": ("model_mil_process_source_rebuild", "01M46RZ2E7HA3R6TXT7CQHFFSM"),
     "curated": ("model_mil_regulation_source_rebuild", "01M46N21Y6B27MBTF44G6NR80E"),
 }
 
@@ -325,7 +328,7 @@ def main() -> None:
         RELATIONS[r]: edge_report(actual_relations[r], reference_edges[r])
         for r in range(1, 7)
     }
-    destination = root / "source_rebuild_comparison_aligned.json"
+    destination = root / "source_rebuild_comparison_current.json"
     destination.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

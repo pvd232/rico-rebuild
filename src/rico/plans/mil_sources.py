@@ -41,8 +41,8 @@ def declare_mil_source_pipeline(inputs: Mapping[str, StageInputDraft]) -> StageD
         inputs=inputs,
         outputs=StageOutputs(
             **{
-                name: artifact("dataset/" + filename, role)
-                for name, (filename, role) in DATASET_FILES["mil"].items()
+                name: artifact("dataset/" + filename, "validation")
+                for name, (filename, _) in DATASET_FILES["mil"].items()
                 if name != "hold_truth"
             }
         ),
