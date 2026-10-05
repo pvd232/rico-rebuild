@@ -1,0 +1,86 @@
+kind: build
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  control_program_panel:
+    kind: file
+    path: experiments/model_source_foundation/runs/canonical/01M45NTKQ8C4MDXS94PZRC4CHJ/artifacts/build_gene_panels/control_program_panel/control_program_gene_panel.json
+    relative_path: control_program_gene_panel.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+  response_program_panel:
+    kind: file
+    path: experiments/model_source_foundation/runs/canonical/01M45NTKQ8C4MDXS94PZRC4CHJ/artifacts/build_gene_panels/response_program_panel/response_program_gene_panel.json
+    relative_path: response_program_gene_panel.json
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+implementation:
+  path: src/rico/stages/gene_panels.py
+  symbol: gene_panels
+  sha256: b2df8cbaed8c474b700f49c0cd69ba908b5a43820f9d50339bddbc18ee6d8b9a
+  bytes: 2843
+  dependencies:
+  - path: src/rico/data/fast_h5ad.py
+    sha256: c197cce5bd915c6cd2517f73403aa037ea9848a037d78c1f492df34cdb70a4b8
+    bytes: 18607
+  - path: src/rico/domain/atlas.py
+    sha256: 2c0a5ba2813f28142500b649134512d1532e17c181237d3d72e71570dfa44add
+    bytes: 10097
+  - path: src/rico/domain/gene_panels.py
+    sha256: 493bd8a5cbc73836878c4ccd6a67cdaa46c39492342b9f5838e69246daff27a0
+    bytes: 27822
+  - path: src/rico/files.py
+    sha256: 6d3beaa18624f129214341b9dc4bba54a728de0382a5362995d353bcedc51154
+    bytes: 1723
+  - path: src/rico/hashing.py
+    sha256: a963a8cc09fb89ca03142cd893b6ec68074806f94d58775e74fca659efb7ba46
+    bytes: 2050
+  - path: src/rico/serialization.py
+    sha256: 0d8c978636bbdc56dc3e0e4c7cdde572b4bcc211c3a6b4df56074daabda81136
+    bytes: 1215
+config_type:
+  owner: workspace
+  path: src/rico/config.py
+  symbol: GenePanelConfig
+  sha256: c993f8cee53cc5bdbca3b5ee365a2f549b38753762981372804c201f8762d95a
+  bytes: 12429
+  definition_sha256: 34b4a90c6083d5ad4c25659a32c20c80a2ea76d79efbb20036a86ca86379901d
+  schema_sha256: f22ab26fc9591b0137820e0cd97c0f24cf5ef49abc66147255dd17557869d94b
+reuse: never
+file_access: unrestricted
+inputs:
+  raw_atlas:
+    kind: future
+    producer_stage_id: download_k562_gwps
+    name: raw_atlas
+  cell_qc:
+    kind: future
+    producer_stage_id: select_cells
+    name: cell_qc
+  gears_archive:
+    kind: future
+    producer_stage_id: download_gears_k562
+    name: gears_archive
+  immediate_early_genes:
+    kind: future
+    producer_stage_id: build_immediate_early_gene_set
+    name: immediate_early_genes
+input_roots: download
+config:
+  schema_version: 2
+  control_label: non-targeting
+  n_top_genes: 2000
+  span: 0.3
+  archive_member: replogle_k562_essential/perturb_processed.h5ad
+  expected_gene_count: 5000
+  expected_gene_ids_sha256: af345fc99eb0dadc0b5c714d690a6820dda014117a206800dd93bb82ff99800a
+  source_archive_sha256: e769c89aa876061fdb3ac02a8de274f19a741a4f95decf14a52fd621d1eea319

@@ -1,0 +1,32 @@
+schema_version: 2
+attempt_id: 1
+purpose: run
+status: failed
+started_at: '2026-10-05T09:20:28.730524Z'
+completed_at: '2026-10-05T09:22:37.555560Z'
+resolved_stages: []
+invocations: []
+journal:
+  sha256: 2544f6c33518afe425d585a0f37f3a38d5429d52bfc2eac9b031a1496ed9bb91
+  bytes: 727
+  stored_at:
+    kind: local
+    workspace: /Users/machina/Developer/ChatGPT/rico-rebuild
+    store: .viper/store
+    store_id: 699cdb5d499b28b6cc99b960842a51a4
+    commit: a7a42f0f0ecc74356b7b19160a0a7fd247844a9b50c82472a0633165ea9e3277
+    path: experiments/model_source_foundation/runs/canonical/01M45NTKQ8C4MDXS94PZRC4CHJ/attempts/1/journal.jsonl
+  kind: attempt_journal
+measurement_files: []
+metric_verification_files: []
+log_files: []
+failure:
+  code: internal_error
+  stage_id: download_k562_gwps
+  message: Command '['/opt/homebrew/Cellar/aria2/1.37.0_2/bin/aria2c', '--allow-overwrite=true',
+    '--auto-file-renaming=false', '--check-certificate=true', '--continue=true', '--connect-timeout=60',
+    '--dir=/Users/machina/Developer/ChatGPT/rico-rebuild/.viper/workspaces/01M45NTKQ8C4MDXS94PZRC4CHJ/attempt-1/stages/download_k562_gwps/retrievals/raw_atlas',
+    '--file-allocation=none', '--max-connection-per-server=4', '--max-tries=20', '--min-split-size=16M',
+    '--out=body', '--retry-wait=5', '--split=4', '--summary-interval=30', 'https://s3-eu-west-1.amazonaws.com/pstorage-plus-7003492043/35773219/K562_essential_raw_singlecell_01.h5ad?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3OGA3B5WLN3GODUZ/20261005/eu-west-1/s3/aws4_request&X-Amz-Date=20261005T092044Z&X-Amz-Expires=10&X-Amz-SignedHeaders=host&X-Amz-Signature=2025b4195b26281fbdb79e1cf15456409c5e4f2d48c7a1c5ee3951385aa93c71']'
+    returned non-zero exit status 7.
+  occurred_at: '2026-10-05T09:22:37.534919Z'

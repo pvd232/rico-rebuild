@@ -1,0 +1,48 @@
+kind: download
+schema_version: 2
+env: null
+metric_ids: []
+outputs:
+  source:
+    kind: file
+    path: experiments/model_source_foundation/runs/canonical/01M45NTKQ8C4MDXS94PZRC4CHJ/artifacts/download_immediate_early_gene_source/source/sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py
+    relative_path: sources/mantra/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py
+    loader:
+      path: src/rico/artifact_loaders/path_file.py
+      symbol: load
+      sha256: 2b230bb445385cd50da619c76d8b2ffcdc0937d0e9dc01831fcd16536dfd1410
+      bytes: 353
+    data_role: training
+inputs:
+  source:
+    kind: http
+    method: GET
+    url: https://raw.githubusercontent.com/pvd232/MANTRA/83af6df07a3958307b33bcd80b93592e80acbe51/src/mantra/sota/programs/discovery/run_programs_state.py
+    headers: {}
+    version: MANTRA-83af6df07a3958307b33bcd80b93592e80acbe51
+    expected_body_sha256: aca6f052762c5e244a4405b6efbc328618e2eba786212aa6b99af39848428af2
+    expected_body_bytes: 33705
+    credentials:
+      kind: env
+      variable: GITHUB_TOKEN
+      header: authorization
+      prefix: 'Bearer '
+      authorized_origins:
+      - scheme: https
+        host: raw.githubusercontent.com
+        port: 443
+http:
+  kind: builtin
+  id: httpx
+policy:
+  allowed_schemes:
+  - https
+  allowed_hosts:
+  - raw.githubusercontent.com
+  allowed_ports:
+  - 443
+  accepted_statuses:
+  - 200
+  max_redirects: 0
+  max_body_bytes: 33705
+  timeout_seconds: 60.0

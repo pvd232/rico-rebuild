@@ -9,6 +9,7 @@ from pathlib import Path
 from viper import execution
 from viper.artifacts import StageArtifactRef
 from viper.authoring import plan, run_artifact
+from viper.benchmark import RunArtifactDraft
 
 from rico.commands.prior_source import build_environment
 from rico.plans.source_foundation import declare_source_foundation_experiment
@@ -21,6 +22,7 @@ def execute(
     *,
     source_catalog: Path,
     uniprot_pins: Path,
+    raw_atlas: Path | None = None,
 ) -> Path:
     """Execute source preparation and publish references to its completed outputs."""
     root = root.resolve()
@@ -29,6 +31,11 @@ def execute(
         experiment_id,
         source_catalog=root / source_catalog,
         uniprot_pins=root / uniprot_pins,
+        raw_atlas=(
+            RunArtifactDraft.model_validate_json((root / raw_atlas).read_bytes())
+            if raw_atlas is not None
+            else None
+        ),
     )
     with git_source_environment(source):
         result = execution.run(
@@ -61,6 +68,11 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--experiment-id", default="model_source_foundation")
     parser.add_argument(
+        "--raw-atlas",
+        type=Path,
+        help="Native artifact reference to an existing original atlas download.",
+    )
+    parser.add_argument(
         "--source-catalog",
         type=Path,
         default=Path("configs/priors/source_catalog.json"),
@@ -77,6 +89,7 @@ def main() -> None:
             args.experiment_id,
             source_catalog=args.source_catalog,
             uniprot_pins=args.uniprot_pins,
+            raw_atlas=args.raw_atlas,
         )
     )
 

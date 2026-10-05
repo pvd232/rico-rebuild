@@ -13,9 +13,13 @@ from viper.authoring import (
     stage,
     variant,
 )
+from viper.benchmark import RunArtifactDraft
 from viper.outputs import StageOutputs
 
-from rico.plans.atlas_foundation import declare_atlas_pipeline
+from rico.plans.atlas_foundation import (
+    declare_atlas_build_pipeline,
+    declare_atlas_pipeline,
+)
 from rico.plans.gene_panels import declare_gene_panel_pipeline
 from rico.plans.identifiers import declare_gene_catalog_pipeline
 from rico.plans.mil import artifact
@@ -28,12 +32,18 @@ def declare_source_foundation(
     *,
     source_catalog: Path,
     uniprot_pins: Path,
+    raw_atlas: RunArtifactDraft | None = None,
 ) -> dict[str, StageDraft]:
     """Build cell selection, gene panels and canonical identities from provider bytes."""
-    stages = declare_atlas_pipeline()
+    if raw_atlas is None:
+        stages = declare_atlas_pipeline()
+        atlas_input = stages["download_k562_gwps"].outputs["raw_atlas"]
+    else:
+        stages = declare_atlas_build_pipeline(raw_atlas)
+        atlas_input = raw_atlas
     stages.update(
         declare_gene_panel_pipeline(
-            raw_atlas=stages["download_k562_gwps"].outputs["raw_atlas"],
+            raw_atlas=atlas_input,
             cell_qc=stages["select_cells"].outputs["cell_qc"],
         )
     )
@@ -83,11 +93,13 @@ def declare_source_foundation_experiment(
     *,
     source_catalog: Path,
     uniprot_pins: Path,
+    raw_atlas: RunArtifactDraft | None = None,
 ) -> ExperimentDraft:
     """Declare one shared original-source foundation for the MIL and Hopfield models."""
     stages = declare_source_foundation(
         source_catalog=source_catalog,
         uniprot_pins=uniprot_pins,
+        raw_atlas=raw_atlas,
     )
     return experiment(
         experiment_id=experiment_id,
